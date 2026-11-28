@@ -399,7 +399,7 @@ describe('ContextView — locale and settings', () => {
   })
 
   test('mount-time granularity/timeline/file-sort defaults come from the bound settings scope', async () => {
-    const settings = settingsWith({ defaultGranularity: 'turn', defaultTimelineMode: 'delta', defaultFileSort: 'path', defaultDurationCurve: 'hide' })
+    const settings = settingsWith({ defaultGranularity: 'turn', defaultTimelineMode: 'delta', defaultFileSort: 'path' })
     const View = makeView(new TestClientCtx(), settings)
     const m = await mount(h(View, {
       sessionId: 'sv-settings',
@@ -422,7 +422,7 @@ describe('ContextView — locale and settings', () => {
     assert.ok(buttonByText(m.container, DICT_EN['gran.turn']).className.includes('lc-gran-on'))
     assert.ok(buttonByText(m.container, DICT_EN['gran.delta']).className.includes('lc-gran-on'))
     assert.ok(buttonByText(m.container, DICT_EN['timeline.adaptive']).className.includes('lc-gran-on'), 'Adaptive follows the Delta default')
-    assert.ok(!buttonByText(m.container, DICT_EN['timeline.duration']).className.includes('lc-gran-on'))
+    assert.ok(buttonByText(m.container, DICT_EN['timeline.duration']).className.includes('lc-gran-on'), 'the metric selector defaults to duration')
     assert.equal(queryAll(m.container, '.lc-bar').length, 2)
     assert.deepEqual(queryAll(m.container, '.lc-fa-row').map(r => r.title), ['/a.ts', '/z.ts'])
     await m.unmount()

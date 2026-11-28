@@ -14,6 +14,7 @@ export function propsOf(requests: RequestRecord[], over: Partial<TimelineOvervie
     granularity: 'step',
     mode: 'total',
     hoverCat: null,
+    metric: 'duration',
     onSelect: () => {},
     onHover: () => {},
     onHoverTurn: () => {},

@@ -172,8 +172,6 @@ export type DefaultPlacement = 'all' | 'tab' | 'sidebar' | 'hide'
 
 export type InsightsEntry = 'show' | 'hide'
 
-export type DefaultDurationCurve = 'show' | 'hide'
-
 export type OverviewAutoSteps = 'off' | '100' | '200' | '300'
 
 export type DefaultOverviewRange = 'today' | '7d' | '30d'
@@ -188,7 +186,6 @@ export interface PluginSettings {
   defaultToolSort: DefaultToolSort
   defaultFileSort: DefaultFileSort
   insightsEntry: InsightsEntry
-  defaultDurationCurve: DefaultDurationCurve
   overviewAutoSteps: OverviewAutoSteps
   defaultOverviewRange: DefaultOverviewRange
   fleetTab: FleetTab

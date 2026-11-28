@@ -1,13 +1,13 @@
 import { Fragment, memo, type ReactElement } from 'react'
 
-interface DurationCurveProps {
+interface MetricCurveProps {
   width: number
   height: number
   runs: string[]
   dots: [number, number][]
 }
 
-export const DurationCurve = memo(function DurationCurve(props: DurationCurveProps): ReactElement {
+export const MetricCurve = memo(function MetricCurve(props: MetricCurveProps): ReactElement {
   return (
     <svg className="lc-duration" width={props.width} height={props.height} aria-hidden="true">
       {props.runs.map((pts, i) => (

@@ -46,7 +46,7 @@ describe('TimelineChart adaptive scale (the title-adjacent toggle)', () => {
 
     const durations: RequestRecord[] = []
     for (let i = 0; i < 30; i++) durations.push(req(i + 1, { turn: 1, step: i, activeMs: i === 0 ? 9000 : 1000 }))
-    const curve = await mount(h(TimelineChart, propsOf(durations, { adaptive: true, durationCurve: true })))
+    const curve = await mount(h(TimelineChart, propsOf(durations, { adaptive: true, metric: 'duration' })))
     await flush()
     const curveScroll = query<LayoutEl>(curve.container, '.lc-chart-scroll')
     assert.equal(query(curve.container, '.lc-axis-r .lc-axis-top').textContent, '1.0s')
@@ -186,26 +186,30 @@ describe('TimelineChart adaptive scale (the title-adjacent toggle)', () => {
   })
 })
 
-describe('TimelineChart duration overlay (durationCurve)', () => {
-  const activeMsY = (activeMs: number, maxActiveMs: number): number => Math.round((CHART_H - activeMs * (CHART_H / Math.max(1, maxActiveMs))) * 100) / 100
+describe('TimelineChart metric curve', () => {
+  const metricY = (activeMs: number, maxActiveMs: number): number => Math.round((CHART_H - activeMs * (CHART_H / Math.max(1, maxActiveMs))) * 100) / 100
 
-  test('off by default there is no curve or right-hand axis; with no stamped durations the enabled axis dashes', async () => {
-    const off = await mount(h(TimelineChart, propsOf([req(1, { activeMs: 1000 }), req(2, { activeMs: 2000 })])))
-    assert.equal(queryAll(off.container, '.lc-duration').length, 0)
-    assert.equal(queryAll(off.container, '.lc-axis-r').length, 0)
-    await off.unmount()
-
-    const m = await mount(h(TimelineChart, propsOf([req(1), req(2)], { durationCurve: true })))
+  test('a metric with no stamped values draws no curve and dashes the right axis', async () => {
+    const m = await mount(h(TimelineChart, propsOf([req(1), req(2)], { metric: 'duration' })))
     assert.equal(queryAll(m.container, '.lc-duration').length, 0)
     const axis = query(m.container, '.lc-axis-r')
     assert.equal(query(axis, '.lc-axis-top').textContent, '—')
     assert.equal(query(axis, '.lc-axis-bot').textContent, '0')
     await m.unmount()
+
+    const tps = await mount(h(TimelineChart, propsOf([req(1), req(2)], { metric: 'tps' })))
+    assert.equal(query(tps.container, '.lc-axis-r .lc-axis-top').textContent, '—', 'no rate stamps: the axis dashes')
+    assert.equal(queryAll(tps.container, '.lc-duration').length, 0)
+    await tps.unmount()
+
+    const cache = await mount(h(TimelineChart, propsOf([req(1, { prompt: 0 })], { metric: 'cache' })))
+    assert.equal(query(cache.container, '.lc-axis-r .lc-axis-top').textContent, '—', 'no billed input: no 100% scale')
+    await cache.unmount()
   })
 
   test('on: the curve rides the bar columns and the right axis carries duration quartiles', async () => {
     const reqs = [req(1, { activeMs: 1000 }), req(2, { activeMs: 2000 }), req(3, { activeMs: 4000 })]
-    const m = await mount(h(TimelineChart, propsOf(reqs, { durationCurve: true })))
+    const m = await mount(h(TimelineChart, propsOf(reqs, { metric: 'duration' })))
     const svg = query(m.container, '.lc-duration')
     assert.equal(svg.getAttribute('width'), String(3 * BAR_CELL - 2))
     assert.equal(svg.getAttribute('height'), String(CHART_H))
@@ -213,7 +217,7 @@ describe('TimelineChart duration overlay (durationCurve)', () => {
     assert.equal(lines.length, 1, 'one contiguous run of stamped bars')
     assert.equal(
       lines[0].getAttribute('points'),
-      `7,${activeMsY(1000, 4000)} 23,${activeMsY(2000, 4000)} 39,${activeMsY(4000, 4000)}`,
+      `7,${metricY(1000, 4000)} 23,${metricY(2000, 4000)} 39,${metricY(4000, 4000)}`,
     )
     const halos = queryAll(svg, 'polyline.lc-dur-halo')
     assert.equal(halos.length, 1, 'each run paints a card-bg knockout underlay')
@@ -232,38 +236,106 @@ describe('TimelineChart duration overlay (durationCurve)', () => {
       req(2, { turn: 1, step: 1, activeMs: 500 }),
       req(3, { turn: 2, step: 0, activeMs: 2000 }),
     ])
-    const turns = await mount(h(TimelineChart, propsOf(agg, { granularity: 'turn', durationCurve: true })))
+    const turns = await mount(h(TimelineChart, propsOf(agg, { granularity: 'turn', metric: 'duration' })))
     const turnLines = queryAll(query(turns.container, '.lc-duration'), 'polyline:not(.lc-dur-halo)')
-    assert.equal(turnLines[0].getAttribute('points'), `7,${activeMsY(1500, 2000)} 23,${activeMsY(2000, 2000)}`, 'each turn plots its summed active time')
+    assert.equal(turnLines[0].getAttribute('points'), `7,${metricY(1500, 2000)} 23,${metricY(2000, 2000)}`, 'each turn plots its summed active time')
     assert.equal(query(turns.container, '.lc-axis-r .lc-axis-top').textContent, '2.0s')
     await turns.unmount()
   })
 
   test('a bar without ms breaks the line; an isolated single point draws a dot', async () => {
     const reqs = [req(1, { activeMs: 1000 }), req(2), req(3, { activeMs: 2000 }), req(4, { activeMs: 4000 })]
-    const m = await mount(h(TimelineChart, propsOf(reqs, { durationCurve: true })))
+    const m = await mount(h(TimelineChart, propsOf(reqs, { metric: 'duration' })))
     const svg = query(m.container, '.lc-duration')
     const lines = queryAll(svg, 'polyline:not(.lc-dur-halo)')
     assert.equal(lines.length, 1, 'the trailing pair re-joins after the gap')
-    assert.equal(lines[0].getAttribute('points'), `39,${activeMsY(2000, 4000)} 55,${activeMsY(4000, 4000)}`)
+    assert.equal(lines[0].getAttribute('points'), `39,${metricY(2000, 4000)} 55,${metricY(4000, 4000)}`)
     const dots = queryAll(svg, 'circle:not(.lc-dur-halo)')
     assert.equal(dots.length, 1, 'a one-point run would be an invisible polyline')
     assert.equal(dots[0].getAttribute('cx'), '7')
-    assert.equal(dots[0].getAttribute('cy'), String(activeMsY(1000, 4000)))
+    assert.equal(dots[0].getAttribute('cy'), String(metricY(1000, 4000)))
     await m.unmount()
   })
 
-  test('delta mode keeps the floor-anchored duration axis; the hover tip appends the duration row', async () => {
-    const reqs = [req(1, { activeMs: 1000 }), req(2, { activeMs: 2000 })]
-    const m = await mount(h(TimelineChart, propsOf(reqs, { mode: 'delta', durationCurve: true, hoveredSeq: 1 })))
+  test('delta mode keeps the floor-anchored metric axis; the hover tip appends the metric row', async () => {
+    const reqs = [req(1, { activeMs: 1000, tps: 10 }), req(2, { activeMs: 2000, tps: 20 })]
+    const m = await mount(h(TimelineChart, propsOf(reqs, { mode: 'delta', metric: 'duration', hoveredSeq: 1 })))
     assert.equal(query(m.container, '.lc-axis-r .lc-axis-top').textContent, '2.0s')
     assert.equal(queryAll(query(m.container, '.lc-duration'), 'polyline:not(.lc-dur-halo)').length, 1)
     const rows = queryAll(query(m.container, '.lc-chart-tip'), 'span').map(r => r.textContent)
     assert.equal(rows.length, 3)
     assert.equal(rows[2], kit.t('tip.duration', { n: '1.0s' }))
-    await m.update(h(TimelineChart, propsOf(reqs, { mode: 'delta', hoveredSeq: 1 })))
-    assert.equal(queryAll(query(m.container, '.lc-chart-tip'), 'span').length, 2)
+    await m.update(h(TimelineChart, propsOf(reqs, { mode: 'delta', metric: 'tps', hoveredSeq: 1 })))
+    const tpsRows = queryAll(query(m.container, '.lc-chart-tip'), 'span').map(r => r.textContent)
+    assert.equal(tpsRows.length, 3)
+    assert.equal(tpsRows[2], kit.t('detail.tps', { n: '10.0' }))
+    assert.equal(query(m.container, '.lc-axis-r .lc-axis-top').textContent, '20')
     await m.unmount()
+  })
+
+  test('the tps axis marks a clamped burst with a visible ≥', async () => {
+    const reqs = Array.from({ length: 20 }, (_, i) => req(i + 1, { tps: i === 19 ? 1000 : 100 }))
+    const m = await mount(h(TimelineChart, propsOf(reqs, { metric: 'tps' })))
+    assert.equal(query(m.container, '.lc-axis-r .lc-axis-top').textContent, '≥100')
+    assert.ok(queryAll(query(m.container, '.lc-duration'), 'polyline:not(.lc-dur-halo)').length > 0)
+    await m.unmount()
+  })
+
+  test('adaptive rescales the ceiling when the metric switches', async () => {
+    const reqs = Array.from({ length: 30 }, (_, i) => req(i + 1, {
+      turn: 1,
+      step: i,
+      activeMs: i === 0 ? 9000 : 1000,
+      tps: i === 0 ? 1000 : 100,
+    }))
+    const m = await mount(h(TimelineChart, propsOf(reqs, { adaptive: true, metric: 'duration' })))
+    await flush()
+    const scroll = query<LayoutEl>(m.container, '.lc-chart-scroll')
+    await scrollTo(scroll, 0)
+    assert.equal(query(m.container, '.lc-axis-r .lc-axis-top').textContent, '9.0s')
+    await m.update(h(TimelineChart, propsOf(reqs, { adaptive: true, metric: 'tps' })))
+    await flush()
+    assert.equal(query(m.container, '.lc-axis-r .lc-axis-top').textContent, '≥100', 'the visible ceiling clips the burst')
+    assert.equal(query(m.container, '.lc-axis-r').getAttribute('title'), kit.t('timeline.tpsAxis'))
+    await m.unmount()
+  })
+
+  test('tps and cache metrics swap the curve and the right axis', async () => {
+    const reqs = [
+      req(1, { tps: 20, prompt: 100, cacheRead: 50 }),
+      req(2, { tps: 40, prompt: 100, cacheRead: 100 }),
+    ]
+    const tps = await mount(h(TimelineChart, propsOf(reqs, { metric: 'tps', hoveredSeq: 1 })))
+    const tpsAxis = query(tps.container, '.lc-axis-r')
+    assert.equal(tpsAxis.getAttribute('title'), kit.t('timeline.tpsAxis'))
+    assert.equal(query(tpsAxis, '.lc-axis-top').textContent, '40')
+    assert.equal(query(tpsAxis, '.lc-axis-mid').textContent, '20')
+    assert.equal(
+      query(query(tps.container, '.lc-duration'), 'polyline:not(.lc-dur-halo)').getAttribute('points'),
+      `7,${metricY(20, 40)} 23,${metricY(40, 40)}`,
+    )
+    assert.equal(
+      queryAll(query(tps.container, '.lc-chart-tip'), 'span').at(-1)?.textContent,
+      kit.t('detail.tps', { n: '20.0' }),
+    )
+    await tps.unmount()
+
+    const cache = await mount(h(TimelineChart, propsOf(reqs, { metric: 'cache', hoveredSeq: 1 })))
+    const cacheAxis = query(cache.container, '.lc-axis-r')
+    assert.equal(cacheAxis.getAttribute('title'), kit.t('timeline.cache'))
+    assert.equal(query(cacheAxis, '.lc-axis-top').textContent, '100%')
+    assert.equal(query(cacheAxis, '.lc-axis-q3').textContent, '75%')
+    assert.equal(query(cacheAxis, '.lc-axis-mid').textContent, '50%')
+    assert.equal(query(cacheAxis, '.lc-axis-q1').textContent, '25%')
+    assert.equal(
+      query(query(cache.container, '.lc-duration'), 'polyline:not(.lc-dur-halo)').getAttribute('points'),
+      `7,${metricY(50, 100)} 23,${metricY(100, 100)}`,
+    )
+    assert.equal(
+      queryAll(query(cache.container, '.lc-chart-tip'), 'span').at(-1)?.textContent,
+      kit.t('detail.cache', { n: '50.00' }),
+    )
+    await cache.unmount()
   })
 
 })

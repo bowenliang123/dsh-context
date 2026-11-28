@@ -693,29 +693,36 @@ describe('ContextView — interactions', () => {
     await m.unmount()
   })
 
-  test('the duration toggle overlays the active-time curve with a right-hand quartile axis; Adaptive toggles mount-locally', async () => {
+  test('the metric selector switches the curve and the right-hand axis; Adaptive toggles mount-locally', async () => {
     const View = makeView(new TestClientCtx())
     const m = await mount(h(View, {
       sessionId: 'sv-ms-curve',
       useProjection: projectionsFor(timeline({
         requests: [
-          { seq: 2, turn: 1, step: 1, time: T0 + 1000, system: 100, tools: 200, user: 10, inject: 0, assistant: 20, tool: 0, total: 330, activeMs: 1000 },
-          { seq: 4, turn: 1, step: 2, time: T0 + 3000, system: 100, tools: 200, user: 10, inject: 0, assistant: 60, tool: 30, total: 400, activeMs: 2000 },
+          { seq: 2, turn: 1, step: 1, time: T0 + 1000, system: 100, tools: 200, user: 10, inject: 0, assistant: 20, tool: 0, total: 330, activeMs: 1000, tps: 30, prompt: 100, cacheRead: 50 },
+          { seq: 4, turn: 1, step: 2, time: T0 + 3000, system: 100, tools: 200, user: 10, inject: 0, assistant: 60, tool: 30, total: 400, activeMs: 2000, tps: 60, prompt: 100, cacheRead: 100 },
         ],
       })),
     }))
 
-    const msBtn = () => buttonByText(m.container, DICT_EN['timeline.duration'])
-    assert.ok(msBtn().className.includes('lc-gran-on'), 'on at mount (the settings default)')
+    const metricBtn = (label: string) => buttonByText(m.container, label)
+    const group = query(m.container, '.lc-timeline-metric')
+    assert.equal(queryAll(group, '.lc-gran-btn').length, 3, 'duration, tps and cache')
+    assert.equal(group.previousElementSibling, query(m.container, '.lc-timeline-mods'), 'the metric group follows the view modes')
+    assert.ok(group.nextElementSibling?.className.includes('lc-timeline-ctl'), 'the metric group precedes the step and mode switches')
+    assert.ok(metricBtn(DICT_EN['timeline.duration']).className.includes('lc-gran-on'), 'duration at mount')
     assert.equal(queryAll(m.container, '.lc-duration polyline:not(.lc-dur-halo)').length, 1)
     assert.equal(text(query(m.container, '.lc-axis-r .lc-axis-top')), '2.0s')
     assert.equal(text(query(m.container, '.lc-axis-r .lc-axis-mid')), '1.0s')
 
-    await click(msBtn())
-    assert.equal(queryAll(m.container, '.lc-duration').length, 0)
-    assert.equal(queryAll(m.container, '.lc-axis-r').length, 0)
-    await click(msBtn())
-    assert.equal(queryAll(m.container, '.lc-duration polyline:not(.lc-dur-halo)').length, 1)
+    await click(metricBtn(DICT_EN['timeline.tps']))
+    assert.ok(metricBtn(DICT_EN['timeline.tps']).className.includes('lc-gran-on'))
+    assert.ok(!metricBtn(DICT_EN['timeline.duration']).className.includes('lc-gran-on'), 'one metric at a time')
+    assert.equal(text(query(m.container, '.lc-axis-r .lc-axis-top')), '60')
+
+    await click(metricBtn(DICT_EN['timeline.cache']))
+    assert.equal(text(query(m.container, '.lc-axis-r .lc-axis-top')), '100%')
+    assert.equal(text(query(m.container, '.lc-axis-r .lc-axis-mid')), '50%')
 
     const adaptive = () => buttonByText(m.container, DICT_EN['timeline.adaptive'])
     assert.ok(!adaptive().className.includes('lc-gran-on'), 'off at mount')

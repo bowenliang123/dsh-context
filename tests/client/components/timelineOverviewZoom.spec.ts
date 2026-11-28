@@ -263,7 +263,7 @@ describe('zoomed overlays', () => {
   })
 
   test('the duration curve rides the widened plot without rescaling', async () => {
-    const m = await mount(h(TimelineOverview, propsOf(steps(TOTAL), { durationCurve: true })))
+    const m = await mount(h(TimelineOverview, propsOf(steps(TOTAL), { metric: 'duration' })))
     const wrap = query(m.container, '.lc-chart-wrap')
     probeScroll(query<HTMLElement>(m.container, '.lc-chart-scroll'), PANE)
     const svg = query(m.container, '.lc-fit-svg')

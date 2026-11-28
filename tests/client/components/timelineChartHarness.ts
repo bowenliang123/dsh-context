@@ -98,6 +98,7 @@ function propsOf(requests: RequestRecord[], over: Partial<TimelineChartProps> = 
     focusTurn: null,
     focusSeq: null,
     hoverCat: null,
+    metric: 'duration',
     ...handlers,
     ...over,
   }

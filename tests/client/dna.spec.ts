@@ -408,7 +408,6 @@ describe('createContextSettings defaults', () => {
       toolSort: 'count',
       fileSort: 'lines',
       insightsEntry: 'show',
-      durationCurve: 'show',
       overviewAutoSteps: '100',
       overviewRange: '30d',
       fleetTab: 'show',
@@ -549,7 +548,6 @@ describe('attach', () => {
         defaultToolSort: 'name',
         defaultFileSort: 'path',
         insightsEntry: 'hide',
-        defaultDurationCurve: 'hide',
         overviewAutoSteps: '300',
         defaultOverviewRange: '7d',
         fleetTab: 'hide',
@@ -569,7 +567,6 @@ describe('attach', () => {
       toolSort: 'name',
       fileSort: 'path',
       insightsEntry: 'hide',
-      durationCurve: 'hide',
       overviewAutoSteps: '300',
       overviewRange: '7d',
       fleetTab: 'hide',
@@ -618,7 +615,6 @@ describe('attach', () => {
         toolSort: 'count',
         fileSort: 'lines',
         insightsEntry: 'show',
-        durationCurve: 'show',
         overviewAutoSteps: '100',
         overviewRange: '30d',
         fleetTab: 'show',
@@ -634,7 +630,7 @@ describe('attach', () => {
     const s = createContextSettings()
     s.attach(new TestSettingsScope({
       status: 'ready',
-      value: { defaultPlacement: 'window', defaultGranularity: 'bogus', defaultTimelineMode: 7, defaultDeltaBase: 'bogus', defaultToolSort: 'alpha', defaultFileSort: 'alpha', insightsEntry: 42, defaultDurationCurve: 'always', overviewAutoSteps: 200, defaultOverviewRange: 'week', fleetTab: 7, balanceSource: 'credit', promptPrefix: 9, promptSuffix: {} },
+      value: { defaultPlacement: 'window', defaultGranularity: 'bogus', defaultTimelineMode: 7, defaultDeltaBase: 'bogus', defaultToolSort: 'alpha', defaultFileSort: 'alpha', insightsEntry: 42, overviewAutoSteps: 200, defaultOverviewRange: 'week', fleetTab: 7, balanceSource: 'credit', promptPrefix: 9, promptSuffix: {} },
       writable: false,
     }))
     assert.equal(s.defaultPlacement(), 'all')
@@ -644,7 +640,6 @@ describe('attach', () => {
     assert.equal(s.defaultToolSort(), 'count')
     assert.equal(s.defaultFileSort(), 'lines')
     assert.equal(s.insightsEntry(), 'show')
-    assert.equal(s.defaultDurationCurve(), 'show')
     assert.equal(s.overviewAutoSteps(), '100')
     assert.equal(s.defaultOverviewRange(), '30d')
     assert.equal(s.fleetTab(), 'show')
@@ -657,7 +652,6 @@ describe('attach', () => {
     const cases: [SettingsField, string, unknown, string, () => string][] = [
       ['defaultPlacement', 'tab', 42, 'all', () => s.defaultPlacement()],
       ['insightsEntry', 'hide', 'visible', 'show', () => s.insightsEntry()],
-      ['defaultDurationCurve', 'hide', 'always', 'show', () => s.defaultDurationCurve()],
       ['overviewAutoSteps', '200', '50', '100', () => s.overviewAutoSteps()],
       ['defaultOverviewRange', '7d', 'quarter', '30d', () => s.defaultOverviewRange()],
       ['defaultOverviewRange', 'today', 'all', '30d', () => s.defaultOverviewRange()],
@@ -677,7 +671,6 @@ describe('attach', () => {
     s.set('defaultPlacement', 'tab')
     s.set('defaultToolSort', 'size')
     s.set('insightsEntry', 'hide')
-    s.set('defaultDurationCurve', 'hide')
     s.set('overviewAutoSteps', '100')
     s.set('defaultOverviewRange', 'today')
     s.set('balanceSource', 'api')
@@ -689,7 +682,6 @@ describe('attach', () => {
     assert.equal(s.defaultToolSort(), 'size', 'the in-session tool sort survives a section without the field')
     assert.equal(s.defaultFileSort(), 'latest')
     assert.equal(s.insightsEntry(), 'hide', 'the in-session entry choice survives a section without the field')
-    assert.equal(s.defaultDurationCurve(), 'hide', 'the in-session curve choice survives a section without the field')
     assert.equal(s.overviewAutoSteps(), '100', 'the in-session auto-overview choice survives a section without the field')
     assert.equal(s.defaultOverviewRange(), 'today', 'the in-session overview range survives a section without the field')
     assert.equal(s.balanceSource(), 'api', 'the in-session balance source survives a section without the field')
@@ -766,7 +758,6 @@ describe('attach', () => {
       toolSort: 'count',
       fileSort: 'lines',
       insightsEntry: 'show',
-      durationCurve: 'show',
       overviewAutoSteps: '100',
       overviewRange: '30d',
       fleetTab: 'show',

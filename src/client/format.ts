@@ -15,10 +15,19 @@ export function fmtBytes(n: number | null | undefined): string {
   return String(Math.round(n)) + ' B'
 }
 
-export function cacheHitPercent(reads: number, billed: number): string | null {
+export function cacheHitRate(reads: number, billed: number): number | null {
   if (!(billed > 0)) return null
-  const scaled = Math.trunc((reads / billed) * 100 * 100 + 1e-9)
+  return (reads / billed) * 100
+}
+
+export function cachePercentText(rate: number): string {
+  const scaled = Math.trunc(rate * 100 + 1e-9)
   return `${Math.floor(scaled / 100)}.${String(scaled % 100).padStart(2, '0')}`
+}
+
+export function cacheHitPercent(reads: number, billed: number): string | null {
+  const rate = cacheHitRate(reads, billed)
+  return rate === null ? null : cachePercentText(rate)
 }
 
 const TIME_FMT = new Intl.DateTimeFormat('en-GB', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' })

@@ -168,7 +168,12 @@ describe('TimelineChart milestone flags', () => {
     await hover(queryAll(m.container, '.lc-bar')[4])
     assert.ok(!query(m.container, '.lc-ms[data-target-idx="3"]').className.includes('lc-ms-active'))
     assert.equal(spies.hover.at(-1), 5)
-    assert.equal(query(m.container, '.lc-chart-tip').textContent, kit.t('tip.step', { t: 1, s: 4, n: 5 }) + kit.t('tip.total', { n: kit.fmt(reqs[4].total) }))
+    assert.equal(
+      query(m.container, '.lc-chart-tip').textContent,
+      kit.t('tip.step', { t: 1, s: 4, n: 5 })
+      + kit.t('tip.total', { n: kit.fmt(reqs[4].total) })
+      + kit.t('tip.duration', { n: kit.fmtDuration(reqs[4].activeMs ?? 0) }),
+    )
 
     await unhover(query(m.container, '.lc-chart'))
     assert.equal(queryAll(m.container, '.lc-chart-tip').length, 0)

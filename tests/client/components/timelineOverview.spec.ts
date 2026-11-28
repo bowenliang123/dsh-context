@@ -129,7 +129,7 @@ describe('TimelineOverview delta ribbon', () => {
   })
 })
 
-describe('TimelineOverview duration overlay', () => {
+describe('TimelineOverview metric curve', () => {
   const reqs = [
     req(1, { turn: 1, step: 0, activeMs: 1000 }),
     req(2, { turn: 1, step: 1 }),
@@ -138,7 +138,7 @@ describe('TimelineOverview duration overlay', () => {
   ]
 
   test('the curve rides record positions, breaks on missing stamps, dots lone points', async () => {
-    const m = await mount(h(TimelineOverview, overviewPropsOf(reqs, { durationCurve: true })))
+    const m = await mount(h(TimelineOverview, overviewPropsOf(reqs, { metric: 'duration' })))
     const svg = query(m.container, '.lc-fit-svg')
     assert.equal(svg.getAttribute('viewBox'), '0 0 3 112')
     const lines = queryAll(svg, 'polyline:not(.lc-dur-halo)')
@@ -153,11 +153,34 @@ describe('TimelineOverview duration overlay', () => {
     assert.equal(query(m.container, '.lc-axis-r .lc-axis-q1').textContent, '500ms')
     await m.unmount()
 
-    const unstamped = await mount(h(TimelineOverview, overviewPropsOf([req(1), req(2)], { durationCurve: true })))
+    const unstamped = await mount(h(TimelineOverview, overviewPropsOf([req(1), req(2)], { metric: 'duration' })))
     assert.equal(query(unstamped.container, '.lc-axis-r .lc-axis-top').textContent, '—')
     assert.equal(queryAll(unstamped.container, 'polyline').length, 0, 'no stamps: the curve is absent')
     assert.equal(queryAll(unstamped.container, 'polygon').length, 6, 'the bands still paint')
     await unstamped.unmount()
+  })
+
+  test('tps and cache metrics label the right axis and the tip', async () => {
+    const metricReqs = [req(1, { tps: 20, prompt: 100, cacheRead: 50 }), req(2, { tps: 40, prompt: 100, cacheRead: 100 })]
+    const tps = await mount(h(TimelineOverview, overviewPropsOf(metricReqs, { metric: 'tps', hoveredSeq: 2 })))
+    assert.equal(query(tps.container, '.lc-axis-r').getAttribute('title'), kit.t('timeline.tpsAxis'))
+    assert.equal(query(tps.container, '.lc-axis-r .lc-axis-top').textContent, '40')
+    assert.equal(query(tps.container, '.lc-axis-r .lc-axis-mid').textContent, '20')
+    assert.equal(queryAll(query(tps.container, '.lc-chart-tip'), 'span').at(-1)?.textContent, kit.t('detail.tps', { n: '40.0' }))
+    await tps.unmount()
+
+    const cache = await mount(h(TimelineOverview, overviewPropsOf(metricReqs, { metric: 'cache', hoveredSeq: 2 })))
+    assert.equal(query(cache.container, '.lc-axis-r').getAttribute('title'), kit.t('timeline.cache'))
+    assert.equal(query(cache.container, '.lc-axis-r .lc-axis-top').textContent, '100%')
+    assert.equal(queryAll(query(cache.container, '.lc-chart-tip'), 'span').at(-1)?.textContent, kit.t('detail.cache', { n: '100.00' }))
+    await cache.unmount()
+  })
+
+  test('a burst above the tps ceiling marks the axis', async () => {
+    const reqs = Array.from({ length: 20 }, (_, i) => req(i + 1, { tps: i === 19 ? 1000 : 100 }))
+    const m = await mount(h(TimelineOverview, overviewPropsOf(reqs, { metric: 'tps' })))
+    assert.equal(query(m.container, '.lc-axis-r .lc-axis-top').textContent, '≥100')
+    await m.unmount()
   })
 })
 
@@ -210,7 +233,8 @@ describe('TimelineOverview entrance rise', () => {
     assert.notEqual(turned, cleared)
     const delta = await apply({ granularity: 'turn', mode: 'delta' })
     assert.notEqual(delta, turned)
-    assert.equal(await apply({ granularity: 'turn', mode: 'delta', durationCurve: true }), delta, 'the duration overlay toggles in place')
+    await apply({ granularity: 'turn', mode: 'delta', metric: 'tps' })
+    assert.equal(query(m.container, '.lc-axis-r').getAttribute('title'), kit.t('timeline.tpsAxis'), 'the metric switch repaints in place')
     assert.equal(await apply({ granularity: 'turn', mode: 'delta' }, [r1, r2, r3]), delta, 'an appended step extends the ribbon in place')
     await m.unmount()
   })
@@ -480,7 +504,7 @@ describe('TimelineOverview pointer interaction', () => {
     assert.ok(query(m2.container, '.lc-chart-tip').textContent!.includes(kit.t('tip.delta', { n: '-300' })))
     await m2.unmount()
 
-    const m3 = await mount(h(TimelineOverview, overviewPropsOf([req(1, { activeMs: 2000 }), grew], { durationCurve: true, hoveredSeq: 1 })))
+    const m3 = await mount(h(TimelineOverview, overviewPropsOf([req(1, { activeMs: 2000 }), grew], { metric: 'duration', hoveredSeq: 1 })))
     assert.ok(query(m3.container, '.lc-chart-tip').textContent!.includes(kit.t('tip.duration', { n: '2.0s' })))
     await m3.update(h(TimelineOverview, overviewPropsOf([req(1), grew], { focusCat: 'tool', hoveredSeq: 1 })))
     assert.ok(query(m3.container, '.lc-chart-tip').textContent!.includes(kit.t('tip.cat', { cat: kit.catLabel('tool'), n: '60' })))

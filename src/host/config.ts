@@ -60,7 +60,6 @@ export const Config = z.object({
   defaultToolSort: volatileField(z.union(['size', 'count', 'name']).default('count').loose()),
   defaultFileSort: volatileField(z.union(['count', 'lines', 'latest', 'path', 'name']).default('lines').loose()),
   insightsEntry: volatileField(z.union(['show', 'hide']).default('show').loose()),
-  defaultDurationCurve: volatileField(z.union(['show', 'hide']).default('show').loose()),
   overviewAutoSteps: volatileField(z.union(['100', '200', '300', 'off']).default('100').loose()),
   defaultOverviewRange: volatileField(z.union(['today', '7d', '30d']).default('30d').loose()),
   fleetTab: volatileField(z.union(['show', 'hide']).default('show').loose()),

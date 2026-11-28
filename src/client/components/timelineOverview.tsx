@@ -11,6 +11,8 @@ import { placeTip } from './tip'
 import { useElementSize } from './useElementMetrics'
 import { ZOOM_FIT, anchoredScrollLeft, clampZoom, maxZoomOf, wheelZoomFactor, zoomAnchorOf, zoomLabelOf, type ZoomAnchor } from './timelineZoom'
 import { isVerticalWheel } from '../wheel'
+import { metricMaxOf, metricValueOf, type TimelineMetric } from '../timelineMetric'
+import { MetricAxis } from './timelineMetricAxis'
 import type { ViewKit } from '../viewkit'
 
 export interface TimelineOverviewProps {
@@ -23,7 +25,7 @@ export interface TimelineOverviewProps {
   mode: 'total' | 'delta'
   hoverCat: string | null
   focusCat?: string | null
-  durationCurve?: boolean
+  metric: TimelineMetric
   onSelect: (seq: number | null) => void
   onHover: (seq: number | null) => void
   onHoverTurn: (turn: number | null) => void
@@ -55,25 +57,27 @@ interface RibbonBand {
 interface RibbonGeometry {
   maxTotal: number
   maxUp: number
-  maxActiveMs: number
+  metricMax: number | null
+  clipped: boolean
   baseline: number
   scale: number
   bands: RibbonBand[]
-  durationRuns: string[]
-  durationDots: [number, number][]
+  curveRuns: string[]
+  curveDots: [number, number][]
 }
 
-function ribbonGeometry(requests: RequestRecord[], delta: boolean, durationOn: boolean): RibbonGeometry {
+function ribbonGeometry(requests: RequestRecord[], metricRows: RequestRecord[], delta: boolean, metric: TimelineMetric): RibbonGeometry {
   const n = requests.length
   const geo: RibbonGeometry = {
     maxTotal: 1,
     maxUp: 0,
-    maxActiveMs: 0,
+    metricMax: null,
+    clipped: false,
     baseline: CHART_H,
     scale: 1,
     bands: [],
-    durationRuns: [],
-    durationDots: [],
+    curveRuns: [],
+    curveDots: [],
   }
   if (n === 0) return geo
   ;({ maxTotal: geo.maxTotal, maxUp: geo.maxUp } = timelineMaxima(requests, delta))
@@ -111,30 +115,26 @@ function ribbonGeometry(requests: RequestRecord[], delta: boolean, durationOn: b
       ribbon(c.key, acc, prev)
     }
   }
-  if (durationOn) {
-    let maxActiveMs = 0
-    for (const req of requests) {
-      const m = req.activeMs ?? 0
-      if (m > maxActiveMs) maxActiveMs = m
-    }
-    geo.maxActiveMs = maxActiveMs
-    const scale = CHART_H / Math.max(1, maxActiveMs)
-    let run: [number, number][] = []
-    const flushRun = (): void => {
-      if (run.length >= 2) geo.durationRuns.push(run.map(p => `${p[0]},${p[1]}`).join(' '))
-      else if (run.length === 1) geo.durationDots.push(run[0])
-      run = []
-    }
-    for (let i = 0; i < n; i++) {
-      const m = requests[i].activeMs
-      if (m === undefined) {
-        flushRun()
-        continue
-      }
-      run.push([i, yOf(m, scale, CHART_H)])
-    }
-    flushRun()
+  const maxMetric = metricMaxOf(metricRows, metric)
+  geo.metricMax = maxMetric
+  const ceiling = maxMetric ?? 0
+  const scale = CHART_H / Math.max(1, ceiling)
+  let run: [number, number][] = []
+  const flushRun = (): void => {
+    if (run.length >= 2) geo.curveRuns.push(run.map(p => `${p[0]},${p[1]}`).join(' '))
+    else if (run.length === 1) geo.curveDots.push(run[0])
+    run = []
   }
+  for (let i = 0; i < n; i++) {
+    const value = metricValueOf(metricRows[i], metric)
+    if (value === null) {
+      flushRun()
+      continue
+    }
+    if (value > ceiling) geo.clipped = true
+    run.push([i, yOf(Math.min(value, ceiling), scale, CHART_H)])
+  }
+  flushRun()
   return geo
 }
 
@@ -174,13 +174,17 @@ export function makeTimelineOverview(kit: ViewKit): (props: TimelineOverviewProp
 
   return function TimelineOverview(props: TimelineOverviewProps): ReactElement | null {
     const delta = props.mode === 'delta'
-    const durationOn = props.durationCurve === true
+    const metric = props.metric
     const { requests, focus } = useMemo(
       () => preprocessTimeline(props.requests, delta, props.focusCat),
       [props.requests, delta, props.focusCat],
     )
     const n = requests.length
-    const geo = useMemo(() => ribbonGeometry(requests, delta, durationOn), [requests, delta, durationOn])
+    const metricRows = useMemo(
+      () => (delta ? preprocessTimeline(props.requests, false, props.focusCat).requests : requests),
+      [props.requests, delta, props.focusCat, requests],
+    )
+    const geo = useMemo(() => ribbonGeometry(requests, metricRows, delta, metric), [requests, metricRows, delta, metric])
     const wrapRef = useRef<HTMLDivElement | null>(null)
     const rowRef = useRef<HTMLDivElement | null>(null)
     const scrollRef = useRef<HTMLDivElement | null>(null)
@@ -447,7 +451,14 @@ export function makeTimelineOverview(kit: ViewKit): (props: TimelineOverviewProp
     const tipRows = msHoverKey !== null
       ? (msItem !== null && msReq !== null ? milestoneTipRows(kit, msTextOptions, msItem.group, msReq) : null)
       : hoveredIdx >= 0
-        ? timelineTipRows(kit, { granularity: props.granularity, stepsOf, delta, focus, durationOn }, requests[hoveredIdx])
+        ? timelineTipRows(kit, {
+          granularity: props.granularity,
+          stepsOf,
+          delta,
+          focus,
+          curve: metric,
+          curveValue: metricValueOf(metricRows[hoveredIdx], metric),
+        }, requests[hoveredIdx])
         : null
 
     return (
@@ -505,7 +516,7 @@ export function makeTimelineOverview(kit: ViewKit): (props: TimelineOverviewProp
               <div className="lc-grid lc-grid-q1" />
               <div className="lc-grid lc-grid-mid" />
               <div className="lc-grid lc-grid-zero" />
-              {geo.bands.length > 0 || geo.durationRuns.length > 0 || geo.durationDots.length > 0 ? (
+              {geo.bands.length > 0 || geo.curveRuns.length > 0 || geo.curveDots.length > 0 ? (
                 <svg
                   key={riseKeyOf(props.granularity, props.mode, focus)}
                   className={'lc-duration lc-fit-svg' + RISE_CLASS}
@@ -522,13 +533,13 @@ export function makeTimelineOverview(kit: ViewKit): (props: TimelineOverviewProp
                       points={b.points}
                     />
                   ))}
-                  {geo.durationRuns.map((pts, i) => (
+                  {geo.curveRuns.map((pts, i) => (
                     <Fragment key={i}>
                       <polyline className="lc-dur-halo" points={pts} />
                       <polyline points={pts} />
                     </Fragment>
                   ))}
-                  {geo.durationDots.map((p, i) => (
+                  {geo.curveDots.map((p, i) => (
                     <Fragment key={i}>
                       <circle className="lc-dur-halo" cx={p[0]} cy={p[1]} r={2} />
                       <circle cx={p[0]} cy={p[1]} r={1.2} />
@@ -599,15 +610,7 @@ export function makeTimelineOverview(kit: ViewKit): (props: TimelineOverviewProp
             <div className="lc-chart-tip">{tipRows.map((row, i) => <span key={i}>{row}</span>)}</div>
           ) : null}
         </div>
-        {durationOn ? (
-          <div className="lc-axis lc-axis-r lc-axis-milestones">
-            <span className="lc-axis-top">{kit.fmtDuration(geo.maxActiveMs)}</span>
-            <span className="lc-axis-q3">{kit.fmtDuration(Math.round(geo.maxActiveMs * 3 / 4))}</span>
-            <span className="lc-axis-mid">{kit.fmtDuration(Math.round(geo.maxActiveMs / 2))}</span>
-            <span className="lc-axis-q1">{kit.fmtDuration(Math.round(geo.maxActiveMs / 4))}</span>
-            <span className="lc-axis-bot">{'0'}</span>
-          </div>
-        ) : null}
+        <MetricAxis metric={metric} max={geo.metricMax} kit={kit} clipped={geo.clipped} />
       </div>
     )
   }

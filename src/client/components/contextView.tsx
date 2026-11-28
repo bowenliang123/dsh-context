@@ -20,6 +20,7 @@ import { commandsOf, programsOf, tallyOfCommands, viewsOf, surfaceSeqOf as comma
 import type { Command } from '../commands'
 import type { ContextSettings } from '../settings'
 import { overviewThresholdOf } from '../settings'
+import { TIMELINE_METRICS, METRIC_TEXT, type TimelineMetric } from '../timelineMetric'
 import type { ViewKit } from '../viewkit'
 import { IconFlatList } from '../primitives'
 import { TimelineIcon } from './timelineIcon'
@@ -163,7 +164,7 @@ export function makeContextView(
       setTimelineMode(mode)
       if (mode === 'delta' && !overview) setAdaptive(true)
     }
-    const [durationCurve, setDurationCurve] = useState(() => settings.defaultDurationCurve() === 'show')
+    const [metric, setMetric] = useState<TimelineMetric>('duration')
     const [focusTurn, setFocusTurn] = useState<number | null>(null)
     const [focusSeq, setFocusSeq] = useState<number | null>(null)
     const [jumpSeq, setJumpSeq] = useState<number | null>(null)
@@ -672,7 +673,7 @@ export function makeContextView(
       mode: timelineMode,
       hoverCat: timelineHoverCat,
       focusCat,
-      durationCurve,
+      metric,
       hoverLock,
       onSelect: selectStep,
       onHover: handleHover,
@@ -710,13 +711,6 @@ export function makeContextView(
             >{t('timeline.adaptive')}</button>
             <button
               type="button"
-              className={'lc-gran-btn' + (durationCurve ? ' lc-gran-on' : '')}
-              aria-pressed={durationCurve}
-              title={t('timeline.durationTip')}
-              onClick={() => { setDurationCurve(on => !on) }}
-            >{t('timeline.duration')}</button>
-            <button
-              type="button"
               className={'lc-gran-btn' + (overview ? ' lc-gran-on' : '')}
               aria-pressed={overview}
               title={t('timeline.overviewTip')}
@@ -726,6 +720,18 @@ export function makeContextView(
                 if (on) { setDna(false); setAdaptive(false) }
               }}
             >{t('timeline.overview')}</button>
+          </span>
+          <span className="lc-gran lc-timeline-metric" role="group">
+            {TIMELINE_METRICS.map(id => (
+              <button
+                key={id}
+                type="button"
+                className={'lc-gran-btn' + (metric === id ? ' lc-gran-on' : '')}
+                aria-pressed={metric === id}
+                title={t(METRIC_TEXT[id].tip)}
+                onClick={() => { setMetric(id) }}
+              >{t(METRIC_TEXT[id].label)}</button>
+            ))}
           </span>
           <div className="lc-timeline-ctl">
             <div className="lc-gran">
