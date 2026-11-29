@@ -206,6 +206,19 @@ describe('supported-set lockstep', () => {
     }
   })
 
+  test('the React peer admits each supported shell major', () => {
+    for (const name of ['react', 'react-dom'] as const) {
+      const range = manifest.peerDependencies[name]
+      for (const version of ['18.3.1', '19.3.1']) {
+        assert.ok(satisfies(version, range), `${version} inside ${range}`)
+      }
+      for (const refused of ['17.0.2', '20.0.0']) {
+        assert.equal(satisfies(refused, range), false, `${refused} outside ${range}`)
+      }
+      assert.equal(satisfies('19.3.1', manifest.devDependencies[name]), false, `the ${name} test tree stays on 18`)
+    }
+  })
+
   test('the runtime floor is the lowest engines floor and the compiled dsh pins', () => {
     const floors = floorsOf(manifest.engines.dsh)
     const lowest = floors.reduce((min, floor) => (meetsBaseline(floor, min) ? min : floor))
