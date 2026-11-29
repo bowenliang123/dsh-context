@@ -49,19 +49,27 @@ function bumpDetailRev(st: TimelineState): void {
   st.detailRev = (st.detailRev ?? 0) + 1
 }
 
-const SYSTEM_NODES_MAX = 8
+function sumSystemTokens(systems: readonly SystemPromptNode[]): number {
+  let tokens = 0
+  for (const system of systems) tokens += system.tokens
+  return tokens
+}
 
-function systemTokensOf(systems: readonly SystemPromptNode[]): number {
-  for (let i = systems.length - 1; i >= 0; i--) {
-    if (systems[i].tokens > 0) return systems[i].tokens
-  }
-  return 0
+function dropSystems(st: TimelineState, keep: (node: SystemPromptNode) => boolean): number {
+  const systems = st.systems
+  if (systems === undefined || systems.length === 0) return 0
+  const kept = systems.filter(keep)
+  if (kept.length === systems.length) return 0
+  const keptTokens = sumSystemTokens(kept)
+  const dropped = sumSystemTokens(systems) - keptTokens
+  st.systems = kept
+  st.systemTokens = keptTokens
+  return dropped
 }
 
 function pushSystem(st: TimelineState, node: SystemPromptNode): void {
-  const systems = [...(st.systems ?? []), node]
-  st.systems = systems.length > SYSTEM_NODES_MAX ? systems.slice(-SYSTEM_NODES_MAX) : systems
-  st.systemTokens = systemTokensOf(st.systems)
+  st.systems = [...(st.systems ?? []), node]
+  st.systemTokens += node.tokens
 }
 
 const PENDING_CODE_OPS_MAX = 200
@@ -241,12 +249,14 @@ function applySurface(
   const op = replaceRangeOf(ev.surfaceOp)
   if (op !== null) {
     if (Array.isArray(shadowedSeqs) && shadowedSeqs.length > 0) {
-      const { removed, insertAt } = removeSurfaceSeqs(st, new Set(shadowedSeqs), ev.seq, bounds)
+      const claimedSeqs = new Set(shadowedSeqs)
+      const { removed, insertAt } = removeSurfaceSeqs(st, claimedSeqs, ev.seq, bounds)
+      const droppedSystemTokens = dropSystems(st, n => !claimedSeqs.has(n.seq))
       st.sums[cat] += node.tokens
       applyLiveSubsets(st, node, 1)
       st.surface.splice(insertAt, 0, surfaceNodeOf(node, bounds))
       if (shadowEventSeq !== undefined) {
-        const removedSum = removed.reduce((sum, n) => sum + n.tokens, 0)
+        const removedSum = removed.reduce((sum, n) => sum + n.tokens, 0) + droppedSystemTokens
         const i = st.events.findIndex(e => e.seq === shadowEventSeq)
         if (i >= 0) {
           st.events[i] = {
@@ -368,8 +378,7 @@ function applyTimelineEvent(state: TimelineState, event: TimelineEvent, bounds: 
         delete s.pendingShadowEventSeq
         const op = replaceRangeOf(event.surfaceOp)
         if (op !== null) {
-          const systems = s.systems ?? []
-          s.systems = systems.filter(n => n.seq < op.start || n.seq > op.end)
+          dropSystems(s, n => n.seq < op.start || n.seq > op.end)
           const claimed = new Set<number>()
           for (const n of s.surface) {
             if (n.seq >= op.start && n.seq <= op.end) claimed.add(n.seq)

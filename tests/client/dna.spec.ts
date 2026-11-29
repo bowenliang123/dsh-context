@@ -230,6 +230,11 @@ describe('dnaDeltaMaximaOf', () => {
     })
     const requests = [reqAt(1), reqAt(3), reqAt(5), reqAt(6), reqAt(9)]
     assert.deepEqual(dnaDeltaMaximaOf(data, null, requests), reference(data, null, requests))
+    const refunded = timeline({
+      nodes: [nodeOf(1, 50)],
+      systems: [system({ seq: 1, tokens: 100 }), system({ seq: 3, tokens: -40 })],
+    })
+    assert.deepEqual(dnaDeltaMaximaOf(refunded, null, [reqAt(2), reqAt(4)]), reference(refunded, null, [reqAt(2), reqAt(4)]))
   })
 
   test('matches the band fold across header epochs with changing tool schemas', () => {

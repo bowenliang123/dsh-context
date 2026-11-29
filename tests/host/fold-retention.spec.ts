@@ -735,7 +735,7 @@ describe('system/message — the system prompt as a surface node', () => {
       { type: 'system/message', seq: 1, time: 1000, data: { message: { content: text(prompt) } }, surfaceOp: 'append' },
       { type: 'system/message', seq: 2, time: 2000, data: { message: { content: [] } }, surfaceOp: 'append' },
     ])
-    assert.equal(state.systemTokens, estimateSystemContent(text(prompt)), 'the last NONEMPTY node stays effective')
+    assert.equal(state.systemTokens, estimateSystemContent(text(prompt)), 'an empty node adds nothing to the summed price')
     assert.equal(state.systems?.length, 2)
     assert.equal(state.systems?.[1].tokens, 0)
   })
@@ -776,7 +776,24 @@ describe('system/message — the system prompt as a surface node', () => {
       { type: 'system/message', seq: 8, time: 8000, data: { message: { content: text('q') } }, surfaceOp: { op: 'replace', startSeq: 2, endSeq: 2 } },
     ]).state
     assert.deepEqual(outside.systems?.map(n => n.seq), [1, 5, 8], 'only the claimed node left the list')
-    assert.equal(outside.systemTokens, estimateSystemContent(text('q')), 'the newest nonempty node is effective')
+    assert.equal(
+      outside.systemTokens,
+      estimateSystemContent(text('earlier')) + estimateSystemContent(text('later prompt')) + estimateSystemContent(text('q')),
+      'every surviving node prices into the sum',
+    )
+  })
+
+  test('a compaction that shadows a system node drops its price with the claim', () => {
+    const { state } = driveTimeline([
+      userMessage(1, text('a'), { kind: 'user' }),
+      { type: 'system/message', seq: 2, time: 2000, data: { message: { content: text('in-history prompt') } }, surfaceOp: 'append' },
+      userMessage(3, text('b'), { kind: 'user' }),
+      compaction(4, 'summary', { shadowedSeqs: [1, 2, 3], shadowedTokenCount: 99 }),
+      userMessage(5, text('summary'), { kind: 'user' }, { surfaceOp: { op: 'replace', startSeq: 1, endSeq: 3 } }),
+    ])
+    assert.deepEqual(state.systems, [])
+    assert.equal(state.systemTokens, 0, 'a shadowed prompt stops pricing')
+    assert.deepEqual(state.surface.map(n => n.seq), [5])
   })
 
   test('a system/message expires an armed shadow claim (the shadow-price protocol)', () => {
@@ -790,15 +807,16 @@ describe('system/message — the system prompt as a surface node', () => {
     assert.deepEqual(state.surface.map(n => n.seq), [1, 4], 'the stale claim no longer removes node 1')
   })
 
-  test('the live node list is bounded (a hostile log cannot grow the state)', () => {
+  test('every surviving node prices into systemTokens', () => {
     const events: TimelineEvent[] = []
     for (let i = 1; i <= 12; i++) {
       events.push({ type: 'system/message', seq: i, time: i * 1000, data: { message: { content: text('p' + String(i)) } }, surfaceOp: 'append' })
     }
     const { state } = driveTimeline(events)
-    assert.equal(state.systems?.length, 8)
-    assert.deepEqual(state.systems?.map(n => n.seq), [5, 6, 7, 8, 9, 10, 11, 12])
-    assert.equal(state.systemTokens, estimateSystemContent(text('p12')))
+    assert.equal(state.systems?.length, 12)
+    assert.deepEqual(state.systems?.map(n => n.seq), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])
+    const expected = events.reduce((sum, _, index) => sum + estimateSystemContent(text('p' + String(index + 1))), 0)
+    assert.equal(state.systemTokens, expected)
   })
 })
 

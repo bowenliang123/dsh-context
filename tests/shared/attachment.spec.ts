@@ -333,23 +333,31 @@ describe('estimateSystemContent', () => {
     assert.equal(estimateSystemContent([{ type: 'text', text: 'abcdefgh' }]), 2 + 4)
     assert.equal(
       estimateSystemContent([{ type: 'text', text: 'abcd' }, { type: 'text', text: 'efgh' }]),
-      2 + 4,
-      'blocks are summed before the density divide, exactly like the harness estimator',
+      3 + 4,
+      'blocks are joined by a blank line before the density divide, exactly like the harness estimator',
     )
     assert.equal(estimateSystemContent([]), 0)
     assert.equal(estimateSystemContent(undefined), 0)
     assert.equal(estimateSystemContent('text'), 0)
   })
 
+  test('trims each text block and prices an all-blank prompt as zero', () => {
+    assert.equal(
+      estimateSystemContent([{ type: 'text', text: '  alpha  ' }, { type: 'text', text: '\nbeta\n' }]),
+      Math.ceil(('alpha' + '\n\n' + 'beta').length / 4) + 4,
+    )
+    assert.equal(estimateSystemContent([{ type: 'text', text: '   ' }, { type: 'text', text: '\n' }]), 0)
+  })
+
   test('a non-text element falls back to its JSON length; hostile elements degrade instead of throwing', () => {
     const block = { type: 'image', attachment: { width: 1, height: 1 } }
     assert.equal(estimateSystemContent([block]), Math.ceil(JSON.stringify(block).length / 4) + 4)
     assert.equal(estimateSystemContent([7]), Math.ceil('7'.length / 4) + 4)
-    assert.equal(estimateSystemContent([undefined]), 0 + 4)
+    assert.equal(estimateSystemContent([undefined]), 0, 'an unpriced element adds nothing')
     assert.equal(estimateSystemContent([{ type: 'text', text: 42 }]), Math.ceil('{"type":"text","text":42}'.length / 4) + 4)
     const cyclic: Record<string, unknown> = { type: 'weird' }
     cyclic.self = cyclic
-    assert.equal(estimateSystemContent([cyclic]), 4, 'role framing survives, content prices 0')
+    assert.equal(estimateSystemContent([cyclic]), 0, 'an unserializable element adds nothing')
   })
 })
 })

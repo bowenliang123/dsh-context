@@ -807,12 +807,12 @@ describe('assemble approximate flag', () => {
 describe('systemAt — the system prompt in force', () => {
   const sys = (seq: number, tokens: number, time = seq * 100) => ({ seq, time, tokens })
 
-  test('the last nonempty live node wins; a step resolves the prompt logged before it; dormant-only lists yield none', () => {
+  test('every surviving prompt prices into the aggregate; the newest nonempty node anchors; a step resolves only prompts logged before it', () => {
     const data = timeline({ systems: [sys(3, 10), sys(8, 0), sys(12, 20)] })
-    assert.deepEqual(systemAt(data, null, null), sys(12, 20))
+    assert.deepEqual(systemAt(data, null, null), sys(12, 30))
     assert.deepEqual(systemAt(timeline({ systems: [sys(3, 10), sys(8, 0)] }), null, null), sys(3, 10))
     assert.deepEqual(systemAt(data, null, 12), sys(3, 10))
-    assert.deepEqual(systemAt(data, null, 13), sys(12, 20))
+    assert.deepEqual(systemAt(data, null, 13), sys(12, 30))
     assert.equal(systemAt(data, null, 3), null, 'at the node itself the prompt is not yet in force')
     assert.equal(systemAt(timeline({ systems: [sys(3, 0)] }), null, null), null)
 

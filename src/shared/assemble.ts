@@ -34,12 +34,14 @@ export function systemAt(
 ): SystemPromptNode | null {
   const systems = data.systems
   if (systems !== undefined && systems.length > 0) {
-    for (let i = systems.length - 1; i >= 0; i--) {
-      const node = systems[i]
-      if (node.tokens <= 0) continue
-      if (seq === null || node.seq < seq) return node
+    let anchor: SystemPromptNode | null = null
+    let tokens = 0
+    for (const node of systems) {
+      if (seq !== null && node.seq >= seq) continue
+      tokens += node.tokens
+      if (node.tokens > 0) anchor = node
     }
-    return null
+    return anchor === null ? null : { seq: anchor.seq, time: anchor.time, tokens }
   }
   return header !== null && header.systemTokens !== undefined
     ? { seq: header.seq, time: header.time, tokens: header.systemTokens }
