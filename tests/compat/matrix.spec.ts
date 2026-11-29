@@ -276,7 +276,7 @@ describe.skipIf(reasons.length > 0)('compat matrix — real dsh sources per base
     })
 
     test('client: MarkdownText chrome prop', async () => {
-      assert.equal(await staging.dshHasString(baseline.tag, baseline.client.markdownChrome, 'packages/client/ui-primitives/src/markdown/MarkdownText.tsx'), true)
+      assert.equal(await staging.dshHasString(baseline.tag, baseline.client.markdownChrome.needle, baseline.client.markdownChrome.file), true)
     })
 
     test('client: the JsonTree faces the rich-text JSON body rides', async () => {

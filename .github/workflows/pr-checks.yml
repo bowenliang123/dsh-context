@@ -51,7 +51,7 @@ jobs:
             refs/tags/dsh-v0.2.0-rc.2:refs/tags/dsh-v0.2.0-rc.2 \
             refs/tags/dsh-v0.2.1-rc.2:refs/tags/dsh-v0.2.1-rc.2 \
             refs/tags/dsh-v0.2.2-rc.1:refs/tags/dsh-v0.2.2-rc.1 \
-            refs/tags/dsh-v0.2.2-rc.3:refs/tags/dsh-v0.2.2-rc.3
+            refs/tags/dsh-v0.2.3-alpha.3:refs/tags/dsh-v0.2.3-alpha.3
 
       # `pnpm test` is the vitest run only: all three projects plus the per-file coverage thresholds; typecheck is its own step above.
       - name: Test

@@ -1,8 +1,11 @@
-export type BaselineId = 'v0.2.0-rc.2' | 'v0.2.1-rc.2' | 'v0.2.2-rc.1' | 'v0.2.2-rc.3'
+export type BaselineId = 'v0.2.0-rc.2' | 'v0.2.1-rc.2' | 'v0.2.2-rc.1' | 'v0.2.3-alpha.3'
 
 export interface ClientSeam {
   imageFaceMethod: string
-  markdownChrome: string
+  markdownChrome: {
+    file: string
+    needle: string
+  }
   jsonTree: {
     file: string
     needles: readonly string[]
@@ -134,11 +137,13 @@ function baseline(id: BaselineId, tag: string, session: string, line: {
   stockIds?: readonly string[]
   extraFoldEvents?: readonly string[]
   platformModules?: readonly string[]
+  primitivesRoot?: string
   stateOfNeedle?: string
   fallbackStateOfNeedle?: string
   awaitableRegister?: boolean
-  account?: Partial<Omit<Baseline['balance']['account'], 'serviceFile' | 'bundleFile'>>
+  account?: Partial<Pick<Baseline['balance']['account'], 'serviceFile' | 'serviceNeedle' | 'providerFile' | 'providerNeedle' | 'bundleNeedle'>>
 } = {}): Baseline {
+  const primitives = line.primitivesRoot ?? 'packages/client/ui-primitives/src'
   return {
     id,
     tag,
@@ -157,9 +162,12 @@ function baseline(id: BaselineId, tag: string, session: string, line: {
     ],
     client: {
       imageFaceMethod: 'imageUrl',
-      markdownChrome: 'labels',
+      markdownChrome: {
+        file: `${primitives}/markdown/MarkdownText.tsx`,
+        needle: 'labels',
+      },
       jsonTree: {
-        file: 'packages/client/ui-primitives/src/JsonTree.tsx',
+        file: `${primitives}/JsonTree.tsx`,
         needles: ['data-json-expander', 'aria-expanded', 'css.summary', 'css.preview', 'css.punctuation', 'expandTopLevel', 'copyButtonTitle'],
       },
       platformModules: line.platformModules ?? DEFAULT_PLATFORM_MODULES,
@@ -201,9 +209,9 @@ function baseline(id: BaselineId, tag: string, session: string, line: {
         sessionsOpen: false,
       },
       codeHighlight: [
-        { file: 'packages/client/ui-primitives/src/code-highlighting.ts', needle: 'useCodeHighlighter', what: 'the highlighter hook the panel binds' },
-        { file: 'packages/client/ui-primitives/src/markdown/highlight.ts', needle: "lang: 'shellscript'", what: 'the shell grammar is pre-tokenized at boot' },
-        { file: 'packages/client/ui-primitives/src/markdown/highlight.ts', needle: '@shikijs/langs/powershell', what: 'the pwsh grammar loads through the lazy table' },
+        { file: `${primitives}/code-highlighting.ts`, needle: 'useCodeHighlighter', what: 'the highlighter hook the panel binds' },
+        { file: `${primitives}/markdown/highlight.ts`, needle: "lang: 'shellscript'", what: 'the shell grammar is pre-tokenized at boot' },
+        { file: `${primitives}/markdown/highlight.ts`, needle: '@shikijs/langs/powershell', what: 'the pwsh grammar loads through the lazy table' },
         { file: 'packages/client/ui-theme/src/styles/shiki.css', needle: 'shiki-token-function', what: 'the token sheet the runs resolve against' },
       ],
       subagentAddress: {
@@ -270,7 +278,7 @@ function baseline(id: BaselineId, tag: string, session: string, line: {
         },
       ],
       account: {
-        serviceFile: 'packages/credentials/deepseek-account/src/index.ts',
+        serviceFile: line.account?.serviceFile ?? 'packages/credentials/deepseek-account/src/index.ts',
         serviceNeedle: line.account?.serviceNeedle ?? 'abstract getBalance(client: AccountClientMetadata)',
         providerFile: line.account?.providerFile ?? 'packages/credentials/deepseek-account-platform/src/index.ts',
         providerNeedle: line.account?.providerNeedle ?? 'getBalance(client: AccountClientMetadata)',
@@ -317,11 +325,14 @@ export const BASELINES: readonly Baseline[] = [
     extraFoldEvents: ['job/registered', 'job/settled'],
   }),
   baseline('v0.2.2-rc.1', 'dsh-v0.2.2-rc.1', '0.2.2-rc.1', { ...line022Seams }),
-  baseline('v0.2.2-rc.3', 'dsh-v0.2.2-rc.3', '0.2.2-rc.3', {
+  baseline('v0.2.3-alpha.3', 'dsh-v0.2.3-alpha.3', '0.2.3-alpha.3', {
     ...line022Seams,
+    cordis: '4.2.0-alpha.2',
+    primitivesRoot: 'packages/client/ui-primitives/src/client',
     account: {
+      serviceFile: 'packages/account/deepseek-account/src/index.ts',
       serviceNeedle: 'interface Context { deepseekAccount: DeepSeekAccount }',
-      providerFile: 'packages/credentials/deepseek-account/src/index.ts',
+      providerFile: 'packages/account/deepseek-account/src/index.ts',
       bundleNeedle: "'@deepseek-ai/dsh-deepseek-account'",
     },
   }),
