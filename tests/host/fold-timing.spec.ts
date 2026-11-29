@@ -38,6 +38,13 @@ describe('timing — step lifecycle', () => {
     assert.equal(full.tps, 63 / (1_041 / 1_000))
   })
 
+  test('a burst above 1,000 tok/s is unmeasurable while the boundary itself is kept', () => {
+    const burst = requestsOf(driveTimeline(step(1, 0, 100, { tokenMs: 0, usage: { outputTokens: 200 } })).state)[0]
+    assert.ok(!('tps' in burst), '200 tokens in 100ms implies 2,000 tok/s')
+    const edge = requestsOf(driveTimeline(step(4, 0, 100, { tokenMs: 0, usage: { outputTokens: 100 } })).state)[0]
+    assert.equal(edge.tps, 1_000)
+  })
+
   test('a retried step prices its rate from the first attempt token, not the settled stream', () => {
     const full = requestsOf(driveTimeline([
       stepStart(1, { time: 1_000 }),

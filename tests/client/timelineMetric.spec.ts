@@ -13,6 +13,9 @@ describe('timelineMetric', () => {
     assert.equal(metricValueOf(req(), 'duration'), null)
     assert.equal(metricValueOf(undefined, 'duration'), null)
     assert.equal(metricValueOf(req({ tps: 60.5 }), 'tps'), 60.5)
+    assert.equal(metricValueOf(req({ tps: 1_000 }), 'tps'), 1_000)
+    assert.equal(metricValueOf(req({ tps: 1_000.5 }), 'tps'), null, 'implausible rates are not measurable')
+    assert.equal(metricValueOf(req({ tps: 0 }), 'tps'), null)
     assert.equal(metricValueOf(req({ tps: Number.NaN }), 'tps'), null)
     assert.equal(metricValueOf(req({ tps: '60' as unknown as number }), 'tps'), null)
     assert.equal(metricValueOf(req(), 'tps'), null)
@@ -22,7 +25,7 @@ describe('timelineMetric', () => {
     assert.equal(metricValueOf(req({ cacheRead: 10 }), 'cache'), null)
   })
 
-  test('ceilings: max for duration, P95 for tps, full scale for cache, nothing without rows', () => {
+  test('ceilings: the largest stamped value for duration and tps, full scale for cache, nothing without rows', () => {
     assert.equal(metricMaxOf([req({ activeMs: 100 }), req({ activeMs: 400 })], 'duration'), 400)
     assert.equal(metricMaxOf([req(), req()], 'duration'), null)
     assert.equal(metricMaxOf([req({ tps: 10 }), req({ tps: 30 })], 'tps'), 30)
@@ -33,11 +36,10 @@ describe('timelineMetric', () => {
     assert.equal(metricCeilingOf([1, 2], 'cache'), 100)
   })
 
-  test('the tps ceiling rides the 95th percentile so one burst cannot flatten the curve', () => {
+  test('the tps ceiling is the largest plausible rate', () => {
     const calm = Array.from({ length: 20 }, (_, i) => req({ tps: 100 + i }))
-    assert.equal(metricMaxOf(calm, 'tps'), 118)
-    const burst = [...calm, req({ tps: 100_000 })]
-    assert.equal(metricMaxOf(burst, 'tps'), 119, 'the single burst steps aside')
+    assert.equal(metricMaxOf(calm, 'tps'), 119)
+    assert.equal(metricMaxOf([...calm, req({ tps: 100_000 })], 'tps'), 119, 'an implausible rate does not move the axis')
     assert.equal(metricMaxOf([req({ tps: 5 })], 'tps'), 5)
   })
 

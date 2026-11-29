@@ -559,6 +559,10 @@ describe('RequestDetail header', () => {
     assert.ok(!text(query(m3.container, '.lc-detail-head')).includes('Throughput'), 'a non-finite rate degrades to no chip')
     await m3.unmount()
 
+    const m5 = await mount(h(RequestDetail, { request: req({ output: 120, tps: 2_000 }) }))
+    assert.ok(!text(query(m5.container, '.lc-detail-head')).includes('Throughput'), 'an implausible rate degrades to no chip')
+    await m5.unmount()
+
     const m4 = await mount(h(RequestDetail, { request: req({ activeMs: 0 }) }))
     assert.ok(!text(query(m4.container, '.lc-detail-head')).includes('Duration'), 'a zero-length step shows no duration')
     await m4.unmount()

@@ -1,6 +1,7 @@
 import { formLabelOf } from '../labels'
 import { memo, type ComponentType, type MouseEvent, type ReactElement, type ReactNode } from 'react'
 import type { ContextEventRecord, RequestRecord, SurfaceNode } from '../../shared/types'
+import { plausibleTpsOf } from '../../shared/tps'
 import { partsOf, CATS } from '../categories'
 import { cacheHitPercent } from '../format'
 import type { StepBrief } from '../brief'
@@ -153,7 +154,7 @@ export function makeRequestDetail(
     kit.useLocaleTick()
     const req = props.request
     if (!req) return null
-    const tps = req.tps
+    const tps = plausibleTpsOf(req.tps)
     const activeMs = req.activeMs
     const isTurn = req.stepCount !== undefined && req.stepCount > 1
     const head = isTurn
@@ -201,7 +202,7 @@ export function makeRequestDetail(
             {!delta && req.prompt !== undefined && req.cacheRead !== undefined
               ? <span className="lc-detail-metric">{t('detail.cache', { n: cacheHitPercent(req.cacheRead, req.prompt) ?? '—' })}</span>
               : null}
-            {!delta && tps !== undefined && Number.isFinite(tps)
+            {!delta && tps !== null
               ? <span className="lc-detail-metric" title={t('detail.tpsTip')}>{t('detail.tps', { n: tps.toFixed(1) })}</span>
               : null}
             {!delta && !isTurn && activeMs !== undefined && activeMs > 0

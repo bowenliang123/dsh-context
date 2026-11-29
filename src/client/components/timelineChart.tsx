@@ -74,7 +74,6 @@ export function makeTimelineChart(kit: ViewKit): (props: TimelineChartProps) => 
     total: number
     up: number
     metricMax: number | null
-    metricClipped: boolean
   }
 
   interface ChartBarProps {
@@ -278,11 +277,9 @@ export function makeTimelineChart(kit: ViewKit): (props: TimelineChartProps) => 
         }
       }
       const metricMax = metricCeilingOf(metricValues, metric)
-      const metricClipped = metricMax !== null && metricValues.some(value => value > metricMax)
-      setVisMax(prev => prev !== null && prev.total === total && prev.up === up
-        && prev.metricMax === metricMax && prev.metricClipped === metricClipped
+      setVisMax(prev => prev !== null && prev.total === total && prev.up === up && prev.metricMax === metricMax
         ? prev
-        : { total, up, metricMax, metricClipped })
+        : { total, up, metricMax })
     }
     const dnaMaxUp = useMemo(() => {
       if (dnaArray !== null) return dnaDeltaOn ? bandsMaximaOf(dnaArray).up : 0
@@ -316,15 +313,6 @@ export function makeTimelineChart(kit: ViewKit): (props: TimelineChartProps) => 
       () => (adaptive && visMax !== null && metric !== 'cache' ? visMax.metricMax : metricMaxOf(metricRows, metric)),
       [metricRows, metric, adaptive, visMax],
     )
-    const metricClipped = useMemo(() => {
-      if (adaptive && visMax !== null && metric !== 'cache') return visMax.metricClipped
-      if (maxMetric === null) return false
-      for (const row of metricRows) {
-        const value = metricValueOf(row, metric)
-        if (value !== null && value > maxMetric) return true
-      }
-      return false
-    }, [metricRows, metric, maxMetric, adaptive, visMax])
     const metricGeometry = useMemo(() => {
       const runs: string[] = []
       const dots: [number, number][] = []
@@ -342,7 +330,7 @@ export function makeTimelineChart(kit: ViewKit): (props: TimelineChartProps) => 
           flushRun()
           continue
         }
-        run.push([i * (BAR_W + BAR_GAP) + BAR_W / 2, Math.round((CHART_H - Math.min(value, ceiling) * scale) * 100) / 100])
+        run.push([i * (BAR_W + BAR_GAP) + BAR_W / 2, Math.round((CHART_H - value * scale) * 100) / 100])
       }
       flushRun()
       return { runs, dots }
@@ -770,7 +758,7 @@ export function makeTimelineChart(kit: ViewKit): (props: TimelineChartProps) => 
             <div className="lc-chart-tip">{tipRows.map((row, i) => <span key={i}>{row}</span>)}</div>
           ) : null}
         </div>
-        <MetricAxis metric={metric} max={maxMetric} kit={kit} clipped={metricClipped} />
+        <MetricAxis metric={metric} max={maxMetric} kit={kit} />
       </div>
     )
   }

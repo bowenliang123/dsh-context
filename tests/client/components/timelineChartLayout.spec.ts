@@ -273,10 +273,10 @@ describe('TimelineChart metric curve', () => {
     await m.unmount()
   })
 
-  test('the tps axis marks a clamped burst with a visible ≥', async () => {
+  test('the tps axis tops out at the largest stamped rate', async () => {
     const reqs = Array.from({ length: 20 }, (_, i) => req(i + 1, { tps: i === 19 ? 1000 : 100 }))
     const m = await mount(h(TimelineChart, propsOf(reqs, { metric: 'tps' })))
-    assert.equal(query(m.container, '.lc-axis-r .lc-axis-top').textContent, '≥100')
+    assert.equal(query(m.container, '.lc-axis-r .lc-axis-top').textContent, '1.0k')
     assert.ok(queryAll(query(m.container, '.lc-duration'), 'polyline:not(.lc-dur-halo)').length > 0)
     await m.unmount()
   })
@@ -295,8 +295,8 @@ describe('TimelineChart metric curve', () => {
     assert.equal(query(m.container, '.lc-axis-r .lc-axis-top').textContent, '9.0s')
     await m.update(h(TimelineChart, propsOf(reqs, { adaptive: true, metric: 'tps' })))
     await flush()
-    assert.equal(query(m.container, '.lc-axis-r .lc-axis-top').textContent, '≥100', 'the visible ceiling clips the burst')
-    assert.equal(query(m.container, '.lc-axis-r').getAttribute('title'), kit.t('timeline.tpsAxis'))
+    assert.equal(query(m.container, '.lc-axis-r .lc-axis-top').textContent, '1.0k', 'the visible ceiling follows the metric')
+    assert.equal(query(m.container, '.lc-axis-r').getAttribute('title'), kit.t('timeline.tps'))
     await m.unmount()
   })
 
@@ -307,7 +307,7 @@ describe('TimelineChart metric curve', () => {
     ]
     const tps = await mount(h(TimelineChart, propsOf(reqs, { metric: 'tps', hoveredSeq: 1 })))
     const tpsAxis = query(tps.container, '.lc-axis-r')
-    assert.equal(tpsAxis.getAttribute('title'), kit.t('timeline.tpsAxis'))
+    assert.equal(tpsAxis.getAttribute('title'), kit.t('timeline.tps'))
     assert.equal(query(tpsAxis, '.lc-axis-top').textContent, '40')
     assert.equal(query(tpsAxis, '.lc-axis-mid').textContent, '20')
     assert.equal(

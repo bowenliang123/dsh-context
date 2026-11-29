@@ -58,7 +58,6 @@ interface RibbonGeometry {
   maxTotal: number
   maxUp: number
   metricMax: number | null
-  clipped: boolean
   baseline: number
   scale: number
   bands: RibbonBand[]
@@ -72,7 +71,6 @@ function ribbonGeometry(requests: RequestRecord[], metricRows: RequestRecord[], 
     maxTotal: 1,
     maxUp: 0,
     metricMax: null,
-    clipped: false,
     baseline: CHART_H,
     scale: 1,
     bands: [],
@@ -131,8 +129,7 @@ function ribbonGeometry(requests: RequestRecord[], metricRows: RequestRecord[], 
       flushRun()
       continue
     }
-    if (value > ceiling) geo.clipped = true
-    run.push([i, yOf(Math.min(value, ceiling), scale, CHART_H)])
+    run.push([i, yOf(value, scale, CHART_H)])
   }
   flushRun()
   return geo
@@ -610,7 +607,7 @@ export function makeTimelineOverview(kit: ViewKit): (props: TimelineOverviewProp
             <div className="lc-chart-tip">{tipRows.map((row, i) => <span key={i}>{row}</span>)}</div>
           ) : null}
         </div>
-        <MetricAxis metric={metric} max={geo.metricMax} kit={kit} clipped={geo.clipped} />
+        <MetricAxis metric={metric} max={geo.metricMax} kit={kit} />
       </div>
     )
   }
