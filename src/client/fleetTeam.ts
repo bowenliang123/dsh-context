@@ -119,9 +119,9 @@ function catalogMemberOf(entry: unknown): FleetTeamMember | null {
 }
 
 export function teamOfProjection(props: SessionStandardProps, sessionId: string | undefined): FleetTeam | null {
-  const value = projectionOf(props, 'agentTeam', read => asRecord(read))
-  if (value === null) return null
-  return teamOf(value, projectionOf(props, 'subagentCatalog', read => asRecord(read)), sessionId)
+  const value = projectionOf(props, 'agentTeam', asRecord)
+  const catalog = projectionOf(props, 'subagentCatalog', asRecord)
+  return value === null ? null : teamOf(value, catalog, sessionId)
 }
 
 export function teamMemberOf(team: FleetTeam | null, sessionId: string): FleetTeamMember | null {
