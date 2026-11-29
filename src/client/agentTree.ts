@@ -18,7 +18,7 @@ export interface AgentRow {
   displayTitle?: string
   title?: string
   parentId?: string
-  origin?: 'subagent'
+  origin?: 'subagent' | 'side'
   running: boolean
   blank: boolean
   updatedAt: number
@@ -90,7 +90,7 @@ export function agentRowOf(value: unknown): AgentRow | null {
     ...(typeof rec.displayTitle === 'string' ? { displayTitle: rec.displayTitle } : {}),
     ...(typeof rec.title === 'string' ? { title: rec.title } : {}),
     ...(typeof rec.parentId === 'string' ? { parentId: rec.parentId } : {}),
-    ...(rec.origin === 'subagent' ? { origin: rec.origin } : {}),
+    ...(rec.origin === 'subagent' || rec.origin === 'side' ? { origin: rec.origin } : {}),
     running: rec.running === true,
     blank: rec.blank === true,
     updatedAt: numOf(rec.updatedAt),

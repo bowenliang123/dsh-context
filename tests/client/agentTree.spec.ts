@@ -36,15 +36,17 @@ describe('agentRowOf', () => {
     assert.deepEqual(agentRowOf({}), {
       running: false, blank: false, updatedAt: 0,
     })
-    assert.deepEqual(agentRowOf({
-      displayTitle: 'Main', title: 'T', parentId: 'p', origin: 'subagent',
-      running: true, blank: true, updatedAt: 42,
-      projectionValues: { title: 'x' },
-    }), {
-      displayTitle: 'Main', title: 'T', parentId: 'p', origin: 'subagent',
-      running: true, blank: true, updatedAt: 42,
-      projections: { title: 'x' },
-    })
+    for (const origin of ['subagent', 'side'] as const) {
+      assert.deepEqual(agentRowOf({
+        displayTitle: 'Main', title: 'T', parentId: 'p', origin,
+        running: true, blank: true, updatedAt: 42,
+        projectionValues: { title: 'x' },
+      }), {
+        displayTitle: 'Main', title: 'T', parentId: 'p', origin,
+        running: true, blank: true, updatedAt: 42,
+        projections: { title: 'x' },
+      })
+    }
     assert.deepEqual(agentRowOf({
       displayTitle: 1, title: null, parentId: 2, origin: false,
       running: 'yes', updatedAt: 'soon', projectionValues: 7,
@@ -54,8 +56,9 @@ describe('agentRowOf', () => {
 })
 
 describe('familyParentOf', () => {
-  test('only a subagent row draws a family edge — fork seed lineage does not', () => {
+  test('only a subagent row draws a family edge — fork seeds and side conversations do not', () => {
     assert.equal(familyParentOf({ parentId: 'p', origin: 'subagent', running: false, blank: false, updatedAt: 0 }), 'p')
+    assert.equal(familyParentOf({ parentId: 'p', origin: 'side', running: false, blank: false, updatedAt: 0 }), undefined)
     assert.equal(familyParentOf({ parentId: 'p', running: false, blank: false, updatedAt: 0 }), undefined)
     assert.equal(familyParentOf({ origin: 'subagent', running: false, blank: false, updatedAt: 0 }), undefined)
     assert.equal(familyParentOf(undefined), undefined)
