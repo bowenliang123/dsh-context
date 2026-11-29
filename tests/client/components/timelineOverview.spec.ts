@@ -170,7 +170,7 @@ describe('TimelineOverview metric curve', () => {
     await tps.unmount()
 
     const cache = await mount(h(TimelineOverview, overviewPropsOf(metricReqs, { metric: 'cache', hoveredSeq: 2 })))
-    assert.equal(query(cache.container, '.lc-axis-r').getAttribute('title'), kit.t('timeline.cache'))
+    assert.equal(query(cache.container, '.lc-axis-r').getAttribute('title'), kit.t('timeline.cacheAxis'))
     assert.equal(query(cache.container, '.lc-axis-r .lc-axis-top').textContent, '100%')
     assert.equal(queryAll(query(cache.container, '.lc-chart-tip'), 'span').at(-1)?.textContent, kit.t('detail.cache', { n: '100.00' }))
     await cache.unmount()

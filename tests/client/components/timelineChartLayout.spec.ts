@@ -322,7 +322,7 @@ describe('TimelineChart metric curve', () => {
 
     const cache = await mount(h(TimelineChart, propsOf(reqs, { metric: 'cache', hoveredSeq: 1 })))
     const cacheAxis = query(cache.container, '.lc-axis-r')
-    assert.equal(cacheAxis.getAttribute('title'), kit.t('timeline.cache'))
+    assert.equal(cacheAxis.getAttribute('title'), kit.t('timeline.cacheAxis'))
     assert.equal(query(cacheAxis, '.lc-axis-top').textContent, '100%')
     assert.equal(query(cacheAxis, '.lc-axis-q3').textContent, '75%')
     assert.equal(query(cacheAxis, '.lc-axis-mid').textContent, '50%')
