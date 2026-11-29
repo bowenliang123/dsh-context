@@ -2,8 +2,13 @@ import assert from 'node:assert/strict'
 import { describe, test } from 'vitest'
 import type { ActivityDay } from '../../src/shared/types'
 import { boot, call, summaryOf, pageOf, tallyOf, recordOf, usageOf, currentOf, timelineOf, timingOf, dayOf, costOfUsage } from './helpers/overview'
+import { dayKeyOf, shiftDayKey } from '../../src/shared/days'
 
 describe('dsh-context overview route', () => {
+
+  function localDayOf(base: number, offset: number): string {
+    return shiftDayKey(dayKeyOf(base) ?? '', offset) ?? ''
+  }
 
   test('page filters, sorts, paginates, and keeps scopeTotal/groups on the pre-group scope', async () => {
     const records: unknown[] = []
@@ -166,23 +171,18 @@ describe('dsh-context overview route', () => {
     const today = new Date(now)
     today.setHours(0, 0, 0, 0)
     const todayStart = today.getTime()
-    const localDay = (offset: number): string => {
-      const date = new Date(now)
-      date.setDate(date.getDate() + offset)
-      return `${String(date.getFullYear()).padStart(4, '0')}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
-    }
     const harness = await boot({
       records: [recordOf('today'), recordOf('old'), recordOf('quiet')],
       values: {
         today: {
           contextTimeline: timelineOf({ total: 10, turns: 1, lastUser: 'please fix the bug' }),
-          contextActivity: { days: { [localDay(0)]: dayOf(10, 1, { turns: 1, toolCalls: 0 }) } },
+          contextActivity: { days: { [localDayOf(now, 0)]: dayOf(10, 1, { turns: 1, toolCalls: 0 }) } },
           title: 'Today session',
           sessionListMetadata: { blank: false, lastPromptAt: now },
         },
         old: {
           contextTimeline: timelineOf({ total: 5, turns: 1 }),
-          contextActivity: { days: { [localDay(-40)]: dayOf(0, 0, { turns: 2 }), [localDay(-41)]: dayOf(1, 0) } },
+          contextActivity: { days: { [localDayOf(now, -40)]: dayOf(0, 0, { turns: 2 }), [localDayOf(now, -41)]: dayOf(1, 0) } },
           sessionListMetadata: { blank: false, lastPromptAt: todayStart - 40 * 86_400_000 },
         },
         quiet: { contextTimeline: timelineOf({ total: 1, turns: 0 }), sessionListMetadata: { blank: false, lastPromptAt: todayStart - 86_400_000 } },
@@ -203,12 +203,38 @@ describe('dsh-context overview route', () => {
     assert.equal(bounded.sessions, 3, 'rows inside the bound match by updatedAt without reading activity')
     const invalidDay = summaryOf(await call(harness, { part: 'summary', scope: { day: 'not-a-day' } }))
     assert.equal(invalidDay.sessions, 0)
-    const quietDay = summaryOf(await call(harness, { part: 'summary', scope: { day: localDay(-40) } }))
+    const quietDay = summaryOf(await call(harness, { part: 'summary', scope: { day: localDayOf(now, -40) } }))
     assert.equal(quietDay.sessions, 0, 'a zero-metric day never admits its row')
     const byQuery = summaryOf(await call(harness, { part: 'summary', scope: { query: 'bug' } }))
     assert.equal(byQuery.sessions, 1, 'the query matches the last user text')
     const byMiss = summaryOf(await call(harness, { part: 'summary', scope: { query: 'nothing-here' } }))
     assert.equal(byMiss.sessions, 0)
+  })
+
+  test('the day presets bill whole local days: seven for 7d and thirty for 30d', async () => {
+    const now = Date.now()
+    const atNoon = (offset: number): number => new Date(`${localDayOf(now, offset)}T12:00:00`).getTime()
+    const harness = await boot({
+      records: [recordOf('edge', { createdAt: atNoon(-6) }), recordOf('older', { createdAt: atNoon(-7) })],
+      values: {
+        edge: {
+          contextActivity: { days: { [localDayOf(now, -6)]: dayOf(10, 1) } },
+          sessionListMetadata: { blank: false, lastPromptAt: atNoon(-6) },
+        },
+        older: {
+          contextActivity: { days: { [localDayOf(now, -7)]: dayOf(20, 1) } },
+          sessionListMetadata: { blank: false, lastPromptAt: atNoon(-7) },
+        },
+      },
+    })
+    const week = summaryOf(await call(harness, { part: 'summary', scope: { range: '7d' } }))
+    assert.equal(week.tokens, 10, 'the seventh day back counts and the eighth stays out')
+    assert.equal(week.sessions, 1)
+    assert.equal(week.window?.from, localDayOf(now, -6))
+    assert.equal(week.window?.to, localDayOf(now, 0))
+    const month = summaryOf(await call(harness, { part: 'summary', scope: { range: '30d' } }))
+    assert.equal(month.tokens, 30, 'the thirtieth day back still counts')
+    assert.equal(month.window?.from, localDayOf(now, -29))
   })
 
   test('hostile cost, timing, activity, and tally shapes degrade field-by-field', async () => {

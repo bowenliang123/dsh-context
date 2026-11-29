@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, test } from 'vitest'
 import { attachmentExtension, attachmentOf, attachmentsIn, isImageName, leafNameOf } from '../../src/shared/attachment'
-import { dayKeyOf, endOfDayKey, monthGridOf, shiftDayKey, shiftMonthKey, startOfDayKey, sundayOfWeek, weekdayOf } from '../../src/shared/days'
+import { dayKeyOf, endOfDayKey, monthGridOf, shiftDayKey, shiftMonthKey, startOfDayKey, startOfRecentRange, sundayOfWeek, weekdayOf } from '../../src/shared/days'
 import { amountOf, asPlainObject, asRecord, stringOf } from '../../src/shared/decode'
 import { estimateSystemContent, estimateSystemTokens } from '../../src/shared/estimate'
 import { estimateFileTokens } from '../../src/shared/fileTokens'
@@ -207,6 +207,19 @@ describe('startOfDayKey / endOfDayKey', () => {
     assert.equal(startOfDayKey('2026-03-08'), new Date(2026, 2, 8, 0, 0, 0, 0).getTime(), 'a DST-short day still opens on its own midnight')
     assert.equal(startOfDayKey('2026-02-30'), null)
     assert.equal(endOfDayKey('nope'), null)
+  })
+})
+
+describe('startOfRecentRange', () => {
+  test('opens at local midnight, today counted as the last day of the range', () => {
+    const late = new Date(2026, 10, 29, 22, 40).getTime()
+    assert.equal(startOfRecentRange('today', late), new Date(2026, 10, 29).getTime())
+    assert.equal(startOfRecentRange('7d', late), new Date(2026, 10, 23).getTime())
+    assert.equal(startOfRecentRange('30d', late), new Date(2026, 9, 31).getTime())
+  })
+
+  test('reaches back across a year boundary', () => {
+    assert.equal(startOfRecentRange('7d', new Date(2026, 0, 3, 1).getTime()), new Date(2025, 11, 28).getTime())
   })
 })
 

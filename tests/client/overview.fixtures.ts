@@ -179,11 +179,7 @@ function inRangeOf(row: ServerRow, range: OverviewScope['range']): boolean {
 
 function rangeWindowOfScope(range: OverviewScope['range']): { start: number | null; end: number | null } {
   const effective = range ?? '30d'
-  return typeof effective === 'object'
-    ? effective
-    : effective === 'today'
-      ? { start: MIDNIGHT, end: null }
-      : { start: NOW - (effective === '7d' ? 7 : 30) * 86_400_000, end: null }
+  return typeof effective === 'object' ? effective : rangeWindowOf(effective, NOW)
 }
 
 function coveredOf(row: ServerRow, coverage: OverviewCoverage): boolean {

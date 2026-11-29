@@ -6,7 +6,7 @@ import { makeCtx, openPanel, propsOf, settingsWith } from './overviewPanelHarnes
 import { resetInvalidations } from '../../../src/client/invalidation'
 import { createContextSettings, type ContextSettings } from '../../../src/client/settings'
 import type { DefaultOverviewRange } from '../../../src/shared/types'
-import { dayKeyOf } from '../../../src/shared/days'
+import { shiftDayKey } from '../../../src/shared/days'
 import { TestClientCtx, asClientCtx } from '../helpers/harness'
 import { click, flush, hover, makeKit, mount, query, queryAll, settle, text, unhover } from '../helpers/kit'
 import {
@@ -298,7 +298,7 @@ describe('OverviewPanel', () => {
     assert.ok(!rangeButtons[2].className.includes('lc-gran-on'), 'the schema default stands down')
     assert.deepEqual(
       queryAll(m.container, '.lc-dp-half').map(el => el.textContent),
-      [dayKeyOf(NOW - 7 * 86_400_000), TODAY],
+      [shiftDayKey(TODAY, -6), TODAY],
       'the page opens on the configured window',
     )
     assert.equal(cardsOf(m.container).length, 2, 'the scope follows the preset')
@@ -354,7 +354,7 @@ describe('OverviewPanel', () => {
     assert.ok(again[1].className.includes('lc-gran-on'), 'the remount reads the written default')
     assert.deepEqual(
       queryAll(second.m.container, '.lc-dp-half').map(el => el.textContent),
-      [dayKeyOf(NOW - 7 * 86_400_000), TODAY],
+      [shiftDayKey(TODAY, -6), TODAY],
       'the remount opens on the written window',
     )
     await second.m.unmount()
@@ -398,8 +398,7 @@ describe('OverviewPanel', () => {
     const rangeButtons = queryAll<HTMLButtonElement>(m.container, '.lc-ov-range .lc-gran-btn')
     assert.equal(rangeButtons.length, 3)
     const span = () => queryAll(m.container, '.lc-dp-half').map(el => el.textContent)
-    const thirty = new Date(NOW - 30 * 86_400_000)
-    assert.deepEqual(span(), [dayKeyOf(thirty.getTime()), TODAY], '30d shows the thirty days it covers')
+    assert.deepEqual(span(), [shiftDayKey(TODAY, -29), TODAY], '30d shows the thirty days it covers')
     await click(rangeButtons[0])
     await settle(5)
     assert.deepEqual(span(), [TODAY, TODAY], "today's own day on both ends")
@@ -407,7 +406,7 @@ describe('OverviewPanel', () => {
     assert.equal(queryAll(m.container, '.lc-stat-value')[0].textContent, '1')
     await click(rangeButtons[1])
     await settle(5)
-    assert.deepEqual(span(), [dayKeyOf(NOW - 7 * 86_400_000), TODAY])
+    assert.deepEqual(span(), [shiftDayKey(TODAY, -6), TODAY])
     assert.equal(cardsOf(m.container).length, 2, 'the yesterday-active session joins the prompt-fresh one')
     assert.equal(queryAll(m.container, '.lc-stat-value')[0].textContent, '2')
     await click(rangeButtons[2])
@@ -463,6 +462,21 @@ describe('OverviewPanel', () => {
     )
     assert.equal(cardsOf(back.m.container).length, 2, 'the same window a forward pick would have left')
     await back.m.unmount()
+  })
+
+  test('the head names the window the host reports, so the span matches the billed days', async () => {
+    stubRoutes({
+      summary: (body) => ({
+        ...summaryValueFor(body),
+        summary: summaryRaw({ window: { start: 0, end: 1, from: '2026-11-23', to: '2026-11-29' } }),
+      }),
+    })
+    const { m } = await openPanel(makeCtx())
+    assert.deepEqual(
+      queryAll(m.container, '.lc-dp-half').map(el => el.textContent),
+      ['2026-11-23', '2026-11-29'],
+    )
+    await m.unmount()
   })
 
   test('the hosted heatmap day pin re-scopes the page and tallies; its metric toggle re-prices between tokens and sessions', async () => {

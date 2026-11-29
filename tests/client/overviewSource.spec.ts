@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import assert from 'node:assert/strict'
 import { afterEach, describe, test, vi } from 'vitest'
 import { type OverviewRequest, type OverviewScope } from '../../src/shared/types'
+import { dayKeyOf, shiftDayKey, startOfDayKey } from '../../src/shared/days'
 import { cleanupMounts, flush, mount, settle, type Mounted } from './helpers/kit'
 import { BASE_COVERAGE, coverageOf, daysValue, pageValue, projectsValue, summaryRaw, summaryValue, tallyValue } from './helpers/overviewWire'
 import { currentSessionOf, projectOf, UNGROUPED_KEY } from '../../src/client/overviewModel'
@@ -895,10 +896,11 @@ describe('overview current-session seat', () => {
 })
 
 describe('overview range windows', () => {
-  test('range windows start at midnight or the period floor', () => {
-    assert.deepEqual(rangeWindowOf('today', NOW), { start: new Date(NOW).setHours(0, 0, 0, 0), end: null })
-    assert.deepEqual(rangeWindowOf('7d', NOW), { start: NOW - 7 * 86_400_000, end: null })
-    assert.deepEqual(rangeWindowOf('30d', NOW), { start: NOW - 30 * 86_400_000, end: null })
+  test('range windows start at local midnight, so each preset covers exactly its day count', () => {
+    const today = dayKeyOf(NOW) ?? ''
+    assert.deepEqual(rangeWindowOf('today', NOW), { start: startOfDayKey(today), end: null })
+    assert.deepEqual(rangeWindowOf('7d', NOW), { start: startOfDayKey(shiftDayKey(today, -6) ?? ''), end: null })
+    assert.deepEqual(rangeWindowOf('30d', NOW), { start: startOfDayKey(shiftDayKey(today, -29) ?? ''), end: null })
   })
 
   test('day ranges order both ends and reject unreadable keys', () => {

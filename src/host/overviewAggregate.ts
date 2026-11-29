@@ -1,5 +1,5 @@
 import { CATS, RING_ORDER, billedParts } from '../shared/categories'
-import { dayKeyOf, endOfDayKey, startOfDayKey } from '../shared/days'
+import { dayKeyOf, endOfDayKey, startOfDayKey, startOfRecentRange } from '../shared/days'
 import { mergeCostUsage } from '../shared/pricing'
 import type {
   ActivityDay,
@@ -74,12 +74,7 @@ export function windowOf(
       ? { start: range.end, end: range.start }
       : { start: range.start, end: range.end }
   }
-  if (range === 'today') {
-    const midnight = new Date(now)
-    midnight.setHours(0, 0, 0, 0)
-    return { start: midnight.getTime(), end: null }
-  }
-  return { start: now - (range === '7d' ? 7 : 30) * 86_400_000, end: null }
+  return { start: startOfRecentRange(range, now), end: null }
 }
 
 function dayInScope(key: string, scope: Window): boolean {
