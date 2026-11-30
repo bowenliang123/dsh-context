@@ -4,7 +4,7 @@ export const DICT_EN = {
   'tab.context': 'Context',
   'tab.fleet': 'Fleet',
   'sidebar.guideDescription': 'Inspect context composition, stats, and evolution.',
-  'panel.deltaComposition': 'Delta Composition',
+  'panel.delta': 'Delta',
   'panel.timeline': 'Timeline',
   'panel.tools': 'Tools',
   'panel.commands': 'Commands',

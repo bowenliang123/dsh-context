@@ -192,7 +192,7 @@ export function makeContextSection(ctx: ClientCtx, kit: ViewKit): (props: Contex
           reserve={line.reserve}
         />
         <div className="lc-psec-steps">
-          <span className="lc-psec-steps-label">{t('panel.deltaComposition')}</span>
+          <span className="lc-psec-steps-label">{t('panel.delta')}</span>
           <button type="button" className="lc-psec-view" onClick={openView('timeline')} title={t('timeline.title')}>
             {t('panel.timeline')}
             <Arrow />
