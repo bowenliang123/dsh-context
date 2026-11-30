@@ -10,6 +10,7 @@ import type { ViewKit } from '../viewkit'
 import { QuietBoundary } from './quietBoundary'
 import { makeStackedBar } from './stackedBar'
 import { TipBubble, tipShiftStyle, useTipShift } from './tip'
+import { IconChevronDown, IconChevronUp } from '../primitives'
 
 const RETRIES = 2
 
@@ -17,11 +18,27 @@ const RETRY_MS = 300
 
 const SNAPSHOT_COALESCE_MS = 250
 
+const FOLD_KEY = 'dsh-context:section-folded'
+
 const LANE_STYLE: CSSProperties = {
   gridRow: 1,
   background: 'color-mix(in srgb, var(--dsw-alias-label-secondary) 8%, transparent)',
   borderRadius: '3px 3px 1px 1px',
   pointerEvents: 'none',
+}
+
+function readFolded(): boolean {
+  try {
+    return globalThis.localStorage.getItem(FOLD_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
+function writeFolded(folded: boolean): void {
+  try {
+    globalThis.localStorage.setItem(FOLD_KEY, folded ? '1' : '0')
+  } catch {}
 }
 
 function aborted(controller: AbortController): boolean {
@@ -96,6 +113,7 @@ export function makeContextSection(ctx: ClientCtx, kit: ViewKit): (props: Contex
     const breakdown = projectionOf(props, 'contextBreakdown', contextBreakdownOf)
     const [hoverKey, setHoverKey] = useState<string | null>(null)
     const [hoverStep, setHoverStep] = useState<number | null>(null)
+    const [folded, setFolded] = useState(readFolded)
     const wrapRef = useRef<HTMLDivElement | null>(null)
     const tipRef = useRef<HTMLDivElement | null>(null)
     const series = panelHeadRows(data)
@@ -135,6 +153,12 @@ export function makeContextSection(ctx: ClientCtx, kit: ViewKit): (props: Contex
       if (openFleetView(ctx, t('tab.fleet'))) dismiss()
       else openTab()
     }
+    const toggleFold = (): void => {
+      const next = !folded
+      setFolded(next)
+      writeFolded(next)
+    }
+    const foldLabel = t(folded ? 'fleet.expand' : 'fleet.collapse')
     const commandCount = data.commandStats?.runs
     const tip = hovered === undefined
       ? null
@@ -145,7 +169,7 @@ export function makeContextSection(ctx: ClientCtx, kit: ViewKit): (props: Contex
       }
     const tipStyle = hoverIndex === null ? { left: '50%' } : { left: `${(hoverIndex + 0.5) / PANEL_STEP_COUNT * 100}%`, ...tipShiftStyle(tipShift) }
     return (
-      <div className="lc-psec" data-lc-panel-context="">
+      <div className={'lc-psec' + (folded ? ' lc-psec-folded' : '')} data-lc-panel-context="">
         <button type="button" className="lc-psec-current" onClick={openView('current')} aria-label={t('overview.title')}>
           <span className="lc-psec-figure">
             <b>{fmt(line.tokens)}</b>
@@ -263,6 +287,16 @@ export function makeContextSection(ctx: ClientCtx, kit: ViewKit): (props: Contex
               <b>{subagents === null ? '—' : fmt(subagents)}</b> {t('panel.subagents')}
             </button>
           </span>
+          <button
+            type="button"
+            className="lc-psec-fold"
+            aria-expanded={!folded}
+            aria-label={foldLabel}
+            title={foldLabel}
+            onClick={toggleFold}
+          >
+            {folded ? <IconChevronDown size={12} /> : <IconChevronUp size={12} />}
+          </button>
         </div>
       </div>
     )

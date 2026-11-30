@@ -1,5 +1,7 @@
 import { act, createElement as h } from 'react'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { afterEach, describe, test, vi } from 'vitest'
 import { makeContextSection } from '../../../src/client/components/contextPanel'
 import { makeKit, click, flush, focus, hover, mount, query, queryAll, text, until } from '../helpers/kit'
@@ -491,5 +493,62 @@ describe('ContextSection', () => {
     assert.equal(context.clicks(), 0)
     assert.equal(dismiss.mock.calls.length, 2)
     await m.unmount()
+  })
+
+  test('the footer arrow folds the chart, and the choice outlives a remount', async () => {
+    localStorage.clear()
+    const Section = section()
+    const m = await mount(h(Section, { sessionId: 's1', useProjection: projectionsOf(fullHead()) }))
+    await flush()
+    const foldOf = (container: HTMLElement): HTMLElement => query(container, '.lc-psec-fold')
+    const foldedOf = (container: HTMLElement): boolean => query(container, '.lc-psec').classList.contains('lc-psec-folded')
+    assert.equal(queryAll(m.container, '.lc-psec-col').length, 2)
+    assert.equal(foldedOf(m.container), false)
+    assert.equal(foldOf(m.container).getAttribute('aria-expanded'), 'true')
+    assert.equal(foldOf(m.container).getAttribute('title'), 'Collapse')
+    await click(foldOf(m.container))
+    assert.equal(foldedOf(m.container), true, 'the stylesheet hides the bar, the composition row, and the chart from this modifier')
+    assert.equal(queryAll(m.container, '.lc-psec-current').length, 1, 'the headline stays')
+    assert.equal(queryAll(m.container, '.lc-psec-stat').length, 4, 'the stats stay')
+    assert.equal(foldOf(m.container).getAttribute('aria-expanded'), 'false')
+    assert.equal(foldOf(m.container).getAttribute('title'), 'Expand')
+    await m.unmount()
+
+    const reopened = await mount(h(Section, { sessionId: 's1', useProjection: projectionsOf(fullHead()) }))
+    await flush()
+    assert.equal(foldOf(reopened.container).getAttribute('aria-expanded'), 'false', 'the choice outlives the unmount')
+    assert.equal(foldedOf(reopened.container), true)
+    await click(foldOf(reopened.container))
+    assert.equal(foldOf(reopened.container).getAttribute('aria-expanded'), 'true')
+    assert.equal(foldedOf(reopened.container), false)
+    await reopened.unmount()
+    localStorage.clear()
+  })
+
+  test('a blocked storage starts unfolded and still folds for this mount', async () => {
+    vi.stubGlobal('localStorage', {
+      getItem: () => { throw new Error('blocked') },
+      setItem: () => { throw new Error('blocked') },
+    })
+    const Section = section()
+    const m = await mount(h(Section, { sessionId: 's1', useProjection: projectionsOf(fullHead()) }))
+    await flush()
+    const fold = (): HTMLElement => query(m.container, '.lc-psec-fold')
+    assert.equal(fold().getAttribute('aria-expanded'), 'true')
+    await click(fold())
+    assert.equal(fold().getAttribute('aria-expanded'), 'false')
+    assert.equal(query(m.container, '.lc-psec').classList.contains('lc-psec-folded'), true)
+    await m.unmount()
+  })
+
+  test('the folded modifier keeps only the headline and the stats row', () => {
+    const css = readFileSync(join(process.cwd(), 'src/client/styles/contextPanel.css'), 'utf8')
+    const match = css.match(/\.lc-psec-folded > :not\(([^)]*)\)\s*\{\s*display: none;/)
+    assert.ok(match, 'the folded rule must keep its selector shape')
+    assert.deepEqual(
+      match[1].split(',').map(selector => selector.trim()).sort(),
+      ['.lc-psec-current', '.lc-psec-foot'].sort(),
+      'a folded section keeps its headline and the stats row that holds the fold arrow',
+    )
   })
 })
