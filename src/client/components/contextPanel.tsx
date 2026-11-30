@@ -159,7 +159,6 @@ export function makeContextSection(ctx: ClientCtx, kit: ViewKit): (props: Contex
       writeFolded(next)
     }
     const foldLabel = t(folded ? 'fleet.expand' : 'fleet.collapse')
-    const commandCount = data.commandStats?.runs
     const tip = hovered === undefined
       ? null
       : {
@@ -266,19 +265,19 @@ export function makeContextSection(ctx: ClientCtx, kit: ViewKit): (props: Contex
         <div className="lc-psec-foot">
           <span className="lc-psec-unit">
             <button type="button" className="lc-psec-stat lc-psec-link" title={t('stats.toolsMoreTip')} onClick={openView('tools')}>
-              <b>{data.toolCalls === undefined ? '—' : fmt(data.toolCalls)}</b> {t('panel.tools')}
+              <b>{fmt(data.toolCalls ?? 0)}</b> {t('panel.tools')}
             </button>
             <span className="lc-psec-sep" aria-hidden="true">·</span>
           </span>
           <span className="lc-psec-unit">
             <button type="button" className="lc-psec-stat lc-psec-link" title={t('stats.commandsMoreTip')} onClick={openView('commands')}>
-              <b>{commandCount === undefined ? '—' : fmt(commandCount)}</b> {t('panel.commands')}
+              <b>{fmt(data.commandStats?.runs ?? 0)}</b> {t('panel.commands')}
             </button>
             <span className="lc-psec-sep" aria-hidden="true">·</span>
           </span>
           <span className="lc-psec-unit">
             <button type="button" className="lc-psec-stat lc-psec-link" title={t('stats.skillsJump')} onClick={openView('skills')}>
-              <b>{data.counts?.skills === undefined ? '—' : fmt(data.counts.skills)}</b> {t('panel.skills')}
+              <b>{fmt(data.counts?.skills ?? 0)}</b> {t('panel.skills')}
             </button>
             <span className="lc-psec-sep" aria-hidden="true">·</span>
           </span>

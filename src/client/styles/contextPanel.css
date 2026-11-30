@@ -165,12 +165,14 @@
 }
 
 .lc-psec-foot {
+  --lc-psec-fold: 24px;
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   gap: 3px 0;
   min-width: 0;
-  padding: 0 4px;
+  padding: 0 calc(var(--lc-psec-fold) + 2px) 0 4px;
   color: var(--dsw-alias-label-tertiary);
   font-size: 11px;
   line-height: 18px;
@@ -200,26 +202,22 @@
 .lc-psec-unit {
   display: inline-flex;
   align-items: baseline;
-  gap: 8px;
-}
-
-.lc-psec-unit + .lc-psec-unit {
-  margin-left: 8px;
 }
 
 .lc-psec-sep {
-  color: var(--dsw-alias-label-dimmed);
+  padding: 0 4px;
 }
 
 .lc-psec-fold {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  transform: translateY(-50%);
   display: inline-flex;
-  flex: none;
-  align-self: center;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  height: 24px;
-  margin: -3px 0 -3px auto;
+  width: var(--lc-psec-fold);
+  height: var(--lc-psec-fold);
   padding: 0;
   border: 0;
   border-radius: 5px;
@@ -234,23 +232,9 @@
   color: var(--dsw-alias-label-primary);
 }
 
-@container lc-psec (max-width: 360px) {
-  .lc-psec-unit {
-    gap: 0;
-  }
-
-  .lc-psec-sep {
-    display: none;
-  }
-}
-
 @container lc-psec (max-width: 300px) {
   .lc-psec-foot {
     font-size: 10px;
-  }
-
-  .lc-psec-unit + .lc-psec-unit {
-    margin-left: 6px;
   }
 }
 
