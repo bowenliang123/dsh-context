@@ -509,7 +509,7 @@ describe('ContextSection', () => {
     await click(foldOf(m.container))
     assert.equal(foldedOf(m.container), true, 'the stylesheet hides the bar, the composition row, and the chart from this modifier')
     assert.equal(queryAll(m.container, '.lc-psec-current').length, 1, 'the headline stays')
-    assert.equal(queryAll(m.container, '.lc-psec-stat').length, 4, 'the stats stay')
+    assert.equal(queryAll(m.container, '.lc-psec-stat').length, 4, 'the buttons stay mounted; only the stylesheet folds their text away')
     assert.equal(foldOf(m.container).getAttribute('aria-expanded'), 'false')
     assert.equal(foldOf(m.container).getAttribute('title'), 'Expand')
     await m.unmount()
@@ -541,15 +541,17 @@ describe('ContextSection', () => {
     await m.unmount()
   })
 
-  test('the folded modifier keeps only the headline and the stats row', () => {
+  test('the folded modifier keeps the headline and the bare stats row that holds the fold arrow', () => {
     const css = readFileSync(join(process.cwd(), 'src/client/styles/contextPanel.css'), 'utf8')
     const match = css.match(/\.lc-psec-folded > :not\(([^)]*)\)\s*\{\s*display: none;/)
     assert.ok(match, 'the folded rule must keep its selector shape')
     assert.deepEqual(
       match[1].split(',').map(selector => selector.trim()).sort(),
       ['.lc-psec-current', '.lc-psec-foot'].sort(),
-      'a folded section keeps its headline and the stats row that holds the fold arrow',
+      'a folded section keeps its headline and the row that holds the fold arrow',
     )
+    assert.match(css, /\.lc-psec-folded \.lc-psec-unit\s*\{\s*display: none;/, 'a folded section shows no stat text')
+    assert.match(css, /\.lc-psec-folded \.lc-psec-foot\s*\{[^}]*min-height:/, 'the bare row keeps the arrow’s lane open')
   })
 
   test('the stats row keeps its separators at every width and anchors the fold arrow outside the flow', () => {

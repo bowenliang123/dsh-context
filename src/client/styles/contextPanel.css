@@ -70,6 +70,14 @@
   display: none;
 }
 
+.lc-psec-folded .lc-psec-unit {
+  display: none;
+}
+
+.lc-psec-folded .lc-psec-foot {
+  min-height: 18px;
+}
+
 .lc-psec-steps {
   display: flex;
   align-items: center;
