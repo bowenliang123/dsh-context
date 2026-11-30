@@ -9,7 +9,7 @@ import { withCost, type CostSource } from './cost'
 import { surfaceWindowOf, type TimelineState } from './foldState'
 import { failure, mountPostRoute, readBody, reply } from './postRoute'
 import { asRecord } from './record'
-import type { SurfaceNodeWindow } from '../shared/types'
+import type { RecentFacts, SurfaceNodeWindow } from '../shared/types'
 
 export const FACTS_ROUTE = '/api/dsh-context/facts'
 
@@ -17,7 +17,9 @@ const KERNEL_KEYS = ['sessionStats', 'tokenUsage', 'contextBreakdown'] as const
 
 const DETAIL_PARTS = ['requests', 'nodes', 'events', 'files', 'commands', 'spans'] as const
 
-const FACT_PARTS = new Set<string>(['head', 'series', 'stats', ...DETAIL_PARTS])
+const DERIVED_PARTS = ['series', 'recent'] as const
+
+const FACT_PARTS = new Set<string>(['head', 'stats', ...DERIVED_PARTS, ...DETAIL_PARTS])
 
 const WINDOW_FIELDS = ['requestsTail', 'nodesTail', 'eventsTail', 'filesTail', 'commandsTail', 'spansTail'] as const
 
@@ -130,6 +132,12 @@ function surfacePartOf(state: TimelineState, tail: number, archiveTail: number):
   }
 }
 
+function recentPartOf(state: TimelineState, tail: number): RecentFacts {
+  const requests = requestRowsOf(state, tail)
+  const from = requests.length > 0 ? requests[0].seq : Number.POSITIVE_INFINITY
+  return { requests, events: state.events.filter(event => event.seq > from).map(event => ({ ...event })) }
+}
+
 function detailPartsOf(state: TimelineState, parts: ReadonlySet<string>, window: FactWindow, archiveTail: number): Record<string, unknown> {
   const out: Record<string, unknown> = {}
   if (parts.has('requests')) out.requests = requestRowsOf(state, window.requestsTail)
@@ -171,13 +179,15 @@ function valueOf(
   const rev = state.detailRev ?? 0
   const aligned = detailState !== null && (detailState.detailRev ?? 0) === rev ? detailState : null
   const detailRequested = detailPartsRequested(parts)
+  const derivedRequested = DERIVED_PARTS.filter(part => parts.has(part))
   const missing = [
     ...(aligned === null ? detailRequested : []),
-    ...(aligned === null && parts.has('series') ? ['series'] : []),
+    ...(aligned === null ? derivedRequested : []),
   ]
   const partsValue: Record<string, unknown> = {
     ...(parts.has('head') ? { head: withCost(cost, buildTimelineHead(state)) } : {}),
     ...(parts.has('series') ? { series: requestRowsOf(aligned ?? state, window.requestsTail) } : {}),
+    ...(parts.has('recent') ? { recent: recentPartOf(aligned ?? state, window.requestsTail) } : {}),
     ...(parts.has('stats') && kernel.values !== undefined ? { stats: kernel.values } : {}),
     ...(aligned === null ? {} : detailPartsOf(aligned, parts, window, archiveTail)),
   }
@@ -248,7 +258,7 @@ export function watchFactsChannel(ctx: Context, bounds: FoldBounds, deps: FactsC
             if (state === null || state === undefined) return reply({ ok: true, value: null })
             const projections = c.get('sessionProjections') as StateProjectionsFace | undefined
             const kernel = kernelOfLive(projections, session)
-            const needsDetail = wantedDetail.length > 0 || wanted.parts.has('series')
+            const needsDetail = wantedDetail.length > 0 || DERIVED_PARTS.some(part => wanted.parts.has(part))
             const detailState = needsDetail ? await liveDetailState(wanted.sessionId) : null
             return reply({
               ok: true,

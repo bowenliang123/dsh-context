@@ -123,6 +123,36 @@
   border-bottom: 1px solid var(--dsw-alias-border-l2);
 }
 
+.lc-psec-flags {
+  position: relative;
+  height: 14px;
+  margin-bottom: 2px;
+}
+
+.lc-psec-flag {
+  position: absolute;
+  top: 0;
+  left: clamp(6px, var(--lc-flag-x, 50%), calc(100% - 6px));
+  transform: translateX(-50%);
+  display: inline-flex;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: inherit;
+  line-height: 0;
+  cursor: pointer;
+}
+
+.lc-psec-flag-on {
+  z-index: 2;
+}
+
+.lc-psec-flag:focus-visible {
+  outline: 2px solid var(--dsw-alias-brand-primary);
+  outline-offset: 2px;
+}
+
 .lc-psec-col {
   position: relative;
   display: flex;
@@ -137,7 +167,8 @@
   transition: background-color var(--ds-transition-duration, 0.2s) var(--ds-ease-in-out, ease-in-out);
 }
 
-.lc-psec-col:hover {
+.lc-psec-col:hover,
+.lc-psec-col-on {
   background: var(--dsw-alias-interactive-bg-hover);
 }
 

@@ -1,7 +1,15 @@
 import assert from 'node:assert/strict'
 import { afterEach, describe, test, vi } from 'vitest'
-import { panelHeadRows, panelStepsOf, readPanelSeries, PANEL_SERIES_ROWS } from '../../src/client/panelSeries'
-import type { ContextTimeline, RequestRecord } from '../../src/shared/types'
+import {
+  panelFlagsOf,
+  panelHeadRows,
+  panelShownRowsOf,
+  panelStepsOf,
+  readPanelRecent,
+  PANEL_STEP_COUNT,
+  PANEL_SERIES_ROWS,
+} from '../../src/client/panelSeries'
+import type { ContextEventRecord, ContextTimeline, RequestRecord } from '../../src/shared/types'
 
 function request(over: Partial<RequestRecord> & { seq: number }): RequestRecord {
   return {
@@ -20,6 +28,10 @@ function request(over: Partial<RequestRecord> & { seq: number }): RequestRecord 
   }
 }
 
+function event(seq: number, kind: ContextEventRecord['kind'], over: Partial<ContextEventRecord> = {}): ContextEventRecord {
+  return { seq, time: 0, kind, ...over }
+}
+
 function head(over: Partial<ContextTimeline> = {}): ContextTimeline {
   return {
     ok: true,
@@ -31,6 +43,17 @@ function head(over: Partial<ContextTimeline> = {}): ContextTimeline {
     archive: [],
     ...over,
   }
+}
+
+function series(count: number, over: (index: number) => Partial<RequestRecord> = () => ({})): RequestRecord[] {
+  return Array.from({ length: count }, (_, index) => request({
+    seq: 1 + index,
+    step: index + 1,
+    user: 100 + index * 10,
+    assistant: 100 + index * 20,
+    total: 240 + index * 30,
+    ...over(index),
+  }))
 }
 
 afterEach(() => {
@@ -90,25 +113,99 @@ describe('panelSeries: step increments', () => {
     assert.equal(steps[0].up.length, 0)
     assert.equal(steps[0].net, -30)
   })
+
+  test('the painted rows keep the same window as the step bars', () => {
+    assert.deepEqual(panelShownRowsOf([]), [])
+    assert.deepEqual(panelShownRowsOf([request({ seq: 1 })]), [])
+    const short = [request({ seq: 1 }), request({ seq: 2 }), request({ seq: 3 })]
+    assert.deepEqual(panelShownRowsOf(short).map(row => row.seq), [2, 3])
+    const long = series(PANEL_STEP_COUNT + 2)
+    const shown = panelShownRowsOf(long)
+    assert.equal(shown.length, PANEL_STEP_COUNT)
+    assert.equal(shown[0].seq, 3)
+    assert.equal(shown[PANEL_STEP_COUNT - 1].seq, 22)
+  })
+})
+
+describe('panelSeries: milestone flags', () => {
+  test('no rows or a lone baseline row has no flags', () => {
+    assert.deepEqual(panelFlagsOf([], [event(1, 'compaction')]), [])
+    assert.deepEqual(panelFlagsOf([request({ seq: 1 })], [event(2, 'compaction')]), [])
+  })
+
+  test('an event lands on the first step that carries it, and the baseline and older events stay out', () => {
+    const rows = [request({ seq: 10 }), request({ seq: 12 }), request({ seq: 14 })]
+    const flags = panelFlagsOf(rows, [
+      event(9, 'compaction'),
+      event(10, 'prune'),
+      event(11, 'inject', { sub: 'skill', name: 'tdd' }),
+      event(13, 'inject', { sub: 'skill', name: 'review' }),
+      event(15, 'goal-create'),
+    ])
+    assert.deepEqual(flags.map(flag => [flag.targetIdx, flag.targetSeq, flag.leadKind]), [
+      [0, 12, 'skill'],
+      [1, 14, 'skill'],
+    ])
+    assert.equal(flags.some(flag => flag.entries.some(entry => entry.kind === 'compaction' || entry.kind === 'prune')), false)
+  })
+
+  test('several kinds on one step merge into the leading flag, and metric peaks never flag', () => {
+    const rows = [
+      request({ seq: 1, total: 100 }),
+      request({ seq: 3, total: 130, activeMs: 4_000 }),
+      request({ seq: 5, total: 300, activeMs: 900 }),
+    ]
+    const flags = panelFlagsOf(rows, [
+      event(4, 'inject', { sub: 'skill', name: 'tdd' }),
+      event(4, 'compaction', { tokens: 900 }),
+      event(4, 'todo-add', { count: 2 }),
+    ])
+    assert.equal(flags.length, 1)
+    assert.equal(flags[0].targetIdx, 1)
+    assert.equal(flags[0].targetSeq, 5)
+    assert.equal(flags[0].leadKind, 'compaction')
+    assert.deepEqual(flags[0].entries.map(entry => entry.kind), ['compaction', 'todo-add', 'skill'])
+    assert.equal(flags.some(flag => flag.entries.some(entry => entry.kind === 'longest' || entry.kind === 'growth')), false)
+  })
+
+  test('a long series keeps only the flags of the painted twenty steps', () => {
+    const rows = series(PANEL_STEP_COUNT + 2)
+    const flags = panelFlagsOf(rows, [
+      event(2, 'compaction'),
+      event(3, 'prune'),
+      event(22, 'model', { from: 'a', to: 'b' }),
+    ])
+    assert.deepEqual(flags.map(flag => [flag.targetIdx, flag.targetSeq]), [
+      [0, 3],
+      [19, 22],
+    ])
+  })
+
+  test('an event newer than the newest painted step has no bar to land on', () => {
+    const rows = [request({ seq: 1 }), request({ seq: 3 }), request({ seq: 5 })]
+    assert.deepEqual(panelFlagsOf(rows, [event(6, 'compaction')]), [])
+  })
 })
 
 describe('panelSeries: head rows', () => {
-  test('no head has no rows or sequence', () => {
-    assert.deepEqual(panelHeadRows(null), { rows: null, seq: null })
+  test('no head has no rows, events or sequence', () => {
+    assert.deepEqual(panelHeadRows(null), { rows: null, events: [], seq: null })
   })
 
   test('a full head serves its own tail and names the last sequence it holds', () => {
     const rows = [request({ seq: 1 }), request({ seq: 2 })]
-    const read = panelHeadRows(head({ requests: rows, last: { seq: 2, total: 100 } }))
+    const events = [event(2, 'compaction')]
+    const read = panelHeadRows(head({ requests: rows, events, last: { seq: 2, total: 100 } }))
     assert.deepEqual(read.rows, rows)
+    assert.deepEqual(read.events, events)
     assert.equal(read.seq, 2)
     const fallback = panelHeadRows(head({ requests: rows }))
     assert.equal(fallback.seq, 2)
   })
 
   test('a slim head names its last sequence and fetches the rows', () => {
-    assert.deepEqual(panelHeadRows(head({ last: { seq: 9, total: 100 } })), { rows: null, seq: 9 })
-    assert.deepEqual(panelHeadRows(head()), { rows: null, seq: null })
+    assert.deepEqual(panelHeadRows(head({ last: { seq: 9, total: 100 } })), { rows: null, events: [], seq: 9 })
+    assert.deepEqual(panelHeadRows(head()), { rows: null, events: [], seq: null })
   })
 })
 
@@ -121,26 +218,32 @@ describe('panelSeries: facts read', () => {
     })
   }
 
-  test('posts the bounded series window and returns decoded rows', async () => {
+  test('posts the bounded panel window and returns its rows with the in-window events', async () => {
     const rows = [request({ seq: 1 }), request({ seq: 2 })]
+    const events = [event(2, 'compaction', { tokens: 40 })]
     const calls: { body?: Record<string, unknown>; signal?: AbortSignal }[] = []
-    stubFetch({ ok: true, value: { rev: 3, live: true, parts: { series: rows } } }, calls)
+    stubFetch({ ok: true, value: { rev: 3, live: true, parts: { recent: { requests: rows, events } } } }, calls)
     const controller = new AbortController()
-    const read = await readPanelSeries('s1', controller.signal)
-    assert.deepEqual(read.rows, rows)
+    const read = await readPanelRecent('s1', controller.signal)
+    assert.deepEqual(read.requests, rows)
+    assert.deepEqual(read.events, events)
     assert.equal(calls.length, 1)
-    assert.deepEqual(calls[0].body, { sessionId: 's1', parts: ['series'], window: { requestsTail: PANEL_SERIES_ROWS } })
+    assert.deepEqual(calls[0].body, { sessionId: 's1', parts: ['recent'], window: { requestsTail: PANEL_SERIES_ROWS } })
     assert.equal(calls[0].signal, controller.signal)
   })
 
-  test('a null, missing, or absent series is not served', async () => {
+  test('a null, missing, or incomplete recent window is not served', async () => {
     stubFetch({ ok: true, value: null })
-    assert.deepEqual(await readPanelSeries('s1', new AbortController().signal), { rows: null })
-    stubFetch({ ok: true, value: { rev: 3, live: true, parts: {}, missing: ['series'] } })
-    assert.deepEqual(await readPanelSeries('s1', new AbortController().signal), { rows: null })
+    assert.deepEqual(await readPanelRecent('s1', new AbortController().signal), { requests: null, events: [] })
+    stubFetch({ ok: true, value: { rev: 3, live: true, parts: {}, missing: ['recent'] } })
+    assert.deepEqual(await readPanelRecent('s1', new AbortController().signal), { requests: null, events: [] })
     stubFetch({ ok: true, value: { rev: 3, live: true, parts: {}, missing: ['nodes'] } })
-    assert.deepEqual(await readPanelSeries('s1', new AbortController().signal), { rows: null })
+    assert.deepEqual(await readPanelRecent('s1', new AbortController().signal), { requests: null, events: [] })
     stubFetch({ ok: true, value: { rev: 3, live: true, parts: {} } })
-    assert.deepEqual(await readPanelSeries('s1', new AbortController().signal), { rows: null })
+    assert.deepEqual(await readPanelRecent('s1', new AbortController().signal), { requests: null, events: [] })
+    stubFetch({ ok: true, value: { rev: 3, live: true, parts: { recent: { requests: [request({ seq: 2 })] } } } })
+    assert.deepEqual(await readPanelRecent('s1', new AbortController().signal), { requests: null, events: [] })
+    stubFetch({ ok: true, value: { rev: 3, live: true, parts: { recent: { events: [] } } } })
+    assert.deepEqual(await readPanelRecent('s1', new AbortController().signal), { requests: null, events: [] })
   })
 })

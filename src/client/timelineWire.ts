@@ -6,6 +6,7 @@ import type {
   HistoryPage,
   HistoryPart,
   HistoryRow,
+  RecentFacts,
   RequestRecord,
   SurfaceNode,
   SurfaceNodeWindow,
@@ -20,6 +21,7 @@ import { asRecord, collectionsOf, timelineOf } from './services'
 export interface FactParts {
   head?: ContextTimeline
   series?: RequestRecord[]
+  recent?: RecentFacts
   requests?: RequestRecord[]
   nodes?: SurfaceNodeWindow
   events?: ContextTimeline['events']
@@ -82,6 +84,9 @@ export function factsOf(value: unknown): FactsRead | null {
   if (parts === null) return null
   const head = parts.head === undefined ? undefined : timelineOf(parts.head)
   const series = rowsOf(parts.series) as RequestRecord[] | undefined
+  const recentBlock = asRecord(parts.recent)
+  const recentRows = recentBlock === null ? undefined : rowsOf(recentBlock.requests) as RequestRecord[] | undefined
+  const recentEvents = recentBlock === null ? undefined : rowsOf(recentBlock.events) as ContextTimeline['events'] | undefined
   const requests = rowsOf(parts.requests) as RequestRecord[] | undefined
   const events = rowsOf(parts.events) as ContextTimeline['events'] | undefined
   const spans = rowsOf(parts.spans) as NonNullable<ContextTimeline['spans']> | undefined
@@ -101,6 +106,9 @@ export function factsOf(value: unknown): FactsRead | null {
     parts: {
       ...(head === null || head === undefined ? {} : { head }),
       ...(series === undefined ? {} : { series }),
+      ...(recentRows === undefined || recentEvents === undefined
+        ? {}
+        : { recent: { requests: recentRows, events: recentEvents } }),
       ...(requests === undefined ? {} : { requests }),
       ...(nodes === undefined ? {} : { nodes }),
       ...(events === undefined ? {} : { events }),

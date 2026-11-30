@@ -162,9 +162,9 @@ describe('live sessions', () => {
     const parts = (onlySeries.value as { parts: Record<string, unknown> }).parts
     assert.deepEqual(Object.keys(parts), ['series'])
     const none = await call(fake.captured, { sessionId: 's1', parts: ['unknown'] })
-    assert.deepEqual(Object.keys((none.value as { parts: Record<string, unknown> }).parts), ['head', 'series'])
+    assert.deepEqual(Object.keys((none.value as { parts: Record<string, unknown> }).parts), ['head', 'series', 'recent'])
     const invalid = await call(fake.captured, { sessionId: 's1', parts: 'head' })
-    assert.equal(Object.keys((invalid.value as { parts: Record<string, unknown> }).parts).length, 2)
+    assert.equal(Object.keys((invalid.value as { parts: Record<string, unknown> }).parts).length, 3)
   })
 
   test('defaults the revision when the state has none and omits non-requested parts', async () => {
@@ -381,6 +381,31 @@ describe('detail parts and windows', () => {
     assert.deepEqual(body.missing, ['series'])
     const parts = body.parts as Record<string, unknown>
     assert.equal((parts.series as unknown[]).length, 0, 'the trimmed head cannot back a full timeline series')
+  })
+
+  test('recent pairs the panel window with the events those steps carry', async () => {
+    const head = stateOf() as TimelineState
+    const requests = [1, 3, 5, 7].map((seq, index) => ({ seq, time: seq, total: 10 + index, turn: 1, step: index, system: 1, tools: 1, user: 1, inject: 0, assistant: 1, tool: 1 }))
+    const events = [
+      { seq: 4, time: 4, kind: 'compaction', tokens: 3 },
+      { seq: 6, time: 6, kind: 'inject', sub: 'skill', name: 'tdd' },
+      { seq: 8, time: 8, kind: 'prune' },
+    ]
+    const detailState = { ...head, requests: requests as never, events: events as never }
+    const fake = liveFake(head, undefined, { detailState: async () => detailState })
+    const body = (await call(fake.captured, { sessionId: 's1', parts: ['recent'], window: { requestsTail: 2 } })).value as Record<string, unknown>
+    const recent = (body.parts as { recent: { requests: { seq: number }[]; events: { seq: number; turn?: number }[] } }).recent
+    assert.deepEqual(recent.requests.map(row => row.seq), [5, 7])
+    assert.deepEqual(recent.events.map(event => event.seq), [6, 8], 'the baseline sequence and everything before it stay out')
+    assert.equal('turn' in recent.events[0], false, 'the panel reads step granularity, so the window events stay raw')
+    assert.equal(body.missing, undefined)
+  })
+
+  test('reports recent as missing when the head state has no detail companion', async () => {
+    const fake = liveFake(createTimelineState())
+    const body = (await call(fake.captured, { sessionId: 's1', parts: ['recent'] })).value as Record<string, unknown>
+    assert.deepEqual(body.missing, ['recent'])
+    assert.deepEqual((body.parts as { recent: unknown }).recent, { requests: [], events: [] })
   })
 
   test('omits detail parts and reports them as missing when no detail state is available', async () => {

@@ -116,15 +116,31 @@ describe('factsOf decoding', () => {
   test('tolerates parts with bad member shapes instead of throwing', () => {
     const read = factsOf({
       rev: 1,
-      parts: { head: 'nope', series: 'bad', nodes: { nodes: 1, archive: [] }, files: { fileOps: 3 }, commands: { commands: 'x', commandStats: 'y' }, spans: {} },
+      parts: { head: 'nope', series: 'bad', recent: 'bad', nodes: { nodes: 1, archive: [] }, files: { fileOps: 3 }, commands: { commands: 'x', commandStats: 'y' }, spans: {} },
     })
     assert.ok(read !== null)
     assert.equal(read.parts.head, undefined)
     assert.equal(read.parts.series, undefined)
+    assert.equal(read.parts.recent, undefined)
     assert.equal(read.parts.nodes, undefined)
     assert.equal(read.parts.files, undefined)
     assert.equal(read.parts.commands, undefined)
     assert.equal(read.parts.spans, undefined)
+  })
+
+  test('a recent window needs both its requests and its events to decode', () => {
+    const rows = [{ seq: 3, time: 1, total: 9, system: 1, tools: 2, user: 1, inject: 0, assistant: 2, tool: 3 }]
+    const events = [{ seq: 2, time: T0, kind: 'compaction' }]
+    const read = factsOf({ rev: 1, parts: { recent: { requests: rows, events } } })
+    assert.ok(read !== null)
+    assert.deepEqual(read.parts.recent?.requests, rows)
+    assert.deepEqual(read.parts.recent?.events, events)
+    const rowsOnly = factsOf({ rev: 1, parts: { recent: { requests: rows } } })
+    assert.equal(rowsOnly?.parts.recent, undefined)
+    const eventsOnly = factsOf({ rev: 1, parts: { recent: { events } } })
+    assert.equal(eventsOnly?.parts.recent, undefined)
+    const empty = factsOf({ rev: 1, parts: { recent: { requests: [], events: [] } } })
+    assert.deepEqual(empty?.parts.recent, { requests: [], events: [] })
   })
 })
 

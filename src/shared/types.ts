@@ -300,6 +300,11 @@ export interface ContextTimelineDetail extends SurfaceNodeWindow {
   spans?: TimingSpan[]
 }
 
+export interface RecentFacts {
+  requests: RequestRecord[]
+  events: ContextEventRecord[]
+}
+
 export type CommandStatus = 'running' | 'completed' | 'failed' | 'killed'
 
 export interface CommandPage {
