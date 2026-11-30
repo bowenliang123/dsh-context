@@ -2,6 +2,11 @@ export const DICT_ZH = {
   'tab.context': '上下文',
   'tab.fleet': '编队',
   'sidebar.guideDescription': '查看上下文的构成、统计、演变。',
+  'panel.deltaComposition': '增量组成',
+  'panel.timeline': '时间线',
+  'panel.tools': '工具',
+  'panel.commands': '命令',
+  'panel.skills': '技能',
   'recom.sponsor': '推介',
   'field.clear': '清除输入',
   'cat.system': '系统提示词',
@@ -813,4 +818,3 @@ export const DICT_ZH = {
 } satisfies Record<string, string>
 
 export type DictKey = keyof typeof DICT_ZH
-

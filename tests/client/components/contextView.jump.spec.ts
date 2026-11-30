@@ -1,7 +1,7 @@
 import { act, createElement as h, Profiler } from 'react'
 import assert from 'node:assert/strict'
 import { describe, test, vi, afterEach } from 'vitest'
-import { requestContextFocus, takeContextFocus } from '../../../src/client/viewFocus'
+import { requestContextFocus, requestContextView, takeContextFocus, takeContextViewRequest } from '../../../src/client/viewFocus'
 import { DICT_EN } from '../../../src/client/i18n'
 import { TestClientCtx } from '../helpers/harness'
 import { click, flush, hover, mount, query, queryAll, settle, text, unhover } from '../helpers/kit'
@@ -23,6 +23,58 @@ describe('ContextView — chat→Context jump', () => {
     assert.equal(pickValue(m), '4')
     assert.equal(takeContextFocus('sv-jump'), null, 'the relay is one-shot')
     await m.unmount()
+  })
+
+  test('a step-mode relay opens the non-overview delta chart at the exact request', async () => {
+    const m = await mountRich('sv-stepjump')
+    await click(buttonByText(m.container, DICT_EN['timeline.overview']))
+    assert.ok(buttonByText(m.container, DICT_EN['timeline.overview']).className.includes('lc-gran-on'), 'overview starts on')
+    await act(async () => {
+      requestContextFocus('sv-stepjump', 4, 'step', { timelineMode: 'delta', overview: false })
+    })
+    await flush()
+    assert.ok(!buttonByText(m.container, DICT_EN['timeline.overview']).className.includes('lc-gran-on'), 'overview turns off')
+    assert.ok(buttonByText(m.container, DICT_EN['gran.delta']).className.includes('lc-gran-on'), 'delta mode turns on')
+    assert.ok(buttonByText(m.container, DICT_EN['gran.step']).className.includes('lc-gran-on'), 'granularity stays on steps')
+    assert.equal(queryAll(m.container, '.lc-bar').length, 3, 'the chart keeps one bar per request')
+    assert.ok(query(m.container, '.lc-bar[data-seq="4"]').className.includes('lc-bar-selected'), 'the exact step is pinned')
+    assert.equal(pickValue(m), '4')
+
+    await click(buttonByText(m.container, DICT_EN['timeline.dna']))
+    assert.ok(buttonByText(m.container, DICT_EN['timeline.dna']).className.includes('lc-gran-on'), 'DNA starts on')
+    await act(async () => {
+      requestContextFocus('sv-stepjump', 4, 'step', { timelineMode: 'delta', overview: false })
+    })
+    await flush()
+    assert.ok(!buttonByText(m.container, DICT_EN['timeline.dna']).className.includes('lc-gran-on'), 'DNA turns off')
+    assert.ok(buttonByText(m.container, DICT_EN['gran.delta']).className.includes('lc-gran-on'))
+
+    await act(async () => {
+      requestContextFocus('sv-stepjump', 4, 'step', { timelineMode: 'total', overview: false })
+    })
+    await flush()
+    assert.ok(buttonByText(m.container, DICT_EN['gran.total']).className.includes('lc-gran-on'))
+    assert.ok(!buttonByText(m.container, DICT_EN['timeline.adaptive']).className.includes('lc-gran-on'), 'total mode does not force adaptive')
+    assert.equal(takeContextFocus('sv-stepjump'), null, 'the relay is one-shot')
+    await m.unmount()
+  })
+
+  test('the step relay reveals the timeline card', async () => {
+    const scroller = overflowingScroller(900)
+    const gBCR = stubRevealRects(scroller, el => (el.hasAttribute('data-lc-timeline') ? 450 : 0))
+    try {
+      const View = makeView(new TestClientCtx())
+      const m = await mountInScroller(h(View, { sessionId: 'sv-steptimeline', useProjection: projectionsFor(richTimeline()) }), scroller)
+      await act(async () => {
+        requestContextFocus('sv-steptimeline', 4, 'step', { timelineMode: 'delta', overview: false })
+      })
+      await flush()
+      assert.equal(scroller.scrollTop, 350, 'the step lands on the timeline card')
+      assert.ok(query(m.container, '.lc-bar[data-seq="4"]').className.includes('lc-bar-selected'))
+      await m.unmount()
+    } finally {
+      gBCR.mockRestore()
+    }
   })
 
   test('no session id: the relay stays pending — the loading view never takes it', async () => {
@@ -90,6 +142,84 @@ describe('ContextView — chat→Context jump', () => {
     assert.ok(query(m2.container, '.lc-bar[data-seq="4"]').className.includes('lc-bar-selected'))
     await m2.unmount()
     gBCR.mockRestore()
+  })
+
+  test('the panel relays reveal the Current Composition and Timeline cards', async () => {
+    const View = makeView(new TestClientCtx())
+    const props = { sessionId: 'sv-viewcards', useProjection: projectionsFor(richTimeline()) }
+    const scroller = overflowingScroller(900)
+    const gBCR = stubRevealRects(scroller, el => el.hasAttribute('data-lc-current') ? 450 : el.hasAttribute('data-lc-timeline') ? 600 : 0)
+    try {
+      const m = await mountInScroller(h(View, props), scroller)
+      await act(async () => { requestContextView('sv-viewcards', 'current') })
+      await flush()
+      assert.equal(scroller.scrollTop, 350)
+      assert.equal(takeContextViewRequest('sv-viewcards'), null, 'the relay is one-shot')
+      scroller.scrollTop = 0
+      await act(async () => { requestContextView('sv-viewcards', 'timeline') })
+      await flush()
+      assert.equal(scroller.scrollTop, 500)
+      await m.unmount()
+    } finally {
+      gBCR.mockRestore()
+    }
+  })
+
+  test('the panel relays open the tool and skill categories in the browser', async () => {
+    const base = richTimeline()
+    const skill = { seq: 7, cat: 'skill' as const, tool: 'skill', skill: 'code-review', tokens: 30, text: 'Skill instructions' }
+    const data = richTimeline({ nodes: [...base.nodes, skill] })
+    const scroller = overflowingScroller(1200)
+    const gBCR = stubRevealRects(scroller, el => (el.classList.contains('lc-col-browser') ? 450 : 0))
+    try {
+      const View = makeView(new TestClientCtx())
+      const m = await mountInScroller(h(View, { sessionId: 'sv-viewcats', useProjection: projectionsFor(data) }), scroller)
+      await act(async () => { requestContextView('sv-viewcats', 'tools') })
+      await flush()
+      let open = queryAll(m.container, '.lc-br-cat-row.lc-br-cat-open')
+      assert.equal(open.length, 1)
+      assert.ok(text(open[0]).includes(DICT_EN['cat.tool']))
+      assert.equal(scroller.scrollTop, 350)
+      await act(async () => { requestContextView('sv-viewcats', 'skills') })
+      await flush()
+      open = queryAll(m.container, '.lc-br-cat-row.lc-br-cat-open')
+      assert.equal(open.length, 1)
+      assert.ok(text(open[0]).includes(DICT_EN['cat.skill']))
+      await m.unmount()
+    } finally {
+      gBCR.mockRestore()
+    }
+  })
+
+  test('the panel relay mounts and reveals the Command Executions card', async () => {
+    const data = timeline({
+      commands: [
+        { seq: 10, time: T0, tool: 'bash', cmd: 'pnpm test', start: T0, end: T0 + 100, status: 'completed', err: false },
+      ],
+    })
+    const scroller = overflowingScroller(1200)
+    const gBCR = stubRevealRects(scroller, el => (el.classList.contains('lc-cmd-card') ? 700 : 0))
+    try {
+      const View = makeView(new TestClientCtx())
+      const m = await mountInScroller(h(View, { sessionId: 'sv-viewcmd', useProjection: projectionsFor(data) }), scroller)
+      await act(async () => { requestContextView('sv-viewcmd', 'commands') })
+      await flush()
+      assert.ok(query(m.container, '.lc-cmd-card') !== null)
+      assert.equal(scroller.scrollTop, 600)
+      await m.unmount()
+    } finally {
+      gBCR.mockRestore()
+    }
+  })
+
+  test('a relay for another Session or a sessionless view stays pending', async () => {
+    requestContextView('sv-viewother', 'current')
+    const View = makeView(new TestClientCtx())
+    const m = await mount(h(View, { sessionId: '', useProjection: () => undefined }))
+    assert.equal(takeContextViewRequest('sv-viewother'), 'current')
+    assert.equal(takeContextViewRequest('sv-viewmissing'), null)
+    takeContextViewRequest('sv-viewother')
+    await m.unmount()
   })
 })
 

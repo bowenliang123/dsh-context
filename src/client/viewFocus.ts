@@ -3,12 +3,31 @@ import { registerRetentionCleanup, trimRetentionMap } from './retention'
 import { asRecord, type ClientCtx } from './services'
 import { SIDEBAR_CONTEXT_KIND } from './sidebar'
 
-const pendingFocus = new Map<string, number>()
+export type ContextFocusMode = 'step' | 'turn'
+
+export interface ContextFocusOptions {
+  readonly timelineMode?: 'total' | 'delta'
+  readonly overview?: boolean
+}
+
+export interface ContextFocusRequest {
+  readonly seq: number
+  readonly mode: ContextFocusMode
+  readonly timelineMode?: 'total' | 'delta'
+  readonly overview?: boolean
+}
+
+const pendingFocus = new Map<string, ContextFocusRequest>()
 
 const focusListeners = new Set<() => void>()
 
-export function requestContextFocus(sessionId: string, seq: number): void {
-  pendingFocus.set(sessionId, seq)
+export function requestContextFocus(
+  sessionId: string,
+  seq: number,
+  mode: ContextFocusMode = 'turn',
+  options: ContextFocusOptions = {},
+): void {
+  pendingFocus.set(sessionId, { seq, mode, ...options })
   trimRetentionMap(pendingFocus, 'pendingFocus')
   for (const listener of focusListeners) listener()
 }
@@ -18,11 +37,39 @@ export function subscribeContextFocus(listener: () => void): () => void {
   return () => { focusListeners.delete(listener) }
 }
 
-export function takeContextFocus(sessionId: string): number | null {
-  const seq = pendingFocus.get(sessionId)
-  if (seq === undefined) return null
+export function takeContextFocusRequest(sessionId: string): ContextFocusRequest | null {
+  const request = pendingFocus.get(sessionId)
+  if (request === undefined) return null
   pendingFocus.delete(sessionId)
-  return seq
+  return request
+}
+
+export function takeContextFocus(sessionId: string): number | null {
+  return takeContextFocusRequest(sessionId)?.seq ?? null
+}
+
+export type ContextViewTarget = 'current' | 'timeline' | 'tools' | 'commands' | 'skills'
+
+const pendingView = new Map<string, ContextViewTarget>()
+
+const viewListeners = new Set<() => void>()
+
+export function requestContextView(sessionId: string, target: ContextViewTarget): void {
+  pendingView.set(sessionId, target)
+  trimRetentionMap(pendingView, 'pendingView')
+  for (const listener of viewListeners) listener()
+}
+
+export function subscribeContextView(listener: () => void): () => void {
+  viewListeners.add(listener)
+  return () => { viewListeners.delete(listener) }
+}
+
+export function takeContextViewRequest(sessionId: string): ContextViewTarget | null {
+  const target = pendingView.get(sessionId)
+  if (target === undefined) return null
+  pendingView.delete(sessionId)
+  return target
 }
 
 const memberFocus = new Map<string, string>()
@@ -57,8 +104,10 @@ export function useFleetMemberFocus(sessionId: string | undefined): string | nul
 
 registerRetentionCleanup(() => {
   pendingFocus.clear()
+  pendingView.clear()
   memberFocus.clear()
   focusListeners.clear()
+  viewListeners.clear()
   memberListeners.clear()
 })
 

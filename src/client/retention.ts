@@ -31,6 +31,7 @@ export const RETENTION = {
   modalStores: { scope: 'session', maxEntries: 32, ttlMs: 10 * MINUTE },
   modalPendingConsume: { scope: 'session', maxEntries: 32 },
   pendingFocus: { scope: 'session', maxEntries: 16 },
+  pendingView: { scope: 'session', maxEntries: 16 },
   memberFocus: { scope: 'session', maxEntries: 8 },
   pendingWarm: { scope: 'session', maxEntries: 32 },
   upgradeDismissed: { scope: 'session', maxEntries: 64 },

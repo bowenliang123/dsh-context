@@ -12,7 +12,7 @@ import { watchFleetTab } from '../../src/client/fleetTab'
 import { createContextSettings } from '../../src/client/settings'
 import { measureDock } from '../../src/client/dockMeasure'
 import { clampSpacerScroll, containHorizontalOverscroll, wheelScrollHorizontally } from '../../src/client/overscroll'
-import { activateViewTab, currentFleetMemberFocus, openContextSidebar, requestContextFocus, requestFleetMemberFocus, subscribeContextFocus, takeContextFocus, useFleetMemberFocus } from '../../src/client/viewFocus'
+import { activateViewTab, currentFleetMemberFocus, openContextSidebar, requestContextFocus, requestContextView, requestFleetMemberFocus, subscribeContextFocus, subscribeContextView, takeContextFocus, takeContextViewRequest, useFleetMemberFocus } from '../../src/client/viewFocus'
 import { disposeRetention } from '../../src/client/retention'
 import { DICT_EN } from '../../src/client/i18n'
 import { makeViewKit } from '../../src/client/viewkit'
@@ -746,20 +746,34 @@ describe('focus relays stay bounded and release on dispose', () => {
     assert.equal(currentFleetMemberFocus('member-cap-8'), 'm8')
   })
 
+  test('the view relay keeps only its newest sixteen sessions', () => {
+    for (let i = 0; i < 17; i++) requestContextView('view-cap-' + i, 'tools')
+    assert.equal(takeContextViewRequest('view-cap-0'), null)
+    assert.equal(takeContextViewRequest('view-cap-16'), 'tools')
+  })
+
   test('dispose clears pending relays and listeners', () => {
     let hits = 0
     subscribeContextFocus(() => { hits++ })
+    let views = 0
+    subscribeContextView(() => { views++ })
     requestContextFocus('focus-dispose', 3)
+    requestContextView('view-dispose', 'timeline')
     requestFleetMemberFocus('member-dispose', 'm')
     disposeRetention()
     assert.equal(takeContextFocus('focus-dispose'), null)
+    assert.equal(takeContextViewRequest('view-dispose'), null)
     assert.equal(currentFleetMemberFocus('member-dispose'), null)
     const before = hits
+    const viewsBefore = views
     requestContextFocus('focus-after-1', 1)
     requestContextFocus('focus-after-2', 2)
+    requestContextView('view-after', 'skills')
     assert.equal(hits, before, 'the disposed listeners hear nothing')
+    assert.equal(views, viewsBefore, 'the disposed view listeners hear nothing')
     takeContextFocus('focus-after-1')
     takeContextFocus('focus-after-2')
+    takeContextViewRequest('view-after')
   })
 })
 

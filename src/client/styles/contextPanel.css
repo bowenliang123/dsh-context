@@ -1,0 +1,240 @@
+.lc-psec {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  padding: 0 6px 2px;
+  color: var(--dsw-alias-label-primary);
+}
+
+.lc-psec-current {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  min-width: 0;
+  margin: 0 -4px;
+  padding: 2px 4px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: background-color var(--ds-transition-duration, 0.2s) var(--ds-ease-in-out, ease-in-out);
+}
+
+.lc-psec-current:hover {
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
+.lc-psec-figure {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lc-psec-figure b {
+  color: var(--dsw-alias-label-primary);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.lc-psec-pct {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.lc-psec-arrow {
+  flex: none;
+  align-self: center;
+  width: 12px;
+  height: 12px;
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.lc-psec-current:hover .lc-psec-arrow,
+.lc-psec-view:hover .lc-psec-arrow {
+  color: var(--dsw-alias-brand-primary);
+}
+
+.lc-psec-steps {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  margin-top: 2px;
+  font-size: 11px;
+}
+
+.lc-psec-steps-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lc-psec-chart {
+  position: relative;
+  min-width: 0;
+}
+
+.lc-psec-plot {
+  display: grid;
+  align-items: stretch;
+  gap: 1px;
+  height: 52px;
+  border-bottom: 1px solid var(--dsw-alias-border-l2);
+}
+
+.lc-psec-col {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 3px 3px 1px 1px;
+  background: transparent;
+  cursor: pointer;
+  transition: background-color var(--ds-transition-duration, 0.2s) var(--ds-ease-in-out, ease-in-out);
+}
+
+.lc-psec-col:hover {
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
+.lc-psec-col:focus-visible {
+  outline: 2px solid var(--dsw-alias-brand-primary);
+  outline-offset: -1px;
+}
+
+.lc-psec-stack {
+  display: flex;
+  flex-direction: column-reverse;
+  width: 100%;
+  min-height: 1px;
+  overflow: hidden;
+  border-radius: 2px 2px 0 0;
+  transform-origin: 50% 100%;
+}
+
+.lc-psec-seg {
+  flex: 1 1 0;
+  min-height: 0;
+}
+
+.lc-psec-down {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--dsw-alias-state-error-primary);
+}
+
+.lc-psec-skel {
+  height: 52px;
+  gap: 2px;
+}
+
+.lc-psec-tip {
+  z-index: 8;
+  max-width: min(240px, 90%);
+}
+
+.lc-psec-tip .lc-bar-tip-note {
+  white-space: pre-line;
+}
+
+.lc-psec-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 3px 0;
+  min-width: 0;
+  padding: 0 4px;
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 11px;
+  line-height: 18px;
+}
+
+.lc-psec-stat {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+.lc-psec-link {
+  appearance: none;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--dsw-alias-label-tertiary);
+  font: inherit;
+  cursor: pointer;
+}
+
+.lc-psec-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.lc-psec-unit {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.lc-psec-unit + .lc-psec-unit {
+  margin-left: 8px;
+}
+
+.lc-psec-sep {
+  color: var(--dsw-alias-label-dimmed);
+}
+
+.lc-psec-stat b {
+  color: var(--dsw-alias-label-primary);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.lc-psec-view {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+  padding: 1px 4px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--ds-transition-duration, 0.2s) var(--ds-ease-in-out, ease-in-out);
+}
+
+.lc-psec-view:hover {
+  background: var(--dsw-alias-interactive-bg-hover);
+  color: var(--dsw-alias-label-primary);
+}
+
+.lc-psec-current:focus-visible,
+.lc-psec-view:focus-visible,
+.lc-psec-link:focus-visible {
+  outline: 2px solid var(--dsw-alias-brand-primary);
+  outline-offset: 1px;
+}

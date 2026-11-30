@@ -138,6 +138,67 @@ describe('client entry: assistant-actions seat', () => {
   })
 })
 
+describe('client entry: Session panel section', () => {
+  test('registers the Context section after Environment with a locale-following title', () => {
+    const ctx = new TestClientCtx()
+    applyTo(ctx)
+    const entries = ctx.slots.of('conversation.session.panel.section')
+    assert.equal(entries.length, 1)
+    const { registration, component } = entries[0]
+    assert.equal(registration.name, 'conversation.session.panel.section')
+    assert.equal(registration.id, 'dsh-context')
+    assert.equal(registration.order, 10, 'directly below the built-in Environment section')
+    assert.equal(registration.locale, 'dsh-context')
+    assert.equal(registration.label?.(), 'Context')
+    const el = component({ sessionId: 's1', useProjection: () => undefined }) as ReactElement
+    assert.equal(typeof el.type, 'function')
+    const noSession = component({}) as ReactElement
+    assert.equal(typeof noSession.type, 'function')
+    ctx.dispose()
+    assert.deepEqual(ctx.slots.of('conversation.session.panel.section'), [])
+
+    const zh = new TestClientCtx({ locale: 'zh' })
+    applyTo(zh)
+    assert.equal(zh.slots.of('conversation.session.panel.section')[0].registration.label?.(), '上下文')
+    zh.dispose()
+  })
+
+  test('a missing, malformed, or throwing section seat never unmounts the rest of the plugin', () => {
+    const slot = 'conversation.session.panel.section'
+    const throwing = new TestClientCtx()
+    const original = throwing.slots.inject.bind(throwing.slots)
+    vi.spyOn(throwing.slots, 'inject').mockImplementation((name, callback) => {
+      if (name === slot) throw new Error('no such slot')
+      return original(name, callback)
+    })
+    assert.doesNotThrow(() => applyTo(throwing))
+    assert.equal(throwing.slots.of('conversation.view').length, 2)
+    assert.deepEqual(throwing.slots.of(slot), [])
+    throwing.dispose()
+
+    const malformed = new TestClientCtx()
+    vi.spyOn(malformed.slots, 'inject').mockImplementation((name, callback) =>
+      (name === slot ? undefined : callback()))
+    assert.doesNotThrow(() => applyTo(malformed))
+    assert.equal(malformed.slots.of('conversation.view').length, 2)
+    malformed.dispose()
+  })
+
+  test('a rejected section registration is swallowed before it reaches the declaring panel', () => {
+    const slot = 'conversation.session.panel.section'
+    const ctx = new TestClientCtx()
+    const original = ctx.slots.register.bind(ctx.slots)
+    vi.spyOn(ctx.slots, 'register').mockImplementation((registration, component) => {
+      if (registration.name === slot) throw new Error('occupied')
+      return original(registration, component)
+    })
+    assert.doesNotThrow(() => applyTo(ctx))
+    assert.deepEqual(ctx.slots.of(slot), [])
+    assert.equal(ctx.slots.of('conversation.view').length, 2)
+    ctx.dispose()
+  })
+})
+
 describe('client entry: optional service seams', () => {
   test('absent sessions and inputTriggers are noops; a present sessions seam mounts and disposes the plugin cleanly', () => {
     const bare = new TestClientCtx()

@@ -1,0 +1,452 @@
+import { act, createElement as h } from 'react'
+import assert from 'node:assert/strict'
+import { afterEach, describe, test, vi } from 'vitest'
+import { makeContextSection } from '../../../src/client/components/contextPanel'
+import { makeKit, click, flush, focus, hover, mount, query, queryAll, text, until } from '../helpers/kit'
+import { TestClientCtx, asClientCtx } from '../helpers/harness'
+import { takeContextFocus, takeContextFocusRequest, takeContextViewRequest } from '../../../src/client/viewFocus'
+import type { ContextTimeline, RequestRecord } from '../../../src/shared/types'
+
+const T0 = 1700000000000
+
+const tabs = new Set<HTMLButtonElement>()
+
+afterEach(() => {
+  for (const tab of tabs) tab.remove()
+  tabs.clear()
+  vi.unstubAllGlobals()
+})
+
+function tabOf(label = 'Context'): { clicks: () => number } {
+  const tab = document.createElement('button')
+  tab.setAttribute('role', 'tab')
+  tab.textContent = label
+  let clicks = 0
+  tab.addEventListener('click', () => { clicks += 1 })
+  document.body.appendChild(tab)
+  tabs.add(tab)
+  return { clicks: () => clicks }
+}
+
+function head(over: Partial<ContextTimeline> = {}): ContextTimeline {
+  return {
+    ok: true,
+    contextWindow: 128000,
+    toolCalls: 7,
+    commandStats: { runs: 1, failed: 0, ms: 0, bg: 0 },
+    counts: { turns: 1, steps: 3, injects: 0, compactions: 0, prunes: 0, events: 0, modelSwitches: 0, skills: 2 },
+    current: { system: 100, tools: 200, user: 300, inject: 50, skill: 0, assistant: 400, tool: 150, total: 1200 },
+    requests: [],
+    events: [],
+    nodes: [],
+    droppedNodes: 0,
+    archive: [],
+    ...over,
+  }
+}
+
+function request(seq: number, over: Partial<RequestRecord> = {}): RequestRecord {
+  return {
+    seq,
+    turn: 1,
+    step: seq,
+    time: T0 + seq,
+    total: 1200,
+    system: 100,
+    tools: 200,
+    user: 300,
+    inject: 50,
+    skill: 0,
+    assistant: 400,
+    tool: 150,
+    ...over,
+  }
+}
+
+function fullHead(): ContextTimeline {
+  return head({
+    requests: [
+      request(1),
+      request(3, { user: 310, assistant: 410, total: 1220 }),
+      request(5, { turn: undefined, step: undefined, user: 300, assistant: 400, tool: 120, total: 1170 }),
+    ],
+    last: { seq: 5, total: 1170 },
+  })
+}
+
+function slimHead(seq: number): ContextTimeline {
+  return head({ requests: [], last: { seq, total: 1200 } })
+}
+
+function projectionsOf(data: ContextTimeline, extra: Record<string, unknown> = {}) {
+  const values: Record<string, unknown> = { contextTimeline: data, ...extra }
+  return (key: string) => values[key]
+}
+
+function section(ctx = new TestClientCtx(), active = 'en') {
+  return makeContextSection(asClientCtx(ctx), makeKit(active))
+}
+
+function fetchOk(value: unknown): { ok: boolean; json: () => Promise<unknown> } {
+  return { ok: true, json: async () => ({ ok: true, value }) }
+}
+
+describe('ContextSection', () => {
+  test('renders the current composition, legend, step bars, and stats, and every figure opens the Context tab at its step', async () => {
+    const dismiss = vi.fn()
+    const tab = tabOf()
+    const Section = section()
+    const m = await mount(h(Section, { sessionId: 's1', useProjection: projectionsOf(fullHead()), dismissOverlay: dismiss }))
+    await flush()
+    assert.equal(text(query(m.container, '.lc-psec-figure')), '1.2k / 128.0k tokens')
+    const pct = query(m.container, '.lc-psec-pct')
+    assert.equal(text(pct), '0.9%')
+    assert.equal(pct.style.fontSize, '13px')
+    assert.equal(pct.style.fontWeight, '600')
+    assert.equal(pct.style.color, 'var(--dsw-alias-label-primary)')
+    assert.deepEqual(queryAll(m.container, '.lc-psec-stat').map(text), ['7 Tools', '1 Commands', '2 Skills'])
+    assert.ok(queryAll(m.container, '.lc-psec-stat').every(stat => stat.className.includes('lc-psec-link')))
+    assert.equal(queryAll(m.container, '.lc-psec-stat .lc-psec-sep').length, 0, 'separators stay outside the hover target')
+    assert.equal(queryAll(m.container, '.lc-psec-unit').length, 3, 'each stat stays in one atomic unit')
+    assert.equal(queryAll(m.container, '.lc-psec-unit .lc-psec-sep').length, 2, 'each separator trails the stat it divides')
+    assert.equal(text(query(m.container, '.lc-psec-steps-label')), 'Delta Composition')
+    assert.equal(text(query(m.container, '.lc-psec-view')), 'Timeline')
+    const cols = queryAll(m.container, '.lc-psec-col')
+    assert.equal(cols.length, 2, 'the first request is the baseline, not a delta bar')
+    assert.equal(cols[0].getAttribute('data-seq'), '3')
+    const lanes = queryAll(m.container, '.lc-psec-lane')
+    assert.equal(lanes.length, 20, 'every fixed slot keeps a resting track')
+    assert.equal(lanes[0].style.gridColumn, '1')
+    assert.equal(lanes[19].style.gridColumn, '20')
+    assert.equal(query(m.container, '.lc-psec-plot').style.display, 'grid', 'fixed slots do not depend on a fresh stylesheet')
+    assert.equal(query(m.container, '.lc-psec-plot').style.gridTemplateColumns, 'repeat(20, minmax(0, 1fr))', 'few bars keep the twenty-step track width')
+    assert.equal(queryAll(m.container, '.lc-psec-down').length, 1)
+    assert.ok(query(cols[0], '.lc-psec-stack').className.includes('animate-lc-bar-in'))
+
+    await click(cols[0])
+    assert.equal(tab.clicks(), 1)
+    assert.deepEqual(takeContextFocusRequest('s1'), { seq: 3, mode: 'step', timelineMode: 'delta', overview: false })
+    assert.equal(dismiss.mock.calls.length, 1)
+
+    await click(cols[1])
+    assert.equal(takeContextFocus('s1'), 5)
+    assert.equal(dismiss.mock.calls.length, 2)
+
+    await click(query(m.container, '.lc-psec-current'))
+    assert.equal(takeContextViewRequest('s1'), 'current')
+    assert.equal(takeContextFocus('s1'), null)
+
+    const beforeCta = tab.clicks()
+    await click(query(m.container, '.lc-psec-view'))
+    assert.equal(tab.clicks(), beforeCta + 1)
+    assert.equal(takeContextViewRequest('s1'), 'timeline')
+    assert.equal(takeContextFocus('s1'), null)
+
+    const stats = queryAll(m.container, '.lc-psec-stat')
+    await click(stats[0])
+    assert.equal(takeContextViewRequest('s1'), 'tools')
+    await click(stats[1])
+    assert.equal(takeContextViewRequest('s1'), 'commands')
+    await click(stats[2])
+    assert.equal(takeContextViewRequest('s1'), 'skills')
+    assert.equal(tab.clicks(), beforeCta + 4)
+    await m.unmount()
+  })
+
+  test('hovers and focuses a step with its delta and category growth, and clears the bubble on leave and blur', async () => {
+    const Section = section()
+    const m = await mount(h(Section, { sessionId: 's1', useProjection: projectionsOf(fullHead()) }))
+    await flush()
+    const first = queryAll(m.container, '.lc-psec-col')[0]
+    await hover(first)
+    const tip = query(m.container, '.lc-psec-tip')
+    assert.equal(text(query(tip, '.lc-bar-tip-head')), 'T1 S3')
+    assert.equal(text(query(tip, '.lc-bar-tip-fig')), 'Δ +20')
+    const note = text(query(tip, '.lc-bar-tip-note'))
+    assert.ok(note.includes('User Messages +10'))
+    assert.ok(note.includes('Assistant Messages +10'))
+    assert.ok(tip.classList.contains('lc-bar-tip-on'))
+    await act(async () => {
+      first.dispatchEvent(new MouseEvent('mouseout', { bubbles: true, relatedTarget: document.body }))
+    })
+    assert.equal(tip.classList.contains('lc-bar-tip-on'), false)
+
+    const second = queryAll(m.container, '.lc-psec-col')[1]
+    await hover(second)
+    assert.equal(text(query(tip, '.lc-bar-tip-head')), 'T0 S0')
+    assert.equal(text(query(tip, '.lc-bar-tip-fig')), 'Δ -50')
+    assert.equal(text(query(tip, '.lc-bar-tip-note')), '')
+    await m.update(h(Section, {
+      sessionId: 's1',
+      useProjection: projectionsOf(head({ requests: [request(1), request(3)], last: { seq: 3, total: 1220 } })),
+    }))
+    await flush()
+    assert.equal(tip.classList.contains('lc-bar-tip-on'), false)
+
+    const nextFirst = queryAll(m.container, '.lc-psec-col')[0]
+    await focus(nextFirst)
+    assert.equal(tip.classList.contains('lc-bar-tip-on'), true)
+    await act(async () => {
+      nextFirst.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: document.body }))
+    })
+    assert.equal(tip.classList.contains('lc-bar-tip-on'), false)
+    await m.unmount()
+  })
+
+  test('a slim head paints the step skeleton, then the fetched twenty-step chart with the same funnel', async () => {
+    const rows = Array.from({ length: 21 }, (_, index) => request(1 + index * 2, {
+      step: index + 1,
+      user: 300 + index * 10,
+      assistant: 400 + index * 20,
+      total: 1200 + index * 30,
+    }))
+    let release: ((value: unknown) => void) | undefined
+    let releaseNext: ((value: unknown) => void) | undefined
+    const bodies: Record<string, unknown>[] = []
+    vi.stubGlobal('fetch', (_input: unknown, init?: { body?: string }) => {
+      bodies.push(JSON.parse(init?.body ?? '{}') as Record<string, unknown>)
+      return new Promise((resolve) => {
+        if (release === undefined) release = resolve
+        else releaseNext = resolve
+      })
+    })
+    const tab = tabOf()
+    const Section = section()
+    const m = await mount(h(Section, { sessionId: 's1', useProjection: projectionsOf(slimHead(rows[20].seq)) }))
+    await until(() => release !== undefined, 'the series read never started')
+    assert.equal(queryAll(m.container, '.lc-psec-skel').length, 1)
+    assert.equal(queryAll(m.container, '.lc-psec-col').length, 0)
+    release?.(fetchOk({ rev: 2, live: true, parts: { series: rows } }))
+    await until(() => queryAll(m.container, '.lc-psec-col').length === 20, 'the fetched bars never rendered')
+    assert.deepEqual(bodies[0], { sessionId: 's1', parts: ['series'], window: { requestsTail: 21 } })
+    assert.equal(queryAll(m.container, '.lc-psec-col')[19].getAttribute('data-seq'), String(rows[20].seq))
+    assert.equal(text(query(m.container, '.lc-psec-steps-label')), 'Delta Composition')
+    const chart = query(m.container, '.lc-psec-chart')
+    await click(queryAll(m.container, '.lc-psec-col')[19])
+    assert.equal(tab.clicks(), 1)
+    assert.deepEqual(takeContextFocusRequest('s1'), { seq: rows[20].seq, mode: 'step', timelineMode: 'delta', overview: false })
+    const nextSeq = rows[20].seq + 2
+    await m.update(h(Section, { sessionId: 's1', useProjection: projectionsOf(slimHead(nextSeq)) }))
+    await flush()
+    assert.equal(queryAll(m.container, '.lc-psec-skel').length, 0, 'the painted chart stays while the next step is read')
+    assert.equal(queryAll(m.container, '.lc-psec-col').length, 20)
+    assert.equal(queryAll(m.container, '.lc-psec-col')[19].getAttribute('data-seq'), String(rows[20].seq))
+    assert.equal(query(m.container, '.lc-psec-chart'), chart, 'the same chart node survives the step change')
+    assert.equal(releaseNext !== undefined, true)
+    const nextRows = [...rows.slice(1), request(nextSeq, { step: 21, user: 500, assistant: 800, total: 1800 })]
+    releaseNext?.(fetchOk({ rev: 3, live: true, parts: { series: nextRows } }))
+    await until(() => queryAll(m.container, '.lc-psec-col')[19]?.getAttribute('data-seq') === String(nextSeq), 'the next bars never landed')
+    assert.equal(queryAll(m.container, '.lc-psec-skel').length, 0)
+    assert.equal(query(m.container, '.lc-psec-chart'), chart)
+    await m.unmount()
+  })
+
+  test('retries a null read and an empty tail until the rows reach the head sequence', async () => {
+    const rows = [request(1), request(3, { step: 2, user: 310, assistant: 410, total: 1220 })]
+    let calls = 0
+    vi.stubGlobal('fetch', async () => {
+      calls += 1
+      if (calls === 1) return fetchOk(null)
+      if (calls === 2) return fetchOk({ rev: 1, live: true, parts: { series: [] } })
+      return fetchOk({ rev: 1, live: true, parts: { series: rows } })
+    })
+    const Section = section()
+    const m = await mount(h(Section, { sessionId: 's1', useProjection: projectionsOf(slimHead(3)) }))
+    await until(() => queryAll(m.container, '.lc-psec-col').length === 1, 'the retried bars never rendered')
+    assert.equal(calls, 3)
+    await m.unmount()
+  })
+
+  test('retries a stale tail that stops before the head sequence', async () => {
+    const rows = [request(1), request(3, { step: 2, user: 310, assistant: 410, total: 1220 })]
+    let calls = 0
+    vi.stubGlobal('fetch', async () => {
+      calls += 1
+      if (calls === 1) return fetchOk({ rev: 1, live: true, parts: { series: [request(1)] } })
+      return fetchOk({ rev: 1, live: true, parts: { series: rows } })
+    })
+    const Section = section()
+    const m = await mount(h(Section, { sessionId: 's1', useProjection: projectionsOf(slimHead(3)) }))
+    await until(() => queryAll(m.container, '.lc-psec-col').length === 1, 'the retried bars never rendered')
+    assert.equal(calls, 2)
+    await m.unmount()
+  })
+
+  test('a failed read stops after its retries and leaves the composition without a chart', async () => {
+    let calls = 0
+    vi.stubGlobal('fetch', async () => {
+      calls += 1
+      throw new Error('offline')
+    })
+    const Section = section()
+    const m = await mount(h(Section, { sessionId: 's1', useProjection: projectionsOf(slimHead(3)) }))
+    await until(() => queryAll(m.container, '.lc-psec-skel').length === 0, 'the skeleton never cleared')
+    assert.equal(calls, 3)
+    assert.equal(queryAll(m.container, '.lc-psec-col').length, 0)
+    assert.equal(text(query(m.container, '.lc-psec-stat')), '7 Tools')
+    await m.unmount()
+  })
+
+  test('keeps the last painted steps when a newer step cannot be read', async () => {
+    const rows = Array.from({ length: 21 }, (_, index) => request(1 + index * 2, {
+      step: index + 1,
+      user: 300 + index * 10,
+      assistant: 400 + index * 20,
+      total: 1200 + index * 30,
+    }))
+    let calls = 0
+    vi.stubGlobal('fetch', async () => {
+      calls += 1
+      if (calls === 1) return fetchOk({ rev: 1, live: true, parts: { series: rows } })
+      throw new Error('offline')
+    })
+    const Section = section()
+    const m = await mount(h(Section, { sessionId: 's1', useProjection: projectionsOf(slimHead(rows[20].seq)) }))
+    await until(() => queryAll(m.container, '.lc-psec-col').length === 20, 'the first bars never rendered')
+    await m.update(h(Section, { sessionId: 's1', useProjection: projectionsOf(slimHead(rows[20].seq + 2)) }))
+    await until(() => calls === 4, 'the newer read never exhausted its retries')
+    await flush()
+    assert.equal(queryAll(m.container, '.lc-psec-skel').length, 0)
+    assert.equal(queryAll(m.container, '.lc-psec-col').length, 20)
+    assert.equal(queryAll(m.container, '.lc-psec-col')[19].getAttribute('data-seq'), String(rows[20].seq))
+    await m.unmount()
+  })
+
+  test('drops painted steps on a Session switch or a rewound head until the new read lands', async () => {
+    const rows = [request(1), request(3, { step: 2, user: 310, assistant: 410, total: 1220 })]
+    let release: ((value: unknown) => void) | undefined
+    let calls = 0
+    vi.stubGlobal('fetch', () => {
+      calls += 1
+      return new Promise((resolve) => { release = resolve })
+    })
+    const Section = section()
+    const m = await mount(h(Section, { sessionId: 's1', useProjection: projectionsOf(slimHead(3)) }))
+    await until(() => release !== undefined, 'the first read never started')
+    release?.(fetchOk({ rev: 1, live: true, parts: { series: rows } }))
+    await until(() => queryAll(m.container, '.lc-psec-col').length === 1, 'the first bars never rendered')
+
+    await m.update(h(Section, { sessionId: 's2', useProjection: projectionsOf(slimHead(3)) }))
+    await until(() => calls === 2, 'the switched read never started')
+    assert.equal(queryAll(m.container, '.lc-psec-col').length, 0, 'another Session\'s rows never leak')
+    assert.equal(queryAll(m.container, '.lc-psec-skel').length, 1)
+    release?.(fetchOk({ rev: 1, live: true, parts: { series: rows } }))
+    await until(() => queryAll(m.container, '.lc-psec-col').length === 1, 'the switched bars never rendered')
+
+    await m.update(h(Section, { sessionId: 's2', useProjection: projectionsOf(slimHead(1)) }))
+    await until(() => calls === 3, 'the rewound read never started')
+    assert.equal(queryAll(m.container, '.lc-psec-col').length, 0, 'a later tail never paints under a rewound head')
+    assert.equal(queryAll(m.container, '.lc-psec-skel').length, 1)
+    await m.unmount()
+  })
+
+  test('unmounting aborts a pending read and a retry delay without painting', async () => {
+    const signals: AbortSignal[] = []
+    let release: ((value: unknown) => void) | undefined
+    vi.stubGlobal('fetch', (_input: unknown, init?: { signal?: AbortSignal }) => {
+      if (init?.signal !== undefined) signals.push(init.signal)
+      return new Promise((resolve) => { release = resolve })
+    })
+    const Section = section()
+    const m = await mount(h(Section, { sessionId: 's1', useProjection: projectionsOf(slimHead(3)) }))
+    await until(() => signals.length === 1, 'the series read never started')
+    await m.unmount()
+    assert.equal(signals[0].aborted, true)
+    release?.(fetchOk({ rev: 1, live: true, parts: { series: [request(3)] } }))
+    await flush()
+
+    let calls = 0
+    vi.stubGlobal('fetch', async () => {
+      calls += 1
+      return fetchOk(null)
+    })
+    const retrying = await mount(h(Section, { sessionId: 's2', useProjection: projectionsOf(slimHead(3)) }))
+    await until(() => calls === 1, 'the null read never started')
+    await retrying.unmount()
+    await new Promise(resolve => setTimeout(resolve, 350))
+    assert.equal(calls, 1)
+  })
+
+  test('hides without a projection, an unsupported harness, or an empty untouched context', async () => {
+    const Section = section()
+    const none = await mount(h(Section, { sessionId: 's1', useProjection: () => undefined }))
+    await flush()
+    assert.equal(queryAll(none.container, '.lc-psec').length, 0)
+    await none.unmount()
+
+    const unsupported = await mount(h(Section, {
+      sessionId: 's1',
+      useProjection: projectionsOf(head({ unsupported: { current: '0.1.0', minimum: '0.2.0' } })),
+    }))
+    await flush()
+    assert.equal(queryAll(unsupported.container, '.lc-psec').length, 0)
+    await unsupported.unmount()
+
+    const empty: ContextTimeline['current'] = { system: 0, tools: 0, user: 0, inject: 0, skill: 0, assistant: 0, tool: 0, total: 0 }
+    const untouched = await mount(h(Section, { sessionId: 's1', useProjection: projectionsOf(head({ current: empty })) }))
+    await flush()
+    assert.equal(queryAll(untouched.container, '.lc-psec').length, 0)
+    await untouched.unmount()
+
+    const noSteps = await mount(h(Section, { sessionId: 's1', useProjection: projectionsOf(head({ last: undefined })) }))
+    await flush()
+    assert.equal(queryAll(noSteps.container, '.lc-psec').length, 1)
+    assert.equal(queryAll(noSteps.container, '.lc-psec-col').length, 0)
+    assert.equal(queryAll(noSteps.container, '.lc-psec-skel').length, 0)
+    await noSteps.unmount()
+  })
+
+  test('degrades the window, missing counters, and an absent Session to honest placeholders', async () => {
+    const zero: ContextTimeline['current'] = { system: 0, tools: 0, user: 0, inject: 0, skill: 0, assistant: 0, tool: 0, total: 0 }
+    const Section = section()
+    const m = await mount(h(Section, {
+      useProjection: projectionsOf(head({
+        current: zero,
+        last: { seq: 1, total: 0 },
+        contextWindow: undefined,
+        toolCalls: undefined,
+        commandStats: undefined,
+        counts: undefined,
+      })),
+    }))
+    await flush()
+    assert.equal(text(query(m.container, '.lc-psec-figure')), '0 tokens (estimated)')
+    assert.equal(queryAll(m.container, '.lc-psec-pct').length, 0)
+    assert.equal(text(query(m.container, '.lc-psec-stat')), '— Tools')
+    assert.deepEqual(queryAll(m.container, '.lc-psec-stat').map(text), ['— Tools', '— Commands', '— Skills'])
+    assert.equal(queryAll(m.container, '.lc-psec-col').length, 0)
+    await click(query(m.container, '.lc-psec-current'))
+    await click(query(m.container, '.lc-psec-view'))
+    for (const stat of queryAll(m.container, '.lc-psec-stat')) await click(stat)
+    assert.equal(takeContextFocus('s1'), null)
+    assert.equal(takeContextViewRequest('s1'), null)
+    await m.unmount()
+  })
+
+  test('uses the right Sidebar when no Context view tab is mounted, and speaks Chinese', async () => {
+    const openTab = vi.fn()
+    const ctx = new TestClientCtx({ services: { sidebarRight: { openTab } } })
+    const Section = section(ctx, 'zh')
+    const m = await mount(h(Section, { sessionId: 's1', useProjection: projectionsOf(fullHead()), dismissOverlay: () => {} }))
+    await flush()
+    assert.equal(text(query(m.container, '.lc-psec-steps-label')), '增量组成')
+    assert.deepEqual(queryAll(m.container, '.lc-psec-stat').map(text), ['7 工具', '1 命令', '2 技能'])
+    assert.equal(text(query(m.container, '.lc-psec-view')), '时间线')
+    await click(query(m.container, '.lc-psec-view'))
+    assert.deepEqual(openTab.mock.calls, [['dsh-context']])
+    assert.equal(takeContextFocus('s1'), null)
+    assert.equal(takeContextViewRequest('s1'), 'timeline')
+    await m.unmount()
+  })
+
+  test('a step click without a Session still opens Context without a focus relay', async () => {
+    const tab = tabOf()
+    const Section = section()
+    const m = await mount(h(Section, { useProjection: projectionsOf(fullHead()) }))
+    await flush()
+    await click(queryAll(m.container, '.lc-psec-col')[0])
+    assert.equal(tab.clicks(), 1)
+    assert.equal(takeContextFocus(''), null)
+    await m.unmount()
+  })
+})

@@ -1,0 +1,246 @@
+import { createElement as h, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactElement } from 'react'
+import { headlineOf } from '../headline'
+import type { RequestRecord } from '../../shared/types'
+import { panelHeadRows, panelStepsOf, PANEL_STEP_COUNT, readPanelSeries, type PanelHeadRows } from '../panelSeries'
+import { activateViewTab, openContextSidebar, requestContextFocus, requestContextView, type ContextViewTarget } from '../viewFocus'
+import { contextBreakdownOf, contextPressureOf, projectionOf, timelineOf, type ClientCtx, type SessionStandardProps } from '../services'
+import type { ViewKit } from '../viewkit'
+import { QuietBoundary } from './quietBoundary'
+import { makeStackedBar } from './stackedBar'
+import { TipBubble, tipShiftStyle, useTipShift } from './tip'
+
+const RETRIES = 2
+
+const RETRY_MS = 300
+
+const LANE_STYLE: CSSProperties = {
+  gridRow: 1,
+  background: 'color-mix(in srgb, var(--dsw-alias-label-secondary) 8%, transparent)',
+  borderRadius: '3px 3px 1px 1px',
+  pointerEvents: 'none',
+}
+
+function aborted(controller: AbortController): boolean {
+  return controller.signal.aborted
+}
+
+export interface ContextSectionProps extends SessionStandardProps {
+  readonly dismissOverlay?: () => void
+}
+
+function Arrow(): ReactElement {
+  return (
+    <svg className="lc-psec-arrow" width="12" height="12" viewBox="0 0 16 16" aria-hidden="true">
+      <path d="M6.2 3.5 10.7 8l-4.5 4.5" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
+function usePanelRows(sessionId: string, series: PanelHeadRows): RequestRecord[] | null {
+  const [state, setState] = useState<{ sessionId: string; seq: number; rows: RequestRecord[] } | null>(null)
+  const seq = series.seq
+  const needs = series.rows === null && sessionId !== '' && seq !== null
+  useEffect(() => {
+    if (!needs) return undefined
+    const controller = new AbortController()
+    const load = async (): Promise<void> => {
+      for (let attempt = 0; attempt <= RETRIES; attempt += 1) {
+        if (aborted(controller)) return
+        const read = await readPanelSeries(sessionId, controller.signal).catch(() => null)
+        if (aborted(controller)) return
+        if (read !== null && read.rows !== null && read.rows.at(-1)?.seq === seq) {
+          setState({ sessionId, seq, rows: read.rows })
+          return
+        }
+        if (attempt < RETRIES) await new Promise<void>((resolve) => { setTimeout(resolve, RETRY_MS) })
+      }
+      setState(current => ({
+        sessionId,
+        seq,
+        rows: current !== null && current.sessionId === sessionId && current.seq < seq ? current.rows : [],
+      }))
+    }
+    void load()
+    return () => {
+      controller.abort()
+    }
+  }, [needs, sessionId, seq])
+  if (series.rows !== null) return series.rows
+  if (!needs) return []
+  if (state === null || state.sessionId !== sessionId) return null
+  return state.seq <= seq ? state.rows : null
+}
+
+export function makeContextSection(ctx: ClientCtx, kit: ViewKit): (props: ContextSectionProps) => ReactElement | null {
+  const { t, fmt, catLabel } = kit
+  const signed = (value: number): string => value > 0 ? '+' + fmt(value) : fmt(value)
+  const StackedBar = makeStackedBar(kit)
+  function ContextSectionBody(props: ContextSectionProps): ReactElement | null {
+    kit.useLocaleTick()
+    const sessionId = typeof props.sessionId === 'string' ? props.sessionId : ''
+    const data = projectionOf(props, 'contextTimeline', timelineOf)
+    const pressure = projectionOf(props, 'contextPressure', contextPressureOf)
+    const breakdown = projectionOf(props, 'contextBreakdown', contextBreakdownOf)
+    const [hoverKey, setHoverKey] = useState<string | null>(null)
+    const [hoverStep, setHoverStep] = useState<number | null>(null)
+    const wrapRef = useRef<HTMLDivElement | null>(null)
+    const tipRef = useRef<HTMLDivElement | null>(null)
+    const series = panelHeadRows(data)
+    const rows = usePanelRows(sessionId, series)
+    const steps = useMemo(() => (rows === null ? [] : panelStepsOf(rows)), [rows])
+    let max = 1
+    for (const step of steps) if (step.gross > max) max = step.gross
+    const hoverIndex = hoverStep !== null && hoverStep < steps.length ? hoverStep : null
+    const hovered = hoverIndex === null ? undefined : steps[hoverIndex]
+    const anchor = hoverIndex === null ? null : { unit: 'pct' as const, value: (hoverIndex + 0.5) / PANEL_STEP_COUNT * 100 }
+    const tipShift = useTipShift(wrapRef, tipRef, anchor)
+    if (data === null || data.unsupported !== undefined) return null
+    const line = headlineOf(data, pressure, breakdown)
+    if (line.tokens <= 0 && data.last === undefined) return null
+    const openTab = (focus?: () => void): (() => void) => () => {
+      focus?.()
+      if (!activateViewTab(t('tab.context'))) openContextSidebar(ctx)
+      if (props.dismissOverlay !== undefined) props.dismissOverlay()
+    }
+    const openStep = (seq: number): (() => void) => openTab(() => {
+      if (sessionId !== '') {
+        requestContextFocus(sessionId, seq, 'step', { timelineMode: 'delta', overview: false })
+      }
+    })
+    const openView = (target: ContextViewTarget): (() => void) => openTab(() => {
+      if (sessionId !== '') requestContextView(sessionId, target)
+    })
+    const commandCount = data.commandStats?.runs
+    const tip = hovered === undefined
+      ? null
+      : {
+        head: t('browser.stepAt', { t: hovered.turn ?? 0, s: hovered.step ?? 0 }),
+        figure: t('tip.delta', { n: signed(hovered.net) }),
+        note: hovered.up.map(part => `${catLabel(part.key)} +${fmt(part.value)}`).join('\n'),
+      }
+    const tipStyle = hoverIndex === null ? { left: '50%' } : { left: `${(hoverIndex + 0.5) / PANEL_STEP_COUNT * 100}%`, ...tipShiftStyle(tipShift) }
+    return (
+      <div className="lc-psec" data-lc-panel-context="">
+        <button type="button" className="lc-psec-current" onClick={openView('current')} aria-label={t('overview.title')}>
+          <span className="lc-psec-figure">
+            <b>{fmt(line.tokens)}</b>
+            {line.window === undefined ? ` ${t('overview.estimate')}` : ` / ${fmt(line.window)} tokens`}
+          </span>
+          {line.pct !== null
+            ? (
+              <span className="lc-psec-pct" style={{ color: 'var(--dsw-alias-label-primary)', fontSize: 13, fontWeight: 600 }}>
+                {line.pct.toFixed(1)}%
+              </span>
+            )
+            : null}
+          <Arrow />
+        </button>
+        <StackedBar
+          parts={line.parts}
+          height={10}
+          max={line.window}
+          hoverKey={hoverKey}
+          onHoverKey={setHoverKey}
+          reserve={line.reserve}
+        />
+        <div className="lc-psec-steps">
+          <span className="lc-psec-steps-label">{t('panel.deltaComposition')}</span>
+          <button type="button" className="lc-psec-view" onClick={openView('timeline')} title={t('timeline.title')}>
+            {t('panel.timeline')}
+            <Arrow />
+          </button>
+        </div>
+        {rows === null
+          ? (
+            <div className="lc-psec-chart" aria-hidden="true">
+              <div className="lc-skel-plot lc-psec-skel">
+                {Array.from({ length: PANEL_STEP_COUNT }, (_, index) => <span key={index} className="lc-skel-bar" />)}
+              </div>
+            </div>
+          )
+          : steps.length > 0
+            ? (
+              <>
+                <div className="lc-psec-chart" ref={wrapRef} onMouseLeave={() => { setHoverStep(null) }}>
+                  <div className="lc-psec-plot" style={{ display: 'grid', gridTemplateColumns: `repeat(${PANEL_STEP_COUNT}, minmax(0, 1fr))` }}>
+                    {Array.from({ length: PANEL_STEP_COUNT }, (_, index) => (
+                      <span
+                        key={index}
+                        className="lc-psec-lane"
+                        aria-hidden="true"
+                        style={{ ...LANE_STYLE, gridColumn: index + 1 }}
+                      />
+                    ))}
+                    {steps.map((step, index) => (
+                      <button
+                        key={step.seq}
+                        type="button"
+                        className="lc-psec-col"
+                        style={{ gridColumn: index + 1, gridRow: 1 }}
+                        data-seq={step.seq}
+                        aria-label={`${t('browser.stepAt', { t: step.turn ?? 0, s: step.step ?? 0 })} · ${t('tip.delta', { n: signed(step.net) })}`}
+                        onMouseEnter={() => { setHoverStep(index) }}
+                        onFocus={() => { setHoverStep(index) }}
+                        onBlur={() => { setHoverStep(null) }}
+                        onClick={openStep(step.seq)}
+                      >
+                        {step.gross > 0
+                          ? (
+                            <span
+                              className="lc-psec-stack animate-lc-bar-in motion-reduce:animate-none"
+                              style={{ height: `${step.gross / max * 100}%`, transformOrigin: '50% 100%' }}
+                            >
+                              {step.up.map(part => (
+                                <span key={part.key} className="lc-psec-seg" style={{ flexGrow: part.value, background: part.color }} />
+                              ))}
+                            </span>
+                          )
+                          : null}
+                        {step.gross === 0 && step.net < 0 ? <span className="lc-psec-down" aria-hidden="true" /> : null}
+                      </button>
+                    ))}
+                  </div>
+                  <TipBubble
+                    tipRef={tipRef}
+                    className="lc-tip lc-bar-tip lc-psec-tip"
+                    onClass="lc-bar-tip-on"
+                    shown={tip !== null}
+                    style={tipStyle}
+                    head={tip?.head}
+                    figure={tip?.figure}
+                    note={tip?.note}
+                  />
+                </div>
+              </>
+            )
+            : null}
+        <div className="lc-psec-foot">
+          <span className="lc-psec-unit">
+            <button type="button" className="lc-psec-stat lc-psec-link" title={t('stats.toolsMoreTip')} onClick={openView('tools')}>
+              <b>{data.toolCalls === undefined ? '—' : fmt(data.toolCalls)}</b> {t('panel.tools')}
+            </button>
+            <span className="lc-psec-sep" aria-hidden="true">·</span>
+          </span>
+          <span className="lc-psec-unit">
+            <button type="button" className="lc-psec-stat lc-psec-link" title={t('stats.commandsMoreTip')} onClick={openView('commands')}>
+              <b>{commandCount === undefined ? '—' : fmt(commandCount)}</b> {t('panel.commands')}
+            </button>
+            <span className="lc-psec-sep" aria-hidden="true">·</span>
+          </span>
+          <span className="lc-psec-unit">
+            <button type="button" className="lc-psec-stat lc-psec-link" title={t('stats.skillsJump')} onClick={openView('skills')}>
+              <b>{data.counts?.skills === undefined ? '—' : fmt(data.counts.skills)}</b> {t('panel.skills')}
+            </button>
+          </span>
+        </div>
+      </div>
+    )
+  }
+  return function ContextSection(props: ContextSectionProps): ReactElement {
+    return h(
+      QuietBoundary,
+      { key: typeof props.sessionId === 'string' ? props.sessionId : '' },
+      h(ContextSectionBody, props),
+    )
+  }
+}

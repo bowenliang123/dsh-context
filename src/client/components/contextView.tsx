@@ -56,10 +56,11 @@ import { stepStampOf } from './browserHelpers'
 import { assembleCached, cachedByData } from './derivedCache'
 import { useLazyMount } from './useLazyMount'
 import { useConversationSurface } from './useConversationSurface'
+import { useContextViewRelay } from './useContextViewRelay'
 import { dnaDeltaMaximaOf, timelineBandsOf } from '../dna'
 import type { TimelineBand } from '../dna'
 
-import { activateViewTab, openContextSidebar, subscribeContextFocus, takeContextFocus, useFleetMemberFocus } from '../viewFocus'
+import { activateViewTab, openContextSidebar, subscribeContextFocus, takeContextFocusRequest, useFleetMemberFocus, type ContextFocusRequest } from '../viewFocus'
 import { revealInScrollParent } from '../revealScroll'
 import { makeErrorBoundary } from './errorBoundary'
 import { trimRetentionMap } from '../retention'
@@ -167,7 +168,7 @@ export function makeContextView(
     const [metric, setMetric] = useState<TimelineMetric>('duration')
     const [focusTurn, setFocusTurn] = useState<number | null>(null)
     const [focusSeq, setFocusSeq] = useState<number | null>(null)
-    const [jumpSeq, setJumpSeq] = useState<number | null>(null)
+    const [jump, setJump] = useState<ContextFocusRequest | null>(null)
     const [hoverCat, setHoverCat] = useState<string | null>(null)
     const [focusCat, setFocusCat] = useState<string | null>(null)
     const [sidebarVisible, setSidebarVisible] = useState(true)
@@ -448,26 +449,52 @@ export function makeContextView(
     useEffect(() => {
       if (typeof sessionId !== 'string' || sessionId === '') return
       const take = (): void => {
-        const seq = takeContextFocus(sessionId)
-        if (seq !== null) setJumpSeq(seq)
+        const request = takeContextFocusRequest(sessionId)
+        if (request !== null) setJump(request)
       }
       take()
       return subscribeContextFocus(take)
     }, [sessionId])
 
+    useContextViewRelay(sessionId, (target) => {
+      if (target === 'commands') {
+        setCommandReveal(n => n + 1)
+        return
+      }
+      if (target === 'tools' || target === 'skills') {
+        setCatFocus({ cat: target === 'tools' ? 'tool' : 'skill' })
+        revealCard(rootRef.current, '.lc-col-browser')
+        return
+      }
+      revealCard(rootRef.current, target === 'current' ? '[data-lc-current]' : '[data-lc-timeline]')
+    })
+
     const detailReady = source.detailState === 'ready' || source.detailState === 'legacy'
     useEffect(() => {
-      if (jumpSeq === null || !detailReady) return
-      setJumpSeq(null)
-      const target = jumpTargetOf(aggregateByTurn(requests), jumpSeq)
+      if (jump === null || !detailReady) return
+      setJump(null)
+      const target = jump.mode === 'step'
+        ? jumpTargetOf(requests, jump.seq)
+        : jumpTargetOf(aggregateByTurn(requests), jump.seq)
       if (target === null) return
-      setGranularity('turn')
+      if (jump.overview !== undefined) setOverview(jump.overview)
+      if (jump.timelineMode !== undefined) {
+        setTimelineMode(jump.timelineMode)
+        setAdaptive(jump.timelineMode === 'delta')
+        setDna(false)
+      }
+      setGranularity(jump.mode)
       setSelectedSeq(target.seq)
-      setFocusTurn(target.turn ?? 0)
-      /* v8 ignore next 2 */
-      const anchor = rootRef.current?.querySelector('[data-lc-current]') ?? null
-      if (anchor !== null) revealInScrollParent(anchor)
-    }, [jumpSeq, data, requests, detailReady])
+      if (jump.mode === 'step') {
+        setFocusTurn(null)
+        setFocusSeq(target.seq)
+        revealCard(rootRef.current, '[data-lc-timeline]')
+      } else {
+        setFocusSeq(null)
+        setFocusTurn(target.turn ?? 0)
+        revealCard(rootRef.current, '[data-lc-current]')
+      }
+    }, [jump, data, requests, detailReady])
 
     const briefList = useMemo(() => cachedByData(data, 'briefList', () => briefNodes(data)), [data])
     const convNodes = conversationNodesOf(props)
