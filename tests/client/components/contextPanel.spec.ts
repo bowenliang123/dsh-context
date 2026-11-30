@@ -4,6 +4,7 @@ import { afterEach, describe, test, vi } from 'vitest'
 import { makeContextSection } from '../../../src/client/components/contextPanel'
 import { makeKit, click, flush, focus, hover, mount, query, queryAll, text, until } from '../helpers/kit'
 import { TestClientCtx, asClientCtx } from '../helpers/harness'
+import { FakeSessions } from '../helpers/agentGraphFixtures'
 import { takeContextFocus, takeContextFocusRequest, takeContextViewRequest } from '../../../src/client/viewFocus'
 import type { ContextTimeline, RequestRecord } from '../../../src/shared/types'
 
@@ -17,7 +18,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-function tabOf(label = 'Context'): { clicks: () => number } {
+function tabOf(label = 'Context'): { clicks: () => number; tab: HTMLButtonElement } {
   const tab = document.createElement('button')
   tab.setAttribute('role', 'tab')
   tab.textContent = label
@@ -25,7 +26,7 @@ function tabOf(label = 'Context'): { clicks: () => number } {
   tab.addEventListener('click', () => { clicks += 1 })
   document.body.appendChild(tab)
   tabs.add(tab)
-  return { clicks: () => clicks }
+  return { clicks: () => clicks, tab }
 }
 
 function head(over: Partial<ContextTimeline> = {}): ContextTimeline {
@@ -104,11 +105,11 @@ describe('ContextSection', () => {
     assert.equal(pct.style.fontSize, '13px')
     assert.equal(pct.style.fontWeight, '600')
     assert.equal(pct.style.color, 'var(--dsw-alias-label-primary)')
-    assert.deepEqual(queryAll(m.container, '.lc-psec-stat').map(text), ['7 Tools', '1 Commands', '2 Skills'])
+    assert.deepEqual(queryAll(m.container, '.lc-psec-stat').map(text), ['7 Tools', '1 Commands', '2 Skills', '— Subagents'])
     assert.ok(queryAll(m.container, '.lc-psec-stat').every(stat => stat.className.includes('lc-psec-link')))
     assert.equal(queryAll(m.container, '.lc-psec-stat .lc-psec-sep').length, 0, 'separators stay outside the hover target')
-    assert.equal(queryAll(m.container, '.lc-psec-unit').length, 3, 'each stat stays in one atomic unit')
-    assert.equal(queryAll(m.container, '.lc-psec-unit .lc-psec-sep').length, 2, 'each separator trails the stat it divides')
+    assert.equal(queryAll(m.container, '.lc-psec-unit').length, 4, 'each stat stays in one atomic unit')
+    assert.equal(queryAll(m.container, '.lc-psec-unit .lc-psec-sep').length, 3, 'each separator trails the stat it divides')
     assert.equal(text(query(m.container, '.lc-psec-steps-label')), 'Delta Composition')
     assert.equal(text(query(m.container, '.lc-psec-view')), 'Timeline')
     const cols = queryAll(m.container, '.lc-psec-col')
@@ -149,7 +150,9 @@ describe('ContextSection', () => {
     assert.equal(takeContextViewRequest('s1'), 'commands')
     await click(stats[2])
     assert.equal(takeContextViewRequest('s1'), 'skills')
-    assert.equal(tab.clicks(), beforeCta + 4)
+    await click(stats[3])
+    assert.equal(tab.clicks(), beforeCta + 5, 'an absent Fleet tab falls back to Context')
+    assert.equal(takeContextViewRequest('s1'), null)
     await m.unmount()
   })
 
@@ -413,7 +416,7 @@ describe('ContextSection', () => {
     assert.equal(text(query(m.container, '.lc-psec-figure')), '0 tokens (estimated)')
     assert.equal(queryAll(m.container, '.lc-psec-pct').length, 0)
     assert.equal(text(query(m.container, '.lc-psec-stat')), '— Tools')
-    assert.deepEqual(queryAll(m.container, '.lc-psec-stat').map(text), ['— Tools', '— Commands', '— Skills'])
+    assert.deepEqual(queryAll(m.container, '.lc-psec-stat').map(text), ['— Tools', '— Commands', '— Skills', '— Subagents'])
     assert.equal(queryAll(m.container, '.lc-psec-col').length, 0)
     await click(query(m.container, '.lc-psec-current'))
     await click(query(m.container, '.lc-psec-view'))
@@ -430,7 +433,7 @@ describe('ContextSection', () => {
     const m = await mount(h(Section, { sessionId: 's1', useProjection: projectionsOf(fullHead()), dismissOverlay: () => {} }))
     await flush()
     assert.equal(text(query(m.container, '.lc-psec-steps-label')), '增量组成')
-    assert.deepEqual(queryAll(m.container, '.lc-psec-stat').map(text), ['7 工具', '1 命令', '2 技能'])
+    assert.deepEqual(queryAll(m.container, '.lc-psec-stat').map(text), ['7 工具', '1 命令', '2 技能', '— 子 Agent'])
     assert.equal(text(query(m.container, '.lc-psec-view')), '时间线')
     await click(query(m.container, '.lc-psec-view'))
     assert.deepEqual(openTab.mock.calls, [['dsh-context']])
@@ -441,12 +444,52 @@ describe('ContextSection', () => {
 
   test('a step click without a Session still opens Context without a focus relay', async () => {
     const tab = tabOf()
-    const Section = section()
+    const Section = section(new TestClientCtx({ services: { sessions: new FakeSessions({}) } }))
     const m = await mount(h(Section, { useProjection: projectionsOf(fullHead()) }))
     await flush()
     await click(queryAll(m.container, '.lc-psec-col')[0])
     assert.equal(tab.clicks(), 1)
     assert.equal(takeContextFocus(''), null)
+    await m.unmount()
+  })
+
+  test('counts this Session’s subagents, opens the Fleet tab, and falls back to the Context sidebar', async () => {
+    const face = new FakeSessions({})
+    face.state = null
+    const openSidebar = vi.fn()
+    const ctx = new TestClientCtx({ services: { sessions: face, sidebarRight: { openTab: openSidebar } } })
+    const fleet = tabOf('Fleet')
+    const context = tabOf()
+    const dismiss = vi.fn()
+    const Section = section(ctx)
+    const m = await mount(h(Section, { sessionId: 's1', useProjection: projectionsOf(fullHead()), dismissOverlay: dismiss }))
+    await flush()
+    const stat = (): HTMLElement => queryAll(m.container, '.lc-psec-stat')[3]
+    assert.equal(text(stat()), '— Subagents', 'an unreadable list stays unknown')
+    await act(async () => { face.setState({}) })
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 300)) })
+    assert.equal(text(stat()), '— Subagents', 'a list without this Session stays unknown')
+    await act(async () => {
+      face.setState({
+        s1: { running: false, updatedAt: 1 },
+        kid: { running: false, updatedAt: 2, parentId: 's1', origin: 'subagent' },
+        grand: { running: false, updatedAt: 3, parentId: 'kid', origin: 'subagent' },
+        blank: { running: false, updatedAt: 4, parentId: 's1', origin: 'subagent', blank: true },
+        side: { running: false, updatedAt: 5, parentId: 's1', origin: 'side' },
+      })
+    })
+    await until(() => text(stat()) === '2 Subagents', 'the descendant count never landed')
+    await click(stat())
+    assert.equal(fleet.clicks(), 1)
+    assert.equal(context.clicks(), 0)
+    assert.equal(dismiss.mock.calls.length, 1)
+    fleet.tab.remove()
+    tabs.delete(fleet.tab)
+    await click(stat())
+    assert.equal(openSidebar.mock.calls.length, 1, 'a folded Fleet tab opens the sidebar network')
+    assert.deepEqual(openSidebar.mock.calls[0], ['dsh-context'])
+    assert.equal(context.clicks(), 0)
+    assert.equal(dismiss.mock.calls.length, 2)
     await m.unmount()
   })
 })

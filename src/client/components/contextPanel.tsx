@@ -2,8 +2,10 @@ import { createElement as h, useEffect, useMemo, useRef, useState, type CSSPrope
 import { headlineOf } from '../headline'
 import type { RequestRecord } from '../../shared/types'
 import { panelHeadRows, panelStepsOf, PANEL_STEP_COUNT, readPanelSeries, type PanelHeadRows } from '../panelSeries'
-import { activateViewTab, openContextSidebar, requestContextFocus, requestContextView, type ContextViewTarget } from '../viewFocus'
+import { activateViewTab, openContextSidebar, openFleetView, requestContextFocus, requestContextView, type ContextViewTarget } from '../viewFocus'
 import { contextBreakdownOf, contextPressureOf, projectionOf, timelineOf, type ClientCtx, type SessionStandardProps } from '../services'
+import { sessionsFaceOf, subagentCountOf } from '../agentTree'
+import { useSessionsSnapshot } from '../agentHeads'
 import type { ViewKit } from '../viewkit'
 import { QuietBoundary } from './quietBoundary'
 import { makeStackedBar } from './stackedBar'
@@ -12,6 +14,8 @@ import { TipBubble, tipShiftStyle, useTipShift } from './tip'
 const RETRIES = 2
 
 const RETRY_MS = 300
+
+const SNAPSHOT_COALESCE_MS = 250
 
 const LANE_STYLE: CSSProperties = {
   gridRow: 1,
@@ -71,6 +75,15 @@ function usePanelRows(sessionId: string, series: PanelHeadRows): RequestRecord[]
   return state.seq <= seq ? state.rows : null
 }
 
+function useSubagentCount(ctx: ClientCtx, sessionId: string): number | null {
+  const face = useMemo(() => sessionsFaceOf(ctx), [ctx])
+  const snapshot = useSessionsSnapshot(face, SNAPSHOT_COALESCE_MS)
+  return useMemo(
+    () => (face === null ? null : subagentCountOf(snapshot, sessionId)),
+    [face, sessionId, snapshot],
+  )
+}
+
 export function makeContextSection(ctx: ClientCtx, kit: ViewKit): (props: ContextSectionProps) => ReactElement | null {
   const { t, fmt, catLabel } = kit
   const signed = (value: number): string => value > 0 ? '+' + fmt(value) : fmt(value)
@@ -87,6 +100,7 @@ export function makeContextSection(ctx: ClientCtx, kit: ViewKit): (props: Contex
     const tipRef = useRef<HTMLDivElement | null>(null)
     const series = panelHeadRows(data)
     const rows = usePanelRows(sessionId, series)
+    const subagents = useSubagentCount(ctx, sessionId)
     const steps = useMemo(() => (rows === null ? [] : panelStepsOf(rows)), [rows])
     let max = 1
     for (const step of steps) if (step.gross > max) max = step.gross
@@ -97,19 +111,30 @@ export function makeContextSection(ctx: ClientCtx, kit: ViewKit): (props: Contex
     if (data === null || data.unsupported !== undefined) return null
     const line = headlineOf(data, pressure, breakdown)
     if (line.tokens <= 0 && data.last === undefined) return null
-    const openTab = (focus?: () => void): (() => void) => () => {
-      focus?.()
-      if (!activateViewTab(t('tab.context'))) openContextSidebar(ctx)
+    const dismiss = (): void => {
       if (props.dismissOverlay !== undefined) props.dismissOverlay()
     }
-    const openStep = (seq: number): (() => void) => openTab(() => {
-      if (sessionId !== '') {
-        requestContextFocus(sessionId, seq, 'step', { timelineMode: 'delta', overview: false })
-      }
-    })
-    const openView = (target: ContextViewTarget): (() => void) => openTab(() => {
-      if (sessionId !== '') requestContextView(sessionId, target)
-    })
+    const openTab = (focus?: () => void): void => {
+      focus?.()
+      if (!activateViewTab(t('tab.context'))) openContextSidebar(ctx)
+      dismiss()
+    }
+    const openStep = (seq: number): (() => void) => () => {
+      openTab(() => {
+        if (sessionId !== '') {
+          requestContextFocus(sessionId, seq, 'step', { timelineMode: 'delta', overview: false })
+        }
+      })
+    }
+    const openView = (target: ContextViewTarget): (() => void) => () => {
+      openTab(() => {
+        if (sessionId !== '') requestContextView(sessionId, target)
+      })
+    }
+    const openFleet = (): void => {
+      if (openFleetView(ctx, t('tab.fleet'))) dismiss()
+      else openTab()
+    }
     const commandCount = data.commandStats?.runs
     const tip = hovered === undefined
       ? null
@@ -230,6 +255,12 @@ export function makeContextSection(ctx: ClientCtx, kit: ViewKit): (props: Contex
           <span className="lc-psec-unit">
             <button type="button" className="lc-psec-stat lc-psec-link" title={t('stats.skillsJump')} onClick={openView('skills')}>
               <b>{data.counts?.skills === undefined ? '—' : fmt(data.counts.skills)}</b> {t('panel.skills')}
+            </button>
+            <span className="lc-psec-sep" aria-hidden="true">·</span>
+          </span>
+          <span className="lc-psec-unit">
+            <button type="button" className="lc-psec-stat lc-psec-link" title={t('stats.subagentsJump')} onClick={openFleet}>
+              <b>{subagents === null ? '—' : fmt(subagents)}</b> {t('panel.subagents')}
             </button>
           </span>
         </div>

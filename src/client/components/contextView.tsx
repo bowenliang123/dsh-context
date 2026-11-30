@@ -60,7 +60,7 @@ import { useContextViewRelay } from './useContextViewRelay'
 import { dnaDeltaMaximaOf, timelineBandsOf } from '../dna'
 import type { TimelineBand } from '../dna'
 
-import { activateViewTab, openContextSidebar, subscribeContextFocus, takeContextFocusRequest, useFleetMemberFocus, type ContextFocusRequest } from '../viewFocus'
+import { openFleetView, subscribeContextFocus, takeContextFocusRequest, useFleetMemberFocus, type ContextFocusRequest } from '../viewFocus'
 import { revealInScrollParent } from '../revealScroll'
 import { makeErrorBoundary } from './errorBoundary'
 import { trimRetentionMap } from '../retention'
@@ -346,8 +346,8 @@ export function makeContextView(
     }, [])
     const hasFamilyView = settings.fleetTab() === 'show' || settings.defaultPlacement() !== 'tab'
     const onTeamClick = useCallback((): void => {
-      if (!activateViewTab(t('tab.fleet'))) openContextSidebar(ctx)
-    }, [t])
+      openFleetView(ctx, t('tab.fleet'))
+    }, [ctx, t])
     const onToolPick = useCallback((tool: string): void => {
       const inSkill = data.nodes.some(n => n.tool === tool && n.cat === 'skill')
       setCatFocus(inSkill ? { cat: 'skill' } : { cat: 'tool', query: tool })

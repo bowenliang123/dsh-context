@@ -20,6 +20,7 @@ import {
   providerModelLabelOf,
   sessionTitlesOf,
   sessionsFaceOf,
+  subagentCountOf,
   subagentCostFoldOf,
   type AgentForest,
 } from '../../src/client/agentTree'
@@ -612,6 +613,30 @@ describe('subagentCostFoldOf', () => {
     }
     assert.deepEqual(subagentCostFoldOf(snap(byId), 'root'), { usage: null, cold: [], count: 0, costRead: { usd: null, ready: true } })
     assert.deepEqual(subagentCostFoldOf(snap(byId), 'fork'), { usage: COST_A, cold: [], count: 1, costRead: { usd: null, ready: true } })
+  })
+})
+
+describe('subagentCountOf', () => {
+  test('counts the whole descendant subtree and reports an unready list as unknown', () => {
+    const byId = {
+      root: row(),
+      kid: row({ parentId: 'root', origin: 'subagent' }),
+      grand: row({ parentId: 'kid', origin: 'subagent' }),
+      blank: row({ parentId: 'root', origin: 'subagent', blank: true }),
+      side: row({ parentId: 'root', origin: 'side' }),
+      orphan: row({ parentId: 'missing', origin: 'subagent' }),
+      junk: 7,
+    }
+    assert.equal(subagentCountOf(snap(byId), 'root'), 2)
+    assert.equal(subagentCountOf(snap(byId), 'kid'), 1)
+    assert.equal(subagentCountOf(snap(byId), 'stranger'), null)
+    assert.equal(subagentCountOf(undefined, 'root'), null)
+    assert.equal(subagentCountOf(null, 'root'), null)
+    assert.equal(subagentCountOf({}, 'root'), null)
+    assert.equal(subagentCountOf(snap({ root: row() }), undefined), null)
+    assert.equal(subagentCountOf(snap({ root: row() }), ''), null)
+    assert.equal(subagentCountOf(snap({ root: row() }), 'root'), 0)
+    assert.equal(subagentCountOf(snap({ root: row({ blank: true }) }), 'root'), 0)
   })
 })
 

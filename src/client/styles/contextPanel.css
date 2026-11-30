@@ -5,6 +5,8 @@
   min-width: 0;
   padding: 0 6px 2px;
   color: var(--dsw-alias-label-primary);
+  container-name: lc-psec;
+  container-type: inline-size;
 }
 
 .lc-psec-current {
@@ -203,6 +205,26 @@
 
 .lc-psec-sep {
   color: var(--dsw-alias-label-dimmed);
+}
+
+@container lc-psec (max-width: 360px) {
+  .lc-psec-unit {
+    gap: 0;
+  }
+
+  .lc-psec-sep {
+    display: none;
+  }
+}
+
+@container lc-psec (max-width: 300px) {
+  .lc-psec-foot {
+    font-size: 10px;
+  }
+
+  .lc-psec-unit + .lc-psec-unit {
+    margin-left: 6px;
+  }
 }
 
 .lc-psec-stat b {

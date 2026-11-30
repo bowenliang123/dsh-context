@@ -131,3 +131,7 @@ export function activateViewTab(label: string): boolean {
   }
   return false
 }
+
+export function openFleetView(ctx: ClientCtx, label: string): boolean {
+  return activateViewTab(label) || openContextSidebar(ctx)
+}

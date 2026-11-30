@@ -231,20 +231,48 @@ export function familyChildrenOf(rows: ReadonlyMap<string, AgentRow>): Map<strin
   return childrenOf
 }
 
+function familyRowsOf(snapshot: unknown, keepBlank?: string): Map<string, AgentRow> | null {
+  const byId = asRecord(asRecord(snapshot)?.byId)
+  if (byId === null) return null
+  const rows = new Map<string, AgentRow>()
+  for (const key of Object.keys(byId)) {
+    const row = agentRowOf(byId[key])
+    if (row !== null && (!row.blank || key === keepBlank)) rows.set(key, row)
+  }
+  return rows
+}
+
+function familyDescendantsOf(rows: ReadonlyMap<string, AgentRow>, currentId: string): AgentChild[] {
+  const childrenOf = familyChildrenOf(rows)
+  const seen = new Set<string>([currentId])
+  const queue = [currentId]
+  const out: AgentChild[] = []
+  for (let i = 0; i < queue.length; i++) {
+    for (const kid of childrenOf.get(queue[i]) ?? []) {
+      if (seen.has(kid.id)) continue
+      seen.add(kid.id)
+      out.push(kid)
+      queue.push(kid.id)
+    }
+  }
+  return out
+}
+
+export function subagentCountOf(snapshot: unknown, currentId: string | undefined): number | null {
+  const rows = familyRowsOf(snapshot, currentId)
+  if (rows === null || currentId === undefined || currentId === '' || !rows.has(currentId)) return null
+  return familyDescendantsOf(rows, currentId).length
+}
+
 export function agentForestOf(
   snapshot: unknown,
   currentId: string | undefined,
   self?: AgentSelfStats,
   fetched?: ReadonlyMap<string, unknown>,
 ): AgentForest | null {
-  const byId = asRecord(asRecord(snapshot)?.byId)
-  if (byId === null || currentId === undefined || currentId === '') return null
+  const rows = familyRowsOf(snapshot, currentId)
+  if (rows === null || currentId === undefined || currentId === '') return null
 
-  const rows = new Map<string, AgentRow>()
-  for (const key of Object.keys(byId)) {
-    const row = agentRowOf(byId[key])
-    if (row !== null && (!row.blank || key === currentId)) rows.set(key, row)
-  }
   if (!rows.has(currentId)) {
     rows.set(currentId, { running: false, blank: false, updatedAt: 0 })
   }
@@ -367,51 +395,38 @@ export function subagentCostFoldOf(
   currentId: string | undefined,
   landed?: ReadonlyMap<string, ContextTimeline>,
 ): SubagentCostFold {
-  const byId = asRecord(asRecord(snapshot)?.byId)
-  if (byId === null || currentId === undefined || currentId === '') {
+  const rows = familyRowsOf(snapshot)
+  if (rows === null || currentId === undefined || currentId === '') {
     return { usage: null, cold: [], count: 0, costRead: null }
   }
-  const rows = new Map<string, AgentRow>()
-  for (const key of Object.keys(byId)) {
-    const row = agentRowOf(byId[key])
-    if (row !== null && !row.blank) rows.set(key, row)
-  }
-  const childrenOf = familyChildrenOf(rows)
+  const descendants = familyDescendantsOf(rows, currentId)
   const parts: SessionCostUsage[] = []
   const cold: string[] = []
-  const seen = new Set<string>([currentId])
-  const queue = [currentId]
   let usd = 0
   let usdAny = false
   let complete = true
   let sawRead = false
   const reads: SessionCostRead[] = []
-  for (let i = 0; i < queue.length; i++) {
-    const id = queue[i]
-    for (const kid of childrenOf.get(id) ?? []) {
-      if (seen.has(kid.id)) continue
-      seen.add(kid.id)
-      const head = landed?.get(kid.id)
-      const values = kid.row.projections
-      let timeline: ContextTimeline | null = null
-      if (values?.contextTimeline === undefined) {
-        if (head === undefined) cold.push(kid.id)
-        else timeline = head
-      } else {
-        timeline = timelineOf(values.contextTimeline)
+  for (const kid of descendants) {
+    const head = landed?.get(kid.id)
+    const values = kid.row.projections
+    let timeline: ContextTimeline | null = null
+    if (values?.contextTimeline === undefined) {
+      if (head === undefined) cold.push(kid.id)
+      else timeline = head
+    } else {
+      timeline = timelineOf(values.contextTimeline)
+    }
+    if (timeline?.cost !== undefined) parts.push(timeline.cost)
+    const read = timeline?.costRead
+    if (read !== undefined) {
+      sawRead = true
+      reads.push(read)
+      if (!read.ready) complete = false
+      if (read.usd !== null) {
+        usd += read.usd
+        usdAny = true
       }
-      if (timeline?.cost !== undefined) parts.push(timeline.cost)
-      const read = timeline?.costRead
-      if (read !== undefined) {
-        sawRead = true
-        reads.push(read)
-        if (!read.ready) complete = false
-        if (read.usd !== null) {
-          usd += read.usd
-          usdAny = true
-        }
-      }
-      queue.push(kid.id)
     }
   }
   const costRead: SessionCostRead | null = sawRead || cold.length === 0
@@ -422,7 +437,7 @@ export function subagentCostFoldOf(
       ...(reads.some(read => read.misses !== undefined) ? { misses: reads.flatMap(read => read.misses ?? []) } : {}),
     }
     : null
-  return { usage: parts.length > 0 ? mergeCostUsage(...parts) : null, cold, count: seen.size - 1, costRead }
+  return { usage: parts.length > 0 ? mergeCostUsage(...parts) : null, cold, count: descendants.length, costRead }
 }
 
 interface AgentPoint {
