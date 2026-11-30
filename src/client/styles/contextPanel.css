@@ -62,7 +62,7 @@
 }
 
 .lc-psec-current:hover .lc-psec-arrow,
-.lc-psec-view:hover .lc-psec-arrow {
+.lc-psec-steps:hover .lc-psec-arrow {
   color: var(--dsw-alias-brand-primary);
 }
 
@@ -83,8 +83,21 @@
   align-items: center;
   gap: 6px;
   min-width: 0;
-  margin-top: 2px;
+  margin: 0 -4px;
+  padding: 2px 4px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
   font-size: 11px;
+  text-align: start;
+  cursor: pointer;
+  transition: background-color var(--ds-transition-duration, 0.2s) var(--ds-ease-in-out, ease-in-out);
+}
+
+.lc-psec-steps:hover {
+  background: var(--dsw-alias-interactive-bg-hover);
 }
 
 .lc-psec-steps-label {
@@ -257,24 +270,17 @@
   align-items: center;
   gap: 2px;
   margin-left: auto;
-  padding: 1px 4px;
-  border: 0;
-  border-radius: 5px;
-  background: transparent;
   color: var(--dsw-alias-label-secondary);
   font: inherit;
   white-space: nowrap;
-  cursor: pointer;
-  transition: background-color var(--ds-transition-duration, 0.2s) var(--ds-ease-in-out, ease-in-out);
 }
 
-.lc-psec-view:hover {
-  background: var(--dsw-alias-interactive-bg-hover);
+.lc-psec-steps:hover .lc-psec-view {
   color: var(--dsw-alias-label-primary);
 }
 
 .lc-psec-current:focus-visible,
-.lc-psec-view:focus-visible,
+.lc-psec-steps:focus-visible,
 .lc-psec-link:focus-visible,
 .lc-psec-fold:focus-visible {
   outline: 2px solid var(--dsw-alias-brand-primary);
