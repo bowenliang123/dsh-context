@@ -2,7 +2,6 @@ export const DICT_ZH = {
   'tab.context': '上下文',
   'tab.fleet': '编队',
   'sidebar.guideDescription': '查看上下文的构成、统计、演变。',
-  'panel.delta': '增量',
   'panel.timeline': '时间线',
   'panel.tools': '工具',
   'panel.commands': '命令',

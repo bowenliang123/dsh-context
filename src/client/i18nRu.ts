@@ -4,7 +4,6 @@ export const DICT_RU = {
   'tab.context': 'Контекст',
   'tab.fleet': 'Флот',
   'sidebar.guideDescription': 'Просмотр состава, статистики и развития контекста.',
-  'panel.delta': 'Дельта',
   'panel.timeline': 'Хронология',
   'panel.tools': 'Инструменты',
   'panel.commands': 'Команды',

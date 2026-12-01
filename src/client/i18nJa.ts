@@ -4,7 +4,6 @@ export const DICT_JA = {
   'tab.context': 'コンテキスト',
   'tab.fleet': 'フリート',
   'sidebar.guideDescription': 'コンテキストの構成、統計、変遷を確認。',
-  'panel.delta': '差分',
   'panel.timeline': 'タイムライン',
   'panel.tools': 'ツール',
   'panel.commands': 'コマンド',
