@@ -128,6 +128,19 @@ describe.skipIf(staging.artifactsMissing())('bundle smoke — the built lib/clie
     }
   })
 
+  test('below-fold list rows keep their laid-out height, so a repaint cannot move the page anchor', () => {
+    const css = styleTags().map(tag => tag.textContent).join('\n')
+    const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(match => [match[1], match[2]] as const)
+    for (const className of ['.lc-event', '.lc-fa-row']) {
+      const owner = new RegExp(className.replaceAll('.', '\\.') + '(?![-\\w])')
+      const touching = rules.filter(([selector]) => owner.test(selector))
+      assert.ok(touching.some(([, body]) => body.includes('display:flex')), `styles carry the ${className} row rule`)
+      for (const [selector, body] of touching) {
+        assert.ok(!body.includes('content-visibility'), `${selector.trim()} never skips its layout`)
+      }
+    }
+  })
+
   test('registrations: bilingual dictionaries, seven slots, the /context trigger source', () => {
     assert.ok(state.dicts.get('dsh-context')?.zh && state.dicts.get('dsh-context')?.en, 'bilingual dictionaries registered')
     assert.equal(state.slots.length, 7, 'view tabs + assistant action + Session panel section + input overlay + insight page and sidebar entry slots')
