@@ -574,9 +574,25 @@ describe('useOverviewDays', () => {
     assert.deepEqual(state.data, {
       days: [{ key: '2026-09-16', tokens: 10, sessions: 1, costUsd: 0.1 }],
       pricingReady: true,
+      today: '2026-09-16',
     })
     assert.equal(state.pending, false)
     await probe.m.unmount()
+  })
+
+  test('a days reply keeps a walkable host day key and refuses an unwalkable one', () => {
+    const decoded = overviewValueOf(daysValue())
+    assert.ok(decoded !== null && 'days' in decoded)
+    assert.equal(decoded.today, '2026-09-16')
+    const malformed = overviewValueOf(daysValue({ today: '2026-9-16' }))
+    assert.ok(malformed !== null && 'days' in malformed)
+    assert.equal(malformed.today, null, 'a key the day helpers cannot walk never becomes the axis')
+    const impossible = overviewValueOf(daysValue({ today: '2026-02-31' }))
+    assert.ok(impossible !== null && 'days' in impossible)
+    assert.equal(impossible.today, null, 'a date that does not exist never becomes the axis')
+    const absent = overviewValueOf(daysValue({ today: undefined }))
+    assert.ok(absent !== null && 'days' in absent)
+    assert.equal(absent.today, null)
   })
 
   test('a reply for another part leaves the days unpainted; a disabled hook never posts', async () => {

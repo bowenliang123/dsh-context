@@ -719,6 +719,7 @@ export interface OverviewDaysValue {
   revision: string
   pricingReady: boolean
   days: OverviewDay[]
+  today: string | null
 }
 
 export interface OverviewPageValue {

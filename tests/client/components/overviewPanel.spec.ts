@@ -14,6 +14,7 @@ import {
   panelSessionsSnapshot as sessionsSnapshot, panelSummaryRaw as summaryRaw, panelSummaryValue as summaryValueFor, scopeOf,
   panelPageValue as pageValueFor, panelTallies as talliesValue,
   panelTalliesZero as talliesZero, pinCurrentSession, stubPanelRoutes as stubRoutes, overviewBodies, useHookOf,
+  calendarDay, cardsOf, cardWith, miniValues,
 } from '../overview.fixtures'
 import { dayRangeWindow } from '../../../src/client/overview'
 
@@ -26,20 +27,6 @@ function lastBodyOf(calls: readonly RequestCall[], part: string): Record<string,
   const last = bodies[bodies.length - 1]
   assert.ok(last !== undefined, `a ${part} request was made`)
   return last
-}
-
-function cardsOf(container: HTMLElement): HTMLElement[] {
-  return queryAll(container, '.lc-ov-grid > .lc-ov-session')
-}
-
-function cardWith(container: HTMLElement, title: string): HTMLElement {
-  const card = cardsOf(container).find(c => text(c).includes(title))
-  assert.ok(card !== undefined, `the grid drew ${title}`)
-  return card
-}
-
-function miniValues(card: HTMLElement): (string | null)[] {
-  return queryAll(card, '.lc-ov-mini-value').map(el => el.textContent)
 }
 
 interface RequestCall {
@@ -72,12 +59,6 @@ function writableSettings(range: DefaultOverviewRange = '30d', writable = true):
     },
   })
   return { settings, sets }
-}
-
-function calendarDay(key: string): HTMLElement {
-  const el = queryAll(document.body, '.lc-dp-cell').find(d => d.getAttribute('aria-label') === key)
-  assert.ok(el !== undefined, `the calendar drew ${key}`)
-  return el
 }
 
 beforeEach(() => {
@@ -324,14 +305,27 @@ describe('OverviewPanel', () => {
     await late.m.unmount()
   })
 
-  test('a clock outside the day-key range leaves the span unnamed', async () => {
+  test('a broken client clock leaves the span unnamed only when the host has no day either', async () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     try {
       vi.setSystemTime(new Date(1969, 5, 1))
       stubRoutes()
       const { m } = await openPanel(makeCtx())
-      assert.deepEqual(queryAll(m.container, '.lc-dp-half').map(el => el.textContent), ['Start date', 'End date'])
+      assert.deepEqual(
+        queryAll(m.container, '.lc-dp-half').map(el => el.textContent),
+        [shiftDayKey(TODAY, -29), TODAY],
+        'the host day names the span without the client clock',
+      )
       await m.unmount()
+
+      stubRoutes({ days: () => ({ ...daysValueFor(), today: null }) })
+      const bare = await openPanel(makeCtx())
+      assert.deepEqual(
+        queryAll(bare.m.container, '.lc-dp-half').map(el => el.textContent),
+        ['Start date', 'End date'],
+        'without a host day or a walkable clock the span stays unnamed',
+      )
+      await bare.m.unmount()
     } finally {
       vi.useRealTimers()
     }

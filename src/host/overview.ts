@@ -179,6 +179,7 @@ interface FeedView {
   workspace: WorkspaceState
   coverage: BackfillCoverage
   filters: Filters
+  now: number
 }
 
 function valueOf(parsed: ParsedRequest, revision: string, cost: CostSource, data: FeedView): OverviewValue {
@@ -191,7 +192,7 @@ function valueOf(parsed: ParsedRequest, revision: string, cost: CostSource, data
     }
   }
   if (parsed.part === 'days') {
-    return { revision, pricingReady, days: daysOf(data.allRows, data.filters.coverage, cost) }
+    return { revision, pricingReady, days: daysOf(data.allRows, data.filters.coverage, cost), today: dayKeyOf(data.now) }
   }
   if (parsed.part === 'tally') {
     return { revision, pricingReady, tally: { field: parsed.tally, stats: tallyStatsOf(data.rows, data.filters, parsed.tally) } }
@@ -487,7 +488,7 @@ export function watchOverviewRoute(
         if (feed.revision !== revision) feed.served.clear()
         const now = Math.floor(Date.now() / 60_000) * 60_000
         const filters = filtersOf(parsed, now)
-        const timeKey = dayKeyOf(filters.window.start) ?? ''
+        const timeKey = parsed.part === 'days' ? dayKeyOf(now) ?? '' : dayKeyOf(filters.window.start) ?? ''
         const requestKey = requestKeyOf(parsed, timeKey)
         if (dirty.size === 0 && feed.rowsRevision === expectedRowsRevision && parsed.revision !== undefined
           && parsed.revision === revision && servedOf(feed, requestKey)) {
@@ -542,6 +543,7 @@ export function watchOverviewRoute(
           workspace,
           coverage: backfill.coverage(),
           filters,
+          now,
         })
         feed.revision = revision
         rememberServed(feed, requestKey, servedKeysMax)

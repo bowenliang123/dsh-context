@@ -39,7 +39,13 @@ export function summaryValue(over: Record<string, unknown> = {}): Record<string,
 }
 
 export function daysValue(over: Record<string, unknown> = {}): Record<string, unknown> {
-  return { revision: 'r1', pricingReady: true, days: [{ key: '2026-09-16', tokens: 10, sessions: 1, costUsd: 0.1 }], ...over }
+  return {
+    revision: 'r1',
+    pricingReady: true,
+    today: '2026-09-16',
+    days: [{ key: '2026-09-16', tokens: 10, sessions: 1, costUsd: 0.1 }],
+    ...over,
+  }
 }
 
 export function pageValue(over: Record<string, unknown> = {}): Record<string, unknown> {

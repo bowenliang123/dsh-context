@@ -1,8 +1,10 @@
 import { vi } from 'vitest'
+import assert from 'node:assert/strict'
 import { rangeWindowOf, type OverviewRange, type TallyStat } from '../../src/client/overview'
 import { UNGROUPED_KEY } from '../../src/client/overviewModel'
 import type { ContextActivity, OverviewCoverage, OverviewPick, OverviewScope, OverviewSort, OverviewTallyField } from '../../src/shared/types'
 import { dayKeyOf } from '../../src/shared/days'
+import { queryAll, text } from './helpers/kit'
 
 export const win = (range: OverviewRange, now: number) => rangeWindowOf(range, now)
 
@@ -244,6 +246,7 @@ export function panelDaysValue(): Record<string, unknown> {
   return {
     revision: 'rev-days',
     pricingReady: true,
+    today: TODAY,
     days: [
       { key: TODAY, tokens: 100, sessions: 1, costUsd: 0.05 },
       { key: YESTERDAY, tokens: 75, sessions: 2, costUsd: null },
@@ -390,6 +393,26 @@ export function withoutRevision(body: Record<string, unknown>): Record<string, u
   const { revision, ...rest } = body
   void revision
   return rest
+}
+
+export function cardsOf(container: HTMLElement): HTMLElement[] {
+  return queryAll(container, '.lc-ov-grid > .lc-ov-session')
+}
+
+export function cardWith(container: HTMLElement, title: string): HTMLElement {
+  const card = cardsOf(container).find(c => text(c).includes(title))
+  assert.ok(card !== undefined, `the grid drew ${title}`)
+  return card
+}
+
+export function miniValues(card: HTMLElement): (string | null)[] {
+  return queryAll(card, '.lc-ov-mini-value').map(el => el.textContent)
+}
+
+export function calendarDay(key: string): HTMLElement {
+  const el = queryAll(document.body, '.lc-dp-cell').find(d => d.getAttribute('aria-label') === key)
+  assert.ok(el !== undefined, `the calendar drew ${key}`)
+  return el
 }
 
 export type { ContextActivity }

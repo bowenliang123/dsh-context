@@ -4,6 +4,7 @@ import { describe, test, vi } from 'vitest'
 import { watchOverviewRoute, OVERVIEW_ROUTE } from '../../src/host/overview'
 import { buildRows as buildRowsOf } from '../../src/host/overviewCorpus'
 import { type ContextTimeline, type SessionCostUsage } from '../../src/shared/types'
+import { DAY_KEY_RE } from '../../src/shared/days'
 import { boot, call, summaryOf, pageOf, revisionOf, recordOf, unwrap, usageOf, timelineOf, timingOf, dayOf, costOfUsage, fakeCost, fakeBackfill, fakeState, tokenPartsOf, sortedParts, WIDE_RANGE, type RouteBox } from './helpers/overview'
 import { makeScanWindow, type ScanResult } from '../../src/host/overviewScan'
 
@@ -206,6 +207,7 @@ describe('dsh-context overview route', () => {
     assert.equal(reply.value.days[0].costUsd, costOfUsage({ deepseek: { 'deepseek-v4-flash': { off: { uncached: 15, cacheRead: 0, cacheWrite: 0, output: 1 } } } }))
     assert.equal(reply.value.days[1].tokens, 20)
     assert.equal(reply.value.pricingReady, true)
+    assert.match(reply.value.today ?? '', DAY_KEY_RE, 'the day corpus carries the host day axis')
   })
 
   test('revision is stable for the same corpus and unchanged polls reply tiny; a data change makes a new revision', async () => {
@@ -687,6 +689,27 @@ describe('dsh-context overview route', () => {
     }
   })
 
+  test('a held days revision re-serves the host day axis at local midnight', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    try {
+      vi.setSystemTime(new Date(2026, 10, 8, 23, 59, 50))
+      const harness = await boot({
+        records: [recordOf('a', { createdAt: new Date(2026, 10, 8, 20, 0, 0).getTime() })],
+        values: { a: { contextActivity: { days: { '2026-11-08': dayOf(900, 1) } } } },
+      })
+      const before = await call(harness, { part: 'days' })
+      assert.ok(before.reply.value !== undefined && 'days' in before.reply.value)
+      assert.equal(before.reply.value.today, '2026-11-08')
+      const revision = revisionOf(before)
+      vi.setSystemTime(new Date(2026, 10, 9, 0, 0, 20))
+      const after = unwrap(await call(harness, { part: 'days', revision }))
+      assert.ok(after.value !== undefined && 'days' in after.value, 'the midnight poll re-serves the new day axis')
+      assert.equal(after.value.today, '2026-11-09')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   test('a dirty session missing from the feed reloads a complete plugin cache record', async () => {
     const harness = await boot({
       records: [recordOf('a')],
@@ -735,6 +758,9 @@ describe('dsh-context overview route', () => {
       const harness = await boot({ records: [], values: {} })
       const reply = await call(harness, { part: 'summary', scope: { range: 'today' } })
       assert.ok(reply.reply.value !== undefined && 'summary' in reply.reply.value)
+      const days = await call(harness, { part: 'days' })
+      assert.ok(days.reply.value !== undefined && 'days' in days.reply.value)
+      assert.equal(days.reply.value.today, null, 'an unwalkable host day is reported as absent')
     } finally {
       vi.useRealTimers()
     }

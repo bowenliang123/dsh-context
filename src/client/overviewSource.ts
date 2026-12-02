@@ -3,9 +3,10 @@ import type {
   BackfillCoverage, BackfillSessionIssue, OverviewDay, OverviewPage, OverviewPartTotal, OverviewProjectStat,
   OverviewRequest, OverviewScope,
   OverviewSummary, OverviewTally, OverviewTallyStat, OverviewTimingWindow, OverviewValue, TimingTotals,
-  OverviewResolvedWindow,
+  OverviewResolvedWindow, OverviewDaysValue,
 } from '../shared/types'
 import { BACKFILL_ROUTE, OVERVIEW_ROUTE } from './apiRoutes'
+import { weekdayOf } from '../shared/days'
 import { postRoute, postRouteAction } from './route'
 import { asRecord } from './services'
 import { invalidate, subscribeInvalidations } from './invalidation'
@@ -73,6 +74,10 @@ function resolvedWindowOf(value: unknown): OverviewResolvedWindow | undefined {
   const to = data.to === null ? null : stringOf(data.to)
   if (start === null || (end === null && data.end !== null) || from === undefined || to === undefined) return undefined
   return { start, end, from, to }
+}
+
+function dayKeyOrNullOf(value: unknown): string | null {
+  return typeof value === 'string' && weekdayOf(value) !== null ? value : null
 }
 
 function issuesOf(value: unknown): BackfillSessionIssue[] | undefined {
@@ -264,7 +269,7 @@ export function overviewValueOf(value: unknown): OverviewValue | null {
   }
   if (data.days !== undefined) {
     const days = daysOf(data.days)
-    return days === null ? null : { revision, pricingReady, days }
+    return days === null ? null : { revision, pricingReady, days, today: dayKeyOrNullOf(data.today) }
   }
   if (data.page !== undefined) {
     const page = pageOf(data.page)
@@ -415,8 +420,10 @@ function useOverviewPart<T>(options: PartOptions<T>): PartState<T> {
 const pickSummary = (value: OverviewValue): { summary: OverviewSummary; pricingReady: boolean } | null =>
   'summary' in value ? { summary: value.summary, pricingReady: value.pricingReady } : null
 
-const pickDays = (value: OverviewValue): { days: OverviewDay[]; pricingReady: boolean } | null =>
-  'days' in value ? { days: value.days, pricingReady: value.pricingReady } : null
+type OverviewDaysPart = Omit<OverviewDaysValue, 'revision'>
+
+const pickDays = (value: OverviewValue): OverviewDaysPart | null =>
+  'days' in value ? { days: value.days, pricingReady: value.pricingReady, today: value.today } : null
 
 const pickPage = (value: OverviewValue): { page: OverviewPage; pricingReady: boolean } | null =>
   'page' in value ? { page: value.page, pricingReady: value.pricingReady } : null
@@ -478,7 +485,7 @@ export function useOverviewSummary(scope: OverviewScope | null, enabled: boolean
   return { ...state, coverage }
 }
 
-export function useOverviewDays(scope: OverviewScope | null, enabled: boolean): PartState<{ days: OverviewDay[]; pricingReady: boolean }> {
+export function useOverviewDays(scope: OverviewScope | null, enabled: boolean): PartState<OverviewDaysPart> {
   return useOverviewPart({
     request: enabled && scope !== null ? { part: 'days', scope } : null,
     enabled,

@@ -53,10 +53,14 @@ export function endOfDayKey(key: string): number | null {
   return date.getTime()
 }
 
+export function daysBackOf(range: DefaultOverviewRange): number {
+  return range === 'today' ? 0 : range === '7d' ? 6 : 29
+}
+
 export function startOfRecentRange(range: DefaultOverviewRange, now: number): number {
   const start = new Date(now)
   start.setHours(0, 0, 0, 0)
-  start.setDate(start.getDate() - (range === 'today' ? 0 : range === '7d' ? 6 : 29))
+  start.setDate(start.getDate() - daysBackOf(range))
   return start.getTime()
 }
 
