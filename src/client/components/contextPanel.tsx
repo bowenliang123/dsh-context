@@ -1,4 +1,4 @@
-import { createElement as h, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactElement } from 'react'
+import { createElement as h, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactElement, type TransitionEvent } from 'react'
 import { headlineOf } from '../headline'
 import {
   panelFlagsOf,
@@ -17,7 +17,8 @@ import type { ViewKit } from '../viewkit'
 import { QuietBoundary } from './quietBoundary'
 import { makeStackedBar } from './stackedBar'
 import { TipBubble, tipShiftStyle, useTipShift } from './tip'
-import { IconChevronDown, IconChevronUp } from '../primitives'
+import { IconChevronUp } from '../primitives'
+import { reducedMotion } from '../revealScroll'
 import { MILESTONE_COLOR, MilestoneIcon } from './milestoneIcons'
 import type { MilestoneGroup } from './timelineMilestones'
 import { milestoneEntryRows } from './timelineMilestoneText'
@@ -28,6 +29,8 @@ const RETRIES = 2
 const RETRY_MS = 300
 
 const SNAPSHOT_COALESCE_MS = 250
+
+const FOLD_SETTLE_MS = 600
 
 const EMPTY_RECENT: RecentFacts = { requests: [], events: [] }
 
@@ -128,6 +131,12 @@ export function makeContextSection(ctx: ClientCtx, kit: ViewKit): (props: Contex
     const [hoverStep, setHoverStep] = useState<number | null>(null)
     const [hoverFlag, setHoverFlag] = useState<string | null>(null)
     const [folded, setFolded] = useState(readFolded)
+    const [settling, setSettling] = useState(false)
+    useEffect(() => {
+      if (!settling) return undefined
+      const timer = setTimeout(() => { setSettling(false) }, FOLD_SETTLE_MS)
+      return () => { clearTimeout(timer) }
+    }, [settling, folded])
     const wrapRef = useRef<HTMLDivElement | null>(null)
     const tipRef = useRef<HTMLDivElement | null>(null)
     const series = useMemo(() => panelHeadRows(data), [data])
@@ -177,6 +186,10 @@ export function makeContextSection(ctx: ClientCtx, kit: ViewKit): (props: Contex
       const next = !folded
       setFolded(next)
       writeFolded(next)
+      setSettling(!reducedMotion())
+    }
+    const settleFold = (event: TransitionEvent<HTMLDivElement>): void => {
+      if (event.target === event.currentTarget) setSettling(false)
     }
     const foldLabel = t(folded ? 'fleet.expand' : 'fleet.collapse')
     const flagRowsOf = (group: MilestoneGroup): { head: string; rows: string[] } => {
@@ -224,116 +237,121 @@ export function makeContextSection(ctx: ClientCtx, kit: ViewKit): (props: Contex
             : null}
           <Arrow />
         </button>
-        <StackedBar
-          parts={line.parts}
-          height={10}
-          max={line.window}
-          hoverKey={hoverKey}
-          onHoverKey={setHoverKey}
-          reserve={line.reserve}
-        />
-        <button type="button" className="lc-psec-steps" title={t('timeline.title')} onClick={openView('timeline')}>
-          <span className="lc-psec-steps-label">{t('gran.delta')}</span>
-          <span className="lc-psec-view">
-            {t('panel.timeline')}
-            <Arrow />
-          </span>
-        </button>
-        {rows === null
-          ? (
-            <div className="lc-psec-chart" aria-hidden="true">
-              <div className="lc-skel-plot lc-psec-skel">
-                {Array.from({ length: PANEL_STEP_COUNT }, (_, index) => <span key={index} className="lc-skel-bar" />)}
-              </div>
-            </div>
-          )
-          : steps.length > 0
-            ? (
-              <>
-                <div className="lc-psec-chart" ref={wrapRef} onMouseLeave={() => { setHoverStep(null); setHoverFlag(null) }}>
-                  {flags.length > 0
-                    ? (
-                      <div className="lc-psec-flags" role="group" aria-label={t('timeline.ms.band')}>
-                        {flags.map((group) => {
-                          const lead = group.entries[0]
-                          const linked = hoverFlag === group.key || hoverIndex === group.targetIdx
-                          return (
-                            <button
-                              key={group.key}
-                              type="button"
-                              className={'lc-psec-flag' + (linked ? ' lc-psec-flag-on' : '')}
-                              style={{ '--lc-flag-x': `${(group.targetIdx + 0.5) / PANEL_STEP_COUNT * 100}%` } as CSSProperties}
-                              data-kind={lead.kind}
-                              data-target-idx={group.targetIdx}
-                              data-target-seq={group.targetSeq}
-                              aria-label={flagLabel(group)}
-                              onMouseEnter={() => { setHoverFlag(group.key); setHoverStep(null) }}
-                              onMouseLeave={() => { setHoverFlag(null) }}
-                              onFocus={() => { setHoverFlag(group.key); setHoverStep(null) }}
-                              onBlur={() => { setHoverFlag(null) }}
-                              onClick={openStep(group.targetSeq)}
-                            >
-                              <span className="lc-ms-flag" style={{ '--lc-ms-c': MILESTONE_COLOR[lead.kind] } as CSSProperties}>
-                                <MilestoneIcon kind={lead.kind} />
-                              </span>
-                            </button>
-                          )
-                        })}
-                      </div>
-                    )
-                    : null}
-                  <div className="lc-psec-plot" style={{ display: 'grid', gridTemplateColumns: `repeat(${PANEL_STEP_COUNT}, minmax(0, 1fr))` }}>
-                    {Array.from({ length: PANEL_STEP_COUNT }, (_, index) => (
-                      <span
-                        key={index}
-                        className="lc-psec-lane"
-                        aria-hidden="true"
-                        style={{ ...LANE_STYLE, gridColumn: index + 1 }}
-                      />
-                    ))}
-                    {steps.map((step, index) => (
-                      <button
-                        key={step.seq}
-                        type="button"
-                        className={'lc-psec-col' + (flagHit !== null && flagHit.targetIdx === index ? ' lc-psec-col-on' : '')}
-                        style={{ gridColumn: index + 1, gridRow: 1 }}
-                        data-seq={step.seq}
-                        aria-label={`${t('browser.stepAt', { t: step.turn ?? 0, s: step.step ?? 0 })} · ${t('tip.delta', { n: signed(step.net) })}`}
-                        onMouseEnter={() => { setHoverStep(index); setHoverFlag(null) }}
-                        onFocus={() => { setHoverStep(index); setHoverFlag(null) }}
-                        onBlur={() => { setHoverStep(null) }}
-                        onClick={openStep(step.seq)}
-                      >
-                        {step.gross > 0
-                          ? (
-                            <span
-                              className="lc-psec-stack animate-lc-bar-in motion-reduce:animate-none"
-                              style={{ height: `${step.gross / max * 100}%`, transformOrigin: '50% 100%' }}
-                            >
-                              {step.up.map(part => (
-                                <span key={part.key} className="lc-psec-seg" style={{ flexGrow: part.value, background: part.color }} />
-                              ))}
-                            </span>
-                          )
-                          : null}
-                        {step.gross === 0 && step.net < 0 ? <span className="lc-psec-down" aria-hidden="true" /> : null}
-                      </button>
-                    ))}
+        <div
+          className={'lc-psec-collapsible' + (folded || settling ? ' lc-psec-collapsible-clip' : '')}
+          onTransitionEnd={settleFold}
+        >
+          <div className="lc-psec-collapsible-body">
+            <StackedBar
+              parts={line.parts}
+              height={10}
+              max={line.window}
+              hoverKey={hoverKey}
+              onHoverKey={setHoverKey}
+              reserve={line.reserve}
+            />
+            <button type="button" className="lc-psec-steps" title={t('timeline.title')} onClick={openView('timeline')}>
+              <span className="lc-psec-steps-label">{t('gran.delta')}</span>
+              <span className="lc-psec-view">
+                {t('panel.timeline')}
+                <Arrow />
+              </span>
+            </button>
+            {rows === null
+              ? (
+                <div className="lc-psec-chart" aria-hidden="true">
+                  <div className="lc-skel-plot lc-psec-skel">
+                    {Array.from({ length: PANEL_STEP_COUNT }, (_, index) => <span key={index} className="lc-skel-bar" />)}
                   </div>
-                  <TipBubble
-                    tipRef={tipRef}
-                    className="lc-tip lc-bar-tip lc-psec-tip"
-                    onClass="lc-bar-tip-on"
-                    shown={tip !== null}
-                    style={tipStyle}
-                    head={tip?.head}
-                    figure={tip?.figure}
-                    note={tip?.note}
-                  />
                 </div>
-              </>
-            )
-            : null}
+              )
+              : steps.length > 0
+                ? (
+                  <div className="lc-psec-chart" ref={wrapRef} onMouseLeave={() => { setHoverStep(null); setHoverFlag(null) }}>
+                    {flags.length > 0
+                      ? (
+                        <div className="lc-psec-flags" role="group" aria-label={t('timeline.ms.band')}>
+                          {flags.map((group) => {
+                            const lead = group.entries[0]
+                            const linked = hoverFlag === group.key || hoverIndex === group.targetIdx
+                            return (
+                              <button
+                                key={group.key}
+                                type="button"
+                                className={'lc-psec-flag' + (linked ? ' lc-psec-flag-on' : '')}
+                                style={{ '--lc-flag-x': `${(group.targetIdx + 0.5) / PANEL_STEP_COUNT * 100}%` } as CSSProperties}
+                                data-kind={lead.kind}
+                                data-target-idx={group.targetIdx}
+                                data-target-seq={group.targetSeq}
+                                aria-label={flagLabel(group)}
+                                onMouseEnter={() => { setHoverFlag(group.key); setHoverStep(null) }}
+                                onMouseLeave={() => { setHoverFlag(null) }}
+                                onFocus={() => { setHoverFlag(group.key); setHoverStep(null) }}
+                                onBlur={() => { setHoverFlag(null) }}
+                                onClick={openStep(group.targetSeq)}
+                              >
+                                <span className="lc-ms-flag" style={{ '--lc-ms-c': MILESTONE_COLOR[lead.kind] } as CSSProperties}>
+                                  <MilestoneIcon kind={lead.kind} />
+                                </span>
+                              </button>
+                            )
+                          })}
+                        </div>
+                      )
+                      : null}
+                    <div className="lc-psec-plot" style={{ display: 'grid', gridTemplateColumns: `repeat(${PANEL_STEP_COUNT}, minmax(0, 1fr))` }}>
+                      {Array.from({ length: PANEL_STEP_COUNT }, (_, index) => (
+                        <span
+                          key={index}
+                          className="lc-psec-lane"
+                          aria-hidden="true"
+                          style={{ ...LANE_STYLE, gridColumn: index + 1 }}
+                        />
+                      ))}
+                      {steps.map((step, index) => (
+                        <button
+                          key={step.seq}
+                          type="button"
+                          className={'lc-psec-col' + (flagHit !== null && flagHit.targetIdx === index ? ' lc-psec-col-on' : '')}
+                          style={{ gridColumn: index + 1, gridRow: 1 }}
+                          data-seq={step.seq}
+                          aria-label={`${t('browser.stepAt', { t: step.turn ?? 0, s: step.step ?? 0 })} · ${t('tip.delta', { n: signed(step.net) })}`}
+                          onMouseEnter={() => { setHoverStep(index); setHoverFlag(null) }}
+                          onFocus={() => { setHoverStep(index); setHoverFlag(null) }}
+                          onBlur={() => { setHoverStep(null) }}
+                          onClick={openStep(step.seq)}
+                        >
+                          {step.gross > 0
+                            ? (
+                              <span
+                                className="lc-psec-stack animate-lc-bar-in motion-reduce:animate-none"
+                                style={{ height: `${step.gross / max * 100}%`, transformOrigin: '50% 100%' }}
+                              >
+                                {step.up.map(part => (
+                                  <span key={part.key} className="lc-psec-seg" style={{ flexGrow: part.value, background: part.color }} />
+                                ))}
+                              </span>
+                            )
+                            : null}
+                          {step.gross === 0 && step.net < 0 ? <span className="lc-psec-down" aria-hidden="true" /> : null}
+                        </button>
+                      ))}
+                    </div>
+                    <TipBubble
+                      tipRef={tipRef}
+                      className="lc-tip lc-bar-tip lc-psec-tip"
+                      onClass="lc-bar-tip-on"
+                      shown={tip !== null}
+                      style={tipStyle}
+                      head={tip?.head}
+                      figure={tip?.figure}
+                      note={tip?.note}
+                    />
+                  </div>
+                )
+                : null}
+          </div>
+        </div>
         <div className="lc-psec-foot">
           <span className="lc-psec-unit">
             <button type="button" className="lc-psec-stat lc-psec-link" title={t('stats.toolsMoreTip')} onClick={openView('tools')}>
@@ -366,7 +384,7 @@ export function makeContextSection(ctx: ClientCtx, kit: ViewKit): (props: Contex
             title={foldLabel}
             onClick={toggleFold}
           >
-            {folded ? <IconChevronDown size={12} /> : <IconChevronUp size={12} />}
+            <IconChevronUp size={12} />
           </button>
         </div>
       </div>

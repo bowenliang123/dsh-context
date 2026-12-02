@@ -106,6 +106,10 @@ function fetchOk(value: unknown): { ok: boolean; json: () => Promise<unknown> } 
   return { ok: true, json: async () => ({ ok: true, value }) }
 }
 
+function clippedOf(container: HTMLElement): boolean {
+  return query(container, '.lc-psec-collapsible').classList.contains('lc-psec-collapsible-clip')
+}
+
 describe('ContextSection', () => {
   test('renders the current composition, legend, step bars, and stats, and every figure opens the Context tab at its step', async () => {
     const dismiss = vi.fn()
@@ -600,10 +604,12 @@ describe('ContextSection', () => {
     const foldedOf = (container: HTMLElement): boolean => query(container, '.lc-psec').classList.contains('lc-psec-folded')
     assert.equal(queryAll(m.container, '.lc-psec-col').length, 2)
     assert.equal(foldedOf(m.container), false)
+    assert.equal(clippedOf(m.container), false, 'an expanded section never clips its chart tooltip')
     assert.equal(foldOf(m.container).getAttribute('aria-expanded'), 'true')
     assert.equal(foldOf(m.container).getAttribute('title'), 'Collapse')
     await click(foldOf(m.container))
-    assert.equal(foldedOf(m.container), true, 'the stylesheet hides the bar, the composition row, and the chart from this modifier')
+    assert.equal(foldedOf(m.container), true, 'the stylesheet collapses the bar, the composition row, and the chart')
+    assert.equal(clippedOf(m.container), true, 'the moving row clips its content to the shrinking box')
     assert.equal(queryAll(m.container, '.lc-psec-current').length, 1, 'the headline stays')
     assert.equal(queryAll(m.container, '.lc-psec-stat').length, 4, 'the buttons stay mounted; only the stylesheet folds their text away')
     assert.equal(foldOf(m.container).getAttribute('aria-expanded'), 'false')
@@ -618,6 +624,56 @@ describe('ContextSection', () => {
     assert.equal(foldOf(reopened.container).getAttribute('aria-expanded'), 'true')
     assert.equal(foldedOf(reopened.container), false)
     await reopened.unmount()
+    localStorage.clear()
+  })
+
+  test('the fold motion clips only while the row animates, then releases the chart', async () => {
+    localStorage.clear()
+    const Section = section()
+    const m = await mount(h(Section, { sessionId: 's1', useProjection: projectionsOf(fullHead()) }))
+    await flush()
+    const row = (): HTMLElement => query(m.container, '.lc-psec-collapsible')
+    const clipped = (): boolean => clippedOf(m.container)
+    const settle = async (target: HTMLElement): Promise<void> => {
+      await act(async () => { target.dispatchEvent(new Event('transitionend', { bubbles: true })) })
+    }
+    await click(query(m.container, '.lc-psec-fold'))
+    await settle(row())
+    assert.equal(clipped(), true, 'a settled folded row stays clipped so the chart never paints over the headline')
+    await click(query(m.container, '.lc-psec-fold'))
+    assert.equal(clipped(), true, 'an unfolding row clips until it settles')
+    await settle(query(m.container, '.lc-psec-collapsible-body'))
+    assert.equal(clipped(), true, 'the content’s own fade never releases the row')
+    await settle(row())
+    assert.equal(clipped(), false, 'the settled expanded row leaves the chart tooltip unclipped')
+    await m.unmount()
+    localStorage.clear()
+  })
+
+  test('a row that never reports its transition still settles', async () => {
+    localStorage.clear()
+    const Section = section()
+    const m = await mount(h(Section, { sessionId: 's1', useProjection: projectionsOf(fullHead()) }))
+    await flush()
+    await click(query(m.container, '.lc-psec-fold'))
+    await click(query(m.container, '.lc-psec-fold'))
+    assert.equal(clippedOf(m.container), true, 'the unfolding row clips while it waits to settle')
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 700)) })
+    assert.equal(clippedOf(m.container), false, 'the settle window releases the clip without a transitionend')
+    await m.unmount()
+    localStorage.clear()
+  })
+
+  test('reduced motion unfolds without a clipping window', async () => {
+    localStorage.clear()
+    vi.stubGlobal('matchMedia', () => ({ matches: true }))
+    const Section = section()
+    const m = await mount(h(Section, { sessionId: 's1', useProjection: projectionsOf(fullHead()) }))
+    await flush()
+    await click(query(m.container, '.lc-psec-fold'))
+    await click(query(m.container, '.lc-psec-fold'))
+    assert.equal(clippedOf(m.container), false, 'a reduced-motion unfold needs no clipping window')
+    await m.unmount()
     localStorage.clear()
   })
 
@@ -637,17 +693,19 @@ describe('ContextSection', () => {
     await m.unmount()
   })
 
-  test('the folded modifier keeps the headline and the bare stats row that holds the fold arrow', () => {
+  test('the folded modifier collapses the chart row inside a clipped, animatable box', () => {
     const css = readFileSync(join(process.cwd(), 'src/client/styles/contextPanel.css'), 'utf8')
-    const match = css.match(/\.lc-psec-folded > :not\(([^)]*)\)\s*\{\s*display: none;/)
-    assert.ok(match, 'the folded rule must keep its selector shape')
-    assert.deepEqual(
-      match[1].split(',').map(selector => selector.trim()).sort(),
-      ['.lc-psec-current', '.lc-psec-foot'].sort(),
-      'a folded section keeps its headline and the row that holds the fold arrow',
-    )
+    assert.match(css, /\.lc-psec-collapsible\s*\{[^}]*grid-template-rows:\s*1fr;/, 'the expanded row is the natural content height')
+    assert.match(css, /\.lc-psec-collapsible\s*\{[^}]*transition:\s*grid-template-rows[^}]*margin-top/, 'the row height and its fold gap animate together')
+    assert.match(css, /\.lc-psec-folded \.lc-psec-collapsible\s*\{[^}]*grid-template-rows:\s*0fr[^}]*margin-top:\s*-5px;/, 'folding collapses the row and the gap it leaves behind')
+    assert.match(css, /\.lc-psec-collapsible-body\s*\{[^}]*min-height:\s*0;/, 'the grid item may shrink under its content')
+    assert.match(css, /\.lc-psec-collapsible-clip > \.lc-psec-collapsible-body\s*\{\s*overflow:\s*hidden;/, 'only the motion window clips')
+    assert.match(css, /\.lc-psec-folded \.lc-psec-collapsible-body\s*\{[^}]*visibility:\s*hidden;/, 'a folded row leaves the tab order and the accessibility tree at rest')
+    assert.match(css, /\.lc-psec-collapsible-body\s*\{[^}]*transition:[^}]*visibility/, 'the row hides only once it settles')
     assert.match(css, /\.lc-psec-folded \.lc-psec-unit\s*\{\s*display: none;/, 'a folded section shows no stat text')
     assert.match(css, /\.lc-psec-folded \.lc-psec-foot\s*\{[^}]*min-height:/, 'the bare row keeps the arrow’s lane open')
+    assert.match(css, /\.lc-psec-folded \.lc-psec-fold svg\s*\{\s*transform:\s*rotate\(180deg\);/, 'the arrow turns over as the row folds')
+    assert.match(css, /@media \(prefers-reduced-motion: reduce\)\s*\{[^}]*\.lc-psec-collapsible/, 'reduced motion drops the row transition')
   })
 
   test('the stats row keeps its separators at every width and anchors the fold arrow outside the flow', () => {

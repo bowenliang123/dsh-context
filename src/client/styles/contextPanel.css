@@ -66,8 +66,42 @@
   color: var(--dsw-alias-brand-primary);
 }
 
-.lc-psec-folded > :not(.lc-psec-current, .lc-psec-foot) {
-  display: none;
+.lc-psec-collapsible {
+  display: grid;
+  grid-template-rows: 1fr;
+  min-width: 0;
+  transition:
+    grid-template-rows var(--ds-transition-duration, 0.2s) var(--ds-ease-in-out, ease-in-out),
+    margin-top var(--ds-transition-duration, 0.2s) var(--ds-ease-in-out, ease-in-out);
+}
+
+.lc-psec-collapsible-body {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  min-height: 0;
+  transition:
+    opacity var(--ds-transition-duration, 0.2s) var(--ds-ease-in-out, ease-in-out),
+    visibility var(--ds-transition-duration, 0.2s);
+}
+
+.lc-psec-collapsible-body > * {
+  flex: none;
+}
+
+.lc-psec-collapsible-clip > .lc-psec-collapsible-body {
+  overflow: hidden;
+}
+
+.lc-psec-folded .lc-psec-collapsible {
+  grid-template-rows: 0fr;
+  margin-top: -5px;
+}
+
+.lc-psec-folded .lc-psec-collapsible-body {
+  opacity: 0;
+  visibility: hidden;
 }
 
 .lc-psec-folded .lc-psec-unit {
@@ -282,6 +316,22 @@
 .lc-psec-fold:hover {
   background: var(--dsw-alias-interactive-bg-hover);
   color: var(--dsw-alias-label-primary);
+}
+
+.lc-psec-fold svg {
+  transition: transform var(--ds-transition-duration, 0.2s) var(--ds-ease-in-out, ease-in-out);
+}
+
+.lc-psec-folded .lc-psec-fold svg {
+  transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lc-psec-collapsible,
+  .lc-psec-collapsible-body,
+  .lc-psec-fold svg {
+    transition: none;
+  }
 }
 
 @container lc-psec (max-width: 300px) {

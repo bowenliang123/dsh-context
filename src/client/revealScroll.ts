@@ -3,7 +3,7 @@ interface ScrollPos {
   left?: number
 }
 
-function reducedMotion(): boolean {
+export function reducedMotion(): boolean {
   try {
     return matchMedia('(prefers-reduced-motion: reduce)').matches
   } catch {
