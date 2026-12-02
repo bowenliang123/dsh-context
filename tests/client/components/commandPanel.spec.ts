@@ -370,9 +370,14 @@ describe('CommandPanel — the row detail and actions', () => {
     await nested.unmount()
   })
 
-  test('the description rides the command card head instead of the command body', async () => {
+  test('the description rides the collapsed row and the command card head instead of the command body', async () => {
     const m = await mount(h(Panel, { commands: [cmd(1, { cmd: 'git status', description: 'check the tree' })] }))
+    const description = query(m.container, '.lc-cmd-toggle-desc .lc-cmd-desc')
+    assert.equal(text(description), 'check the tree')
+    assert.equal(description.getAttribute('title'), 'check the tree')
+    assert.equal(text(query(m.container, '.lc-cmd-desc + .lc-cmd-cmd')), 'git status')
     await click(query(m.container, '.lc-cmd-row'))
+    assert.equal(queryAll(m.container, '.lc-cmd-desc').length, 0, 'the expanded head owns the description')
     const head = query(m.container, '.lc-cmd-detail .lc-ts-card-head')
     const note = query(head, '.lc-ts-card-head-note')
     assert.equal(text(note), 'check the tree')

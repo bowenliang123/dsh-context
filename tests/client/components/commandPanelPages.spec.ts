@@ -417,21 +417,21 @@ describe('CommandPanel row windowing', () => {
       const initial = queryAll(m.container, '.lc-cmd-item').length
       assert.ok(initial < 400, `bounded first paint (${initial})`)
       assert.ok(initial >= 8, 'a window wide enough to scroll through')
-      assert.equal(queryAll(m.container, '.lc-cmd-item').length, 19)
+      assert.equal(queryAll(m.container, '.lc-cmd-item').length, 13)
       assert.equal(rowSeqs(m.container)[0], 0, 'the window starts at the newest row')
       const [headPad] = queryAll<HTMLElement>(m.container, '.lc-row-pad')
-      assert.equal(headPad.style.height, '11430px', 'a bottom spacer keeps the full scroll height')
+      assert.equal(headPad.style.height, '17802px', 'a bottom spacer keeps the full scroll height')
 
       list.scrollTop = 900
       await act(async () => { list.dispatchEvent(new Event('scroll')) })
       await until(() => queryAll<HTMLElement>(m.container, '.lc-row-pad').length === 2, 'a top pad appears after scrolling')
       const seqs = rowSeqs(m.container)
-      assert.equal(seqs.length, 27)
-      assert.equal(seqs[0], 22, 'the window starts at the row reaching the viewport top')
-      assert.equal(seqs.at(-1), 48, 'the window ends at the row covering the viewport bottom plus overscan')
+      assert.equal(seqs.length, 18)
+      assert.equal(seqs[0], 14, 'the window starts at the row reaching the viewport top')
+      assert.equal(seqs.at(-1), 31, 'the window ends at the row covering the viewport bottom plus overscan')
       const [topPad, bottomPad] = queryAll<HTMLElement>(m.container, '.lc-row-pad')
-      assert.equal(topPad.style.height, '660px')
-      assert.equal(bottomPad.style.height, '10530px')
+      assert.equal(topPad.style.height, '644px')
+      assert.equal(bottomPad.style.height, '16928px')
       await m.unmount()
     } finally {
       await m.unmount()

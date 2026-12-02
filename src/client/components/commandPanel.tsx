@@ -58,7 +58,7 @@ export function makeCommandPanel(kit: ViewKit): ComponentType<CommandPanelProps>
   const FILTERS: readonly CommandFilter[] = ['all', 'failed', 'slow', 'background']
   const SORTS: readonly CommandSort[] = ['latest', 'slowest']
   const WINDOW_MIN_ROWS = 100
-  const COMMAND_ROW_ESTIMATE = 30
+  const COMMAND_ROW_ESTIMATE = 46
   const RESULT_KEEP_MAX = 8
   const rowEstimateSize = (): number => COMMAND_ROW_ESTIMATE
 
@@ -467,6 +467,7 @@ export function makeCommandPanel(kit: ViewKit): ComponentType<CommandPanelProps>
       const bodyId = bodyIdOf(index)
       const toggle = (): void => { setOpenSeq(open ? null : rec.seq) }
       const stampSuffix = stamp !== null ? ' · ' + t('browser.stepAt', { t: stamp.turn, s: stamp.step }) : ''
+      const collapsedDescription = open ? undefined : rec.description
       return (
         <div key={rec.seq} className={'lc-cmd-item' + (index % 2 === 0 ? ' lc-cmd-item-alt' : '') + (open ? ' lc-cmd-item-on' : '')} ref={scope.measure(String(rec.seq))}>
           <div
@@ -476,7 +477,7 @@ export function makeCommandPanel(kit: ViewKit): ComponentType<CommandPanelProps>
           >
             <button
               type="button"
-              className="lc-cmd-toggle"
+              className={'lc-cmd-toggle' + (collapsedDescription ? ' lc-cmd-toggle-desc' : '')}
               tabIndex={scope.tabIndexFor(String(rec.seq))}
               aria-expanded={open}
               {...(open ? { 'aria-controls': bodyId } : {})}
@@ -485,10 +486,13 @@ export function makeCommandPanel(kit: ViewKit): ComponentType<CommandPanelProps>
             >
               <span className={'lc-br-chev' + (open ? ' lc-br-chev-on' : '')} />
               <span className={'lc-cmd-st lc-cmd-st-' + st.cls} title={st.tip}>{st.glyph}</span>
-              <span className="lc-cmd-cmd">
-                {rec.tool !== 'bash' ? <span className="lc-cmd-tool">{rec.tool === 'run_code' ? t('cmds.tool.code') : rec.tool}</span> : null}
-                {rec.codeMode === true && rec.tool === 'bash' ? <span className="lc-cmd-tool">{t('cmds.tool.nested')}</span> : null}
-                <CmdText text={view.preview} runs={runsOf(rec.tool, view.preview)} />
+              <span className="lc-cmd-copy">
+                {collapsedDescription ? <span className="lc-cmd-desc" title={collapsedDescription}>{collapsedDescription}</span> : null}
+                <span className="lc-cmd-cmd">
+                  {rec.tool !== 'bash' ? <span className="lc-cmd-tool">{rec.tool === 'run_code' ? t('cmds.tool.code') : rec.tool}</span> : null}
+                  {rec.codeMode === true && rec.tool === 'bash' ? <span className="lc-cmd-tool">{t('cmds.tool.nested')}</span> : null}
+                  <CmdText text={view.preview} runs={runsOf(rec.tool, view.preview)} />
+                </span>
               </span>
               <span className="lc-cmd-badges">
                 {view.shape.lines > 1 ? <span className="lc-cmd-badge">{t('cmds.lines', { n: view.shape.lines })}</span> : null}
