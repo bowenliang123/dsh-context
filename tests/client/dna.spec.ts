@@ -416,6 +416,7 @@ describe('createContextSettings defaults', () => {
       overviewAutoSteps: '100',
       overviewRange: '30d',
       fleetTab: 'show',
+      sessionPanelCard: 'show',
       balanceSource: 'account',
       promptPrefix: '',
       promptSuffix: '',
@@ -507,6 +508,8 @@ describe('set', () => {
       ['insightsEntry', 'show', 'hide', 'hide', s => s.insightsEntry()],
       ['fleetTab', 'hide', undefined, 'show', s => s.fleetTab()],
       ['fleetTab', 'show', 'hide', 'hide', s => s.fleetTab()],
+      ['sessionPanelCard', 'hide', undefined, 'show', s => s.sessionPanelCard()],
+      ['sessionPanelCard', 'show', 'hide', 'hide', s => s.sessionPanelCard()],
     ]
     for (const [field, picked, truth, expected, read] of cases) {
       const s = createContextSettings()
@@ -556,6 +559,7 @@ describe('attach', () => {
         overviewAutoSteps: '300',
         defaultOverviewRange: '7d',
         fleetTab: 'hide',
+        sessionPanelCard: 'hide',
         balanceSource: 'api',
         promptPrefix: 'Be terse.',
         promptSuffix: 'Sign as Atlas.',
@@ -575,6 +579,7 @@ describe('attach', () => {
       overviewAutoSteps: '300',
       overviewRange: '7d',
       fleetTab: 'hide',
+      sessionPanelCard: 'hide',
       balanceSource: 'api',
       promptPrefix: 'Be terse.',
       promptSuffix: 'Sign as Atlas.',
@@ -583,7 +588,7 @@ describe('attach', () => {
     const defaults = createContextSettings()
     defaults.attach(new TestSettingsScope({
       status: 'ready',
-      value: { defaultPlacement: 'all', defaultGranularity: 'step', defaultTimelineMode: 'total', defaultDeltaBase: 'step', defaultToolSort: 'count', defaultFileSort: 'lines', insightsEntry: 'show', overviewAutoSteps: '200', defaultOverviewRange: '7d' },
+      value: { defaultPlacement: 'all', defaultGranularity: 'step', defaultTimelineMode: 'total', defaultDeltaBase: 'step', defaultToolSort: 'count', defaultFileSort: 'lines', insightsEntry: 'show', overviewAutoSteps: '200', defaultOverviewRange: '7d', sessionPanelCard: 'show' },
       writable: false,
     }))
     assert.equal(defaults.defaultPlacement(), 'all')
@@ -595,6 +600,7 @@ describe('attach', () => {
     assert.equal(defaults.insightsEntry(), 'show')
     assert.equal(defaults.overviewAutoSteps(), '200')
     assert.equal(defaults.defaultOverviewRange(), '7d')
+    assert.equal(defaults.sessionPanelCard(), 'show')
     assert.equal(defaults.balanceSource(), 'account')
   })
 
@@ -623,6 +629,7 @@ describe('attach', () => {
         overviewAutoSteps: '100',
         overviewRange: '30d',
         fleetTab: 'show',
+        sessionPanelCard: 'show',
         balanceSource: 'account',
         promptPrefix: '',
         promptSuffix: '',
@@ -635,7 +642,7 @@ describe('attach', () => {
     const s = createContextSettings()
     s.attach(new TestSettingsScope({
       status: 'ready',
-      value: { defaultPlacement: 'window', defaultGranularity: 'bogus', defaultTimelineMode: 7, defaultDeltaBase: 'bogus', defaultToolSort: 'alpha', defaultFileSort: 'alpha', insightsEntry: 42, overviewAutoSteps: 200, defaultOverviewRange: 'week', fleetTab: 7, balanceSource: 'credit', promptPrefix: 9, promptSuffix: {} },
+      value: { defaultPlacement: 'window', defaultGranularity: 'bogus', defaultTimelineMode: 7, defaultDeltaBase: 'bogus', defaultToolSort: 'alpha', defaultFileSort: 'alpha', insightsEntry: 42, overviewAutoSteps: 200, defaultOverviewRange: 'week', fleetTab: 7, sessionPanelCard: 'visible', balanceSource: 'credit', promptPrefix: 9, promptSuffix: {} },
       writable: false,
     }))
     assert.equal(s.defaultPlacement(), 'all')
@@ -648,6 +655,7 @@ describe('attach', () => {
     assert.equal(s.overviewAutoSteps(), '100')
     assert.equal(s.defaultOverviewRange(), '30d')
     assert.equal(s.fleetTab(), 'show')
+    assert.equal(s.sessionPanelCard(), 'show')
     assert.equal(s.balanceSource(), 'account', 'an unknown source degrades to the account arm')
     assert.equal(s.store.getSnapshot().promptPrefix, '', 'a non-string prompt value degrades to the empty default')
     assert.equal(s.store.getSnapshot().promptSuffix, '')
@@ -657,6 +665,7 @@ describe('attach', () => {
     const cases: [SettingsField, string, unknown, string, () => string][] = [
       ['defaultPlacement', 'tab', 42, 'all', () => s.defaultPlacement()],
       ['insightsEntry', 'hide', 'visible', 'show', () => s.insightsEntry()],
+      ['sessionPanelCard', 'hide', 'visible', 'show', () => s.sessionPanelCard()],
       ['overviewAutoSteps', '200', '50', '100', () => s.overviewAutoSteps()],
       ['defaultOverviewRange', '7d', 'quarter', '30d', () => s.defaultOverviewRange()],
       ['defaultOverviewRange', 'today', 'all', '30d', () => s.defaultOverviewRange()],
@@ -676,6 +685,7 @@ describe('attach', () => {
     s.set('defaultPlacement', 'tab')
     s.set('defaultToolSort', 'size')
     s.set('insightsEntry', 'hide')
+    s.set('sessionPanelCard', 'hide')
     s.set('overviewAutoSteps', '100')
     s.set('defaultOverviewRange', 'today')
     s.set('balanceSource', 'api')
@@ -687,6 +697,7 @@ describe('attach', () => {
     assert.equal(s.defaultToolSort(), 'size', 'the in-session tool sort survives a section without the field')
     assert.equal(s.defaultFileSort(), 'latest')
     assert.equal(s.insightsEntry(), 'hide', 'the in-session entry choice survives a section without the field')
+    assert.equal(s.sessionPanelCard(), 'hide', 'the in-session panel card choice survives a section without the field')
     assert.equal(s.overviewAutoSteps(), '100', 'the in-session auto-overview choice survives a section without the field')
     assert.equal(s.defaultOverviewRange(), 'today', 'the in-session overview range survives a section without the field')
     assert.equal(s.balanceSource(), 'api', 'the in-session balance source survives a section without the field')
@@ -766,6 +777,7 @@ describe('attach', () => {
       overviewAutoSteps: '100',
       overviewRange: '30d',
       fleetTab: 'show',
+      sessionPanelCard: 'show',
       balanceSource: 'account',
       promptPrefix: '',
       promptSuffix: '',

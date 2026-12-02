@@ -122,6 +122,7 @@ export const DICT_ZH = {
   'placement.hide': '隐藏',
   'settings.insightsEntry': '上下文洞察',
   'settings.fleetTab': '编队标签页',
+  'settings.sessionPanelCard': '会话面板 · 上下文卡片',
   'showHide.show': '显示',
   'showHide.hide': '隐藏',
   'settings.gran': '上下文时间线 · 粒度',

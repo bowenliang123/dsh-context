@@ -124,6 +124,7 @@ export const DICT_EN = {
   'placement.hide': 'Hide',
   'settings.insightsEntry': 'Context Insights',
   'settings.fleetTab': 'Fleet tab',
+  'settings.sessionPanelCard': 'Session panel · Context card',
   'showHide.show': 'Show',
   'showHide.hide': 'Hide',
   'settings.gran': 'Context Timeline · Granularity',

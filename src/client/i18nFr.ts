@@ -124,6 +124,7 @@ export const DICT_FR = {
   'placement.hide': 'Masquer',
   'settings.insightsEntry': 'Analyse du contexte',
   'settings.fleetTab': 'Onglet Flotte',
+  'settings.sessionPanelCard': 'Panneau de session · Carte de contexte',
   'showHide.show': 'Afficher',
   'showHide.hide': 'Masquer',
   'settings.gran': 'Chronologie · Granularité',

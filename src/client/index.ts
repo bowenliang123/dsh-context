@@ -22,6 +22,7 @@ import { watchHistoryFaces } from './historyPage'
 import { resetVersionSource } from './versionSource'
 import { registerCostRefresh, resetCostRefresh } from './costRefresh'
 import { watchPlacement } from './placement'
+import { watchGate } from './toggleGate'
 import { watchSidebarContextTab } from './sidebar'
 import { makeViewKit } from './viewkit'
 
@@ -135,7 +136,11 @@ function apply(ctx: ClientCtx): void {
       return () => {}
     }
   }
-  ctx.effect(installSection, 'dsh-context: session panel section')
+  ctx.effect(() => watchGate(
+    settings.store,
+    () => settings.sessionPanelCard() === 'show',
+    () => [installSection()],
+  ), 'dsh-context: session panel card')
 
   registerContextCommand(ctx, kit)
   const ContextModal = makeContextModal(ctx, kit, settings)

@@ -124,6 +124,7 @@ export const DICT_ES = {
   'placement.hide': 'Ocultar',
   'settings.insightsEntry': 'Análisis del contexto',
   'settings.fleetTab': 'Pestaña Flota',
+  'settings.sessionPanelCard': 'Panel de la sesión · Tarjeta de contexto',
   'showHide.show': 'Mostrar',
   'showHide.hide': 'Ocultar',
   'settings.gran': 'Cronología · Granularidad',

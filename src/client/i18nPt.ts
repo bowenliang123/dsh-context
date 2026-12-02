@@ -124,6 +124,7 @@ export const DICT_PT = {
   'placement.hide': 'Ocultar',
   'settings.insightsEntry': 'Insights de contexto',
   'settings.fleetTab': 'Aba Frota',
+  'settings.sessionPanelCard': 'Painel da sessão · Cartão de contexto',
   'showHide.show': 'Mostrar',
   'showHide.hide': 'Ocultar',
   'settings.gran': 'Linha do tempo · Granularidade',

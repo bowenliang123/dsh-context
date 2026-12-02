@@ -19,7 +19,7 @@ function hookFor(state: SettingsState) {
 }
 
 function stateOf(partial: Partial<SettingsState> = {}): SettingsState {
-  return { status: 'ready', placement: 'all', granularity: 'step', mode: 'total', deltaBase: 'step', toolSort: 'count', fileSort: 'count', insightsEntry: 'show', overviewAutoSteps: '100', overviewRange: '30d', fleetTab: 'show', balanceSource: 'account', promptPrefix: '', promptSuffix: '', writable: true, ...partial }
+  return { status: 'ready', placement: 'all', granularity: 'step', mode: 'total', deltaBase: 'step', toolSort: 'count', fileSort: 'count', insightsEntry: 'show', overviewAutoSteps: '100', overviewRange: '30d', fleetTab: 'show', sessionPanelCard: 'show', balanceSource: 'account', promptPrefix: '', promptSuffix: '', writable: true, ...partial }
 }
 
 function menuItems(): HTMLElement[] {
@@ -59,7 +59,7 @@ describe('PluginConfigCard (the Plugins-page seat)', () => {
     await m.unmount()
   })
 
-  test('renders the eleven selects and the two prompt text rows across three titled groups — no card chrome', async () => {
+  test('renders the twelve selects and the two prompt text rows across three titled groups — no card chrome', async () => {
     const m = await mount(h(PluginConfigCard, { useContextSettings: hookFor(stateOf({ status: 'loading', writable: false })) }))
     assert.equal(m.container.querySelector('.lc-settings-card'), null, 'no settings-section chrome')
     assert.ok(query(m.container, '.lc-settings-prefs'))
@@ -71,7 +71,7 @@ describe('PluginConfigCard (the Plugins-page seat)', () => {
       DICT_EN['settings.group.prompt'],
     ])
     const selects = queryAll<HTMLButtonElement>(m.container, '.lc-settings-select')
-    assert.equal(selects.length, 11)
+    assert.equal(selects.length, 12)
     assert.ok(selects.every(s => s.disabled), 'loading is not ready: the rows are disabled')
     const textareas = queryAll<HTMLTextAreaElement>(m.container, '.lc-settings-textarea')
     assert.equal(textareas.length, 2)
@@ -129,44 +129,52 @@ describe('PluginConfigCard (the Plugins-page seat)', () => {
     await click(fleetItems[1])
     commit('fleetTab', 'hide')
 
-    assert.ok(text(m.container).includes(DICT_EN['settings.overviewRange']))
-    assert.ok(text(selects[3]).includes(DICT_EN['ov.range.30d']))
-    assert.ok(text(selects[4]).includes(DICT_EN['gran.step']))
-    assert.ok(text(selects[5]).includes(DICT_EN['gran.total']))
-    assert.ok(text(m.container).includes(DICT_EN['settings.overviewAuto']))
-    assert.ok(text(selects[6]).includes(stepsLabel(100)))
-    assert.ok(text(m.container).includes(DICT_EN['settings.deltaBase']))
-    assert.ok(text(selects[7]).includes(DICT_EN['browser.base.step']))
-    assert.ok(text(m.container).includes(DICT_EN['settings.toolSort']))
-    assert.ok(text(selects[8]).includes(DICT_EN['tool.sort.count']))
-    assert.ok(text(m.container).includes(DICT_EN['settings.fileSort']))
-    assert.ok(text(selects[9]).includes(DICT_EN['files.sort.count']))
+    assert.ok(text(m.container).includes(DICT_EN['settings.sessionPanelCard']))
+    assert.ok(text(selects[3]).includes(DICT_EN['showHide.show']))
+    await click(selects[3])
+    const cardItems = menuItems()
+    assert.deepEqual(cardItems.map(i => text(i)), [DICT_EN['showHide.show'], DICT_EN['showHide.hide']])
+    await click(cardItems[1])
+    commit('sessionPanelCard', 'hide')
 
-    await click(selects[4])
+    assert.ok(text(m.container).includes(DICT_EN['settings.overviewRange']))
+    assert.ok(text(selects[4]).includes(DICT_EN['ov.range.30d']))
+    assert.ok(text(selects[5]).includes(DICT_EN['gran.step']))
+    assert.ok(text(selects[6]).includes(DICT_EN['gran.total']))
+    assert.ok(text(m.container).includes(DICT_EN['settings.overviewAuto']))
+    assert.ok(text(selects[7]).includes(stepsLabel(100)))
+    assert.ok(text(m.container).includes(DICT_EN['settings.deltaBase']))
+    assert.ok(text(selects[8]).includes(DICT_EN['browser.base.step']))
+    assert.ok(text(m.container).includes(DICT_EN['settings.toolSort']))
+    assert.ok(text(selects[9]).includes(DICT_EN['tool.sort.count']))
+    assert.ok(text(m.container).includes(DICT_EN['settings.fileSort']))
+    assert.ok(text(selects[10]).includes(DICT_EN['files.sort.count']))
+
+    await click(selects[5])
     const items = menuItems()
     assert.deepEqual(items.map(i => text(i)), [DICT_EN['gran.step'], DICT_EN['gran.turn']])
     await click(items[1])
     commit('defaultGranularity', 'turn')
 
-    await click(selects[5])
+    await click(selects[6])
     const modeItems = menuItems()
     assert.deepEqual(modeItems.map(i => text(i)), [DICT_EN['gran.total'], DICT_EN['gran.delta']])
     await click(modeItems[1])
     commit('defaultTimelineMode', 'delta')
 
-    await click(selects[6])
+    await click(selects[7])
     const overviewItems = menuItems()
     assert.deepEqual(overviewItems.map(i => text(i)), [stepsLabel(100), stepsLabel(200), stepsLabel(300), DICT_EN['settings.overviewAutoOff']])
     await click(overviewItems[3])
     commit('overviewAutoSteps', 'off')
 
-    await click(selects[7])
+    await click(selects[8])
     const baseItems = menuItems()
     assert.deepEqual(baseItems.map(i => text(i)), [DICT_EN['browser.base.step'], DICT_EN['browser.base.turn']])
     await click(baseItems[1])
     commit('defaultDeltaBase', 'turn')
 
-    await click(selects[8])
+    await click(selects[9])
     const toolItems = menuItems()
     assert.deepEqual(toolItems.map(i => text(i)), [
       DICT_EN['tool.sort.size'],
@@ -176,7 +184,7 @@ describe('PluginConfigCard (the Plugins-page seat)', () => {
     await click(toolItems[2])
     commit('defaultToolSort', 'name')
 
-    await click(selects[9])
+    await click(selects[10])
     const sortItems = menuItems()
     assert.deepEqual(sortItems.map(i => text(i)), [
       DICT_EN['files.sort.count'],
@@ -189,14 +197,14 @@ describe('PluginConfigCard (the Plugins-page seat)', () => {
     commit('defaultFileSort', 'name')
 
     assert.ok(text(m.container).includes(DICT_EN['settings.balanceSource']))
-    assert.ok(text(selects[10]).includes(DICT_EN['balance.account']))
-    await click(selects[10])
+    assert.ok(text(selects[11]).includes(DICT_EN['balance.account']))
+    await click(selects[11])
     const balanceItems = menuItems()
     assert.deepEqual(balanceItems.map(i => text(i)), [DICT_EN['balance.account'], DICT_EN['balance.api']])
     await click(balanceItems[1])
     commit('balanceSource', 'api')
 
-    await click(selects[3])
+    await click(selects[4])
     const rangeItems = menuItems()
     assert.deepEqual(rangeItems.map(i => text(i)), [
       DICT_EN['ov.range.today'],

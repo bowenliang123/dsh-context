@@ -465,6 +465,23 @@ describe('client entry: placement gating', () => {
     ctx.dispose()
   })
 
+  test("the persisted 'sessionPanelCard: hide' withholds the Session panel section, and live flips mount and withdraw it", () => {
+    const slot = 'conversation.session.panel.section'
+    const scope = scopeWith({ status: 'ready', value: { sessionPanelCard: 'hide' }, writable: true })
+    const ctx = new TestClientCtx({ services: { configForms: formsServing(scope) } })
+    applyTo(ctx)
+    assert.deepEqual(ctx.slots.of(slot), [], 'the hidden card seats no section')
+    assert.deepEqual(ctx.slots.of('conversation.view').map(e => e.registration.id), ['context', 'fleet'], 'the views are untouched')
+
+    scope.emit({ status: 'ready', value: { sessionPanelCard: 'show' }, writable: true })
+    assert.equal(ctx.slots.of(slot).length, 1, 'showing seats the section')
+
+    scope.emit({ status: 'ready', value: { sessionPanelCard: 'hide' }, writable: true })
+    assert.deepEqual(ctx.slots.of(slot), [], 'hiding withdraws it again')
+    ctx.dispose()
+    assert.deepEqual(ctx.slots.of(slot), [])
+  })
+
 })
 
 describe('client entry: second-mount guard', () => {

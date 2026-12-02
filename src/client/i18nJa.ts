@@ -124,6 +124,7 @@ export const DICT_JA = {
   'placement.hide': '非表示',
   'settings.insightsEntry': 'コンテキストインサイト',
   'settings.fleetTab': 'フリートタブ',
+  'settings.sessionPanelCard': 'セッションパネル · コンテキストカード',
   'showHide.show': '表示',
   'showHide.hide': '非表示',
   'settings.gran': 'タイムライン · 粒度',

@@ -124,6 +124,7 @@ export const DICT_DE = {
   'placement.hide': 'Ausblenden',
   'settings.insightsEntry': 'Kontext-Einblicke',
   'settings.fleetTab': 'Flotten-Tab',
+  'settings.sessionPanelCard': 'Sitzungsbereich · Kontextkarte',
   'showHide.show': 'Anzeigen',
   'showHide.hide': 'Ausblenden',
   'settings.gran': 'Zeitverlauf · Granularität',
