@@ -482,14 +482,19 @@ describe('CommandPanel row windowing', () => {
     try {
       const roving = queryAll<HTMLElement>(m.container, '.lc-cmd-toggle').filter(toggle => toggle.tabIndex === 0)
       assert.equal(roving.length, 1, 'one tab stop for the rows')
-      roving[0].focus()
-      roving[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true, cancelable: true }))
+      await act(async () => {
+        roving[0].focus()
+        roving[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true, cancelable: true }))
+      })
       await until(() => activeTitle()?.includes('item-0') === true, 'End reaches and focuses the oldest row')
       assert.equal(queryAll<HTMLElement>(m.container, '.lc-cmd-toggle').filter(toggle => toggle.tabIndex === 0).length, 1)
-      document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true, cancelable: true }))
+      await act(async () => {
+        document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true, cancelable: true }))
+      })
       await until(() => activeTitle()?.includes('item-399') === true, 'Home returns focus to the newest row')
-      await act(async () => {})
-      document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }))
+      await act(async () => {
+        document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }))
+      })
       await until(() => activeTitle()?.includes('item-398') === true, 'ArrowDown moves one row')
       const locate = query<HTMLElement>(m.container, '.lc-cmd-time-link')
       assert.equal(locate.tagName, 'BUTTON')

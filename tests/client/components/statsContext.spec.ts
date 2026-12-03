@@ -964,18 +964,15 @@ describe('StatsContext chip width cache', () => {
       const entry = PipeRO.all.find(e => e.el === row)
       assert.ok(entry !== undefined, 'the row width observer never attached')
       Object.defineProperty(row, 'clientWidth', { value: 260, configurable: true })
-      entry.fire()
-      await flush()
+      await act(async () => { entry.fire() })
       assert.deepEqual(chipsOf(row), ['read8', 'bash3', '+1 more'], 'the first measured fit folds')
-      entry.fire()
-      await flush()
+      await act(async () => { entry.fire() })
       assert.deepEqual(chipsOf(row), ['read8', 'bash3', '+1 more'], 'an unchanged width keeps the fitted row')
       restore()
       const wider = stubLane(100, 40, 320)
       Object.defineProperty(row, 'clientWidth', { value: 320, configurable: true })
       try {
-        entry.fire()
-        await flush()
+        await act(async () => { entry.fire() })
         assert.deepEqual(chipsOf(row), ['read8', 'bash3', 'grep2'], 'the cached width table serves the wider row')
       } finally {
         wider()
@@ -983,8 +980,7 @@ describe('StatsContext chip width cache', () => {
       const shifted = stubLane(170, 40, 320)
       Object.defineProperty(row, 'clientWidth', { value: 321, configurable: true })
       try {
-        entry.fire()
-        await flush()
+        await act(async () => { entry.fire() })
         assert.deepEqual(chipsOf(row), ['read8', '+2 more'], 'a shifted first chip re-measures the whole table')
       } finally {
         shifted()

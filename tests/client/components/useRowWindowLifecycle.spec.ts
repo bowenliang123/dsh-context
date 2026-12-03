@@ -342,8 +342,10 @@ describe('useSurfaceWindow — hostile inputs and geometry helpers', () => {
     const empty = await mount(h(Probe, { count: 0, onScope: next => { emptyScope = next } }))
     try {
       const scope = emptyScope as unknown as SurfaceWindow
-      scope.scrollToIndex(0, 'start')
-      scope.setActiveKey('ghost')
+      await act(async () => {
+        scope.scrollToIndex(0, 'start')
+        scope.setActiveKey('ghost')
+      })
       assert.equal(scope.from, 0)
       assert.equal(scope.tabIndexFor('ghost'), 0, 'a disabled window keeps native tab stops')
     } finally {
@@ -362,11 +364,11 @@ describe('useSurfaceWindow — hostile inputs and geometry helpers', () => {
       await act(async () => { el.dispatchEvent(new Event('scroll')) })
       await act(async () => {})
       const shown = columnScope as unknown as SurfaceWindow
-      shown.scrollToIndex(0, 'center')
+      await act(async () => { shown.scrollToIndex(0, 'center') })
       assert.equal(el.scrollLeft, 0, 'a negative center clamps to the content start')
-      shown.scrollToIndex(999, 'start')
+      await act(async () => { shown.scrollToIndex(999, 'start') })
       assert.equal(el.scrollLeft, 50 * 20 - 100, 'an oversized index clamps to the content end')
-      shown.scrollToIndex(-5, 'start')
+      await act(async () => { shown.scrollToIndex(-5, 'start') })
       assert.equal(el.scrollLeft, 0)
       await m.unmount()
     } finally {

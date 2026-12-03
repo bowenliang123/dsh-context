@@ -622,10 +622,14 @@ describe('ContextBrowser windowing', () => {
       await until(() => queryAll(m.container, '.lc-br-elem-row').length > 8, 'the tool list renders')
       assert.ok(queryAll(m.container, '.lc-br-elem').length < 500, 'tool rows are windowed')
       const first = query<HTMLElement>(m.container, '.lc-br-elem-row')
-      first.focus()
-      first.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true, cancelable: true }))
+      await act(async () => {
+        first.focus()
+        first.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true, cancelable: true }))
+      })
       await until(() => focusedKey() === 'tool:tool-499', 'End reaches and focuses the last tool')
-      document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true, cancelable: true }))
+      await act(async () => {
+        document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true, cancelable: true }))
+      })
       await until(() => focusedKey() === 'tool:tool-000', 'Home returns focus to the first tool')
       assert.ok(queryAll(m.container, '.lc-br-elem').length < 500)
       await m.unmount()
@@ -669,10 +673,14 @@ describe('ContextBrowser windowing', () => {
       await until(() => queryAll(m.container, '.lc-br-flat > [data-lc-key]').length < 2_000, 'feed windowed')
       const stops = queryAll<HTMLElement>(m.container, '.lc-br-elem-row').filter(row => row.tabIndex === 0)
       assert.equal(stops.length, 1, 'one tab stop for the flat feed')
-      stops[0].focus()
-      stops[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true, cancelable: true }))
+      await act(async () => {
+        stops[0].focus()
+        stops[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true, cancelable: true }))
+      })
       await until(() => focusedKey() === 'n1', 'End reaches and focuses the oldest message')
-      document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true, cancelable: true }))
+      await act(async () => {
+        document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true, cancelable: true }))
+      })
       await until(() => focusedKey() === 'n2000', 'Home returns focus to the newest message')
       await m.unmount()
     } finally {
