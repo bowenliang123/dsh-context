@@ -235,11 +235,12 @@ describe('ContextView — interactions', () => {
     await click(trigger)
     assert.deepEqual(
       queryAll(group, '.lc-br-pick-opt').map(option => option.textContent),
-      [DICT_EN['timeline.duration'], DICT_EN['timeline.tps'], DICT_EN['timeline.cache'], DICT_EN['timeline.metricNone']],
+      [DICT_EN['timeline.duration'], DICT_EN['timeline.tps'], DICT_EN['timeline.cacheAxis'], DICT_EN['timeline.none']],
       'duration, tps, cache and the opt-out',
     )
     assert.equal(query(group, '.lc-br-pick-opt[data-value="duration"]').getAttribute('aria-selected'), 'true')
     assert.equal(query(group, '.lc-br-pick-opt[data-value="tps"]').getAttribute('title'), DICT_EN['timeline.tpsTip'])
+    assert.equal(query(group, '.lc-br-pick-opt[data-value="none"]').getAttribute('aria-label'), DICT_EN['timeline.noneAria'])
     await click(query(group, '.lc-br-pick-opt[data-value="tps"]'))
     assert.equal(trigger.dataset.value, 'tps')
     assert.equal(trigger.title, DICT_EN['timeline.tpsTip'])
@@ -254,8 +255,9 @@ describe('ContextView — interactions', () => {
     await click(trigger)
     await click(query(group, '.lc-br-pick-opt[data-value="none"]'))
     assert.equal(trigger.dataset.value, 'none')
-    assert.equal(text(trigger), DICT_EN['timeline.metricNone'])
-    assert.equal(trigger.title, DICT_EN['timeline.metricNoneTip'])
+    assert.equal(text(trigger), DICT_EN['timeline.none'])
+    assert.equal(trigger.getAttribute('aria-label'), `${DICT_EN['timeline.metric']}: ${DICT_EN['timeline.noneAria']}`)
+    assert.equal(trigger.title, DICT_EN['timeline.noneTip'])
     const noneAxis = query(m.container, '.lc-axis-r')
     assert.equal(noneAxis.hasAttribute('aria-hidden'), true, 'the opt-out keeps the axis gutter')
     assert.equal(text(noneAxis), '', 'the empty axis carries no labels')

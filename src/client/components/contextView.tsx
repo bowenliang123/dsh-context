@@ -754,7 +754,7 @@ export function makeContextView(
               value={metric ?? 'none'}
               options={[
                 ...TIMELINE_METRICS.map(id => ({ value: id, label: t(METRIC_TEXT[id].label), title: t(METRIC_TEXT[id].tip) })),
-                { value: 'none', label: t('timeline.metricNone'), title: t('timeline.metricNoneTip') },
+                { value: 'none', label: t('timeline.none'), title: t('timeline.noneTip'), ariaLabel: t('timeline.noneAria') },
               ]}
               ariaLabel={t('timeline.metric')}
               onChange={(next) => { setMetric(metricOfChoice(next)) }}

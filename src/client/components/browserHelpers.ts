@@ -50,6 +50,7 @@ export const STEP_PICK_MAX = 500
 export interface StepPickOption {
   value: string
   label: string
+  ariaLabel?: string
   title?: string
 }
 

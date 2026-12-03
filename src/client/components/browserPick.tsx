@@ -42,6 +42,7 @@ export function StepPick(props: StepPickProps): ReactElement {
   const rows = q !== '' && props.search !== undefined ? props.search.filter(q) : props.options
   const selected = props.options.find(o => o.value === props.value)
   const selectedLabel = selected?.label ?? props.value
+  const selectedAria = selected?.ariaLabel ?? selectedLabel
   const activeOf = rows.length === 0 ? -1 : Math.min(active, rows.length - 1)
 
   const close = useCallback((focusTrigger: boolean): void => {
@@ -130,7 +131,7 @@ export function StepPick(props: StepPickProps): ReactElement {
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={open ? listId : undefined}
-        aria-label={props.ariaLabel + ': ' + selectedLabel}
+        aria-label={props.ariaLabel + ': ' + selectedAria}
         onClick={() => { if (open) close(true); else show() }}
         onKeyDown={onTriggerKeyDown}
       >
@@ -177,6 +178,7 @@ export function StepPick(props: StepPickProps): ReactElement {
                   aria-selected={o.value === props.value}
                   className={'lc-br-pick-opt' + (i === activeOf ? ' lc-br-pick-opt-on' : '')}
                   data-value={o.value}
+                  aria-label={o.ariaLabel}
                   title={o.title}
                   onMouseEnter={() => { setActive(i) }}
                   onClick={() => { pick(o.value) }}

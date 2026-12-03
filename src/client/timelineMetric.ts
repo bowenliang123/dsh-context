@@ -13,7 +13,7 @@ export function metricOfChoice(choice: string): TimelineMetric | null {
 export const METRIC_TEXT: Record<TimelineMetric, { label: string; tip: string; axis: string }> = {
   duration: { label: 'timeline.duration', tip: 'timeline.durationTip', axis: 'timeline.duration' },
   tps: { label: 'timeline.tps', tip: 'timeline.tpsTip', axis: 'timeline.tps' },
-  cache: { label: 'timeline.cache', tip: 'timeline.cacheTip', axis: 'timeline.cacheAxis' },
+  cache: { label: 'timeline.cacheAxis', tip: 'timeline.cacheTip', axis: 'timeline.cacheAxis' },
 }
 
 export function metricValueOf(req: RequestRecord | undefined, metric: TimelineMetric | null): number | null {
