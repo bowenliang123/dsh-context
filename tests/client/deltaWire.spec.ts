@@ -10,7 +10,9 @@ function payload(over: Record<string, unknown> = {}): Record<string, unknown> {
     viewNodes: [],
     viewHeader: null,
     viewSystem: null,
+    viewSystems: [],
     system: null,
+    systems: [],
     tools: [],
     header: null,
     counts: { ...ZERO },
@@ -35,6 +37,14 @@ describe('deltaOf', () => {
     assert.deepEqual(value.added, [])
     assert.equal(value.items, 0)
     assert.equal(value.total, 0)
+  })
+
+  test('parses the system version arrays', () => {
+    const node = (seq: number) => ({ seq, time: seq, tokens: seq * 10 })
+    const lists = deltaOf(payload({ viewSystems: [node(3)], systems: [node(3)] }))
+    assert.ok(lists !== null)
+    assert.deepEqual(lists.viewSystems, [node(3)])
+    assert.deepEqual(lists.systems, [node(3)])
   })
 
   test('rejects a non-object and every missing required member', () => {
@@ -76,7 +86,9 @@ describe('deltaOf', () => {
       { tools: 'x' },
       { viewHeader: 3 },
       { viewSystem: 3 },
+      { viewSystems: 3 },
       { system: 3 },
+      { systems: 3 },
       { header: 3 },
       { counts: 'x' },
       { counts: {} },

@@ -1,9 +1,8 @@
 import assert from 'node:assert/strict'
 import { describe, test, afterEach, vi } from 'vitest'
 import { mapOf, squarify } from '../../src/client/treemap'
-import { type Assembled } from '../../src/shared/assemble'
 import { type HeaderRecord, type SurfaceNode } from '../../src/shared/types'
-import { makeKit, surfaceNodeAt, cleanupMounts, flush, mount } from './helpers/kit'
+import { assembled, makeKit, surfaceNodeAt, cleanupMounts, flush, mount } from './helpers/kit'
 import { act, createElement as h } from 'react'
 import { isNewerRelease } from '../../src/shared/version'
 
@@ -11,9 +10,7 @@ describe('treemap', () => {
 
 const kit = makeKit()
 
-function asm(over: Partial<Assembled>): Assembled {
-  return { live: true, header: null, system: null, nodes: [], missingLive: 0, approximate: false, ...over }
-}
+const asm = assembled
 
 function header(tools: { name: string; tokens: number }[]): HeaderRecord {
   return { seq: 1, time: 1000, systemTokens: 0, tools }
@@ -32,6 +29,22 @@ describe('mapOf grouping', () => {
       blocks: [{ key: 'sys', label: 'System Prompt', tokens: 100, count: 1, elem: 'sys' }],
     }])
     assert.deepEqual(mapOf(asm({ system: { seq: 1, time: 1, tokens: 0 } }), kit.t, kit.catLabel), [])
+  })
+
+  test('every surviving system version counts in the one system block, whose area is their sum', () => {
+    const cats = mapOf(asm({ systems: [
+      { seq: 1, time: 1, tokens: 100 },
+      { seq: 3, time: 3, tokens: 50 },
+    ] }), kit.t, kit.catLabel)
+    assert.deepEqual(cats, [{
+      cat: 'system',
+      tokens: 150,
+      blocks: [{ key: 'sys', label: 'System Prompt', tokens: 150, count: 2, elem: 'sys' }],
+    }])
+  })
+
+  test('a priced version list without the aggregate anchor paints no block', () => {
+    assert.deepEqual(mapOf({ ...assembled({ systems: [{ seq: 1, time: 1, tokens: 10 }] }), system: null }, kit.t, kit.catLabel), [])
   })
 
   test('tool schemas keep one block each (zero-token schemas drop), sorted by size', () => {

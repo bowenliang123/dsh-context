@@ -626,6 +626,41 @@ describe('ContextBrowser header epochs', () => {
     assert.ok(text(query(m.container, '.lc-br-body')).includes('THE PROMPT'))
     await m.unmount()
   })
+
+  test('every surviving system version is a row with its own price and text', async () => {
+    const data = tl({
+      current: { system: 60, tools: 0, user: 0, inject: 0, skill: 0, assistant: 0, tool: 0, total: 60 },
+      systems: [
+        { seq: 3, time: 300, tokens: 10 },
+        { seq: 8, time: 800, tokens: 20 },
+        { seq: 12, time: 1200, tokens: 30 },
+      ],
+    })
+    const asked: number[] = []
+    const fetchHeader = (seq: number): Promise<HeaderEpochContent> => {
+      asked.push(seq)
+      const prompt = seq === 3 ? 'OLD' : seq === 8 ? 'MIDDLE' : 'LATEST'
+      return Promise.resolve({ system: prompt, tools: [] })
+    }
+    const m = await mount(h(Browser, props({ data, fetchHeader })))
+    assert.ok(text(catRow(m, 'system')).includes(kit.t('browser.items', { n: 3 })))
+    assert.ok(text(catRow(m, 'system')).includes('≈60'))
+    await click(catRow(m, 'system'))
+    await flush()
+    const body = query(m.container, '.lc-br-body')
+    const rows = queryAll(body, '.lc-br-elem')
+    assert.equal(rows.length, 3)
+    assert.deepEqual(rows.map(row => text(query(row, '.lc-br-tokens'))), ['≈10', '≈20', '≈30'])
+    assert.ok(text(body).includes(kit.t('browser.systemVersionsNote', { n: 3 })))
+    assert.ok(text(query(body, '[data-lc-key="sys"]')).includes(kit.t('browser.systemCurrent')))
+    assert.deepEqual(asked, [12], 'the newest version is fetched when the category opens')
+
+    await click(query(body, '[data-lc-key="sys:3"] .lc-br-elem-row'))
+    await flush()
+    assert.deepEqual(asked, [12, 3])
+    assert.ok(text(query(m.container, '[data-lc-key="sys:3"]')).includes('OLD'))
+    await m.unmount()
+  })
 })
 })
 

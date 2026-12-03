@@ -49,6 +49,7 @@ export function useBrowserDelta(input: BrowserDeltaInput): BrowserDelta {
       live: false,
       header: hostDelta.viewHeader,
       system: hostDelta.viewSystem,
+      systems: hostDelta.viewSystems,
       nodes: hostDelta.viewNodes,
       missingLive: 0,
       approximate: false,

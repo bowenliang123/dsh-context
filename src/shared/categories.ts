@@ -34,9 +34,13 @@ export function officialParts(
   breakdown: ContextBreakdown | null,
 ): PartsPart[] {
   const foldSurface = current.user + current.inject + current.skill + current.assistant + current.tool
-  const system = breakdown?.systemTokens ?? current.system
+  let system = breakdown?.systemTokens ?? current.system
+  let messages = breakdown?.messageTokens ?? foldSurface
+  if (breakdown?.messageTokens !== undefined && current.system > system) {
+    messages = Math.max(0, messages - (current.system - system))
+    system = current.system
+  }
   const tools = breakdown?.toolsTokens ?? current.tools
-  const messages = breakdown?.messageTokens ?? foldSurface
   const shares: Record<string, number> = { system, tools }
   if (foldSurface > 0) {
     let assigned = 0

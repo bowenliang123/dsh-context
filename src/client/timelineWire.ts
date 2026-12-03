@@ -17,6 +17,7 @@ import { CATS } from '../shared/categories'
 import type { ContextDelta } from '../shared/delta'
 import type { IncrementCat } from '../shared/increment'
 import { asRecord, collectionsOf, timelineOf } from './services'
+import { systemsOf } from './wire'
 
 export interface FactParts {
   head?: ContextTimeline
@@ -41,6 +42,10 @@ export interface FactsRead {
 export interface HistoryCursor {
   beforeSeq?: number
   beforeIndex?: number
+}
+
+function systemsArrayOf(value: unknown): SystemPromptNode[] | undefined {
+  return Array.isArray(value) ? systemsOf(value) : undefined
 }
 
 export type HistoryFetcher = (
@@ -211,7 +216,9 @@ export function deltaOf(value: unknown): ContextDelta | null {
   const viewNodes = rowsOf(data.viewNodes) as SurfaceNode[] | undefined
   const viewHeader = nullableOf(data.viewHeader)
   const viewSystem = nullableOf(data.viewSystem)
+  const viewSystems = systemsArrayOf(data.viewSystems)
   const system = nullableOf(data.system)
+  const systems = systemsArrayOf(data.systems)
   const tools = rowsOf(data.tools) as HeaderTool[] | undefined
   const header = nullableOf(data.header)
   const counts = countRecordOf(data.counts)
@@ -222,7 +229,8 @@ export function deltaOf(value: unknown): ContextDelta | null {
   const items = numOf(data.items)
   const total = numOf(data.total)
   if (added === undefined || viewNodes === undefined
-    || viewHeader === undefined || viewSystem === undefined || system === undefined
+    || viewHeader === undefined || viewSystem === undefined || viewSystems === undefined
+    || system === undefined || systems === undefined
     || tools === undefined || header === undefined
     || counts === null || tokens === null || removedCounts === null
     || tokenUp === null || tokenDown === null
@@ -232,7 +240,9 @@ export function deltaOf(value: unknown): ContextDelta | null {
     viewNodes,
     viewHeader: viewHeader as HeaderRecord | null,
     viewSystem: viewSystem as SystemPromptNode | null,
+    viewSystems,
     system: system as SystemPromptNode | null,
+    systems,
     tools,
     header: header as HeaderRecord | null,
     counts,

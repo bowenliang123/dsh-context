@@ -255,12 +255,25 @@ describe('officialParts', () => {
   })
 
   test('rounding residue lands on the largest category, a negative residue clamps to zero, and an empty surface yields zero message shares', () => {
-    const residue = officialParts(current({ system: 1, tools: 2, user: 33, assistant: 33, tool: 34, total: 103 }), { systemTokens: 0, toolsTokens: 0, messageTokens: 10 })
+    const residue = officialParts(current({ tools: 2, user: 33, assistant: 33, tool: 34, total: 102 }), { systemTokens: 0, toolsTokens: 0, messageTokens: 10 })
     assert.deepEqual(values(residue), { system: 0, tools: 0, user: 3, inject: 0, skill: 0, assistant: 3, tool: 4 })
     const clamped = officialParts(current({ user: 25, inject: 25, assistant: 25, tool: 25, total: 100 }), { systemTokens: 0, toolsTokens: 0, messageTokens: 2 })
     assert.deepEqual(values(clamped), { system: 0, tools: 0, user: 0, inject: 1, skill: 0, assistant: 1, tool: 1 })
     const empty = officialParts(current(), { systemTokens: 1, toolsTokens: 2, messageTokens: 100 })
     assert.deepEqual(values(empty), { system: 1, tools: 2, user: 0, inject: 0, skill: 0, assistant: 0, tool: 0 })
+  })
+
+  test('a larger fold system price shifts the difference out of the message shares; the remainder clamps at zero', () => {
+    const undercounted = officialParts(
+      current({ system: 95, tools: 0, user: 50, total: 145 }),
+      { systemTokens: 27, toolsTokens: 0, messageTokens: 118 },
+    )
+    assert.deepEqual(values(undercounted), { system: 95, tools: 0, user: 50, inject: 0, skill: 0, assistant: 0, tool: 0 })
+    const clamped = officialParts(
+      current({ system: 20, tools: 0, user: 10, total: 30 }),
+      { systemTokens: 5, toolsTokens: 0, messageTokens: 3 },
+    )
+    assert.deepEqual(values(clamped), { system: 20, tools: 0, user: 0, inject: 0, skill: 0, assistant: 0, tool: 0 })
   })
 })
 

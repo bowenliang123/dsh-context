@@ -4,8 +4,8 @@ import assert from 'node:assert/strict'
 import { describe, test } from 'vitest'
 import { deltaBandsOf, deltaTotalsOf, dnaBaseLabel, dnaDeltaMaximaOf, dnaOf, timelineBandsOf, type TimelineBand } from '../../src/client/dna'
 import { CAT_COLOR } from '../../src/client/categories'
-import { makeKit, surfaceNode } from './helpers/kit'
-import { assemble, type Assembled } from '../../src/shared/assemble'
+import { assembled, makeKit, surfaceNode } from './helpers/kit'
+import { assemble } from '../../src/shared/assemble'
 import { type ContextHeaders, type ContextTimeline, type HeaderRecord, type HeaderTool, type RequestRecord, type SurfaceNode, type SystemPromptNode } from '../../src/shared/types'
 import { createContextSettings, overviewThresholdOf, type SettingsField, type SettingsScopeLike } from '../../src/client/settings'
 import { fromPartyOf, includesAgent, initialsOf, avatarLabelsOf, avatarLabelOf, kindGroupOf, nameOfParty, NAME_PARTY_PREFIX, previewOf, settledToneOf, UNKNOWN_PARTY } from '../../src/client/commsModel'
@@ -13,9 +13,7 @@ import { type CommsRow } from '../../src/client/fleetDetail'
 
 describe('dna', () => {
 
-function asm(over: Partial<Assembled>): Assembled {
-  return { live: true, header: null, system: null, nodes: [], missingLive: 0, approximate: false, ...over }
-}
+const asm = assembled
 
 function header(over: Partial<HeaderRecord>): HeaderRecord {
   return { seq: 10, time: 9000, tools: [], ...over }

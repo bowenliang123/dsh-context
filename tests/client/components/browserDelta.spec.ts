@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { describe, test } from 'vitest'
 import type { ContextDelta } from '../../../src/shared/delta'
 import type { SurfaceNode } from '../../../src/shared/types'
-import { flush, mount, query, queryAll, surfaceNode, text } from '../helpers/kit'
+import { click, flush, mount, query, queryAll, surfaceNode, text } from '../helpers/kit'
 import { Browser, catRow, kit, pickStep, props, req, tl } from './browserHarness'
 
 const ZERO = { system: 0, tools: 0, user: 0, inject: 0, skill: 0, assistant: 0, tool: 0 }
@@ -18,7 +18,9 @@ function deltaOf(removed = 500): ContextDelta {
     viewNodes: Array.from({ length: 700 }, (_, i) => node(1000 + i, 'assistant', 10)),
     viewHeader: null,
     viewSystem: null,
+    viewSystems: [],
     system: null,
+    systems: [],
     tools: [{ name: 'bash', tokens: 4 }],
     header: null,
     counts: { ...ZERO },
@@ -77,6 +79,45 @@ describe('ContextBrowser host delta', () => {
     await flush()
     assert.equal(calls, 3, 'a detail revision bump refetches the delta')
     assert.ok(text(catRow(m, 'assistant')).includes('-600'))
+    await m.unmount()
+  })
+
+  test('the host delta system list drives the system row and price', async () => {
+    const data = tl({
+      requests: [req({ seq: 5, turn: 0, step: 0 }), req({ seq: 10, turn: 1, step: 0 })],
+      nodes: [],
+    })
+    const systemNode = { seq: 5, time: 5, tokens: 20 }
+    const older = { seq: 2, time: 2, tokens: 10 }
+    const base = deltaOf()
+    const host: ContextDelta = {
+      ...base,
+      viewSystems: [older, systemNode],
+      viewSystem: { seq: 5, time: 5, tokens: 30 },
+      systems: [systemNode],
+      system: systemNode,
+      counts: { ...base.counts, system: 1 },
+      tokens: { ...base.tokens, system: 20 },
+      items: 1,
+      total: 20,
+    }
+    const m = await mount(h(Browser, props({
+      data,
+      delta: true,
+      onDeltaChange: () => {},
+      fetchDelta: () => Promise.resolve(host),
+      fetchHeader: () => Promise.resolve({ system: 'DELTA', tools: [] }),
+    })))
+    await pickStep(m, '10')
+    await flush()
+    const row = text(catRow(m, 'system'))
+    assert.ok(row.includes('1 Items'))
+    assert.ok(row.includes('≈20'))
+    await click(catRow(m, 'system'))
+    await flush()
+    const openedRow = text(query(m.container, '[data-lc-key="sys"]'))
+    assert.ok(openedRow.includes('DELTA'))
+    assert.ok(openedRow.includes('v2'))
     await m.unmount()
   })
 

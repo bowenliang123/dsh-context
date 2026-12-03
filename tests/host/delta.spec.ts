@@ -112,7 +112,22 @@ describe('delta route', () => {
     assert.equal(value.removedCounts.assistant, 2)
     const withSystems = liveFake({ state: archiveState(2, { systems: true }) })
     const systemBody = await postJson(withSystems.captured, DELTA_ROUTE, { sessionId: 's1', seq: 1001, baseSeq: 1000 })
-    assert.equal((systemBody.value as ContextDelta).viewSystem?.tokens, 5)
+    const systemDelta = systemBody.value as ContextDelta
+    assert.equal(systemDelta.viewSystem?.tokens, 5)
+    assert.deepEqual(systemDelta.viewSystems, [{ seq: 0, time: 0, tokens: 5 }])
+    assert.deepEqual(systemDelta.systems, [])
+  })
+
+  test('a system version added between boundaries rides the delta lists', async () => {
+    const state = archiveState(2, { systems: true })
+    state.systems = [{ seq: 1000, time: 1000, tokens: 5 }]
+    const fake = liveFake({ state })
+    const body = await postJson(fake.captured, DELTA_ROUTE, { sessionId: 's1', seq: 1001, baseSeq: 1000 })
+    const value = body.value as ContextDelta
+    assert.deepEqual(value.viewSystems, [{ seq: 1000, time: 1000, tokens: 5 }])
+    assert.deepEqual(value.systems, [{ seq: 1000, time: 1000, tokens: 5 }])
+    assert.equal(value.counts.system, 1)
+    assert.equal(value.tokens.system, 5)
   })
 
   test('a live session without a state or header history still answers what it can', async () => {

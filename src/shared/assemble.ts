@@ -4,6 +4,7 @@ export interface Assembled {
   live: boolean
   header: HeaderRecord | null
   system: SystemPromptNode | null
+  systems: SystemPromptNode[]
   nodes: SurfaceNode[]
   missingLive: number
   approximate: boolean
@@ -27,25 +28,43 @@ export function headerAt(headers: ContextHeaders | null, seq: number | null): He
   return null
 }
 
+export function systemsAt(
+  data: Pick<AssembleSource, 'systems'>,
+  seq: number | null,
+): SystemPromptNode[] | null {
+  const systems = data.systems
+  if (systems === undefined || systems.length === 0) return null
+  return seq === null ? systems.slice() : systems.filter(node => node.seq < seq)
+}
+
+export function systemOf(systems: readonly SystemPromptNode[]): SystemPromptNode | null {
+  let anchor: SystemPromptNode | null = null
+  let tokens = 0
+  for (const node of systems) {
+    tokens += node.tokens
+    if (node.tokens > 0) anchor = node
+  }
+  return anchor === null ? null : { seq: anchor.seq, time: anchor.time, tokens }
+}
+
+export function pricedSystemsOf(systems: readonly SystemPromptNode[]): SystemPromptNode[] {
+  return systems.filter(node => node.tokens > 0)
+}
+
+function headerSystemOf(header: HeaderRecord | null): SystemPromptNode | null {
+  return header !== null && header.systemTokens !== undefined
+    ? { seq: header.seq, time: header.time, tokens: header.systemTokens }
+    : null
+}
+
 export function systemAt(
   data: Pick<AssembleSource, 'systems'>,
   header: HeaderRecord | null,
   seq: number | null,
 ): SystemPromptNode | null {
-  const systems = data.systems
-  if (systems !== undefined && systems.length > 0) {
-    let anchor: SystemPromptNode | null = null
-    let tokens = 0
-    for (const node of systems) {
-      if (seq !== null && node.seq >= seq) continue
-      tokens += node.tokens
-      if (node.tokens > 0) anchor = node
-    }
-    return anchor === null ? null : { seq: anchor.seq, time: anchor.time, tokens }
-  }
-  return header !== null && header.systemTokens !== undefined
-    ? { seq: header.seq, time: header.time, tokens: header.systemTokens }
-    : null
+  const systems = systemsAt(data, seq)
+  if (systems !== null) return systemOf(systems)
+  return headerSystemOf(header)
 }
 
 export function assemble(data: AssembleSource, headers: ContextHeaders | null, seq: number | null): Assembled {
@@ -77,5 +96,8 @@ export function assemble(data: AssembleSource, headers: ContextHeaders | null, s
     && seq < data.archiveFloor
 
   const header = headerAt(headers, seq)
-  return { live, header, system: systemAt(data, header, seq), nodes, missingLive, approximate }
+  const listed = systemsAt(data, seq)
+  const system = listed !== null ? systemOf(listed) : headerSystemOf(header)
+  const systems = listed ?? (system !== null ? [system] : [])
+  return { live, header, system, systems, nodes, missingLive, approximate }
 }

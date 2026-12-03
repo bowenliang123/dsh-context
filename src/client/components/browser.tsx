@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type ReactElement, type ReactNode } from 'react'
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactElement, type ReactNode } from 'react'
 import { assembleCached } from './derivedCache'
 import { UNKNOWN_TOOL_SOURCE, type Category, type HeaderRecord, type HeaderTool, type RequestRecord, type SurfaceNode, type SystemPromptNode } from '../../shared/types'
 import { CATS, CAT_COLOR, partsOf } from '../categories'
@@ -19,11 +19,13 @@ import type { NodeRow } from './browserRows'
 import { makeAttachmentSection } from './attachments'
 import { makeRichText } from './richText'
 import type { StackedBarProps } from './stackedBar'
-import { TextSection, schemaTextOf, RowToolbar, ToolSchema } from './browserToolCard'
+import { schemaTextOf, RowToolbar, ToolSchema } from './browserToolCard'
+import { makeSystemText, systemRowsElement } from './browserSystem'
+import { rowsBlock } from './browserRowsBlock'
 import { revealRowInCard } from '../revealScroll'
 import { NodeContent, byCatOf, msgKindsOf } from './browserNodes'
 import type { RowKind } from './browserNodes'
-import { DNA_MIN_BAND, baseRequestOf, countOf, findRowByKey, nodeEstimateSize, safeIdPart, stepPickMatchesOf, stepPickOptionsOf, stepStampOf } from './browserHelpers'
+import { DNA_MIN_BAND, baseRequestOf, countOf, findRowByKey, nodeEstimateSize, safeIdPart, stepPickMatchesOf, stepPickOptionsOf, stepStampOf, systemOrdinalOf, systemRowsOf } from './browserHelpers'
 export type { CatFocus } from './browserHelpers'
 export { stepStampOf } from './browserHelpers'
 import { useLinkedToggle } from './useLinkedToggle'
@@ -49,6 +51,7 @@ export function makeContextBrowser(
   const rich = makeRichText(kit)
   const AttachmentSection = makeAttachmentSection(kit)
   const lineLabel = (n: number): string => t(n === 1 ? 'block.line' : 'block.lines', { n })
+  const systemText = makeSystemText({ t, catLabel, rich, lines: lineLabel })
 
   return function ContextBrowser(props: ContextBrowserProps): ReactElement {
     const { data, headers } = props
@@ -235,16 +238,24 @@ export function makeContextBrowser(
     const badges = hasBase ? diff : null
     const approximate = deltaRead.approximate
     const deltaPending = deltaRead.pending
-    const shownView = inc !== null ? { ...view, system: inc.system, header: inc.header, nodes: inc.nodes } : view
+    const shownView = inc !== null
+      ? { ...view, system: inc.system, systems: inc.systems, header: inc.header, nodes: inc.nodes }
+      : view
     const shownByCat = inc !== null ? inc.byCat : byCat
 
     const toolsElemOpen = (): boolean => openElem === 'tools' || (openElem !== null && openElem.startsWith('tool:'))
     const fetchHeader = props.fetchHeader
     const headerSeq = shownView.header !== null ? shownView.header.seq : null
+    const systemRows = systemRowsOf(shownView.systems, shownView.system)
+    const systemKeyOf = (sys: SystemPromptNode): string =>
+      sys.seq === systemRows[systemRows.length - 1]?.seq ? 'sys' : 'sys:' + String(sys.seq)
     const systemSeq = shownView.system !== null ? shownView.system.seq : null
-    const sysOpen = shownView.system !== null && (openCat === 'system' || openElem === 'sys')
+    const currentSystemSeq = view.system !== null ? view.system.seq : null
+    const openSysSeq = openElem !== null && openElem.startsWith('sys:') ? Number(openElem.slice(4)) : null
+    const sysOpen = systemRows.length > 0
+      && (openCat === 'system' || openElem === 'sys' || openSysSeq !== null)
     const toolsOpen = shownView.header !== null && (openCat === 'tools' || toolsElemOpen())
-    const contentSeq = sysOpen ? systemSeq : toolsOpen ? headerSeq : null
+    const contentSeq = sysOpen ? (openSysSeq ?? systemSeq) : toolsOpen ? headerSeq : null
     const epoch = useFetchOnMiss(
       contentSeq,
       fetchHeader,
@@ -396,7 +407,7 @@ export function makeContextBrowser(
     const headerlessOpenable = (c: string): boolean => inc === null && (c === 'system' || c === 'tools') && view.header === null
 
     const singleKeyOf = (c: string): string | null => {
-      if (c === 'system') return shownView.system !== null ? 'sys' : null
+      if (c === 'system') return systemRows.length === 1 ? systemKeyOf(systemRows[0]) : null
       if (c === 'tools') {
         const tools = shownView.header?.tools
         return tools !== undefined && tools.length === 1 ? 'tool:' + tools[0].name : null
@@ -545,40 +556,25 @@ export function makeContextBrowser(
         r.rowErr, null, stampFor(r.n.seq),
         { onHover, tabIndex: opts?.tabIndex, rowRef: opts?.rowRef })
 
-    const systemPreviewOf = (sys: SystemPromptNode): string =>
-      headerContent.get(sys.seq)?.system?.replace(/\s+/g, ' ').trim().slice(0, 80) ?? ''
-    const systemBodyOf = (sys: SystemPromptNode): ReactNode => {
-      const content = headerContent.get(sys.seq)
-      if (content === undefined) return <div className="lc-br-note">{headerNote}</div>
-      if (content.system === undefined) return <div className="lc-br-note">{t('browser.noSystem')}</div>
-      return <TextSection label={catLabel('system')} text={content.system} rich={rich} lines={lineLabel} />
-    }
-
-    const rowsBlock = (
-      keys: readonly string[],
-      onKeyDown: (event: ReactKeyboardEvent<HTMLElement>) => void,
-      rowsEl: (el: HTMLDivElement | null) => void,
-      scope: SurfaceWindow,
-      renderRow: (key: string, index: number) => ReactElement,
-    ): ReactElement => (
-      <div className="lc-br-rows" ref={rowsEl} onKeyDown={onKeyDown}>
-        {scope.topPad > 0 ? <div className="lc-row-pad" style={{ height: scope.topPad }} aria-hidden="true" /> : null}
-        {keys.slice(scope.from, scope.to + 1).map((key, offset) => renderRow(key, scope.from + offset))}
-        {scope.bottomPad > 0 ? <div className="lc-row-pad" style={{ height: scope.bottomPad }} aria-hidden="true" /> : null}
-      </div>
-    )
-
     const catBody = (c: string): ReactNode => {
       if (c === 'system') {
-        const sys = shownView.system
-        if (sys === null) {
+        if (systemRows.length === 0) {
           return <div className="lc-br-note">{t(headers === null ? 'browser.noHeader' : 'browser.noEpoch')}</div>
         }
-        const content = headerContent.get(sys.seq)
-        if (content === undefined) return <div className="lc-br-note">{headerNote}</div>
-        if (content.system === undefined) return <div className="lc-br-note">{t('browser.noSystem')}</div>
-        return elemRow('sys', null, systemPreviewOf(sys), catTokensOf('system'), undefined,
-          systemBodyOf(sys), false, null, stampFor(sys.seq))
+        return systemRowsElement({
+          rows: systemRows,
+          currentSeq: currentSystemSeq,
+          note: inc === null && systemRows.length > 1
+            ? <div className="lc-br-note">{t('browser.systemVersionsNote', { n: systemRows.length })}</div>
+            : null,
+          chip: catChip('system'),
+          elemRow,
+          keyOf: systemKeyOf,
+          stampOf: stampFor,
+          previewOf: sys => systemText.previewOf(headerContent, sys, systemOrdinalOf(view.systems, sys)),
+          bodyOf: sys => systemText.bodyOf(headerContent, headerNote, sys),
+          t,
+        })
       }
       if (c === 'tools') {
         const header = shownView.header
@@ -737,15 +733,13 @@ export function makeContextBrowser(
       )
     }
 
-    const systemRow = (sys: SystemPromptNode): ReactElement =>
-      elemRow('sys', catChip('system'), systemPreviewOf(sys),
-        catTokensOf('system'), undefined, systemBodyOf(sys), false, null, stampFor(sys.seq),
+    const systemRow = (sys: SystemPromptNode, index: number): ReactElement =>
+      elemRow(systemKeyOf(sys), catChip('system'), systemText.previewOf(headerContent, sys, index),
+        sys.tokens, undefined, systemText.bodyOf(headerContent, headerNote, sys), false, null, stampFor(sys.seq),
         { onHover: (over) => { setRowDnaKey(over ? 'system' : null) } })
 
     const flatQ = rowQuery.trim().toLowerCase()
     const flatHeader = shownView.header
-    const flatSys = shownView.system
-    const flatSysText = flatSys !== null ? headerContent.get(flatSys.seq)?.system ?? '' : ''
     const flatTail: ReactElement[] = []
     let flatTailTokens = 0
     if (dna && flatHeader !== null && flatHeader.tools.some(tool =>
@@ -753,10 +747,15 @@ export function makeContextBrowser(
       flatTail.push(toolsGroupRow(flatHeader))
       flatTailTokens += catTokensOf('tools')
     }
-    if (dna && flatSys !== null
-      && (systemPreviewOf(flatSys).toLowerCase().includes(flatQ) || flatSysText.toLowerCase().includes(flatQ))) {
-      flatTail.push(systemRow(flatSys))
-      flatTailTokens += catTokensOf('system')
+    if (dna) {
+      for (let index = systemRows.length - 1; index >= 0; index--) {
+        const sys = systemRows[index]
+        const preview = systemText.previewOf(headerContent, sys, systemOrdinalOf(view.systems, sys))
+        const text = headerContent.get(sys.seq)?.system ?? ''
+        if (!preview.toLowerCase().includes(flatQ) && !text.toLowerCase().includes(flatQ)) continue
+        flatTail.push(systemRow(sys, systemOrdinalOf(view.systems, sys)))
+        flatTailTokens += sys.tokens
+      }
     }
     const flatCount = flatModel.entries.length + flatTail.length
     const flatTokens = flatModel.tokens + flatTailTokens

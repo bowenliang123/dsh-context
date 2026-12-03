@@ -4,13 +4,11 @@ import { describe, test } from 'vitest'
 import type { Assembled } from '../../../src/shared/assemble'
 import { incrementHas, incrementOf } from '../../../src/shared/increment'
 import type { ContextHeaders, HeaderTool, SurfaceNode, SystemPromptNode } from '../../../src/shared/types'
-import { click, flush, hover, mount, query, queryAll, surfaceNode, text, tipRows, unhover } from '../helpers/kit'
+import { assembled, click, flush, hover, mount, query, queryAll, surfaceNode, text, tipRows, unhover } from '../helpers/kit'
 import type { Mounted } from '../helpers/kit'
 import { Browser, ROW, catRow, elemRows, kit, pickStep, props, req, tl, withEpochContent } from './browserHarness'
 
-function asm(over: Partial<Assembled> = {}): Assembled {
-  return { live: false, header: null, system: null, nodes: [], missingLive: 0, approximate: false, ...over }
-}
+const asm = (over: Partial<Assembled> = {}): Assembled => assembled(over, false)
 
 const node = (seq: number, cat: SurfaceNode['cat'], tokens: number): SurfaceNode => ({ seq, cat, tokens })
 const system = (seq: number, tokens: number): SystemPromptNode => ({ seq, time: 1, tokens })
@@ -155,6 +153,34 @@ describe('incrementOf', () => {
     const empty = incrementOf(asm({}), null)
     assert.equal(incrementHas(empty, 'sys'), false)
     assert.equal(incrementHas(empty, 'tools'), false)
+  })
+
+  test('multiple system versions diff by seq and price every added node', () => {
+    const base = asm({ systems: [system(1, 10), system(2, 20)], system: system(2, 30) })
+    const view = asm({
+      systems: [system(1, 10), system(2, 20), system(3, 30), system(4, 0)],
+      system: system(3, 60),
+    })
+    const inc = incrementOf(view, base)
+    assert.deepEqual(inc.systems.map(n => n.seq), [3])
+    assert.equal(inc.counts.system, 1)
+    assert.equal(inc.tokens.system, 30)
+    assert.equal(inc.items, 1)
+    assert.equal(inc.total, 30)
+    assert.deepEqual(inc.system, system(3, 30))
+    assert.equal(incrementHas(inc, 'sys'), true)
+    assert.equal(incrementHas(inc, 'sys:3'), true)
+    assert.equal(incrementHas(inc, 'sys:2'), false)
+
+    const removed = incrementOf(asm({ systems: [system(1, 10)], system: system(1, 10) }), base)
+    assert.equal(removed.counts.system, 0)
+    assert.equal(removed.removed.system, 1)
+    assert.equal(removed.tokenDown.system, 20)
+
+    const repriced = incrementOf(asm({ systems: [system(1, 15), system(2, 20)], system: system(2, 35) }), base)
+    assert.equal(repriced.counts.system, 0)
+    assert.equal(repriced.tokenUp.system, 5)
+    assert.equal(repriced.systems.length, 0)
   })
 })
 

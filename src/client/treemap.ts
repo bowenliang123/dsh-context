@@ -1,5 +1,6 @@
 import type { Category, SurfaceNode } from '../shared/types'
 import type { Assembled } from '../shared/assemble'
+import { pricedSystemsOf } from '../shared/assemble'
 import { MESSAGE_CATS } from './categories'
 import type { Translate } from './i18n'
 import { formLabelOf } from './labels'
@@ -56,12 +57,12 @@ function pushCat(cats: MapCat[], cat: Category | 'system' | 'tools', blocks: Map
 
 export function mapOf(view: Assembled, t: Translate, catLabel: (key: string) => string): MapCat[] {
   const cats: MapCat[] = []
-  const sys = view.system
-  if (sys !== null && sys.tokens > 0) {
+  const systems = pricedSystemsOf(view.systems)
+  if (systems.length > 0 && view.system !== null) {
     cats.push({
       cat: 'system',
-      tokens: sys.tokens,
-      blocks: [{ key: 'sys', label: catLabel('system'), tokens: sys.tokens, count: 1, elem: 'sys' }],
+      tokens: view.system.tokens,
+      blocks: [{ key: 'sys', label: catLabel('system'), tokens: view.system.tokens, count: systems.length, elem: 'sys' }],
     })
   }
   if (view.header !== null) {

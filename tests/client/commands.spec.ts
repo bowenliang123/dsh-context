@@ -17,7 +17,7 @@ import { type CodeHighlighter, type HighlightSpan } from '@deepseek-ai/dsh-clien
 import { postRoute, postRouteEnvelope, postRouteQuietly, RouteError } from '../../src/client/route'
 import { briefNodes, briefOf } from '../../src/client/brief'
 import { ATTACHMENT_ROUTE, BACKFILL_ROUTE, BALANCE_ROUTE, COMMANDS_ROUTE, DETAIL_ROUTE, FLEET_ROUTE, SKILLS_ROUTE, VERSION_ROUTE } from '../../src/client/apiRoutes'
-import { assemble, headerAt, systemAt } from '../../src/shared/assemble'
+import { assemble, headerAt, systemAt, systemsAt } from '../../src/shared/assemble'
 
 describe('commands', () => {
 
@@ -821,6 +821,26 @@ describe('systemAt — the system prompt in force', () => {
     assert.deepEqual(systemAt(timeline({ systems: [] }), epoch, 20), { seq: 15, time: 1500, tokens: 42 })
     assert.equal(systemAt(timeline(), { seq: 15, time: 1500, tools: [] }, null), null, 'an epoch without a price yields none')
     assert.equal(systemAt(timeline(), null, null), null)
+  })
+
+  test('systemsAt keeps every surviving node for the list and assemble exposes them beside the aggregate', () => {
+    const data = timeline({ systems: [sys(3, 10), sys(8, 0), sys(12, 20)] })
+    assert.deepEqual(systemsAt(data, null), [sys(3, 10), sys(8, 0), sys(12, 20)])
+    assert.deepEqual(systemsAt(data, 8), [sys(3, 10)])
+    assert.equal(systemsAt(timeline(), null), null)
+
+    const live = assemble(data, null, null)
+    assert.deepEqual(live.systems, [sys(3, 10), sys(8, 0), sys(12, 20)])
+    assert.deepEqual(live.system, sys(12, 30))
+    const past = assemble(data, null, 8)
+    assert.deepEqual(past.systems, [sys(3, 10)])
+    assert.deepEqual(past.system, sys(3, 10))
+
+    const header = { seq: 15, time: 1500, systemTokens: 42, tools: [] }
+    const legacy = assemble(timeline(), { headers: [header] }, null)
+    assert.deepEqual(legacy.systems, [{ seq: 15, time: 1500, tokens: 42 }])
+    assert.deepEqual(legacy.system, { seq: 15, time: 1500, tokens: 42 })
+    assert.deepEqual(assemble(timeline(), null, null).systems, [])
   })
 })
 })

@@ -268,7 +268,7 @@ export function timelineOf(value: unknown): ContextTimeline | null {
   return safe
 }
 
-function systemsOf(value: unknown): ContextTimeline['systems'] {
+export function systemsOf(value: unknown): SystemPromptNode[] {
   const list = objectsOf<Record<string, unknown>>(value)
   const out: SystemPromptNode[] = []
   for (const entry of list) {

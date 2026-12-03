@@ -5,6 +5,14 @@ import { DICTS } from '../../../src/client/i18n'
 import type { Translate } from '../../../src/client/i18n'
 import { makeViewKit, type ViewKit } from '../../../src/client/viewkit'
 import type { SurfaceNode } from '../../../src/shared/types'
+import { systemOf, type Assembled } from '../../../src/shared/assemble'
+
+export function assembled(over: Partial<Assembled> = {}, live = true): Assembled {
+  const base: Assembled = { live, header: null, system: null, systems: [], nodes: [], missingLive: 0, approximate: false, ...over }
+  if (base.systems.length === 0 && base.system !== null) return { ...base, systems: [base.system] }
+  if (base.system === null && base.systems.length > 0) return { ...base, system: systemOf(base.systems) }
+  return base
+}
 
 export function surfaceNode(over: Partial<SurfaceNode> & { seq: number }): SurfaceNode {
   return { cat: 'user', tokens: 5, ...over }
