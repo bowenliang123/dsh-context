@@ -152,6 +152,7 @@ describe('history pages', () => {
     await until(() => store.getSnapshot().detail !== null, 'the core payload never landed')
     store.ensureHistory()
     await until(() => store.getSnapshot().detail?.rev === 2, 'the retry never landed')
+    await until(() => store.getSnapshot().detail?.events.some(row => row.seq === 2) === true, 'the restarted history never landed')
     store.release()
   })
 
