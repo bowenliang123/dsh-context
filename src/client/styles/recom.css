@@ -28,13 +28,5 @@ body:not([data-ds-dark-theme]) .lc-recom-promo { color: color-mix(in srgb, var(-
 .lc-recom-tooltip::before { position: absolute; top: -4px; left: 23px; width: 7px; height: 7px; box-sizing: border-box; border-top: 1px solid rgba(255, 255, 255, .12); border-left: 1px solid rgba(255, 255, 255, .12); background: #383c46; content: ''; transform: rotate(45deg); }
 body:not([data-ds-dark-theme]) .lc-recom-tooltip, body:not([data-ds-dark-theme]) .lc-recom-tooltip::before { border-color: rgba(255, 255, 255, .09); background: #1c1e24; }
 body:not([data-ds-dark-theme]) .lc-recom-tooltip { color: rgba(255, 255, 255, .92); }
-@container lc-card (max-width: 500px) {
-  .lc-recom-link { grid-template-columns: minmax(0, 1fr) 14px; gap: 10px; }
-  .lc-recom-promo { grid-column: 1 / -1; grid-row: 2; width: 100%; max-width: none; margin-top: 0; }
-  .lc-recom-arrow { grid-column: 2; grid-row: 1; }
-}
-@container lc-card (max-width: 270px) {
-  .lc-recom-main { align-items: flex-start; }
-  .lc-recom-mark { width: 34px; height: 34px; border-radius: 10px; }
-  .lc-recom-mark img, .lc-recom-fallback { width: 23px; height: 23px; }
-}
+@container lc-card (max-width: 500px) { .lc-recom-link { grid-template-columns: minmax(0, 1fr) 14px; gap: 10px; } .lc-recom-promo { grid-column: 1 / -1; grid-row: 2; width: 100%; max-width: none; margin-top: 0; } .lc-recom-arrow { grid-column: 2; grid-row: 1; } }
+@container lc-card (max-width: 270px) { .lc-recom-main { align-items: flex-start; } .lc-recom-mark { width: 34px; height: 34px; border-radius: 10px; } .lc-recom-mark img, .lc-recom-fallback { width: 23px; height: 23px; } }

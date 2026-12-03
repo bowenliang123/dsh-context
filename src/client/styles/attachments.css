@@ -16,7 +16,4 @@
 .lc-att-hint { position: absolute; inset: 0; z-index: 1; border-radius: inherit; display: grid; place-items: center; padding: 2px; box-sizing: border-box; opacity: 0; transition: opacity var(--ds-transition-duration, 0.2s) var(--ds-ease-in-out, ease-in-out); pointer-events: none; }
 .lc-att-hint-label { max-width: 100%; padding: 2px 5px; border-radius: 999px; background: var(--dsw-alias-bg-mask-1, rgba(0, 0, 0, 0.62)); color: var(--dsw-alias-label-primary-foreground, #fff); font-size: 10px; line-height: 1.2; text-align: center; overflow-wrap: anywhere; box-shadow: var(--dsw-shadow-lv1, 0 1px 3px rgba(0, 0, 0, 0.35)); }
 .lc-att-item:hover .lc-att-hint, .lc-att-item:focus-visible .lc-att-hint, .lc-att-hint-on { opacity: 1; }
-
-@container lc-card (max-width: 480px) {
-  .lc-att-grid { grid-template-columns: minmax(0, 1fr); }
-}
+@container lc-card (max-width: 480px) { .lc-att-grid { grid-template-columns: minmax(0, 1fr); } }

@@ -122,19 +122,7 @@ button.lc-ledger-cost-row { appearance: none; border: 0; padding: 0; background:
 .lc-strip-pair i { font-style: normal; opacity: 0.55; }
 a.lc-strip-link { color: inherit; text-decoration: none; }
 a.lc-strip-link:hover .lc-strip-pair b { text-decoration: underline; }
-@container lc-card (max-width: 559px) {
-  .lc-ledger { grid-template-columns: minmax(0, 1fr); }
-  .lc-ledger > * { grid-area: auto; }
-  .lc-core { order: 0; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-  .lc-core-kv-events { grid-column: 1 / -1; }
-  .lc-ledger-in-head { order: 1; }
-  .lc-ledger-in-chips { order: 2; }
-  .lc-ledger-out-head { order: 3; margin-top: 8px; }
-  .lc-ledger-out-chips { order: 4; }
-  .lc-ledger-in-head2 { order: 5; }
-  .lc-ledger-in-body2 { order: 6; }
-  .lc-ledger-team { order: 7; }
-}
+@container lc-card (max-width: 559px) { .lc-ledger { grid-template-columns: minmax(0, 1fr); } .lc-ledger > * { grid-area: auto; } .lc-core { order: 0; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .lc-core-kv-events { grid-column: 1 / -1; } .lc-ledger-in-head { order: 1; } .lc-ledger-in-chips { order: 2; } .lc-ledger-out-head { order: 3; margin-top: 8px; } .lc-ledger-out-chips { order: 4; } .lc-ledger-in-head2 { order: 5; } .lc-ledger-in-body2 { order: 6; } .lc-ledger-team { order: 7; } }
 .lc-tstrip { margin-top: 10px; }
 .lc-tstrip-wrap { position: relative; }
 .lc-tstrip-bar { position: relative; width: 100%; height: 12px; border-radius: 4px; overflow: hidden; background: color-mix(in srgb, var(--color-neutral-500) 18%, transparent); }

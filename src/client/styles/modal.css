@@ -13,7 +13,6 @@
 .lc-modal-fill .lc-br-scroll { flex: 1 1 0; }
 .lc-modal-fill .lc-map { flex: 0 1 auto; max-height: none; }
 .lc-modal-card .lc-br-scroll { overscroll-behavior: contain; }
-
 .lc-gate-card { width: min(440px, calc(100vw - 48px)); }
 .lc-gate-body { color: var(--dsw-alias-label-secondary); line-height: 1.7; }
 .lc-gate-versions { display: flex; gap: 24px; margin-top: 14px; }
