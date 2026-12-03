@@ -52,5 +52,23 @@
       "zh": "特别感谢 PowerContext，为 Agent 提供开源的长期记忆与上下文管理能力。将项目决策、任务进展与历史经验保存为长期记忆，跨会话、跨 Agent 按需召回，减少重复解释和探索，让任务持续推进，让 token 花得更省。在公开测试集 SWE-bench Pro 上实测使用powercontext 累计输入 token 减少约 25%，高消耗长尾任务的单题输入 token 峰值下降超 75%。",
       "en": "Special thanks to PowerContext for providing open-source long-term memory and context management for AI agents. Preserve project decisions, task progress, and lessons learned, then recall relevant context on demand across sessions and agents. Reduce repeated explanations and exploration, keep tasks moving, and use tokens more efficiently. In tests on the public SWE-bench Pro dataset, PowerContext reduced cumulative input tokens by approximately 25% and peak per-task input tokens for high-consumption, long-tail tasks by over 75%."
     }
+  },
+  {
+    "id": "fastai",
+    "name": "FastAI",
+    "url": "https://dsh-context.dev/c/fastai",
+    "icon": "https://dsh-context.dev/r/fastai",
+    "slogan": {
+      "zh": "阿里云腾讯云合作渠道 · 企业级 MaaS 平台",
+      "en": "Alibaba & Tencent Cloud Partner · Enterprise MaaS"
+    },
+    "promotion": {
+      "zh": "注册送百万 Token · 原生满血 DeepSeek 7 折",
+      "en": "Get 1M Free Tokens · Native Full DeepSeek at 30% Off"
+    },
+    "tooltip": {
+      "zh": "FastAI Token 专注稳定、纯净、满血的企业级大模型 API 服务，大厂官方合同直采，覆盖海内外主流旗舰模型。已服务国内科技企业百余家，完善支持对公付款、采购合同与合规发票清单。",
+      "en": "FastAI Token delivers stable, pure, full-precision enterprise LLM APIs through direct cloud partnerships, covering leading global and domestic frontier models. Trusted by 100+ tech companies with full support for corporate wire transfers, contracts, and compliant invoicing."
+    }
   }
 ]
