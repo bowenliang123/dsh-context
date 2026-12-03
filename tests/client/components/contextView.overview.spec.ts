@@ -422,7 +422,7 @@ describe('ContextView — locale and settings', () => {
     assert.ok(buttonByText(m.container, DICT_EN['gran.turn']).className.includes('lc-gran-on'))
     assert.ok(buttonByText(m.container, DICT_EN['gran.delta']).className.includes('lc-gran-on'))
     assert.ok(buttonByText(m.container, DICT_EN['timeline.adaptive']).className.includes('lc-gran-on'), 'Adaptive follows the Delta default')
-    assert.ok(buttonByText(m.container, DICT_EN['timeline.duration']).className.includes('lc-gran-on'), 'the metric selector defaults to duration')
+    assert.equal(query(m.container, '.lc-timeline-metric .lc-br-pick').dataset.value, 'duration', 'the metric picker defaults to duration')
     assert.equal(queryAll(m.container, '.lc-bar').length, 2)
     assert.deepEqual(queryAll(m.container, '.lc-fa-row').map(r => r.title), ['/a.ts', '/z.ts'])
     await m.unmount()

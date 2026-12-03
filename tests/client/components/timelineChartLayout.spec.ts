@@ -207,6 +207,18 @@ describe('TimelineChart metric curve', () => {
     await cache.unmount()
   })
 
+  test('no metric draws no curve and leaves an empty axis gutter', async () => {
+    const reqs = [req(1, { activeMs: 1000 }), req(2, { activeMs: 2000 })]
+    const m = await mount(h(TimelineChart, propsOf(reqs, { metric: null, hoveredSeq: 1 })))
+    assert.equal(queryAll(m.container, '.lc-duration').length, 0)
+    const axis = query(m.container, '.lc-axis-r')
+    assert.equal(axis.hasAttribute('aria-hidden'), true)
+    assert.equal(axis.textContent, '')
+    const rows = queryAll(query(m.container, '.lc-chart-tip'), 'span').map(row => row.textContent)
+    assert.equal(rows.length, 2, 'the tip keeps the step and the total only')
+    await m.unmount()
+  })
+
   test('on: the curve rides the bar columns and the right axis carries duration quartiles', async () => {
     const reqs = [req(1, { activeMs: 1000 }), req(2, { activeMs: 2000 }), req(3, { activeMs: 4000 })]
     const m = await mount(h(TimelineChart, propsOf(reqs, { metric: 'duration' })))

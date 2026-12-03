@@ -175,6 +175,15 @@ describe('TimelineOverview metric curve', () => {
     assert.equal(queryAll(query(cache.container, '.lc-chart-tip'), 'span').at(-1)?.textContent, kit.t('detail.cache', { n: '100.00' }))
     await cache.unmount()
   })
+
+  test('no metric draws no curve and leaves an empty axis gutter', async () => {
+    const m = await mount(h(TimelineOverview, overviewPropsOf([req(1, { activeMs: 1000 }), req(2, { activeMs: 2000 })], { metric: null })))
+    const axis = query(m.container, '.lc-axis-r')
+    assert.equal(axis.hasAttribute('aria-hidden'), true)
+    assert.equal(axis.textContent, '')
+    assert.equal(queryAll(m.container, 'polyline').length, 0)
+    await m.unmount()
+  })
 })
 
 describe('TimelineOverview category focus', () => {

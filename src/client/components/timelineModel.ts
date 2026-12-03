@@ -122,7 +122,7 @@ export function timelineTipRows(
     stepsOf: (turn: number | undefined) => number
     delta: boolean
     focus: string | null
-    curve: TimelineMetric
+    curve: TimelineMetric | null
     curveValue: number | null
     mainRow?: string
   },

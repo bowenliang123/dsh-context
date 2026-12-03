@@ -3,12 +3,13 @@ import { METRIC_TEXT, metricPercentLabel, type TimelineMetric } from '../timelin
 import type { ViewKit } from '../viewkit'
 
 interface MetricAxisProps {
-  metric: TimelineMetric
+  metric: TimelineMetric | null
   max: number | null
   kit: ViewKit
 }
 
 export function MetricAxis({ metric, max, kit }: MetricAxisProps): ReactElement {
+  if (metric === null) return <div className="lc-axis lc-axis-r lc-axis-milestones" aria-hidden="true" />
   const label = (value: number): string =>
     metric === 'duration' ? kit.fmtDuration(value) : metric === 'cache' ? metricPercentLabel(value) : kit.fmt(value)
   const at = (value: number): string => (max === null ? '—' : label(value))

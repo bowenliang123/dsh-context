@@ -20,7 +20,7 @@ import { commandsOf, programsOf, tallyOfCommands, viewsOf, surfaceSeqOf as comma
 import type { Command } from '../commands'
 import type { ContextSettings } from '../settings'
 import { overviewThresholdOf } from '../settings'
-import { TIMELINE_METRICS, METRIC_TEXT, type TimelineMetric } from '../timelineMetric'
+import { TIMELINE_METRICS, METRIC_TEXT, metricOfChoice, type TimelineMetric } from '../timelineMetric'
 import type { ViewKit } from '../viewkit'
 import { IconFlatList } from '../primitives'
 import { TimelineIcon } from './timelineIcon'
@@ -28,6 +28,7 @@ import type { AgentHeads } from '../agentHeads'
 import { agentSelfOf, providerModelLabelOf } from '../agentTree'
 import { makeContextBrowser } from './browser'
 import type { CatFocus } from './browser'
+import { StepPick } from './browserPick'
 import { makeAgentGraph } from './agentGraph'
 import { Donut } from './donut'
 import { makeCurrentComposition } from './currentComposition'
@@ -165,7 +166,7 @@ export function makeContextView(
       setTimelineMode(mode)
       if (mode === 'delta' && !overview) setAdaptive(true)
     }
-    const [metric, setMetric] = useState<TimelineMetric>('duration')
+    const [metric, setMetric] = useState<TimelineMetric | null>('duration')
     const [focusTurn, setFocusTurn] = useState<number | null>(null)
     const [focusSeq, setFocusSeq] = useState<number | null>(null)
     const [jump, setJump] = useState<ContextFocusRequest | null>(null)
@@ -748,17 +749,16 @@ export function makeContextView(
               }}
             >{t('timeline.overview')}</button>
           </span>
-          <span className="lc-gran lc-timeline-metric" role="group">
-            {TIMELINE_METRICS.map(id => (
-              <button
-                key={id}
-                type="button"
-                className={'lc-gran-btn' + (metric === id ? ' lc-gran-on' : '')}
-                aria-pressed={metric === id}
-                title={t(METRIC_TEXT[id].tip)}
-                onClick={() => { setMetric(id) }}
-              >{t(METRIC_TEXT[id].label)}</button>
-            ))}
+          <span className="lc-timeline-metric">
+            <StepPick
+              value={metric ?? 'none'}
+              options={[
+                ...TIMELINE_METRICS.map(id => ({ value: id, label: t(METRIC_TEXT[id].label), title: t(METRIC_TEXT[id].tip) })),
+                { value: 'none', label: t('timeline.metricNone'), title: t('timeline.metricNoneTip') },
+              ]}
+              ariaLabel={t('timeline.metric')}
+              onChange={(next) => { setMetric(metricOfChoice(next)) }}
+            />
           </span>
           <div className="lc-timeline-ctl">
             <div className="lc-gran">

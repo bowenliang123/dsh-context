@@ -25,7 +25,7 @@ export interface TimelineOverviewProps {
   mode: 'total' | 'delta'
   hoverCat: string | null
   focusCat?: string | null
-  metric: TimelineMetric
+  metric: TimelineMetric | null
   onSelect: (seq: number | null) => void
   onHover: (seq: number | null) => void
   onHoverTurn: (turn: number | null) => void
@@ -65,7 +65,12 @@ interface RibbonGeometry {
   curveDots: [number, number][]
 }
 
-function ribbonGeometry(requests: RequestRecord[], metricRows: RequestRecord[], delta: boolean, metric: TimelineMetric): RibbonGeometry {
+function ribbonGeometry(
+  requests: RequestRecord[],
+  metricRows: RequestRecord[],
+  delta: boolean,
+  metric: TimelineMetric | null,
+): RibbonGeometry {
   const n = requests.length
   const geo: RibbonGeometry = {
     maxTotal: 1,

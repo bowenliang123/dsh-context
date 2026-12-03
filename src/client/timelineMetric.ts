@@ -6,29 +6,34 @@ export type TimelineMetric = 'duration' | 'tps' | 'cache'
 
 export const TIMELINE_METRICS: readonly TimelineMetric[] = ['duration', 'tps', 'cache']
 
+export function metricOfChoice(choice: string): TimelineMetric | null {
+  return TIMELINE_METRICS.find(metric => metric === choice) ?? null
+}
+
 export const METRIC_TEXT: Record<TimelineMetric, { label: string; tip: string; axis: string }> = {
   duration: { label: 'timeline.duration', tip: 'timeline.durationTip', axis: 'timeline.duration' },
   tps: { label: 'timeline.tps', tip: 'timeline.tpsTip', axis: 'timeline.tps' },
   cache: { label: 'timeline.cache', tip: 'timeline.cacheTip', axis: 'timeline.cacheAxis' },
 }
 
-export function metricValueOf(req: RequestRecord | undefined, metric: TimelineMetric): number | null {
-  if (req === undefined) return null
+export function metricValueOf(req: RequestRecord | undefined, metric: TimelineMetric | null): number | null {
+  if (req === undefined || metric === null) return null
   if (metric === 'duration') return req.activeMs ?? null
   if (metric === 'tps') return plausibleTpsOf(req.tps)
   if (req.cacheRead === undefined) return null
   return cacheHitRate(req.cacheRead, req.prompt ?? 0)
 }
 
-export function metricCeilingOf(values: readonly number[], metric: TimelineMetric): number | null {
-  if (values.length === 0) return null
+export function metricCeilingOf(values: readonly number[], metric: TimelineMetric | null): number | null {
+  if (values.length === 0 || metric === null) return null
   if (metric === 'cache') return 100
   let max = 0
   for (const value of values) if (value > max) max = value
   return max
 }
 
-export function metricMaxOf(requests: readonly RequestRecord[], metric: TimelineMetric): number | null {
+export function metricMaxOf(requests: readonly RequestRecord[], metric: TimelineMetric | null): number | null {
+  if (metric === null) return null
   if (metric === 'cache') {
     for (const req of requests) if (metricValueOf(req, 'cache') !== null) return 100
     return null

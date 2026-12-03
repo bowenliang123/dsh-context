@@ -771,6 +771,9 @@ export function makeContextBrowser(
       />
     )
     const pctBase = inc !== null ? inc.total : total
+    const pickSearchConfig = {
+      filter: pickSearch, placeholder: t('browser.pick.search'), emptyLabel: t('browser.pick.empty'), clearLabel: t('field.clear'),
+    }
 
     return (
       <div className="lc-card lc-br" ref={rootRef}>
@@ -794,10 +797,7 @@ export function makeContextBrowser(
               <StepPick
                 value={seq === null ? 'live' : String(seq)}
                 options={pickOptions}
-                search={pickSearch}
-                searchPlaceholder={t('browser.pick.search')}
-                emptyLabel={t('browser.pick.empty')}
-                clearLabel={t('field.clear')}
+                search={pickSearchConfig}
                 ariaLabel={t('browser.pick.aria')}
                 onChange={pick}
               />

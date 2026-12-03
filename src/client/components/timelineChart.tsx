@@ -40,7 +40,7 @@ export interface TimelineChartProps {
   hoverCat: string | null
   focusCat?: string | null
   adaptive?: boolean
-  metric: TimelineMetric
+  metric: TimelineMetric | null
   dna?: TimelineBand[][] | null
   dnaAt?: ((seq: number) => TimelineBand[]) | null
   deltaMaxima?: DeltaMaxima | null

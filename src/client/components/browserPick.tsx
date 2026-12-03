@@ -9,12 +9,16 @@ import { clampPopoverLeft } from './tip'
 export interface StepPickProps {
   value: string
   options: readonly StepPickOption[]
-  search: (query: string) => readonly StepPickOption[]
-  searchPlaceholder: string
-  emptyLabel: string
-  clearLabel: string
+  search?: StepPickSearch
   ariaLabel: string
   onChange: (value: string) => void
+}
+
+export interface StepPickSearch {
+  filter: (query: string) => readonly StepPickOption[]
+  placeholder: string
+  emptyLabel: string
+  clearLabel: string
 }
 
 const VIEWPORT_MARGIN = 8
@@ -33,8 +37,9 @@ export function StepPick(props: StepPickProps): ReactElement {
   const listId = idBase + '-list'
   const optionId = (index: number): string => idBase + '-opt-' + String(index)
 
+  const searchable = props.search !== undefined
   const q = query.trim().toLowerCase()
-  const rows = q === '' ? props.options : props.search(q)
+  const rows = q !== '' && props.search !== undefined ? props.search.filter(q) : props.options
   const selected = props.options.find(o => o.value === props.value)
   const selectedLabel = selected?.label ?? props.value
   const activeOf = rows.length === 0 ? -1 : Math.min(active, rows.length - 1)
@@ -68,8 +73,12 @@ export function StepPick(props: StepPickProps): ReactElement {
 
   useEffect(() => {
     if (!open) return
+    if (!searchable) {
+      listRef.current?.focus({ preventScroll: true })
+      return
+    }
     searchRef.current?.focus({ preventScroll: true })
-  }, [open])
+  }, [open, searchable])
 
   useEffect(() => {
     if (!open) return
@@ -88,7 +97,7 @@ export function StepPick(props: StepPickProps): ReactElement {
     setActive(Math.max(0, props.options.findIndex(o => o.value === props.value)))
   }
 
-  const onSearchKeyDown = (ev: KeyboardEvent<HTMLInputElement>): void => {
+  const onListKeyDown = (ev: KeyboardEvent<HTMLInputElement | HTMLSpanElement>): void => {
     if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
       ev.preventDefault()
       if (rows.length === 0) return
@@ -117,8 +126,10 @@ export function StepPick(props: StepPickProps): ReactElement {
         type="button"
         className={'lc-br-pick' + (open ? ' lc-br-pick-on' : '')}
         data-value={props.value}
+        title={selected?.title}
         aria-haspopup="listbox"
         aria-expanded={open}
+        aria-controls={open ? listId : undefined}
         aria-label={props.ariaLabel + ': ' + selectedLabel}
         onClick={() => { if (open) close(true); else show() }}
         onKeyDown={onTriggerKeyDown}
@@ -132,19 +143,30 @@ export function StepPick(props: StepPickProps): ReactElement {
           className="lc-br-pick-pop"
           style={panelLeft === null ? { right: 0, visibility: 'hidden' } : { left: panelLeft, right: 'auto' }}
         >
-          <ClearableInput
-            className="lc-br-pick-search"
-            value={query}
-            placeholder={props.searchPlaceholder}
-            clearLabel={props.clearLabel}
-            onChange={(value) => { setQuery(value); setActive(0) }}
-            onKeyDown={onSearchKeyDown}
-            inputRef={searchRef}
-            combobox={{ controls: listId, active: activeOf >= 0 ? optionId(activeOf) : undefined }}
-          />
-          <span ref={listRef} id={listId} className="lc-br-pick-list" role="listbox" aria-label={props.ariaLabel}>
-            {rows.length === 0
-              ? <span className="lc-br-pick-empty">{props.emptyLabel}</span>
+          {props.search !== undefined ? (
+            <ClearableInput
+              className="lc-br-pick-search"
+              value={query}
+              placeholder={props.search.placeholder}
+              clearLabel={props.search.clearLabel}
+              onChange={(value) => { setQuery(value); setActive(0) }}
+              onKeyDown={onListKeyDown}
+              inputRef={searchRef}
+              combobox={{ controls: listId, active: activeOf >= 0 ? optionId(activeOf) : undefined }}
+            />
+          ) : null}
+          <span
+            ref={listRef}
+            id={listId}
+            className="lc-br-pick-list"
+            role="listbox"
+            aria-label={props.ariaLabel}
+            aria-activedescendant={!searchable && activeOf >= 0 ? optionId(activeOf) : undefined}
+            tabIndex={searchable ? undefined : -1}
+            onKeyDown={searchable ? undefined : onListKeyDown}
+          >
+            {rows.length === 0 && props.search !== undefined
+              ? <span className="lc-br-pick-empty">{props.search.emptyLabel}</span>
               : rows.map((o, i) => (
                 <button
                   key={o.value}
@@ -155,6 +177,7 @@ export function StepPick(props: StepPickProps): ReactElement {
                   aria-selected={o.value === props.value}
                   className={'lc-br-pick-opt' + (i === activeOf ? ' lc-br-pick-opt-on' : '')}
                   data-value={o.value}
+                  title={o.title}
                   onMouseEnter={() => { setActive(i) }}
                   onClick={() => { pick(o.value) }}
                 >

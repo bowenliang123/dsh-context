@@ -21,11 +21,29 @@ function Harness(props: { initial?: string; onChange?: (next: string) => void })
   return h(StepPick, {
     value,
     options: OPTIONS,
-    search: searchOptions,
-    searchPlaceholder: 'Filter steps…',
-    emptyLabel: 'No matching steps',
-    clearLabel: 'Clear input',
+    search: {
+      filter: searchOptions,
+      placeholder: 'Filter steps…',
+      emptyLabel: 'No matching steps',
+      clearLabel: 'Clear input',
+    },
     ariaLabel: 'Pick a step',
+    onChange: (next) => { setValue(next); props.onChange?.(next) },
+  })
+}
+
+const METRICS = [
+  { value: 'duration', label: 'Duration', title: 'Duration tip' },
+  { value: 'tps', label: 'Throughput' },
+  { value: 'none', label: 'None' },
+]
+
+function NoSearchHarness(props: { onChange?: (next: string) => void }): ReactElement {
+  const [value, setValue] = useState('duration')
+  return h(StepPick, {
+    value,
+    options: METRICS,
+    ariaLabel: 'Timeline metric',
     onChange: (next) => { setValue(next); props.onChange?.(next) },
   })
 }
@@ -50,8 +68,10 @@ describe('StepPick', () => {
       assert.equal(trigger(m).dataset.value, 'live')
       assert.equal(text(trigger(m)), 'Live')
       assert.equal(trigger(m).getAttribute('aria-label'), 'Pick a step: Live')
+      assert.equal(trigger(m).getAttribute('aria-controls'), null)
       await click(trigger(m))
       assert.equal(trigger(m).getAttribute('aria-expanded'), 'true')
+      assert.equal(trigger(m).getAttribute('aria-controls'), query(m.container, '.lc-br-pick-list').id)
       assert.equal(document.activeElement, search(m), 'the filter takes the keyboard on open')
       assert.deepEqual(labels(m), ['Live', 'T2 · S0', 'T1 · S0'])
       const selected = query(m.container, '.lc-br-pick-opt[data-value="live"]')
@@ -168,6 +188,36 @@ describe('StepPick', () => {
       await click(trigger(m))
       await act(async () => { window.dispatchEvent(new Event('resize')) })
       assert.equal(trigger(m).getAttribute('aria-expanded'), 'false')
+    } finally {
+      await m.unmount()
+    }
+  })
+
+  test('without a search field the list takes the keyboard and settles with Enter', async () => {
+    const changed: string[] = []
+    const m = await mount(h(NoSearchHarness, { onChange: (next) => { changed.push(next) } }))
+    try {
+      assert.equal(trigger(m).getAttribute('title'), 'Duration tip')
+      assert.equal(trigger(m).getAttribute('aria-controls'), null)
+      await click(trigger(m))
+      assert.equal(m.container.querySelector('.lc-br-pick-search'), null)
+      const list = query(m.container, '.lc-br-pick-list')
+      assert.equal(trigger(m).getAttribute('aria-controls'), list.id)
+      assert.equal(document.activeElement, list, 'the list holds the keyboard')
+      assert.equal(list.getAttribute('tabindex'), '-1')
+      assert.equal(list.getAttribute('aria-activedescendant'), query(m.container, '.lc-br-pick-opt[data-value="duration"]').id)
+      await keydown('ArrowDown', list)
+      assert.ok(query(m.container, '.lc-br-pick-opt[data-value="tps"]').className.includes('lc-br-pick-opt-on'))
+      await keydown('Enter', list)
+      assert.deepEqual(changed, ['tps'])
+      assert.equal(trigger(m).dataset.value, 'tps')
+      assert.equal(m.container.querySelector('.lc-br-pick-list'), null)
+      assert.equal(document.activeElement, trigger(m), 'the pick hands focus back to the trigger')
+
+      await keydown('ArrowUp', trigger(m))
+      await keydown('Escape', query(m.container, '.lc-br-pick-list'))
+      assert.equal(trigger(m).getAttribute('aria-expanded'), 'false')
+      assert.equal(document.activeElement, trigger(m))
     } finally {
       await m.unmount()
     }

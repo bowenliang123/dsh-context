@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, test } from 'vitest'
 import type { RequestRecord } from '../../src/shared/types'
-import { metricCeilingOf, metricMaxOf, metricPercentLabel, metricValueOf } from '../../src/client/timelineMetric'
+import { metricCeilingOf, metricMaxOf, metricOfChoice, metricPercentLabel, metricValueOf } from '../../src/client/timelineMetric'
 
 function req(over: Partial<RequestRecord> = {}): RequestRecord {
   return { time: 1, seq: 1, total: 10, system: 0, tools: 0, user: 0, inject: 0, assistant: 0, tool: 0, ...over }
@@ -23,6 +23,7 @@ describe('timelineMetric', () => {
     assert.equal(metricValueOf(req({ prompt: 100, cacheRead: 0 }), 'cache'), 0)
     assert.equal(metricValueOf(req({ prompt: 100 }), 'cache'), null, 'an unreported cache read is a gap, not 0%')
     assert.equal(metricValueOf(req({ cacheRead: 10 }), 'cache'), null)
+    assert.equal(metricValueOf(req({ activeMs: 1200 }), null), null, 'no metric means no value')
   })
 
   test('ceilings: the largest stamped value for duration and tps, full scale for cache, nothing without rows', () => {
@@ -34,6 +35,15 @@ describe('timelineMetric', () => {
     assert.equal(metricMaxOf([req({ cacheRead: 25 })], 'cache'), null)
     assert.equal(metricCeilingOf([], 'duration'), null)
     assert.equal(metricCeilingOf([1, 2], 'cache'), 100)
+    assert.equal(metricMaxOf([req({ activeMs: 100 })], null), null)
+    assert.equal(metricCeilingOf([1], null), null)
+  })
+
+  test('choice values map known metrics and treat the opt-out or anything unknown as no metric', () => {
+    assert.equal(metricOfChoice('duration'), 'duration')
+    assert.equal(metricOfChoice('tps'), 'tps')
+    assert.equal(metricOfChoice('none'), null)
+    assert.equal(metricOfChoice('nope'), null)
   })
 
   test('the tps ceiling is the largest plausible rate', () => {
