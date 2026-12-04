@@ -60,6 +60,7 @@ A DeepSeek Harness plugin for context insight, actions, and management.
   ### File Size
   
   - Every source and test file stays under 1000 lines.
+  - In CSS files, 1. skip all blank lines, 2. one line for the whole rule to avoid line breaks for blocks.
 
   ### Memory and Performance
   - Carefully follow every instructions in `docs/host-client-principles.md`.
