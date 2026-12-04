@@ -2,7 +2,7 @@ import { useRef, useState, type CSSProperties, type ReactElement } from 'react'
 import type { PartsPart } from '../categories'
 import type { ContextReserve } from '../reserve'
 import type { ViewKit } from '../viewkit'
-import { TipBubble, tipShiftStyle, useTipShift } from './tip'
+import { PanelTip, TipBubble, tipShiftStyle, useTipShift } from './tip'
 
 const STAGGER_CAP = 8
 
@@ -32,6 +32,7 @@ export interface StackedBarProps {
   onPickKey?: (key: string) => void
   minBand?: number
   tip?: boolean
+  floatTip?: boolean
   shareLabel?: string
   reserve?: ContextReserve
 }
@@ -141,8 +142,13 @@ export function makeStackedBar(kit: ViewKit): (props: StackedBarProps) => ReactE
       }
     }
 
-    const tipShift = useTipShift(wrapRef, tipRef, tip === null ? null : { unit: 'pct', value: tip.leftPct })
+    const tipShift = useTipShift(
+      wrapRef,
+      tipRef,
+      props.floatTip === true || tip === null ? null : { unit: 'pct', value: tip.leftPct },
+    )
     const tipStyle = tip === null ? { left: '50%' } : { left: `${tip.leftPct}%`, ...tipShiftStyle(tipShift) }
+    const content = { head: tip?.head, figure: tip?.figure, note: tip?.note }
 
     return (
       <div className="lc-stacked-wrap" ref={wrapRef}>
@@ -209,20 +215,29 @@ export function makeStackedBar(kit: ViewKit): (props: StackedBarProps) => ReactE
             style={{ width: `${usedPct}%` }}
           />
         </div>
-        {props.tip !== false
-          ? (
-            <TipBubble
-              tipRef={tipRef}
-              className="lc-tip lc-bar-tip"
-              onClass="lc-bar-tip-on"
-              shown={tip !== null}
-              style={tipStyle}
-              head={tip?.head}
-              figure={tip?.figure}
-              note={tip?.note}
-            />
-          )
-          : null}
+        {props.tip === false
+          ? null
+          : props.floatTip === true
+            ? (
+              <PanelTip
+                wrapRef={wrapRef}
+                tipRef={tipRef}
+                className="lc-tip lc-bar-tip"
+                shown={tip !== null}
+                leftPct={tip?.leftPct ?? 0}
+                {...content}
+              />
+            )
+            : (
+              <TipBubble
+                tipRef={tipRef}
+                className="lc-tip lc-bar-tip"
+                onClass="lc-bar-tip-on"
+                shown={tip !== null}
+                style={tipStyle}
+                {...content}
+              />
+            )}
       </div>
     )
   }

@@ -4,10 +4,11 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, describe, test, vi } from 'vitest'
 import { makeContextSection } from '../../../src/client/components/contextPanel'
-import { makeKit, click, flush, focus, hover, mount, query, queryAll, text, unhover, until } from '../helpers/kit'
+import { makeKit, click, domRect, flush, focus, hover, mount, query, queryAll, text, unhover, until } from '../helpers/kit'
 import { TestClientCtx, asClientCtx } from '../helpers/harness'
 import { FakeSessions } from '../helpers/agentGraphFixtures'
 import { takeContextFocus, takeContextFocusRequest, takeContextViewRequest } from '../../../src/client/viewFocus'
+import { placePanelTip } from '../../../src/client/components/tip'
 import type { ContextTimeline, RequestRecord } from '../../../src/shared/types'
 
 const T0 = 1700000000000
@@ -198,7 +199,7 @@ describe('ContextSection', () => {
     assert.equal(queryAll(flags[0], '.lc-ms-flag').length, 1)
     assert.equal(queryAll(m.container, '.lc-ms-count').length, 0, 'the one-icon band carries no badge')
 
-    const tip = query(m.container, '.lc-psec-tip')
+    const tip = query(document.body, '.lc-psec-tip')
     await hover(flags[0])
     assert.equal(tip.classList.contains('lc-bar-tip-on'), true)
     assert.equal(text(query(tip, '.lc-bar-tip-head')), 'T1 S3')
@@ -259,7 +260,7 @@ describe('ContextSection', () => {
     await flush()
     const first = queryAll(m.container, '.lc-psec-col')[0]
     await hover(first)
-    const tip = query(m.container, '.lc-psec-tip')
+    const tip = query(document.body, '.lc-psec-tip')
     assert.equal(text(query(tip, '.lc-bar-tip-head')), 'T1 S3')
     assert.equal(text(query(tip, '.lc-bar-tip-fig')), 'Δ +20')
     const note = text(query(tip, '.lc-bar-tip-note'))
@@ -662,6 +663,102 @@ describe('ContextSection', () => {
     assert.equal(clippedOf(m.container), false, 'the settle window releases the clip without a transitionend')
     await m.unmount()
     localStorage.clear()
+  })
+
+  test('floats the step tip beside the Session panel and follows a scroll', async () => {
+    const Section = section()
+    const m = await mount(h('aside', { 'data-session-panel': 'docked' },
+      h(Section, { sessionId: 's1', useProjection: projectionsOf(fullHead()) })))
+    await flush()
+    const panel = query(m.container, 'aside')
+    Object.defineProperty(panel, 'getBoundingClientRect', { configurable: true, value: () => domRect(800, 0, 360, 700) })
+    const tip = query<HTMLElement>(document.body, '.lc-psec-tip')
+    Object.defineProperty(tip, 'offsetWidth', { configurable: true, get: () => 200 })
+    Object.defineProperty(tip, 'offsetHeight', { configurable: true, get: () => 80 })
+    const chart = query(m.container, '.lc-psec-chart')
+    Object.defineProperty(chart, 'getBoundingClientRect', { configurable: true, value: () => domRect(820, 300, 336, 68) })
+    const col = queryAll(m.container, '.lc-psec-col')[0]
+    await hover(col)
+    assert.equal(m.container.contains(tip), false, 'the bubble leaves the clipped panel')
+    assert.equal(tip.parentElement, document.body)
+    assert.equal(tip.style.visibility, '')
+    assert.equal(tip.style.left, '592px')
+    assert.equal(tip.style.top, '294px')
+    Object.defineProperty(panel, 'getBoundingClientRect', { configurable: true, value: () => domRect(900, 0, 360, 700) })
+    await act(async () => { window.dispatchEvent(new Event('scroll')) })
+    assert.equal(tip.style.left, '692px', 'a scrolled panel keeps the bubble beside its edge')
+    await m.unmount()
+    assert.equal(document.body.querySelector('.lc-psec-tip'), null, 'unmounting drops the portal')
+  })
+
+  test('keeps the tip above, then below, the hovered bar when the panel leaves no side room', async () => {
+    vi.stubGlobal('innerWidth', 390)
+    const Section = section()
+    const m = await mount(h('aside', { 'data-session-panel': 'overlay' },
+      h(Section, { sessionId: 's1', useProjection: projectionsOf(fullHead()) })))
+    await flush()
+    const panel = query(m.container, 'aside')
+    Object.defineProperty(panel, 'getBoundingClientRect', { configurable: true, value: () => domRect(100, 0, 280, 600) })
+    const tip = query<HTMLElement>(document.body, '.lc-psec-tip')
+    Object.defineProperty(tip, 'offsetWidth', { configurable: true, get: () => 200 })
+    Object.defineProperty(tip, 'offsetHeight', { configurable: true, get: () => 80 })
+    const chart = query(m.container, '.lc-psec-chart')
+    Object.defineProperty(chart, 'getBoundingClientRect', { configurable: true, value: () => domRect(120, 300, 280, 68) })
+    const col = queryAll(m.container, '.lc-psec-col')[0]
+    await hover(col)
+    assert.equal(tip.style.left, '27px')
+    assert.equal(tip.style.top, '212px')
+    Object.defineProperty(chart, 'getBoundingClientRect', { configurable: true, value: () => domRect(120, 10, 280, 68) })
+    await act(async () => { window.dispatchEvent(new Event('resize')) })
+    assert.equal(tip.style.top, '86px', 'a chart without room above drops the bubble below it')
+    await m.unmount()
+  })
+
+  test('placePanelTip prefers the panel side and degrades through above, below, then the margin', () => {
+    const panel = { left: 800, top: 0, width: 360, height: 700, bottom: 700 }
+    const box = { width: 200, height: 80 }
+    assert.deepEqual(
+      placePanelTip(panel, { left: 820, top: 300, width: 14, height: 52, bottom: 352 }, box, { width: 1200, height: 800 }),
+      { left: 592, top: 286 },
+    )
+    assert.deepEqual(
+      placePanelTip(panel, { left: 820, top: 2, width: 14, height: 4, bottom: 6 }, box, { width: 1200, height: 800 }),
+      { left: 592, top: 8 },
+      'the top edge stays off the viewport margin',
+    )
+    assert.deepEqual(
+      placePanelTip(panel, { left: 820, top: 790, width: 14, height: 4, bottom: 794 }, box, { width: 1200, height: 800 }),
+      { left: 592, top: 712 },
+      'the bottom edge stays off the viewport margin',
+    )
+    const narrow = { left: 100, top: 0, width: 280, height: 700, bottom: 700 }
+    assert.deepEqual(
+      placePanelTip(narrow, { left: 120, top: 300, width: 14, height: 52, bottom: 352 }, box, { width: 390, height: 800 }),
+      { left: 27, top: 212 },
+    )
+    assert.deepEqual(
+      placePanelTip(narrow, { left: 120, top: 10, width: 14, height: 40, bottom: 50 }, box, { width: 390, height: 800 }),
+      { left: 27, top: 58 },
+    )
+    assert.deepEqual(
+      placePanelTip(narrow, { left: 120, top: 10, width: 14, height: 40, bottom: 50 }, box, { width: 390, height: 100 }),
+      { left: 27, top: 8 },
+    )
+    assert.deepEqual(
+      placePanelTip(narrow, { left: 120, top: -200, width: 14, height: 40, bottom: -160 }, box, { width: 390, height: 800 }),
+      { left: 27, top: 8 },
+      'a chart scrolled above the viewport keeps the bubble on screen',
+    )
+    assert.deepEqual(
+      placePanelTip(narrow, { left: 120, top: 2000, width: 14, height: 40, bottom: 2040 }, box, { width: 390, height: 800 }),
+      { left: 27, top: 712 },
+      'a chart scrolled below the viewport keeps the bubble on screen',
+    )
+    assert.deepEqual(
+      placePanelTip(narrow, { left: 120, top: 300, width: 14, height: 52, bottom: 352 }, { width: 400, height: 80 }, { width: 390, height: 800 }),
+      { left: 8, top: 212 },
+      'an oversized bubble holds the start margin',
+    )
   })
 
   test('reduced motion unfolds without a clipping window', async () => {

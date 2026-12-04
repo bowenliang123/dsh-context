@@ -16,7 +16,7 @@ import { useSessionsSnapshot } from '../agentHeads'
 import type { ViewKit } from '../viewkit'
 import { QuietBoundary } from './quietBoundary'
 import { makeStackedBar } from './stackedBar'
-import { TipBubble, tipShiftStyle, useTipShift } from './tip'
+import { PanelTip } from './tip'
 import { IconChevronUp } from '../primitives'
 import { reducedMotion } from '../revealScroll'
 import { MILESTONE_COLOR, MilestoneIcon } from './milestoneIcons'
@@ -153,8 +153,6 @@ export function makeContextSection(ctx: ClientCtx, kit: ViewKit): (props: Contex
     const hoverIndex = hoverStep !== null && hoverStep < steps.length ? hoverStep : null
     const hovered = flagHit === null && hoverIndex !== null ? steps[hoverIndex] : undefined
     const anchorIndex = flagHit === null ? hoverIndex : flagHit.targetIdx
-    const anchor = anchorIndex === null ? null : { unit: 'pct' as const, value: (anchorIndex + 0.5) / PANEL_STEP_COUNT * 100 }
-    const tipShift = useTipShift(wrapRef, tipRef, anchor)
     if (data === null || data.unsupported !== undefined) return null
     const line = headlineOf(data, pressure, breakdown)
     if (line.tokens <= 0 && data.last === undefined) return null
@@ -216,7 +214,7 @@ export function makeContextSection(ctx: ClientCtx, kit: ViewKit): (props: Contex
         figure: t('tip.delta', { n: signed(hovered.net) }),
         note: hovered.up.map(part => `${catLabel(part.key)} +${fmt(part.value)}`).join('\n'),
       })
-    const tipStyle = anchorIndex === null ? { left: '50%' } : { left: `${(anchorIndex + 0.5) / PANEL_STEP_COUNT * 100}%`, ...tipShiftStyle(tipShift) }
+    const tipLeftPct = anchorIndex === null ? 0 : (anchorIndex + 0.5) / PANEL_STEP_COUNT * 100
     const flagLabel = (group: MilestoneGroup): string => {
       const { head, rows: entryRows } = flagRowsOf(group)
       return [head, ...entryRows, t('timeline.ms.open')].join('. ')
@@ -249,6 +247,7 @@ export function makeContextSection(ctx: ClientCtx, kit: ViewKit): (props: Contex
               hoverKey={hoverKey}
               onHoverKey={setHoverKey}
               reserve={line.reserve}
+              floatTip
             />
             <button type="button" className="lc-psec-steps" title={t('timeline.title')} onClick={openView('timeline')}>
               <span className="lc-psec-steps-label">{t('gran.delta')}</span>
@@ -337,12 +336,12 @@ export function makeContextSection(ctx: ClientCtx, kit: ViewKit): (props: Contex
                         </button>
                       ))}
                     </div>
-                    <TipBubble
+                    <PanelTip
+                      wrapRef={wrapRef}
                       tipRef={tipRef}
                       className="lc-tip lc-bar-tip lc-psec-tip"
-                      onClass="lc-bar-tip-on"
                       shown={tip !== null}
-                      style={tipStyle}
+                      leftPct={tipLeftPct}
                       head={tip?.head}
                       figure={tip?.figure}
                       note={tip?.note}

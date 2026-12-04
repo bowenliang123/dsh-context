@@ -4,7 +4,7 @@ import { describe, test } from 'vitest'
 import { makeLegend, makeStackedBar, SEGMENT_ANIMATION_MAX } from '../../../src/client/components/stackedBar'
 import { type PartsPart } from '../../../src/client/categories'
 import { type ContextReserve } from '../../../src/client/reserve'
-import { click, hover, makeKit, mount, query, queryAll, tipRows, unhover, surfaceNode, text } from '../helpers/kit'
+import { click, domRect, hover, makeKit, mount, query, queryAll, tipRows, unhover, surfaceNode, text } from '../helpers/kit'
 import { makeRequestDetail } from '../../../src/client/components/requestDetail'
 import { type RequestRecord, type ContextEventRecord, type SurfaceNode } from '../../../src/shared/types'
 import { type ConversationNodeLike } from '../../../src/client/services'
@@ -215,6 +215,34 @@ describe('StackedBar hover link', () => {
     await hover(query(m.container, '.lc-stacked-free'))
     await unhover(query(m.container, '.lc-stacked'))
     assert.equal(query(m.container, '.lc-stacked').className, 'lc-stacked')
+    await m.unmount()
+  })
+
+  test('floatTip places the segment tip beside the Session panel and drops it on leave', async () => {
+    function FloatHarness(props: { parts: PartsPart[]; max: number }) {
+      const [hoverKey, setHoverKey] = useState<string | null>(null)
+      return h(StackedBar, {
+        parts: props.parts, max: props.max, hoverKey, onHoverKey: setHoverKey, floatTip: true,
+      })
+    }
+    const m = await mount(h('aside', { 'data-session-panel': 'docked' },
+      h(FloatHarness, { parts: [part('system', 300), part('user', 700)], max: 2000 })))
+    const panel = query(m.container, 'aside')
+    Object.defineProperty(panel, 'getBoundingClientRect', { configurable: true, value: () => domRect(800, 0, 360, 700) })
+    const wrap = query(m.container, '.lc-stacked-wrap')
+    Object.defineProperty(wrap, 'getBoundingClientRect', { configurable: true, value: () => domRect(820, 100, 320, 10) })
+    const tip = query(document.body, '.lc-bar-tip')
+    Object.defineProperty(tip, 'offsetWidth', { configurable: true, get: () => 150 })
+    Object.defineProperty(tip, 'offsetHeight', { configurable: true, get: () => 40 })
+    await hover(queryAll(m.container, '.lc-stacked-seg')[0])
+    assert.equal(m.container.contains(tip), false, 'the bubble leaves the clipped panel')
+    assert.equal(tip.parentElement, document.body)
+    assert.ok(tip.className.includes('lc-tip-fixed'))
+    assert.equal(tip.style.left, '642px')
+    assert.equal(tip.style.top, '85px')
+    assert.deepEqual(tipRows(tip), ['System Prompt', '≈300 · 30% of used context', null])
+    await unhover(query(m.container, '.lc-stacked'))
+    assert.equal(tip.className, 'lc-tip lc-bar-tip lc-tip-fixed')
     await m.unmount()
   })
 })

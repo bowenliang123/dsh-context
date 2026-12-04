@@ -1,4 +1,5 @@
-import { useLayoutEffect, useState, type CSSProperties, type MutableRefObject, type ReactElement } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MutableRefObject, type ReactElement } from 'react'
+import { createPortal } from 'react-dom'
 
 export function tipShiftOf(anchor: number, tipWidth: number, frameWidth: number): number {
   const leftOver = tipWidth / 2 - anchor
@@ -26,6 +27,111 @@ export function clampPopoverLeft(anchorRight: number, width: number, frameWidth:
 export interface TipAnchor {
   unit: 'px' | 'pct'
   value: number
+}
+
+export interface TipRect {
+  left: number
+  top: number
+  width: number
+  height: number
+  bottom: number
+}
+
+export interface TipBox {
+  width: number
+  height: number
+}
+
+const TIP_GAP = 8
+
+const TIP_MARGIN = 8
+
+function clampPlacement(value: number, min: number, max: number): number {
+  return Math.round(Math.min(Math.max(value, min), Math.max(min, max)))
+}
+
+export function placePanelTip(
+  panel: TipRect, anchor: TipRect, box: TipBox, viewport: TipBox,
+): { left: number; top: number } {
+  const maxTop = viewport.height - box.height - TIP_MARGIN
+  const centred = {
+    left: clampPlacement(anchor.left + anchor.width / 2 - box.width / 2, TIP_MARGIN, viewport.width - box.width - TIP_MARGIN),
+    top: clampPlacement(anchor.top + anchor.height / 2 - box.height / 2, TIP_MARGIN, maxTop),
+  }
+  if (panel.left - TIP_GAP - box.width >= TIP_MARGIN) return { left: Math.round(panel.left - TIP_GAP - box.width), top: centred.top }
+  const above = anchor.top - TIP_GAP - box.height
+  if (above >= TIP_MARGIN && above <= maxTop) return { left: centred.left, top: Math.round(above) }
+  const below = anchor.bottom + TIP_GAP
+  if (below >= TIP_MARGIN && below <= maxTop) return { left: centred.left, top: Math.round(below) }
+  return { left: centred.left, top: clampPlacement(above, TIP_MARGIN, maxTop) }
+}
+
+export interface PanelTipProps {
+  wrapRef: MutableRefObject<HTMLElement | null>
+  tipRef: MutableRefObject<HTMLDivElement | null>
+  className: string
+  shown: boolean
+  leftPct: number
+  head?: string
+  figure?: string
+  note?: string
+}
+
+export function PanelTip(props: PanelTipProps): ReactElement {
+  const [placed, setPlaced] = useState<{ left: number; top: number } | null>(null)
+  const leftRef = useRef(props.leftPct)
+  leftRef.current = props.leftPct
+  const place = useCallback((): void => {
+    const wrapEl = props.wrapRef.current
+    const tipEl = props.tipRef.current
+    /* v8 ignore next 1 */
+    if (wrapEl === null || tipEl === null) return
+    const wrap = wrapEl.getBoundingClientRect()
+    const panelEl = wrapEl.closest('[data-session-panel]')
+    const anchor = {
+      left: wrap.left + leftRef.current / 100 * wrap.width,
+      top: wrap.top,
+      width: 0,
+      height: wrap.height,
+      bottom: wrap.bottom,
+    }
+    const next = placePanelTip(
+      (panelEl ?? wrapEl).getBoundingClientRect(),
+      anchor,
+      { width: tipEl.offsetWidth, height: tipEl.offsetHeight },
+      { width: window.innerWidth, height: window.innerHeight },
+    )
+    setPlaced(current => current !== null && current.left === next.left && current.top === next.top ? current : next)
+  }, [props.wrapRef, props.tipRef])
+  useLayoutEffect(() => {
+    if (!props.shown) {
+      setPlaced(null)
+      return
+    }
+    place()
+  })
+  useEffect(() => {
+    if (!props.shown) return undefined
+    window.addEventListener('scroll', place, true)
+    window.addEventListener('resize', place)
+    return () => {
+      window.removeEventListener('scroll', place, true)
+      window.removeEventListener('resize', place)
+    }
+  }, [props.shown, place])
+  return createPortal(
+    <TipBubble
+      tipRef={props.tipRef}
+      className={props.className + ' lc-tip-fixed'}
+      onClass="lc-bar-tip-on"
+      shown={props.shown}
+      style={placed === null ? { visibility: 'hidden' } : { left: placed.left, top: placed.top }}
+      head={props.head}
+      figure={props.figure}
+      note={props.note}
+    />,
+    document.body,
+  )
 }
 
 export function useTipShift(

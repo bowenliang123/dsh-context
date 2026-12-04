@@ -144,6 +144,10 @@ export function pinRect(el: Element, width: number, height = 0): void {
   })
 }
 
+export function domRect(left: number, top: number, width: number, height: number): DOMRect {
+  return { left, top, width, height, right: left + width, bottom: top + height, x: left, y: top, toJSON: () => ({}) } as DOMRect
+}
+
 export async function click(el: HTMLElement): Promise<void> {
   await act(async () => {
     el.click()
