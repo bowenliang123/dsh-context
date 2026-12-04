@@ -70,5 +70,23 @@
       "zh": "FastAI Token 专注稳定、纯净、满血的企业级大模型 API 服务，大厂官方合同直采，覆盖海内外主流旗舰模型。已服务国内科技企业百余家，完善支持对公付款、采购合同与合规发票清单。",
       "en": "FastAI Token delivers stable, pure, full-precision enterprise LLM APIs through direct cloud partnerships, covering leading global and domestic frontier models. Trusted by 100+ tech companies with full support for corporate wire transfers, contracts, and compliant invoicing."
     }
+  },
+  {
+    "id": "subrouter",
+    "name": "SubRouter",
+    "url": "https://dsh-context.dev/c/subrouter",
+    "icon": "https://dsh-context.dev/r/subrouter",
+    "slogan": {
+      "zh": "一把密钥，用遍主流大模型。",
+      "en": "One key for every frontier model."
+    },
+    "promotion": {
+      "zh": "注册送 100 万 Token · 比官方更便宜",
+      "en": "Get 1M Free Tokens · Cheaper than Official"
+    },
+    "tooltip": {
+      "zh": "特别感谢 SubRouter，为 AI 开发者提供一把密钥用遍主流大模型的 API 服务。Claude、GPT、Gemini、DeepSeek、Grok 等几百个模型，一个密钥、任意调用，价格比官方更低，注册即送 100 万 Token。Claude Code、Cursor、DeepSeek Harness (dsh) 等主流工具都支持，开箱即用，把更多时间留给创造。",
+      "en": "Special thanks to SubRouter for giving AI developers one API key for every mainstream model. Claude, GPT, Gemini, DeepSeek, Grok, and hundreds more — one key, any model, at prices lower than official. Get 1,000,000 tokens free on signup. Works with Claude Code, Cursor, DeepSeek Harness (dsh), and all major tools, so you can spend more time creating."
+    }
   }
 ]
