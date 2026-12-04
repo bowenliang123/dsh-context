@@ -71,7 +71,7 @@ A DeepSeek Harness plugin for context insight, actions, and management.
 Complete ALL of these before ANY commit:
 
 - Close out the to-do list, ensuring every item is completed, cleaned up or explicitly closed.
-- Review the full diff independently: every change necessary, correct, and not over-engineered.
+- Review the full diff independently FIRST: every change necessary, correct, and not over-engineered.
 - Clean up generated temporary files and temporary or unhelpful comments.
 - Load the [code-review](https://github.com/mattpocock/skills/blob/main/skills/engineering/code-review/SKILL.md) skill, run it to review all the changes.
   - Replace the "Under 400 words" with "Under 1000 words" in the prompt for subagents. 
