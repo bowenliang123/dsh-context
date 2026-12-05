@@ -1,15 +1,14 @@
 import type { ContextEventRecord, ContextTimeline, RequestRecord } from '../shared/types'
 import { CATS, type PartsPart } from '../shared/categories'
 import type { BriefRowFacts } from '../shared/brief'
+import { PANEL_SERIES_ROWS, PANEL_STEP_COUNT } from '../shared/panel'
 import { FACTS_ROUTE } from './apiRoutes'
 import { postRoute } from './route'
 import { factsOf } from './timelineWire'
 import { milestonesOf, type MilestoneGroup } from './components/timelineMilestones'
 import { preprocessTimeline } from './components/timelineModel'
 
-export const PANEL_STEP_COUNT = 20
-
-export const PANEL_SERIES_ROWS = PANEL_STEP_COUNT + 1
+export { PANEL_SERIES_ROWS, PANEL_STEP_COUNT }
 
 export interface PanelStep {
   readonly seq: number

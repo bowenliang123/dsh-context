@@ -1,5 +1,6 @@
 import z from '@deepseek-ai/schemastery'
 import type { PluginSettings } from '../shared/types'
+import { RECENT_STEP_ROWS } from '../shared/panel'
 
 export const DEFAULT_BOUNDS = {
   maxRequestSteps: 1500,
@@ -20,6 +21,25 @@ export type FoldBounds = typeof DEFAULT_BOUNDS & {
 export type Config = Partial<FoldBounds> & Partial<PluginSettings>
 
 export const HISTORY_LIMIT = Number.MAX_SAFE_INTEGER
+
+export { RECENT_STEP_ROWS }
+
+export const RECENT_EVENT_ROWS = 2_048
+
+export const RECENT_SHADOW_BYTES = 8 * 1024 * 1024
+
+export const RECENT_SPAN_ROWS = 64
+
+export function recentBounds(bounds: FoldBounds): FoldBounds {
+  return {
+    ...bounds,
+    maxRequestSteps: Math.min(bounds.maxRequestSteps, RECENT_STEP_ROWS),
+    maxEvents: Math.max(bounds.maxEvents, RECENT_EVENT_ROWS),
+    maxFileOps: Math.min(bounds.maxFileOps, 1),
+    maxCommands: Math.min(bounds.maxCommands, 1),
+    maxSpans: Math.min(bounds.maxSpans, RECENT_SPAN_ROWS),
+  }
+}
 
 export function historyBounds(bounds: FoldBounds): FoldBounds {
   return {

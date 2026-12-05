@@ -134,7 +134,11 @@ describe('live sessions', () => {
     const state = createTimelineState()
     state.detailRev = 2
     const fullRequests = [{ seq: 3, time: 1, total: 9, system: 1, tools: 2, user: 1, inject: 0, assistant: 2, tool: 3 }]
-    const fake = liveFake(state, snapshot, { detailState: async () => ({ ...state, requests: fullRequests as never }) })
+    const fullState = { ...state, requests: fullRequests as never }
+    const fake = liveFake(state, snapshot, {
+      detailState: async () => fullState,
+      recentState: async () => fullState,
+    })
     const body = await call(fake.captured, { sessionId: 's1' })
     const value = body.value as Record<string, unknown>
     assert.equal(value.live, true)
@@ -156,7 +160,7 @@ describe('live sessions', () => {
     assert.equal(stats.ignored, undefined)
   })
 
-  test('serves a bounded step brief from the aligned detail fold', async () => {
+  test('serves a bounded step brief from the aligned panel fold', async () => {
     const LONG_NOTICE = 'n'.repeat(100)
     const detail = createTimelineState()
     detail.detailRev = 2
@@ -175,7 +179,7 @@ describe('live sessions', () => {
       { seq: 10, cat: 'assistant', tokens: 1, calls: ['read', 'edit'] },
       { seq: 11, cat: 'user', tokens: 1, text: 'later turn' },
     ] as never
-    const fake = liveFake(detail, undefined, { detailState: async () => detail as never })
+    const fake = liveFake(detail, undefined, { recentState: async () => detail as never })
     const body = await call(fake.captured, { sessionId: 's1', parts: ['brief'], window: { requestsTail: 21 } })
     const value = body.value as { parts: Record<string, unknown>; missing?: string[] }
     assert.equal(value.missing, undefined)
@@ -441,7 +445,7 @@ describe('detail parts and windows', () => {
     assert.equal((parts.series as unknown[]).length, 0, 'the trimmed head cannot back a full timeline series')
   })
 
-  test('recent pairs the panel window with the events those steps carry', async () => {
+  test('serves recent and the tooltip brief from the bounded panel fold', async () => {
     const head = stateOf() as TimelineState
     const requests = [1, 3, 5, 7].map((seq, index) => ({ seq, time: seq, total: 10 + index, turn: 1, step: index, system: 1, tools: 1, user: 1, inject: 0, assistant: 1, tool: 1 }))
     const events = [
@@ -449,14 +453,62 @@ describe('detail parts and windows', () => {
       { seq: 6, time: 6, kind: 'inject', sub: 'skill', name: 'tdd' },
       { seq: 8, time: 8, kind: 'prune' },
     ]
-    const detailState = { ...head, requests: requests as never, events: events as never }
-    const fake = liveFake(head, undefined, { detailState: async () => detailState })
+    const panel = {
+      ...head,
+      requests: requests as never,
+      events: events as never,
+      surface: [
+        { seq: 1, cat: 'user', tokens: 1, text: 'Open' },
+        { seq: 2, cat: 'tool', tokens: 1, tool: 'read' },
+        { seq: 3, cat: 'assistant', tokens: 1, calls: ['read'] },
+        { seq: 4, cat: 'skill', tokens: 1, skill: 'tdd' },
+        { seq: 5, cat: 'assistant', tokens: 1, calls: ['read'] },
+      ] as never,
+    }
+    let detailReads = 0
+    const fake = liveFake(head, undefined, {
+      detailState: async () => {
+        detailReads++
+        return { ...head, requests: requests as never, events: events as never, detailRev: head.detailRev ?? 0 } as never
+      },
+      recentState: async () => panel as never,
+    })
     const body = (await call(fake.captured, { sessionId: 's1', parts: ['recent'], window: { requestsTail: 2 } })).value as Record<string, unknown>
     const recent = (body.parts as { recent: { requests: { seq: number }[]; events: { seq: number; turn?: number }[] } }).recent
     assert.deepEqual(recent.requests.map(row => row.seq), [5, 7])
     assert.deepEqual(recent.events.map(event => event.seq), [6, 8], 'the baseline sequence and everything before it stay out')
     assert.equal('turn' in recent.events[0], false, 'the panel reads step granularity, so the window events stay raw')
     assert.equal(body.missing, undefined)
+    const brief = (await call(fake.captured, { sessionId: 's1', parts: ['brief'], window: { requestsTail: 2 } })).value as Record<string, unknown>
+    const rows = (brief.parts as { brief: { seq: number; inputs: { seq: number }[]; response?: { tag?: string } }[] }).brief
+    assert.deepEqual(rows.map(row => row.seq), [5, 7])
+    assert.deepEqual(rows[0].inputs.map(node => node.seq), [4])
+    assert.equal(rows[0].response?.tag, 'read')
+    assert.equal(detailReads, 0, 'the Session panel never materializes the full fold')
+  })
+
+  test('treats a failed panel fold read as a missing recent window', async () => {
+    const fake = liveFake(stateOf(), undefined, {
+      recentState: async () => { throw new Error('panel fold down') },
+    })
+    const body = (await call(fake.captured, { sessionId: 's1', parts: ['recent'] })).value as Record<string, unknown>
+    assert.deepEqual(body.missing, ['recent'])
+    assert.deepEqual((body.parts as { recent: unknown }).recent, { requests: [], events: [] })
+  })
+
+  test('keeps recent and brief missing when an explicit panel fold is unavailable', async () => {
+    const head = stateOf() as TimelineState
+    const requests = [{ seq: 1, time: 1, total: 3, turn: 1, step: 0, system: 1, tools: 1, user: 1, inject: 0, assistant: 1, tool: 0 }]
+    const fake = liveFake(head, undefined, {
+      detailState: async () => ({ ...head, requests: requests as never, detailRev: head.detailRev ?? 0 }) as never,
+      recentState: async () => null,
+    })
+    const body = (await call(fake.captured, { sessionId: 's1', parts: ['recent'] })).value as Record<string, unknown>
+    assert.deepEqual(body.missing, ['recent'])
+    assert.deepEqual((body.parts as { recent: unknown }).recent, { requests: [], events: [] })
+    const brief = (await call(fake.captured, { sessionId: 's1', parts: ['brief'] })).value as { parts: Record<string, unknown>; missing?: string[] }
+    assert.deepEqual(brief.missing, ['brief'], 'the tooltip never falls back to the full fold')
+    assert.equal(brief.parts.brief, undefined)
   })
 
   test('reports recent as missing when the head state has no detail companion', async () => {

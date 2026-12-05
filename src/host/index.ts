@@ -9,13 +9,12 @@ import { watchBalanceChannel } from './balance'
 import { watchActivityBackfill } from './backfill'
 import { makeColdReadGate } from './coldRead'
 import { watchCommandPageChannel } from './commandPages'
-import { Config, historyBounds, resolveBounds } from './config'
+import { Config, historyBounds, RECENT_SHADOW_BYTES, recentBounds, resolveBounds } from './config'
 import { createColdTimelineStates } from './coldTimeline'
 import { watchDetailChannel, createDetailGate, type DetailChannelGate } from './detail'
 import { watchDeltaChannel } from './delta'
 import { DetailShadow } from './detailShadow'
-import type { TimelineState } from './foldState'
-import { observeOf } from './postRoute'
+import { observeOf, type ObserveSession } from './postRoute'
 import { createFallbackActivityDefinition, createFallbackHeadersDefinition, createFallbackTimelineDefinition } from './fallback'
 import { watchFactsChannel } from './facts'
 import { watchHistoryChannel } from './history'
@@ -64,14 +63,17 @@ export function apply(ctx: Context, config: Config): void {
   watchStepIdentity(ctx)
   const gate = createDetailGate(ctx)
   const bounds = resolveBounds(config)
-  const shadow = new DetailShadow(ctx, historyBounds(bounds), coldReads, () => observeOf(ctx))
+  const observe = (): ObserveSession | undefined => observeOf(ctx)
+  const shadow = new DetailShadow(ctx, historyBounds(bounds), coldReads, observe)
+  const recentShadow = new DetailShadow(ctx, recentBounds(bounds), coldReads, observe, undefined, RECENT_SHADOW_BYTES)
   watchDetailChannel(ctx, bounds, coldReads, gate, shadow, pricing)
   const deltaGate: DetailChannelGate = { ...gate, live: false }
   const ownerOf = attribution.ownerOf.bind(attribution)
   const coldStates = createColdTimelineStates(ctx, bounds, { coldReads, resolve: ownerOf })
   watchDeltaChannel(ctx, bounds, coldReads, deltaGate, shadow, ownerOf, coldStates)
-  const detailStateOf = (id: string): Promise<TimelineState | null> => shadow.stateOf(id)
-  watchFactsChannel(ctx, bounds, { gates: gate, coldStates, detailState: detailStateOf, cost: pricing })
+  const detailStateOf = shadow.stateOf.bind(shadow)
+  const recentStateOf = recentShadow.stateOf.bind(recentShadow)
+  watchFactsChannel(ctx, bounds, { gates: gate, coldStates, detailState: detailStateOf, recentState: recentStateOf, cost: pricing })
   watchHistoryChannel(ctx, bounds, { coldReads, detailState: detailStateOf })
   watchCommandPageChannel(ctx, resolveBounds(config), coldReads)
   const cache = createOverviewCache({ config })

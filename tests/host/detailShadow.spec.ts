@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict'
 import { describe, test } from 'vitest'
 import type { Context } from '@deepseek-ai/cordis'
-import { resolveBounds } from '../../src/host/config'
-import { DetailShadow } from '../../src/host/detailShadow'
+import { historyBounds, RECENT_STEP_ROWS, recentBounds, resolveBounds } from '../../src/host/config'
+import { DetailShadow, foldLog } from '../../src/host/detailShadow'
 import { buildTimelineDetail } from '../../src/host/foldWire'
 import type { TimelineEvent } from '../../src/host/fold'
-import type { TimelineState } from '../../src/host/foldState'
+import { stateBytesOf, type TimelineState } from '../../src/host/foldState'
 import { assistantMessage, header, userMessage } from './helpers/events'
 import { driveTimeline } from './helpers/projection'
 
@@ -381,6 +381,23 @@ describe('DetailShadow', () => {
     const shadow = new DetailShadow(harness.ctx, BOUNDS, gate(), () => async () => ({ events: 'junk' }))
     assert.equal(await shadow.stateOf('s1'), null)
     harness.dispose()
+  })
+
+  test('a recent-bounded shadow stays inside its step window as the session advances', async () => {
+    const harness = ctxOf()
+    const events = log(1, 500)
+    const shadow = new DetailShadow(harness.ctx, recentBounds(BOUNDS), gate(), () => observeOf(events))
+    const first = await shadow.stateOf('s1')
+    assert.ok(first !== null)
+    assert.equal(first.requests.length, RECENT_STEP_ROWS)
+    const full = (await foldLog(events, historyBounds(BOUNDS))).state
+    assert.ok(stateBytesOf(first) < stateBytesOf(full), 'the bounded fold retains less than the full fold')
+    const rev = first.detailRev ?? 0
+    for (let i = 0; i < 100; i++) harness.emit('session/event', { id: 's1' }, log(1_000 + i, 1)[1])
+    const advanced = await shadow.stateOf('s1')
+    assert.ok(advanced !== null)
+    assert.equal(advanced.requests.length, RECENT_STEP_ROWS, 'new steps push the oldest out of the window')
+    assert.ok((advanced.detailRev ?? 0) > rev, 'the bounded fold still advances its revision')
   })
 
   test('the byte budget evicts an old full state and reseeds it on demand', async () => {

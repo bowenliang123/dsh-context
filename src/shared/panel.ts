@@ -1,0 +1,5 @@
+export const PANEL_STEP_COUNT = 20
+
+export const PANEL_SERIES_ROWS = PANEL_STEP_COUNT + 1
+
+export const RECENT_STEP_ROWS = PANEL_SERIES_ROWS * 3
