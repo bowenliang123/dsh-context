@@ -57,6 +57,14 @@ function alignedState(state: TimelineState | null, rev: number): TimelineState |
   return state !== null && (state.detailRev ?? 0) === rev ? state : null
 }
 
+function lastRequestSeq(state: TimelineState): number | undefined {
+  return state.requests.at(-1)?.seq
+}
+
+function alignedRecent(state: TimelineState, recent: TimelineState | null): TimelineState | null {
+  return recent !== null && lastRequestSeq(recent) === lastRequestSeq(state) ? recent : null
+}
+
 function tailNumber(value: unknown, fallback: number, limit: number): number {
   if (typeof value !== 'number' || !Number.isFinite(value)) return fallback
   return Math.min(limit, Math.max(1, Math.floor(value)))
@@ -232,7 +240,7 @@ function valueOf(
   const { parts, window } = request
   const rev = state.detailRev ?? 0
   const aligned = alignedState(states.detail, rev)
-  const recentAligned = alignedState(states.recent, rev)
+  const recentAligned = alignedRecent(state, states.recent)
   const seriesRequested = parts.has('series')
   const detailRequested = detailPartsRequested(parts)
   const missing: string[] = []
