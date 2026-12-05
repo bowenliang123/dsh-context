@@ -23,11 +23,11 @@
     "url": "https://dsh-context.dev/c/88api",
     "icon": "https://dsh-context.dev/r/88api",
     "slogan": {
-      "zh": "一个 Key，接入全球主流大模型。",
+      "zh": "一个 Key 接入全球主流大模型",
       "en": "One key for the world's leading models."
     },
     "promotion": {
-      "zh": "Claude、GPT、Gemini 一站接入，按量计费！",
+      "zh": "Claude / GPT / Gemini 满血模型，按量计费，可开票。",
       "en": "Claude, GPT and Gemini in one place, pay as you go!"
     },
     "tooltip": {
