@@ -38,6 +38,14 @@ export function briefNodes(data: ContextTimeline): SurfaceNode[] {
   return briefNodesOf(data.nodes, data.archive)
 }
 
+function turnKeyOf(request: StepBriefRequest): number {
+  return request.turn ?? 0
+}
+
+export function turnStartOf(requests: readonly StepBriefRequest[], idx: number): boolean {
+  return idx === 0 || turnKeyOf(requests[idx - 1]) !== turnKeyOf(requests[idx])
+}
+
 function lowerBound(nodes: readonly SurfaceNode[], seq: number): number {
   let lo = 0
   let hi = nodes.length
@@ -56,10 +64,10 @@ export function briefOf(nodes: readonly SurfaceNode[], requests: readonly StepBr
   const hit = ri < nodes.length && nodes[ri].seq === req.seq ? nodes[ri] : undefined
   const response = hit !== undefined && hit.cat === 'assistant' ? hit : undefined
 
-  const turnStart = idx === 0 || (requests[idx - 1].turn ?? 0) !== (req.turn ?? 0)
+  const turnStart = turnStartOf(requests, idx)
 
   let firstIdx = idx
-  while (firstIdx > 0 && (requests[firstIdx - 1].turn ?? 0) === (req.turn ?? 0)) firstIdx--
+  while (firstIdx > 0 && turnKeyOf(requests[firstIdx - 1]) === turnKeyOf(req)) firstIdx--
   const upper = requests[firstIdx].seq
   const lower = firstIdx > 0 ? requests[firstIdx - 1].seq : -1
   let opener: SurfaceNode | undefined

@@ -173,6 +173,7 @@ describe('live sessions', () => {
       { seq: 6, cat: 'tool', tokens: 1 },
       { seq: 7, cat: 'tool', tokens: 1 },
       { seq: 10, cat: 'assistant', tokens: 1, calls: ['read', 'edit'] },
+      { seq: 11, cat: 'user', tokens: 1, text: 'later turn' },
     ] as never
     const fake = liveFake(detail, undefined, { detailState: async () => detail as never })
     const body = await call(fake.captured, { sessionId: 's1', parts: ['brief'], window: { requestsTail: 21 } })
@@ -183,7 +184,7 @@ describe('live sessions', () => {
     assert.deepEqual(rows[0].opener, { seq: 1, cat: 'user', text: 'hi' })
     assert.deepEqual(rows[0].inputs, [])
     assert.equal(rows[0].response, undefined)
-    assert.deepEqual(rows[1].opener, { seq: 1, cat: 'user', text: 'hi' })
+    assert.equal(rows[1].opener, undefined)
     assert.equal((rows[1].inputs as unknown[]).length, 3)
     assert.deepEqual(rows[1].inputs, [
       { seq: 3, cat: 'tool', tag: 'read' },
@@ -192,7 +193,7 @@ describe('live sessions', () => {
     ])
     assert.equal(rows[1].hiddenInputs, 2)
     assert.deepEqual(rows[1].response, { seq: 10, cat: 'assistant', tag: 'read › edit' })
-    assert.equal(rows[2].opener, undefined)
+    assert.deepEqual(rows[2].opener, { seq: 11, cat: 'user', text: 'later turn' })
     assert.deepEqual(rows[2].inputs, [])
     assert.equal(rows[2].response, undefined)
     const cached = await call(fake.captured, { sessionId: 's1', parts: ['brief'], window: { requestsTail: 21 } })

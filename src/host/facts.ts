@@ -9,7 +9,7 @@ import { withCost, type CostSource } from './cost'
 import { surfaceWindowOf, type TimelineState } from './foldState'
 import { failure, mountPostRoute, readBody, reply } from './postRoute'
 import { asRecord } from './record'
-import { BRIEF_TEXT_MAX, briefNodesOf, briefOf, type BriefNodeFacts, type BriefRowFacts } from '../shared/brief'
+import { BRIEF_TEXT_MAX, briefNodesOf, briefOf, turnStartOf, type BriefNodeFacts, type BriefRowFacts } from '../shared/brief'
 import type { RecentFacts, SurfaceNode, SurfaceNodeWindow } from '../shared/types'
 
 export const FACTS_ROUTE = '/api/dsh-context/facts'
@@ -172,9 +172,10 @@ function briefPartOf(state: TimelineState, tail: number): BriefRowFacts[] {
     const brief = briefOf(nodes, state.requests, idx)
     /* v8 ignore next 1 */
     if (brief === null) continue
+    const turnStart = turnStartOf(state.requests, idx)
     rows.push({
       seq: state.requests[idx].seq,
-      ...(brief.opener === undefined ? {} : { opener: briefNodeFactsOf(brief.opener) }),
+      ...(brief.opener === undefined || !turnStart ? {} : { opener: briefNodeFactsOf(brief.opener) }),
       inputs: brief.inputs.slice(0, 3).map(briefNodeFactsOf),
       ...(brief.inputs.length > 3 ? { hiddenInputs: brief.inputs.length - 3 } : {}),
       ...(brief.response === undefined ? {} : { response: briefNodeFactsOf(brief.response) }),
