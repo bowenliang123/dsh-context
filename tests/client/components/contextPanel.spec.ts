@@ -203,6 +203,7 @@ describe('ContextSection', () => {
     await hover(flags[0])
     assert.equal(tip.classList.contains('lc-bar-tip-on'), true)
     assert.equal(text(query(tip, '.lc-bar-tip-head')), 'T1 S3')
+    assert.equal(query<HTMLElement>(tip, '.lc-bar-tip-head .lc-bar-tip-dot').style.background, 'var(--dsw-alias-state-error-primary)')
     assert.equal(text(query(tip, '.lc-bar-tip-fig')), 'Compacted · −900')
     assert.equal(text(query(tip, '.lc-bar-tip-note')), 'Click to open this step')
     assert.deepEqual(queryAll(m.container, '.lc-psec-col-on').map(col => col.getAttribute('data-seq')), ['3'], 'the flag lights its own bar')
@@ -263,9 +264,16 @@ describe('ContextSection', () => {
     const tip = query(document.body, '.lc-psec-tip')
     assert.equal(text(query(tip, '.lc-bar-tip-head')), 'T1 S3')
     assert.equal(text(query(tip, '.lc-bar-tip-fig')), 'Δ +20')
-    const note = text(query(tip, '.lc-bar-tip-note'))
-    assert.ok(note.includes('User Messages +10'))
-    assert.ok(note.includes('Assistant Messages +10'))
+    const rows = queryAll(tip, '.lc-bar-tip-row')
+    assert.deepEqual(rows.map(row => text(query(row, '.lc-bar-tip-row-label'))), ['User Messages', 'Assistant Messages'])
+    assert.deepEqual(rows.map(row => text(query(row, '.lc-bar-tip-row-value'))), ['+10', '+10'])
+    assert.deepEqual(rows.map(row => query<HTMLElement>(row, '.lc-bar-tip-dot').style.background), [
+      'var(--color-green-500)',
+      'var(--color-blue-500)',
+    ])
+    assert.ok(text(tip).includes('User Messages +10'), 'the accessible text keeps word separators')
+    assert.ok(query(tip, '.lc-bar-tip-fig').classList.contains('lc-bar-tip-fig-up'))
+    assert.equal(queryAll(tip, '.lc-bar-tip-divider').length, 1)
     assert.ok(tip.classList.contains('lc-bar-tip-on'))
     await act(async () => {
       first.dispatchEvent(new MouseEvent('mouseout', { bubbles: true, relatedTarget: document.body }))
@@ -276,7 +284,9 @@ describe('ContextSection', () => {
     await hover(second)
     assert.equal(text(query(tip, '.lc-bar-tip-head')), 'T0 S0')
     assert.equal(text(query(tip, '.lc-bar-tip-fig')), 'Δ -50')
-    assert.equal(text(query(tip, '.lc-bar-tip-note')), '')
+    assert.equal(queryAll(tip, '.lc-bar-tip-row').length, 0)
+    assert.equal(queryAll(tip, '.lc-bar-tip-divider').length, 0, 'a step without growth keeps the bare header')
+    assert.ok(query(tip, '.lc-bar-tip-fig').classList.contains('lc-bar-tip-fig-down'))
     await m.update(h(Section, {
       sessionId: 's1',
       useProjection: projectionsOf(head({ requests: [request(1), request(3)], last: { seq: 3, total: 1220 } })),
@@ -291,6 +301,24 @@ describe('ContextSection', () => {
       nextFirst.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: document.body }))
     })
     assert.equal(tip.classList.contains('lc-bar-tip-on'), false)
+    await m.unmount()
+  })
+
+  test('a zero-net step keeps its delta and figure neutral', async () => {
+    const Section = section()
+    const m = await mount(h(Section, {
+      sessionId: 's1',
+      useProjection: projectionsOf(head({
+        requests: [request(1), request(3, { user: 310, assistant: 390, total: 1200 })],
+        last: { seq: 3, total: 1200 },
+      })),
+    }))
+    await flush()
+    await hover(queryAll(m.container, '.lc-psec-col')[0])
+    const tip = query(document.body, '.lc-psec-tip')
+    assert.equal(text(query(tip, '.lc-bar-tip-fig')), 'Δ 0')
+    assert.equal(query(tip, '.lc-bar-tip-fig').className, 'lc-bar-tip-fig', 'zero net stays neutral')
+    assert.equal(text(query(tip, '.lc-bar-tip-row-value')), '+10')
     await m.unmount()
   })
 
@@ -812,5 +840,14 @@ describe('ContextSection', () => {
     for (const body of sepRules) assert.doesNotMatch(body, /display\s*:/, 'no pane width may hide a separator')
     assert.match(css, /\.lc-psec-foot\s*\{[^}]*position:\s*relative/, 'the row is the arrow’s containing block')
     assert.match(css, /\.lc-psec-fold\s*\{[^}]*position:\s*absolute/, 'the arrow never takes a line of its own')
+  })
+
+  test('the floating panel tip keeps a stable width and scoped chrome', () => {
+    const css = readFileSync(join(process.cwd(), 'src/client/styles/base.css'), 'utf8')
+    assert.match(css, /\.lc-tip\.lc-tip-fixed\s*\{[^}]*width:\s*min\(240px, calc\(100vw - 16px\)\);/, 'a fixed width stops the bubble resizing per hovered row')
+    assert.match(css, /\.lc-tip\.lc-tip-fixed\s*\{[^}]*max-width:\s*min\(240px, calc\(100vw - 16px\)\);/, 'the width stays inside the viewport')
+    const tipCss = readFileSync(join(process.cwd(), 'src/client/styles/stackedBar.css'), 'utf8')
+    assert.match(tipCss, /\.lc-bar-tip \.lc-bar-tip-head\s*\{[^}]*display:\s*flex;/, 'the flex head stays on bar tips')
+    assert.match(tipCss, /\.lc-bar-tip \.lc-bar-tip-note\s*\{[^}]*font-size:\s*11px;/, 'the smaller note stays on bar tips')
   })
 })

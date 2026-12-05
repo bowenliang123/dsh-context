@@ -2,7 +2,7 @@ import { useRef, useState, type CSSProperties, type ReactElement } from 'react'
 import type { PartsPart } from '../categories'
 import type { ContextReserve } from '../reserve'
 import type { ViewKit } from '../viewkit'
-import { PanelTip, TipBubble, tipShiftStyle, useTipShift } from './tip'
+import { PanelTip, TipBubble, tipShiftStyle, useTipShift, type TipContent } from './tip'
 
 const STAGGER_CAP = 8
 
@@ -16,10 +16,7 @@ interface ReserveMask {
   width: number
 }
 
-interface BarTip {
-  head: string
-  figure: string
-  note?: string
+interface BarTip extends TipContent {
   leftPct: number
 }
 
@@ -119,7 +116,9 @@ export function makeStackedBar(kit: ViewKit): (props: StackedBarProps) => ReactE
         const pct = scale > 0 ? free / scale * 100 : 0
         tip = {
           head: t('overview.free'),
-          figure: `${fmt(free)} · ${Math.round(pct)}% ${t('overview.ofWindow')}`,
+          layout: 'stat',
+          metric: fmt(free),
+          meta: `${Math.round(pct)}% ${t('overview.ofWindow')}`,
           leftPct: (total / scale * 100) + pct / 2,
         }
       } else {
@@ -132,7 +131,10 @@ export function makeStackedBar(kit: ViewKit): (props: StackedBarProps) => ReactE
             const count = p.raw ?? p.value
             tip = {
               head: p.label ?? catLabel(p.key),
-              figure: `≈${fmt(count)} · ${rawTotal > 0 ? Math.round(count / rawTotal * 100) : 0}% ${props.shareLabel ?? t('overview.ofUsed')}`,
+              layout: 'stat',
+              metric: `≈${fmt(count)}`,
+              meta: `${rawTotal > 0 ? Math.round(count / rawTotal * 100) : 0}% ${props.shareLabel ?? t('overview.ofUsed')}`,
+              headColor: p.color,
               leftPct: acc + widths[i] / 2,
             }
             break
@@ -148,7 +150,7 @@ export function makeStackedBar(kit: ViewKit): (props: StackedBarProps) => ReactE
       props.floatTip === true || tip === null ? null : { unit: 'pct', value: tip.leftPct },
     )
     const tipStyle = tip === null ? { left: '50%' } : { left: `${tip.leftPct}%`, ...tipShiftStyle(tipShift) }
-    const content = { head: tip?.head, figure: tip?.figure, note: tip?.note }
+    const content: TipContent = tip ?? {}
 
     return (
       <div className="lc-stacked-wrap" ref={wrapRef}>
@@ -220,22 +222,22 @@ export function makeStackedBar(kit: ViewKit): (props: StackedBarProps) => ReactE
           : props.floatTip === true
             ? (
               <PanelTip
+                content={content}
                 wrapRef={wrapRef}
                 tipRef={tipRef}
                 className="lc-tip lc-bar-tip"
                 shown={tip !== null}
                 leftPct={tip?.leftPct ?? 0}
-                {...content}
               />
             )
             : (
               <TipBubble
+                content={content}
                 tipRef={tipRef}
                 className="lc-tip lc-bar-tip"
                 onClass="lc-bar-tip-on"
                 shown={tip !== null}
                 style={tipStyle}
-                {...content}
               />
             )}
       </div>

@@ -4,7 +4,7 @@ import { describe, test } from 'vitest'
 import type { Assembled } from '../../../src/shared/assemble'
 import { incrementHas, incrementOf } from '../../../src/shared/increment'
 import type { ContextHeaders, HeaderTool, SurfaceNode, SystemPromptNode } from '../../../src/shared/types'
-import { assembled, click, flush, hover, mount, query, queryAll, surfaceNode, text, tipRows, unhover } from '../helpers/kit'
+import { assembled, click, flush, hover, mount, query, queryAll, statRows, surfaceNode, text, unhover } from '../helpers/kit'
 import type { Mounted } from '../helpers/kit'
 import { Browser, ROW, catRow, elemRows, kit, pickStep, props, req, tl, withEpochContent } from './browserHarness'
 
@@ -352,11 +352,12 @@ describe('ContextBrowser incremental mode', () => {
     const segs = queryAll(m.container, '.lc-stacked-seg')
     assert.equal(segs.length, 4)
     await hover(segs[2])
-    assert.deepEqual(tipRows(query(m.container, '.lc-bar-tip')), ['User Messages', '≈20 · 11% of added context', null])
+    assert.deepEqual(statRows(query(m.container, '.lc-bar-tip')), ['User Messages', '≈20', '11% of added context'])
     await hover(segs[0])
-    const systemTip = tipRows(query(m.container, '.lc-bar-tip'))
+    const systemTip = statRows(query(m.container, '.lc-bar-tip'))
     assert.ok(systemTip[0]?.startsWith('System Prompt'))
-    assert.equal(systemTip[1], '≈100 · 53% of added context')
+    assert.equal(systemTip[1], '≈100')
+    assert.equal(systemTip[2], '53% of added context')
 
     await unhover(query(m.container, '.lc-stacked'))
     await hover(query(flat[2], '.lc-br-elem-row'))

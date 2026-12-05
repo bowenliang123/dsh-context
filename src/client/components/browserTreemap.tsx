@@ -242,14 +242,12 @@ export function makeBrowserTreemap(kit: ViewKit): (props: BrowserTreemapProps) =
           )
         })}
         <TipBubble
+          content={{ head: tip?.head, figure: tip?.fig, note: tip?.note }}
           tipRef={tipRef}
           className="lc-tip lc-map-tip"
           onClass="lc-map-tip-on"
           shown={tip !== null}
           style={tipStyle}
-          head={tip?.head}
-          figure={tip?.fig}
-          note={tip?.note}
         />
       </div>
     )

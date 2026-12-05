@@ -122,9 +122,16 @@ export function text(container: HTMLElement): string {
   return container.textContent ?? ''
 }
 
+function slotText(tip: HTMLElement, selector: string): string | null {
+  return tip.querySelector<HTMLElement>(selector)?.textContent ?? null
+}
+
 export function tipRows(tip: HTMLElement): (string | null)[] {
-  return ['.lc-bar-tip-head', '.lc-bar-tip-fig', '.lc-bar-tip-note']
-    .map(sel => tip.querySelector<HTMLElement>(sel)?.textContent ?? null)
+  return ['.lc-bar-tip-head', '.lc-bar-tip-fig', '.lc-bar-tip-note'].map(selector => slotText(tip, selector))
+}
+
+export function statRows(tip: HTMLElement): (string | null)[] {
+  return ['.lc-bar-tip-head', '.lc-bar-tip-stat-fig', '.lc-bar-tip-stat-sub'].map(selector => slotText(tip, selector))
 }
 
 export function query<T extends Element = HTMLElement>(container: ParentNode, selector: string): T {

@@ -16,7 +16,7 @@ import { useSessionsSnapshot } from '../agentHeads'
 import type { ViewKit } from '../viewkit'
 import { QuietBoundary } from './quietBoundary'
 import { makeStackedBar } from './stackedBar'
-import { PanelTip } from './tip'
+import { PanelTip, type TipContent } from './tip'
 import { IconChevronUp } from '../primitives'
 import { reducedMotion } from '../revealScroll'
 import { MILESTONE_COLOR, MilestoneIcon } from './milestoneIcons'
@@ -197,22 +197,25 @@ export function makeContextSection(ctx: ClientCtx, kit: ViewKit): (props: Contex
         rows: group.entries.flatMap(entry => milestoneEntryRows(kit, 'step', entry)),
       }
     }
-    const flagTip = flagHit === null
+    const flagTip: TipContent | null = flagHit === null
       ? null
       : (() => {
         const { head, rows: entryRows } = flagRowsOf(flagHit)
         return {
           head,
+          headColor: MILESTONE_COLOR[flagHit.entries[0].kind],
           figure: entryRows[0],
           note: [...entryRows.slice(1), t('timeline.ms.open')].join('\n'),
         }
       })()
-    const tip = flagTip ?? (hovered === undefined
+    const tip: TipContent | null = flagTip ?? (hovered === undefined
       ? null
       : {
         head: t('browser.stepAt', { t: hovered.turn ?? 0, s: hovered.step ?? 0 }),
         figure: t('tip.delta', { n: signed(hovered.net) }),
-        note: hovered.up.map(part => `${catLabel(part.key)} +${fmt(part.value)}`).join('\n'),
+        layout: 'delta',
+        tone: hovered.net === 0 ? undefined : hovered.net < 0 ? 'down' : 'up',
+        rows: hovered.up.map(part => ({ color: part.color, label: catLabel(part.key), value: `+${fmt(part.value)}` })),
       })
     const tipLeftPct = anchorIndex === null ? 0 : (anchorIndex + 0.5) / PANEL_STEP_COUNT * 100
     const flagLabel = (group: MilestoneGroup): string => {
@@ -337,14 +340,12 @@ export function makeContextSection(ctx: ClientCtx, kit: ViewKit): (props: Contex
                       ))}
                     </div>
                     <PanelTip
+                      content={tip ?? {}}
                       wrapRef={wrapRef}
                       tipRef={tipRef}
                       className="lc-tip lc-bar-tip lc-psec-tip"
                       shown={tip !== null}
                       leftPct={tipLeftPct}
-                      head={tip?.head}
-                      figure={tip?.figure}
-                      note={tip?.note}
                     />
                   </div>
                 )

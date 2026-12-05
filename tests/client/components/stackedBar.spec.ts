@@ -4,7 +4,7 @@ import { describe, test } from 'vitest'
 import { makeLegend, makeStackedBar, SEGMENT_ANIMATION_MAX } from '../../../src/client/components/stackedBar'
 import { type PartsPart } from '../../../src/client/categories'
 import { type ContextReserve } from '../../../src/client/reserve'
-import { click, domRect, hover, makeKit, mount, query, queryAll, tipRows, unhover, surfaceNode, text } from '../helpers/kit'
+import { click, domRect, hover, makeKit, mount, query, queryAll, statRows, tipRows, unhover, surfaceNode, text } from '../helpers/kit'
 import { makeRequestDetail } from '../../../src/client/components/requestDetail'
 import { type RequestRecord, type ContextEventRecord, type SurfaceNode } from '../../../src/shared/types'
 import { type ConversationNodeLike } from '../../../src/client/services'
@@ -112,7 +112,7 @@ describe('StackedBar hover link', () => {
     const tip = query(m.container, '.lc-bar-tip')
     assert.ok(tip.className.includes('lc-bar-tip-on'))
     assert.equal(tip.getAttribute('role'), 'tooltip')
-    assert.deepEqual(tipRows(tip), ['User Messages', '≈900 · 88% of used context', null])
+    assert.deepEqual(statRows(tip), ['User Messages', '≈900', '88% of used context'])
     assert.equal(tip.style.left, '27.5%')
     assert.equal(tip.style.transform, '')
     await unhover(query(m.container, '.lc-stacked'))
@@ -120,7 +120,7 @@ describe('StackedBar hover link', () => {
     assert.equal(query(m.container, '.lc-bar-tip').className, 'lc-tip lc-bar-tip')
     assert.equal(query(m.container, '.lc-occupied-box').className, 'lc-occupied-box')
     await hover(segs[0])
-    assert.deepEqual(tipRows(tip), ['System Prompt', '≈120 · 12% of used context', null])
+    assert.deepEqual(statRows(tip), ['System Prompt', '≈120', '12% of used context'])
     assert.equal(tip.style.left, '2.5%')
     await m.unmount()
   })
@@ -131,7 +131,8 @@ describe('StackedBar hover link', () => {
     assert.ok(query(m.container, '.lc-stacked-free').className.includes('lc-stacked-free-on'))
     const tip = query(m.container, '.lc-bar-tip')
     assert.ok(tip.className.includes('lc-bar-tip-on'))
-    assert.deepEqual(tipRows(tip), ['Free Window', '1.0k · 50% of window', null])
+    assert.deepEqual(statRows(tip), ['Free Window', '1.0k', '50% of window'])
+    assert.equal(queryAll(tip, '.lc-bar-tip-dot').length, 0, 'a window slice has no category colour')
     assert.equal(tip.style.left, '75%')
     await unhover(query(m.container, '.lc-stacked'))
     assert.equal(query(m.container, '.lc-bar-tip').className, 'lc-tip lc-bar-tip')
@@ -154,7 +155,7 @@ describe('StackedBar hover link', () => {
     const m = await mount(h(StackedBar, { parts: [part('user', 100, 0)], hoverKey: 'user' }))
     const tip = query(m.container, '.lc-bar-tip')
     assert.ok(tip.className.includes('lc-bar-tip-on'))
-    assert.deepEqual(tipRows(tip), ['User Messages', '≈0 · 0% of used context', null])
+    assert.deepEqual(statRows(tip), ['User Messages', '≈0', '0% of used context'])
     await m.unmount()
   })
 
@@ -162,7 +163,7 @@ describe('StackedBar hover link', () => {
     const m = await mount(h(StackedBar, { parts: [part('user', -5)], max: 0, hoverKey: 'free' }))
     const tip = query(m.container, '.lc-bar-tip')
     assert.ok(tip.className.includes('lc-bar-tip-on'))
-    assert.deepEqual(tipRows(tip), ['Free Window', '5 · 0% of window', null])
+    assert.deepEqual(statRows(tip), ['Free Window', '5', '0% of window'])
     await m.unmount()
   })
 
@@ -240,7 +241,8 @@ describe('StackedBar hover link', () => {
     assert.ok(tip.className.includes('lc-tip-fixed'))
     assert.equal(tip.style.left, '642px')
     assert.equal(tip.style.top, '85px')
-    assert.deepEqual(tipRows(tip), ['System Prompt', '≈300 · 30% of used context', null])
+    assert.equal(query<HTMLElement>(tip, '.lc-bar-tip-head .lc-bar-tip-dot').style.background, 'rgb(18, 52, 86)')
+    assert.deepEqual(statRows(tip), ['System Prompt', '≈300', '30% of used context'])
     await unhover(query(m.container, '.lc-stacked'))
     assert.equal(tip.className, 'lc-tip lc-bar-tip lc-tip-fixed')
     await m.unmount()
@@ -381,7 +383,7 @@ describe('StackedBar DNA bands', () => {
     await hover(queryAll(m.container, '.lc-stacked-seg')[0])
     const tip = query(m.container, '.lc-bar-tip')
     assert.ok(tip.className.includes('lc-bar-tip-on'))
-    assert.deepEqual(tipRows(tip), ['bash · 09:00:00', '≈30 · 30% of used context', null])
+    assert.deepEqual(statRows(tip), ['bash · 09:00:00', '≈30', '30% of used context'])
     await m.unmount()
   })
 
@@ -425,7 +427,7 @@ describe('StackedBar minBand floor', () => {
     assert.equal(segs[1].style.width, '5%')
     await hover(segs[1])
     const tip = query(m.container, '.lc-bar-tip')
-    assert.deepEqual(tipRows(tip), ['User Messages', '≈10 · 1% of used context', null])
+    assert.deepEqual(statRows(tip), ['User Messages', '≈10', '1% of used context'])
     assert.equal(tip.style.left, '97.5%', 'the anchor is the floored sliver\'s rendered center, not the true 99% one')
     await m.unmount()
   })

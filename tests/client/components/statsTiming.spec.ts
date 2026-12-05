@@ -640,7 +640,7 @@ describe('TipBubble', () => {
     const tipRef = createRef<HTMLDivElement>()
     const m = await mount(h(TipBubble, {
       tipRef, className: 'lc-tip lc-bar-tip', onClass: 'lc-bar-tip-on', shown: true,
-      style: { left: '25%' }, head: 'Head', figure: '42', note: 'Note',
+      style: { left: '25%' }, content: { head: 'Head', figure: '42', note: 'Note' },
     }))
     const bubble = query(m.container, '.lc-bar-tip')
     assert.equal(bubble.getAttribute('role'), 'tooltip')
@@ -650,11 +650,39 @@ describe('TipBubble', () => {
     assert.equal(query(bubble, '.lc-bar-tip-note').textContent, 'Note')
     await m.update(h(TipBubble, {
       tipRef, className: 'lc-tip lc-bar-tip', onClass: 'lc-bar-tip-on', shown: false,
-      style: { left: '25%' }, head: 'Head', figure: '42',
+      style: { left: '25%' }, content: { head: 'Head', figure: '42' },
     }))
     assert.equal(bubble.getAttribute('role'), null)
     assert.equal(bubble.className, 'lc-tip lc-bar-tip')
     assert.equal(bubble.childElementCount, 0)
+    await m.unmount()
+  })
+
+  test('renders the delta, stat and plain layouts and tolerates missing fields', async () => {
+    const tipRef = createRef<HTMLDivElement>()
+    const base = { tipRef, className: 'lc-tip lc-bar-tip', onClass: 'lc-bar-tip-on', shown: true, style: {} }
+    const m = await mount(h(TipBubble, { ...base, content: { layout: 'delta', head: 'T1 S1', figure: 'Δ 0' } }))
+    const bubble = query(m.container, '.lc-bar-tip')
+    assert.equal(queryAll(bubble, '.lc-bar-tip-row').length, 0)
+    assert.equal(queryAll(bubble, '.lc-bar-tip-divider').length, 0)
+    assert.equal(query(bubble, '.lc-bar-tip-fig').className, 'lc-bar-tip-fig')
+    await m.update(h(TipBubble, { ...base, content: { layout: 'stat', head: 'Used' } }))
+    assert.equal(query(bubble, '.lc-bar-tip-head').textContent, 'Used')
+    assert.equal(queryAll(bubble, '.lc-bar-tip-stat-fig').length, 0)
+    assert.equal(queryAll(bubble, '.lc-bar-tip-stat-sub').length, 0)
+    await m.update(h(TipBubble, {
+      ...base, content: { layout: 'stat', head: 'Used', headColor: '#123456', metric: '1.2k', meta: '5%' },
+    }))
+    assert.equal(queryAll(bubble, '.lc-bar-tip-dot').length, 1)
+    assert.equal(query(bubble, '.lc-bar-tip-stat-fig').textContent, '1.2k')
+    assert.equal(query(bubble, '.lc-bar-tip-stat-sub').textContent, '5%')
+    await m.update(h(TipBubble, {
+      ...base, content: { layout: 'delta', head: 'T1 S1', figure: 'Δ +1', tone: 'up', rows: [] },
+    }))
+    assert.ok(query(bubble, '.lc-bar-tip-fig').className.includes('lc-bar-tip-fig-up'))
+    assert.equal(queryAll(bubble, '.lc-bar-tip-row').length, 0)
+    await m.update(h(TipBubble, { ...base, content: { head: 'Plain', figure: 'v' } }))
+    assert.equal(queryAll(bubble, '.lc-bar-tip-note').length, 0)
     await m.unmount()
   })
 })

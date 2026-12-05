@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { describe, test, afterAll, beforeAll, vi } from 'vitest'
 import { type CatFocus, type ContextBrowserProps } from '../../../src/client/components/browser'
 import { type ContextHeaders } from '../../../src/shared/types'
-import { click, flush, hover, mount, query, queryAll, surfaceNode, text, tipRows, unhover, type Mounted, settle, until } from '../helpers/kit'
+import { click, flush, hover, mount, query, queryAll, statRows, surfaceNode, text, unhover, type Mounted, settle, until } from '../helpers/kit'
 import { Browser, catRow, filterStat, kit, props, req, tl, typeToolSearch, withEpochContent, pickStep, pickValue, pickLabels, pickFind } from './browserHarness'
 import { restoreLayout, stubClientSizes, stubResizeObserver } from '../helpers/layout'
 import { type ConversationNodeLike } from '../../../src/client/services'
@@ -120,12 +120,12 @@ describe('ContextBrowser DNA mode and the open-category bar pin', () => {
     await hover(bands(m)[3])
     const tip = query(m.container, '.lc-bar-tip')
     assert.ok(tip.className.includes('lc-bar-tip-on'))
-    assert.deepEqual(tipRows(tip), [`User Messages · ${kit.fmtTime(2000)}`, '≈20 · 7% of used context', null])
+    assert.deepEqual(statRows(tip), [`User Messages · ${kit.fmtTime(2000)}`, '≈20', '7% of used context'])
     assert.deepEqual(hovers, [], 'DNA hovers stay on the bar — the overview keeps showing the live category composition')
     assert.ok(bands(m)[3].className.includes('lc-stacked-seg-on'))
     assert.ok(query(m.container, '.lc-stacked').className.includes('lc-stacked-dim'))
     await hover(bands(m)[5])
-    assert.deepEqual(tipRows(tip), ['Assistant Messages', '≈40 · 15% of used context', null])
+    assert.deepEqual(statRows(tip), ['Assistant Messages', '≈40', '15% of used context'])
     await unhover(query(m.container, '.lc-stacked'))
     assert.ok(!tip.className.includes('lc-bar-tip-on'))
 
@@ -151,11 +151,11 @@ describe('ContextBrowser DNA mode and the open-category bar pin', () => {
     assert.equal(bands(m).length, 3)
     const tip = query(m.container, '.lc-bar-tip')
     await hover(bands(m)[0])
-    assert.deepEqual(tipRows(tip), ['Skill · code', '≈10 · 17% of used context', null])
+    assert.deepEqual(statRows(tip), ['Skill · code', '≈10', '17% of used context'])
     await hover(bands(m)[1])
-    assert.deepEqual(tipRows(tip), ['?', '≈20 · 33% of used context', null])
+    assert.deepEqual(statRows(tip), ['?', '≈20', '33% of used context'])
     await hover(bands(m)[2])
-    assert.deepEqual(tipRows(tip), ['Context Injection', '≈30 · 50% of used context', null])
+    assert.deepEqual(statRows(tip), ['Context Injection', '≈30', '50% of used context'])
     await m.unmount()
   })
 
@@ -345,7 +345,7 @@ describe('ContextBrowser DNA mode and the open-category bar pin', () => {
     assert.equal(segs[0].style.width, '0.35%')
     assert.ok(Math.abs(parseFloat(segs[1].style.width) - 99.65) < 0.001)
     await hover(segs[0])
-    assert.deepEqual(tipRows(query(m.container, '.lc-bar-tip')), ['User Messages', '≈2 · 0% of used context', null])
+    assert.deepEqual(statRows(query(m.container, '.lc-bar-tip')), ['User Messages', '≈2', '0% of used context'])
     await click(dnaButton(m))
     assert.deepEqual(bands(m).map(seg => seg.style.width), ['0.2%', '99.8%'])
     await m.unmount()

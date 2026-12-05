@@ -6,8 +6,24 @@ body[data-ds-dark-theme] .lc-stacked { background: color-mix(in srgb, var(--colo
 .lc-bar-tip { bottom: calc(100% + 6px); transform: translateX(-50%); z-index: 5; box-sizing: border-box; max-width: min(220px, 70%); padding: 5px 8px; line-height: 1.45; display: flex; flex-direction: column; }
 .lc-bar-tip-on { opacity: 1; }
 .lc-bar-tip-head { font-weight: 600; }
+.lc-bar-tip .lc-bar-tip-head { display: flex; align-items: center; gap: 7px; }
 .lc-bar-tip-fig { font-variant-numeric: tabular-nums; }
 .lc-bar-tip-note { color: var(--dsw-alias-label-secondary); }
+.lc-bar-tip .lc-bar-tip-note { font-size: 11px; }
+.lc-bar-tip-dot { display: inline-block; flex: none; width: 7px; height: 7px; border-radius: 2px; }
+.lc-bar-tip-delta-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.lc-bar-tip-delta-head .lc-bar-tip-fig { font-weight: 600; }
+.lc-bar-tip-fig-up { color: var(--dsw-alias-state-success-primary); }
+.lc-bar-tip-fig-down { color: var(--dsw-alias-state-error-primary); }
+.lc-bar-tip-divider { height: 1px; margin: 6px 0; background: var(--dsw-alias-border-l1); }
+.lc-bar-tip-rows { display: grid; grid-template-columns: 7px minmax(0, 1fr) auto; column-gap: 7px; row-gap: 4px; align-items: center; font-size: 11.5px; }
+.lc-bar-tip-row { display: contents; }
+.lc-bar-tip-row-label { min-width: 0; color: var(--dsw-alias-label-secondary); }
+.lc-bar-tip-row-value { color: var(--dsw-alias-label-primary); font-weight: 500; font-variant-numeric: tabular-nums; text-align: end; white-space: nowrap; }
+.lc-bar-tip-stat { display: flex; flex-direction: column; gap: 2px; }
+.lc-bar-tip-stat .lc-bar-tip-head { font-size: 11px; color: var(--dsw-alias-label-secondary); }
+.lc-bar-tip-stat-fig { font-size: 17px; font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.lc-bar-tip-stat-sub { color: var(--dsw-alias-label-secondary); font-size: 11px; }
 .lc-stacked > div { height: 100%; }
 .lc-stacked-seg-pick { cursor: pointer; }
 .lc-stacked-seg { transition: filter var(--ds-transition-duration, 0.2s) var(--ds-ease-in-out, ease-in-out), opacity var(--ds-transition-duration, 0.2s) var(--ds-ease-in-out, ease-in-out); }

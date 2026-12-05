@@ -42,6 +42,26 @@ export interface TipBox {
   height: number
 }
 
+export interface TipRow {
+  color: string
+  label: string
+  value: string
+}
+
+export type TipLayout = 'plain' | 'delta' | 'stat'
+
+export interface TipContent {
+  head?: string
+  figure?: string
+  headColor?: string
+  metric?: string
+  meta?: string
+  note?: string
+  rows?: readonly TipRow[]
+  layout?: TipLayout
+  tone?: 'up' | 'down'
+}
+
 const TIP_GAP = 8
 
 const TIP_MARGIN = 8
@@ -67,14 +87,12 @@ export function placePanelTip(
 }
 
 export interface PanelTipProps {
+  content: TipContent
   wrapRef: MutableRefObject<HTMLElement | null>
   tipRef: MutableRefObject<HTMLDivElement | null>
   className: string
   shown: boolean
   leftPct: number
-  head?: string
-  figure?: string
-  note?: string
 }
 
 export function PanelTip(props: PanelTipProps): ReactElement {
@@ -121,14 +139,12 @@ export function PanelTip(props: PanelTipProps): ReactElement {
   }, [props.shown, place])
   return createPortal(
     <TipBubble
+      content={props.content}
       tipRef={props.tipRef}
       className={props.className + ' lc-tip-fixed'}
       onClass="lc-bar-tip-on"
       shown={props.shown}
       style={placed === null ? { visibility: 'hidden' } : { left: placed.left, top: placed.top }}
-      head={props.head}
-      figure={props.figure}
-      note={props.note}
     />,
     document.body,
   )
@@ -162,16 +178,33 @@ export function tipShiftStyle(shift: number): CSSProperties | undefined {
   return shift === 0 ? undefined : { transform: tipShiftTransform(shift) }
 }
 
-export function TipBubble(props: {
+export interface TipBubbleProps {
+  content: TipContent
   tipRef: MutableRefObject<HTMLDivElement | null>
   className: string
   onClass: string
   shown: boolean
   style: CSSProperties
-  head?: string
-  figure?: string
-  note?: string
-}): ReactElement {
+}
+
+function TipHead(props: { head?: string; color?: string }): ReactElement {
+  return (
+    <b className="lc-bar-tip-head">
+      {props.color !== undefined ? <i className="lc-bar-tip-dot" style={{ background: props.color }} /> : null}
+      {props.head}
+    </b>
+  )
+}
+
+function toneClass(tone: TipContent['tone']): string {
+  if (tone === 'up') return ' lc-bar-tip-fig-up'
+  if (tone === 'down') return ' lc-bar-tip-fig-down'
+  return ''
+}
+
+export function TipBubble(props: TipBubbleProps): ReactElement {
+  const content = props.content
+  const layout = content.layout ?? 'plain'
   return (
     <div
       ref={props.tipRef}
@@ -180,13 +213,46 @@ export function TipBubble(props: {
       style={props.style}
     >
       {props.shown
-        ? (
-          <>
-            <b className="lc-bar-tip-head">{props.head}</b>
-            <span className="lc-bar-tip-fig">{props.figure}</span>
-            {props.note !== undefined ? <span className="lc-bar-tip-note">{props.note}</span> : null}
-          </>
-        )
+        ? layout === 'delta'
+          ? (
+            <>
+              <span className="lc-bar-tip-delta-head">
+                <TipHead head={content.head} color={content.headColor} />{' '}
+                <span className={'lc-bar-tip-fig' + toneClass(content.tone)}>{content.figure}</span>
+              </span>
+              {content.rows !== undefined && content.rows.length > 0
+                ? (
+                  <>
+                    <span className="lc-bar-tip-divider" aria-hidden="true" />
+                    <span className="lc-bar-tip-rows">
+                      {content.rows.map((row, index) => (
+                        <span key={index} className="lc-bar-tip-row">
+                          <i className="lc-bar-tip-dot" style={{ background: row.color }} />
+                          <span className="lc-bar-tip-row-label">{row.label}</span>{' '}
+                          <span className="lc-bar-tip-row-value">{row.value}</span>
+                        </span>
+                      ))}
+                    </span>
+                  </>
+                )
+                : null}
+            </>
+          )
+          : layout === 'stat'
+            ? (
+              <span className="lc-bar-tip-stat">
+                <TipHead head={content.head} color={content.headColor} />{' '}
+                {content.metric !== undefined ? <span className="lc-bar-tip-stat-fig">{content.metric}</span> : null}{' '}
+                {content.meta !== undefined ? <span className="lc-bar-tip-stat-sub">{content.meta}</span> : null}
+              </span>
+            )
+            : (
+              <>
+                <TipHead head={content.head} color={content.headColor} />{' '}
+                <span className="lc-bar-tip-fig">{content.figure}</span>{' '}
+                {content.note !== undefined ? <span className="lc-bar-tip-note">{content.note}</span> : null}
+              </>
+            )
         : null}
     </div>
   )
