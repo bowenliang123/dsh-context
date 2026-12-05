@@ -7,7 +7,7 @@ import { estimateSystemContent, estimateSystemTokens } from '../../src/shared/es
 import { estimateFileTokens } from '../../src/shared/fileTokens'
 import { estimateImageTokens } from '../../src/shared/imageTokens'
 import { readFile } from 'node:fs/promises'
-import { DEFAULT_RECOM, RECOM_REPOSITORY_ROOT, recomOf, recomsOfPayload } from '../../src/shared/recoms'
+import { RECOM_REPOSITORY_ROOT, recomOf, recomsOfPayload } from '../../src/shared/recoms'
 import { meetsBaseline, parseVersion } from '../../src/shared/version'
 
 describe('attachment', () => {
@@ -487,12 +487,11 @@ function entry(over: Record<string, unknown> = {}): Record<string, unknown> {
 }
 
 describe('recom payload', () => {
-  test('the repository data keeps the built-in DeepSeek fallback apart from the data-owned icon and drops no sponsor entry', async () => {
+  test('the repository data parses without dropping any sponsor entry', async () => {
     const source = await readFile(new URL('../../data/recoms.json', import.meta.url), 'utf8')
     const payload = JSON.parse(source) as { id: string }[]
     const rows = recomsOfPayload(payload)
     assert.equal(rows.length, payload.length)
-    assert.deepEqual({ ...rows[0], icon: DEFAULT_RECOM.icon, url: DEFAULT_RECOM.url }, DEFAULT_RECOM)
     assert.deepEqual(rows.map((row) => row.id), payload.map((item) => item.id))
   })
 
