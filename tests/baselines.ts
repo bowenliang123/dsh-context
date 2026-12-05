@@ -1,4 +1,4 @@
-export type BaselineId = 'v0.2.0-rc.2' | 'v0.2.1-rc.2' | 'v0.2.2-rc.1' | 'v0.2.3-alpha.3'
+export type BaselineId = 'v0.2.0-rc.2' | 'v0.2.1-rc.2' | 'v0.2.2-rc.1' | 'v0.2.3-alpha.4'
 
 export interface ClientSeam {
   imageFaceMethod: string
@@ -121,6 +121,7 @@ export interface Baseline {
     registryFile: string
     storeFile: string
     cacheFile: string
+    sliced: 'prepare' | 'viewCheckpoint'
   }
 }
 
@@ -141,6 +142,7 @@ function baseline(id: BaselineId, tag: string, session: string, line: {
   stateOfNeedle?: string
   fallbackStateOfNeedle?: string
   awaitableRegister?: boolean
+  backfillFold?: Baseline['backfillFold']
   account?: Partial<Pick<Baseline['balance']['account'], 'serviceFile' | 'serviceNeedle' | 'providerFile' | 'providerNeedle' | 'bundleNeedle'>>
 } = {}): Baseline {
   const primitives = line.primitivesRoot ?? 'packages/client/ui-primitives/src'
@@ -298,10 +300,11 @@ function baseline(id: BaselineId, tag: string, session: string, line: {
       loaderVolatileFile: 'vendor/loader/src/config/entry.ts',
       loaderVolatileNeedle: 'updateVolatile(ref, source)',
     },
-    backfillFold: {
+    backfillFold: line.backfillFold ?? {
       registryFile: 'packages/session/session-projection/src/index.ts',
       storeFile: 'packages/core/session/src/index.ts',
       cacheFile: 'packages/session/session-projection-cache/src/index.ts',
+      sliced: 'prepare',
     },
   }
 }
@@ -325,10 +328,16 @@ export const BASELINES: readonly Baseline[] = [
     extraFoldEvents: ['job/registered', 'job/settled'],
   }),
   baseline('v0.2.2-rc.1', 'dsh-v0.2.2-rc.1', '0.2.2-rc.1', { ...line022Seams }),
-  baseline('v0.2.3-alpha.3', 'dsh-v0.2.3-alpha.3', '0.2.3-alpha.3', {
+  baseline('v0.2.3-alpha.4', 'dsh-v0.2.3-alpha.4', '0.2.3-alpha.4', {
     ...line022Seams,
-    cordis: '4.2.0-alpha.2',
+    cordis: '4.2.0-alpha.3',
     primitivesRoot: 'packages/client/ui-primitives/src/client',
+    backfillFold: {
+      registryFile: 'packages/session/session-projection/src/index.ts',
+      storeFile: 'packages/core/session-store/src/index.ts',
+      cacheFile: 'packages/session/session-projection-cache/src/index.ts',
+      sliced: 'viewCheckpoint',
+    },
     account: {
       serviceFile: 'packages/account/deepseek-account/src/index.ts',
       serviceNeedle: 'interface Context { deepseekAccount: DeepSeekAccount }',

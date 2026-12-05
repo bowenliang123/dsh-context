@@ -214,7 +214,7 @@ describe('supported-set lockstep', () => {
   test('engines.dsh and the dsh peer floors admit every floor release and its line finals, and refuse the dropped 0.1.7 line', () => {
     const finals = versions.map(version => version.replace(/-(?:alpha|beta|rc)(?:\.\d+)?$/, ''))
     for (const range of [manifest.engines.dsh, ...['@deepseek-ai/dsh-client-ui-primitives', '@deepseek-ai/dsh-session'].map(name => manifest.peerDependencies[name])]) {
-      for (const version of [...versions, ...finals, '0.2.2-alpha.3']) {
+      for (const version of [...versions, ...finals, '0.2.2-alpha.3', '0.2.3-alpha.3']) {
         assert.ok(satisfies(version, range), `${version} inside ${range}`)
       }
       for (const refused of ['0.1.7', '0.1.7-rc.2', '0.2.0-rc.1']) {

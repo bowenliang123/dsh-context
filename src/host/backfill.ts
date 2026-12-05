@@ -36,14 +36,27 @@ interface ProjectionCacheLike {
   coldSnapshot(header: SessionHeader, inheritedEventCount: unknown, events: readonly SessionEvent[]): unknown
 }
 
-interface SlicedFoldFaces {
+interface SlicedFoldBase {
   restore(
     checkpoint: unknown, events: readonly SessionEvent[], baseSeq: number, header: SessionHeader, inheritedEventCount: unknown,
   ): unknown
   hydrate(session: unknown, checkpoint: unknown, events: readonly SessionEvent[], baseSeq: number): unknown
-  prepare(id: string, options: { seed: readonly SessionEvent[]; meta: unknown; inheritedEventCount: unknown; eventState: string }): unknown
-  write(session: unknown): Promise<unknown>
 }
+
+interface SlicedPrepareOptions {
+  seed: readonly SessionEvent[]
+  meta: unknown
+  inheritedEventCount: unknown
+  eventState: string
+}
+
+type SlicedFoldFaces = SlicedFoldBase & (
+  | { viewCheckpoint: (checkpoint: unknown) => unknown }
+  | {
+    prepare: (id: string, options: SlicedPrepareOptions) => unknown
+    write: (session: unknown) => Promise<unknown>
+  }
+)
 
 interface ReadHandleLike {
   header: SessionHeader
@@ -244,9 +257,19 @@ async function coldSnapshotSliced(
     await rest(sliceCost)
     if (signal.aborted) return { outcome: 'aborted', workMs }
   }
+  if ('viewCheckpoint' in faces) {
+    const values = faces.viewCheckpoint(rows) as Record<string, unknown>
+    const lastEvent = events.at(-1) as SessionEvent
+    return {
+      outcome: 'done',
+      workMs,
+      snapshot: { asOfSeq: lastEvent.seq, values },
+    }
+  }
+  const persistFaces = faces
   let prepared: unknown
   try {
-    prepared = faces.prepare(header.id, {
+    prepared = persistFaces.prepare(header.id, {
       seed: events,
       meta: structuredClone(header),
       inheritedEventCount,
@@ -257,7 +280,7 @@ async function coldSnapshotSliced(
     throw error
   }
   const snapshot = faces.hydrate(prepared, rows, events, 0)
-  return { outcome: 'done', workMs, snapshot, write: () => faces.write(prepared) }
+  return { outcome: 'done', workMs, snapshot, write: () => persistFaces.write(prepared) }
 }
 
 function isUnsupportedFormat(error: unknown): boolean {
@@ -404,19 +427,26 @@ export function watchActivityBackfill(
     }
 
     const registry = asRecord((ctx as unknown as Record<string, unknown>).sessionProjections)
-    const sliceFaces: SlicedFoldFaces | null = registry !== null
-      && typeof registry.restore === 'function'
-      && typeof registry.hydrate === 'function'
-      && sessions !== null
-      && typeof sessions.prepare === 'function'
-      && typeof cache.write === 'function'
-      ? {
+    const viewCheckpoint = registry !== null && typeof registry.viewCheckpoint === 'function'
+      ? (registry.viewCheckpoint as (checkpoint: unknown) => unknown).bind(registry)
+      : undefined
+    const dataBacked = sessions !== null && typeof sessions.announce === 'function'
+    let sliceFaces: SlicedFoldFaces | null = null
+    if (registry !== null && typeof registry.restore === 'function' && typeof registry.hydrate === 'function') {
+      const faces = {
         restore: (registry.restore as SlicedFoldFaces['restore']).bind(registry),
         hydrate: (registry.hydrate as SlicedFoldFaces['hydrate']).bind(registry),
-        prepare: (sessions.prepare as SlicedFoldFaces['prepare']).bind(sessions),
-        write: (cache.write as SlicedFoldFaces['write']).bind(cache),
       }
-      : null
+      if (dataBacked) {
+        if (viewCheckpoint !== undefined) sliceFaces = { ...faces, viewCheckpoint }
+      } else if (sessions !== null && typeof sessions.prepare === 'function' && typeof cache.write === 'function') {
+        sliceFaces = {
+          ...faces,
+          prepare: (sessions.prepare as (id: string, options: SlicedPrepareOptions) => unknown).bind(sessions),
+          write: (cache.write as (session: unknown) => Promise<unknown>).bind(cache),
+        }
+      }
+    }
 
     const abort = new AbortController()
     const cancelled = (): boolean => abort.signal.aborted

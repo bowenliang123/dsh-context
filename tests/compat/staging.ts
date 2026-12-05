@@ -181,6 +181,7 @@ function parseDriverOutput<T>(stdout: string, marker: string, what: string): T {
 export interface DriverReport {
   keys: string[]
   gateOk: boolean
+  viewCheckpointOk: boolean
   coldMatches: boolean
   developerTokens: number | null
   developerRequestTokens: number | null
@@ -205,7 +206,20 @@ const ctx = new Context()
 const registry = new SessionProjectionRegistry(ctx)
 ctx.sessionProjections = registry
 plugin.apply(ctx, {})
-const session = { seq: 0, header: { id: 'compat-session', cwd: '/tmp' }, events: [] }
+const makeSession = (id) => {
+  const session = { seq: 0, header: { id, cwd: '/tmp' }, inheritedEventCount: 0, events: [] }
+  const view = {
+    get header() { return session.header },
+    inheritedEventCount: 0,
+    get seq() { return session.seq },
+    get isEmpty() { return session.seq === 0 },
+    eventAt: (seq) => session.events[seq],
+    snapshotEvents: (from = 0, to) => session.events.slice(from, to ?? session.seq),
+  }
+  session.readonlyView = () => view
+  return session
+}
+const session = makeSession('compat-session')
 ctx.emit('session/created', session)
 const ev = (seq, type, data = {}) => ({ seq, time: 1700000000000 + seq * 1000, type, data })
 const drive = (context, target, events) => {
@@ -231,7 +245,14 @@ const log = [
 ]
 drive(ctx, session, log)
 const snapshot = registry.snapshot(session)
-const gate = snapshotJsonValue(registry.checkpoint(session))
+const checkpoint = registry.checkpoint(session)
+const gate = snapshotJsonValue(checkpoint)
+const slicedRows = registry.restore({}, log.slice(0, 3), 0, session.header, 0).checkpoint
+const restoredRows = registry.restore(slicedRows, log, 0, session.header, 0).checkpoint
+const viewed = registry.viewCheckpoint(restoredRows)
+const viewCheckpointOk = Object.keys(viewed).sort().join(',') === Object.keys(snapshot.values).sort().join(',')
+  && viewed.contextTimeline?.counts?.steps === snapshot.values.contextTimeline?.counts?.steps
+  && JSON.stringify(viewed.contextHeaders) === JSON.stringify(snapshot.values.contextHeaders)
 const cold = registry.restore({}, log, 0, session.header)
 
 let developerTokens = null
@@ -241,7 +262,7 @@ const ctxC = new Context()
 const registryC = new SessionProjectionRegistry(ctxC)
 ctxC.sessionProjections = registryC
 plugin.apply(ctxC, {})
-const sessionC = { seq: 0, header: { id: 'registry-change-session', cwd: '/tmp' }, events: [] }
+const sessionC = makeSession('registry-change-session')
 ctxC.emit('session/created', sessionC)
 const registryLog = [
   ev(0, 'request/header', { header: { tools: [{ name: 'read_file', description: 'read a file', parameters: { type: 'object' } }] }, reason: 'change' }),
@@ -307,7 +328,7 @@ registryB.register({
   },
 })
 plugin.apply(ctxB, {})
-const sessionB = { seq: 0, header: { id: 'poison-session', cwd: '/tmp' }, events: [] }
+const sessionB = makeSession('poison-session')
 ctxB.emit('session/created', sessionB)
 const notified = []
 registryB.onChanged((s, key) => { if (s === sessionB && key === 'contextTimeline') notified.push(key) })
@@ -332,6 +353,7 @@ try { registryB.snapshot(sessionB) } catch { poisonedSnapshotThrows = true }
 process.stdout.write('DRIVER-JSON ' + JSON.stringify({
   keys: Object.keys(snapshot.values).sort(),
   gateOk: gate !== undefined,
+  viewCheckpointOk,
   coldMatches: JSON.stringify(cold.snapshot.values) === JSON.stringify(snapshot.values),
   developerTokens,
   developerInjectCount,

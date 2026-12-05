@@ -49,6 +49,10 @@ describe.skipIf(reasons.length > 0)('compat matrix — real dsh sources per base
       assert.equal(report.gateOk, true)
     })
 
+    test('host: sliced restore rows view without installing cells (the viewCheckpoint face)', () => {
+      assert.equal(report.viewCheckpointOk, true)
+    })
+
     test('host: cold restore refolds to the live snapshot', () => {
       assert.equal(report.coldMatches, true)
     })
@@ -126,9 +130,14 @@ describe.skipIf(reasons.length > 0)('compat matrix — real dsh sources per base
       const needles = [
         [fold.registryFile, '  restore('],
         [fold.registryFile, '  hydrate('],
-        [fold.storeFile, '  prepare('],
-        [fold.cacheFile, '  async write('],
         [fold.cacheFile, '  coldSnapshot('],
+        ...(fold.sliced === 'prepare'
+          ? [[fold.storeFile, '  prepare('], [fold.cacheFile, '  async write(']] as const
+          : [
+            [fold.storeFile, '  announce('],
+            [fold.storeFile, '  prepare(data: SessionData'],
+            [fold.registryFile, '  viewCheckpoint('],
+          ] as const),
       ] as const
       const hits = await Promise.all(needles.map(([file, needle]) =>
         staging.dshHasString(baseline.tag, needle, file),

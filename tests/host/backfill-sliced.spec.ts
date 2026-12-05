@@ -80,6 +80,7 @@ interface SliceRig {
   prepares: string[]
   coldSnapshots: string[]
   restoreCalls: number[]
+  viewed: number
 }
 
 function referenceRows(events: SessionEvent[], id: string): unknown {
@@ -100,6 +101,8 @@ function armSliced(ctx: Context, eventsById: Map<string, SessionEvent[]>, opts: 
   stat?: boolean
   coldValues?: Record<string, unknown>
   readHeader?: unknown
+  dataBacked?: boolean
+  noViewCheckpoint?: boolean
 } = {}): SliceRig {
   const route: RouteBox = {}
   const state = fakeState([...eventsById.keys()].map(id => ({ header: { id, cwd: `/repo/${id}` } })))
@@ -109,6 +112,7 @@ function armSliced(ctx: Context, eventsById: Map<string, SessionEvent[]>, opts: 
     prepares: [],
     coldSnapshots: state.coldSnapshots,
     restoreCalls: [],
+    viewed: 0,
   }
   const registry = new SessionProjectionRegistry(ctx as never)
   registry.register(createContextTimelineDefinition({}, () => true) as never)
@@ -120,6 +124,14 @@ function armSliced(ctx: Context, eventsById: Map<string, SessionEvent[]>, opts: 
     if (opts.hostileRestoreAt !== undefined && rig.restoreCalls.length === opts.hostileRestoreAt) return undefined
     return realRestore(...args)
   }) as typeof registry.restore
+  if (opts.dataBacked === true) {
+    const realViewCheckpoint = registry.viewCheckpoint.bind(registry)
+    registry.viewCheckpoint = ((...args: Parameters<typeof realViewCheckpoint>) => {
+      rig.viewed++
+      return realViewCheckpoint(...args)
+    }) as typeof registry.viewCheckpoint
+    if (opts.noViewCheckpoint === true) (registry as unknown as { viewCheckpoint?: unknown }).viewCheckpoint = undefined
+  }
   ctx.provide('connection', connectionOf(route))
   ctx.provide('sessionQuery', { listSessions: async () => state.listed })
   ctx.provide('sessionProjectionCache', {
@@ -149,6 +161,7 @@ function armSliced(ctx: Context, eventsById: Map<string, SessionEvent[]>, opts: 
   const sessionsFace: Record<string, unknown> = {
     get: (id: string) => (state.live.has(id) || threwPrepare.has(id) ? { id } : undefined),
   }
+  if (opts.dataBacked === true) sessionsFace.announce = () => {}
   if (opts.noPrepare !== true) {
     sessionsFace.prepare = (id: string, o: { seed: SessionEvent[]; meta: unknown; inheritedEventCount: number }) => {
       rig.prepares.push(id)
@@ -187,6 +200,42 @@ describe('the sliced cold fold (issue #145)', () => {
     assert.ok(rig.restoreCalls.length >= 3, `expected ≥3 sliced restores, got ${rig.restoreCalls.join(',')}`)
     const marker = { type: 'session/end-seed', seq: events.length, time: 1, data: {} } as SessionEvent
     assert.deepStrictEqual(rig.writes.get('monster'), referenceRows([...events, marker], 'monster'), 'sliced rows equal the single-shot rows at the resume-marker cut')
+  })
+
+  test('the data-backed generation slices to viewed rows and lands the plugin cache without a harness write', async () => {
+    const ctx = new Context()
+    const events = fakeEvents(4_001)
+    const rig = armSliced(ctx, new Map([['monster', events]]), { dataBacked: true, stat: true })
+    const ownCache = ownCacheStub()
+    const handle = watchActivityBackfill(ctx, undefined, undefined, { ownCache, config: {} })
+    await trigger(rig.route)
+    await until(() => (ownCache.saved.length === 1 ? true : undefined), 'the plugin-cache row landed')
+    handle()
+    assert.deepEqual(rig.coldSnapshots, [], 'the sliced path never calls coldSnapshot')
+    assert.deepEqual(rig.prepares, [], 'no Session is prepared on the data-backed generation')
+    assert.equal(rig.writes.size, 0, 'the harness projection cache is not written')
+    assert.equal(rig.viewed, 1, 'the sliced rows are viewed once')
+    assert.ok(rig.restoreCalls.length >= 3, `expected ≥3 sliced restores, got ${rig.restoreCalls.join(',')}`)
+    const session = ownCache.saved[0].session
+    assert.equal(session.id, 'monster')
+    assert.deepStrictEqual(session.activity, activityOf(activityReference(events)))
+    const materialization = (session as unknown as {
+      materialization?: { asOfSeq: number; values: Record<string, unknown> }
+    }).materialization
+    assert.equal(materialization?.asOfSeq, events.at(-1)?.seq)
+    assert.ok(materialization?.values.contextTimeline !== undefined)
+  })
+
+  test('a data-backed generation without the view face stays single-shot', async () => {
+    const ctx = new Context()
+    const rig = armSliced(ctx, new Map([['monster', fakeEvents(4_001)]]), { dataBacked: true, noViewCheckpoint: true })
+    const dispose = watchActivityBackfill(ctx)
+    await trigger(rig.route)
+    await until(() => (rig.coldSnapshots.length === 1 ? true : undefined), 'the single-shot fold ran')
+    dispose()
+    assert.deepEqual(rig.coldSnapshots, ['monster'])
+    assert.deepEqual(rig.prepares, [], 'the new store never receives the retired id-based prepare')
+    assert.equal(rig.writes.size, 0)
   })
 
   test('a session at or under the slice threshold, or one without the slice faces, stays on the single-shot coldSnapshot path', async () => {
