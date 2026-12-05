@@ -8,7 +8,7 @@ import { click, domRect, hover, makeKit, mount, query, queryAll, statRows, tipRo
 import { makeRequestDetail } from '../../../src/client/components/requestDetail'
 import { type RequestRecord, type ContextEventRecord, type SurfaceNode } from '../../../src/shared/types'
 import { type ConversationNodeLike } from '../../../src/client/services'
-import { type StepBrief } from '../../../src/client/brief'
+import { type StepBrief } from '../../../src/shared/brief'
 
 describe('stackedBar', () => {
 

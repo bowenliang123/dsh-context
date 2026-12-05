@@ -273,7 +273,7 @@ describe('ContextSection', () => {
     ])
     assert.ok(text(tip).includes('User Messages +10'), 'the accessible text keeps word separators')
     assert.ok(query(tip, '.lc-bar-tip-fig').classList.contains('lc-bar-tip-fig-up'))
-    assert.equal(queryAll(tip, '.lc-bar-tip-divider').length, 1)
+    assert.ok(queryAll(tip, '.lc-bar-tip-divider').length >= 1)
     assert.ok(tip.classList.contains('lc-bar-tip-on'))
     await act(async () => {
       first.dispatchEvent(new MouseEvent('mouseout', { bubbles: true, relatedTarget: document.body }))
@@ -285,7 +285,6 @@ describe('ContextSection', () => {
     assert.equal(text(query(tip, '.lc-bar-tip-head')), 'T0 S0')
     assert.equal(text(query(tip, '.lc-bar-tip-fig')), 'Δ -50')
     assert.equal(queryAll(tip, '.lc-bar-tip-row').length, 0)
-    assert.equal(queryAll(tip, '.lc-bar-tip-divider').length, 0, 'a step without growth keeps the bare header')
     assert.ok(query(tip, '.lc-bar-tip-fig').classList.contains('lc-bar-tip-fig-down'))
     await m.update(h(Section, {
       sessionId: 's1',
@@ -319,6 +318,36 @@ describe('ContextSection', () => {
     assert.equal(text(query(tip, '.lc-bar-tip-fig')), 'Δ 0')
     assert.equal(query(tip, '.lc-bar-tip-fig').className, 'lc-bar-tip-fig', 'zero net stays neutral')
     assert.equal(text(query(tip, '.lc-bar-tip-row-value')), '+10')
+    await m.unmount()
+  })
+
+  test('floats the step content preview under the delta rows', async () => {
+    const Section = section()
+    const useChat = <T,>(selector: (snapshot: unknown) => T): T => selector({
+      legacy: { nodes: [{ kind: 'tool-result', seq: 2, call: { name: 'read', argsRaw: '{"file_path":"src/conv.ts"}' } }] },
+    })
+    vi.stubGlobal('fetch', async () => fetchOk({
+      rev: 5,
+      live: true,
+      parts: {
+        brief: [{
+          seq: 3,
+          opener: { seq: 1, cat: 'user', text: 'Open the turn' },
+          inputs: [{ seq: 2, cat: 'tool', tag: 'read', text: 'src/a.ts' }],
+          response: { seq: 3, cat: 'assistant', text: 'Done' },
+        }],
+      },
+    }))
+    const m = await mount(h(Section, { sessionId: 's1', useProjection: projectionsOf(fullHead()), useChat }))
+    await flush()
+    await hover(queryAll(m.container, '.lc-psec-col')[0])
+    const tip = query(document.body, '.lc-psec-tip')
+    await until(() => queryAll(tip, '.lc-bar-tip-brief-line').length === 3, 'the brief never landed')
+    assert.deepEqual(queryAll(tip, '.lc-bar-tip-brief-tag').map(tag => text(tag)), ['User', 'read', 'Response'])
+    const texts = queryAll(tip, '.lc-bar-tip-brief-text').map(entry => text(entry))
+    assert.ok(texts.includes('Open the turn'))
+    assert.ok(texts.includes('src/conv.ts'))
+    assert.ok(texts.includes('Done'))
     await m.unmount()
   })
 
@@ -711,7 +740,7 @@ describe('ContextSection', () => {
     assert.equal(tip.parentElement, document.body)
     assert.equal(tip.style.visibility, '')
     assert.equal(tip.style.left, '592px')
-    assert.equal(tip.style.top, '294px')
+    assert.equal(tip.style.top, '300px')
     Object.defineProperty(panel, 'getBoundingClientRect', { configurable: true, value: () => domRect(900, 0, 360, 700) })
     await act(async () => { window.dispatchEvent(new Event('scroll')) })
     assert.equal(tip.style.left, '692px', 'a scrolled panel keeps the bubble beside its edge')
@@ -748,6 +777,10 @@ describe('ContextSection', () => {
     assert.deepEqual(
       placePanelTip(panel, { left: 820, top: 300, width: 14, height: 52, bottom: 352 }, box, { width: 1200, height: 800 }),
       { left: 592, top: 286 },
+    )
+    assert.deepEqual(
+      placePanelTip(panel, { left: 820, top: 300, width: 14, height: 52, bottom: 352 }, box, { width: 1200, height: 800 }, 'start'),
+      { left: 592, top: 300 },
     )
     assert.deepEqual(
       placePanelTip(panel, { left: 820, top: 2, width: 14, height: 4, bottom: 6 }, box, { width: 1200, height: 800 }),
@@ -844,8 +877,8 @@ describe('ContextSection', () => {
 
   test('the floating panel tip keeps a stable width and scoped chrome', () => {
     const css = readFileSync(join(process.cwd(), 'src/client/styles/base.css'), 'utf8')
-    assert.match(css, /\.lc-tip\.lc-tip-fixed\s*\{[^}]*[;{]\s*width:\s*min\(180px, calc\(100vw - 16px\)\);/, 'a fixed width stops the bubble resizing per hovered row')
-    assert.match(css, /\.lc-tip\.lc-tip-fixed\s*\{[^}]*max-width:\s*min\(180px, calc\(100vw - 16px\)\);/, 'the width stays inside the viewport')
+    assert.match(css, /\.lc-tip\.lc-tip-fixed\s*\{[^}]*[;{]\s*width:\s*min\(240px, calc\(100vw - 16px\)\);/, 'a fixed width stops the bubble resizing per hovered row')
+    assert.match(css, /\.lc-tip\.lc-tip-fixed\s*\{[^}]*max-width:\s*min\(240px, calc\(100vw - 16px\)\);/, 'the width stays inside the viewport')
     const tipCss = readFileSync(join(process.cwd(), 'src/client/styles/stackedBar.css'), 'utf8')
     assert.match(tipCss, /\.lc-bar-tip \.lc-bar-tip-head\s*\{[^}]*display:\s*flex;/, 'the flex head stays on bar tips')
     assert.match(tipCss, /\.lc-bar-tip \.lc-bar-tip-note\s*\{[^}]*font-size:\s*11px;/, 'the smaller note stays on bar tips')

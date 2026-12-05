@@ -24,6 +24,12 @@ body[data-ds-dark-theme] .lc-stacked { background: color-mix(in srgb, var(--colo
 .lc-bar-tip-stat .lc-bar-tip-head { font-size: 11px; color: var(--dsw-alias-label-secondary); }
 .lc-bar-tip-stat-fig { font-size: 17px; font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; }
 .lc-bar-tip-stat-sub { color: var(--dsw-alias-label-secondary); font-size: 11px; }
+.lc-bar-tip-brief { display: flex; flex-direction: column; gap: 3px; }
+.lc-bar-tip-brief-line { display: flex; align-items: center; gap: 6px; min-width: 0; color: var(--dsw-alias-label-secondary); font-size: 11px; line-height: 1.5; }
+.lc-bar-tip-brief-tag { flex: none; min-width: 44px; max-width: 84px; overflow: hidden; color: var(--dsw-alias-label-secondary); font-size: 10px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.lc-bar-tip-brief-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lc-bar-tip-brief-more { flex: none; color: var(--dsw-alias-label-tertiary); font-size: 10px; }
+.lc-bar-tip-brief-skeleton { display: block; width: 60%; height: 8px; border-radius: 3px; background: color-mix(in srgb, var(--dsw-alias-label-secondary) 14%, transparent); }
 .lc-stacked > div { height: 100%; }
 .lc-stacked-seg-pick { cursor: pointer; }
 .lc-stacked-seg { transition: filter var(--ds-transition-duration, 0.2s) var(--ds-ease-in-out, ease-in-out), opacity var(--ds-transition-duration, 0.2s) var(--ds-ease-in-out, ease-in-out); }

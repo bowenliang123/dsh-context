@@ -1,4 +1,9 @@
-import type { ContextTimeline, RequestRecord, SurfaceNode } from '../shared/types'
+import type { Category, ContextTimeline, SurfaceNode } from './types'
+
+export interface StepBriefRequest {
+  seq: number
+  turn?: number
+}
 
 export interface StepBrief {
   opener?: SurfaceNode
@@ -6,11 +11,34 @@ export interface StepBrief {
   response?: SurfaceNode
 }
 
-export function briefNodes(data: ContextTimeline): SurfaceNode[] {
-  return [...data.nodes, ...data.archive].sort((a, b) => a.seq - b.seq)
+export interface BriefNodeFacts {
+  seq: number
+  cat: Category
+  tag?: string
+  text?: string
+  form?: string
+  err?: boolean
 }
 
-function lowerBound(nodes: SurfaceNode[], seq: number): number {
+export interface BriefRowFacts {
+  seq: number
+  opener?: BriefNodeFacts
+  inputs: BriefNodeFacts[]
+  hiddenInputs?: number
+  response?: BriefNodeFacts
+}
+
+export const BRIEF_TEXT_MAX = 80
+
+export function briefNodesOf(nodes: readonly SurfaceNode[], archive: readonly SurfaceNode[]): SurfaceNode[] {
+  return [...nodes, ...archive].sort((a, b) => a.seq - b.seq)
+}
+
+export function briefNodes(data: ContextTimeline): SurfaceNode[] {
+  return briefNodesOf(data.nodes, data.archive)
+}
+
+function lowerBound(nodes: readonly SurfaceNode[], seq: number): number {
   let lo = 0
   let hi = nodes.length
   while (lo < hi) {
@@ -21,7 +49,7 @@ function lowerBound(nodes: SurfaceNode[], seq: number): number {
   return lo
 }
 
-export function briefOf(nodes: SurfaceNode[], requests: RequestRecord[], idx: number): StepBrief | null {
+export function briefOf(nodes: readonly SurfaceNode[], requests: readonly StepBriefRequest[], idx: number): StepBrief | null {
   if (idx < 0 || idx >= requests.length) return null
   const req = requests[idx]
   const ri = lowerBound(nodes, req.seq)

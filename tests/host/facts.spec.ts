@@ -156,6 +156,63 @@ describe('live sessions', () => {
     assert.equal(stats.ignored, undefined)
   })
 
+  test('serves a bounded step brief from the aligned detail fold', async () => {
+    const LONG_NOTICE = 'n'.repeat(100)
+    const detail = createTimelineState()
+    detail.detailRev = 2
+    detail.requests = [
+      { seq: 2, turn: 1, time: 0, total: 0 },
+      { seq: 10, turn: 1, time: 0, total: 0 },
+      { seq: 12, turn: 2, time: 0, total: 0 },
+    ] as never
+    detail.surface = [
+      { seq: 1, cat: 'user', tokens: 1, text: 'hi' },
+      { seq: 3, cat: 'tool', tokens: 1, tool: 'read' },
+      { seq: 4, cat: 'skill', tokens: 1, skill: 'tdd', text: '' },
+      { seq: 5, cat: 'inject', tokens: 1, name: 'notice', form: 'notice', err: true, text: LONG_NOTICE },
+      { seq: 6, cat: 'tool', tokens: 1 },
+      { seq: 7, cat: 'tool', tokens: 1 },
+      { seq: 10, cat: 'assistant', tokens: 1, calls: ['read', 'edit'] },
+    ] as never
+    const fake = liveFake(detail, undefined, { detailState: async () => detail as never })
+    const body = await call(fake.captured, { sessionId: 's1', parts: ['brief'], window: { requestsTail: 21 } })
+    const value = body.value as { parts: Record<string, unknown>; missing?: string[] }
+    assert.equal(value.missing, undefined)
+    const rows = value.parts.brief as Record<string, unknown>[]
+    assert.equal(rows.length, 3)
+    assert.deepEqual(rows[0].opener, { seq: 1, cat: 'user', text: 'hi' })
+    assert.deepEqual(rows[0].inputs, [])
+    assert.equal(rows[0].response, undefined)
+    assert.deepEqual(rows[1].opener, { seq: 1, cat: 'user', text: 'hi' })
+    assert.equal((rows[1].inputs as unknown[]).length, 3)
+    assert.deepEqual(rows[1].inputs, [
+      { seq: 3, cat: 'tool', tag: 'read' },
+      { seq: 4, cat: 'skill', tag: 'tdd' },
+      { seq: 5, cat: 'inject', tag: 'notice', form: 'notice', err: true, text: LONG_NOTICE.slice(0, 80) },
+    ])
+    assert.equal(rows[1].hiddenInputs, 2)
+    assert.deepEqual(rows[1].response, { seq: 10, cat: 'assistant', tag: 'read › edit' })
+    assert.equal(rows[2].opener, undefined)
+    assert.deepEqual(rows[2].inputs, [])
+    assert.equal(rows[2].response, undefined)
+    const cached = await call(fake.captured, { sessionId: 's1', parts: ['brief'], window: { requestsTail: 21 } })
+    assert.deepEqual((cached.value as { parts: Record<string, unknown> }).parts.brief, rows)
+    detail.detailRev = 3
+    const rebased = await call(fake.captured, { sessionId: 's1', parts: ['brief'], window: { requestsTail: 21 } })
+    assert.deepEqual((rebased.value as { parts: Record<string, unknown> }).parts.brief, rows)
+    detail.detailRev = undefined
+    const unversioned = await call(fake.captured, { sessionId: 's1', parts: ['brief'], window: { requestsTail: 21 } })
+    assert.deepEqual((unversioned.value as { parts: Record<string, unknown> }).parts.brief, rows)
+  })
+
+  test('marks the brief missing without an aligned detail fold', async () => {
+    const fake = liveFake(stateOf())
+    const body = await call(fake.captured, { sessionId: 's1', parts: ['brief'] })
+    const value = body.value as { parts: Record<string, unknown>; missing?: string[] }
+    assert.equal(value.parts.brief, undefined)
+    assert.deepEqual(value.missing, ['brief'])
+  })
+
   test('honors a requested part subset, ignores unknown parts and defaults an invalid list', async () => {
     const fake = liveFake()
     const onlySeries = await call(fake.captured, { sessionId: 's1', parts: ['series', 'unknown'] })

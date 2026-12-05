@@ -9,7 +9,8 @@ import { withCost, type CostSource } from './cost'
 import { surfaceWindowOf, type TimelineState } from './foldState'
 import { failure, mountPostRoute, readBody, reply } from './postRoute'
 import { asRecord } from './record'
-import type { RecentFacts, SurfaceNodeWindow } from '../shared/types'
+import { BRIEF_TEXT_MAX, briefNodesOf, briefOf, type BriefNodeFacts, type BriefRowFacts } from '../shared/brief'
+import type { RecentFacts, SurfaceNode, SurfaceNodeWindow } from '../shared/types'
 
 export const FACTS_ROUTE = '/api/dsh-context/facts'
 
@@ -17,7 +18,7 @@ const KERNEL_KEYS = ['sessionStats', 'tokenUsage', 'contextBreakdown'] as const
 
 const DETAIL_PARTS = ['requests', 'nodes', 'events', 'files', 'commands', 'spans'] as const
 
-const DERIVED_PARTS = ['series', 'recent'] as const
+const DERIVED_PARTS = ['series', 'recent', 'brief'] as const
 
 const FACT_PARTS = new Set<string>(['head', 'stats', ...DERIVED_PARTS, ...DETAIL_PARTS])
 
@@ -138,6 +139,50 @@ function recentPartOf(state: TimelineState, tail: number): RecentFacts {
   return { requests, events: state.events.filter(event => event.seq > from).map(event => ({ ...event })) }
 }
 
+function briefNodeFactsOf(node: SurfaceNode): BriefNodeFacts {
+  const tag = node.tool ?? node.skill ?? node.name
+    ?? (node.calls !== undefined && node.calls.length > 0 ? node.calls.join(' › ') : undefined)
+  const text = node.text === undefined || node.text === '' ? undefined : node.text.slice(0, BRIEF_TEXT_MAX)
+  return {
+    seq: node.seq,
+    cat: node.cat,
+    ...(tag === undefined || tag === '' ? {} : { tag }),
+    ...(text === undefined ? {} : { text }),
+    ...(node.form === undefined ? {} : { form: node.form }),
+    ...(node.err === true ? { err: true } : {}),
+  }
+}
+
+const briefNodesCache = new WeakMap<TimelineState, { rev: number; nodes: SurfaceNode[] }>()
+
+function briefNodesFor(state: TimelineState): SurfaceNode[] {
+  const rev = state.detailRev ?? 0
+  const cached = briefNodesCache.get(state)
+  if (cached !== undefined && cached.rev === rev) return cached.nodes
+  const nodes = briefNodesOf(state.surface, state.archived)
+  briefNodesCache.set(state, { rev, nodes })
+  return nodes
+}
+
+function briefPartOf(state: TimelineState, tail: number): BriefRowFacts[] {
+  const nodes = briefNodesFor(state)
+  const start = Math.max(0, state.requests.length - tail)
+  const rows: BriefRowFacts[] = []
+  for (let idx = start; idx < state.requests.length; idx++) {
+    const brief = briefOf(nodes, state.requests, idx)
+    /* v8 ignore next 1 */
+    if (brief === null) continue
+    rows.push({
+      seq: state.requests[idx].seq,
+      ...(brief.opener === undefined ? {} : { opener: briefNodeFactsOf(brief.opener) }),
+      inputs: brief.inputs.slice(0, 3).map(briefNodeFactsOf),
+      ...(brief.inputs.length > 3 ? { hiddenInputs: brief.inputs.length - 3 } : {}),
+      ...(brief.response === undefined ? {} : { response: briefNodeFactsOf(brief.response) }),
+    })
+  }
+  return rows
+}
+
 function detailPartsOf(state: TimelineState, parts: ReadonlySet<string>, window: FactWindow, archiveTail: number): Record<string, unknown> {
   const out: Record<string, unknown> = {}
   if (parts.has('requests')) out.requests = requestRowsOf(state, window.requestsTail)
@@ -188,6 +233,7 @@ function valueOf(
     ...(parts.has('head') ? { head: withCost(cost, buildTimelineHead(state)) } : {}),
     ...(parts.has('series') ? { series: requestRowsOf(aligned ?? state, window.requestsTail) } : {}),
     ...(parts.has('recent') ? { recent: recentPartOf(aligned ?? state, window.requestsTail) } : {}),
+    ...(parts.has('brief') && aligned !== null ? { brief: briefPartOf(aligned, window.requestsTail) } : {}),
     ...(parts.has('stats') && kernel.values !== undefined ? { stats: kernel.values } : {}),
     ...(aligned === null ? {} : detailPartsOf(aligned, parts, window, archiveTail)),
   }

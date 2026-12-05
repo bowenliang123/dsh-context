@@ -4,7 +4,7 @@ import type { ContextEventRecord, RequestRecord, SurfaceNode } from '../../share
 import { plausibleTpsOf } from '../../shared/tps'
 import { partsOf, CATS } from '../categories'
 import { cacheHitPercent } from '../format'
-import type { StepBrief } from '../brief'
+import type { StepBrief } from '../../shared/brief'
 import { blockSummaryOf, callNamesOf, callSummaryOf } from '../callSummary'
 import type { ConversationNodeLike } from '../services'
 import type { StackedBarProps, LegendProps } from './stackedBar'

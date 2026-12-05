@@ -1,10 +1,10 @@
 import { createElement as h, startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement } from 'react'
 import type { Category, ContextEventRecord, RequestRecord, SurfaceNode, TimelineCounts } from '../../shared/types'
 import { TimelineReserved } from './timelineReserved'
-import { briefNodes, briefOf } from '../brief'
+import { briefNodes, briefOf } from '../../shared/brief'
 import { headlineOf } from '../headline'
 import type { ContextViewProps } from '../services'
-import { conversationNodesOf, headersOf, imageLoaderOf, projectionOf, seatKeyOf, seatOf, sessionAddressOf, unsupportedOf } from '../services'
+import { conversationBySeqOf, conversationNodesOf, headersOf, imageLoaderOf, projectionOf, seatKeyOf, seatOf, sessionAddressOf, unsupportedOf } from '../services'
 import type { ClientCtx, ConversationNodeLike } from '../services'
 import { makeContentFetcher, makeHeaderFetcher, useHistoryFace } from '../historyPage'
 import { makeDeltaFetcher } from '../timelineSource'
@@ -499,11 +499,7 @@ export function makeContextView(
 
     const briefList = useMemo(() => cachedByData(data, 'briefList', () => briefNodes(data)), [data])
     const convNodes = conversationNodesOf(props)
-    const bySeq = useMemo(() => {
-      const m = new Map<number, ConversationNodeLike>()
-      for (const n of convNodes ?? []) m.set(n.seq, n)
-      return m
-    }, [convNodes])
+    const bySeq = useMemo(() => conversationBySeqOf(convNodes ?? []), [convNodes])
 
     let pinnedIdx = -1
     for (let i = 0; i < displayRequests.length; i++) if (displayRequests[i].seq === selectedSeq) pinnedIdx = i

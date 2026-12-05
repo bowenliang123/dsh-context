@@ -10,13 +10,17 @@ import {
   type PanelHeadRows,
 } from '../panelSeries'
 import { activateViewTab, openContextSidebar, openFleetView, requestContextFocus, requestContextView, type ContextViewTarget } from '../viewFocus'
-import { contextBreakdownOf, contextPressureOf, projectionOf, timelineOf, type ClientCtx, type SessionStandardProps } from '../services'
+import {
+  contextBreakdownOf, contextPressureOf, conversationBySeqOf, conversationNodesOf, projectionOf, timelineOf, type ClientCtx,
+  type SessionStandardProps,
+} from '../services'
 import { sessionsFaceOf, subagentCountOf } from '../agentTree'
 import { useSessionsSnapshot } from '../agentHeads'
 import type { ViewKit } from '../viewkit'
 import { QuietBoundary } from './quietBoundary'
 import { makeStackedBar } from './stackedBar'
 import { PanelTip, type TipContent } from './tip'
+import { briefTipRowsOf, usePanelBrief } from './panelBrief'
 import { IconChevronUp } from '../primitives'
 import { reducedMotion } from '../revealScroll'
 import { MILESTONE_COLOR, MilestoneIcon } from './milestoneIcons'
@@ -132,6 +136,7 @@ export function makeContextSection(ctx: ClientCtx, kit: ViewKit): (props: Contex
     const [hoverFlag, setHoverFlag] = useState<string | null>(null)
     const [folded, setFolded] = useState(readFolded)
     const [settling, setSettling] = useState(false)
+    const convNodes = conversationNodesOf(props)
     useEffect(() => {
       if (!settling) return undefined
       const timer = setTimeout(() => { setSettling(false) }, FOLD_SETTLE_MS)
@@ -153,6 +158,11 @@ export function makeContextSection(ctx: ClientCtx, kit: ViewKit): (props: Contex
     const hoverIndex = hoverStep !== null && hoverStep < steps.length ? hoverStep : null
     const hovered = flagHit === null && hoverIndex !== null ? steps[hoverIndex] : undefined
     const anchorIndex = flagHit === null ? hoverIndex : flagHit.targetIdx
+    const panelBrief = usePanelBrief(sessionId, series.seq, hovered?.seq ?? null)
+    const convBySeq = useMemo(
+      () => (panelBrief.row === null || convNodes === undefined ? null : conversationBySeqOf(convNodes)),
+      [convNodes, panelBrief.row],
+    )
     if (data === null || data.unsupported !== undefined) return null
     const line = headlineOf(data, pressure, breakdown)
     if (line.tokens <= 0 && data.last === undefined) return null
@@ -208,6 +218,7 @@ export function makeContextSection(ctx: ClientCtx, kit: ViewKit): (props: Contex
           note: [...entryRows.slice(1), t('timeline.ms.open')].join('\n'),
         }
       })()
+    const briefTips = panelBrief.row === null ? undefined : briefTipRowsOf(panelBrief.row, seq => convBySeq?.get(seq), t)
     const tip: TipContent | null = flagTip ?? (hovered === undefined
       ? null
       : {
@@ -216,6 +227,8 @@ export function makeContextSection(ctx: ClientCtx, kit: ViewKit): (props: Contex
         layout: 'delta',
         tone: hovered.net === 0 ? undefined : hovered.net < 0 ? 'down' : 'up',
         rows: hovered.up.map(part => ({ color: part.color, label: catLabel(part.key), value: `+${fmt(part.value)}` })),
+        ...(briefTips === undefined ? {} : { brief: briefTips }),
+        ...(panelBrief.loading ? { briefLoading: true } : {}),
       })
     const tipLeftPct = anchorIndex === null ? 0 : (anchorIndex + 0.5) / PANEL_STEP_COUNT * 100
     const flagLabel = (group: MilestoneGroup): string => {
@@ -346,6 +359,7 @@ export function makeContextSection(ctx: ClientCtx, kit: ViewKit): (props: Contex
                       className="lc-tip lc-bar-tip lc-psec-tip"
                       shown={tip !== null}
                       leftPct={tipLeftPct}
+                      align={tip?.layout === 'delta' ? 'start' : 'center'}
                     />
                   </div>
                 )

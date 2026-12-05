@@ -5,6 +5,7 @@ import {
   panelHeadRows,
   panelShownRowsOf,
   panelStepsOf,
+  readPanelBriefs,
   readPanelRecent,
   PANEL_STEP_COUNT,
   PANEL_SERIES_ROWS,
@@ -245,5 +246,18 @@ describe('panelSeries: facts read', () => {
     assert.deepEqual(await readPanelRecent('s1', new AbortController().signal), { requests: null, events: [] })
     stubFetch({ ok: true, value: { rev: 3, live: true, parts: { recent: { events: [] } } } })
     assert.deepEqual(await readPanelRecent('s1', new AbortController().signal), { requests: null, events: [] })
+  })
+
+  test('posts the brief part and serves only a decoded window', async () => {
+    const calls: { body?: Record<string, unknown>; signal?: AbortSignal }[] = []
+    stubFetch({ ok: true, value: { rev: 3, live: true, parts: { brief: [{ seq: 3, inputs: [] }] } } }, calls)
+    assert.deepEqual(await readPanelBriefs('s1', new AbortController().signal), [{ seq: 3, inputs: [] }])
+    assert.deepEqual(calls[0].body, { sessionId: 's1', parts: ['brief'], window: { requestsTail: PANEL_SERIES_ROWS } })
+    stubFetch({ ok: true, value: null })
+    assert.equal(await readPanelBriefs('s1', new AbortController().signal), null)
+    stubFetch({ ok: true, value: { rev: 3, live: true, parts: {}, missing: ['brief'] } })
+    assert.equal(await readPanelBriefs('s1', new AbortController().signal), null)
+    stubFetch({ ok: true, value: { rev: 3, live: true, parts: {} } })
+    assert.equal(await readPanelBriefs('s1', new AbortController().signal), null)
   })
 })

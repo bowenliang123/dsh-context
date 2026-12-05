@@ -4,7 +4,7 @@ import { UNKNOWN_TOOL_SOURCE, type Category, type HeaderRecord, type HeaderTool,
 import { CATS, CAT_COLOR, partsOf } from '../categories'
 import { dnaBaseLabel, dnaOf } from '../dna'
 import type { DnaItem } from '../dna'
-import type { ConversationNodeLike } from '../services'
+import { conversationBySeqOf } from '../services'
 import type { ContextSettings, DefaultDeltaBase, DefaultToolSort } from '../settings'
 import type { ViewKit } from '../viewkit'
 import { IconBrowse } from '../primitives'
@@ -74,11 +74,7 @@ export function makeContextBrowser(
     }
 
     const convNodes = props.convNodes
-    const convBySeq = useMemo(() => {
-      const m = new Map<number, ConversationNodeLike>()
-      for (const n of convNodes ?? []) m.set(n.seq, n)
-      return m
-    }, [convNodes])
+    const convBySeq = useMemo(() => conversationBySeqOf(convNodes ?? []), [convNodes])
 
     const openSeq = openElem !== null && openElem.startsWith('n')
       ? Number(openElem.slice(1))

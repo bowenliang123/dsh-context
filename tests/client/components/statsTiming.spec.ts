@@ -685,6 +685,38 @@ describe('TipBubble', () => {
     assert.equal(queryAll(bubble, '.lc-bar-tip-note').length, 0)
     await m.unmount()
   })
+
+  test('renders the brief skeleton and the step content lines', async () => {
+    const tipRef = createRef<HTMLDivElement>()
+    const base = { tipRef, className: 'lc-tip lc-bar-tip', onClass: 'lc-bar-tip-on', shown: true, style: {} }
+    const m = await mount(h(TipBubble, { ...base, content: { layout: 'delta', head: 'T1', figure: 'Δ +1', briefLoading: true } }))
+    const bubble = query(m.container, '.lc-bar-tip')
+    assert.equal(queryAll(bubble, '.lc-bar-tip-brief-skeleton').length, 1)
+    assert.equal(queryAll(bubble, '.lc-bar-tip-brief-line').length, 0)
+    await m.update(h(TipBubble, {
+      ...base, content: { layout: 'delta', head: 'T1', figure: 'Δ +1', briefLoading: true, brief: [] },
+    }))
+    assert.equal(queryAll(bubble, '.lc-bar-tip-brief-skeleton').length, 1)
+    await m.update(h(TipBubble, {
+      ...base,
+      content: {
+        layout: 'delta',
+        head: 'T1',
+        figure: 'Δ +1',
+        brief: [
+          { color: '#112233', tag: 'User', text: 'Open' },
+          { color: '#223344', text: 'a.ts', more: '+2' },
+          { color: '#334455', tag: 'Response', text: 'Done' },
+        ],
+      },
+    }))
+    assert.equal(queryAll(bubble, '.lc-bar-tip-brief-skeleton').length, 0)
+    assert.equal(queryAll(bubble, '.lc-bar-tip-brief-line').length, 3)
+    assert.deepEqual(queryAll(bubble, '.lc-bar-tip-brief-tag').map(tag => tag.textContent), ['User', 'Response'])
+    assert.deepEqual(queryAll(bubble, '.lc-bar-tip-brief-text').map(text => text.textContent), ['Open', 'a.ts', 'Done'])
+    assert.equal(query(bubble, '.lc-bar-tip-brief-more').textContent, '+2')
+    await m.unmount()
+  })
 })
 })
 

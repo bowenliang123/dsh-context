@@ -44,6 +44,12 @@ export function conversationNodesOf(props: {
   return undefined
 }
 
+export function conversationBySeqOf(nodes: readonly ConversationNodeLike[]): Map<number, ConversationNodeLike> {
+  const map = new Map<number, ConversationNodeLike>()
+  for (const node of nodes) map.set(node.seq, node)
+  return map
+}
+
 export interface SessionStandardProps {
   sessionId?: string
   useProjection?: (key: string) => unknown

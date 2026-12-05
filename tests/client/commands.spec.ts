@@ -15,7 +15,7 @@ import { grammarOfTool, highlightRuns } from '../../src/client/commandHighlight'
 import { disposeRetention } from '../../src/client/retention'
 import { type CodeHighlighter, type HighlightSpan } from '@deepseek-ai/dsh-client-ui-primitives'
 import { postRoute, postRouteEnvelope, postRouteQuietly, RouteError } from '../../src/client/route'
-import { briefNodes, briefOf } from '../../src/client/brief'
+import { briefNodes, briefOf } from '../../src/shared/brief'
 import { ATTACHMENT_ROUTE, BACKFILL_ROUTE, BALANCE_ROUTE, COMMANDS_ROUTE, DETAIL_ROUTE, FLEET_ROUTE, SKILLS_ROUTE, VERSION_ROUTE } from '../../src/client/apiRoutes'
 import { assemble, headerAt, systemAt, systemsAt } from '../../src/shared/assemble'
 
