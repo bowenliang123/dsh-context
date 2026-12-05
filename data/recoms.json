@@ -36,6 +36,24 @@
     }
   },
   {
+    "id": "88api",
+    "name": "88API",
+    "url": "https://dsh-context.dev/c/88api",
+    "icon": "https://dsh-context.dev/r/88api",
+    "slogan": {
+      "zh": "一个 Key，接入全球主流大模型。",
+      "en": "One key for the world's leading models."
+    },
+    "promotion": {
+      "zh": "Claude、GPT、Gemini 一站接入，按量计费！",
+      "en": "Claude, GPT and Gemini in one place, pay as you go!"
+    },
+    "tooltip": {
+      "zh": "特别感谢 88API，为智能体开发者提供稳定、易用的大模型 API 聚合服务。一个 API Key 即可接入 Claude、GPT、Gemini 等主流模型，兼容 OpenAI 与 Anthropic 接口，按量计费，支持开具发票，把更多时间留给创造。",
+      "en": "Special thanks to 88API for giving agent builders a stable, easy-to-use LLM API gateway. One API key connects Claude, GPT, Gemini and other leading models, compatible with OpenAI and Anthropic APIs, with pay-as-you-go billing and invoices available, so you can spend more time creating."
+    }
+  },
+  {
     "id": "powercontext",
     "name": "PowerContext",
     "url": "https://dsh-context.dev/c/powercontext",
