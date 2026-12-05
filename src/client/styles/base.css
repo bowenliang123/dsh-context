@@ -45,7 +45,7 @@ body:not([data-ds-dark-theme]) .lc-stat { box-shadow: var(--lc-shadow-tile); }
 .lc-searchbox-x::after { content: ''; position: absolute; inset: -4.5px; border-radius: 50%; }
 .lc-searchbox-x:hover { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-primary); }
 .lc-tip { position: absolute; z-index: 6; width: max-content; background: var(--dsw-alias-bg-layer-2); border: 1px solid var(--dsw-alias-border-l1); border-radius: 6px; padding: 6px 10px; font-size: 12px; color: var(--dsw-alias-label-primary); box-shadow: var(--dsw-shadow-lv3, 0 2px 8px rgba(0, 0, 0, 0.18)); pointer-events: none; opacity: 0; transition: opacity var(--ds-transition-duration, 0.2s) var(--ds-ease-in-out, ease-in-out); }
-.lc-tip.lc-tip-fixed { position: fixed; z-index: 300; bottom: auto; width: min(240px, calc(100vw - 16px)); max-width: min(240px, calc(100vw - 16px)); padding: 8px 10px; border-radius: 8px; transform: none; }
+.lc-tip.lc-tip-fixed { position: fixed; z-index: 300; bottom: auto; width: min(180px, calc(100vw - 16px)); max-width: min(180px, calc(100vw - 16px)); padding: 8px 10px; border-radius: 8px; transform: none; }
 .lc-events { display: flex; flex-direction: column; gap: 2px; height: 320px; overflow-y: auto; }
 .lc-fa-list { display: flex; flex-direction: column; height: 320px; overflow-y: auto; }
 .lc-window-slot { flex: none; }

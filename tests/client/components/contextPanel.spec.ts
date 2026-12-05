@@ -844,8 +844,8 @@ describe('ContextSection', () => {
 
   test('the floating panel tip keeps a stable width and scoped chrome', () => {
     const css = readFileSync(join(process.cwd(), 'src/client/styles/base.css'), 'utf8')
-    assert.match(css, /\.lc-tip\.lc-tip-fixed\s*\{[^}]*width:\s*min\(240px, calc\(100vw - 16px\)\);/, 'a fixed width stops the bubble resizing per hovered row')
-    assert.match(css, /\.lc-tip\.lc-tip-fixed\s*\{[^}]*max-width:\s*min\(240px, calc\(100vw - 16px\)\);/, 'the width stays inside the viewport')
+    assert.match(css, /\.lc-tip\.lc-tip-fixed\s*\{[^}]*[;{]\s*width:\s*min\(180px, calc\(100vw - 16px\)\);/, 'a fixed width stops the bubble resizing per hovered row')
+    assert.match(css, /\.lc-tip\.lc-tip-fixed\s*\{[^}]*max-width:\s*min\(180px, calc\(100vw - 16px\)\);/, 'the width stays inside the viewport')
     const tipCss = readFileSync(join(process.cwd(), 'src/client/styles/stackedBar.css'), 'utf8')
     assert.match(tipCss, /\.lc-bar-tip \.lc-bar-tip-head\s*\{[^}]*display:\s*flex;/, 'the flex head stays on bar tips')
     assert.match(tipCss, /\.lc-bar-tip \.lc-bar-tip-note\s*\{[^}]*font-size:\s*11px;/, 'the smaller note stays on bar tips')
