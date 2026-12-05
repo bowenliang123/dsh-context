@@ -202,7 +202,7 @@ describe('ContextSection', () => {
     const tip = query(document.body, '.lc-psec-tip')
     await hover(flags[0])
     assert.equal(tip.classList.contains('lc-bar-tip-on'), true)
-    assert.equal(text(query(tip, '.lc-bar-tip-head')), 'T1 S3')
+    assert.equal(text(query(tip, '.lc-bar-tip-head')), 'Turn 1 · Step 3')
     assert.equal(query<HTMLElement>(tip, '.lc-bar-tip-head .lc-bar-tip-dot').style.background, 'var(--dsw-alias-state-error-primary)')
     assert.equal(text(query(tip, '.lc-bar-tip-fig')), 'Compacted · −900')
     assert.equal(text(query(tip, '.lc-bar-tip-note')), 'Click to open this step')
@@ -220,7 +220,7 @@ describe('ContextSection', () => {
     assert.equal(flags[1].className.includes('lc-psec-flag-on'), false)
 
     await hover(flags[1])
-    assert.equal(text(query(tip, '.lc-bar-tip-head')), 'T0 S0', 'a step without a turn or step number stays honest')
+    assert.equal(text(query(tip, '.lc-bar-tip-head')), 'Turn 0 · Step 0', 'a step without a turn or step number stays honest')
     assert.equal(text(query(tip, '.lc-bar-tip-fig')), 'Todo added · ×2')
     assert.equal(text(query(tip, '.lc-bar-tip-note')), 'Skill · tdd\nClick to open this step')
     await m.update(h(Section, { sessionId: 's1', useProjection: projectionsOf(flaggedHead()), dismissOverlay: dismiss }))
@@ -262,7 +262,7 @@ describe('ContextSection', () => {
     const first = queryAll(m.container, '.lc-psec-col')[0]
     await hover(first)
     const tip = query(document.body, '.lc-psec-tip')
-    assert.equal(text(query(tip, '.lc-bar-tip-head')), 'T1 S3')
+    assert.equal(text(query(tip, '.lc-bar-tip-head')), 'Turn 1 · Step 3')
     assert.equal(text(query(tip, '.lc-bar-tip-fig')), 'Δ +20')
     const rows = queryAll(tip, '.lc-bar-tip-row')
     assert.deepEqual(rows.map(row => text(query(row, '.lc-bar-tip-row-label'))), ['User Messages', 'Assistant Messages'])
@@ -282,7 +282,7 @@ describe('ContextSection', () => {
 
     const second = queryAll(m.container, '.lc-psec-col')[1]
     await hover(second)
-    assert.equal(text(query(tip, '.lc-bar-tip-head')), 'T0 S0')
+    assert.equal(text(query(tip, '.lc-bar-tip-head')), 'Turn 0 · Step 0')
     assert.equal(text(query(tip, '.lc-bar-tip-fig')), 'Δ -50')
     assert.equal(queryAll(tip, '.lc-bar-tip-row').length, 0)
     assert.ok(query(tip, '.lc-bar-tip-fig').classList.contains('lc-bar-tip-fig-down'))
@@ -595,6 +595,8 @@ describe('ContextSection', () => {
     assert.equal(text(query(m.container, '.lc-psec-steps-label')), '增量')
     assert.deepEqual(queryAll(m.container, '.lc-psec-stat').map(text), ['7 工具', '1 命令', '2 技能', '— 子 Agent'])
     assert.equal(text(query(m.container, '.lc-psec-view')), '时间线')
+    await hover(queryAll(m.container, '.lc-psec-col')[0])
+    assert.equal(text(query(document.body, '.lc-psec-tip .lc-bar-tip-head')), '第 1 轮 · 第 3 步')
     await click(query(m.container, '.lc-psec-steps'))
     assert.deepEqual(openTab.mock.calls, [['dsh-context']])
     assert.equal(takeContextFocus('s1'), null)

@@ -525,6 +525,7 @@ export const DICT_DE = {
   'gate.ok': 'Verstanden',
   'footer': 'Token-Menge: „Geschätzt“ verwendet dieselbe Heuristik mit fester Dichte wie der integrierte tokenMeter von DeepSeek Harness (~4 Zeichen ≈ 1 Token); „Tatsächlich“ ist die vom Anbieter gemeldete Nutzung.',
   'tip.step': 'Runde {t} · Schritt {s} von {n}',
+  'tip.stepAt': 'Runde {t} · Schritt {s}',
   'tip.turn': 'Runde {t} · {n} Schritte',
   'tip.turn1': 'Runde {t} · 1 Schritt',
   'tip.total': 'Gesamt ≈ {n}',

@@ -525,6 +525,7 @@ export const DICT_EN = {
   'gate.ok': 'Got it',
   'footer': 'Token amount: “Estimated” uses the same fixed-density heuristic as DeepSeek Harness’s built-in tokenMeter (~4 chars ≈ 1 token); “Actual” is provider-reported usage.',
   'tip.step': 'Turn {t} · Step {s} of {n}',
+  'tip.stepAt': 'Turn {t} · Step {s}',
   'tip.turn': 'Turn {t} · {n} steps',
   'tip.turn1': 'Turn {t} · 1 step',
   'tip.total': 'Total ≈ {n}',

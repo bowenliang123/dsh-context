@@ -525,6 +525,7 @@ export const DICT_ES = {
   'gate.ok': 'Entendido',
   'footer': 'Cantidad de tokens: «Estimado» usa la misma heurística de densidad fija que el tokenMeter integrado de DeepSeek Harness (~4 caracteres ≈ 1 token); «Real» es el uso informado por el proveedor.',
   'tip.step': 'Turno {t} · Paso {s} de {n}',
+  'tip.stepAt': 'Turno {t} · Paso {s}',
   'tip.turn': 'Turno {t} · {n} pasos',
   'tip.turn1': 'Turno {t} · 1 paso',
   'tip.total': 'Total ≈ {n}',

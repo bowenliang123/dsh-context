@@ -525,6 +525,7 @@ export const DICT_JA = {
   'gate.ok': '了解',
   'footer': 'Token 数の集計：「推定」は DeepSeek Harness 内蔵 tokenMeter と同じ固定密度ヒューリスティック（約 4 文字 ≈ 1 Token）を使用し、「実測」はプロバイダー報告の使用量です。',
   'tip.step': 'ターン {t} · ステップ {s}（全 {n} ステップ）',
+  'tip.stepAt': 'ターン {t} · ステップ {s}',
   'tip.turn': 'ターン {t} · 全 {n} ステップ',
   'tip.turn1': 'ターン {t} · 全 1 ステップ',
   'tip.total': '合計 ≈ {n}',

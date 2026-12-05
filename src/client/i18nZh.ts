@@ -523,6 +523,7 @@ export const DICT_ZH = {
   'gate.ok': '知道了',
   'footer': 'Token 数量统计：「估算」与 DeepSeek Harness 内置 tokenMeter 相同的固定密度启发式（约 4 字符 ≈ 1 token）；「实际」为供应商上报用量。',
   'tip.step': '第 {t} 轮 · 第 {s} 步 (共 {n} 步)',
+  'tip.stepAt': '第 {t} 轮 · 第 {s} 步',
   'tip.turn': '第 {t} 轮 · 共 {n} 步',
   'tip.turn1': '第 {t} 轮 · 共 1 步',
   'tip.total': '合计 ≈ {n}',

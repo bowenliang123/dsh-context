@@ -124,6 +124,7 @@ function useSubagentCount(ctx: ClientCtx, sessionId: string): number | null {
 export function makeContextSection(ctx: ClientCtx, kit: ViewKit): (props: ContextSectionProps) => ReactElement | null {
   const { t, fmt, catLabel } = kit
   const signed = (value: number): string => value > 0 ? '+' + fmt(value) : fmt(value)
+  const stepHead = (turn?: number, step?: number): string => t('tip.stepAt', { t: turn ?? 0, s: step ?? 0 })
   const StackedBar = makeStackedBar(kit)
   function ContextSectionBody(props: ContextSectionProps): ReactElement | null {
     kit.useLocaleTick()
@@ -210,9 +211,10 @@ export function makeContextSection(ctx: ClientCtx, kit: ViewKit): (props: Contex
     const flagTip: TipContent | null = flagHit === null
       ? null
       : (() => {
-        const { head, rows: entryRows } = flagRowsOf(flagHit)
+        const { rows: entryRows } = flagRowsOf(flagHit)
+        const target = shownRows[flagHit.targetIdx]
         return {
-          head,
+          head: stepHead(target.turn, target.step),
           headColor: MILESTONE_COLOR[flagHit.entries[0].kind],
           figure: entryRows[0],
           note: [...entryRows.slice(1), t('timeline.ms.open')].join('\n'),
@@ -222,7 +224,7 @@ export function makeContextSection(ctx: ClientCtx, kit: ViewKit): (props: Contex
     const tip: TipContent | null = flagTip ?? (hovered === undefined
       ? null
       : {
-        head: t('browser.stepAt', { t: hovered.turn ?? 0, s: hovered.step ?? 0 }),
+        head: stepHead(hovered.turn, hovered.step),
         figure: t('tip.delta', { n: signed(hovered.net) }),
         layout: 'delta',
         tone: hovered.net === 0 ? undefined : hovered.net < 0 ? 'down' : 'up',
