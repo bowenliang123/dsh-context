@@ -201,6 +201,8 @@ export const DICT_RU = {
   'brief.turn': 'Пользователь',
   'brief.input': 'Вход',
   'brief.reply': 'Ответ',
+  'brief.think': 'Рассуждение',
+  'brief.call': 'Вызовы',
   'brief.more': '+{n}',
   'brief.noInputs': '(ничего нового)',
   'brief.locate': 'Показать в обозревателе контекста',

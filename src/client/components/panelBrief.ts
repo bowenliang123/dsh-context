@@ -2,8 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import type { BriefNodeFacts, BriefRowFacts } from '../../shared/brief'
 import type { ViewKit } from '../viewkit'
 import type { ConversationNodeLike } from '../seats'
-import { callSummaryOf } from '../callSummary'
+import { callPreviewsOf, callSummaryOf } from '../callSummary'
 import { CAT_COLOR } from '../categories'
+import { answerTextOf, reasoningTextOf } from '../conversationText'
 import { formLabelOf } from '../labels'
 import { readPanelBriefs } from '../panelSeries'
 import type { TipBriefLine } from './tip'
@@ -11,6 +12,8 @@ import type { TipBriefLine } from './tip'
 const RETRIES = 2
 
 const RETRY_MS = 300
+
+const PREVIEW_MAX = 240
 
 interface BriefState {
   sessionId: string
@@ -83,6 +86,21 @@ function briefInputLine(node: BriefNodeFacts, conv: ConversationNodeLike | undef
   }
 }
 
+function clipPreview(text: string): string {
+  const flat = text.replace(/\s+/g, ' ').trim()
+  if (flat.length <= PREVIEW_MAX) return flat
+  const cut = flat.slice(0, PREVIEW_MAX)
+  const last = cut.charCodeAt(cut.length - 1)
+  const safe = last >= 0xD800 && last <= 0xDBFF ? cut.slice(0, -1) : cut
+  return safe.trimEnd() + '…'
+}
+
+function callLineOf(conv: ConversationNodeLike | undefined): string {
+  return callPreviewsOf(conv)
+    .map(call => call.summary === null ? call.name : call.name + ' · ' + call.summary)
+    .join(' › ')
+}
+
 export function briefTipRowsOf(
   row: BriefRowFacts,
   convOf: (seq: number) => ConversationNodeLike | undefined,
@@ -101,7 +119,14 @@ export function briefTipRowsOf(
   }
   lines.push(...inputs)
   const response = row.response
-  const reply = response === undefined ? '' : (response.text ?? response.tag ?? '')
-  if (reply !== '') lines.push({ color: CAT_COLOR.assistant, tag: t('brief.reply'), text: reply })
+  if (response !== undefined) {
+    const conv = convOf(response.seq)
+    const thinking = clipPreview(reasoningTextOf(conv))
+    if (thinking !== '') lines.push({ color: CAT_COLOR.assistant, tag: t('brief.think'), text: thinking, wrap: true })
+    const reply = clipPreview(answerTextOf(conv)) || clipPreview(response.text ?? '')
+    if (reply !== '') lines.push({ color: CAT_COLOR.assistant, tag: t('brief.reply'), text: reply, wrap: true })
+    const calls = clipPreview(callLineOf(conv)) || clipPreview(response.tag ?? '')
+    if (calls !== '') lines.push({ color: CAT_COLOR.assistant, tag: t('brief.call'), text: calls, wrap: true })
+  }
   return lines
 }

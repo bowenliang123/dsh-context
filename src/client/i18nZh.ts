@@ -199,6 +199,8 @@ export const DICT_ZH = {
   'brief.turn': '用户',
   'brief.input': '输入',
   'brief.reply': '回复',
+  'brief.think': '思考',
+  'brief.call': '调用',
   'brief.more': '+{n}',
   'brief.noInputs': '（无新增）',
   'brief.locate': '在上下文浏览器中查看',

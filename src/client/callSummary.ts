@@ -16,23 +16,35 @@ export function callSummaryOf(conv: ConversationNodeLike | undefined): string | 
   return summaryInArgs(parseCallArgs(conv?.call?.argsRaw))
 }
 
-export function blockSummaryOf(conv: ConversationNodeLike | undefined): string | null {
-  if (conv === undefined || !Array.isArray(conv.blocks)) return null
+interface ToolCallBlock {
+  readonly name?: unknown
+  readonly argsRaw?: unknown
+}
+
+function toolCallBlocksOf(conv: ConversationNodeLike | undefined): ToolCallBlock[] {
+  if (conv === undefined || !Array.isArray(conv.blocks)) return []
+  const out: ToolCallBlock[] = []
   for (const b of conv.blocks) {
-    const blk = b !== null && typeof b === 'object' ? b as { kind?: string; argsRaw?: unknown } : null
-    if (blk === null || blk.kind !== 'tool-call') continue
-    const s = summaryInArgs(parseCallArgs(blk.argsRaw))
-    if (s !== null) return s
+    const blk = b !== null && typeof b === 'object' ? b as { kind?: unknown; name?: unknown; argsRaw?: unknown } : null
+    if (blk !== null && blk.kind === 'tool-call') out.push(blk)
+  }
+  return out
+}
+
+export function blockSummaryOf(conv: ConversationNodeLike | undefined): string | null {
+  for (const blk of toolCallBlocksOf(conv)) {
+    const summary = summaryInArgs(parseCallArgs(blk.argsRaw))
+    if (summary !== null) return summary
   }
   return null
 }
 
 export function callNamesOf(conv: ConversationNodeLike | undefined): string[] {
-  if (conv === undefined || !Array.isArray(conv.blocks)) return []
-  const names: string[] = []
-  for (const b of conv.blocks) {
-    const blk = b !== null && typeof b === 'object' ? b as { kind?: string; name?: unknown } : null
-    if (blk !== null && blk.kind === 'tool-call' && typeof blk.name === 'string') names.push(blk.name)
-  }
-  return names
+  return toolCallBlocksOf(conv).flatMap(blk => typeof blk.name === 'string' ? [blk.name] : [])
+}
+
+export function callPreviewsOf(conv: ConversationNodeLike | undefined): { name: string; summary: string | null }[] {
+  return toolCallBlocksOf(conv).flatMap(blk => typeof blk.name === 'string'
+    ? [{ name: blk.name, summary: summaryInArgs(parseCallArgs(blk.argsRaw)) }]
+    : [])
 }

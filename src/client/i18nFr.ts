@@ -201,6 +201,8 @@ export const DICT_FR = {
   'brief.turn': 'Utilisateur',
   'brief.input': 'Entrée',
   'brief.reply': 'Réponse',
+  'brief.think': 'Raisonnement',
+  'brief.call': 'Appels',
   'brief.more': '+{n}',
   'brief.noInputs': '(rien de nouveau)',
   'brief.locate': 'Révéler dans le navigateur de contexte',

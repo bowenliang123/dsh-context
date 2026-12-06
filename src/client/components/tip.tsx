@@ -55,6 +55,7 @@ export interface TipBriefLine {
   tag?: string
   text: string
   more?: string
+  wrap?: boolean
 }
 
 export interface TipContent {
@@ -261,7 +262,7 @@ export function TipBubble(props: TipBubbleProps): ReactElement {
                       <span className="lc-bar-tip-divider" aria-hidden="true" />
                       <span className="lc-bar-tip-brief">
                         {content.brief.map((line, index) => (
-                          <span key={index} className="lc-bar-tip-brief-line">
+                          <span key={index} className={'lc-bar-tip-brief-line' + (line.wrap === true ? ' lc-bar-tip-brief-line-wrap' : '')}>
                             <i className="lc-bar-tip-dot" style={{ background: line.color }} />
                             {line.tag !== undefined ? <b className="lc-bar-tip-brief-tag">{line.tag}</b> : null}
                             <span className="lc-bar-tip-brief-text">{line.text}</span>

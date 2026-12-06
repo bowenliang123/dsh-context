@@ -5,7 +5,7 @@ import { makeKit, mount, query, text, until } from '../helpers/kit'
 import { readPanelBriefs } from '../../../src/client/panelSeries'
 import { briefTipRowsOf, usePanelBrief } from '../../../src/client/components/panelBrief'
 import { CAT_COLOR } from '../../../src/client/categories'
-import type { BriefRowFacts } from '../../../src/shared/brief'
+import type { BriefNodeFacts, BriefRowFacts } from '../../../src/shared/brief'
 import type { ConversationNodeLike } from '../../../src/client/seats'
 
 vi.mock('../../../src/client/panelSeries', () => ({ readPanelBriefs: vi.fn() }))
@@ -147,21 +147,23 @@ describe('briefTipRowsOf', () => {
     seq: 2,
     call: { name: 'read', argsRaw: '{"file_path":"src/a.ts"}' },
   }
+  const rowOf = (
+    response: BriefRowFacts['response'],
+    inputs: BriefNodeFacts[] = [],
+    extra: Partial<BriefRowFacts> = {},
+  ): BriefRowFacts => ({ seq: 3, inputs, ...extra, ...(response === undefined ? {} : { response }) })
 
-  test('maps the opener, category items, reply, and hidden count', () => {
-    const lines = briefTipRowsOf({
-      seq: 3,
+  test('maps the opener, category items, calls fallback, and hidden count', () => {
+    const lines = briefTipRowsOf(rowOf({ seq: 3, cat: 'assistant', tag: 'read › edit' }, [
+      { seq: 2, cat: 'tool', tag: 'read', err: true },
+      { seq: 2, cat: 'inject', form: 'notice', text: 'Injected note' },
+      { seq: 2, cat: 'skill', text: 'Skill text' },
+      { seq: 2, cat: 'skill' },
+      { seq: 9, cat: 'skill' },
+    ], {
       opener: { seq: 1, cat: 'user', text: 'Open the turn' },
-      inputs: [
-        { seq: 2, cat: 'tool', tag: 'read', err: true },
-        { seq: 2, cat: 'inject', form: 'notice', text: 'Injected note' },
-        { seq: 2, cat: 'skill', text: 'Skill text' },
-        { seq: 2, cat: 'skill' },
-        { seq: 9, cat: 'skill' },
-      ],
       hiddenInputs: 2,
-      response: { seq: 3, cat: 'assistant', tag: 'read › edit' },
-    }, seq => seq === 2 ? conv : undefined, kit.t)
+    }), seq => seq === 2 ? conv : undefined, kit.t)
     assert.equal(lines.length, 6)
     assert.equal(lines[0].tag, kit.t('brief.turn'))
     assert.equal(lines[0].text, 'Open the turn')
@@ -176,18 +178,70 @@ describe('briefTipRowsOf', () => {
     assert.equal(lines[4].text, 'src/a.ts')
     assert.equal(lines[4].tag, undefined)
     assert.equal(lines[4].more, kit.t('brief.more', { n: 2 }))
-    assert.equal(lines[5].tag, kit.t('brief.reply'))
+    assert.equal(lines[5].tag, kit.t('brief.call'))
     assert.equal(lines[5].text, 'read › edit')
     assert.equal(lines[5].color, CAT_COLOR.assistant)
+    assert.equal(lines[5].wrap, true)
+  })
+
+  test('splits the response into thinking, reply, and calls from the conversation node', () => {
+    const assistant: ConversationNodeLike = {
+      kind: 'assistant',
+      seq: 3,
+      blocks: [
+        { kind: 'reasoning', text: '  Think\nabout the  patch ' },
+        { kind: 'text', text: 'Applied the full paragraph' },
+        { kind: 'tool-call', name: 'read', argsRaw: '{"file_path":"src/a.ts"}' },
+        { kind: 'tool-call', name: 'apply_patch' },
+        { kind: 'tool-call', argsRaw: '{}' },
+        { kind: 'text', text: 42 },
+        null,
+        'junk',
+      ],
+    }
+    const lines = briefTipRowsOf(
+      rowOf({ seq: 3, cat: 'assistant', text: 'Applied it', tag: 'read › apply_patch' }),
+      seq => seq === 3 ? assistant : undefined,
+      kit.t,
+    )
+    assert.deepEqual(lines.map(line => line.tag), [kit.t('brief.think'), kit.t('brief.reply'), kit.t('brief.call')])
+    assert.deepEqual(lines.map(line => line.text), ['Think about the patch', 'Applied the full paragraph', 'read · src/a.ts › apply_patch'])
+    for (const line of lines) {
+      assert.equal(line.color, CAT_COLOR.assistant)
+      assert.equal(line.wrap, true)
+    }
+  })
+
+  test('falls back to the facts reply and calls without a node and reads a blockless node body', () => {
+    const facts = { seq: 3, cat: 'assistant' as const, text: 'Done', tag: 'read › edit' }
+    const absent = briefTipRowsOf(rowOf(facts), () => undefined, kit.t)
+    assert.deepEqual(absent.map(line => line.tag), [kit.t('brief.reply'), kit.t('brief.call')])
+    assert.deepEqual(absent.map(line => line.text), ['Done', 'read › edit'])
+    const blockless: ConversationNodeLike = { kind: 'assistant', seq: 3, content: [{ type: 'text', text: 'legacy' }] }
+    const legacy = briefTipRowsOf(rowOf({ seq: 3, cat: 'assistant', tag: 'write' }), () => blockless, kit.t)
+    assert.deepEqual(legacy.map(line => line.tag), [kit.t('brief.reply'), kit.t('brief.call')])
+    assert.deepEqual(legacy.map(line => line.text), ['legacy', 'write'])
+  })
+
+  test('clips the thinking preview and drops a blank one', () => {
+    const assistant = (text: string): ConversationNodeLike => ({ kind: 'assistant', seq: 3, blocks: [{ kind: 'reasoning', text }] })
+    const response = { seq: 3, cat: 'assistant' as const, tag: 'read' }
+    const clipped = briefTipRowsOf(rowOf(response), () => assistant('x'.repeat(300)), kit.t)
+    assert.equal(clipped[0].tag, kit.t('brief.think'))
+    assert.equal(clipped[0].text, 'x'.repeat(240) + '…')
+    assert.equal(clipped[1].text, 'read')
+    const trimmed = briefTipRowsOf(rowOf(response), () => assistant('y'.repeat(239) + ' tail'), kit.t)
+    assert.equal(trimmed[0].text, 'y'.repeat(239) + '…')
+    const emoji = briefTipRowsOf(rowOf(response), () => assistant('x'.repeat(239) + '😀 tail'), kit.t)
+    assert.equal(emoji[0].text, 'x'.repeat(239) + '…')
+    const blank = briefTipRowsOf(rowOf(response), () => assistant(' \n '), kit.t)
+    assert.deepEqual(blank.map(line => line.tag), [kit.t('brief.call')])
   })
 
   test('drops empty opener, input, and reply parts', () => {
-    const lines = briefTipRowsOf({
-      seq: 3,
+    const lines = briefTipRowsOf(rowOf({ seq: 3, cat: 'assistant' }, [{ seq: 2, cat: 'tool', tag: '' }], {
       opener: { seq: 1, cat: 'user', text: '' },
-      inputs: [{ seq: 2, cat: 'tool', tag: '' }],
-      response: { seq: 3, cat: 'assistant' },
-    }, () => undefined, kit.t)
+    }), () => undefined, kit.t)
     assert.deepEqual(lines, [])
     const empty = briefTipRowsOf({ seq: 4, inputs: [] }, () => undefined, kit.t)
     assert.deepEqual(empty, [])

@@ -31,6 +31,7 @@
 .lc-psec-down { position: absolute; right: 0; bottom: 0; left: 0; height: 2px; border-radius: 1px; background: var(--dsw-alias-state-error-primary); }
 .lc-psec-skel { height: 52px; gap: 2px; }
 .lc-psec-tip .lc-bar-tip-note { white-space: pre-line; }
+.lc-tip.lc-psec-tip.lc-tip-fixed { width: min(280px, calc(100vw - 16px)); max-width: min(280px, calc(100vw - 16px)); }
 .lc-psec-foot { --lc-psec-fold: 24px; position: relative; display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px 0; min-width: 0; padding: 0 calc(var(--lc-psec-fold) + 2px) 0 4px; color: var(--dsw-alias-label-tertiary); font-size: 11px; line-height: 18px; }
 .lc-psec-stat { display: inline-block; white-space: nowrap; }
 .lc-psec-link { appearance: none; padding: 0; border: 0; border-radius: 3px; background: transparent; color: var(--dsw-alias-label-tertiary); font: inherit; cursor: pointer; }

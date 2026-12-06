@@ -201,6 +201,8 @@ export const DICT_EN = {
   'brief.turn': 'User',
   'brief.input': 'In',
   'brief.reply': 'Response',
+  'brief.think': 'Thinking',
+  'brief.call': 'Calls',
   'brief.more': '+{n}',
   'brief.noInputs': '(nothing new)',
   'brief.locate': 'Reveal in Context Browser',

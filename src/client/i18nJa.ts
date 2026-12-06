@@ -201,6 +201,8 @@ export const DICT_JA = {
   'brief.turn': 'ユーザー',
   'brief.input': '入力',
   'brief.reply': '応答',
+  'brief.think': '思考',
+  'brief.call': '呼び出し',
   'brief.more': '+{n}',
   'brief.noInputs': '（新規なし）',
   'brief.locate': 'コンテキストブラウザーで表示',
