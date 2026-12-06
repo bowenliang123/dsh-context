@@ -25,6 +25,25 @@
 
 [![dsh-context と DeepSeek Harness：コンテキストの構成、変遷、マルチ Agent チーム](https://raw.githubusercontent.com/bowenliang123/dsh-context/main/docs/video-cover.jpg)](https://www.bilibili.com/video/BV1bn4K6TEEV/)
 
+## ❤️ スポンサー
+
+> [ここに掲載しませんか？](mailto:liang.bowen.123@qq.com)
+
+<details open>
+<summary>折りたたむ</summary>
+
+dsh-context の継続的な開発を支援してくださるスポンサー各社に感謝します：
+
+| スポンサー | 概要 |
+| --- | --- |
+| [![Zilliz Cloud](https://raw.githubusercontent.com/bowenliang123/dsh-context/main/docs/sponsors/zilliz-cloud.png)](https://dsh-context.dev/c/zilliz-cloud) | **Zilliz Cloud**<br>Milvus の開発元によるフルマネージドベクトルデータベース。知識ベース、セマンティック検索、Agent の記憶を手軽に構築できます。 **[無料トライアル →](https://dsh-context.dev/c/zilliz-cloud)** |
+| [![88API](https://raw.githubusercontent.com/bowenliang123/dsh-context/main/docs/sponsors/88api.png)](https://dsh-context.dev/c/88api) | **88API**<br>1 つのキーで Claude、GPT、Gemini などの主要モデルに接続。従量課金で、請求書の発行にも対応します。 **[登録する →](https://dsh-context.dev/c/88api)** |
+| [![FastAI](https://raw.githubusercontent.com/bowenliang123/dsh-context/main/docs/sponsors/fastai.png)](https://dsh-context.dev/c/fastai) | **FastAI**<br>Alibaba Cloud・Tencent Cloud 提携チャネルの企業向け大規模言語モデル API。法人振込・請求書に対応し、登録で 100 万 Token 進呈、DeepSeek が 30% オフ。 **[登録する →](https://dsh-context.dev/c/fastai)** |
+| [![SubRouter](https://raw.githubusercontent.com/bowenliang123/dsh-context/main/docs/sponsors/subrouter.png)](https://dsh-context.dev/c/subrouter) | **SubRouter**<br>1 つのキーで Claude、GPT、Gemini、DeepSeek など数百のモデルを呼び出せ、価格は公式より安価。登録時に 100 万 Token を進呈。 **[登録する →](https://dsh-context.dev/c/subrouter)** |
+| [![PowerContext](https://raw.githubusercontent.com/bowenliang123/dsh-context/main/docs/sponsors/powercontext.png)](https://dsh-context.dev/c/powercontext) | **PowerContext**<br>OceanBase が公開するオープンソースの Agent 記憶・コンテキストエンジン。セッションをまたいで呼び出せ、SWE-bench Pro の実測で入力 Token が約 25% 減少しました。 **[GitHub →](https://dsh-context.dev/c/powercontext)** |
+
+</details>
+
 ## インストール / 更新
 
 ### DeepSeek Harness の Web 版またはデスクトップ版にインストール

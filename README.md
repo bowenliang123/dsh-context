@@ -25,6 +25,25 @@
 
 [![dsh-context 与 DeepSeek Harness：上下文组成、演进与多 Agent 团队](https://raw.githubusercontent.com/bowenliang123/dsh-context/main/docs/video-cover.jpg)](https://www.bilibili.com/video/BV1bn4K6TEEV/)
 
+## ❤️ 赞助商
+
+> [想让你的品牌出现在这里？](mailto:liang.bowen.123@qq.com)
+
+<details open>
+<summary>点击折叠</summary>
+
+感谢以下赞助商对 dsh-context 持续开发的支持：
+
+| 赞助商 | 简介 |
+| --- | --- |
+| [![Zilliz Cloud](https://raw.githubusercontent.com/bowenliang123/dsh-context/main/docs/sponsors/zilliz-cloud.png)](https://dsh-context.dev/c/zilliz-cloud) | **Zilliz Cloud**<br>Milvus 原厂的全托管向量数据库，轻松构建知识库、语义搜索与 Agent 记忆。 **[免费试用 →](https://dsh-context.dev/c/zilliz-cloud)** |
+| [![88API](https://raw.githubusercontent.com/bowenliang123/dsh-context/main/docs/sponsors/88api.png)](https://dsh-context.dev/c/88api) | **88API**<br>一个 Key 接入 Claude、GPT、Gemini 等主流模型，按量计费、可开票。 **[立即注册 →](https://dsh-context.dev/c/88api)** |
+| [![FastAI](https://raw.githubusercontent.com/bowenliang123/dsh-context/main/docs/sponsors/fastai.png)](https://dsh-context.dev/c/fastai) | **FastAI**<br>阿里云腾讯云合作渠道，企业级大模型 API，支持对公付款与合规发票；注册送百万 Token，DeepSeek 7 折。 **[注册领取 →](https://dsh-context.dev/c/fastai)** |
+| [![SubRouter](https://raw.githubusercontent.com/bowenliang123/dsh-context/main/docs/sponsors/subrouter.png)](https://dsh-context.dev/c/subrouter) | **SubRouter**<br>一个密钥用遍 Claude、GPT、Gemini、DeepSeek 等数百个模型，价格低于官方，注册送 100 万 Token。 **[注册领取 →](https://dsh-context.dev/c/subrouter)** |
+| [![PowerContext](https://raw.githubusercontent.com/bowenliang123/dsh-context/main/docs/sponsors/powercontext.png)](https://dsh-context.dev/c/powercontext) | **PowerContext**<br>OceanBase 开源的 Agent 记忆与上下文引擎，跨会话召回，SWE-bench Pro 实测输入 Token 减少约 25%。 **[GitHub →](https://dsh-context.dev/c/powercontext)** |
+
+</details>
+
 ## 安装 / 更新
 
 ### 在 DeepSeek Harness 网页版或桌面版中安装

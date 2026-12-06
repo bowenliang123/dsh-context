@@ -25,6 +25,25 @@
 
 [![dsh-context и DeepSeek Harness: состав контекста, развитие и команды агентов](https://raw.githubusercontent.com/bowenliang123/dsh-context/main/docs/video-cover.jpg)](https://www.bilibili.com/video/BV1bn4K6TEEV/)
 
+## ❤️ Спонсоры
+
+> [Хотите оказаться здесь?](mailto:liang.bowen.123@qq.com)
+
+<details open>
+<summary>Нажмите, чтобы свернуть</summary>
+
+Спасибо этим спонсорам за поддержку развития dsh-context:
+
+| Спонсор | О проекте |
+| --- | --- |
+| [![Zilliz Cloud](https://raw.githubusercontent.com/bowenliang123/dsh-context/main/docs/sponsors/zilliz-cloud.png)](https://dsh-context.dev/c/zilliz-cloud) | **Zilliz Cloud**<br>Полностью управляемая векторная база данных от создателей Milvus для баз знаний, семантического поиска и памяти агентов. **[Попробовать бесплатно →](https://dsh-context.dev/c/zilliz-cloud)** |
+| [![88API](https://raw.githubusercontent.com/bowenliang123/dsh-context/main/docs/sponsors/88api.png)](https://dsh-context.dev/c/88api) | **88API**<br>Один ключ для Claude, GPT, Gemini и других ведущих моделей; оплата по факту использования и счета. **[Зарегистрироваться →](https://dsh-context.dev/c/88api)** |
+| [![FastAI](https://raw.githubusercontent.com/bowenliang123/dsh-context/main/docs/sponsors/fastai.png)](https://dsh-context.dev/c/fastai) | **FastAI**<br>Корпоративные API LLM через партнёрские каналы Alibaba Cloud и Tencent Cloud, с корпоративными платежами и выставлением счетов; миллион токенов бесплатно и DeepSeek со скидкой 30% при регистрации. **[Зарегистрироваться →](https://dsh-context.dev/c/fastai)** |
+| [![SubRouter](https://raw.githubusercontent.com/bowenliang123/dsh-context/main/docs/sponsors/subrouter.png)](https://dsh-context.dev/c/subrouter) | **SubRouter**<br>Один ключ для сотен моделей, включая Claude, GPT, Gemini и DeepSeek, по ценам ниже официальных, и 1 000 000 токенов бесплатно при регистрации. **[Зарегистрироваться →](https://dsh-context.dev/c/subrouter)** |
+| [![PowerContext](https://raw.githubusercontent.com/bowenliang123/dsh-context/main/docs/sponsors/powercontext.png)](https://dsh-context.dev/c/powercontext) | **PowerContext**<br>Открытый движок памяти и контекста для агентов от OceanBase, снижающий совокупные входные токены примерно на 25% на SWE-bench Pro. **[GitHub →](https://dsh-context.dev/c/powercontext)** |
+
+</details>
+
 ## Установка / обновление
 
 ### Установка в DeepSeek Harness web или desktop
