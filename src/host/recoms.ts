@@ -125,7 +125,7 @@ export function watchRecomChannel(ctx: Context, options: RecomChannelOptions = {
   const saveCache = async (recoms: Recom[], fetchedAt: number, sourceUrl?: string): Promise<void> => {
     if (cachePath === null) return
     try {
-      await cacheIo.write(cachePath, JSON.stringify({ format: RECOM_CACHE_FORMAT, fetchedAt, recoms, sourceUrl }))
+      await cacheIo.write(cachePath, JSON.stringify({ format: RECOM_CACHE_FORMAT, fetchedAt, recoms, sourceUrl }, null, 2))
     } catch {
     }
   }

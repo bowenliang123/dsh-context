@@ -192,7 +192,9 @@ describe('recom cache', () => {
     assert.deepEqual(await first.json(), { ok: true, value: [recom('cached')], degraded: false }, 'the persisted list serves before the network')
     assert.equal(calls.length, 1, 'the refresh starts behind the reply')
     await until(() => (io.writes > 0 ? true : undefined), 'the refreshed list never persisted')
-    const saved = JSON.parse(io.files.get(CACHE_PATH) ?? '{}') as { format?: unknown; fetchedAt?: unknown; recoms?: Recom[]; sourceUrl?: unknown }
+    const text = io.files.get(CACHE_PATH) ?? '{}'
+    assert.ok(text.startsWith('{\n  "format": '), 'the persisted file is indented across lines')
+    const saved = JSON.parse(text) as { format?: unknown; fetchedAt?: unknown; recoms?: Recom[]; sourceUrl?: unknown }
     assert.equal(saved.format, RECOM_CACHE_FORMAT)
     assert.equal(saved.fetchedAt, clock)
     assert.deepEqual(saved.recoms?.map(item => item.id), ['fresh'])
