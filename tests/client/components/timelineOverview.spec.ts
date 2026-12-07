@@ -176,11 +176,9 @@ describe('TimelineOverview metric curve', () => {
     await cache.unmount()
   })
 
-  test('no metric draws no curve and leaves an empty axis gutter', async () => {
+  test('no metric draws no curve and frees the axis gutter', async () => {
     const m = await mount(h(TimelineOverview, overviewPropsOf([req(1, { activeMs: 1000 }), req(2, { activeMs: 2000 })], { metric: null })))
-    const axis = query(m.container, '.lc-axis-r')
-    assert.equal(axis.hasAttribute('aria-hidden'), true)
-    assert.equal(axis.textContent, '')
+    assert.equal(m.container.querySelector('.lc-axis-r'), null)
     assert.equal(queryAll(m.container, 'polyline').length, 0)
     await m.unmount()
   })

@@ -258,9 +258,7 @@ describe('ContextView — interactions', () => {
     assert.equal(text(trigger), DICT_EN['timeline.none'])
     assert.equal(trigger.getAttribute('aria-label'), `${DICT_EN['timeline.metric']}: ${DICT_EN['timeline.noneAria']}`)
     assert.equal(trigger.title, DICT_EN['timeline.noneTip'])
-    const noneAxis = query(m.container, '.lc-axis-r')
-    assert.equal(noneAxis.hasAttribute('aria-hidden'), true, 'the opt-out keeps the axis gutter')
-    assert.equal(text(noneAxis), '', 'the empty axis carries no labels')
+    assert.equal(m.container.querySelector('.lc-axis-r'), null, 'the opt-out frees the axis gutter')
     assert.equal(queryAll(m.container, '.lc-duration').length, 0, 'the opt-out draws no curve')
 
     await click(trigger)

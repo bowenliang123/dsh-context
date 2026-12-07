@@ -207,13 +207,11 @@ describe('TimelineChart metric curve', () => {
     await cache.unmount()
   })
 
-  test('no metric draws no curve and leaves an empty axis gutter', async () => {
+  test('no metric draws no curve and frees the axis gutter', async () => {
     const reqs = [req(1, { activeMs: 1000 }), req(2, { activeMs: 2000 })]
     const m = await mount(h(TimelineChart, propsOf(reqs, { metric: null, hoveredSeq: 1 })))
     assert.equal(queryAll(m.container, '.lc-duration').length, 0)
-    const axis = query(m.container, '.lc-axis-r')
-    assert.equal(axis.hasAttribute('aria-hidden'), true)
-    assert.equal(axis.textContent, '')
+    assert.equal(m.container.querySelector('.lc-axis-r'), null)
     const rows = queryAll(query(m.container, '.lc-chart-tip'), 'span').map(row => row.textContent)
     assert.equal(rows.length, 2, 'the tip keeps the step and the total only')
     await m.unmount()

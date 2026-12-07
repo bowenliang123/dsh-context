@@ -4,8 +4,10 @@
 .lc-timeline-lane .lc-stacked { height: 10px; margin: 3px 0; }
 .lc-axis { position: relative; width: 40px; height: 150px; padding-top: 18px; box-sizing: border-box; color: var(--dsw-alias-label-secondary); font-size: 11px; }
 .lc-axis span { position: absolute; right: 0; line-height: 1; }
-.lc-axis-r { width: 34px; flex: none; }
-.lc-axis-r span { left: 0; right: auto; }
+.lc-axis-r { width: auto; flex: none; }
+.lc-axis-r span { left: 0; right: auto; white-space: nowrap; }
+.lc-axis .lc-axis-sizer { display: grid; width: max-content; position: static; visibility: hidden; }
+.lc-axis .lc-axis-sizer span { position: static; }
 .lc-axis-top { top: 13px; }
 .lc-axis-q3 { top: 41px; }
 .lc-axis-mid { top: 69px; }
