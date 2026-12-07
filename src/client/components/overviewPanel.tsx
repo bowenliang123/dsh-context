@@ -17,6 +17,7 @@ import type { SkillInfo } from '../../shared/types'
 import { daysBackOf, shiftDayKey } from '../../shared/days'
 import type { ViewKit } from '../viewkit'
 import { makeBalanceCapsule } from './balanceCapsule'
+import { StepPick } from './browserPick'
 import { ClearableInput } from './clearableInput'
 import { makeDateRange } from './dateRange'
 import { makeErrorBoundary } from './errorBoundary'
@@ -425,16 +426,12 @@ export function makeOverviewPanel(
                           clearLabel={t('field.clear')}
                           onChange={setQuery}
                         />
-                        <select
-                          className="lc-ov-cover"
+                        <StepPick
                           value={coverage}
-                          aria-label={t('ov.cover.label')}
-                          onChange={(ev) => { setCoverage(ev.target.value as OverviewCoverage) }}
-                        >
-                          {COVERAGE.map(c => (
-                            <option key={c} value={c}>{t('ov.cover.' + c)}</option>
-                          ))}
-                        </select>
+                          options={COVERAGE.map(c => ({ value: c, label: t('ov.cover.' + c) }))}
+                          ariaLabel={t('ov.cover.label')}
+                          onChange={(next) => { setCoverage(next as OverviewCoverage) }}
+                        />
                         <div className="lc-gran" role="group" aria-label={t('ov.list.sortLabel')}>
                           {SORTS.map(s => (
                             <button

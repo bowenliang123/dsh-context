@@ -234,26 +234,26 @@ describe('ContextView — interactions', () => {
 
     await click(trigger)
     assert.deepEqual(
-      queryAll(group, '.lc-br-pick-opt').map(option => option.textContent),
+      queryAll(document.body, '.lc-br-pick-opt').map(option => option.textContent),
       [DICT_EN['timeline.duration'], DICT_EN['timeline.tps'], DICT_EN['timeline.cacheAxis'], DICT_EN['timeline.none']],
       'duration, tps, cache and the opt-out',
     )
-    assert.equal(query(group, '.lc-br-pick-opt[data-value="duration"]').getAttribute('aria-selected'), 'true')
-    assert.equal(query(group, '.lc-br-pick-opt[data-value="tps"]').getAttribute('title'), DICT_EN['timeline.tpsTip'])
-    assert.equal(query(group, '.lc-br-pick-opt[data-value="none"]').getAttribute('aria-label'), DICT_EN['timeline.noneAria'])
-    await click(query(group, '.lc-br-pick-opt[data-value="tps"]'))
+    assert.equal(query(document.body, '.lc-br-pick-opt[data-value="duration"]').getAttribute('aria-selected'), 'true')
+    assert.equal(query(document.body, '.lc-br-pick-opt[data-value="tps"]').getAttribute('title'), DICT_EN['timeline.tpsTip'])
+    assert.equal(query(document.body, '.lc-br-pick-opt[data-value="none"]').getAttribute('aria-label'), DICT_EN['timeline.noneAria'])
+    await click(query(document.body, '.lc-br-pick-opt[data-value="tps"]'))
     assert.equal(trigger.dataset.value, 'tps')
     assert.equal(trigger.title, DICT_EN['timeline.tpsTip'])
     assert.equal(text(query(m.container, '.lc-axis-r .lc-axis-top')), '60')
 
     await click(trigger)
-    await click(query(group, '.lc-br-pick-opt[data-value="cache"]'))
+    await click(query(document.body, '.lc-br-pick-opt[data-value="cache"]'))
     assert.equal(trigger.title, DICT_EN['timeline.cacheTip'])
     assert.equal(text(query(m.container, '.lc-axis-r .lc-axis-top')), '100%')
     assert.equal(text(query(m.container, '.lc-axis-r .lc-axis-mid')), '50%')
 
     await click(trigger)
-    await click(query(group, '.lc-br-pick-opt[data-value="none"]'))
+    await click(query(document.body, '.lc-br-pick-opt[data-value="none"]'))
     assert.equal(trigger.dataset.value, 'none')
     assert.equal(text(trigger), DICT_EN['timeline.none'])
     assert.equal(trigger.getAttribute('aria-label'), `${DICT_EN['timeline.metric']}: ${DICT_EN['timeline.noneAria']}`)
@@ -262,7 +262,7 @@ describe('ContextView — interactions', () => {
     assert.equal(queryAll(m.container, '.lc-duration').length, 0, 'the opt-out draws no curve')
 
     await click(trigger)
-    await click(query(group, '.lc-br-pick-opt[data-value="duration"]'))
+    await click(query(document.body, '.lc-br-pick-opt[data-value="duration"]'))
     assert.equal(trigger.dataset.value, 'duration')
     assert.equal(text(query(m.container, '.lc-axis-r .lc-axis-top')), '2.0s')
 

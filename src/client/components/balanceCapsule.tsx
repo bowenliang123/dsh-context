@@ -6,7 +6,7 @@ import type { BalanceSource, PlatformBalanceEntry, PlatformBalances } from '../.
 import type { ContextSettings } from '../settings'
 import type { ClientCtx } from '../services'
 import type { ViewKit } from '../viewkit'
-import { useAnchoredPanel } from './anchoredPanel'
+import { HIDDEN_PANEL, useAnchoredPanel } from './anchoredPanel'
 import { useEscapeClose } from './escapeClose'
 
 const USAGE_URL = 'https://platform.deepseek.com/usage'
@@ -114,7 +114,7 @@ export function makeBalanceCapsule(ctx: ClientCtx, kit: ViewKit, settings: Conte
             className="lc-tip lc-bal-panel"
             role="dialog"
             aria-label={t('balance.title')}
-            style={spot === null ? { left: 0, top: 0, visibility: 'hidden' } : { left: spot.left, top: spot.top }}
+            style={spot ?? HIDDEN_PANEL}
           >
             {rows.map(({ source, entry }) => (
               <button

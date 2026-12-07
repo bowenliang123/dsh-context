@@ -262,13 +262,13 @@ describe('the dropdown', () => {
     assert.equal(panel(), null, 'Escape closes the panel')
 
     await openPanel(m)
-    await act(async () => { panel()!.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })) })
+    await act(async () => { panel()!.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true })) })
     assert.ok(panel() !== null, 'a press inside the portaled panel keeps it open')
 
-    await act(async () => { window.dispatchEvent(new MouseEvent('mousedown')) })
+    await act(async () => { window.dispatchEvent(new MouseEvent('pointerdown')) })
     assert.ok(panel() !== null, 'an event with no node target is ignored')
 
-    await act(async () => { document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })) })
+    await act(async () => { document.body.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true })) })
     assert.equal(panel(), null, 'a press outside closes it')
 
     await openPanel(m)

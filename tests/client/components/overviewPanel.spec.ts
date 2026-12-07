@@ -8,7 +8,7 @@ import { createContextSettings, type ContextSettings } from '../../../src/client
 import type { DefaultOverviewRange } from '../../../src/shared/types'
 import { shiftDayKey } from '../../../src/shared/days'
 import { TestClientCtx, asClientCtx } from '../helpers/harness'
-import { click, flush, hover, makeKit, mount, query, queryAll, settle, text, unhover } from '../helpers/kit'
+import { click, flush, hover, makeKit, mount, query, queryAll, settle, text, unhover, type Mounted } from '../helpers/kit'
 import {
   NOW, TODAY, YESTERDAY, panelDaysValue as daysValueFor, panelRows, panelRowsWithArchivedBeta,
   panelSessionsSnapshot as sessionsSnapshot, panelSummaryRaw as summaryRaw, panelSummaryValue as summaryValueFor, scopeOf,
@@ -246,9 +246,10 @@ describe('OverviewPanel', () => {
     assert.equal(cards.length, 2)
     const betaCard = cards.find(c => text(c).includes('beta session'))
     assert.ok(betaCard !== undefined && text(betaCard).includes('Archived'), 'the archived card carries the tag')
-    const select = query<HTMLSelectElement>(m.container, 'select.lc-ov-cover')
-    assert.deepEqual([...select.options].map(o => o.textContent), ['All (show archived)', 'Hide archived', 'Archived only'])
-    await actSelect(select, 'active')
+    const cover = query<HTMLButtonElement>(m.container, '.lc-ov-list-head .lc-br-pick')
+    await click(cover)
+    assert.deepEqual(queryAll(document.body, '.lc-br-pick-opt').map(o => text(o)), ['All (show archived)', 'Hide archived', 'Archived only'])
+    await click(query(document.body, '.lc-br-pick-opt[data-value="active"]'))
     await settle(5)
     assert.deepEqual(lastBodyOf(calls, 'page').scope, { range: '30d', coverage: 'active' })
     assert.deepEqual(queryAll(m.container, '.lc-stat-label')[0].textContent, 'Active Sessions')
@@ -257,7 +258,7 @@ describe('OverviewPanel', () => {
     cards = cardsOf(m.container)
     assert.equal(cards.length, 1)
     assert.ok(text(cards[0]).includes('alpha session'))
-    await actSelect(select, 'archived')
+    await pickCoverage(m, 'archived')
     await settle(5)
     assert.deepEqual(queryAll(m.container, '.lc-stat-label')[0].textContent, 'Archived Sessions')
     assert.equal(queryAll(m.container, '.lc-stat-value')[0].textContent, '1')
@@ -876,7 +877,12 @@ describe('OverviewPanel', () => {
     await settle(5)
     assert.ok(text(m.container).includes('上下文洞察'))
     assert.ok(text(m.container).includes('全部会话'), 'the All default labels the sessions card and the coverage option')
-    assert.ok(text(m.container).includes('仅显示已归档'), 'the coverage options ride the zh dictionary too')
+    await click(query<HTMLButtonElement>(m.container, '.lc-ov-list-head .lc-br-pick'))
+    assert.deepEqual(
+      queryAll(document.body, '.lc-br-pick-opt').map(o => text(o)),
+      ['全部会话（显示已归档）', '隐藏已归档', '仅显示已归档'],
+      'the coverage options ride the zh dictionary too',
+    )
     assert.ok(text(m.container).includes('Token 统计'), 'the aggregate stats row rides the zh dictionary too')
     assert.ok(text(m.container).includes('系统提示词'), 'the Context tab\'s composition categories render in zh')
     assert.equal(query<HTMLButtonElement>(m.container, '.lc-ov-settings').title, '打开插件设置', 'the settings chip rides the zh dictionary too')
@@ -990,10 +996,8 @@ async function actType(input: HTMLInputElement, value: string): Promise<void> {
   })
 }
 
-async function actSelect(select: HTMLSelectElement, value: string): Promise<void> {
-  await act(async () => {
-    const setter = Object.getOwnPropertyDescriptor(window.HTMLSelectElement.prototype, 'value')?.set
-    setter?.call(select, value)
-    select.dispatchEvent(new Event('change', { bubbles: true }))
-  })
+async function pickCoverage(m: Mounted, value: string): Promise<void> {
+  const trigger = query<HTMLButtonElement>(m.container, '.lc-ov-list-head .lc-br-pick')
+  if (trigger.getAttribute('aria-expanded') !== 'true') await click(trigger)
+  await click(query(document.body, `.lc-br-pick-opt[data-value="${value}"]`))
 }

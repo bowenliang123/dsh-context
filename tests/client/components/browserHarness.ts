@@ -66,7 +66,7 @@ export async function pickLabels(m: Pick<Mounted, 'container'>): Promise<string[
   const trigger = browserPick(m)
   const wasOpen = trigger.getAttribute('aria-expanded') === 'true'
   if (!wasOpen) await click(trigger)
-  const labels = browserPickOptions(m).map(option => text(option))
+  const labels = browserPickOptions().map(option => text(option))
   if (!wasOpen) await click(trigger)
   return labels
 }
@@ -74,8 +74,8 @@ export async function pickLabels(m: Pick<Mounted, 'container'>): Promise<string[
 export async function pickFind(m: Pick<Mounted, 'container'>, queryText: string): Promise<string[]> {
   const trigger = browserPick(m)
   if (trigger.getAttribute('aria-expanded') !== 'true') await click(trigger)
-  await typeText(query<HTMLInputElement>(m.container, '.lc-br .lc-br-pick-search'), queryText)
-  const labels = browserPickOptions(m).map(option => text(option))
+  await typeText(query<HTMLInputElement>(document.body, '.lc-br-pick-search'), queryText)
+  const labels = browserPickOptions().map(option => text(option))
   await click(trigger)
   return labels
 }
@@ -83,15 +83,15 @@ export async function pickFind(m: Pick<Mounted, 'container'>, queryText: string)
 export async function pickStep(m: Pick<Mounted, 'container'>, value: string): Promise<void> {
   const trigger = browserPick(m)
   if (trigger.getAttribute('aria-expanded') !== 'true') await click(trigger)
-  await click(query(m.container, `.lc-br .lc-br-pick-opt[data-value="${value}"]`))
+  await click(query(document.body, `.lc-br-pick-opt[data-value="${value}"]`))
 }
 
 function browserPick(m: Pick<Mounted, 'container'>): HTMLElement {
   return query(m.container, '.lc-br .lc-br-pick')
 }
 
-function browserPickOptions(m: Pick<Mounted, 'container'>): HTMLElement[] {
-  return queryAll(m.container, '.lc-br .lc-br-pick-opt')
+function browserPickOptions(): HTMLElement[] {
+  return queryAll(document.body, '.lc-br-pick-opt')
 }
 
 export function props(over: Partial<ContextBrowserProps>): ContextBrowserProps {

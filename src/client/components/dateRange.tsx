@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { MONTH_KEY_RE, monthGridOf, shiftDayKey, shiftMonthKey } from '../../shared/days'
 import { orderedDayRange, type DayRange } from '../overview'
 import type { ViewKit } from '../viewkit'
-import { useAnchoredPanel } from './anchoredPanel'
+import { HIDDEN_PANEL, useAnchoredPanel } from './anchoredPanel'
 import { useEscapeClose } from './escapeClose'
 import { IconChevronDown } from '../primitives'
 
@@ -91,7 +91,6 @@ export function makeDateRange(kit: ViewKit): (props: DateRangeProps) => ReactEle
       if (next !== null && next <= props.today && next.slice(0, 7) === month) setCursor(next)
     }
 
-    const shown = spot
     const from = draft?.from
     const to = anchor !== null && hover === null ? undefined : draft?.to
     return (
@@ -115,9 +114,7 @@ export function makeDateRange(kit: ViewKit): (props: DateRangeProps) => ReactEle
             className="lc-tip lc-dp-panel"
             role="dialog"
             aria-label={t('ov.date.label')}
-            style={shown === null
-              ? { left: 0, top: 0, visibility: 'hidden' }
-              : { left: shown.left, top: shown.top }}
+            style={spot ?? HIDDEN_PANEL}
           >
             <div className="lc-dp-nav">
               <button type="button" className="lc-dp-navbtn" aria-label={t('ov.date.prev')} onClick={() => { stepMonth(-1) }}>‹</button>

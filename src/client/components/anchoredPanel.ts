@@ -1,41 +1,37 @@
-import { useEffect, useLayoutEffect, useRef, useState, type MutableRefObject } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MutableRefObject } from 'react'
+import { useDismissOnOutsidePointer } from '@deepseek-ai/dsh-client-ui-primitives'
 import { clampPopoverLeft } from './tip'
 
 const GAP = 6
 const MARGIN = 8
 
-export interface PanelSpot {
-  left: number
-  top: number
-}
+export const HIDDEN_PANEL: CSSProperties = { left: 0, top: 0, visibility: 'hidden' }
 
 export function useAnchoredPanel(
   open: boolean,
   anchorRef: MutableRefObject<HTMLElement | null>,
   panelRef: MutableRefObject<HTMLElement | null>,
   onClose: () => void,
-): PanelSpot | null {
-  const [spot, setSpot] = useState<PanelSpot | null>(null)
+): CSSProperties | null {
+  const [spot, setSpot] = useState<CSSProperties | null>(null)
   const close = useRef(onClose)
   close.current = onClose
+  const dismiss = useCallback((): void => { close.current() }, [])
+  useDismissOnOutsidePointer(anchorRef, open, dismiss, panelRef)
   useEffect(() => {
     if (!open) return undefined
-    const onDown = (ev: MouseEvent): void => {
+    const onScroll = (ev: Event): void => {
       const target = ev.target
-      if (!(target instanceof Node)) return
-      if (anchorRef.current?.contains(target) === true || panelRef.current?.contains(target) === true) return
-      close.current()
+      if (target instanceof Node && panelRef.current?.contains(target) === true) return
+      dismiss()
     }
-    const dismiss = (): void => { close.current() }
-    window.addEventListener('mousedown', onDown)
-    window.addEventListener('scroll', dismiss, true)
+    window.addEventListener('scroll', onScroll, true)
     window.addEventListener('resize', dismiss)
     return () => {
-      window.removeEventListener('mousedown', onDown)
-      window.removeEventListener('scroll', dismiss, true)
+      window.removeEventListener('scroll', onScroll, true)
       window.removeEventListener('resize', dismiss)
     }
-  }, [open, anchorRef, panelRef])
+  }, [open, panelRef, dismiss])
   useLayoutEffect(() => {
     const anchor = anchorRef.current
     const panel = panelRef.current
