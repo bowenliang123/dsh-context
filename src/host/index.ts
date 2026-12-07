@@ -49,7 +49,7 @@ export function apply(ctx: Context, config: Config): void {
   ctx.effect(() => () => { catalog.dispose() }, 'dsh-context: catalog cache')
   watchVersionChannel(ctx, catalog)
   watchBalanceChannel(ctx, harnessVersion ?? '0.0.0')
-  watchRecomChannel(ctx)
+  watchRecomChannel(ctx, { warm: true })
   watchSkillCatalog(ctx)
   watchFleetChannel(ctx, coldReads)
   watchAttachmentChannel(ctx, coldReads)

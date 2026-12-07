@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { describe, test } from 'vitest'
+import { afterEach, beforeEach, describe, test } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
 import SessionStore, { type Session } from '@deepseek-ai/dsh-session'
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
@@ -12,8 +12,13 @@ import type { OverviewCache } from '../../src/host/overviewCache'
 import type { HostSession } from '../../src/host/overviewCorpus'
 import { materializedCache } from './helpers/materialized'
 import { isolatePluginHome, seedPriceBook } from './helpers/pluginHome'
+import { setRecomFetcher } from '../../src/host/recoms'
+import { stubRecoms } from './helpers/recoms'
 
 seedPriceBook(isolatePluginHome())
+
+beforeEach(stubRecoms)
+afterEach(() => { setRecomFetcher(null) })
 
 describe('headsRoute', () => {
 

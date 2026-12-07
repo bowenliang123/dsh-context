@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { afterEach, describe, test, vi } from 'vitest'
+import { afterEach, beforeEach, describe, test, vi } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
 import SessionStore, { type Session } from '@deepseek-ai/dsh-session'
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
@@ -18,8 +18,12 @@ import { fakeCtx, type FakeCtx } from './helpers/ctx'
 import { assistantMessage, header, toolCall, toolResult, userMessage } from './helpers/events'
 import { createFallbackActivityDefinition, createFallbackHeadersDefinition, createFallbackTimelineDefinition } from '../../src/host/fallback'
 import { isolatePluginHome, seedPriceBook } from './helpers/pluginHome'
+import { setRecomFetcher } from '../../src/host/recoms'
+import { stubRecoms } from './helpers/recoms'
 
 seedPriceBook(isolatePluginHome())
+
+beforeEach(stubRecoms)
 
 describe('index', () => {
 
@@ -73,7 +77,10 @@ async function boot() {
   return { ctx, fiber }
 }
 
-afterEach(() => { vi.unstubAllGlobals() })
+afterEach(() => {
+  setRecomFetcher(null)
+  vi.unstubAllGlobals()
+})
 
 describe('dsh-context host plugin', () => {
   test('mounts the facts route with the shared detail shadow', async () => {

@@ -106,6 +106,22 @@ describe('recom reads', () => {
     assert.equal(read.degraded, false)
     assert.deepEqual(seen, [RECOM_CDN_URL])
   })
+
+  test('a warm start refreshes in the background and the first request joins it', async () => {
+    let release!: (value: Response) => void
+    const pending = new Promise<Response>((resolve) => { release = resolve })
+    const calls: string[] = []
+    setRecomFetcher(async () => {
+      calls.push('warm')
+      return pending
+    })
+    const route = mount({ warm: true, cachePath: null })
+    await until(() => (calls.length > 0 ? true : undefined), 'the warm read never started')
+    const reply = route.fetch()
+    release(response([recom('warm')]))
+    assert.deepEqual(await (await reply).json(), { ok: true, value: [recom('warm')], degraded: false })
+    assert.deepEqual(calls, ['warm'])
+  })
 })
 
 describe('recom route', () => {
@@ -160,7 +176,7 @@ function cachedRecoms(recoms: Recom[], fetchedAt: number, format: unknown = RECO
 }
 
 describe('recom cache', () => {
-  test('serves a persisted list at once and refreshes behind it', async () => {
+  async function persistedAtOnce(warm: boolean): Promise<void> {
     const io = cacheIoOf()
     io.files.set(CACHE_PATH, cachedRecoms([recom('cached')], 1_000))
     let clock = 1_000 + 60_000
@@ -169,7 +185,7 @@ describe('recom cache', () => {
       calls.push('ok')
       return response([recom('fresh')])
     })
-    const route = mount({ now: () => clock, cachePath: CACHE_PATH, cacheIo: io })
+    const route = mount({ now: () => clock, cachePath: CACHE_PATH, cacheIo: io, warm })
     const first = await route.fetch()
     assert.deepEqual(await first.json(), { ok: true, value: [recom('cached')], degraded: false }, 'the persisted list serves before the network')
     assert.equal(calls.length, 1, 'the refresh starts behind the reply')
@@ -180,6 +196,14 @@ describe('recom cache', () => {
     assert.deepEqual(saved.recoms?.map(item => item.id), ['fresh'])
     clock += 60_000
     assert.deepEqual(await (await route.fetch()).json(), { ok: true, value: [recom('fresh')], degraded: false }, 'the refreshed slot serves afterwards')
+  }
+
+  test('serves a persisted list at once and refreshes behind it', async () => {
+    await persistedAtOnce(false)
+  })
+
+  test('serves a persisted list at once and refreshes behind it with a warm start', async () => {
+    await persistedAtOnce(true)
   })
 
   test('a persisted list past the TTL serves as degraded and survives failed refreshes', async () => {
@@ -192,6 +216,22 @@ describe('recom cache', () => {
     clock += 30_000
     assert.deepEqual(await (await route.fetch()).json(), { ok: true, value: [recom('cached')], degraded: true }, 'a failed refresh keeps the persisted list instead of the default')
     assert.equal(io.writes, 0, 'a degraded read is never persisted')
+  })
+
+  test('a failed refresh keeps a fresh persisted list non-degraded', async () => {
+    const io = cacheIoOf()
+    io.files.set(CACHE_PATH, cachedRecoms([recom('cached')], 1_000))
+    const clock = 1_000 + 10 * 60 * 1000
+    const calls: string[] = []
+    setRecomFetcher(async () => {
+      calls.push('down')
+      throw new Error('down')
+    })
+    const route = mount({ now: () => clock, cachePath: CACHE_PATH, cacheIo: io })
+    assert.deepEqual(await (await route.fetch()).json(), { ok: true, value: [recom('cached')], degraded: false })
+    await until(() => (calls.length >= 2 ? true : undefined), 'the failed refresh never ran')
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    assert.deepEqual(await (await route.fetch()).json(), { ok: true, value: [recom('cached')], degraded: false }, 'a failed refresh keeps the fresh list non-degraded')
   })
 
   test('a persisted list beyond the max age is ignored', async () => {

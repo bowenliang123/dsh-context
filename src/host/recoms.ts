@@ -77,6 +77,7 @@ export interface RecomChannelOptions {
   now?: () => number
   cachePath?: string | null
   cacheIo?: RecomCacheIo
+  warm?: boolean
 }
 
 export function watchRecomChannel(ctx: Context, options: RecomChannelOptions = {}): void {
@@ -95,17 +96,22 @@ export function watchRecomChannel(ctx: Context, options: RecomChannelOptions = {
     return age <= RECOM_MAX_AGE_MS && age >= -ttlMs
   }
 
-  const loadCache = async (): Promise<CachedRecoms | null> => {
-    cacheLoaded = true
-    if (cachePath === null) return null
+  const loadCache = async (lateLatch = false): Promise<CachedRecoms | null> => {
+    if (!lateLatch) cacheLoaded = true
+    if (cachePath === null) {
+      cacheLoaded = true
+      return null
+    }
     let text: string
     try {
       cacheReads++
       text = await cacheIo.read(cachePath)
     } catch {
-      if (cacheReads < CACHE_READ_ATTEMPTS) cacheLoaded = false
+      if (cacheReads >= CACHE_READ_ATTEMPTS) cacheLoaded = true
+      else if (!lateLatch) cacheLoaded = false
       return null
     }
+    cacheLoaded = true
     try {
       const entry = cachedRecomsOf(JSON.parse(text))
       if (entry === null || !withinMaxAge(entry)) return null
@@ -136,7 +142,7 @@ export function watchRecomChannel(ctx: Context, options: RecomChannelOptions = {
       const remembered = cached !== null && withinMaxAge(cached) ? cached : null
       const fallback: RecomsRead = remembered === null
         ? read
-        : { recoms: remembered.recoms, degraded: true }
+        : { recoms: remembered.recoms, degraded: now() - remembered.fetchedAt >= ttlMs }
       slot = { read: fallback, at: now() }
       return fallback
     } finally {
@@ -144,8 +150,8 @@ export function watchRecomChannel(ctx: Context, options: RecomChannelOptions = {
     }
   }
 
-  const readCached = async (): Promise<RecomsRead | null> => {
-    const entry = await loadCache()
+  const readCached = async (lateLatch = false): Promise<RecomsRead | null> => {
+    const entry = await loadCache(lateLatch)
     if (entry === null) return null
     const read: RecomsRead = { recoms: entry.recoms, degraded: now() - entry.fetchedAt >= ttlMs }
     if (slot === null) {
@@ -155,22 +161,26 @@ export function watchRecomChannel(ctx: Context, options: RecomChannelOptions = {
     return read
   }
 
+  const readOrRefresh = async (lateLatch = false): Promise<RecomsRead> => {
+    if (slot !== null && now() - slot.at < (slot.read.degraded ? RECOM_FAILURE_BACKOFF_MS : ttlMs)) return slot.read
+    if (!cacheLoaded) {
+      const cachedRead = await readCached(lateLatch)
+      if (cachedRead !== null) return cachedRead
+    }
+    inflight ??= load()
+    return inflight
+  }
+
   mountPostRoute({
     ctx,
     deps: ['connection'],
     path: RECOM_ROUTE,
     label: 'dsh-context: recom route',
     handler: () => async (): Promise<Response> => {
-      if (slot !== null && now() - slot.at < (slot.read.degraded ? RECOM_FAILURE_BACKOFF_MS : ttlMs)) {
-        return reply({ ok: true, value: slot.read.recoms, degraded: slot.read.degraded })
-      }
-      if (!cacheLoaded) {
-        const cachedRead = await readCached()
-        if (cachedRead !== null) return reply({ ok: true, value: cachedRead.recoms, degraded: cachedRead.degraded })
-      }
-      inflight ??= load()
-      const read = await inflight
+      const read = await readOrRefresh()
       return reply({ ok: true, value: read.recoms, degraded: read.degraded })
     },
   })
+
+  if (options.warm === true) void readOrRefresh(true)
 }
