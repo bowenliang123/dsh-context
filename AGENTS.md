@@ -56,6 +56,7 @@ A DeepSeek Harness plugin for context insight, actions, and management.
   
   - Create them only in `./.tmp`.
   - Delete them immediately after use.
+  - Name the temp files with date and time, eg. "20261208-1230-...."
   
   ### File Size
   
