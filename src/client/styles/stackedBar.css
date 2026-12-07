@@ -30,7 +30,7 @@ body[data-ds-dark-theme] .lc-stacked { background: color-mix(in srgb, var(--colo
 .lc-bar-tip-brief-line-wrap .lc-bar-tip-dot { margin-top: 4px; }
 .lc-bar-tip-brief-tag { flex: none; min-width: 44px; max-width: 84px; overflow: hidden; color: var(--dsw-alias-label-secondary); font-size: 10px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 .lc-bar-tip-brief-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.lc-bar-tip-brief-line-wrap .lc-bar-tip-brief-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow-wrap: anywhere; }
+.lc-bar-tip-brief-line-wrap .lc-bar-tip-brief-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; word-break: break-all; }
 .lc-bar-tip-brief-more { flex: none; color: var(--dsw-alias-label-tertiary); font-size: 10px; }
 .lc-bar-tip-brief-skeleton { display: block; width: 60%; height: 8px; border-radius: 3px; background: color-mix(in srgb, var(--dsw-alias-label-secondary) 14%, transparent); }
 .lc-stacked > div { height: 100%; }
