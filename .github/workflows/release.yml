@@ -74,3 +74,8 @@ jobs:
       # token for a short-lived publish credential and attaches provenance automatically.
       - name: Publish to npm
         run: npm publish
+
+      # Best effort only: jsDelivr caches the main-branch feed for up to 12 h; a failed purge must never fail a release.
+      - name: Purge jsDelivr cache
+        continue-on-error: true
+        run: curl -fsS "https://purge.jsdelivr.net/gh/${{ github.repository }}@main/data/recoms.json"
