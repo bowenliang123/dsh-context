@@ -56,7 +56,7 @@ export function setRecomFetcher(next: RecomFetcher | null): void {
   fetcher = next ?? defaultFetcher
 }
 
-export async function readRecoms(): Promise<RecomsRead> {
+export async function readRecoms(): Promise<RecomsRead & { sourceUrl?: string }> {
   for (const [url, timeoutMs] of [[RECOM_CDN_URL, RECOM_CDN_TIMEOUT_MS], [RECOM_DATA_URL, RECOM_RAW_TIMEOUT_MS]] as const) {
     try {
       const response = await fetcher(url, {
@@ -65,7 +65,7 @@ export async function readRecoms(): Promise<RecomsRead> {
       })
       if (!response.ok) continue
       const recoms = recomsOfPayload(await response.json())
-      if (recoms.length > 0) return { recoms, degraded: false }
+      if (recoms.length > 0) return { recoms, degraded: false, sourceUrl: url }
     } catch {
     }
   }
@@ -122,10 +122,10 @@ export function watchRecomChannel(ctx: Context, options: RecomChannelOptions = {
     }
   }
 
-  const saveCache = async (recoms: Recom[], fetchedAt: number): Promise<void> => {
+  const saveCache = async (recoms: Recom[], fetchedAt: number, sourceUrl?: string): Promise<void> => {
     if (cachePath === null) return
     try {
-      await cacheIo.write(cachePath, JSON.stringify({ format: RECOM_CACHE_FORMAT, fetchedAt, recoms }))
+      await cacheIo.write(cachePath, JSON.stringify({ format: RECOM_CACHE_FORMAT, fetchedAt, recoms, sourceUrl }))
     } catch {
     }
   }
@@ -136,7 +136,7 @@ export function watchRecomChannel(ctx: Context, options: RecomChannelOptions = {
       if (!read.degraded) {
         slot = { read, at: now() }
         cached = { recoms: read.recoms, fetchedAt: slot.at }
-        void saveCache(read.recoms, slot.at)
+        void saveCache(read.recoms, slot.at, read.sourceUrl)
         return read
       }
       const remembered = cached !== null && withinMaxAge(cached) ? cached : null

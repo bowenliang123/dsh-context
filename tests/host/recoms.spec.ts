@@ -59,6 +59,7 @@ describe('recom reads', () => {
     const read = await readRecoms()
     assert.deepEqual(read.recoms.map(item => item.id), ['first', 'second'])
     assert.equal(read.degraded, false)
+    assert.equal(read.sourceUrl, RECOM_CDN_URL)
     assert.equal(calls.length, 1)
     assert.equal(calls[0]?.url, RECOM_CDN_URL)
     assert.equal(calls[0]?.accept, 'application/json')
@@ -74,6 +75,7 @@ describe('recom reads', () => {
     const read = await readRecoms()
     assert.deepEqual(read.recoms.map(item => item.id), ['raw'])
     assert.equal(read.degraded, false)
+    assert.equal(read.sourceUrl, RECOM_DATA_URL)
     assert.deepEqual(urls, [RECOM_CDN_URL, RECOM_DATA_URL])
   })
 
@@ -172,7 +174,7 @@ const CACHE_PATH = '/state/recoms.v1.json'
 
 
 function cachedRecoms(recoms: Recom[], fetchedAt: number, format: unknown = RECOM_CACHE_FORMAT): string {
-  return JSON.stringify({ format, fetchedAt, recoms })
+  return JSON.stringify({ format, fetchedAt, recoms, sourceUrl: RECOM_CDN_URL })
 }
 
 describe('recom cache', () => {
@@ -190,10 +192,11 @@ describe('recom cache', () => {
     assert.deepEqual(await first.json(), { ok: true, value: [recom('cached')], degraded: false }, 'the persisted list serves before the network')
     assert.equal(calls.length, 1, 'the refresh starts behind the reply')
     await until(() => (io.writes > 0 ? true : undefined), 'the refreshed list never persisted')
-    const saved = JSON.parse(io.files.get(CACHE_PATH) ?? '{}') as { format?: unknown; fetchedAt?: unknown; recoms?: Recom[] }
+    const saved = JSON.parse(io.files.get(CACHE_PATH) ?? '{}') as { format?: unknown; fetchedAt?: unknown; recoms?: Recom[]; sourceUrl?: unknown }
     assert.equal(saved.format, RECOM_CACHE_FORMAT)
     assert.equal(saved.fetchedAt, clock)
     assert.deepEqual(saved.recoms?.map(item => item.id), ['fresh'])
+    assert.equal(saved.sourceUrl, RECOM_CDN_URL)
     clock += 60_000
     assert.deepEqual(await (await route.fetch()).json(), { ok: true, value: [recom('fresh')], degraded: false }, 'the refreshed slot serves afterwards')
   }
@@ -248,6 +251,14 @@ describe('recom cache', () => {
     setRecomFetcher(async () => response([recom('fresh')]))
     const route = mount({ now: () => 1_000, cachePath: CACHE_PATH, cacheIo: io })
     assert.deepEqual(await (await route.fetch()).json(), { ok: true, value: [recom('cached')], degraded: false })
+  })
+
+  test('a persisted list without sourceUrl still serves', async () => {
+    const io = cacheIoOf()
+    io.files.set(CACHE_PATH, JSON.stringify({ format: RECOM_CACHE_FORMAT, fetchedAt: 1_000, recoms: [recom('legacy')] }))
+    setRecomFetcher(async () => { throw new Error('down') })
+    const route = mount({ now: () => 1_000 + 60_000, cachePath: CACHE_PATH, cacheIo: io })
+    assert.deepEqual(await (await route.fetch()).json(), { ok: true, value: [recom('legacy')], degraded: false })
   })
 
   test('a corrupt, foreign, empty, or clock-skewed persisted list is ignored', async () => {
