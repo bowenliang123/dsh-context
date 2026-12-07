@@ -13,7 +13,7 @@ const shapeOf = (value: RecomRead): string =>
   [value.degraded ? '1' : '0', value.recom.id, value.recom.name, value.recom.url, value.recom.icon,
     textKeyOf(value.recom.slogan), textKeyOf(value.recom.promotion), textKeyOf(value.recom.tooltip)].join('\u0001')
 
-const RECOM_TTL_MS = 30 * 60_000
+const RECOM_TTL_MS = 5 * 60_000
 
 let latest: RecomRead | null = null
 let latestAt = 0
