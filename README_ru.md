@@ -1,4 +1,4 @@
-![Social preview](https://raw.githubusercontent.com/bowenliang123/dsh-context/main/docs/social-preview.png)
+![Social preview](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/social-preview.png)
 
 # dsh-context
 
@@ -23,7 +23,7 @@
 
 ▶️ **4-минутный видеообзор** — [смотреть на Bilibili](https://www.bilibili.com/video/BV1bn4K6TEEV/) (на китайском).
 
-[![dsh-context и DeepSeek Harness: состав контекста, развитие и команды агентов](https://raw.githubusercontent.com/bowenliang123/dsh-context/main/docs/video-cover.jpg)](https://www.bilibili.com/video/BV1bn4K6TEEV/)
+[![dsh-context и DeepSeek Harness: состав контекста, развитие и команды агентов](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/video-cover.jpg)](https://www.bilibili.com/video/BV1bn4K6TEEV/)
 
 ## ❤️ Спонсоры
 
@@ -36,11 +36,11 @@
 
 | Спонсор | О проекте |
 | --- | --- |
-| [![Zilliz Cloud](https://raw.githubusercontent.com/bowenliang123/dsh-context/main/docs/sponsors/zilliz-cloud.png)](https://dsh-context.dev/c/zilliz-cloud) | **Zilliz Cloud**<br>Полностью управляемая векторная база данных от создателей Milvus для баз знаний, семантического поиска и памяти агентов. **[Попробовать бесплатно →](https://dsh-context.dev/c/zilliz-cloud)** |
-| [![88API](https://raw.githubusercontent.com/bowenliang123/dsh-context/main/docs/sponsors/88api.png)](https://dsh-context.dev/c/88api) | **88API**<br>Один ключ для Claude, GPT, Gemini и других ведущих моделей; оплата по факту использования и счета. **[Зарегистрироваться →](https://dsh-context.dev/c/88api)** |
-| [![FastAI](https://raw.githubusercontent.com/bowenliang123/dsh-context/main/docs/sponsors/fastai.png)](https://dsh-context.dev/c/fastai) | **FastAI**<br>Корпоративные API LLM через партнёрские каналы Alibaba Cloud и Tencent Cloud, с корпоративными платежами и выставлением счетов; миллион токенов бесплатно и DeepSeek со скидкой 30% при регистрации. **[Зарегистрироваться →](https://dsh-context.dev/c/fastai)** |
-| [![SubRouter](https://raw.githubusercontent.com/bowenliang123/dsh-context/main/docs/sponsors/subrouter.png)](https://dsh-context.dev/c/subrouter) | **SubRouter**<br>Один ключ для сотен моделей, включая Claude, GPT, Gemini и DeepSeek, по ценам ниже официальных, и 1 000 000 токенов бесплатно при регистрации. **[Зарегистрироваться →](https://dsh-context.dev/c/subrouter)** |
-| [![PowerContext](https://raw.githubusercontent.com/bowenliang123/dsh-context/main/docs/sponsors/powercontext.png)](https://dsh-context.dev/c/powercontext) | **PowerContext**<br>Открытый движок памяти и контекста для агентов от OceanBase, снижающий совокупные входные токены примерно на 25% на SWE-bench Pro. **[GitHub →](https://dsh-context.dev/c/powercontext)** |
+| [![Zilliz Cloud](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/sponsors/zilliz-cloud.png)](https://dsh-context.dev/c/zilliz-cloud) | **Zilliz Cloud**<br>Полностью управляемая векторная база данных от создателей Milvus для баз знаний, семантического поиска и памяти агентов. **[Попробовать бесплатно →](https://dsh-context.dev/c/zilliz-cloud)** |
+| [![88API](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/sponsors/88api.png)](https://dsh-context.dev/c/88api) | **88API**<br>Один ключ для Claude, GPT, Gemini и других ведущих моделей; оплата по факту использования и счета. **[Зарегистрироваться →](https://dsh-context.dev/c/88api)** |
+| [![FastAI](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/sponsors/fastai.png)](https://dsh-context.dev/c/fastai) | **FastAI**<br>Корпоративные API LLM через партнёрские каналы Alibaba Cloud и Tencent Cloud, с корпоративными платежами и выставлением счетов; миллион токенов бесплатно и DeepSeek со скидкой 30% при регистрации. **[Зарегистрироваться →](https://dsh-context.dev/c/fastai)** |
+| [![SubRouter](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/sponsors/subrouter.png)](https://dsh-context.dev/c/subrouter) | **SubRouter**<br>Один ключ для сотен моделей, включая Claude, GPT, Gemini и DeepSeek, по ценам ниже официальных, и 1 000 000 токенов бесплатно при регистрации. **[Зарегистрироваться →](https://dsh-context.dev/c/subrouter)** |
+| [![PowerContext](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/sponsors/powercontext.png)](https://dsh-context.dev/c/powercontext) | **PowerContext**<br>Открытый движок памяти и контекста для агентов от OceanBase, снижающий совокупные входные токены примерно на 25% на SWE-bench Pro. **[GitHub →](https://dsh-context.dev/c/powercontext)** |
 
 </details>
 
@@ -50,7 +50,7 @@
 
 Введите `dsh-context` в поле поиска мастера **Добавить плагин** и нажмите **Установить**:
 
-![Мастер добавления плагина](https://raw.githubusercontent.com/bowenliang123/dsh-context/main/docs/add-plugin-wizard.png)
+![Мастер добавления плагина](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/add-plugin-wizard.png)
 
 ### Установка через CLI `dsh`
 
@@ -84,7 +84,7 @@ dsh plugin --profile web update dsh-context@latest
 
 Нажмите **Обзор контекста** в списке панелей боковой панели — на том же уровне, что **Плагины** и **Задачи автоматизации** — и страница откроется как полноширинная панель центральной колонки:
 
-![Страница «Обзор контекста»](https://raw.githubusercontent.com/bowenliang123/dsh-context/main/docs/context-dashboard.png)
+![Страница «Обзор контекста»](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/context-dashboard.png)
 
 | Раздел | На какой вопрос отвечает |
 | --- | --- |
@@ -102,7 +102,7 @@ dsh plugin --profile web update dsh-context@latest
 
 Откройте любой сеанс и нажмите вкладку **Контекст**:
 
-![Обзор панели контекста](https://raw.githubusercontent.com/bowenliang123/dsh-context/main/docs/context-overview.png)
+![Обзор панели контекста](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/context-overview.png)
 
 | Карточка | На какой вопрос отвечает |
 | --- | --- |
@@ -125,21 +125,21 @@ dsh plugin --profile web update dsh-context@latest
 ### Статистика контекста
 
 #### Статистика токенов и статистика времени
-![Token_Stats_and_Timing_Stats](https://raw.githubusercontent.com/bowenliang123/dsh-context/main/docs/token-stats-and-timing-stats.png)
+![Token_Stats_and_Timing_Stats](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/token-stats-and-timing-stats.png)
 
 #### Статистика контекста
-![Context_Stats](https://raw.githubusercontent.com/bowenliang123/dsh-context/main/docs/context-stats.png)
+![Context_Stats](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/context-stats.png)
 
 
 ### 🧱 Текущий контекст — что сейчас в окне контекста
 
-![Карточка «Текущий контекст»](https://raw.githubusercontent.com/bowenliang123/dsh-context/main/docs/current-context.png)
+![Карточка «Текущий контекст»](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/current-context.png)
 
 Шестицветная составная полоса на фоне полного окна модели (две штрихованные маски в конце = резерв автосжатия: его буфер, затем зарезервированное окно вывода запроса): системный промпт, схемы инструментов, сообщения пользователя, внедрённый контекст, ответы ассистента, результаты инструментов — каждый с ≈числом токенов и долей. Когда разговор начинает деградировать, именно здесь видно, *какая часть* за это отвечает.
 
 ### 📈 Хронология контекста — как контекст рос и менялся по ходам или шагам
 
-![Хронология контекста с краткой сводкой шага](https://raw.githubusercontent.com/bowenliang123/dsh-context/main/docs/context-timeline.png)
+![Хронология контекста с краткой сводкой шага](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/context-timeline.png)
 
 Один составной столбец на запрос к модели — детальнее, чем по сообщениям, — так вы видите, как окно растёт ход за ходом:
 
@@ -147,7 +147,7 @@ dsh plugin --profile web update dsh-context@latest
 - **Флаги событий** — сжатие, очистка, внедрение навыка, создание субагента, взаимодействие агентов и смена модели, создание/достижение цели и командной задачи, добавление/выполнение задачи, вопросы пользователю, а также самый долгий шаг и максимальный прирост контекста получают собственный значок на соответствующем шаге; пунктирная мачта доходит до базовой линии, наведение показывает значения, клик открывает шаг. В обзоре близкие события объединяются в один сборный флаг, который сразу возвращает к своему шагу.
 - **Читайте как удобно** — гранулярность **Шаг / Ход**, **Всего** (накопительный состав) или **Дельта** (знаковое изменение каждого запроса) и горизонтальная прокрутка по всему сеансу. В режиме «Дельта» рост накапливается выше базовой линии, а сжатие уходит ниже неё:
 
-![Хронология контекста в режиме «Дельта»](https://raw.githubusercontent.com/bowenliang123/dsh-context/main/docs/history-delta.png)
+![Хронология контекста в режиме «Дельта»](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/history-delta.png)
 
 - **Обзор** — один переключатель сжимает весь сеанс (шаги или ходы) в ширину панели как непрерывную составную ленту: каждый провал сжатия и сдвиг состава виден сразу, без догрузки. Колесо масштабирует по горизонтали вокруг курсора, Shift+колесо или горизонтальный жест сдвигают, плашка ×N снова вписывает в ширину. Метки показывают квартили и полный диапазон; наведите для чтения, наведите на полосу, чтобы подсветить категорию по всей ленте; щелчок закрепляет шаг и открывает категорию полосы в обозревателе (несовместимо с режимом ДНК и «Адаптивно»).
 - **Наведение и закрепление** — прокрутите для мгновенной подсказки; щёлкните, чтобы закрепить полную разбивку с **фактическими промптом / выводом / кэшем** от провайдера рядом с оценками.
@@ -159,19 +159,19 @@ dsh plugin --profile web update dsh-context@latest
 
 - **Кто предоставляет каждый инструмент** — каждая строка схемы инструмента несёт по возможности чип источника: пакеты `tool-*` первой стороны, пакеты возможностей `dsh-*`, прокси `mcp:<server>` или точный плагин, наблюдаемый вживую из `tools.register()`. Сортируйте по **размеру / имени** и фильтруйте каждую категорию по её собственным искомым полям:
 
-![Схемы инструментов с чипами источников, фильтром и сортировкой](https://raw.githubusercontent.com/bowenliang123/dsh-context/main/docs/context-browser-tools.png)
+![Схемы инструментов с чипами источников, фильтром и сортировкой](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/context-browser-tools.png)
 
 - **Фильтр ответов ассистента по типу** — поле поиска категории ассистента несёт чипы **Рассуждение / Инструменты / Ответ**, каждый считает ответы этого типа в текущих результатах поиска (один ответ может нести несколько); щёлкните, чтобы оставить только подходящие ответы, ещё раз — чтобы снять:
 
-![Ответы ассистента с чипами фильтра по типу](https://raw.githubusercontent.com/bowenliang123/dsh-context/main/docs/context-browser-assistant-kinds.png)
+![Ответы ассистента с чипами фильтра по типу](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/context-browser-assistant-kinds.png)
 
 - **Результаты инструментов раскрываются в полный вызов** — имя инструмента и аргументы со статусом **OK/ошибка**, тело результата с числом строк и переключателем **Необработанный / Markdown**:
 
-![Результат инструмента, раскрытый с переключателем «Необработанный / Markdown»](https://raw.githubusercontent.com/bowenliang123/dsh-context/main/docs/context-browser-tool-result.png)
+![Результат инструмента, раскрытый с переключателем «Необработанный / Markdown»](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/context-browser-tool-result.png)
 
 - **Вложения отображаются упорядоченными карточками** — блоки `image` и `file` сообщения стоят вместе в порядке, в котором сообщение их несёт, по одной карточке: изображения с миниатюрой, размерами, сохранённым размером и официальной оценкой токенов изображения DeepSeek; другие файлы с глифом типа, расширением и сохранённым размером. Один щелчок открывает вложение в собственной колонке предпросмотра dsh (просмотрщики Markdown, кода, PDF, офисных документов и изображений) под настоящим именем файла:
 
-![Карточки изображений-вложений с размерами, сохранённым размером и оценкой токенов](https://raw.githubusercontent.com/bowenliang123/dsh-context/main/docs/context-browser-images.png)
+![Карточки изображений-вложений с размерами, сохранённым размером и оценкой токенов](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/context-browser-images.png)
 
 - **Сравнение с предыдущим ходом** — знаковые бейджи изменений по категориям (`+N` элементов, `±Nk` токенов) сразу показывают, что ход добавил или вернул. Шаги старше сжатия реконструируются из архива удалённых сообщений — и карточка сообщает, если состав шага лишь приблизителен.
 
@@ -179,13 +179,13 @@ dsh plugin --profile web update dsh-context@latest
 
 ### ⚡ События контекста — когда и почему окно изменилось
 
-![События контекста со сжатием](https://raw.githubusercontent.com/bowenliang123/dsh-context/main/docs/context-events.png)
+![События контекста со сжатием](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/context-events.png)
 
 Каждое внедрение, сжатие, очистка, смена модели и переключение режима плана — с меткой производителя (файл инструкций, id плагина, имя навыка), чистым изменением токенов (сжатия показывают, что вернули), ходом/шагом и временем. Чипы **Все / Внедрение / Сжатие / Очистка / Смена модели** фильтруют журнал по одному типу за раз; каждый несёт счётчик событий всего сеанса.
 
 ### 📁 Активность файлов — что агент сделал с вашими файлами
 
-![Активность файлов](https://raw.githubusercontent.com/bowenliang123/dsh-context/main/docs/file-activity.png)
+![Активность файлов](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/file-activity.png)
 
 Строка на каждый затронутый файл — чтение, запись или поиск — агрегированная до шага, выбранного на графике хронологии:
 
@@ -198,7 +198,7 @@ dsh plugin --profile web update dsh-context@latest
 
 ### 🖥️ Выполнения команд — что запускал агент
 
-![Выполнения команд](https://raw.githubusercontent.com/bowenliang123/dsh-context/main/docs/command-executions.png)
+![Выполнения команд](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/command-executions.png)
 
 Каждый запуск shell и кода со статусом, длительностью и меткой шага, а также сводка сеанса, ярлыки внимания и рейтинг программ. Факты внимания и рейтинг остаются по всему сеансу, а поиск и чипы статуса сужают список. Каждый щелчок на рейле записывает свой ракурс в поле поиска — щелчок по программе заполняет и подсвечивает программу, повторный щелчок очищает оба — поэтому поле всегда показывает, что фильтрует список.
 
@@ -206,7 +206,7 @@ dsh plugin --profile web update dsh-context@latest
 
 Откройте любой сеанс и нажмите вкладку **Флот** (справа от **Контекст**) — семья агентов на отдельной странице: полоса сводки, карточки **Сеть агентов** и **Межагентная совместная работа**, ниже — **Задачи командной работы** и **Проверка событий**.
 
-![Страница флота для команды из шести агентов: сводка флота, сеть агентов, межагентная совместная работа, задачи командной работы и проверка событий](https://raw.githubusercontent.com/bowenliang123/dsh-context/main/docs/fleet-overview.png)
+![Страница флота для команды из шести агентов: сводка флота, сеть агентов, межагентная совместная работа, задачи командной работы и проверка событий](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/fleet-overview.png)
 
 Полоса сводки считает агентов, работающих агентов, рабочие элементы и сообщения. Выбор агента на графе или в дорожке сужает представление совместной работы до этого агента, поэтому страница отвечает за одного участника за раз.
 
@@ -232,11 +232,11 @@ dsh plugin --profile web update dsh-context@latest
 
 Введите `/context` (или выберите её в меню `/`) и нажмите Enter:
 
-![Слэш-меню с командой контекста](https://raw.githubusercontent.com/bowenliang123/dsh-context/main/docs/context-command-entry.png)
+![Слэш-меню с командой контекста](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/context-command-entry.png)
 
 Откроется центрированный диалог с карточкой **Текущий состав** и **Обозревателем контекста** — та же полоса состава, выбор шага и бейджи сравнения `vs previous turn`, что и на вкладке:
 
-![Модальное окно /context](https://raw.githubusercontent.com/bowenliang123/dsh-context/main/docs/context-command.png)
+![Модальное окно /context](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/context-command.png)
 
 ## ⚙️ Настройки
 
@@ -246,7 +246,7 @@ dsh plugin --profile web update dsh-context@latest
 
 Кнопки пресетов «Обзор контекста» записывают выбор обратно как сохранённое значение по умолчанию; все остальные переключатели на графике и в карточках остаются для текущего просмотра и никогда не перезаписывают сохранённую настройку.
 
-![Карточка настроек «Контекст»](https://raw.githubusercontent.com/bowenliang123/dsh-context/main/docs/settings.png)
+![Карточка настроек «Контекст»](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/settings.png)
 
 ## Полезно знать
 

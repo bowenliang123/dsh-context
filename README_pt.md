@@ -1,4 +1,4 @@
-![Apresentação social](https://raw.githubusercontent.com/bowenliang123/dsh-context/main/docs/social-preview.png)
+![Apresentação social](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/social-preview.png)
 
 # dsh-context
 
@@ -23,7 +23,7 @@ O [`dsh-context`](https://www.npmjs.com/package/dsh-context) oferece recursos co
 
 ▶️ **Apresentação em vídeo de 4 minutos** — [assista no Bilibili](https://www.bilibili.com/video/BV1bn4K6TEEV/) (em chinês).
 
-[![dsh-context e DeepSeek Harness: composição de contexto, evolução e equipes multiagente](https://raw.githubusercontent.com/bowenliang123/dsh-context/main/docs/video-cover.jpg)](https://www.bilibili.com/video/BV1bn4K6TEEV/)
+[![dsh-context e DeepSeek Harness: composição de contexto, evolução e equipes multiagente](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/video-cover.jpg)](https://www.bilibili.com/video/BV1bn4K6TEEV/)
 
 ## ❤️ Patrocinadores
 
@@ -36,11 +36,11 @@ Obrigado a estes patrocinadores por apoiar o desenvolvimento contínuo do dsh-co
 
 | Patrocinador | Sobre |
 | --- | --- |
-| [![Zilliz Cloud](https://raw.githubusercontent.com/bowenliang123/dsh-context/main/docs/sponsors/zilliz-cloud.png)](https://dsh-context.dev/c/zilliz-cloud) | **Zilliz Cloud**<br>Banco de dados vetorial totalmente gerenciado da equipe do Milvus, para bases de conhecimento, busca semântica e memória de agentes. **[Teste grátis →](https://dsh-context.dev/c/zilliz-cloud)** |
-| [![88API](https://raw.githubusercontent.com/bowenliang123/dsh-context/main/docs/sponsors/88api.png)](https://dsh-context.dev/c/88api) | **88API**<br>Uma chave para Claude, GPT, Gemini e outros modelos líderes; pagamento por uso e emissão de notas fiscais. **[Cadastre-se →](https://dsh-context.dev/c/88api)** |
-| [![FastAI](https://raw.githubusercontent.com/bowenliang123/dsh-context/main/docs/sponsors/fastai.png)](https://dsh-context.dev/c/fastai) | **FastAI**<br>APIs de LLM corporativas pelos canais parceiros da Alibaba Cloud e Tencent Cloud, com pagamentos corporativos e faturamento; um milhão de tokens grátis e DeepSeek com 30% de desconto no cadastro. **[Cadastre-se →](https://dsh-context.dev/c/fastai)** |
-| [![SubRouter](https://raw.githubusercontent.com/bowenliang123/dsh-context/main/docs/sponsors/subrouter.png)](https://dsh-context.dev/c/subrouter) | **SubRouter**<br>Uma chave para centenas de modelos como Claude, GPT, Gemini e DeepSeek, a preços abaixo dos oficiais, com 1.000.000 de tokens grátis no cadastro. **[Cadastre-se →](https://dsh-context.dev/c/subrouter)** |
-| [![PowerContext](https://raw.githubusercontent.com/bowenliang123/dsh-context/main/docs/sponsors/powercontext.png)](https://dsh-context.dev/c/powercontext) | **PowerContext**<br>Motor de memória e contexto para agentes de código aberto da OceanBase, reduzindo cerca de 25% dos tokens de entrada acumulados no SWE-bench Pro. **[GitHub →](https://dsh-context.dev/c/powercontext)** |
+| [![Zilliz Cloud](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/sponsors/zilliz-cloud.png)](https://dsh-context.dev/c/zilliz-cloud) | **Zilliz Cloud**<br>Banco de dados vetorial totalmente gerenciado da equipe do Milvus, para bases de conhecimento, busca semântica e memória de agentes. **[Teste grátis →](https://dsh-context.dev/c/zilliz-cloud)** |
+| [![88API](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/sponsors/88api.png)](https://dsh-context.dev/c/88api) | **88API**<br>Uma chave para Claude, GPT, Gemini e outros modelos líderes; pagamento por uso e emissão de notas fiscais. **[Cadastre-se →](https://dsh-context.dev/c/88api)** |
+| [![FastAI](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/sponsors/fastai.png)](https://dsh-context.dev/c/fastai) | **FastAI**<br>APIs de LLM corporativas pelos canais parceiros da Alibaba Cloud e Tencent Cloud, com pagamentos corporativos e faturamento; um milhão de tokens grátis e DeepSeek com 30% de desconto no cadastro. **[Cadastre-se →](https://dsh-context.dev/c/fastai)** |
+| [![SubRouter](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/sponsors/subrouter.png)](https://dsh-context.dev/c/subrouter) | **SubRouter**<br>Uma chave para centenas de modelos como Claude, GPT, Gemini e DeepSeek, a preços abaixo dos oficiais, com 1.000.000 de tokens grátis no cadastro. **[Cadastre-se →](https://dsh-context.dev/c/subrouter)** |
+| [![PowerContext](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/sponsors/powercontext.png)](https://dsh-context.dev/c/powercontext) | **PowerContext**<br>Motor de memória e contexto para agentes de código aberto da OceanBase, reduzindo cerca de 25% dos tokens de entrada acumulados no SWE-bench Pro. **[GitHub →](https://dsh-context.dev/c/powercontext)** |
 
 </details>
 
@@ -50,7 +50,7 @@ Obrigado a estes patrocinadores por apoiar o desenvolvimento contínuo do dsh-co
 
 Digite `dsh-context` na caixa de pesquisa do assistente **Adicionar plugin** e clique em **Instalar**:
 
-![Assistente_para_adicionar_plugin](https://raw.githubusercontent.com/bowenliang123/dsh-context/main/docs/add-plugin-wizard.png)
+![Assistente_para_adicionar_plugin](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/add-plugin-wizard.png)
 
 ### Instalar com a CLI `dsh`
 
@@ -84,7 +84,7 @@ Cinco superfícies, uma história — o que seu agente está carregando, como ch
 
 Clique em **Insights de contexto** na lista de painéis da barra lateral — no mesmo nível de **Plugins** e **Tarefas de automação** — e a página abre como um painel completo na coluna central:
 
-![A página Insights de contexto](https://raw.githubusercontent.com/bowenliang123/dsh-context/main/docs/context-dashboard.png)
+![A página Insights de contexto](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/context-dashboard.png)
 
 | Seção | A pergunta que ela responde |
 | --- | --- |
@@ -103,7 +103,7 @@ Clique em **Insights de contexto** na lista de painéis da barra lateral — no 
 
 Abra qualquer sessão e clique na aba **Contexto**:
 
-![Visão geral do painel Contexto](https://raw.githubusercontent.com/bowenliang123/dsh-context/main/docs/context-overview.png)
+![Visão geral do painel Contexto](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/context-overview.png)
 
 | Cartão | A pergunta que ele responde |
 | --- | --- |
@@ -126,21 +126,21 @@ A célula Rede de agentes do cartão **Estatísticas de contexto** (tokens fatur
 ### Estatísticas de contexto
 
 #### Estatísticas de tokens e Estatísticas de tempo
-![Estatísticas_de_tokens_e_Estatísticas_de_tempo](https://raw.githubusercontent.com/bowenliang123/dsh-context/main/docs/token-stats-and-timing-stats.png)
+![Estatísticas_de_tokens_e_Estatísticas_de_tempo](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/token-stats-and-timing-stats.png)
 
 #### Estatísticas de contexto
-![Estatísticas_de_contexto](https://raw.githubusercontent.com/bowenliang123/dsh-context/main/docs/context-stats.png)
+![Estatísticas_de_contexto](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/context-stats.png)
 
 
 ### 🧱 Contexto atual — o que há na janela de contexto agora
 
-![Cartão Contexto atual](https://raw.githubusercontent.com/bowenliang123/dsh-context/main/docs/current-context.png)
+![Cartão Contexto atual](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/current-context.png)
 
 Uma barra empilhada de seis cores comparada à janela completa do modelo (as duas máscaras hachuradas no final = reserva da compactação automática: sua margem e, depois, a janela de saída reservada da requisição): prompt do sistema, esquemas de ferramentas, mensagens do usuário, contexto injetado, respostas do assistente, resultados de ferramentas — cada um com seu valor de ≈tokens e sua participação. Quando uma conversa começa a se degradar, é aqui que você vê *qual parte* é responsável.
 
 ### 📈 Linha do tempo do contexto — como o contexto cresceu e evoluiu por turno ou etapas
 
-![Linha do tempo do contexto com o resumo da etapa](https://raw.githubusercontent.com/bowenliang123/dsh-context/main/docs/context-timeline.png)
+![Linha do tempo do contexto com o resumo da etapa](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/context-timeline.png)
 
 Uma barra empilhada por requisição ao modelo — mais detalhada que por mensagem — para acompanhar o crescimento da janela turno a turno:
 
@@ -148,7 +148,7 @@ Uma barra empilhada por requisição ao modelo — mais detalhada que por mensag
 - **Bandeiras de eventos** — compactação, poda, injeção de habilidade, criação de subagente, interação entre agentes e troca de modelo, criação/conclusão de objetivo e tarefa de equipe, adição/conclusão de tarefa, perguntas ao usuário, além do passo mais longo e do maior salto de contexto, exibem seu próprio ícone no passo correspondente; um mastro tracejado desce até a linha de base, passe o cursor para ler e clique para abrir o passo. Na visão geral, eventos próximos se agrupam em uma bandeira agregada que volta direto ao seu passo.
 - **Leia do seu jeito** — granularidade **Etapa / Turno**, **Total** (composição cumulativa) ou **Delta** (mudança com sinal de cada requisição), e rolagem lateral por toda a sessão. No modo Delta, o crescimento se acumula acima da linha de base e uma compactação mergulha abaixo dela:
 
-![Linha do tempo do contexto no modo Delta](https://raw.githubusercontent.com/bowenliang123/dsh-context/main/docs/history-delta.png)
+![Linha do tempo do contexto no modo Delta](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/history-delta.png)
 
 - **Visão geral** — um botão comprime toda a sessão (etapas ou turnos) na largura do painel como uma fita empilhada contínua: cada queda de compactação e mudança de composição em uma visão, nada extra para carregar. A roda amplia horizontalmente em torno do ponteiro, Shift+roda ou um gesto horizontal deslocam, e a etiqueta ×N volta a ajustar à largura. Bandeiras marcam os quartis e o período completo; passe o mouse para percorrer, passe sobre uma faixa para destacar essa categoria em toda a fita; clicar fixa a etapa e abre a categoria dessa faixa no navegador (mutuamente exclusivo com o modo DNA e Adaptativo).
 - **Passar o mouse e fixar** — percorra para ver um tooltip instantâneo; clique para fixar o detalhamento completo, com **Prompt / Saída / Cache** reais informados pelo provedor ao lado das estimativas.
@@ -160,19 +160,19 @@ Escolha **Ao vivo** ou qualquer etapa retida e explore com o que essa requisiç�
 
 - **Quem fornece cada ferramenta** — cada linha de esquema de ferramenta traz um chip de origem na melhor medida possível: pacotes originais `tool-*`, pacotes de capacidades `dsh-*`, proxies `mcp:<server>` ou o plugin exato observado ao vivo em `tools.register()`. Ordene por **tamanho / nome** e filtre cada categoria pelos seus próprios campos pesquisáveis:
 
-![Esquemas de ferramentas com chips de origem, filtro e ordenação](https://raw.githubusercontent.com/bowenliang123/dsh-context/main/docs/context-browser-tools.png)
+![Esquemas de ferramentas com chips de origem, filtro e ordenação](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/context-browser-tools.png)
 
 - **Filtre respostas do assistente por tipo** — a caixa de pesquisa da categoria do assistente traz chips **Raciocínio / Ferramentas / Resposta**, cada um contando as respostas desse tipo nos resultados da pesquisa atual (uma resposta pode ter vários); clique em um para manter somente as respostas correspondentes, clique novamente para limpar:
 
-![Respostas do assistente com chips de filtro por tipo](https://raw.githubusercontent.com/bowenliang123/dsh-context/main/docs/context-browser-assistant-kinds.png)
+![Respostas do assistente com chips de filtro por tipo](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/context-browser-assistant-kinds.png)
 
 - **Resultados de ferramentas abrem a chamada completa** — nome e argumentos da ferramenta com seu status **OK/erro**, o corpo do resultado com contagem de linhas e um botão **Bruto / Markdown**:
 
-![Um resultado de ferramenta expandido com o botão Bruto/Markdown](https://raw.githubusercontent.com/bowenliang123/dsh-context/main/docs/context-browser-tool-result.png)
+![Um resultado de ferramenta expandido com o botão Bruto/Markdown](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/context-browser-tool-result.png)
 
 - **Anexos são renderizados como cartões ordenados** — os blocos `image` e `file` de uma mensagem ficam juntos na ordem em que a mensagem os carrega, um cartão para cada: imagens com miniatura, dimensões, tamanho armazenado e a estimativa oficial de tokens de imagem do DeepSeek; outros arquivos com seu glifo de tipo, extensão e tamanho armazenado. Um clique abre o anexo na própria coluna de visualização do dsh (visualizadores de markdown, código, PDF, documentos do Office e imagens), sob o nome real do arquivo:
 
-![Cartões de anexos de imagem com dimensões, tamanho armazenado e estimativa de tokens](https://raw.githubusercontent.com/bowenliang123/dsh-context/main/docs/context-browser-images.png)
+![Cartões de anexos de imagem com dimensões, tamanho armazenado e estimativa de tokens](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/context-browser-images.png)
 
 - **Diff em relação ao turno anterior** — selos de delta com sinal por categoria (`+N` itens, `±Nk` tokens) mostram imediatamente o que um turno adicionou ou recuperou. Etapas anteriores a uma compactação são reconstruídas a partir do arquivo de mensagens removidas — e o cartão informa quando a composição de uma etapa é apenas aproximada.
 
@@ -180,13 +180,13 @@ Escolha **Ao vivo** ou qualquer etapa retida e explore com o que essa requisiç�
 
 ### ⚡ Eventos de contexto — quando e por que a janela mudou
 
-![Eventos de contexto com uma compactação](https://raw.githubusercontent.com/bowenliang123/dsh-context/main/docs/context-events.png)
+![Eventos de contexto com uma compactação](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/context-events.png)
 
 Cada injeção, compactação, poda, troca de modelo e alternância do modo de plano — identificada com seu produtor (arquivo de instruções, id do plugin, nome da skill), seu delta líquido de tokens (compactações mostram o que recuperaram), turno/etapa e horário. Os chips **Todos / Injetar / Compactar / Podar / Troca de modelo** filtram o log para um único tipo por vez e cada um mostra sua contagem de eventos de toda a sessão.
 
 ### 📁 Atividade de arquivos — o que o agente fez com seus arquivos
 
-![Atividade de arquivos](https://raw.githubusercontent.com/bowenliang123/dsh-context/main/docs/file-activity.png)
+![Atividade de arquivos](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/file-activity.png)
 
 Uma linha por arquivo tocado — lido, gravado ou pesquisado — agregada até a etapa que você escolher no gráfico da linha do tempo:
 
@@ -199,7 +199,7 @@ Uma linha por arquivo tocado — lido, gravado ou pesquisado — agregada até a
 
 ### 🖥️ Execuções de comandos — o que o agente executou
 
-![Execuções de comandos](https://raw.githubusercontent.com/bowenliang123/dsh-context/main/docs/command-executions.png)
+![Execuções de comandos](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/command-executions.png)
 
 Cada execução de shell e código com seu status, tempo de execução e marca de etapa, além de um resumo da sessão, atalhos de atenção e uma classificação de programas. Os fatos de atenção e a classificação continuam abrangendo toda a sessão enquanto a pesquisa e os chips de status restringem a lista. Cada clique na faixa lateral escreve seu recorte na caixa de pesquisa — clicar em um programa preenche e destaca o programa, e clicar novamente limpa ambos — para que a caixa sempre mostre o que está filtrando a lista.
 
@@ -207,7 +207,7 @@ Cada execução de shell e código com seu status, tempo de execução e marca d
 
 Abra qualquer sessão e clique na aba **Frota** (à direita de **Contexto**) — a família de agentes em uma página própria: uma faixa de resumo, os cartões **Rede de agentes** e **Colaboração entre agentes**, e abaixo **Tarefas de trabalho em equipe** e **Inspeção de eventos**.
 
-![A página Frota para uma equipe de seis agentes: resumo da frota, Rede de agentes, Colaboração entre agentes, Tarefas de trabalho em equipe e Inspeção de eventos](https://raw.githubusercontent.com/bowenliang123/dsh-context/main/docs/fleet-overview.png)
+![A página Frota para uma equipe de seis agentes: resumo da frota, Rede de agentes, Colaboração entre agentes, Tarefas de trabalho em equipe e Inspeção de eventos](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/fleet-overview.png)
 
 A faixa de resumo conta agentes, agentes em execução, itens de trabalho e mensagens. Escolher um agente no grafo ou em uma faixa restringe a visão de colaboração a esse agente, então a página responde por um membro de cada vez.
 
@@ -233,11 +233,11 @@ O painel **Contexto** da barra lateral direita mantém o mesmo cartão inline, e
 
 Digite `/context` (ou escolha no menu `/`) e pressione Enter:
 
-![Menu de comandos de barra com o comando context](https://raw.githubusercontent.com/bowenliang123/dsh-context/main/docs/context-command-entry.png)
+![Menu de comandos de barra com o comando context](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/context-command-entry.png)
 
 Uma caixa de diálogo centralizada abre com o cartão **Composição atual** e o **Navegador de contexto** — a mesma barra de composição, seletor por etapa e selos de diff `vs turno anterior` da aba:
 
-![O modal /context](https://raw.githubusercontent.com/bowenliang123/dsh-context/main/docs/context-command.png)
+![O modal /context](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/context-command.png)
 
 ## ⚙️ Configurações
 
@@ -247,7 +247,7 @@ As linhas **Prompt do sistema · Prefixo / Sufixo** contêm texto livre adiciona
 
 Os botões de predefinição dos Insights de contexto gravam a escolha como padrão armazenado; todos os outros botões dentro dos gráficos e cartões permanecem por visualização e nunca sobrescrevem a preferência armazenada.
 
-![O cartão de configurações do Contexto](https://raw.githubusercontent.com/bowenliang123/dsh-context/main/docs/settings.png)
+![O cartão de configurações do Contexto](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/settings.png)
 
 ## Informações úteis
 

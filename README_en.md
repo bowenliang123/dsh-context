@@ -1,4 +1,4 @@
-![Social preview](https://raw.githubusercontent.com/bowenliang123/dsh-context/main/docs/social-preview.png)
+![Social preview](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/social-preview.png)
 
 # dsh-context
 
@@ -23,7 +23,7 @@
 
 ▶️ **4-minute video walkthrough** — [watch on Bilibili](https://www.bilibili.com/video/BV1bn4K6TEEV/) (in Chinese).
 
-[![dsh-context and DeepSeek Harness: context composition, evolution, and multi-agent teams](https://raw.githubusercontent.com/bowenliang123/dsh-context/main/docs/video-cover.jpg)](https://www.bilibili.com/video/BV1bn4K6TEEV/)
+[![dsh-context and DeepSeek Harness: context composition, evolution, and multi-agent teams](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/video-cover.jpg)](https://www.bilibili.com/video/BV1bn4K6TEEV/)
 
 ## ❤️ Sponsors
 
@@ -36,11 +36,11 @@ Thanks to these sponsors for supporting dsh-context's ongoing development:
 
 | Sponsor | About |
 | --- | --- |
-| [![Zilliz Cloud](https://raw.githubusercontent.com/bowenliang123/dsh-context/main/docs/sponsors/zilliz-cloud.png)](https://dsh-context.dev/c/zilliz-cloud) | **Zilliz Cloud**<br>Fully managed vector database from the creators of Milvus, for knowledge bases, semantic search, and agent memory. **[Try it free →](https://dsh-context.dev/c/zilliz-cloud)** |
-| [![88API](https://raw.githubusercontent.com/bowenliang123/dsh-context/main/docs/sponsors/88api.png)](https://dsh-context.dev/c/88api) | **88API**<br>One key for Claude, GPT, Gemini, and other leading models; pay-as-you-go with invoices available. **[Sign up →](https://dsh-context.dev/c/88api)** |
-| [![FastAI](https://raw.githubusercontent.com/bowenliang123/dsh-context/main/docs/sponsors/fastai.png)](https://dsh-context.dev/c/fastai) | **FastAI**<br>Enterprise LLM APIs through Alibaba Cloud and Tencent Cloud partner channels, with corporate payments and invoicing; a million free tokens and DeepSeek at 30% off on signup. **[Sign up →](https://dsh-context.dev/c/fastai)** |
-| [![SubRouter](https://raw.githubusercontent.com/bowenliang123/dsh-context/main/docs/sponsors/subrouter.png)](https://dsh-context.dev/c/subrouter) | **SubRouter**<br>One key for hundreds of models including Claude, GPT, Gemini, and DeepSeek, below official prices, with 1M tokens free on signup. **[Sign up →](https://dsh-context.dev/c/subrouter)** |
-| [![PowerContext](https://raw.githubusercontent.com/bowenliang123/dsh-context/main/docs/sponsors/powercontext.png)](https://dsh-context.dev/c/powercontext) | **PowerContext**<br>Open-source agent memory and context engine from OceanBase, cutting cumulative input tokens by about 25% on SWE-bench Pro. **[GitHub →](https://dsh-context.dev/c/powercontext)** |
+| [![Zilliz Cloud](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/sponsors/zilliz-cloud.png)](https://dsh-context.dev/c/zilliz-cloud) | **Zilliz Cloud**<br>Fully managed vector database from the creators of Milvus, for knowledge bases, semantic search, and agent memory. **[Try it free →](https://dsh-context.dev/c/zilliz-cloud)** |
+| [![88API](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/sponsors/88api.png)](https://dsh-context.dev/c/88api) | **88API**<br>One key for Claude, GPT, Gemini, and other leading models; pay-as-you-go with invoices available. **[Sign up →](https://dsh-context.dev/c/88api)** |
+| [![FastAI](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/sponsors/fastai.png)](https://dsh-context.dev/c/fastai) | **FastAI**<br>Enterprise LLM APIs through Alibaba Cloud and Tencent Cloud partner channels, with corporate payments and invoicing; a million free tokens and DeepSeek at 30% off on signup. **[Sign up →](https://dsh-context.dev/c/fastai)** |
+| [![SubRouter](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/sponsors/subrouter.png)](https://dsh-context.dev/c/subrouter) | **SubRouter**<br>One key for hundreds of models including Claude, GPT, Gemini, and DeepSeek, below official prices, with 1M tokens free on signup. **[Sign up →](https://dsh-context.dev/c/subrouter)** |
+| [![PowerContext](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/sponsors/powercontext.png)](https://dsh-context.dev/c/powercontext) | **PowerContext**<br>Open-source agent memory and context engine from OceanBase, cutting cumulative input tokens by about 25% on SWE-bench Pro. **[GitHub →](https://dsh-context.dev/c/powercontext)** |
 
 </details>
 
@@ -50,7 +50,7 @@ Thanks to these sponsors for supporting dsh-context's ongoing development:
 
 Fill `dsh-context` in the **Add plugin** wizard's search box, and click **Install**:
 
-![Add_plugin_wizard](https://raw.githubusercontent.com/bowenliang123/dsh-context/main/docs/add-plugin-wizard.png)
+![Add_plugin_wizard](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/add-plugin-wizard.png)
 
 ### Install with `dsh` cli
 
@@ -84,7 +84,7 @@ Five surfaces, one story — what your agent is carrying, how it got there, and 
 
 Click **Context Insights / 上下文洞察** in the sidebar's panel list — the same row level as **Plugins** and **Automation tasks** — and the page opens as a full center-column panel:
 
-![The Context Insights page](https://raw.githubusercontent.com/bowenliang123/dsh-context/main/docs/context-dashboard.png)
+![The Context Insights page](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/context-dashboard.png)
 
 | Section | The question it answers |
 | --- | --- |
@@ -103,7 +103,7 @@ Click **Context Insights / 上下文洞察** in the sidebar's panel list — the
 
 Open any session and click the **Context / 上下文** tab:
 
-![Context panel overview](https://raw.githubusercontent.com/bowenliang123/dsh-context/main/docs/context-overview.png)
+![Context panel overview](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/context-overview.png)
 
 | Card | The question it answers |
 | --- | --- |
@@ -126,21 +126,21 @@ The **Context Stats** card's Agent Network cell (the billed tokens and estimated
 ### Context Stats
 
 #### Token Stats and Timing Stats
-![Token_Stats_and_Timing_Stats](https://raw.githubusercontent.com/bowenliang123/dsh-context/main/docs/token-stats-and-timing-stats.png)
+![Token_Stats_and_Timing_Stats](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/token-stats-and-timing-stats.png)
 
 #### Context Stats
-![Context_Stats](https://raw.githubusercontent.com/bowenliang123/dsh-context/main/docs/context-stats.png)
+![Context_Stats](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/context-stats.png)
 
 
 ### 🧱 Current Context — what's in the context window now
 
-![Current Context card](https://raw.githubusercontent.com/bowenliang123/dsh-context/main/docs/current-context.png)
+![Current Context card](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/current-context.png)
 
 A six-color stacked bar against the model's full window (the two hatched masks at the end = auto-compaction's reserve: its headroom, then the request's reserved output window): system prompt, tool schemas, user messages, injected context, assistant replies, tool results — each with its ≈token figure and share. When a conversation starts degrading, this is where you see *which part* is responsible.
 
 ### 📈 Context Timeline — how the context grew and evolved by turn or steps
 
-![Context Timeline with the step brief](https://raw.githubusercontent.com/bowenliang123/dsh-context/main/docs/context-timeline.png)
+![Context Timeline with the step brief](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/context-timeline.png)
 
 One stacked bar per model request — finer than per-message — so you watch the window grow turn by turn:
 
@@ -148,7 +148,7 @@ One stacked bar per model request — finer than per-message — so you watch th
 - **Event flags** — compaction, pruning, skill injection, subagent creation, agent interaction and model switches, goal and team-task create/complete, todo add/done, user questions, plus the longest step and the biggest context jump, each get their own icon flag on the step they belong to; a dashed pole reaches the baseline, hover for the reading, click to open the step. Overview folds nearby events into one aggregate flag that jumps straight back to its step.
 - **Read it your way** — **Step / Turn** granularity, **Total** (cumulative makeup) or **Delta** (each request's signed change), and sideways scrolling through the whole session. In Delta mode, growth piles up above the baseline and a compaction dives below it:
 
-![Context Timeline in Delta mode](https://raw.githubusercontent.com/bowenliang123/dsh-context/main/docs/history-delta.png)
+![Context Timeline in Delta mode](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/history-delta.png)
 
 - **Overview** — one toggle squashes the whole session (steps or turns) into the pane's width as a continuous stacked ribbon: every compaction drop and composition shift at a glance, nothing extra to load. Wheel to zoom horizontally around the pointer, Shift+wheel or a horizontal gesture to pan, and the ×N chip to fit it back. Flags mark the quartiles and the full span; hover to scrub, hover a band to light that category across the whole ribbon; click pins the step and opens that band's category in the browser (exclusive with DNA mode and Adaptive).
 - **Hover & pin** — scrub for an instant tooltip; click to pin the full breakdown, with provider-reported **Actual Prompt / Output / Cache** next to the estimates.
@@ -160,19 +160,19 @@ Pick **Live** or any retained step, and browse what that request was assembled f
 
 - **Who provides each tool** — every tool-schema row carries a best-effort source chip: `tool-*` first-party packages, `dsh-*` capability packages, `mcp:<server>` proxies, or the exact plugin watched live from `tools.register()`. Sort by **size / name**, and filter every category by its own searchable fields:
 
-![Tool schemas with source chips, filter, and sort](https://raw.githubusercontent.com/bowenliang123/dsh-context/main/docs/context-browser-tools.png)
+![Tool schemas with source chips, filter, and sort](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/context-browser-tools.png)
 
 - **Filter assistant replies by kind** — the assistant category's search box carries **Thinking / Tools / Answer** chips, each counting the replies of that kind in the current search results (one reply can carry several); click one to keep only the matching replies, click again to clear:
 
-![Assistant replies with kind filter chips](https://raw.githubusercontent.com/bowenliang123/dsh-context/main/docs/context-browser-assistant-kinds.png)
+![Assistant replies with kind filter chips](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/context-browser-assistant-kinds.png)
 
 - **Tool results open into the full call** — the tool name and arguments with its **OK/error** status, the result body with line count and a **Raw / Markdown** toggle:
 
-![A tool result expanded with Raw/Markdown toggle](https://raw.githubusercontent.com/bowenliang123/dsh-context/main/docs/context-browser-tool-result.png)
+![A tool result expanded with Raw/Markdown toggle](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/context-browser-tool-result.png)
 
 - **Attachments render as ordered cards** — a message's `image` and `file` blocks sit together in the order the message carries them, one card each: images with a thumbnail plus their dimensions, stored size, and the official DeepSeek image-token estimate; other files with their type glyph, extension, and stored size. One click opens the attachment in dsh's own preview column (markdown, code, PDF, office, and image viewers), under the file's real name:
 
-![Image attachment cards with their dimensions, stored size, and token estimate](https://raw.githubusercontent.com/bowenliang123/dsh-context/main/docs/context-browser-images.png)
+![Image attachment cards with their dimensions, stored size, and token estimate](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/context-browser-images.png)
 
 - **Diff against the previous turn** — signed delta badges per category (`+N` items, `±Nk` tokens) tell you what a turn added or reclaimed at one glance. Steps older than a compaction are reconstructed from the removed-message archive — and the card says so when a step's makeup is only approximate.
 
@@ -180,13 +180,13 @@ Pick **Live** or any retained step, and browse what that request was assembled f
 
 ### ⚡ Context Events — when and why the window changed
 
-![Context Events with a compaction](https://raw.githubusercontent.com/bowenliang123/dsh-context/main/docs/context-events.png)
+![Context Events with a compaction](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/context-events.png)
 
 Every injection, compaction, prune, model switch, and plan-mode toggle — labeled with its producer (instruction file, plugin id, skill name), its net token delta (compactions show what they reclaimed), turn/step, and time. The **All / Inject / Compact / Prune / Model Switching** chips narrow the log to one kind at a time, each carrying its whole-session event tally.
 
 ### 📁 File Activity — what the agent did to your files
 
-![File Activity](https://raw.githubusercontent.com/bowenliang123/dsh-context/main/docs/file-activity.png)
+![File Activity](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/file-activity.png)
 
 One row per touched file — read, written, or searched — aggregated up to whichever step you pick on the timeline chart:
 
@@ -199,7 +199,7 @@ One row per touched file — read, written, or searched — aggregated up to whi
 
 ### 🖥️ Command Executions — what the agent ran
 
-![Command Executions](https://raw.githubusercontent.com/bowenliang123/dsh-context/main/docs/command-executions.png)
+![Command Executions](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/command-executions.png)
 
 Every shell and code run with its status, wall time, and step stamp, plus a session summary, attention shortcuts, and a program ranking. The attention facts and the ranking stay session-wide while the search and status chips narrow the list. Every rail click writes its lens into the search box — a program click fills in and highlights the program, and clicking it again clears both — so the box always shows what is filtering the list.
 
@@ -207,7 +207,7 @@ Every shell and code run with its status, wall time, and step stamp, plus a sess
 
 Open any session and click the **Fleet** tab (right of **Context**) — the agent family on a page of its own: a summary band, the **Agent Network** and **Cross-Agent Collaboration** cards, then **Teamwork Tasks** and **Event Inspection**.
 
-![The Fleet page for a six-agent team: fleet summary, Agent Network, Cross-Agent Collaboration, Teamwork Tasks, and Event Inspection](https://raw.githubusercontent.com/bowenliang123/dsh-context/main/docs/fleet-overview.png)
+![The Fleet page for a six-agent team: fleet summary, Agent Network, Cross-Agent Collaboration, Teamwork Tasks, and Event Inspection](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/fleet-overview.png)
 
 The summary band counts agents, running agents, work items, and messages. Picking an agent in the graph or a lane narrows the collaboration view to that agent, so the page answers for one member at a time.
 
@@ -233,11 +233,11 @@ The right Sidebar's **Context** panel keeps the same family card inline, so the 
 
 Type `/context` (or pick it from the `/` menu) and press Enter:
 
-![Slash menu with the context command](https://raw.githubusercontent.com/bowenliang123/dsh-context/main/docs/context-command-entry.png)
+![Slash menu with the context command](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/context-command-entry.png)
 
 A centered dialog opens with the **Current Composition** card and the **Context browser** — the same composition bar, per-step picker, and `vs previous turn` diff badges as the tab:
 
-![The /context modal](https://raw.githubusercontent.com/bowenliang123/dsh-context/main/docs/context-command.png)
+![The /context modal](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/context-command.png)
 
 ## ⚙️ Settings
 
@@ -247,7 +247,7 @@ The **System Prompt · Prefix / Suffix** rows hold free text joined at the very 
 
 The Context Insights preset buttons write the pick back as the stored default; every other in-chart and in-card toggle stays per-view and never overwrites the stored preference.
 
-![The Context settings card](https://raw.githubusercontent.com/bowenliang123/dsh-context/main/docs/settings.png)
+![The Context settings card](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/settings.png)
 
 ## Good to know
 
