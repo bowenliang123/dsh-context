@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { afterEach, describe, test, vi } from 'vitest'
-import { DEFAULT_RECOM, RECOM_DATA_MIRROR_URL, RECOM_DATA_URL, type Recom } from '../../src/shared/recoms'
+import { DEFAULT_RECOM, RECOM_CDN_URL, RECOM_DATA_URL, type Recom } from '../../src/shared/recoms'
 import {
   RECOM_CACHE_FILE,
   RECOM_CACHE_FORMAT,
@@ -49,7 +49,7 @@ afterEach(() => {
 })
 
 describe('recom reads', () => {
-  test('a read fetches the fixed URL and returns every validated entry in source order', async () => {
+  test('a read prefers the CDN and returns every validated entry in source order', async () => {
     const calls: { url: string; accept?: string; signal?: AbortSignal }[] = []
     setRecomFetcher(async (url, init) => {
       const headers = init.headers as Record<string, string>
@@ -60,9 +60,21 @@ describe('recom reads', () => {
     assert.deepEqual(read.recoms.map(item => item.id), ['first', 'second'])
     assert.equal(read.degraded, false)
     assert.equal(calls.length, 1)
-    assert.equal(calls[0]?.url, RECOM_DATA_URL)
+    assert.equal(calls[0]?.url, RECOM_CDN_URL)
     assert.equal(calls[0]?.accept, 'application/json')
     assert.ok(calls[0]?.signal instanceof AbortSignal)
+  })
+
+  test('a CDN failure falls back to the raw source before the default', async () => {
+    const urls: string[] = []
+    setRecomFetcher(async (url) => {
+      urls.push(url)
+      return url === RECOM_CDN_URL ? Promise.reject(new Error('cdn down')) : response([recom('raw')])
+    })
+    const read = await readRecoms()
+    assert.deepEqual(read.recoms.map(item => item.id), ['raw'])
+    assert.equal(read.degraded, false)
+    assert.deepEqual(urls, [RECOM_CDN_URL, RECOM_DATA_URL])
   })
 
   test('transport, HTTP, JSON, and payload failures all return the degraded default list', async () => {
@@ -81,25 +93,6 @@ describe('recom reads', () => {
     }
   })
 
-  test('every primary failure falls through to the mirror before the default', async () => {
-    const failures: (() => Promise<Response>)[] = [
-      () => Promise.reject(new Error('down')),
-      () => Promise.resolve(response([], false)),
-      () => Promise.resolve(response([])),
-    ]
-    for (const fail of failures) {
-      const urls: string[] = []
-      setRecomFetcher(async (url) => {
-        urls.push(url)
-        return url === RECOM_DATA_URL ? fail() : response([recom('mirror')])
-      })
-      const read = await readRecoms()
-      assert.deepEqual(read.recoms.map(item => item.id), ['mirror'])
-      assert.equal(read.degraded, false)
-      assert.deepEqual(urls, [RECOM_DATA_URL, RECOM_DATA_MIRROR_URL])
-    }
-  })
-
   test('resetting the fetcher restores the real global fetch', async () => {
     setRecomFetcher(async () => { throw new Error('stub') })
     setRecomFetcher(null)
@@ -111,7 +104,7 @@ describe('recom reads', () => {
     const read = await readRecoms()
     assert.deepEqual(read.recoms.map(item => item.id), ['global'])
     assert.equal(read.degraded, false)
-    assert.deepEqual(seen, [RECOM_DATA_URL])
+    assert.deepEqual(seen, [RECOM_CDN_URL])
   })
 })
 

@@ -1,6 +1,6 @@
 import type { Context } from '@deepseek-ai/cordis'
 import { homedir } from 'node:os'
-import { DEFAULT_RECOM, RECOM_DATA_MIRROR_URL, RECOM_DATA_URL, recomsOfPayload, type Recom, type RecomsRead } from '../shared/recoms'
+import { DEFAULT_RECOM, RECOM_CDN_URL, RECOM_DATA_URL, recomsOfPayload, type Recom, type RecomsRead } from '../shared/recoms'
 import { mountPostRoute, reply } from './postRoute'
 import { asRecord } from './record'
 import { NODE_FILE_IO, storagePathOf, type FileIo } from './storage'
@@ -19,7 +19,9 @@ const RECOM_FAILURE_BACKOFF_MS = 30_000
 
 const CACHE_READ_ATTEMPTS = 2
 
-const FETCH_TIMEOUT_MS = 5_000
+const RECOM_CDN_TIMEOUT_MS = 5_000
+
+const RECOM_RAW_TIMEOUT_MS = 1_800
 
 export type RecomCacheIo = FileIo
 
@@ -55,11 +57,11 @@ export function setRecomFetcher(next: RecomFetcher | null): void {
 }
 
 export async function readRecoms(): Promise<RecomsRead> {
-  for (const url of [RECOM_DATA_URL, RECOM_DATA_MIRROR_URL]) {
+  for (const [url, timeoutMs] of [[RECOM_CDN_URL, RECOM_CDN_TIMEOUT_MS], [RECOM_DATA_URL, RECOM_RAW_TIMEOUT_MS]] as const) {
     try {
       const response = await fetcher(url, {
         headers: { accept: 'application/json' },
-        signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+        signal: AbortSignal.timeout(timeoutMs),
       })
       if (!response.ok) continue
       const recoms = recomsOfPayload(await response.json())

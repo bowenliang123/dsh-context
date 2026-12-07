@@ -27,7 +27,7 @@ export interface RecomsRead {
 
 export const RECOM_REPOSITORY_ROOT = 'https://raw.githubusercontent.com/bowenliang123/dsh-context/main/'
 export const RECOM_DATA_URL = RECOM_REPOSITORY_ROOT + 'data/recoms.json'
-export const RECOM_DATA_MIRROR_URL = 'https://gh-proxy.org/' + RECOM_DATA_URL
+export const RECOM_CDN_URL = 'https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/data/recoms.json'
 
 export const DEFAULT_RECOM: Recom = {
   id: 'deepseek-platform',
