@@ -18,24 +18,6 @@
     }
   },
   {
-    "id": "88api",
-    "name": "88API",
-    "url": "https://dsh-context.dev/c/88api",
-    "icon": "https://dsh-context.dev/r/88api",
-    "slogan": {
-      "zh": "一个 Key 接入全球主流大模型",
-      "en": "One key for the world's leading models."
-    },
-    "promotion": {
-      "zh": "Claude / GPT / Gemini 满血模型，按量计费，可开票。",
-      "en": "Claude, GPT and Gemini in one place, pay as you go!"
-    },
-    "tooltip": {
-      "zh": "特别感谢 88API，为智能体开发者提供稳定、易用的大模型 API 聚合服务。一个 API Key 即可接入 Claude、GPT、Gemini 等主流模型，兼容 OpenAI 与 Anthropic 接口，按量计费，支持开具发票，把更多时间留给创造。",
-      "en": "Special thanks to 88API for giving agent builders a stable, easy-to-use LLM API gateway. One API key connects Claude, GPT, Gemini and other leading models, compatible with OpenAI and Anthropic APIs, with pay-as-you-go billing and invoices available, so you can spend more time creating."
-    }
-  },
-  {
     "id": "fastai",
     "name": "FastAI",
     "url": "https://dsh-context.dev/c/fastai",
@@ -51,6 +33,42 @@
     "tooltip": {
       "zh": "FastAI Token 专注稳定、纯净、满血的企业级大模型 API 服务，大厂官方合同直采，覆盖海内外主流旗舰模型。已服务国内科技企业百余家，完善支持对公付款、采购合同与合规发票清单。",
       "en": "FastAI Token delivers stable, pure, full-precision enterprise LLM APIs through direct cloud partnerships, covering leading global and domestic frontier models. Trusted by 100+ tech companies with full support for corporate wire transfers, contracts, and compliant invoicing."
+    }
+  },
+  {
+    "id": "modelgo",
+    "name": "ModelGo",
+    "url": "https://dsh-context.dev/c/modelgo",
+    "icon": "https://dsh-context.dev/r/modelgo",
+    "slogan": {
+      "zh": "企业级 AI 大模型 API",
+      "en": "Enterprise-grade AI Model API"
+    },
+    "promotion": {
+      "zh": "新用户首充最高赠 25 美元 · DeepSeek V4.1 Flash 6 折",
+      "en": "Up to $25 on First Top-up · 40% Off DeepSeek V4.1 Flash"
+    },
+    "tooltip": {
+      "zh": "特别感谢 ModelGo，为开发者、团队和企业提供一站式 AI 模型聚合平台。一个 API Key 即可调用 Claude、GPT、Gemini、DeepSeek 等热门模型，以及图片、语音、视频等多模态模型；兼容 OpenAI 与 Anthropic 协议，服务可用性达 99.99%，提供 7×24 小时技术支持。调用费用逐笔可查，可视化看板支持预算与消费上限管理。注册即享 6 折 DeepSeek V4.1 Flash，首次充值最高可享 25 美元奖励，把更多时间留给创造。",
+      "en": "Special thanks to ModelGo for giving developers, teams, and enterprises a one-stop AI model platform. Call Claude, GPT, Gemini, DeepSeek, and other popular models, plus the latest image, speech, and video models, with a single API key. Compatible with OpenAI and Anthropic APIs, with 99.99% availability and 24/7 support. Every charge is itemized, and a visual dashboard helps you manage budgets and spending caps. Sign up for 40% off DeepSeek V4.1 Flash and up to $25 on your first top-up, so you can spend more time creating."
+    }
+  },
+  {
+    "id": "88api",
+    "name": "88API",
+    "url": "https://dsh-context.dev/c/88api",
+    "icon": "https://dsh-context.dev/r/88api",
+    "slogan": {
+      "zh": "一个 Key 接入全球主流大模型",
+      "en": "One key for the world's leading models."
+    },
+    "promotion": {
+      "zh": "Claude / GPT / Gemini 满血模型，按量计费，可开票。",
+      "en": "Claude, GPT and Gemini in one place, pay as you go!"
+    },
+    "tooltip": {
+      "zh": "特别感谢 88API，为智能体开发者提供稳定、易用的大模型 API 聚合服务。一个 API Key 即可接入 Claude、GPT、Gemini 等主流模型，兼容 OpenAI 与 Anthropic 接口，按量计费，支持开具发票，把更多时间留给创造。",
+      "en": "Special thanks to 88API for giving agent builders a stable, easy-to-use LLM API gateway. One API key connects Claude, GPT, Gemini and other leading models, compatible with OpenAI and Anthropic APIs, with pay-as-you-go billing and invoices available, so you can spend more time creating."
     }
   },
   {
