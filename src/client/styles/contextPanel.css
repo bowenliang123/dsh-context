@@ -48,7 +48,7 @@
 .lc-psec-rank-track i { display: block; height: 100%; min-width: 2px; border-radius: inherit; }
 .lc-psec-skill-rows, .lc-psec-agent-rows { display: flex; flex-direction: column; gap: 2px; margin-top: 8px; }
 .lc-psec-skill-row { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 22px; color: var(--dsw-alias-label-primary); }
-.lc-psec-skill-row svg { flex: none; color: var(--dsw-alias-brand-primary); }
+.lc-psec-skill-row svg { flex: none; color: var(--color-orange-500); }
 .lc-psec-skill-row span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lc-psec-agent-row { display: flex; align-items: center; gap: 7px; min-width: 0; min-height: 24px; }
 .lc-psec-agent-dot { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--dsw-alias-label-tertiary); }
