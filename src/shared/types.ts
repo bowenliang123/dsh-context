@@ -240,6 +240,7 @@ export interface Snapshot extends SurfaceNodeWindow {
   toolCalls?: number
   toolTally?: Record<string, number>
   programTally?: Record<string, number>
+  skillNames?: string[]
   humanInputs?: number
   answers?: number
   lastUser?: string

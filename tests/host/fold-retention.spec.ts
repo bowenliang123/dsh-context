@@ -262,6 +262,7 @@ describe('the full-session head counters', () => {
       userMessage(3, [{ type: 'text', text: 'run' }], { kind: 'skill-invocation', name: 'alpha' }),
     ], { maxEvents: 1 })
     assert.equal(buildTimelineHead(drive.state).counts?.skills, 2)
+    assert.deepEqual(buildTimelineHead(drive.state).skillNames, ['alpha', 'beta'])
     const many: TimelineEvent[] = []
     for (let i = 0; i < 501; i++) {
       many.push(userMessage(i + 1, [{ type: 'text', text: 'run' }], { kind: 'skill-invocation', name: `skill-${i}` }))
@@ -343,6 +344,7 @@ describe('the full-session head counters', () => {
     ] as TimelineState['events']
     delete state.totals
     assert.deepEqual(buildTimelineHead(state).counts, { turns: 2, steps: 3, events: 6, injects: 2, compactions: 1, prunes: 1, modelSwitches: 1, skills: 1 })
+    assert.deepEqual(buildTimelineHead(state).skillNames, ['tdd'])
   })
 
   test('a counter-less state continuing forward restarts its counters at its own cut', () => {

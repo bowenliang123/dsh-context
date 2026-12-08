@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MutableRefObject, type ReactElement } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MutableRefObject, type PointerEvent, type ReactElement, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 
 export function tipShiftOf(anchor: number, tipWidth: number, frameWidth: number): number {
@@ -105,6 +105,11 @@ export interface PanelTipProps {
   shown: boolean
   leftPct: number
   align?: 'center' | 'start'
+  id?: string
+  children?: ReactNode
+  onMouseEnter?: () => void
+  onMouseLeave?: () => void
+  onPointerDown?: (event: PointerEvent<HTMLDivElement>) => void
 }
 
 export function PanelTip(props: PanelTipProps): ReactElement {
@@ -157,8 +162,12 @@ export function PanelTip(props: PanelTipProps): ReactElement {
       className={props.className + ' lc-tip-fixed'}
       onClass="lc-bar-tip-on"
       shown={props.shown}
+      id={props.id}
+      onMouseEnter={props.onMouseEnter}
+      onMouseLeave={props.onMouseLeave}
+      onPointerDown={props.onPointerDown}
       style={placed === null ? { visibility: 'hidden' } : { left: placed.left, top: placed.top }}
-    />,
+    >{props.children}</TipBubble>,
     document.body,
   )
 }
@@ -198,6 +207,11 @@ export interface TipBubbleProps {
   onClass: string
   shown: boolean
   style: CSSProperties
+  id?: string
+  children?: ReactNode
+  onMouseEnter?: () => void
+  onMouseLeave?: () => void
+  onPointerDown?: (event: PointerEvent<HTMLDivElement>) => void
 }
 
 function TipHead(props: { head?: string; color?: string }): ReactElement {
@@ -221,75 +235,81 @@ export function TipBubble(props: TipBubbleProps): ReactElement {
   return (
     <div
       ref={props.tipRef}
+      id={props.id}
       className={props.className + (props.shown ? ' ' + props.onClass : '')}
       role={props.shown ? 'tooltip' : undefined}
+      onMouseEnter={props.onMouseEnter}
+      onMouseLeave={props.onMouseLeave}
+      onPointerDown={props.onPointerDown}
       style={props.style}
     >
       {props.shown
-        ? layout === 'delta'
-          ? (
-            <>
-              <span className="lc-bar-tip-delta-head">
-                <TipHead head={content.head} color={content.headColor} />{' '}
-                <span className={'lc-bar-tip-fig' + toneClass(content.tone)}>{content.figure}</span>
-              </span>
-              {content.rows !== undefined && content.rows.length > 0
-                ? (
-                  <>
-                    <span className="lc-bar-tip-divider" aria-hidden="true" />
-                    <span className="lc-bar-tip-rows">
-                      {content.rows.map((row, index) => (
-                        <span key={index} className="lc-bar-tip-row">
-                          <i className="lc-bar-tip-dot" style={{ background: row.color }} />
-                          <span className="lc-bar-tip-row-label">{row.label}</span>{' '}
-                          <span className="lc-bar-tip-row-value">{row.value}</span>
-                        </span>
-                      ))}
-                    </span>
-                  </>
-                )
-                : null}
-              {content.briefLoading === true && (content.brief === undefined || content.brief.length === 0)
-                ? (
-                  <>
-                    <span className="lc-bar-tip-divider" aria-hidden="true" />
-                    <span className="lc-bar-tip-brief-skeleton animate-pulse" aria-hidden="true" />
-                  </>
-                )
-                : content.brief !== undefined && content.brief.length > 0
+        ? props.children !== undefined
+          ? props.children
+          : layout === 'delta'
+            ? (
+              <>
+                <span className="lc-bar-tip-delta-head">
+                  <TipHead head={content.head} color={content.headColor} />{' '}
+                  <span className={'lc-bar-tip-fig' + toneClass(content.tone)}>{content.figure}</span>
+                </span>
+                {content.rows !== undefined && content.rows.length > 0
                   ? (
                     <>
                       <span className="lc-bar-tip-divider" aria-hidden="true" />
-                      <span className="lc-bar-tip-brief">
-                        {content.brief.map((line, index) => (
-                          <span key={index} className={'lc-bar-tip-brief-line' + (line.wrap === true ? ' lc-bar-tip-brief-line-wrap' : '')}>
-                            <i className="lc-bar-tip-dot" style={{ background: line.color }} />
-                            {line.tag !== undefined ? <b className="lc-bar-tip-brief-tag">{line.tag}</b> : null}
-                            <span className="lc-bar-tip-brief-text">{line.text}</span>
-                            {line.more !== undefined ? <span className="lc-bar-tip-brief-more">{line.more}</span> : null}
+                      <span className="lc-bar-tip-rows">
+                        {content.rows.map((row, index) => (
+                          <span key={index} className="lc-bar-tip-row">
+                            <i className="lc-bar-tip-dot" style={{ background: row.color }} />
+                            <span className="lc-bar-tip-row-label">{row.label}</span>{' '}
+                            <span className="lc-bar-tip-row-value">{row.value}</span>
                           </span>
                         ))}
                       </span>
                     </>
                   )
                   : null}
-            </>
-          )
-          : layout === 'stat'
-            ? (
-              <span className="lc-bar-tip-stat">
-                <TipHead head={content.head} color={content.headColor} />{' '}
-                {content.metric !== undefined ? <span className="lc-bar-tip-stat-fig">{content.metric}</span> : null}{' '}
-                {content.meta !== undefined ? <span className="lc-bar-tip-stat-sub">{content.meta}</span> : null}
-              </span>
-            )
-            : (
-              <>
-                <TipHead head={content.head} color={content.headColor} />{' '}
-                <span className="lc-bar-tip-fig">{content.figure}</span>{' '}
-                {content.note !== undefined ? <span className="lc-bar-tip-note">{content.note}</span> : null}
+                {content.briefLoading === true && (content.brief === undefined || content.brief.length === 0)
+                  ? (
+                    <>
+                      <span className="lc-bar-tip-divider" aria-hidden="true" />
+                      <span className="lc-bar-tip-brief-skeleton animate-pulse" aria-hidden="true" />
+                    </>
+                  )
+                  : content.brief !== undefined && content.brief.length > 0
+                    ? (
+                      <>
+                        <span className="lc-bar-tip-divider" aria-hidden="true" />
+                        <span className="lc-bar-tip-brief">
+                          {content.brief.map((line, index) => (
+                            <span key={index} className={'lc-bar-tip-brief-line' + (line.wrap === true ? ' lc-bar-tip-brief-line-wrap' : '')}>
+                              <i className="lc-bar-tip-dot" style={{ background: line.color }} />
+                              {line.tag !== undefined ? <b className="lc-bar-tip-brief-tag">{line.tag}</b> : null}
+                              <span className="lc-bar-tip-brief-text">{line.text}</span>
+                              {line.more !== undefined ? <span className="lc-bar-tip-brief-more">{line.more}</span> : null}
+                            </span>
+                          ))}
+                        </span>
+                      </>
+                    )
+                    : null}
               </>
             )
+            : layout === 'stat'
+              ? (
+                <span className="lc-bar-tip-stat">
+                  <TipHead head={content.head} color={content.headColor} />{' '}
+                  {content.metric !== undefined ? <span className="lc-bar-tip-stat-fig">{content.metric}</span> : null}{' '}
+                  {content.meta !== undefined ? <span className="lc-bar-tip-stat-sub">{content.meta}</span> : null}
+                </span>
+              )
+              : (
+                <>
+                  <TipHead head={content.head} color={content.headColor} />{' '}
+                  <span className="lc-bar-tip-fig">{content.figure}</span>{' '}
+                  {content.note !== undefined ? <span className="lc-bar-tip-note">{content.note}</span> : null}
+                </>
+              )
         : null}
     </div>
   )

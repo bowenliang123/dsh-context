@@ -78,10 +78,12 @@ describe('timelineOf — head tallies on the safe path', () => {
       requests: 'nope',
       toolTally: { bash: 2, bad: 'x', '__proto__': 1, empty: -1 },
       programTally: { ls: 3.9 },
+      skillNames: ['tdd', 7, 'ponytail'],
       commandStats: { runs: 3, failed: 'x', ms: 0, bg: 1 },
     })
     assert.deepEqual(out?.toolTally, { bash: 2, '__proto__': 0 })
     assert.deepEqual(out?.programTally, { ls: 3 })
+    assert.deepEqual(out?.skillNames, ['tdd', 'ponytail'])
     assert.deepEqual(out?.commandStats, { runs: 3, failed: 0, ms: 0, bg: 1 })
     const longKey = 'y'.repeat(130)
     const many: Record<string, number> = {}
@@ -115,6 +117,10 @@ describe('timelineOf', () => {
       droppedNodes: 0,
     }
     assert.equal(timelineOf(wire), wire)
+    const withSkills = { ...wire, skillNames: ['tdd', 'ponytail'] }
+    assert.equal(timelineOf(withSkills), withSkills)
+    assert.deepEqual(timelineOf({ ...wire, skillNames: ['tdd', 7] })?.skillNames, ['tdd'])
+    assert.equal(timelineOf({ ...wire, skillNames: 'bad' })?.skillNames, undefined)
     for (const bad of [null, undefined, 5, 'x']) assert.equal(timelineOf(bad), null)
   })
 

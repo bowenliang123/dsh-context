@@ -50,6 +50,10 @@ function recordsOnly(value: unknown): boolean {
   return Array.isArray(value) && value.every(e => e !== null && typeof e === 'object')
 }
 
+function optionalStringsOk(value: unknown): boolean {
+  return value === undefined || (Array.isArray(value) && value.every(e => typeof e === 'string'))
+}
+
 export function unsupportedOf(value: unknown): { current: string; minimum: string } | null {
   const data = asRecord(value)
   if (data === null) return null
@@ -203,6 +207,7 @@ export function timelineOf(value: unknown): ContextTimeline | null {
     && recordsOnly(data.events)
     && recordsOnly(data.nodes)
     && recordsOnly(data.archive)
+    && optionalStringsOk(data.skillNames)
     && systemsFastOk(data.systems)
     && timingFastOk(data.timing)
     && costFastOk(data.cost)
@@ -253,6 +258,7 @@ export function timelineOf(value: unknown): ContextTimeline | null {
     ...(typeof data.toolCalls === 'number' ? { toolCalls: data.toolCalls } : {}),
     ...(toolTally !== undefined ? { toolTally } : {}),
     ...(programTally !== undefined ? { programTally } : {}),
+    ...(Array.isArray(data.skillNames) ? { skillNames: data.skillNames.filter((name): name is string => typeof name === 'string') } : {}),
     ...(commandStats !== undefined ? { commandStats } : {}),
     ...(typeof data.humanInputs === 'number' ? { humanInputs: data.humanInputs } : {}),
     ...(typeof data.answers === 'number' && Number.isFinite(data.answers) ? { answers: data.answers } : {}),

@@ -219,6 +219,10 @@ interface AgentChild {
   row: AgentRow
 }
 
+function byAgentActivity(aId: string, a: AgentRow, bId: string, b: AgentRow): number {
+  return Number(b.running) - Number(a.running) || b.updatedAt - a.updatedAt || (aId < bId ? -1 : 1)
+}
+
 export function familyChildrenOf(rows: ReadonlyMap<string, AgentRow>): Map<string, AgentChild[]> {
   const childrenOf = new Map<string, AgentChild[]>()
   for (const [id, row] of rows) {
@@ -258,10 +262,24 @@ function familyDescendantsOf(rows: ReadonlyMap<string, AgentRow>, currentId: str
   return out
 }
 
-export function subagentCountOf(snapshot: unknown, currentId: string | undefined): number | null {
+export interface SubagentListRow {
+  id: string
+  label: string
+  running: boolean
+  updatedAt: number
+}
+
+export function subagentListOf(snapshot: unknown, currentId: string | undefined): SubagentListRow[] | null {
   const rows = familyRowsOf(snapshot, currentId)
   if (rows === null || currentId === undefined || currentId === '' || !rows.has(currentId)) return null
-  return familyDescendantsOf(rows, currentId).length
+  return familyDescendantsOf(rows, currentId)
+    .sort((a, b) => byAgentActivity(a.id, a.row, b.id, b.row))
+    .map(({ id, row }) => ({
+      id,
+      label: agentIdentityOf(row.projections?.subagent)?.label ?? row.title ?? row.displayTitle ?? id,
+      running: row.running,
+      updatedAt: row.updatedAt,
+    }))
 }
 
 export function agentForestOf(
@@ -300,10 +318,7 @@ export function agentForestOf(
         if (rb === undefined) return -1
         return ra - rb
       }
-      const runDelta = Number(b.row.running) - Number(a.row.running)
-      if (runDelta !== 0) return runDelta
-      const timeDelta = b.row.updatedAt - a.row.updatedAt
-      return timeDelta !== 0 ? timeDelta : (a.id < b.id ? -1 : 1)
+      return byAgentActivity(a.id, a.row, b.id, b.row)
     })
   }
 

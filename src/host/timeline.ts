@@ -276,6 +276,7 @@ export const contextTimelineSchema = z.object({
   toolCalls: z.number().int().nonnegative().optional(),
   toolTally: tallySchema.optional(),
   programTally: tallySchema.optional(),
+  skillNames: z.array(z.string()).optional(),
   humanInputs: z.number().int().nonnegative().optional(),
   answers: z.number().int().nonnegative().optional(),
   lastUser: z.string().optional(),
