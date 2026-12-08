@@ -31,7 +31,7 @@
 .lc-map-tip { display: flex; flex-direction: column; max-width: 240px; padding: 5px 8px; line-height: 1.45; white-space: nowrap; }
 .lc-map-tip-on { opacity: 1; }
 .lc-br-pick-wrap { flex: none; display: inline-flex; }
-.lc-br-pick { display: inline-flex; align-items: center; justify-content: space-between; gap: 6px; box-sizing: border-box; min-width: 96px; max-width: 150px; font: inherit; font-size: 12px; line-height: 18px; color: var(--dsw-alias-label-primary); background: var(--dsw-alias-bg-layer-2); border: var(--lc-line-strong, 1px solid var(--dsw-alias-border-l2)); border-radius: 6px; padding: 3px 6px; cursor: pointer; transition: border-color var(--ds-transition-duration, 0.2s) var(--ds-ease-in-out, ease-in-out), background-color var(--ds-transition-duration, 0.2s) var(--ds-ease-in-out, ease-in-out); }
+.lc-br-pick { display: inline-flex; align-items: center; justify-content: space-between; gap: 6px; box-sizing: border-box; min-width: 96px; max-width: 150px; height: 21px; font: inherit; font-size: 11px; line-height: 16px; color: var(--dsw-alias-label-primary); background: var(--dsw-alias-bg-layer-2); border: var(--lc-line-strong, 1px solid var(--dsw-alias-border-l2)); border-radius: 6px; padding: 0 6px; cursor: pointer; transition: border-color var(--ds-transition-duration, 0.2s) var(--ds-ease-in-out, ease-in-out), background-color var(--ds-transition-duration, 0.2s) var(--ds-ease-in-out, ease-in-out); }
 .lc-br-pick:hover { border-color: var(--dsw-alias-label-secondary); }
 .lc-br-pick-on { border-color: var(--dsw-alias-brand-primary); }
 .lc-br-pick-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
