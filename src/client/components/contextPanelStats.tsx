@@ -30,13 +30,12 @@ export function panelTallyOf(tally: Record<string, number> | undefined): PanelTa
 
 interface TipBase {
   title: string
-  subtitle: string
   total: string
   empty: string
 }
 
 export type PanelStatTip = TipBase & (
-  | { kind: 'tally'; rows: PanelTallyRow[]; rest: number }
+  | { kind: 'tally'; items: string; rows: PanelTallyRow[]; rest: number }
   | { kind: 'skills'; names: string[] }
   | { kind: 'agents'; agents: SubagentListRow[] }
 )
@@ -74,8 +73,20 @@ export function makeContextPanelStat(kit: ViewKit): (props: ContextPanelStatProp
     const empty = rows.length + names.length + agents.length === 0
     return (
       <>
-        <div className="lc-psec-stat-tip-head"><span>{tip.title}</span><b>{tip.total}</b></div>
-        <div className="lc-psec-stat-tip-sub">{tip.subtitle}</div>
+        <div className="lc-psec-stat-tip-head">
+          <span>{tip.title}</span>
+          {tip.kind === 'tally'
+            ? (
+              <span className="lc-psec-stat-tip-summary">
+                <b>{tip.items}</b>{' '}
+                <span>{t('panel.tip.items')}</span>{' '}
+                <i>·</i>{' '}
+                <b>{tip.total}</b>{' '}
+                <span>{t('panel.tip.runs')}</span>
+              </span>
+            )
+            : <b>{tip.total}</b>}
+        </div>
         {empty ? <div className="lc-psec-stat-tip-empty">{tip.empty}</div> : null}
         {rows.length > 0 ? (
           <div className="lc-psec-rank-rows">

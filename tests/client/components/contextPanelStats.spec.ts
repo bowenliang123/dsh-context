@@ -79,7 +79,8 @@ describe('Session panel stat previews', () => {
     assert.ok(tips[0].classList.contains('lc-bar-tip-on'))
     assert.equal(tips[0].getAttribute('role'), 'tooltip')
     assert.equal(stats[0].getAttribute('aria-describedby'), tips[0].id)
-    assert.equal(text(query(tips[0], '.lc-psec-stat-tip-head')), 'Tool Calls35')
+    assert.equal(text(query(tips[0], '.lc-psec-stat-tip-head')), 'Tool Calls6 items · 35 runs')
+    assert.equal(queryAll(tips[0], '.lc-psec-stat-tip-sub').length, 0)
     assert.deepEqual(queryAll(tips[0], '.lc-psec-rank-name').map(text), ['read', 'grep', 'pwsh', 'edit', 'write'])
     assert.deepEqual(queryAll(tips[0], '.lc-psec-rank-meta > b').map(text), ['×12', '×8', '×8', '×4', '×2'])
     assert.equal(text(query(tips[0], '.lc-psec-stat-tip-foot')), '+1 moreClick for full details')
@@ -107,6 +108,7 @@ describe('Session panel stat previews', () => {
     assert.equal(queryAll(document.body, '.lc-psec-stat-tip.lc-bar-tip-on').length, 1, 'focus and hover share one active preview')
     assert.equal(tips[0].classList.contains('lc-bar-tip-on'), false)
     assert.ok(tips[1].classList.contains('lc-bar-tip-on'))
+    assert.equal(text(query(tips[1], '.lc-psec-stat-tip-head')), 'Command Executions6 items · 27 runs')
     assert.deepEqual(queryAll(tips[1], '.lc-psec-rank-name').map(text), ['git', 'pnpm', 'node', 'pwsh', 'python'])
     await unhover(stats[1])
     await settleTip()
@@ -152,7 +154,7 @@ describe('Session panel stat previews', () => {
     await blur(stats[2])
 
     await hover(stats[3])
-    assert.equal(text(query(tips[3], '.lc-psec-stat-tip-sub')), '2 running')
+    assert.equal(text(query(tips[3], '.lc-psec-stat-tip-head')), 'Subagents6')
     assert.deepEqual(queryAll(tips[3], '.lc-psec-agent-name').map(text), ['Busy newer', 'Busy first', 'Idle newer', 'Idle older', 'Idle last'])
     assert.deepEqual(queryAll(tips[3], '.lc-psec-agent-state-on').map(text), ['running', 'running'])
     assert.ok(queryAll(tips[3], '.lc-psec-agent-state').some(row => text(row).startsWith('idle · ')))
@@ -228,8 +230,10 @@ describe('Session panel stat previews', () => {
     const m = await mountPanel(head())
     const stats = statsOf(m.container)
     const tips = tipsOf()
+    const summaries = ['Tool Calls— items · 35 runs', 'Command Executions— items · 27 runs']
     for (const index of [0, 1, 2]) {
       await hover(stats[index])
+      if (index < summaries.length) assert.equal(text(query(tips[index], '.lc-psec-stat-tip-head')), summaries[index])
       assert.notEqual(text(query(tips[index], '.lc-psec-stat-tip-empty')), 'None yet')
       await unhover(stats[index])
     }

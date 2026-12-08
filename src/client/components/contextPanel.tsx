@@ -439,7 +439,7 @@ export function makeContextSection(ctx: ClientCtx, kit: ViewKit): (props: Contex
             onHide={() => { hideStat('tools') }}
             onFocus={() => { focusStat('tools') }}
             onBlur={() => { blurStat('tools') }}
-            tip={{ kind: 'tally', title: t('stats.toolCalls'), subtitle: t('panel.tip.tools'), total: fmt(toolCallTotal), empty: toolCallTotal > 0 ? t('stats.toolsMoreTip') : t('stats.laneEmpty'), rows: tools.rows, rest: tools.rest }}
+            tip={{ kind: 'tally', title: t('stats.toolCalls'), items: data.toolTally === undefined ? '—' : fmt(tools.rows.length + tools.rest), total: fmt(toolCallTotal), empty: toolCallTotal > 0 ? t('stats.toolsMoreTip') : t('stats.laneEmpty'), rows: tools.rows, rest: tools.rest }}
           />
           <ContextPanelStat
             label={t('panel.commands')}
@@ -451,7 +451,7 @@ export function makeContextSection(ctx: ClientCtx, kit: ViewKit): (props: Contex
             onHide={() => { hideStat('commands') }}
             onFocus={() => { focusStat('commands') }}
             onBlur={() => { blurStat('commands') }}
-            tip={{ kind: 'tally', title: t('stats.commands'), subtitle: t('panel.tip.commands'), total: fmt(data.commandStats?.runs ?? 0), empty: (data.commandStats?.runs ?? 0) > 0 ? t('stats.commandsMoreTip') : t('stats.laneEmpty'), rows: commands.rows, rest: commands.rest }}
+            tip={{ kind: 'tally', title: t('stats.commands'), items: data.programTally === undefined ? '—' : fmt(commands.rows.length + commands.rest), total: fmt(data.commandStats?.runs ?? 0), empty: (data.commandStats?.runs ?? 0) > 0 ? t('stats.commandsMoreTip') : t('stats.laneEmpty'), rows: commands.rows, rest: commands.rest }}
           />
           <ContextPanelStat
             label={t('panel.skills')}
@@ -463,7 +463,7 @@ export function makeContextSection(ctx: ClientCtx, kit: ViewKit): (props: Contex
             onHide={() => { hideStat('skills') }}
             onFocus={() => { focusStat('skills') }}
             onBlur={() => { blurStat('skills') }}
-            tip={{ kind: 'skills', title: t('stats.skills'), subtitle: t('panel.tip.skills'), total: fmt(data.counts?.skills ?? 0), empty: (data.counts?.skills ?? 0) > 0 ? t('stats.skillsJump') : t('stats.laneEmpty'), names: data.skillNames ?? [] }}
+            tip={{ kind: 'skills', title: t('stats.skills'), total: fmt(data.counts?.skills ?? 0), empty: (data.counts?.skills ?? 0) > 0 ? t('stats.skillsJump') : t('stats.laneEmpty'), names: data.skillNames ?? [] }}
           />
           <ContextPanelStat
             label={t('panel.subagents')}
@@ -478,9 +478,6 @@ export function makeContextSection(ctx: ClientCtx, kit: ViewKit): (props: Contex
             tip={{
               kind: 'agents',
               title: t('panel.subagents'),
-              subtitle: subagents !== null && subagents.some(agent => agent.running)
-                ? t('agents.chip.running', { n: fmt(subagents.filter(agent => agent.running).length) })
-                : t('panel.tip.agents'),
               total: subagents === null ? '—' : fmt(subagents.length),
               empty: subagents === null ? t('stats.subagentsJump') : t('stats.laneEmpty'),
               agents: subagents ?? [],
