@@ -674,6 +674,7 @@ describe('TipBubble', () => {
       ...base, content: { layout: 'stat', head: 'Used', headColor: '#123456', metric: '1.2k', meta: '5%' },
     }))
     assert.equal(queryAll(bubble, '.lc-bar-tip-dot').length, 1)
+    assert.equal(query(bubble, '.lc-bar-tip-stat-head').textContent, 'Used1.2k')
     assert.equal(query(bubble, '.lc-bar-tip-stat-fig').textContent, '1.2k')
     assert.equal(query(bubble, '.lc-bar-tip-stat-sub').textContent, '5%')
     await m.update(h(TipBubble, {

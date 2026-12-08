@@ -21,9 +21,10 @@ body[data-ds-dark-theme] .lc-stacked { background: color-mix(in srgb, var(--colo
 .lc-bar-tip-row-label { min-width: 0; overflow: hidden; color: var(--dsw-alias-label-secondary); text-overflow: ellipsis; white-space: nowrap; }
 .lc-bar-tip-row-value { color: var(--dsw-alias-label-primary); font-weight: 500; font-variant-numeric: tabular-nums; text-align: end; white-space: nowrap; }
 .lc-bar-tip-stat { display: flex; flex-direction: column; gap: 2px; }
-.lc-bar-tip-stat .lc-bar-tip-head { font-size: 11px; color: var(--dsw-alias-label-secondary); }
-.lc-bar-tip-stat-fig { font-size: 17px; font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; }
-.lc-bar-tip-stat-sub { color: var(--dsw-alias-label-secondary); font-size: 11px; }
+.lc-bar-tip-stat-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.lc-bar-tip-stat .lc-bar-tip-head { min-width: 0; overflow-wrap: anywhere; font-size: 11px; color: var(--dsw-alias-label-secondary); }
+.lc-bar-tip-stat-fig { flex: none; font-size: 17px; font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.lc-bar-tip-stat-sub { color: var(--dsw-alias-label-secondary); font-size: 11px; text-align: right; }
 .lc-bar-tip-brief { display: flex; flex-direction: column; gap: var(--lc-tip-row-gap); }
 .lc-bar-tip-brief-line { display: flex; align-items: center; gap: 6px; min-width: 0; min-height: var(--lc-tip-row); color: var(--dsw-alias-label-secondary); font-size: 11px; line-height: 1.5; }
 .lc-bar-tip-brief-line-wrap { align-items: flex-start; }

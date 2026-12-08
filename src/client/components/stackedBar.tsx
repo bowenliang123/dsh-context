@@ -105,8 +105,9 @@ export function makeStackedBar(kit: ViewKit): (props: StackedBarProps) => ReactE
     } else if (hoveredMask !== undefined) {
       tip = {
         head: hoveredMask.label,
-        figure: fmt(hoveredMask.tokens),
-        note: hoveredMask.key === 'headroom'
+        layout: 'stat',
+        metric: fmt(hoveredMask.tokens),
+        meta: hoveredMask.key === 'headroom'
           ? (triggerDetached ? t('overview.reserveHeadroomBuffer') : t('overview.reserveHeadroomTip', { p: triggerPct }))
           : t('overview.reserveOutputTip'),
         leftPct: hoveredMask.left + hoveredMask.width / 2,

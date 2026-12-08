@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { describe, test, afterEach, vi } from 'vitest'
 import { makeOverviewCard, type OverviewCardRow } from '../../../src/client/components/overviewCard'
 import { DICT_EN } from '../../../src/client/i18n'
-import { click, makeKit, mount, query, queryAll, text, flush, hover, unhover, tipRows } from '../helpers/kit'
+import { click, makeKit, mount, query, queryAll, text, flush, hover, unhover, statRows } from '../helpers/kit'
 import { makeOverviewSkills, skillColorOf } from '../../../src/client/components/overviewSkills'
 import { setSkillCopier } from '../../../src/client/skills'
 import { type SkillInfo } from '../../../src/shared/types'
@@ -813,9 +813,9 @@ describe('CurrentComposition header', () => {
     assert.equal(headroom.style.left, '80%')
     assert.equal(output.style.left, '90%')
     await hover(headroom)
-    assert.deepEqual(tipRows(query(m.container, '.lc-bar-tip')), ['Compaction Headroom', '1.0k', 'Auto-compaction is expected to fire at 80% of the window'])
+    assert.deepEqual(statRows(query(m.container, '.lc-bar-tip')), ['Compaction Headroom', '1.0k', 'Auto-compaction is expected to fire at 80% of the window'])
     await hover(output)
-    assert.deepEqual(tipRows(query(m.container, '.lc-bar-tip')), ['LLM Output Reservation', '1.0k', 'The model\'s maximum output tokens'])
+    assert.deepEqual(statRows(query(m.container, '.lc-bar-tip')), ['LLM Output Reservation', '1.0k', 'The model\'s maximum output tokens'])
     await m.update(h(CurrentComposition, { head: headOf({ window: 10000, pct: 50 }) }))
     assert.equal(query(num, '.lc-overview-pct b').textContent, '50.0%')
     assert.ok(text(num).includes('of context used'))

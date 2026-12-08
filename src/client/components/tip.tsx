@@ -298,8 +298,10 @@ export function TipBubble(props: TipBubbleProps): ReactElement {
             : layout === 'stat'
               ? (
                 <span className="lc-bar-tip-stat">
-                  <TipHead head={content.head} color={content.headColor} />{' '}
-                  {content.metric !== undefined ? <span className="lc-bar-tip-stat-fig">{content.metric}</span> : null}{' '}
+                  <span className="lc-bar-tip-stat-head">
+                    <TipHead head={content.head} color={content.headColor} />
+                    {content.metric !== undefined ? <span className="lc-bar-tip-stat-fig">{content.metric}</span> : null}
+                  </span>
                   {content.meta !== undefined ? <span className="lc-bar-tip-stat-sub">{content.meta}</span> : null}
                 </span>
               )
