@@ -146,6 +146,7 @@ describe('Session panel stat previews', () => {
     const stats = statsOf(m.container)
     const tips = tipsOf()
     await hover(stats[2])
+    assert.equal(text(query(tips[2], '.lc-psec-stat-tip-head')), 'Skill Loads6 items')
     assert.deepEqual(queryAll(tips[2], '.lc-psec-skill-row span').map(text), ['zeta', 'epsilon', 'delta', 'gamma', 'beta'])
     assert.equal(text(query(tips[2], '.lc-psec-stat-tip-foot')), '+1 moreClick for full details')
     await unhover(stats[2])
