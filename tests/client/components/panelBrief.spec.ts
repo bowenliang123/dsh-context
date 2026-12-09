@@ -157,7 +157,7 @@ describe('briefTipRowsOf', () => {
     const lines = briefTipRowsOf(rowOf({ seq: 3, cat: 'assistant', tag: 'read › edit' }, [
       { seq: 2, cat: 'tool', tag: 'read', err: true },
       { seq: 2, cat: 'inject', form: 'notice', text: 'Injected note' },
-      { seq: 2, cat: 'skill', text: 'Skill text' },
+      { seq: 2, cat: 'skill', tag: 'skill', text: 'ponytail-gain' },
       { seq: 2, cat: 'skill' },
       { seq: 9, cat: 'skill' },
     ], {
@@ -173,8 +173,8 @@ describe('briefTipRowsOf', () => {
     const injectTag = lines[2].tag
     assert.ok(injectTag !== undefined && injectTag !== '')
     assert.equal(lines[2].text, 'Injected note')
-    assert.equal(lines[3].text, 'Skill text')
-    assert.equal(lines[3].tag, undefined)
+    assert.equal(lines[3].text, 'ponytail-gain')
+    assert.equal(lines[3].tag, 'skill')
     assert.equal(lines[4].text, 'src/a.ts')
     assert.equal(lines[4].tag, undefined)
     assert.equal(lines[4].more, kit.t('brief.more', { n: 2 }))

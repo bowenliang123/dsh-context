@@ -167,7 +167,7 @@ describe('live sessions', () => {
     detail.requests = [
       { seq: 2, turn: 1, time: 0, total: 0 },
       { seq: 10, turn: 1, time: 0, total: 0 },
-      { seq: 12, turn: 2, time: 0, total: 0 },
+      { seq: 13, turn: 2, time: 0, total: 0 },
     ] as never
     detail.surface = [
       { seq: 1, cat: 'user', tokens: 1, text: 'hi' },
@@ -178,6 +178,7 @@ describe('live sessions', () => {
       { seq: 7, cat: 'tool', tokens: 1 },
       { seq: 10, cat: 'assistant', tokens: 1, calls: ['read', 'edit'] },
       { seq: 11, cat: 'user', tokens: 1, text: 'later turn' },
+      { seq: 12, cat: 'skill', tokens: 1, skill: 'ponytail-gain', form: 'instructions', text: '' },
     ] as never
     const fake = liveFake(detail, undefined, { recentState: async () => detail as never })
     const body = await call(fake.captured, { sessionId: 's1', parts: ['brief'], window: { requestsTail: 21 } })
@@ -198,7 +199,9 @@ describe('live sessions', () => {
     assert.equal(rows[1].hiddenInputs, 2)
     assert.deepEqual(rows[1].response, { seq: 10, cat: 'assistant', tag: 'read › edit' })
     assert.deepEqual(rows[2].opener, { seq: 11, cat: 'user', text: 'later turn' })
-    assert.deepEqual(rows[2].inputs, [])
+    assert.deepEqual(rows[2].inputs, [
+      { seq: 12, cat: 'skill', tag: 'skill', text: 'ponytail-gain', form: 'instructions' },
+    ])
     assert.equal(rows[2].response, undefined)
     const cached = await call(fake.captured, { sessionId: 's1', parts: ['brief'], window: { requestsTail: 21 } })
     assert.deepEqual((cached.value as { parts: Record<string, unknown> }).parts.brief, rows)

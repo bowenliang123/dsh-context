@@ -692,10 +692,17 @@ describe('briefOf inputs', () => {
     assert.deepEqual(briefOf(tail, tailRequests, 1)?.inputs.map(n => n.seq), [4], 'the scan stops at the request seq even past the node tail')
   })
 
-  test('a turn start and a missing previous turn field both yield no inputs row; requests without turn fields share the default turn', () => {
+  test('a turn start without skills and a missing previous turn field both yield no inputs row; requests without turn fields share the default turn', () => {
     assert.deepEqual(briefOf([surfaceNodeAt(4, { cat: 'tool' }), surfaceNodeAt(5)], [req(3, { turn: 1 }), req(7, { turn: 2 })], 1)?.inputs, [])
     assert.deepEqual(briefOf([], [req(3), req(7, { turn: 2 })], 1)?.inputs, [])
     assert.deepEqual(briefOf([surfaceNodeAt(4, { cat: 'tool' })], [req(3), req(7)], 1)?.inputs.map(n => n.seq), [4])
+  })
+
+  test('a leading request window keeps only skills belonging to its first step', () => {
+    const direct = [surfaceNodeAt(1), surfaceNodeAt(2, { cat: 'skill' }), surfaceNodeAt(3, { cat: 'assistant' })]
+    assert.deepEqual(briefOf(direct, [req(3, { turn: 1 })], 0)?.inputs.map(n => n.seq), [2])
+    const midTurn = [...direct, surfaceNodeAt(4, { cat: 'tool' }), surfaceNodeAt(5, { cat: 'assistant' })]
+    assert.deepEqual(briefOf(midTurn, [req(5, { turn: 1 })], 0)?.inputs, [])
   })
 })
 })
