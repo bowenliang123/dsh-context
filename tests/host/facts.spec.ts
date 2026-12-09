@@ -172,7 +172,7 @@ describe('live sessions', () => {
     detail.surface = [
       { seq: 1, cat: 'user', tokens: 1, text: 'hi' },
       { seq: 3, cat: 'tool', tokens: 1, tool: 'read' },
-      { seq: 4, cat: 'skill', tokens: 1, skill: 'tdd', text: '' },
+      { seq: 4, cat: 'skill', tokens: 1, tool: 'skill', skill: 'tdd', text: '' },
       { seq: 5, cat: 'inject', tokens: 1, name: 'notice', form: 'notice', err: true, text: LONG_NOTICE },
       { seq: 6, cat: 'tool', tokens: 1 },
       { seq: 7, cat: 'tool', tokens: 1 },
@@ -192,7 +192,7 @@ describe('live sessions', () => {
     assert.equal((rows[1].inputs as unknown[]).length, 3)
     assert.deepEqual(rows[1].inputs, [
       { seq: 3, cat: 'tool', tag: 'read' },
-      { seq: 4, cat: 'skill', tag: 'tdd' },
+      { seq: 4, cat: 'skill', tag: 'skill', text: 'tdd' },
       { seq: 5, cat: 'inject', tag: 'notice', form: 'notice', err: true, text: LONG_NOTICE.slice(0, 80) },
     ])
     assert.equal(rows[1].hiddenInputs, 2)
