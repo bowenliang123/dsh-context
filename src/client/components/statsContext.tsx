@@ -465,6 +465,9 @@ export function makeStatsContext(
     const eventsJump = openEvents === undefined ? undefined : (): void => { openEvents(null) }
     const onEventsTile = eventsJump === undefined ? undefined : rowJump(eventsJump)
     const fleetLabel = <><IconAgentPreset size={12} className="lc-pi-labelicon" />{t('stats.fleet')}</>
+    const commandsWire = props.onCommandMore === undefined
+      ? undefined
+      : pickWire(t('stats.commandsMoreTip'), props.onCommandMore)
     return (
       <div className="lc-card flex-[3] min-w-[min(360px,100%)]">
         <div className="lc-card-title">
@@ -536,7 +539,10 @@ export function makeStatsContext(
               t={t}
               fmt={fmt}
             />
-            <div className="lc-ledger-head lc-ledger-in-head2">
+            <div
+              className={'lc-ledger-head lc-ledger-in-head2' + (commandsWire === undefined ? '' : ' lc-ledger-cost-row lc-ledger-cost-row-btn')}
+              {...(commandsWire ?? {})}
+            >
               <span className="lc-ledger-label"><IconApi size={12} className="lc-pi-labelicon" />{t('stats.commands')}</span>
               <b className="lc-ledger-total">{fmt(props.commands?.runs ?? 0)}</b>
             </div>

@@ -368,7 +368,7 @@ describe('ContextView — the stats board\'s lower-lane jumps', () => {
     }
   })
 
-  test('the folded "+N" tails jump: tools open every result, commands reveal the card without a lens', async () => {
+  test('the folded "+N" tails and the Command Executions heading jump: tools open every result, commands reveal the card without a lens', async () => {
     const data = timeline({
       commands: ['git status', 'pnpm test', 'node x.js', 'grep -n x src', 'tail -5 log']
         .map((cmd, i) => ({ seq: 20 + i, time: T0 + i, tool: 'bash', cmd, start: T0, end: T0 + 10, status: 'completed' as const, err: false })),
@@ -403,6 +403,16 @@ describe('ContextView — the stats board\'s lower-lane jumps', () => {
       const card = query(m.container, '.lc-cmd-card')
       assert.equal(query<HTMLInputElement>(card, 'input.lc-fa-search').value, '', 'no program lens is seeded')
       assert.equal(scroller.scrollTop, 600, 'the command card scrolled into view')
+      const heading = query(m.container, '.lc-ledger-in-head2')
+      assert.equal(heading.getAttribute('role'), 'button')
+      assert.equal(heading.getAttribute('tabindex'), '0')
+      assert.equal(heading.getAttribute('title'), DICT_EN['stats.commandsMoreTip'])
+      assert.ok(heading.className.includes('lc-ledger-cost-row-btn'), 'the heading carries the hover underline affordance')
+      scroller.scrollTop = 0
+      await click(heading)
+      await flush()
+      assert.equal(query<HTMLInputElement>(card, 'input.lc-fa-search').value, '', 'the heading jump seeds no lens either')
+      assert.equal(scroller.scrollTop, 600, 'the Command Executions heading reveals the same card')
       await m.unmount()
     } finally {
       gBCR.mockRestore()
