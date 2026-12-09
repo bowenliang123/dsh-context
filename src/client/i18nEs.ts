@@ -35,6 +35,7 @@ export const DICT_ES = {
   'overview.reserveTrigger': 'Umbral de compactación automática',
   'overview.reserveTriggerTip': 'La compactación se activa cuando los tokens utilizados alcanzan esta línea',
   'stats.title': 'Estadísticas del contexto',
+  'stats.slogan': 'Context en código abierto, contempla la belleza de Harness.',
   'stats.turns': 'Turnos',
   'stats.steps': 'Pasos',
   'stats.answers': 'Respuestas',

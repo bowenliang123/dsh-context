@@ -35,6 +35,7 @@ export const DICT_RU = {
   'overview.reserveTrigger': 'Порог автосжатия',
   'overview.reserveTriggerTip': 'Сжатие срабатывает, когда использованные токены достигают этой отметки',
   'stats.title': 'Статистика контекста',
+  'stats.slogan': 'Context с открытым кодом, увидьте красоту Harness.',
   'stats.turns': 'Ходы',
   'stats.steps': 'Шаги',
   'stats.answers': 'Ответы',

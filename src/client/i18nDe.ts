@@ -35,6 +35,7 @@ export const DICT_DE = {
   'overview.reserveTrigger': 'Auslöser der automatischen Komprimierung',
   'overview.reserveTriggerTip': 'Die Komprimierung wird ausgelöst, wenn die genutzten Tokens diese Linie erreichen',
   'stats.title': 'Kontextstatistik',
+  'stats.slogan': 'Context ist quelloffen, sieh die Schönheit von Harness.',
   'stats.turns': 'Runden',
   'stats.steps': 'Schritte',
   'stats.answers': 'Antworten',

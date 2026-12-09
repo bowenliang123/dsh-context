@@ -35,6 +35,7 @@ export const DICT_JA = {
   'overview.reserveTrigger': '自動圧縮の発動ライン',
   'overview.reserveTriggerTip': '使用量がこのラインに達すると圧縮が発動',
   'stats.title': 'コンテキスト統計',
+  'stats.slogan': 'Contextをオープンソースに、Harnessの美を洞察。',
   'stats.turns': 'ターン',
   'stats.steps': 'ステップ',
   'stats.answers': 'モデル応答',

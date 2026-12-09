@@ -35,6 +35,7 @@ export const DICT_EN = {
   'overview.reserveTrigger': 'Auto-compaction trigger',
   'overview.reserveTriggerTip': 'Compaction fires when the used tokens reach this line',
   'stats.title': 'Context Stats',
+  'stats.slogan': 'Open-sourcing Context, see the beauty of Harness.',
   'stats.turns': 'Turns',
   'stats.steps': 'Steps',
   'stats.answers': 'Answers',

@@ -470,11 +470,12 @@ export function makeStatsContext(
       : pickWire(t('stats.commandsMoreTip'), props.onCommandMore)
     return (
       <div className="lc-card flex-[3] min-w-[min(360px,100%)]">
-        <div className="lc-card-title">
+        <div className="lc-card-title lc-stats-title">
           <span className="lc-card-title-text">
             <IconData size={14} />
             {t('stats.title')}
           </span>
+          <span className="lc-card-sub lc-stats-slogan">{t('stats.slogan')}</span>
         </div>
         <div className="lc-stats">
           <div className="lc-ledger">

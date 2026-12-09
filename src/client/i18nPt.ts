@@ -35,6 +35,7 @@ export const DICT_PT = {
   'overview.reserveTrigger': 'Acionador da compactação automática',
   'overview.reserveTriggerTip': 'A compactação é acionada quando os tokens usados atingem esta linha',
   'stats.title': 'Estatísticas de contexto',
+  'stats.slogan': 'Context em código aberto, veja a beleza do Harness.',
   'stats.turns': 'Turnos',
   'stats.steps': 'Etapas',
   'stats.answers': 'Respostas',
