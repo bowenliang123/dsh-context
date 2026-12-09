@@ -103,7 +103,7 @@ export const DICT_ES = {
   'timing.tpsTip': 'Velocidad de salida (TPS): tokens de salida decodificados acumulados divididos por el tiempo de decodificación acumulado; la misma correspondencia que las estadísticas de sesión de DeepSeek Harness.',
   'timing.strip': 'Franja de tiempos: segmentos ordenados por aparición, con ancho proporcional al tiempo activo; marcas en cero, los cuartiles y el intervalo completo',
   'tokens.title': 'Estadísticas de tokens',
-  'tokens.total': 'Total',
+  'tokens.total': 'Uso',
   'tokens.thinking': 'Razonamiento',
   'tokens.toolCalls': 'Llamadas a herramientas',
   'tokens.toolCallsTip': 'Qué incluye Llamadas a herramientas:\n• Nombres y argumentos de las llamadas, reproducidos en el prompt y generados en la salida\n• Resultados de herramientas: todo lo que devolvieron\nExcluye las respuestas y el razonamiento del modelo; los esquemas de herramientas se cuentan por separado.',

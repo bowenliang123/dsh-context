@@ -103,7 +103,7 @@ export const DICT_FR = {
   'timing.tpsTip': 'Vitesse de sortie (TPS) : somme des tokens de sortie décodés divisée par la somme des temps de décodage, avec le même appariement que les statistiques de session du harness.',
   'timing.strip': 'Bande de durée : segments placés dans l’ordre d’occurrence, largeur proportionnelle au temps actif ; graduations à zéro, aux quartiles et sur toute la plage',
   'tokens.title': 'Statistiques des tokens',
-  'tokens.total': 'Total',
+  'tokens.total': 'Usage',
   'tokens.thinking': 'Raisonnement',
   'tokens.toolCalls': 'Appels d’outils',
   'tokens.toolCallsTip': 'Ce que comptent les appels d’outils :\n• Noms et arguments des appels, rejoués dans l’invite et générés dans la sortie\n• Résultats d’outils : tout ce que les outils ont renvoyé\nExclut les réponses et le raisonnement du modèle ; les schémas d’outils sont comptés séparément.',

@@ -101,7 +101,7 @@ export const DICT_ZH = {
   'timing.tpsTip': '输出速度（TPS）：累计解码输出 tokens ÷ 累计解码时长，与 DeepSeek Harness 会话统计同口径。',
   'timing.strip': '耗时时间轴：各段按发生次序紧凑铺排，宽度为活跃耗时占比，刻度为零、四分位与全程',
   'tokens.title': 'Token 统计',
-  'tokens.total': '总用量',
+  'tokens.total': 'Token 用量',
   'tokens.thinking': '模型思考',
   'tokens.toolCalls': '工具调用',
   'tokens.toolCallsTip': '工具调用统计的内容：\n• 调用名称与参数：提示词中重放的 + 输出中生成的\n• 工具结果：工具返回的全部内容\n不含模型回复正文与模型思考；工具定义单独统计。',

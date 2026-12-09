@@ -103,7 +103,7 @@ export const DICT_DE = {
   'timing.tpsTip': 'Ausgabegeschwindigkeit (TPS): summierte dekodierte Ausgabe-Tokens über summierte Dekodierzeit — dieselbe Paarung wie in den Sitzungsstatistiken des Harness.',
   'timing.strip': 'Zeitleiste: Segmente in Auftretensreihenfolge, Breite als Anteil der aktiven Zeit; Markierungen bei null, den Quartilen und der vollen Spanne',
   'tokens.title': 'Token-Statistik',
-  'tokens.total': 'Gesamt',
+  'tokens.total': 'Nutzung',
   'tokens.thinking': 'Schlussfolgern',
   'tokens.toolCalls': 'Tool-Aufrufe',
   'tokens.toolCallsTip': 'Was Tool-Aufrufe zählt:\n• Aufrufnamen und Argumente, im Prompt erneut verwendet und in der Ausgabe erzeugt\n• Tool-Ergebnisse: alles, was die Tools zurückgegeben haben\nSchließt Modellantworten und Schlussfolgern aus; Tool-Schemas werden separat gezählt.',

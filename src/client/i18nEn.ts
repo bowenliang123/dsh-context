@@ -103,7 +103,7 @@ export const DICT_EN = {
   'timing.tpsTip': 'Output speed (TPS): summed decoded output tokens over summed decode time — the same pairing as the harness session stats.',
   'timing.strip': 'Timing strip: slices packed in occurrence order, width as share of the active time; ticks at zero, the quartiles, and the full span',
   'tokens.title': 'Token Stats',
-  'tokens.total': 'Total',
+  'tokens.total': 'Usage',
   'tokens.thinking': 'Reasoning',
   'tokens.toolCalls': 'Tool Calls',
   'tokens.toolCallsTip': 'What Tool Calls counts:\n• Call names and arguments, replayed in the prompt and generated in the output\n• Tool results: everything the tools returned\nExcludes model replies and reasoning; tool schemas are counted separately.',

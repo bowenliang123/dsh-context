@@ -731,7 +731,7 @@ describe('OverviewTokens', () => {
   test('the donut center is the billed total; rows carry the Context tab\'s categories and ≈ estimates', async () => {
     const m = await mount(h(Tokens, { tokens: TOKENS }))
     assert.equal(query(m.container, '.lc-donut-center b').textContent, '210')
-    assert.equal(query(m.container, '.lc-donut-center span').textContent, 'Total')
+    assert.equal(query(m.container, '.lc-donut-center span').textContent, 'Usage')
     const expected = [
       { pct: '20.0%', label: 'System Prompt', count: '≈42' },
       { pct: '7.6%', label: 'Tool Schemas', count: '≈16' },

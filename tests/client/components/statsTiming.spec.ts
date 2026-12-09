@@ -321,7 +321,7 @@ describe('StatsTokens', () => {
   test('the donut center is the chat line total; rows split it by composition', async () => {
     const m = await mount(h(StatsTokens, { usage: USAGE, current: CURRENT, breakdown: null }))
     assert.equal(query(m.container, '.lc-donut-center b').textContent, '450')
-    assert.equal(query(m.container, '.lc-donut-center span').textContent, 'Total')
+    assert.equal(query(m.container, '.lc-donut-center span').textContent, 'Usage')
     assert.equal(queryAll(m.container, '.lc-sl-row').length, 5)
     const expected = [
       { pct: '17.8%', label: 'System Prompt', count: '≈80' },
@@ -416,7 +416,7 @@ describe('StatsTokens', () => {
     for (const [usage, center] of [[null, '—'], [zero, '0']] as [TokenUsage | null, string][]) {
       const m = await mount(h(StatsTokens, { usage, current: CURRENT, breakdown: null }))
       assert.equal(query(m.container, '.lc-donut-center b').textContent, center)
-      assert.equal(query(m.container, '.lc-donut-center span').textContent, 'Total')
+      assert.equal(query(m.container, '.lc-donut-center span').textContent, 'Usage')
       assert.equal(queryAll(m.container, '.lc-sl-row').length, 8)
       for (const row of queryAll(m.container, '.lc-sl-row')) {
         assert.equal(row.querySelector('.lc-sl-pct')?.textContent, '—')
