@@ -3,6 +3,7 @@ import { describe, test, afterEach, vi } from 'vitest'
 import { mapOf, squarify } from '../../src/client/treemap'
 import { type HeaderRecord, type SurfaceNode } from '../../src/shared/types'
 import { assembled, makeKit, surfaceNodeAt, cleanupMounts, flush, mount } from './helpers/kit'
+import { jsonReply } from './helpers/fetch'
 import { act, createElement as h } from 'react'
 import { isNewerRelease } from '../../src/shared/version'
 
@@ -229,7 +230,7 @@ interface Envelope {
 }
 
 function reply(value: unknown): Envelope {
-  return { ok: true, json: async () => ({ ok: true, value }) }
+  return jsonReply({ ok: true, value })
 }
 
 function stubVersion(handler: (call: number) => unknown): { calls: Call[] } {

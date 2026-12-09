@@ -11,6 +11,7 @@ import { modalStoreOf, takePendingConsume } from '../../src/client/modalStore'
 import { type InputTriggersFace } from '../../src/client/services'
 import { asClientCtx, TestClientCtx } from './helpers/harness'
 import { makeKit, surfaceNodeAt } from './helpers/kit'
+import { jsonReply } from './helpers/fetch'
 import { grammarOfTool, highlightRuns } from '../../src/client/commandHighlight'
 import { disposeRetention } from '../../src/client/retention'
 import { type CodeHighlighter, type HighlightSpan } from '@deepseek-ai/dsh-client-ui-primitives'
@@ -297,16 +298,14 @@ function setup(): { ctx: TestClientCtx; inputTriggers: TestInputTriggers; source
 }
 
 describe('registerContextCommand', () => {
-  test('without the input-triggers service nothing registers and disposal is safe', () => {
-    const ctx = new TestClientCtx()
-    registerContextCommand(asClientCtx(ctx), makeKit())
-    ctx.dispose()
-  })
-
-  test('a service provided with a foreign shape registers nothing', () => {
-    const ctx = new TestClientCtx({ services: { inputTriggers: { registerSource: 42 } } })
-    registerContextCommand(asClientCtx(ctx), makeKit())
-    ctx.dispose()
+  test('without the service or with a foreign shape nothing registers and disposal is safe', () => {
+    for (const ctx of [
+      new TestClientCtx(),
+      new TestClientCtx({ services: { inputTriggers: { registerSource: 42 } } }),
+    ]) {
+      registerContextCommand(asClientCtx(ctx), makeKit())
+      ctx.dispose()
+    }
   })
 
   test('with the service it registers one "/" source named context at order 1', () => {
@@ -486,7 +485,7 @@ function stubFetch(outcome: (call: Call) => unknown): Call[] {
 }
 
 function envelope(value: unknown, status = 200): { ok: boolean; status: number; json: () => Promise<unknown> } {
-  return { ok: status === 200, status, json: async () => ({ ok: true, value }) }
+  return jsonReply({ ok: true, value }, status)
 }
 
 const decodeNumber = (value: unknown): number | null => (typeof value === 'number' ? value : null)

@@ -2,7 +2,7 @@ import { act, createElement as h } from 'react'
 import assert from 'node:assert/strict'
 import { afterEach, describe, test, vi } from 'vitest'
 import { jsonOf, makeRichText, type RichMode } from '../../../src/client/components/richText'
-import { click, fireScroll, hover, makeKit, mount, query, queryAll, settle, text } from '../helpers/kit'
+import { click, fireScroll, hover, makeKit, mount, query, queryAll, settle, text, typeText } from '../helpers/kit'
 import { makeEventList, makeEventText } from '../../../src/client/components/events'
 import { fmtTime } from '../../../src/client/format'
 import { type ContextEventRecord } from '../../../src/shared/types'
@@ -224,13 +224,6 @@ describe('useRichFind', () => {
         h(RichText, { text: props.text, mode: props.mode ?? 'raw' })))
   }
 
-  async function type(input: HTMLInputElement, value: string): Promise<void> {
-    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set
-    await act(async () => {
-      setter?.call(input, value)
-      input.dispatchEvent(new Event('input', { bubbles: true }))
-    })
-  }
 
   async function openFind(container: HTMLElement): Promise<HTMLInputElement> {
     await click(query(container, '.lc-find-btn'))
@@ -267,7 +260,7 @@ describe('useRichFind', () => {
     vi.useFakeTimers()
     const m = await mount(h(FindHarness, { text: 'Alpha beta ALPHA other' }))
     const input = await openFind(m.container)
-    await type(input, 'alpha')
+    await typeText(input, 'alpha')
     assert.equal(queryAll(m.container, '.lc-find-mark').length, 0, 'no scan before the debounce settles')
     await settle()
     const marks = queryAll(m.container, '.lc-find-mark')
@@ -279,12 +272,12 @@ describe('useRichFind', () => {
 
     const rapid = await mount(h(FindHarness, { text: 'alpha alphabet beta' }))
     const rapidInput = await openFind(rapid.container)
-    await type(rapidInput, 'a')
+    await typeText(rapidInput, 'a')
     await act(async () => { await vi.advanceTimersByTimeAsync(50) })
-    await type(rapidInput, 'al')
+    await typeText(rapidInput, 'al')
     await act(async () => { await vi.advanceTimersByTimeAsync(50) })
     assert.equal(queryAll(rapid.container, '.lc-find-mark').length, 0, 'keystrokes inside the window never scanned')
-    await type(rapidInput, 'alp')
+    await typeText(rapidInput, 'alp')
     await settle()
     assert.deepEqual(queryAll(rapid.container, '.lc-find-mark').map(x => x.textContent), ['alp', 'alp'])
     await rapid.unmount()
@@ -294,7 +287,7 @@ describe('useRichFind', () => {
     vi.useFakeTimers()
     const m = await mount(h(FindHarness, { text: 'one two one two one' }))
     const input = await openFind(m.container)
-    await type(input, 'one')
+    await typeText(input, 'one')
     await settle()
     assert.equal(query(m.container, '.lc-find-count').textContent, '1/3')
     const enter = (shift: boolean) => act(async () => {
@@ -323,7 +316,7 @@ describe('useRichFind', () => {
     const source = 'Alpha beta ALPHA other'
     const m = await mount(h(FindHarness, { text: source }))
     const input = await openFind(m.container)
-    await type(input, 'alpha')
+    await typeText(input, 'alpha')
     await settle()
     assert.equal(queryAll(m.container, '.lc-find-mark').length, 2)
     assert.equal(rawText(m.container), source, 'marks never alter the copyable source text')
@@ -358,13 +351,13 @@ describe('useRichFind', () => {
     }
     const m = await mount(h(SplitHarness, {}))
     const input = await openFind(m.container)
-    await type(input, 'alpha beta')
+    await typeText(input, 'alpha beta')
     await settle()
     const marks = queryAll(m.container, '.lc-find-mark')
     assert.deepEqual(marks.map(x => x.textContent), ['alpha ', 'beta'], 'one mark per text node the match covers')
     assert.equal(query(m.container, '.lc-find-count').textContent, '1/1', 'the pieces count as one match')
     assert.ok(marks.every(mark => mark.className.includes('lc-find-mark-on')), 'every piece of the active match carries the active tone')
-    await type(input, '')
+    await typeText(input, '')
     const body = query(m.container, '.split-body')
     assert.equal(queryAll(body, '.lc-find-mark').length, 0)
     assert.deepEqual(queryAll(body, 'span').map(span => span.textContent), ['alpha ', 'beta gamma'], 'the split nodes are back in one piece each')
@@ -375,10 +368,10 @@ describe('useRichFind', () => {
     vi.useFakeTimers()
     const m = await mount(h(FindHarness, { text: 'alpha beta' }))
     const input = await openFind(m.container)
-    await type(input, 'alpha')
+    await typeText(input, 'alpha')
     await settle()
     assert.equal(queryAll(m.container, '.lc-find-mark').length, 1)
-    await type(input, '')
+    await typeText(input, '')
     assert.equal(queryAll(m.container, '.lc-find-mark').length, 0, 'an empty query applies immediately')
     assert.equal(queryAll(m.container, '.lc-find-count').length, 0)
     await m.unmount()
@@ -388,7 +381,7 @@ describe('useRichFind', () => {
     vi.useFakeTimers()
     const m = await mount(h(FindHarness, { text: 'alpha beta' }))
     const input = await openFind(m.container)
-    await type(input, 'zzz')
+    await typeText(input, 'zzz')
     await settle()
     assert.equal(query(m.container, '.lc-find-count').textContent, '0/0')
     const [prev, next] = barButtons(m.container)
@@ -406,7 +399,7 @@ describe('useRichFind', () => {
     vi.useFakeTimers()
     const m = await mount(h(FindHarness, { text: 'one one one' }))
     const input = await openFind(m.container)
-    await type(input, 'one')
+    await typeText(input, 'one')
     await settle()
     const [, next] = barButtons(m.container)
     await click(next)
@@ -423,7 +416,7 @@ describe('useRichFind', () => {
     vi.useFakeTimers()
     const m = await mount(h(FindHarness, { text: Array(600).fill('x').join(' ') }))
     const input = await openFind(m.container)
-    await type(input, 'x')
+    await typeText(input, 'x')
     await settle()
     assert.equal(queryAll(m.container, '.lc-find-mark').length, 500)
     assert.equal(query(m.container, '.lc-find-count').textContent, '1/500+')
@@ -434,7 +427,7 @@ describe('useRichFind', () => {
     vi.useFakeTimers()
     const m = await mount(h(FindHarness, { text: SAMPLE, mode: 'md' }))
     const input = await openFind(m.container)
-    await type(input, 'bold')
+    await typeText(input, 'bold')
     await settle()
     const marks = queryAll(query(m.container, '.lc-ts-desc-md'), '.lc-find-mark')
     assert.deepEqual(marks.map(x => x.textContent), ['bold'])

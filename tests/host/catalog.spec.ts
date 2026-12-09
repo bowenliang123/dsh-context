@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
-import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { readFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, test, vi } from 'vitest'
@@ -15,6 +15,7 @@ import {
 import { priceOf, priceSourceOf, pricesBookOf } from '../../src/shared/pricing'
 import { until } from './helpers/backfill'
 import { cacheIoOf } from './helpers/cacheIo'
+import { withTempHome } from './helpers/tempHome'
 
 describe('catalog', () => {
 
@@ -365,29 +366,6 @@ describe('catalog price cache', () => {
     assert.equal(service.book(), null)
   })
 
-  test('defaults the cache path to the harness storage directory', async () => {
-    const home = await mkdtemp(join('.tmp', 'dsh-context-home-'))
-    const previous = process.env.DSH_HOME
-    process.env.DSH_HOME = home
-    try {
-      const service = createCatalogService({
-        fetch: fetcherOf([{ match: isPricesUrl, body: PRICES }]),
-        now: () => 2_000,
-        currentVersion: '0.82.2',
-      })
-      await service.prices()
-      await until(
-        () => existsSync(join(home, 'storages', 'dsh-context', PRICE_BOOK_FILE)) || undefined,
-        'the default cache path never wrote',
-      )
-      service.dispose()
-    } finally {
-      if (previous === undefined) delete process.env.DSH_HOME
-      else process.env.DSH_HOME = previous
-      await rm(home, { recursive: true, force: true })
-    }
-  })
-
   test('a null cache path disables persistence', async () => {
     const io = cacheIoOf()
     io.files.set(CACHE_PATH, cachedBook(PRICES, 1_000))
@@ -398,24 +376,32 @@ describe('catalog price cache', () => {
     assert.equal(calls.length, 1)
   })
 
-  test('the default cache io writes and reads the book on disk', async () => {
-    const root = await mkdtemp(join('.tmp', 'dsh-context-price-book-'))
-    const path = join(root, 'nested', 'price-book.v1.json')
-    try {
-      const first = catalogOf([{ match: isPricesUrl, body: PRICES }], { cachePath: path })
-      await first.service.prices()
-      await until(() => existsSync(path) || undefined, 'the price cache file never appeared')
+  test('the default cache path writes and reads the book on disk', async () => {
+    await withTempHome('dsh-context-price-book-', async (home) => {
+      const path = join(home, 'storages', 'dsh-context', PRICE_BOOK_FILE)
+      const firstCalls: FetchCall[] = []
+      const first = createCatalogService({
+        fetch: fetcherOf([{ match: isPricesUrl, body: PRICES }], firstCalls),
+        now: () => 2_000,
+        currentVersion: '0.82.2',
+      })
+      await first.prices()
+      await until(() => existsSync(path) || undefined, 'the default cache path never wrote')
+      assert.equal(firstCalls.length, 1)
       const saved = JSON.parse(await readFile(path, 'utf8')) as { format?: unknown }
       assert.equal(saved.format, PRICE_BOOK_FORMAT)
-      const second = catalogOf([{ match: isPricesUrl, body: PRICES }], { cachePath: path })
-      const read = await second.service.prices()
+      const secondCalls: FetchCall[] = []
+      const second = createCatalogService({
+        fetch: fetcherOf([{ match: isPricesUrl, body: PRICES }], secondCalls),
+        now: () => 2_000,
+        currentVersion: '0.82.2',
+      })
+      const read = await second.prices()
       assert.equal(read.ready, true)
-      assert.equal(second.calls.length, 0, 'the persisted book serves the next process')
-      first.service.dispose()
-      second.service.dispose()
-    } finally {
-      await rm(root, { recursive: true, force: true })
-    }
+      assert.equal(secondCalls.length, 0, 'the persisted book serves the next process')
+      first.dispose()
+      second.dispose()
+    })
   })
 
   test('the price book path follows DSH_HOME and falls back to the home directory', () => {

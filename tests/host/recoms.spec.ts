@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
-import { mkdtemp, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { afterEach, describe, test, vi } from 'vitest'
 import { DEFAULT_RECOM, RECOM_CDN_URL, RECOM_DATA_URL, type Recom } from '../../src/shared/recoms'
@@ -17,6 +16,7 @@ import {
 import { cacheIoOf } from './helpers/cacheIo'
 import { connectionOf, fakeCtx } from './helpers/ctx'
 import { until } from './helpers/backfill'
+import { withTempHome } from './helpers/tempHome'
 
 describe('recoms', () => {
 
@@ -203,12 +203,8 @@ describe('recom cache', () => {
     assert.deepEqual(await (await route.fetch()).json(), { ok: true, value: [recom('fresh')], degraded: false }, 'the refreshed slot serves afterwards')
   }
 
-  test('serves a persisted list at once and refreshes behind it', async () => {
-    await persistedAtOnce(false)
-  })
-
-  test('serves a persisted list at once and refreshes behind it with a warm start', async () => {
-    await persistedAtOnce(true)
+  test('serves a persisted list at once and refreshes behind it, lazily or from a warm start', async () => {
+    for (const warm of [false, true]) await persistedAtOnce(warm)
   })
 
   test('a persisted list past the TTL serves as degraded and survives failed refreshes', async () => {
@@ -376,10 +372,7 @@ describe('recom cache', () => {
   })
 
   test('defaults the cache path to the harness storage directory', async () => {
-    const home = await mkdtemp(join('.tmp', 'dsh-context-recom-home-'))
-    const previous = process.env.DSH_HOME
-    process.env.DSH_HOME = home
-    try {
+    await withTempHome('dsh-context-recom-home-', async (home) => {
       setRecomFetcher(async () => response([recom('default-path')]))
       const route = mount({ now: () => 5_000 })
       assert.deepEqual(await (await route.fetch()).json(), { ok: true, value: [recom('default-path')], degraded: false })
@@ -387,11 +380,7 @@ describe('recom cache', () => {
       await until(() => (existsSync(file) ? true : undefined), 'the default cache path never wrote')
       const saved = JSON.parse(readFileSync(file, 'utf8')) as { format?: unknown }
       assert.equal(saved.format, RECOM_CACHE_FORMAT)
-    } finally {
-      if (previous === undefined) delete process.env.DSH_HOME
-      else process.env.DSH_HOME = previous
-      await rm(home, { recursive: true, force: true })
-    }
+    })
   })
 })
 })

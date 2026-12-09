@@ -10,27 +10,10 @@ import type { CommsAgent } from '../../../src/client/commsModel'
 import type { FleetTeam } from '../../../src/client/fleetTeam'
 import { click, makeKit, mount, pinScroll, query, queryAll, text, typeText, until } from '../helpers/kit'
 import { restoreLayout, stubRowRects } from '../helpers/layout'
+import { makeDetails } from './missionPulseFixtures'
 
 const kit = makeKit()
 const graph = () => null
-
-function makeDetails(fullLanded = new Map()) {
-  return {
-    summary: null,
-    landed: new Map(),
-    historyLanded: new Map(),
-    fullLanded,
-    pending: new Set<string>(),
-    historyPending: new Set<string>(),
-    fullPending: new Set<string>(),
-    facts: new Map(),
-    family: { total: 0, loaded: 0, pending: 0, failed: 0, messages: null, delegations: null },
-    requestFamily: vi.fn(),
-    requestFull: vi.fn(),
-    prioritize: vi.fn(),
-    retryFamily: vi.fn(),
-  }
-}
 
 function pulseOf(comms: CommsRow[], forest: AgentForest | null = null, agents: ReadonlyMap<string, CommsAgent> = new Map()) {
   return h(MissionPulse, {

@@ -5,7 +5,7 @@ import { type CommandPage } from '../../../src/shared/types'
 import { type Command } from '../../../src/client/commands'
 import { type CommandPageFetcher } from '../../../src/client/commandPages'
 import { useCommandLog } from '../../../src/client/components/useCommandLog'
-import { click, mount, query, queryAll, settle, text, until, makeKit } from '../helpers/kit'
+import { ControlledResizeObserver, click, mount, query, queryAll, settle, text, until, makeKit } from '../helpers/kit'
 import { typeInto, Panel, cmd, rowTexts } from './commandPanelHarness'
 import { makeCommandPanel } from '../../../src/client/components/commandPanel'
 import { restoreLayout, stubClientSizes } from '../helpers/layout'
@@ -309,34 +309,6 @@ const Panel = makeCommandPanel(makeKit())
 const LIST_HEIGHT = 320
 const T0 = 1_700_000_000_000
 
-class ControlledResizeObserver {
-  static all: ControlledResizeObserver[] = []
-  readonly targets: Element[] = []
-  constructor(readonly callback: ResizeObserverCallback) { ControlledResizeObserver.all.push(this) }
-  static reset(): void { ControlledResizeObserver.all = [] }
-  static rowObserver(): ControlledResizeObserver {
-    const found = ControlledResizeObserver.all.find(entry => entry.targets.some(target => target.classList.contains('lc-cmd-item')))
-    if (found === undefined) throw new Error('no row observer')
-    return found
-  }
-  observe(target: Element): void { this.targets.push(target) }
-  unobserve(target: Element): void {
-    const at = this.targets.indexOf(target)
-    if (at >= 0) this.targets.splice(at, 1)
-  }
-  disconnect(): void { this.targets.length = 0 }
-  settle(height: number, target: Element | undefined = this.targets[0]): void {
-    this.callback(
-      [{
-        target,
-        borderBoxSize: [{ blockSize: height, inlineSize: 400 }],
-        contentRect: { height },
-      } as unknown as ResizeObserverEntry],
-      this as unknown as ResizeObserver,
-    )
-  }
-}
-
 beforeAll(() => {
   stubClientSizes({ 'lc-cmd-list': { width: 500, height: LIST_HEIGHT } })
 })
@@ -369,7 +341,7 @@ function rowSeqs(container: ParentNode): number[] {
 }
 
 async function measureRows(height: (index: number) => number): Promise<void> {
-  const observer = ControlledResizeObserver.rowObserver()
+  const observer = ControlledResizeObserver.rowObserver(target => target.classList.contains('lc-cmd-item'))
   for (const target of [...observer.targets]) {
     const items = queryAll(target.ownerDocument, '.lc-cmd-item')
     const index = items.indexOf(target as HTMLElement)
@@ -452,7 +424,7 @@ describe('CommandPanel row windowing', () => {
       assert.ok(query(m.container, '.lc-cmd-detail') !== null, 'the row expands')
       assert.equal(queryAll<HTMLElement>(m.container, '.lc-cmd-toggle')[0].getAttribute('aria-expanded'), 'true')
       assert.ok(queryAll(m.container, '.lc-cmd-item').length < 400, 'the expanded row keeps the list windowed')
-      const observer = ControlledResizeObserver.rowObserver()
+      const observer = ControlledResizeObserver.rowObserver(target => target.classList.contains('lc-cmd-item'))
       const expanded = observer.targets.find(target => (target as HTMLElement).querySelector('.lc-cmd-detail') !== null)
       assert.ok(expanded !== undefined, 'the expanded item is measured')
       await act(async () => { observer.settle(420, expanded) })
@@ -511,12 +483,7 @@ describe('CommandPanel row windowing', () => {
     const commands = commandsOf(400).map((rec, i) => ({ ...rec, cmd: `${i === 0 ? 'echo needle' : 'echo item'}-${i}` }))
     const m = await mount(h(Panel, { commands, workspace: '/repo' }))
     try {
-      const input = query<HTMLInputElement>(m.container, 'input.lc-fa-search')
-      await act(async () => {
-        const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set
-        setter?.call(input, 'needle')
-        input.dispatchEvent(new Event('input', { bubbles: true }))
-      })
+      await typeInto(m.container, 'input.lc-fa-search', 'needle')
       await until(() => queryAll(m.container, '.lc-cmd-item').length === 1, 'the single match renders without spacers')
       assert.equal(queryAll(m.container, '.lc-row-pad').length, 0)
       await m.unmount()

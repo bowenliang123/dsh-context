@@ -8,10 +8,10 @@ import {
   detailStoreOf,
   makeDetailFetcher,
   resetTimelineDetailStores,
-  useTimelineSource,
 } from '../../src/client/timelineSource'
 import type { ContextTimeline, ContextTimelineDetail } from '../../src/shared/types'
-import { mount, text, until } from './helpers/kit'
+import { mount, until } from './helpers/kit'
+import { detail, DetailProbe, probeRead, slimHead, stubDetailFetch } from './helpers/detailFixtures'
 
 afterEach(() => {
   resetTimelineDetailStores()
@@ -19,38 +19,6 @@ afterEach(() => {
   vi.unstubAllGlobals()
   vi.useRealTimers()
 })
-
-function detail(rev: number, over: Record<string, unknown> = {}): ContextTimelineDetail {
-  return {
-    rev,
-    requests: [{ seq: rev, time: 0, system: 1, tools: 2, user: 3, inject: 0, assistant: 4, tool: 5, total: 15 }],
-    events: [{ seq: rev, time: 0, kind: 'inject', form: 'context' }],
-    nodes: [{ seq: rev, cat: 'user', tokens: 3 }],
-    droppedNodes: 0,
-    archive: [],
-    ...over,
-  }
-}
-
-function slimHead(rev: number, over: Record<string, unknown> = {}): Record<string, unknown> {
-  return {
-    ok: true,
-    model: 'm',
-    current: { system: 1, tools: 2, user: 3, inject: 0, skill: 0, assistant: 4, tool: 5, total: 15 },
-    counts: { turns: 1, steps: 1, injects: 1, compactions: 0, prunes: 0 },
-    last: { seq: 9, total: 15, prompt: 14 },
-    detailRev: rev,
-    ...over,
-  }
-}
-
-function stubDetailFetch(behavior: () => { status?: number; body?: unknown }): void {
-  vi.stubGlobal('fetch', async () => {
-    const outcome = await behavior()
-    const status = outcome.status ?? 200
-    return { ok: status === 200, status, json: async () => outcome.body }
-  })
-}
 
 describe('detailOf', () => {
   test('rejects non-records and revision-less/negative/NaN payloads; a served payload narrows per item', () => {
@@ -490,29 +458,6 @@ describe('DetailStore', () => {
 
 })
 
-function SourceProbe(props: { sessionId: string; value?: unknown; useProjection?: (key: string) => unknown }): ReactElement {
-  const useProjection = props.useProjection ?? ((key: string) => (key === 'contextTimeline' ? props.value : undefined))
-  const source = useTimelineSource({
-    sessionId: props.sessionId,
-    useProjection,
-  })
-  const data = source.data
-  return h('div', null,
-    h('span', { 'data-k': 'state' }, source.detailState),
-    h('span', { 'data-k': 'steps' }, data === null ? 'null' : String(data.requests.length)),
-    h('span', { 'data-k': 'turns' }, String(data?.counts?.turns ?? 'x')),
-    h('span', { 'data-k': 'rev' }, String(data?.detailRev ?? 'x')),
-    h('span', { 'data-k': 'floors' }, `${String(data?.surfaceFloor ?? 'x')}/${String(data?.archiveFloor ?? 'x')}`),
-    h('span', { 'data-k': 'ops' }, String(data?.fileOps?.length ?? 'x')),
-    h('span', { 'data-k': 'spans' }, String(data?.spans?.length ?? 'x')),
-    h('span', { 'data-k': 'model' }, data?.model ?? 'x'),
-    h('button', { 'data-k': 'retry', onClick: source.retryDetail }, 'retry'))
-}
-
-function probeRead(container: HTMLElement, key: string): string {
-  return text(container.querySelector(`[data-k="${key}"]`) as HTMLElement)
-}
-
 describe('useTimelineSource', () => {
   test('a refold never merges the previous generation into the pushed head', async () => {
     vi.useFakeTimers()
@@ -526,10 +471,10 @@ describe('useTimelineSource', () => {
       calls++
       return calls === 1 ? first : second
     })
-    const m = await mount(h(SourceProbe, { sessionId: 's1', value: slimHead(5) }))
+    const m = await mount(h(DetailProbe, { sessionId: 's1', value: slimHead(5) }))
     try {
       await act(async () => { await vi.advanceTimersByTimeAsync(300) })
-      await m.update(h(SourceProbe, { sessionId: 's1', value: slimHead(2) }))
+      await m.update(h(DetailProbe, { sessionId: 's1', value: slimHead(2) }))
       await act(async () => { await vi.advanceTimersByTimeAsync(300) })
       await act(async () => {
         resolve(response(detail(5)))
@@ -568,7 +513,7 @@ describe('useTimelineSource', () => {
       droppedNodes: 0,
       archive: [],
     }
-    const m = await mount(h(SourceProbe, { sessionId: 's1', value: inline }))
+    const m = await mount(h(DetailProbe, { sessionId: 's1', value: inline }))
     await new Promise(resolve => setTimeout(resolve, 350))
     assert.equal(probeRead(m.container, 'state'), 'legacy')
     assert.equal(probeRead(m.container, 'steps'), '1')
@@ -585,7 +530,7 @@ describe('useTimelineSource', () => {
     vi.stubGlobal('fetch', () => new Promise(res => {
       resolveRead = () => { res({ ok: true, status: 200, json: async () => ({ ok: true, value: detail(2, { head: slimHead(2) }) }) }) }
     }))
-    const m = await mount(h(SourceProbe, { sessionId: 's1', value: undefined }))
+    const m = await mount(h(DetailProbe, { sessionId: 's1', value: undefined }))
     assert.equal(probeRead(m.container, 'state'), 'loading')
     await act(async () => { await new Promise(resolve => setTimeout(resolve, 20)) })
     await act(async () => { resolveRead() })
@@ -601,7 +546,7 @@ describe('useTimelineSource', () => {
     vi.stubGlobal('fetch', async () => ({ ok: true, status: 200, json: async () => ({ ok: true, value: detail(servedRev, { head: slimHead(servedRev, { model: servedRev === 1 ? 'cold-m' : 'pushed-m' }) }) }) }))
     let pushed: unknown = undefined
     function PushProbe(): ReactElement {
-      return h(SourceProbe, {
+      return h(DetailProbe, {
         sessionId: 's1',
         useProjection: (key: string) => (key === 'contextTimeline' ? pushed : undefined),
       })
@@ -618,30 +563,15 @@ describe('useTimelineSource', () => {
     await m.unmount()
   })
 
-  test('the cold read failing arms the retry affordance instead of stalling', async () => {
-    let online = false
-    stubDetailFetch(() => {
-      if (!online) throw new Error('offline')
-      return { body: { ok: true, value: detail(1, { head: slimHead(1) }) } }
-    })
-    const m = await mount(h(SourceProbe, { sessionId: 's1', value: undefined }))
-    await until(() => probeRead(m.container, 'state') === 'failed', 'the cold failure never surfaced')
-    assert.equal(probeRead(m.container, 'steps'), 'null')
-    online = true
-    await act(async () => {
-      ;(m.container.querySelector('[data-k="retry"]') as HTMLElement).click()
-    })
-    await until(() => probeRead(m.container, 'state') === 'ready', 'the retry never recovered')
-    await m.unmount()
-  })
-
-  test('an unrenderable cold start — headless payload, absent answer, or no session id — types the failure', async () => {
-    for (const [label, body] of [
-      ['headless', { ok: true, value: detail(1) }],
-      ['absent', { ok: true, value: null }],
+  test('an unrenderable start — headless payload, absent answer, or no session id — types the failure', async () => {
+    for (const [label, body, value] of [
+      ['headless', { ok: true, value: detail(1) }, undefined],
+      ['absent', { ok: true, value: null }, undefined],
+      ['absent beside a served head', { ok: true, value: null }, slimHead(1)],
     ] as const) {
+      resetTimelineDetailStores()
       stubDetailFetch(() => ({ body }))
-      const m = await mount(h(SourceProbe, { sessionId: 's1', value: undefined }))
+      const m = await mount(h(DetailProbe, { sessionId: 's1', value }))
       await until(() => probeRead(m.container, 'state') === 'failed', `the ${label} cold start never surfaced its failure`)
       await m.unmount()
     }
@@ -650,7 +580,7 @@ describe('useTimelineSource', () => {
       emptyCalls++
       return { body: { ok: true, value: detail(1, { head: slimHead(1) }) } }
     })
-    const m = await mount(h(SourceProbe, { sessionId: '', value: undefined }))
+    const m = await mount(h(DetailProbe, { sessionId: '', value: undefined }))
     await new Promise(resolve => setTimeout(resolve, 30))
     assert.equal(probeRead(m.container, 'state'), 'loading', 'no session address keeps the waiting screen')
     assert.equal(emptyCalls, 0, 'no session address opens no channel')
@@ -675,7 +605,7 @@ describe('useTimelineSource', () => {
         }),
       }) }
     }))
-    const m = await mount(h(SourceProbe, { sessionId: 's1', value: slimHead(3) }))
+    const m = await mount(h(DetailProbe, { sessionId: 's1', value: slimHead(3) }))
     assert.equal(probeRead(m.container, 'state'), 'loading')
     assert.equal(probeRead(m.container, 'turns'), '1', 'the head counters render before the detail lands')
     assert.equal(probeRead(m.container, 'steps'), '0', 'the collections wait for the channel')
@@ -694,41 +624,40 @@ describe('useTimelineSource', () => {
   test('a rev bump on the pushed head refetches the detail', async () => {
     let served = 3
     stubDetailFetch(() => ({ body: { ok: true, value: detail(served) } }))
-    const m = await mount(h(SourceProbe, { sessionId: 's1', value: slimHead(3) }))
+    const m = await mount(h(DetailProbe, { sessionId: 's1', value: slimHead(3) }))
     await until(() => probeRead(m.container, 'state') === 'ready', 'the first read never landed')
     assert.equal(detailStoreOf('s1').getSnapshot().detail?.rev, 3)
     served = 4
-    await m.update(h(SourceProbe, { sessionId: 's1', value: slimHead(4) }))
+    await m.update(h(DetailProbe, { sessionId: 's1', value: slimHead(4) }))
     assert.equal(probeRead(m.container, 'rev'), '4')
     await until(() => detailStoreOf('s1').getSnapshot().detail?.rev === 4, 'the refetch never landed')
     await m.unmount()
   })
 
-  test('the failed read arms the retry affordance, which refires the read', async () => {
-    let online = false
-    let calls = 0
-    stubDetailFetch(() => {
-      calls++
-      if (!online) throw new Error('offline')
-      return { body: { ok: true, value: detail(1) } }
-    })
-    const m = await mount(h(SourceProbe, { sessionId: 's1', value: slimHead(1) }))
-    await until(() => probeRead(m.container, 'state') === 'failed', 'the failure never surfaced')
-    online = true
-    await act(async () => {
-      ;(m.container.querySelector('[data-k="retry"]') as HTMLElement).click()
-    })
-    await until(() => probeRead(m.container, 'state') === 'ready', 'the retry never recovered')
-    assert.ok(calls >= 2)
-    await m.unmount()
+  test('a failed read, cold or beside a served head, arms the retry affordance which refires the read', async () => {
+    for (const value of [undefined, slimHead(1)]) {
+      const scenario = value === undefined ? 'cold' : 'served head'
+      resetTimelineDetailStores()
+      let online = false
+      let calls = 0
+      stubDetailFetch(() => {
+        calls++
+        if (!online) throw new Error('offline')
+        return { body: { ok: true, value: detail(1, { head: slimHead(1) }) } }
+      })
+      const m = await mount(h(DetailProbe, { sessionId: 's1', value }))
+      await until(() => probeRead(m.container, 'state') === 'failed', 'the failure never surfaced: ' + scenario)
+      if (value === undefined) assert.equal(probeRead(m.container, 'steps'), 'null')
+      online = true
+      await act(async () => {
+        ;(m.container.querySelector('[data-k="retry"]') as HTMLElement).click()
+      })
+      await until(() => probeRead(m.container, 'state') === 'ready', 'the retry never recovered: ' + scenario)
+      assert.ok(calls >= 2)
+      await m.unmount()
+    }
   })
 
-  test('an absent answer (the session left the live set) surfaces the failed note', async () => {
-    stubDetailFetch(() => ({ body: { ok: true, value: null } }))
-    const m = await mount(h(SourceProbe, { sessionId: 's1', value: slimHead(1) }))
-    await until(() => probeRead(m.container, 'state') === 'failed', 'absence never surfaced')
-    await m.unmount()
-  })
 })
 
 describe('DetailStore — eager first read, warm-up, and the byte budget', () => {

@@ -7,7 +7,7 @@ export function keysOf(count: number): string[] {
   return Array.from({ length: count }, (_, index) => `row-${index}`)
 }
 
-export interface ProbeProps {
+interface ProbeProps {
   count: number
   keys?: readonly string[]
   options?: Partial<SurfaceWindowOptions>
@@ -42,34 +42,6 @@ export function Probe(props: ProbeProps) {
     }, h('button', { 'data-focus': key, tabIndex: scope.tabIndexFor(key) }, key + ':' + String(index)))),
   h('input', { key: 'guard-input', 'data-guard': 'input' }),
   h('div', { key: 'guard-editable', 'data-guard': 'editable', contentEditable: true }))
-}
-
-export class ControlledResizeObserver {
-  static all: ControlledResizeObserver[] = []
-  readonly targets: Element[] = []
-  constructor(readonly callback: ResizeObserverCallback) { ControlledResizeObserver.all.push(this) }
-  static reset(): void { ControlledResizeObserver.all = [] }
-  static rowObserver(): ControlledResizeObserver {
-    const found = ControlledResizeObserver.all.find(entry => entry.targets.some(target => (target as HTMLElement).dataset?.row !== undefined))
-    if (found === undefined) throw new Error('no row observer')
-    return found
-  }
-  observe(target: Element): void { this.targets.push(target) }
-  unobserve(target: Element): void {
-    const at = this.targets.indexOf(target)
-    if (at >= 0) this.targets.splice(at, 1)
-  }
-  disconnect(): void { this.targets.length = 0 }
-  settle(height: number, target: Element | undefined = this.targets[0], border = true): void {
-    this.callback(
-      [{
-        target,
-        ...(border ? { borderBoxSize: [{ blockSize: height, inlineSize: 400 }] } : {}),
-        contentRect: { height },
-      } as unknown as ResizeObserverEntry],
-      this as unknown as ResizeObserver,
-    )
-  }
 }
 
 export function sizeOf(el: HTMLElement, height: number, width = 300): void {

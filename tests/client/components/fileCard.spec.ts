@@ -4,7 +4,7 @@ import { describe, test, afterAll, beforeAll, vi } from 'vitest'
 import { makeFileCard, type FileFilter } from '../../../src/client/components/fileCard'
 import { type FileActivity, type FileEntry, type FileOp } from '../../../src/client/fileActivity'
 import { createContextSettings } from '../../../src/client/settings'
-import { makeKit, mount, query, queryAll, text, click, fireScroll, settle, until } from '../helpers/kit'
+import { ControlledResizeObserver, makeKit, mount, query, queryAll, text, click, fireScroll, settle, typeText, until } from '../helpers/kit'
 import { restoreLayout, stubClientSizes } from '../helpers/layout'
 
 describe('fileCard', () => {
@@ -71,12 +71,7 @@ function rowByTitle(container: ParentNode, title: string): HTMLElement {
 }
 
 async function typeSearch(container: ParentNode, value: string): Promise<void> {
-  const input = query<HTMLInputElement>(container, 'input.lc-fa-search')
-  await act(async () => {
-    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set
-    setter?.call(input, value)
-    input.dispatchEvent(new Event('input', { bubbles: true }))
-  })
+  await typeText(query<HTMLInputElement>(container, 'input.lc-fa-search'), value)
 }
 
 describe('FileCard — empty state', () => {
@@ -718,34 +713,6 @@ const LIST_HEIGHT = 320
 const MEASURED = 43
 const T0 = 1700000000000
 
-class ControlledResizeObserver {
-  static all: ControlledResizeObserver[] = []
-  readonly targets: Element[] = []
-  constructor(readonly callback: ResizeObserverCallback) { ControlledResizeObserver.all.push(this) }
-  static reset(): void { ControlledResizeObserver.all = [] }
-  static rowObserver(): ControlledResizeObserver {
-    const found = ControlledResizeObserver.all.find(entry => entry.targets.some(target => target.classList.contains('lc-fa-slot')))
-    if (found === undefined) throw new Error('no row observer')
-    return found
-  }
-  observe(target: Element): void { this.targets.push(target) }
-  unobserve(target: Element): void {
-    const at = this.targets.indexOf(target)
-    if (at >= 0) this.targets.splice(at, 1)
-  }
-  disconnect(): void { this.targets.length = 0 }
-  settle(height: number, target: Element | undefined = this.targets[0]): void {
-    this.callback(
-      [{
-        target,
-        borderBoxSize: [{ blockSize: height, inlineSize: 400 }],
-        contentRect: { height },
-      } as unknown as ResizeObserverEntry],
-      this as unknown as ResizeObserver,
-    )
-  }
-}
-
 beforeAll(() => {
   stubClientSizes({ 'lc-fa-list': { width: 500, height: LIST_HEIGHT } })
 })
@@ -773,7 +740,7 @@ function activityOf(count: number): FileActivity {
 const props = { activity: activityOf(60), state: 'ready' as const, onRetry: undefined }
 
 async function measureRows(height = MEASURED): Promise<void> {
-  const observer = ControlledResizeObserver.rowObserver()
+  const observer = ControlledResizeObserver.rowObserver(target => target.classList.contains('lc-fa-slot'))
   for (const target of [...observer.targets]) {
     await act(async () => { observer.settle(height, target) })
   }
@@ -826,7 +793,7 @@ describe('FileCard row windowing', () => {
     ControlledResizeObserver.reset()
     try {
       const m = await mount(h(FileCard, props))
-      const observer = ControlledResizeObserver.rowObserver()
+      const observer = ControlledResizeObserver.rowObserver(target => target.classList.contains('lc-fa-slot'))
       for (const target of [...observer.targets]) {
         const slots = queryAll(m.container, '.lc-fa-slot')
         const index = slots.indexOf(target as HTMLElement)
@@ -855,7 +822,7 @@ describe('FileCard row windowing', () => {
       assert.ok(query(m.container, '.lc-fa-ops') !== null, 'the row expands')
       assert.equal(query<HTMLElement>(m.container, '.lc-fa-toggle').getAttribute('aria-expanded'), 'true')
       assert.ok(queryAll(m.container, '.lc-fa-slot').length < 60, 'the expanded row keeps the list windowed')
-      const observer = ControlledResizeObserver.rowObserver()
+      const observer = ControlledResizeObserver.rowObserver(target => target.classList.contains('lc-fa-slot'))
       const expanded = observer.targets.find(target => (target as HTMLElement).querySelector('.lc-fa-ops') !== null)
       assert.ok(expanded !== undefined, 'the expanded slot is observed')
       await act(async () => { observer.settle(240, expanded) })

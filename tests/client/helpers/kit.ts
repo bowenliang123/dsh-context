@@ -49,6 +49,12 @@ export async function cleanupMounts(): Promise<void> {
 
 afterEach(cleanupMounts)
 
+const restorers: (() => void)[] = []
+
+afterEach(() => {
+  while (restorers.length > 0) restorers.pop()?.()
+})
+
 export async function mount(el: ReactElement): Promise<Mounted> {
   const container = document.createElement('div')
   document.body.appendChild(container)
@@ -219,6 +225,57 @@ export function wheel(el: Element, deltaX: number, deltaY: number, init: WheelEv
   const event = new WheelEvent('wheel', { bubbles: true, cancelable: true, ...init, deltaX, deltaY })
   el.dispatchEvent(event)
   return event.defaultPrevented
+}
+
+export class ControlledResizeObserver {
+  static all: ControlledResizeObserver[] = []
+  readonly targets: Element[] = []
+
+  constructor(readonly callback: ResizeObserverCallback) { ControlledResizeObserver.all.push(this) }
+
+  static reset(): void { ControlledResizeObserver.all = [] }
+
+  static rowObserver(
+    matches: (target: Element) => boolean = target => (target as HTMLElement).dataset?.row !== undefined,
+  ): ControlledResizeObserver {
+    const found = ControlledResizeObserver.all.find(entry => entry.targets.some(matches))
+    if (found === undefined) throw new Error('no row observer')
+    return found
+  }
+
+  observe(target: Element): void { this.targets.push(target) }
+
+  unobserve(target: Element): void {
+    const at = this.targets.indexOf(target)
+    if (at >= 0) this.targets.splice(at, 1)
+  }
+
+  disconnect(): void { this.targets.length = 0 }
+
+  settle(height: number, target: Element | undefined = this.targets[0], border = true, inlineSize = 400): void {
+    this.callback(
+      [{
+        target,
+        ...(border ? { borderBoxSize: [{ blockSize: height, inlineSize }] } : {}),
+        contentRect: { height },
+      } as unknown as ResizeObserverEntry],
+      this as unknown as ResizeObserver,
+    )
+  }
+}
+
+export function stubResizeObserverCallbacks(): (() => void)[] {
+  const callbacks: (() => void)[] = []
+  const holder = globalThis as { ResizeObserver?: unknown }
+  const saved = holder.ResizeObserver
+  holder.ResizeObserver = class {
+    constructor(callback: () => void) { callbacks.push(callback) }
+    observe(): void {}
+    unobserve(): void {}
+    disconnect(): void {}
+  }
+  restorers.push(() => { holder.ResizeObserver = saved })
+  return callbacks
 }
 
 export type { ReactElement, ReactNode }

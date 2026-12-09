@@ -1,9 +1,8 @@
-import { act } from 'react'
 import { afterEach, vi } from 'vitest'
 import { makeContextBrowser, type ContextBrowserProps } from '../../../src/client/components/browser'
 import { makeStackedBar } from '../../../src/client/components/stackedBar'
 import { createContextSettings } from '../../../src/client/settings'
-import type { ContextHeaders, ContextTimeline, HeaderEpochContent, RequestRecord } from '../../../src/shared/types'
+import type { ContextHeaders, ContextTimeline, HeaderEpochContent, RequestRecord, SurfaceNode } from '../../../src/shared/types'
 import { makeKit, click, query, queryAll, text, typeText, type Mounted } from '../helpers/kit'
 
 export const kit = makeKit()
@@ -41,6 +40,10 @@ export function catRow(m: Mounted, cat: keyof typeof ROW): HTMLElement {
   return queryAll(m.container, '.lc-br-cat-row')[ROW[cat]]
 }
 
+export function node(seq: number, cat: SurfaceNode['cat'], tokens: number): SurfaceNode {
+  return { seq, cat, tokens }
+}
+
 export function elemRows(m: Mounted): HTMLElement[] {
   return queryAll(m.container, '.lc-br-elem-row')
 }
@@ -50,12 +53,7 @@ export function filterStat(m: Mounted): string {
 }
 
 export async function typeToolSearch(m: Mounted, value: string): Promise<void> {
-  await act(async () => {
-    const input = query<HTMLInputElement>(m.container, '.lc-br-tool-search')
-    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set
-    setter?.call(input, value)
-    input.dispatchEvent(new Event('input', { bubbles: true }))
-  })
+  await typeText(query<HTMLInputElement>(m.container, '.lc-br-tool-search'), value)
 }
 
 export function pickValue(m: Pick<Mounted, 'container'>): string {

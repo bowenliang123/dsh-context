@@ -27,20 +27,20 @@ export interface RouteBox {
   fetch?: (request: Request) => Promise<Response>
 }
 
-export interface RouteReply {
+interface RouteReply {
   ok: boolean
   value?: OverviewValue
   error?: { code: string; message?: string }
 }
 
-export interface CallResult {
+interface CallResult {
   reply: RouteReply
   bytes: number
 }
 
-export type CallOutcome = CallResult | RouteReply
+type CallOutcome = CallResult | RouteReply
 
-export interface FakeOverviewCache extends OverviewCache {
+interface FakeOverviewCache extends OverviewCache {
   loadCalls: number
   refreshCalls: number
   captureCalls: { ids: string[]; host: StatHost }[]
@@ -118,7 +118,7 @@ export interface BootOptions {
   noCache?: boolean
 }
 
-export const OPEN_COVERAGE: BackfillCoverage = {
+const OPEN_COVERAGE: BackfillCoverage = {
   complete: true,
   remaining: 0,
   failed: 0,
@@ -150,7 +150,7 @@ export function costOfUsage(usage: SessionCostUsage | null | undefined): number 
   return any ? total : null
 }
 
-export function numOf(value: unknown): number {
+function numOf(value: unknown): number {
   return typeof value === 'number' && Number.isFinite(value) ? value : 0
 }
 
@@ -216,7 +216,7 @@ export function fakeState(overrides: Partial<Harness['state']> = {}): Harness['s
   }
 }
 
-export function fakeOverviewCache(state: Harness['state']): FakeOverviewCache {
+function fakeOverviewCache(state: Harness['state']): FakeOverviewCache {
   const cache: FakeOverviewCache = {
     loadCalls: 0,
     refreshCalls: 0,
@@ -559,7 +559,7 @@ export function tokenPartsOf(timeline: ContextTimeline, usage: SessionCostUsage)
     .map(part => ({ key: part.key, value: part.value }))
 }
 
-export function usageTotalsOf(usage: SessionCostUsage): TokenUsage {
+function usageTotalsOf(usage: SessionCostUsage): TokenUsage {
   const totals = { uncachedInputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, outputTokens: 0 }
   for (const provider of Object.keys(usage)) {
     const models = asRecord(usage[provider])

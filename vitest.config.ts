@@ -40,7 +40,6 @@ export default defineConfig({
           name: 'compat',
           include: ['tests/compat/**/*.spec.ts'],
           environment: 'node',
-          setupFiles: ['tests/compat/setup.ts'],
           testTimeout: 120_000,
         },
       },

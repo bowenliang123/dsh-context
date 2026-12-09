@@ -2,9 +2,9 @@ import assert from 'node:assert/strict'
 import { act, createElement as h, type ReactElement } from 'react'
 import { afterEach, beforeEach, describe, test, vi } from 'vitest'
 import { invalidate } from '../../src/client/invalidation'
-import { type ContextTimelineDetail } from '../../src/shared/types'
-import { DetailStore, detailStoreOf, resetTimelineDetailStores, useTimelineSource } from '../../src/client/timelineSource'
+import { DetailStore, detailStoreOf, resetTimelineDetailStores } from '../../src/client/timelineSource'
 import { mount, text, until, makeKit, query } from './helpers/kit'
+import { detail, DetailProbe, probeRead, slimHead, stubDetailFetch } from './helpers/detailFixtures'
 import { revealInScrollParent, revealRowInCard, scrollIntoViewIfPossible, scrollToPos, settleReveal } from '../../src/client/revealScroll'
 import { DICT_EN, DICT_ZH } from '../../src/client/i18n'
 import { makeAgentHeads } from '../../src/client/agentHeads'
@@ -15,54 +15,6 @@ import { type ContextViewProps, type SidebarTabDefinitionLike } from '../../src/
 import { TestClientCtx, asClientCtx } from './helpers/harness'
 
 describe('timelineRetention', () => {
-
-function detail(rev: number, over: Record<string, unknown> = {}): ContextTimelineDetail {
-  return {
-    rev,
-    requests: [{ seq: rev, time: 0, system: 1, tools: 2, user: 3, inject: 0, assistant: 4, tool: 5, total: 15 }],
-    events: [{ seq: rev, time: 0, kind: 'inject', form: 'context' }],
-    nodes: [{ seq: rev, cat: 'user', tokens: 3 }],
-    droppedNodes: 0,
-    archive: [],
-    ...over,
-  }
-}
-
-function slimHead(rev: number, over: Record<string, unknown> = {}): Record<string, unknown> {
-  return {
-    ok: true,
-    model: 'm',
-    current: { system: 1, tools: 2, user: 3, inject: 0, skill: 0, assistant: 4, tool: 5, total: 15 },
-    counts: { turns: 1, steps: 1, injects: 1, compactions: 0, prunes: 0 },
-    last: { seq: 9, total: 15, prompt: 14 },
-    detailRev: rev,
-    ...over,
-  }
-}
-
-function stubDetailFetch(behavior: () => { status?: number; body?: unknown }): void {
-  vi.stubGlobal('fetch', async () => {
-    const outcome = await behavior()
-    const status = outcome.status ?? 200
-    return { ok: status === 200, status, json: async () => outcome.body }
-  })
-}
-
-function RetentionProbe(props: { sessionId?: string; value?: unknown; useProjection?: (key: string) => unknown }): ReactElement {
-  const useProjection = props.useProjection ?? ((key: string) => (key === 'contextTimeline' ? props.value : undefined))
-  const source = useTimelineSource({ sessionId: props.sessionId, useProjection })
-  const data = source.data
-  return h('div', null,
-    h('span', { 'data-k': 'state' }, source.detailState),
-    h('span', { 'data-k': 'cost' }, String(data?.costRead?.usd ?? 'x')),
-    h('span', { 'data-k': 'cmds' }, String(data?.commands?.length ?? 'x')),
-    h('button', { 'data-k': 'retry', onClick: source.retryDetail }, 'retry'),
-    h('button', { 'data-k': 'part', onClick: () => source.ensurePart('nodes') }, 'part'))
-}
-
-function probeRead(container: HTMLElement, key: string): string {
-  return text(container.querySelector(`[data-k="${key}"]`) as HTMLElement)
-}
 
 afterEach(() => {
   resetTimelineDetailStores()
@@ -268,7 +220,7 @@ describe('useTimelineSource — retention wiring', () => {
       calls++
       return { ok: true, status: 200, json: async () => ({ ok: true, value: detail(1) }) }
     })
-    const m = await mount(h(RetentionProbe, {}))
+    const m = await mount(h(DetailProbe, {}))
     await act(async () => { await new Promise(resolve => setTimeout(resolve, 350)) })
     try {
       assert.equal(probeRead(m.container, 'state'), 'loading')
@@ -295,7 +247,7 @@ describe('useTimelineSource — retention wiring', () => {
         }),
       },
     }))
-    const m = await mount(h(RetentionProbe, { sessionId: 's1', value: slimHead(1) }))
+    const m = await mount(h(DetailProbe, { sessionId: 's1', value: slimHead(1) }))
     try {
       await until(() => probeRead(m.container, 'state') === 'ready', 'the detail never landed')
       assert.equal(probeRead(m.container, 'cost'), '2.5')
@@ -312,7 +264,7 @@ describe('useTimelineSource — retention wiring', () => {
         value: detail(1, { head: { ...slimHead(1), costRead: { usd: 2.5, ready: true } } }),
       },
     }))
-    const m = await mount(h(RetentionProbe, { sessionId: 's1', value: { ...slimHead(1), costRead: { usd: 9, ready: true } } }))
+    const m = await mount(h(DetailProbe, { sessionId: 's1', value: { ...slimHead(1), costRead: { usd: 9, ready: true } } }))
     try {
       await until(() => probeRead(m.container, 'state') === 'ready', 'the detail never landed')
       assert.equal(probeRead(m.container, 'cost'), '2.5')

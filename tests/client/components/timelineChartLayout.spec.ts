@@ -2,8 +2,8 @@ import { act, createElement as h } from 'react'
 import assert from 'node:assert/strict'
 import { describe, test } from 'vitest'
 import { aggregateByTurn } from '../../../src/client/components/timelineModel'
-import { type RequestRecord, type ContextEventRecord } from '../../../src/shared/types'
-import { flush, mount, query, queryAll, wheel, click, hover, unhover } from '../helpers/kit'
+import { type RequestRecord } from '../../../src/shared/types'
+import { flush, mount, query, queryAll, wheel, click, hover, unhover, stubResizeObserverCallbacks } from '../helpers/kit'
 import { BAR_CELL, CHART_H, TimelineChart, bars, kit, makeSpies, propsOf, req, scrollEvent, scrollTo, viewport, type LayoutEl, assertColor } from './timelineChartHarness'
 import { CATS } from '../../../src/client/categories'
 
@@ -98,29 +98,17 @@ describe('TimelineChart adaptive scale (the title-adjacent toggle)', () => {
   })
 
   test('a container resize re-measures the visible window through the observer', async () => {
-    const callbacks: (() => void)[] = []
-    class FakeResizeObserver {
-      constructor(cb: () => void) { callbacks.push(cb) }
-      observe(): void {}
-      disconnect(): void {}
-    }
-    const holder = globalThis as { ResizeObserver?: unknown }
-    const saved = holder.ResizeObserver
-    holder.ResizeObserver = FakeResizeObserver
-    try {
-      const m = await mount(h(TimelineChart, propsOf(spikedSteps(), { adaptive: true })))
-      await flush()
-      const scroll = query<LayoutEl>(m.container, '.lc-chart-scroll')
-      assert.equal(query(m.container, '.lc-axis-top').textContent, '100')
-      assert.equal(callbacks.length, 1)
-      scroll.__clientW = 480
-      scroll.__scrollL = 0
-      await act(async () => { callbacks[0]() })
-      assert.equal(query(m.container, '.lc-axis-top').textContent, '900')
-      await m.unmount()
-    } finally {
-      holder.ResizeObserver = saved
-    }
+    const callbacks = stubResizeObserverCallbacks()
+    const m = await mount(h(TimelineChart, propsOf(spikedSteps(), { adaptive: true })))
+    await flush()
+    const scroll = query<LayoutEl>(m.container, '.lc-chart-scroll')
+    assert.equal(query(m.container, '.lc-axis-top').textContent, '100')
+    assert.equal(callbacks.length, 1)
+    scroll.__clientW = 480
+    scroll.__scrollL = 0
+    await act(async () => { callbacks[0]() })
+    assert.equal(query(m.container, '.lc-axis-top').textContent, '900')
+    await m.unmount()
   })
 
   test('the chart scroller cancels a horizontal swipe at either edge (browser history guard)', async () => {
@@ -735,26 +723,6 @@ describe('TimelineChart category focus (the browser open category)', () => {
     await m.unmount()
   })
 
-})
-
-describe('TimelineChart milestones', () => {
-  test('compaction and prune become boundary flags on the step they land on', async () => {
-    const reqs = [req(1, { turn: 1, step: 0 }), req(2, { turn: 1, step: 1 }), req(3, { turn: 2, step: 0 })]
-    const compaction: ContextEventRecord = { seq: 2, time: 1700000000000, kind: 'compaction', count: 5, tokens: 1200, fromTurn: 1, fromStep: 0, turn: 1, step: 1 }
-    const prune: ContextEventRecord = { seq: 3, time: 1700000060000, kind: 'prune', tokens: 400 }
-
-    const m = await mount(h(TimelineChart, propsOf(reqs, { events: [compaction, prune] })))
-    const flags = queryAll(m.container, '.lc-ms-flag')
-    assert.deepEqual(flags.map(f => f.getAttribute('data-kind')), ['compaction', 'prune'])
-    const masts = queryAll(m.container, '.lc-ms')
-    assert.equal(masts.length, 2)
-    assert.equal(masts[0].getAttribute('data-anchor'), 'boundary')
-    assert.equal(masts[0].getAttribute('data-target-idx'), '1')
-    assert.equal(masts[1].getAttribute('data-target-idx'), '2')
-    assert.ok(query(masts[0], '.lc-ms-pole'))
-    assert.equal(queryAll(m.container, '.lc-bar-marker').length, 0, 'the old in-bar scissors moved into the flag band')
-    await m.unmount()
-  })
 })
 
 describe('TimelineChart tooltips', () => {

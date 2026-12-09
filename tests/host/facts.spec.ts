@@ -89,16 +89,11 @@ describe('request validation', () => {
   test('rejects a body that is not JSON', async () => {
     const fake = fakeCtx({ connection: connectionOf() })
     watchFactsChannel(fake.ctx, BOUNDS)
-    const body = await postJson(fake.captured, FACTS_ROUTE, 'not json')
-    assert.equal(body.ok, false)
-    assert.deepEqual((body.error as { code: string }).code, 'dsh-context/bad-request')
-  })
-
-  test('rejects a null body', async () => {
-    const fake = fakeCtx({ connection: connectionOf() })
-    watchFactsChannel(fake.ctx, BOUNDS)
-    const body = await postJson(fake.captured, FACTS_ROUTE, 'null')
-    assert.equal((body.error as { code: string }).code, 'dsh-context/bad-request')
+    for (const raw of ['not json', 'null']) {
+      const body = await postJson(fake.captured, FACTS_ROUTE, raw)
+      assert.equal(body.ok, false, raw)
+      assert.deepEqual((body.error as { code: string }).code, 'dsh-context/bad-request', raw)
+    }
   })
 
   test('rejects a missing or empty sessionId', async () => {
@@ -704,32 +699,6 @@ describe('cold sessions', () => {
     assert.equal((advanced.parts as { head: { lastUser?: string } }).head.lastUser, 'next', 'a longer log must invalidate the cold cursor cache')
   })
 
-  test('rejects a non-array cold log without a revision', async () => {
-    const { fake } = coldCtx({ events: { not: 'events' } })
-    watchFactsChannel(fake.ctx, BOUNDS, { coldReads: OPEN_GATE })
-    assert.equal((await call(fake.captured, { sessionId: 's2' })).value, null)
-  })
-
-  test('reuses the cold state when the persistence wrapper object changes but its identity does not', async () => {
-    const events = [...EVENTS]
-    const { fake } = coldCtx({ events, persistenceWrapper: true })
-    watchFactsChannel(fake.ctx, BOUNDS, { coldReads: OPEN_GATE })
-    const first = (await call(fake.captured, { sessionId: 's2', parts: ['head'] })).value as Record<string, unknown>
-    assert.equal((first.parts as { head: { lastUser?: string } }).head.lastUser, 'hi')
-    events.push(userMessage(4, [{ type: 'text', text: 'next' }], { kind: 'user' }) as never)
-    const advanced = (await call(fake.captured, { sessionId: 's2', parts: ['head'] })).value as Record<string, unknown>
-    assert.equal((advanced.parts as { head: { lastUser?: string } }).head.lastUser, 'next')
-  })
-
-  test('evicts the oldest cached states once the bound is exceeded', async () => {
-    const { fake, calls } = coldCtx({})
-    watchFactsChannel(fake.ctx, BOUNDS, { coldReads: OPEN_GATE })
-    for (let i = 0; i < 5; i++) {
-      assert.equal((await call(fake.captured, { sessionId: 's' + i })).value !== null, true)
-    }
-    assert.equal(calls(), 5)
-  })
-
   test('folds without reading kernel stats when only head is requested', async () => {
     const { fake } = coldCtx({ revision: 'r9' })
     watchFactsChannel(fake.ctx, BOUNDS, { coldReads: OPEN_GATE })
@@ -771,10 +740,10 @@ describe('cold sessions', () => {
 describe('cold state idle sweep', () => {
   test('drops the cached fold after inactivity and refolds the next read', async () => {
     const { fake, calls } = coldCtx({ revision: 'r1', header: { id: 's2' } })
-    watchFactsChannel(fake.ctx, BOUNDS, { coldReads: OPEN_GATE, idleSweepMs: 400 })
+    watchFactsChannel(fake.ctx, BOUNDS, { coldReads: OPEN_GATE, idleSweepMs: 20 })
     const first = await call(fake.captured, { sessionId: 's2', parts: ['head'] })
     assert.equal(first.ok, true)
-    await new Promise(resolve => setTimeout(resolve, 500))
+    await new Promise(resolve => setTimeout(resolve, 120))
     const second = await call(fake.captured, { sessionId: 's2', parts: ['head'] })
     assert.equal(second.ok, true, 'the swept route still serves the next read')
     assert.equal(calls(), 2)

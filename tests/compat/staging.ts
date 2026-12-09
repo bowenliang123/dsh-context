@@ -34,7 +34,7 @@ const execFileP = promisify(execFile)
 const GIT_MAX_BUFFER = 16 * 1024 * 1024
 
 export function dshShow(tag: string, path: string): string {
-  const run = spawnSync('git', ['-C', DSH_REPO, 'show', `${tag}:${path}`], { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 })
+  const run = spawnSync('git', ['-C', DSH_REPO, 'show', `${tag}:${path}`], { encoding: 'utf8', maxBuffer: GIT_MAX_BUFFER })
   if (run.status !== 0) throw new Error(`git show ${tag}:${path} failed: ${(run.stderr ?? '').trim().slice(0, 300)}`)
   return run.stdout
 }
@@ -184,12 +184,9 @@ export interface DriverReport {
   viewCheckpointOk: boolean
   coldMatches: boolean
   developerTokens: number | null
-  developerRequestTokens: number | null
   developerInjectCount: number | null
   developerRestoreMatches: boolean
   hostileSnapshotOk: boolean
-  hostilePrompt: number | null
-  hostileCacheRead: number | null
   hostileSteps: number | null
   poisonedEscapedDrive: number
   poisonedStarves: boolean

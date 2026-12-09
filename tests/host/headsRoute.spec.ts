@@ -14,6 +14,8 @@ import { materializedCache } from './helpers/materialized'
 import { isolatePluginHome, seedPriceBook } from './helpers/pluginHome'
 import { setRecomFetcher } from '../../src/host/recoms'
 import { stubRecoms } from './helpers/recoms'
+import { appendRealEnvelopes } from './helpers/events'
+import { assertNoRoute, connectionProbe } from './helpers/ctx'
 
 seedPriceBook(isolatePluginHome())
 
@@ -95,40 +97,18 @@ async function callRoute(routes: Map<string, RouteBox>, body: unknown): Promise<
   return await response.json() as never
 }
 
-function appendHead(session: Session): void {
-  session.append('request/header', {
-    header: { config: { model: 'deepseek-v4-flash', provider: 'deepseek' } },
-    reason: 'initial',
-  })
-  session.append('user/message', {
-    content: [{ type: 'text', text: 'hi' }],
-    source: { kind: 'user' },
-  } as never, { surfaceOp: 'append' })
-  session.append('assistant/message', {
-    turn: 1,
-    step: 0,
-    message: { content: [{ type: 'text', text: 'hello' }] },
-    usage: { inputTokens: 10, outputTokens: 5 },
-  } as never, { surfaceOp: 'append' })
-}
-
 describe('dsh-context heads route', () => {
-  test('without the connection face the route never registers', async () => {
-    const ctx = new Context()
-    ctx.provide('connection', {} as never)
-    ctx.provide('sessionQuery', { listSessions: () => Promise.resolve([]) })
-    ctx.provide('sessionProjectionCache', { cachedSnapshot: () => undefined })
-    await ctx.plugin(SessionStore)
-    await ctx.plugin(SessionProjectionRegistry)
-    watchHeadsChannel(ctx)
-    await new Promise(resolve => setTimeout(resolve, 1))
-    assert.equal(ctx.get('connection'), ctx.get('connection'))
+  test('without the connection face the route never registers', () => {
+    const probe = connectionProbe()
+    watchHeadsChannel(probe.ctx)
+    assertNoRoute(probe)
+    probe.dispose()
   })
 
   test('serves live heads and cold cached heads in one request, deduping and filtering ids', async () => {
     const h = await boot()
     const session = h.createSession()
-    appendHead(session)
+    appendRealEnvelopes(session)
     h.listed.push({ header: { id: 'cold-1', version: 4, createdAt: 1, cwd: '/tmp', isSeeded: false } })
 
     const read = await callRoute(h.routes, { ids: [session.header.id, 'cold-1', session.header.id, '', 'missing', 7] })
@@ -542,25 +522,6 @@ async function bootWithRoutes(): Promise<{
   }
 }
 
-function appendRealEnvelopes(session: Session): void {
-  session.append('request/header', {
-    header: {
-      config: { model: 'deepseek-v4-flash', provider: 'deepseek' },
-    },
-    reason: 'initial',
-  })
-  session.append('user/message', {
-    content: [{ type: 'text', text: 'hi' }],
-    source: { kind: 'user' },
-  } as never, { surfaceOp: 'append' })
-  session.append('assistant/message', {
-    turn: 1,
-    step: 0,
-    message: { content: [{ type: 'text', text: 'hello' }] },
-    usage: { inputTokens: 10, outputTokens: 5 },
-  } as never, { surfaceOp: 'append' })
-}
-
 async function callRoute(routes: Map<string, RouteBox>, body: unknown): Promise<{ ok: boolean; value?: Record<string, Record<string, unknown>>; error?: { code: string; message?: string }; revision?: string; unchanged?: boolean }> {
   const route = routes.get(SNAPSHOT_ROUTE)
   assert.ok(route !== undefined && route.fetch !== undefined, 'the snapshot route registered')
@@ -573,19 +534,13 @@ async function callRoute(routes: Map<string, RouteBox>, body: unknown): Promise<
 }
 
 describe('dsh-context snapshot route', () => {
-test('without the connection face the route never registers, and the watcher disposes cleanly', async () => {
-    const ctx = new Context()
-    const routes = new Map<string, RouteBox>()
-    ctx.provide('connection', {} as never)
-    ctx.provide('sessionQuery', { listSessions: () => Promise.resolve([]) })
-    ctx.provide('sessionProjectionCache', { cachedSnapshot: () => undefined })
-    await ctx.plugin(SessionStore)
-    await ctx.plugin(SessionProjectionRegistry)
-    watchSnapshotRoute(ctx)
-    await ctx.plugin(plugin, noConfig)
-    await new Promise(resolve => setTimeout(resolve, 1))
-    assert.equal(routes.has(SNAPSHOT_ROUTE), false, 'no registrar, no route')
-  })
+test('without the connection face the route never registers, and the watcher disposes cleanly', () => {
+  const probe = connectionProbe()
+  watchSnapshotRoute(probe.ctx)
+  assertNoRoute(probe)
+  probe.dispose()
+  assert.doesNotThrow(() => probe.dispose())
+})
   test('serves a live session from the registry, honors the ids filter, and drops unknown ids', async () => {
     const { routes, createSession } = await bootWithRoutes()
     const session = createSession()

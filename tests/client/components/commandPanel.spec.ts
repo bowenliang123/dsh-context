@@ -2,7 +2,7 @@ import { act, createElement as h } from 'react'
 import assert from 'node:assert/strict'
 import { afterEach, describe, test, vi } from 'vitest'
 import { type Command } from '../../../src/client/commands'
-import { mount, query, queryAll, text, click, until } from '../helpers/kit'
+import { mount, query, queryAll, text, click, typeText, until } from '../helpers/kit'
 import { type ConversationNodeLike } from '../../../src/client/services'
 import { boxValue, Panel, T0, chipCounts, cmd, rowTexts, typeSearch, typeInto } from './commandPanelHarness'
 
@@ -475,11 +475,7 @@ describe('CommandPanel — the result block', () => {
     const input = query<HTMLInputElement>(cards[0], '.lc-find-input')
     assert.equal(document.activeElement, input, 'the find input takes focus on open')
     const find = async (value: string): Promise<void> => {
-      await act(async () => {
-        const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set
-        setter?.call(input, value)
-        input.dispatchEvent(new Event('input', { bubbles: true }))
-      })
+      await typeText(input, value)
       await act(async () => { vi.advanceTimersByTime(200) })
     }
     await find('status')

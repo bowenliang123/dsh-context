@@ -13,10 +13,9 @@ import {
   type SurfaceWindow,
   type WindowedRows,
 } from '../../../src/client/components/useRowWindow'
-import { mount, pinScroll, query, queryAll, settle, until } from '../helpers/kit'
+import { ControlledResizeObserver, mount, pinScroll, query, queryAll, settle, until } from '../helpers/kit'
 import { restoreLayout, stubRowRects } from '../helpers/layout'
 import {
-  ControlledResizeObserver,
   estimateAt,
   keysOf,
   numbers,

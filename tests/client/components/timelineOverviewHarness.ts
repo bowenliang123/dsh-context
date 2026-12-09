@@ -33,7 +33,7 @@ export async function wheelAt(target: Element, deltaX: number, deltaY: number, i
   return prevented
 }
 
-export interface ScrollProbe {
+interface ScrollProbe {
   scrollLeft: number
 }
 

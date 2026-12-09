@@ -2,11 +2,11 @@
 
 import assert from 'node:assert/strict'
 import { afterEach, describe, test, vi } from 'vitest'
-import { DetailStore, detailBytesOf, detailStoreOf, factsOf, makeFactsFetchers, resetTimelineDetailStores, type FactPart } from '../../src/client/timelineSource'
+import { detailBytesOf, detailStoreOf, factsOf, makeFactsFetchers, resetTimelineDetailStores, type FactPart } from '../../src/client/timelineSource'
 import { RouteError } from '../../src/client/route'
 import { type ContextTimelineDetail } from '../../src/shared/types'
 import { WIRE_BYTES } from '../../src/shared/bytes'
-import { core, head, series, storeOf, T0 } from './helpers/factsFixtures'
+import { core, head, legacyStoreOf, series, storeOf, T0 } from './helpers/factsFixtures'
 import { until } from './helpers/kit'
 import { invalidate, resetInvalidations, subscribeInvalidations, type InvalidationEvent } from '../../src/client/invalidation'
 
@@ -459,42 +459,26 @@ describe('DetailStore over the facts protocol', () => {
     }
   })
 
-  test('a part failure after release arms no retry', async () => {
-    vi.useFakeTimers()
-    try {
-      let rejectPart!: (reason: unknown) => void
-      const store = storeOf(async () => core(1), async () => new Promise((_resolve, reject) => { rejectPart = reject }))
-      store.subscribe(() => {})
-      store.request(1)
-      await vi.advanceTimersByTimeAsync(0)
-      store.ensurePart('nodes')
-      await vi.advanceTimersByTimeAsync(0)
-      store.release()
-      rejectPart(new Error('late'))
-      await vi.advanceTimersByTimeAsync(0)
-      assert.equal(store.getSnapshot().pending, false, 'the stale generation armed no retry')
-      assert.equal(store.getSnapshot().detail, null)
-    } finally {
-      vi.useRealTimers()
-    }
-  })
-
-  test('a part failure after the last subscriber left arms no retry', async () => {
-    vi.useFakeTimers()
-    try {
-      let rejectPart!: (reason: unknown) => void
-      const store = storeOf(async () => core(1), async () => new Promise((_resolve, reject) => { rejectPart = reject }))
-      const off = store.subscribe(() => {})
-      store.request(1)
-      await vi.advanceTimersByTimeAsync(0)
-      store.ensurePart('nodes')
-      await vi.advanceTimersByTimeAsync(0)
-      off()
-      rejectPart(new Error('offline'))
-      await vi.advanceTimersByTimeAsync(0)
-      assert.equal(store.getSnapshot().pending, false, 'a parked store does not arm retries')
-    } finally {
-      vi.useRealTimers()
+  test('a part failure after release or after the last subscriber left arms no retry', async () => {
+    for (const inactive of ['release', 'unsubscribe'] as const) {
+      vi.useFakeTimers()
+      try {
+        let rejectPart!: (reason: unknown) => void
+        const store = storeOf(async () => core(1), async () => new Promise((_resolve, reject) => { rejectPart = reject }))
+        const off = store.subscribe(() => {})
+        store.request(1)
+        await vi.advanceTimersByTimeAsync(0)
+        store.ensurePart('nodes')
+        await vi.advanceTimersByTimeAsync(0)
+        if (inactive === 'release') store.release()
+        else off()
+        rejectPart(new Error('late'))
+        await vi.advanceTimersByTimeAsync(0)
+        assert.equal(store.getSnapshot().pending, false, `${inactive} arms no retry`)
+        if (inactive === 'release') assert.equal(store.getSnapshot().detail, null)
+      } finally {
+        vi.useRealTimers()
+      }
     }
   })
 
@@ -574,14 +558,10 @@ describe('DetailStore over the facts protocol', () => {
     }
     let coreCalls = 0
     let legacyReads = 0
-    const store = new DetailStore({
-      core: async () => {
-        coreCalls++
-        return { rev: 1, live: true, parts: { head: head(1) as never }, missing: ['series'] }
-      },
-      part: async () => null,
-      legacy: async () => { legacyReads++; return legacyDetail },
-    }, 0)
+    const store = legacyStoreOf(async () => {
+      coreCalls++
+      return { rev: 1, live: true, parts: { head: head(1) as never }, missing: ['series'] }
+    }, async () => { legacyReads++; return legacyDetail })
     store.subscribe(() => {})
     store.request(1)
     await until(() => store.hasPayload, 'the fallback detail never landed')
@@ -605,15 +585,11 @@ describe('DetailStore over the facts protocol', () => {
     }
     let coreCalls = 0
     let legacyReads = 0
-    const store = new DetailStore({
-      core: async () => {
-        coreCalls++
-        if (coreCalls === 1) throw new RouteError('offline', 500)
-        return { rev: 1, live: true, parts: { head: head(1) as never, series: series(1) as never } }
-      },
-      part: async () => null,
-      legacy: async () => { legacyReads++; return legacyDetail },
-    }, 0)
+    const store = legacyStoreOf(async () => {
+      coreCalls++
+      if (coreCalls === 1) throw new RouteError('offline', 500)
+      return { rev: 1, live: true, parts: { head: head(1) as never, series: series(1) as never } }
+    }, async () => { legacyReads++; return legacyDetail })
     store.subscribe(() => {})
     store.request(1)
     await until(() => store.hasPayload, 'the fallback detail never landed')
@@ -629,15 +605,11 @@ describe('DetailStore over the facts protocol', () => {
   test('a plain core failure is transient and retries facts', async () => {
     let coreCalls = 0
     let legacyReads = 0
-    const store = new DetailStore({
-      core: async () => {
-        coreCalls++
-        if (coreCalls === 1) throw new Error('offline')
-        return core(1)
-      },
-      part: async () => null,
-      legacy: async () => { legacyReads++; return emptyDetail(1) },
-    }, 0)
+    const store = legacyStoreOf(async () => {
+      coreCalls++
+      if (coreCalls === 1) throw new Error('offline')
+      return core(1)
+    }, async () => { legacyReads++; return emptyDetail(1) })
     store.subscribe(() => {})
     store.request(1)
     await until(() => store.hasPayload, 'the fallback never landed')
@@ -651,15 +623,11 @@ describe('DetailStore over the facts protocol', () => {
   test('a null core read that the legacy route can serve does not latch facts', async () => {
     let coreCalls = 0
     let legacyReads = 0
-    const store = new DetailStore({
-      core: async () => {
-        coreCalls++
-        if (coreCalls === 1) return null
-        return core(1)
-      },
-      part: async () => null,
-      legacy: async () => { legacyReads++; return emptyDetail(1) },
-    }, 0)
+    const store = legacyStoreOf(async () => {
+      coreCalls++
+      if (coreCalls === 1) return null
+      return core(1)
+    }, async () => { legacyReads++; return emptyDetail(1) })
     store.subscribe(() => {})
     store.request(1)
     await until(() => store.hasPayload, 'the legacy fallback never landed')
@@ -676,14 +644,10 @@ describe('DetailStore over the facts protocol', () => {
     const legacyDetail = emptyDetail(1)
     let coreCalls = 0
     let legacyReads = 0
-    const store = new DetailStore({
-      core: async () => {
-        coreCalls++
-        throw new RouteError('missing', 404)
-      },
-      part: async () => null,
-      legacy: async () => { legacyReads++; return legacyDetail },
-    }, 0)
+    const store = legacyStoreOf(async () => {
+      coreCalls++
+      throw new RouteError('missing', 404)
+    }, async () => { legacyReads++; return legacyDetail })
     store.subscribe(() => {})
     store.request(1)
     await until(() => store.hasPayload, 'the legacy detail never landed')
@@ -698,14 +662,10 @@ describe('DetailStore over the facts protocol', () => {
   test('a legacy-shaped core response latches the legacy route without a second read', async () => {
     let coreCalls = 0
     let legacyReads = 0
-    const store = new DetailStore({
-      core: async () => {
-        coreCalls++
-        return emptyDetail(1) as never
-      },
-      part: async () => null,
-      legacy: async () => { legacyReads++; return emptyDetail(1) },
-    }, 0)
+    const store = legacyStoreOf(async () => {
+      coreCalls++
+      return emptyDetail(1) as never
+    }, async () => { legacyReads++; return emptyDetail(1) })
     store.subscribe(() => {})
     store.request(1)
     await until(() => store.hasPayload, 'the legacy-shaped core never landed')
@@ -718,10 +678,7 @@ describe('DetailStore over the facts protocol', () => {
   })
 
   test('a missing facts route without a legacy fetcher fails cleanly', async () => {
-    const store = new DetailStore({
-      core: async () => { throw new RouteError('missing', 404) },
-      part: async () => null,
-    }, 0)
+    const store = storeOf(async () => { throw new RouteError('missing', 404) })
     store.subscribe(() => {})
     store.request(1)
     await until(() => store.getSnapshot().failed, 'the missing route never settled')
@@ -730,7 +687,7 @@ describe('DetailStore over the facts protocol', () => {
   })
 
   test('fails when the core read is empty and no legacy fetcher exists', async () => {
-    const store = new DetailStore({ core: async () => null, part: async () => null }, 0)
+    const store = storeOf(async () => null)
     store.subscribe(() => {})
     store.request(1)
     await until(() => store.getSnapshot().failed, 'the empty read never settled')

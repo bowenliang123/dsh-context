@@ -1,4 +1,4 @@
-import { DetailStore, type FactPart, type FactsRead } from '../../../src/client/timelineSource'
+import { DetailStore, type FactPart, type FactsRead, type HistoryFetcher } from '../../../src/client/timelineSource'
 import type { ContextTimeline, RequestRecord } from '../../../src/shared/types'
 
 export const T0 = 1_700_000_000_000
@@ -28,10 +28,22 @@ export function core(rev: number): FactsRead {
 export function storeOf(
   readCore: () => Promise<unknown>,
   readPart: (part: FactPart, window: unknown) => Promise<unknown> = async () => null,
+  readHistory?: HistoryFetcher,
+  readLegacy?: () => Promise<unknown>,
 ): DetailStore {
   const fetchers = {
     core: async () => readCore() as never,
     part: async (part: FactPart, window: unknown) => readPart(part, window) as never,
+    ...(readHistory === undefined ? {} : { history: readHistory }),
+    ...(readLegacy === undefined ? {} : { legacy: async () => readLegacy() as never }),
   }
   return new DetailStore(fetchers, 0)
+}
+
+export function legacyStoreOf(
+  readCore: () => Promise<unknown>,
+  readLegacy: () => Promise<unknown>,
+  readPart: (part: FactPart, window: unknown) => Promise<unknown> = async () => null,
+): DetailStore {
+  return storeOf(readCore, readPart, undefined, readLegacy)
 }

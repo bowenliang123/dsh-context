@@ -434,11 +434,8 @@ describe('estimateImageTokens', () => {
     assert.equal(estimateImageTokens(100, 100), estimateImageTokens(544, 544))
   })
 
-  test('solves a one-row grid for an extremely wide image', () => {
+  test('solves the extreme one-row and one-column grids at the cap', () => {
     assert.equal(estimateImageTokens(9000, 1), 1024)
-  })
-
-  test('solves a one-column grid for an extremely tall image', () => {
     assert.equal(estimateImageTokens(1, 9000), 1024)
   })
 

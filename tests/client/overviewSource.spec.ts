@@ -5,6 +5,7 @@ import { afterEach, describe, test, vi } from 'vitest'
 import { type OverviewRequest, type OverviewScope } from '../../src/shared/types'
 import { dayKeyOf, shiftDayKey, startOfDayKey } from '../../src/shared/days'
 import { cleanupMounts, flush, mount, settle, type Mounted } from './helpers/kit'
+import { jsonReply, stubFetch } from './helpers/fetch'
 import { BASE_COVERAGE, coverageOf, daysValue, pageValue, projectsValue, summaryRaw, summaryValue, tallyValue } from './helpers/overviewWire'
 import { currentSessionOf, projectOf, UNGROUPED_KEY } from '../../src/client/overviewModel'
 import { dayRangeWindow, orderedDayRange, rangeWindowOf } from '../../src/client/overviewQuery'
@@ -50,15 +51,10 @@ type Handler = (call: Call, index: number) => unknown
 
 function stubRoutes(handler: Handler): Call[] {
   const calls: Call[] = []
-  vi.stubGlobal('fetch', async (input: unknown, init?: { body?: string; method?: string }) => {
-    const call: Call = {
-      route: String(input),
-      body: init?.body === undefined ? {} : JSON.parse(String(init.body)) as Record<string, unknown>,
-      method: init?.method,
-    }
-    calls.push(call)
-    const value = await handler(call, calls.length - 1)
-    return { ok: true, json: async () => ({ ok: true, value }) }
+  stubFetch(async (call, index) => {
+    const entry: Call = { route: call.url, body: call.body, method: call.method }
+    calls.push(entry)
+    return jsonReply({ ok: true, value: await handler(entry, index) })
   })
   return calls
 }

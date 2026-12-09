@@ -1,6 +1,7 @@
 import { createElement as h, useState, createRef, useRef, type ReactElement } from 'react'
 import assert from 'node:assert/strict'
 import { describe, test } from 'vitest'
+import { SPANS, rowOf, timeOf } from './statsFixtures'
 import { Donut, type DonutSegment } from '../../../src/client/components/donut'
 import { makeStatsTiming } from '../../../src/client/components/statsTiming'
 import { type TimingSpan, type TimingTotals, type ContextBreakdown, type Snapshot, type TokenUsage } from '../../../src/shared/types'
@@ -16,8 +17,6 @@ describe('statsTiming', () => {
 
 const kit = makeKit()
 const StatsTiming = makeStatsTiming(kit, Donut)
-
-const timeOf = (ms: number): string => new Date(ms).toLocaleTimeString('en-GB', { hour12: false })
 
 const TIMING: TimingTotals = {
   wallMs: 600_000, ttftMs: 100_000, genMs: 140_000, calls: 10, toolsMs: 300_000, toolCalls: 25,
@@ -252,14 +251,6 @@ describe('StatsTiming — the session-time strip', () => {
     wallMs: 600_000, ttftMs: 100_000, genMs: 140_000, reasoningMs: 90_000, textMs: 30_000, toolArgMs: 20_000,
     calls: 10, toolsMs: 300_000, toolCalls: 25, tools: { bash: { calls: 15, ms: 200_000 } },
   }
-  const SPANS: TimingSpan[] = [
-    { kind: 'ttft', start: 1_000, end: 6_000 },
-    { kind: 'reasoning', start: 6_000, end: 16_000 },
-    { kind: 'text', start: 16_000, end: 21_000 },
-    { kind: 'tools', start: 26_000, end: 41_000 },
-    { kind: 'other', start: 46_000, end: 51_000 },
-  ]
-
   test('an absent or empty spans collection keeps the strip frame while pending and drops it once settled', async () => {
     const collections: (TimingSpan[] | undefined)[] = [undefined, []]
     for (const spans of collections) {
@@ -307,15 +298,6 @@ const StatsTokens = makeStatsTokens(kit, Donut)
 
 const CURRENT: Snapshot['current'] = { system: 200, tools: 100, user: 300, inject: 100, skill: 0, assistant: 200, tool: 100, total: 1000 }
 const USAGE: TokenUsage = { uncachedInputTokens: 300, outputTokens: 50, cacheReadTokens: 100, cacheWriteTokens: 0 }
-
-function rowOf(container: HTMLElement, i: number): { pct: string; label: string; count: string } {
-  const row = queryAll(container, '.lc-sl-row')[i]
-  return {
-    pct: row.querySelector('.lc-sl-pct')?.textContent ?? '',
-    label: row.querySelector('.lc-sl-label')?.textContent ?? '',
-    count: row.querySelector('.lc-sl-sub')?.textContent ?? '',
-  }
-}
 
 describe('StatsTokens', () => {
   test('the donut center is the chat line total; rows split it by composition', async () => {

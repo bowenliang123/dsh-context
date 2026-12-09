@@ -12,6 +12,7 @@ import { makeKit } from './helpers/kit'
 import { clearAttachmentPaths, makeAttachmentLocator, makeAttachmentOpener, pathOfValue } from '../../src/client/attachmentSource'
 import { type AttachmentRef } from '../../src/shared/attachment'
 import { asClientCtx, TestClientCtx } from './helpers/harness'
+import { jsonReply } from './helpers/fetch'
 
 describe('fleetDetail', () => {
 
@@ -769,10 +770,6 @@ function stubFetch(answer: (call: Call) => unknown): Call[] {
   return calls
 }
 
-function json(value: unknown, ok = true): { ok: boolean; json: () => Promise<unknown> } {
-  return { ok, json: () => Promise.resolve(value) }
-}
-
 afterEach(() => {
   clearAttachmentPaths()
   vi.unstubAllGlobals()
@@ -794,7 +791,7 @@ describe('makeAttachmentLocator', () => {
   test('no session means no locator; otherwise one read resolves the path and the next click reuses it', async () => {
     assert.equal(makeAttachmentLocator(undefined), undefined)
     assert.equal(makeAttachmentLocator(''), undefined)
-    const calls = stubFetch(() => json({ ok: true, value: { path: ALIAS } }))
+    const calls = stubFetch(() => jsonReply({ ok: true, value: { path: ALIAS } }))
     const locate = makeAttachmentLocator('s1')!
     assert.equal(await locate(FILE), ALIAS)
     assert.equal(await locate(FILE), ALIAS)
@@ -805,15 +802,15 @@ describe('makeAttachmentLocator', () => {
 
   test('every refusal resolves null, and none of them is cached', async () => {
     const answers: ((call: Call) => unknown)[] = [
-      () => json({ ok: true, value: null }),
-      () => json({ ok: false, error: { code: 'x' } }),
-      () => json({ ok: true, value: { path: '' } }),
+      () => jsonReply({ ok: true, value: null }),
+      () => jsonReply({ ok: false, error: { code: 'x' } }),
+      () => jsonReply({ ok: true, value: { path: '' } }),
       () => ({ ok: false, json: () => Promise.resolve({}) }),
       () => ({ ok: true, json: () => Promise.reject(new Error('bad json')) }),
       () => {
         throw new Error('offline')
       },
-      () => json('not-an-envelope'),
+      () => jsonReply('not-an-envelope'),
     ]
     for (const answer of answers) {
       clearAttachmentPaths()
@@ -827,7 +824,7 @@ describe('makeAttachmentLocator', () => {
   })
 
   test('the cache is bounded: the oldest path is dropped first', async () => {
-    const calls = stubFetch(call => json({ ok: true, value: { path: `${ALIAS}#${String((call.body as { attachmentId: string }).attachmentId)}` } }))
+    const calls = stubFetch(call => jsonReply({ ok: true, value: { path: `${ALIAS}#${String((call.body as { attachmentId: string }).attachmentId)}` } }))
     const locate = makeAttachmentLocator('s1')!
     for (let i = 0; i < 33; i++) {
       await locate({ kind: 'file', attachmentId: `sha256:f${String(i)}`, name: 'x.md' })
@@ -842,12 +839,12 @@ describe('makeAttachmentLocator', () => {
 
 describe('makeAttachmentOpener', () => {
   test('without a session or a preview column there is no opener; otherwise a resolved path opens the session file address', async () => {
-    stubFetch(() => json({ ok: true, value: { path: ALIAS } }))
+    stubFetch(() => jsonReply({ ok: true, value: { path: ALIAS } }))
     const bare = new TestClientCtx()
     assert.equal(makeAttachmentOpener(asClientCtx(bare), undefined, undefined), undefined)
     assert.equal(makeAttachmentOpener(asClientCtx(bare), '', undefined), undefined)
     assert.equal(makeAttachmentOpener(asClientCtx(bare), 's1', undefined), undefined)
-    stubFetch(() => json({ ok: true, value: { path: ALIAS } }))
+    stubFetch(() => jsonReply({ ok: true, value: { path: ALIAS } }))
     const opened: string[] = []
     const ctx = new TestClientCtx({ services: { sidebarRight: { openResource: (address: string) => { opened.push(address) } } } })
     const open = makeAttachmentOpener(asClientCtx(ctx), 's1', '/work/repo')!
@@ -859,7 +856,7 @@ describe('makeAttachmentOpener', () => {
   })
 
   test('an unresolved path and a refused address both report false', async () => {
-    stubFetch(() => json({ ok: true, value: null }))
+    stubFetch(() => jsonReply({ ok: true, value: null }))
     const refused: string[] = []
     const ctx = new TestClientCtx({ services: { sidebarRight: { openResource: (address: string) => { refused.push(address) } } } })
     const open = makeAttachmentOpener(asClientCtx(ctx), 's1', undefined)!
@@ -868,7 +865,7 @@ describe('makeAttachmentOpener', () => {
 
     clearAttachmentPaths()
     vi.unstubAllGlobals()
-    stubFetch(() => json({ ok: true, value: { path: ALIAS } }))
+    stubFetch(() => jsonReply({ ok: true, value: { path: ALIAS } }))
     const throwing = new TestClientCtx({
       services: {
         sidebarRight: {

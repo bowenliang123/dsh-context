@@ -1,12 +1,12 @@
 import type { ClientCtx, LocaleService, SlotRegistration, SlotsService } from '../../../src/client/services'
 import { makeTranslate } from './kit'
 
-export interface SlotEntry {
+interface SlotEntry {
   registration: SlotRegistration
   component: (props: { sessionId?: string } & Record<string, unknown>) => unknown
 }
 
-export class TestSlots implements SlotsService {
+class TestSlots implements SlotsService {
   readonly seated: SlotEntry[] = []
 
   inject(_name: string, callback: () => unknown): unknown {
@@ -64,7 +64,7 @@ export class TestLocale implements LocaleService {
   }
 }
 
-export interface TestClientCtxOptions {
+interface TestClientCtxOptions {
   locale?: string
   services?: Record<string, unknown>
 }

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, test } from 'vitest'
 import { boot, call, summaryOf, pageOf, tallyOf, revisionOf, recordOf, timelineOf, usageOf, dayOf, currentOf, type BootOptions } from './helpers/overview'
+import { withTempHome } from './helpers/tempHome'
 import type { DurableIdentity, OverviewCache } from '../../src/host/overviewCache'
 import { stableHashOf, type HostSession } from '../../src/host/overviewCorpus'
 import type { ActivityDay } from '../../src/shared/types'
@@ -715,12 +716,9 @@ describe('overview memory: disk cache, idle release, incremental updates', () =>
   })
 
   test('the default disk cache path honors DSH_HOME and warms the next route instance', async () => {
-    const { mkdtemp, mkdir, readdir, rm, stat, writeFile } = await import('node:fs/promises')
+    const { mkdir, readdir, stat, writeFile } = await import('node:fs/promises')
     const { join } = await import('node:path')
-    const root = await mkdtemp(join('.tmp', 'dsh-overview-memory-'))
-    const previous = process.env.DSH_HOME
-    process.env.DSH_HOME = root
-    try {
+    await withTempHome('dsh-overview-memory-', async root => {
       const records = [recordOf('a'), recordOf('b')]
       const values = { a: valuesOf(10), b: valuesOf(20) }
       await mkdir(join(root, 'logs'), { recursive: true })
@@ -767,11 +765,7 @@ describe('overview memory: disk cache, idle release, incremental updates', () =>
       const explicit = await call(third, { part: 'summary' })
       assert.equal(summaryOf(explicit).sessions, 2)
       await third.dispose()
-    } finally {
-      if (previous === undefined) delete process.env.DSH_HOME
-      else process.env.DSH_HOME = previous
-      await rm(root, { recursive: true, force: true })
-    }
+    })
   })
 
   test('a route without an injected cache (legacy mode) has no idle cache to flush or dispose', async () => {

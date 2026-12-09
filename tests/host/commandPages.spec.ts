@@ -3,7 +3,7 @@ import { describe, test, vi } from 'vitest'
 import { COMMANDS_ROUTE, watchCommandPageChannel } from '../../src/host/commandPages'
 import { resolveBounds } from '../../src/host/config'
 import { type TimelineEvent } from '../../src/host/foldState'
-import { connectionOf, fakeCtx, observationOf, postJson, type FakeRoute, OPEN_GATE, SKIP_GATE, type FakeCtx } from './helpers/ctx'
+import { connectionOf, fakeCtx, observationOf, postJson, type FakeRoute, OPEN_GATE, SKIP_GATE } from './helpers/ctx'
 import { toolCall, toolResult } from './helpers/events'
 import { SKILLS_ROUTE, watchSkillCatalog } from '../../src/host/skills'
 import { type ColdReadGate } from '../../src/host/coldRead'
@@ -345,8 +345,6 @@ interface CtxSpec {
   agentPresets?: unknown
 }
 
-const ctxOf = (spec: CtxSpec): FakeCtx => fakeCtx(spec)
-
 function registryOf(rows: unknown, log?: unknown[]): { list: (options: unknown) => Promise<unknown> } {
   return {
     list: async (options: unknown) => {
@@ -391,11 +389,11 @@ function armedWith(gate: ColdReadGate, spec: Omit<CtxSpec, 'connection'> = {}): 
 describe('skills route registration', () => {
   test('a missing or unusable connection registry never mounts the route; a rejecting one stays up, a good one mounts', () => {
     for (const spec of [{ skills: registryOf(ROWS) }, { connection: {}, skills: registryOf(ROWS) }]) {
-      const { ctx, captured } = ctxOf(spec)
+      const { ctx, captured } = fakeCtx(spec)
       watchSkillCatalog(ctx)
       assert.equal(captured.fetch, undefined)
     }
-    const rejecting = ctxOf({
+    const rejecting = fakeCtx({
       connection: { fetch: { register: () => { throw new Error('hostile registry') } } },
       skills: registryOf(ROWS),
     })

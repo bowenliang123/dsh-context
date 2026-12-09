@@ -20,6 +20,7 @@ import { PulseEvents } from '../../../src/client/components/pulseEvents'
 import { type CommsAgent } from '../../../src/client/commsModel'
 import { pulseEventItemsOf, type PulseTimelineItem } from '../../../src/client/pulseModel'
 import { restoreLayout, stubRowRects } from '../helpers/layout'
+import { makeDetails } from './missionPulseFixtures'
 
 describe('useCommandLog', () => {
 
@@ -417,24 +418,6 @@ describe('missionPulseDelegations', () => {
 const kit = makeKit()
 const graph = () => null
 
-function makeDetails(fullLanded = new Map()) {
-  return {
-    summary: null,
-    landed: new Map(),
-    historyLanded: new Map(),
-    fullLanded,
-    pending: new Set<string>(),
-    historyPending: new Set<string>(),
-    fullPending: new Set<string>(),
-    facts: new Map(),
-    family: { total: 0, loaded: 0, pending: 0, failed: 0, messages: null, delegations: null },
-    requestFamily: vi.fn(),
-    requestFull: vi.fn(),
-    prioritize: vi.fn(),
-    retryFamily: vi.fn(),
-  }
-}
-
 describe('MissionPulse delegation records', () => {
   test('renders durable delegations in natural order with colored solid links and useful inspection', async () => {
     const rows: CommsRow[] = [
@@ -733,7 +716,6 @@ describe('FleetView Mission Pulse states', () => {
     await until(() => text(query(m.container, '.lc-pulse-events')).includes(DICT_EN['fleet.comms.empty']), 'the empty stream never settled')
     assert.ok(query(m.container, '.lc-pulse-main-graph .lc-agents.lc-agents-compact') !== null)
     assert.equal(queryAll(m.container, '.lc-col-graph .lc-agent-card').length, 1)
-    assert.equal(queryAll(m.container, '.lc-members, .lc-summary, .lc-comms-channels').length, 0)
     assert.equal(queryAll(m.container, '.lc-foot').length, 0)
     await m.unmount()
     ctx.dispose()

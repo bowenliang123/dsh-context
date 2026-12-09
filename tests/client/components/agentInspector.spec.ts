@@ -12,6 +12,7 @@ import { makeUpgradeGate } from '../../../src/client/components/upgradeGate'
 import { disposeRetention } from '../../../src/client/retention'
 import { type makePluginInfo as makePluginInfoFn } from '../../../src/client/components/pluginInfo'
 import { TestClientCtx, asClientCtx } from '../helpers/harness'
+import { stubVersion } from './versionHarness'
 
 describe('agentInspector', () => {
 
@@ -398,15 +399,6 @@ describe('UpgradeGate retention', () => {
 describe('pluginInfo', () => {
 
 const kit = makeKit()
-
-function stubVersion(latest: string): ReturnType<typeof vi.fn> {
-  const fetchMock = vi.fn(() => Promise.resolve({
-    ok: true,
-    json: async () => ({ ok: true, value: { ready: true, failed: false, checkedAt: 1, current: '1.0.0', latest } }),
-  }))
-  vi.stubGlobal('fetch', fetchMock)
-  return fetchMock
-}
 
 async function loadPluginInfo(version?: string, ctx = new TestClientCtx()): Promise<ReturnType<typeof makePluginInfoFn>> {
   vi.resetModules()

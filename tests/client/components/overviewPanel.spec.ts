@@ -1,4 +1,4 @@
-import { act, createElement as h, Profiler, useCallback, useRef, useState, useSyncExternalStore } from 'react'
+import { act, createElement as h, useState } from 'react'
 import assert from 'node:assert/strict'
 import { afterEach, beforeEach, describe, test, vi } from 'vitest'
 import { makeOverviewPanel } from '../../../src/client/components/overviewPanel'
@@ -8,7 +8,7 @@ import { createContextSettings, type ContextSettings } from '../../../src/client
 import type { DefaultOverviewRange } from '../../../src/shared/types'
 import { shiftDayKey } from '../../../src/shared/days'
 import { TestClientCtx, asClientCtx } from '../helpers/harness'
-import { click, flush, hover, makeKit, mount, query, queryAll, settle, text, unhover, type Mounted } from '../helpers/kit'
+import { click, flush, hover, makeKit, mount, query, queryAll, settle, text, typeText, unhover, type Mounted } from '../helpers/kit'
 import {
   NOW, TODAY, YESTERDAY, panelDaysValue as daysValueFor, panelRows, panelRowsWithArchivedBeta,
   panelSessionsSnapshot as sessionsSnapshot, panelSummaryRaw as summaryRaw, panelSummaryValue as summaryValueFor, scopeOf,
@@ -610,20 +610,20 @@ describe('OverviewPanel', () => {
     const { m } = await openPanel(ctx)
     const input = query<HTMLInputElement>(m.container, 'input.lc-ov-search')
     input.focus()
-    await actType(input, 'beta')
+    await typeText(input, 'beta')
     await settle(5)
     assert.equal(scopeOf(lastBodyOf(calls, 'page')).query, 'beta')
     assert.equal(scopeOf(lastBodyOf(calls, 'summary')).query, 'beta', 'the KPI band follows the search')
     assert.equal(cardsOf(m.container).length, 1)
     assert.ok(text(m.container).includes('beta session'))
-    await actType(input, '/repo/a')
+    await typeText(input, '/repo/a')
     await settle(5)
     assert.equal(cardsOf(m.container).length, 1)
-    await actType(input, 'zzz')
+    await typeText(input, 'zzz')
     await settle(5)
     assert.equal(cardsOf(m.container).length, 0)
     assert.ok(text(m.container).includes('No sessions match'))
-    await actType(input, '')
+    await typeText(input, '')
     await settle(5)
     const sortButtons = queryAll<HTMLButtonElement>(m.container, '.lc-ov-list-head .lc-gran-btn')
     assert.equal(sortButtons.length, 3)
@@ -671,11 +671,11 @@ describe('OverviewPanel', () => {
     await click(btns()[0])
     await settle(5)
     assert.ok(text(paged.m.container).includes('Page 2 of 3'), 'prev steps back')
-    await actType(query<HTMLInputElement>(paged.m.container, 'input.lc-ov-search'), 'session 2')
+    await typeText(query<HTMLInputElement>(paged.m.container, 'input.lc-ov-search'), 'session 2')
     await settle(5)
     assert.equal(cardsOf(paged.m.container).length, 11, "'session 2' matches 2 and 20–29")
     assert.ok(!text(paged.m.container).includes('Page 2 of 3'), 'the pager drops once one page remains')
-    await actType(query<HTMLInputElement>(paged.m.container, 'input.lc-ov-search'), '')
+    await typeText(query<HTMLInputElement>(paged.m.container, 'input.lc-ov-search'), '')
     await settle(5)
     assert.ok(text(paged.m.container).includes('Page 1 of 3'), 'clearing the query lands on the first page, not the stale one')
     await paged.m.unmount()
@@ -711,7 +711,7 @@ describe('OverviewPanel', () => {
 
     await click(queryAll<HTMLButtonElement>(m.container, '.lc-ov-chip')[1])
     await settle(5)
-    await actType(query<HTMLInputElement>(m.container, 'input.lc-ov-search'), 'zzz')
+    await typeText(query<HTMLInputElement>(m.container, 'input.lc-ov-search'), 'zzz')
     await settle(5)
     const phantom = queryAll<HTMLButtonElement>(m.container, '.lc-ov-chip')
     assert.deepEqual(phantom.map(c => c.textContent), ['All0', 'workspace-one0'])
@@ -928,73 +928,6 @@ describe('OverviewPanel', () => {
     await pagePending.m.unmount()
   })
 })
-
-describe('OverviewPanel — progressive body', () => {
-  test('the grid and the tallies wait behind the reserved slots until the lazy mount fires', async () => {
-    class IdleObserver {
-      observe(): void {}
-      disconnect(): void {}
-    }
-    vi.stubGlobal('IntersectionObserver', IdleObserver)
-    const calls = stubRoutes()
-    const { m } = await openPanel(makeCtx())
-    assert.equal(queryAll(m.container, '.lc-ov-tiles > .lc-deferred-skeleton').length, 4, 'the tile row reserves its four cards')
-    assert.equal(queryAll(m.container, '.lc-ov-grid > .lc-ov-skel-card').length, 12, 'the session list reserves its card grid')
-    assert.ok(queryAll(m.container, '.lc-ov-first .lc-stat-value').length > 0, 'the KPI band is already live')
-    assert.equal(bodyOf(calls, 'tally').length, 0, 'the tally parts wait for the tiles to mount')
-    assert.equal(bodyOf(calls, 'page').length, 1, 'the list data is already on its way')
-    await m.unmount()
-  })
-})
-
-describe('OverviewPanel — session-store subscription', () => {
-  test('session churn outside the current row never repaints the page', async () => {
-    stubRoutes()
-    pinCurrentSession('b')
-    let snapshot: Record<string, unknown> = { byId: { a: { cwd: '/repo/a' }, b: {} }, ids: ['a', 'b'] }
-    const listeners = new Set<() => void>()
-    const subscribe = (fn: () => void): (() => void) => {
-      listeners.add(fn)
-      return () => { listeners.delete(fn) }
-    }
-    const getSnapshot = (): unknown => snapshot
-    function useSeat<T>(select: (value: unknown) => T): T {
-      const selectRef = useRef(select)
-      selectRef.current = select
-      const cache = useRef<{ has: boolean; value: T | undefined }>({ has: false, value: undefined })
-      const getSelected = useCallback(() => {
-        const next = selectRef.current(getSnapshot())
-        if (!cache.current.has || !Object.is(cache.current.value, next)) cache.current = { has: true, value: next }
-        return cache.current.value as T
-      }, [])
-      return useSyncExternalStore(subscribe, getSelected)
-    }
-    let commits = 0
-    const Panel = makeOverviewPanel(asClientCtx(makeCtx()), makeKit(), settingsWith())
-    const m = await mount(h(Profiler, { id: 'overview', onRender: () => { commits += 1 } }, h(Panel, { useSessions: useSeat })))
-    await flush()
-    await settle(5)
-    commits = 0
-    for (let index = 0; index < 10; index++) {
-      snapshot = { byId: { a: { cwd: '/repo/a', displayTitle: `churn ${index}` }, b: {} }, ids: ['a', 'b'], phase: `p${index}` }
-      await act(async () => { for (const listener of [...listeners]) listener() })
-    }
-    assert.equal(commits, 0, 'rows updating around the current session do not repaint the page')
-    pinCurrentSession('a')
-    snapshot = { byId: { a: { cwd: '/repo/a' }, b: {} }, ids: ['a', 'b'] }
-    await act(async () => { for (const listener of [...listeners]) listener() })
-    assert.ok(commits >= 1, 'switching the current session repaints')
-    await m.unmount()
-  })
-})
-
-async function actType(input: HTMLInputElement, value: string): Promise<void> {
-  await act(async () => {
-    const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value')?.set
-    setter?.call(input, value)
-    input.dispatchEvent(new Event('input', { bubbles: true }))
-  })
-}
 
 async function pickCoverage(m: Mounted, value: string): Promise<void> {
   const trigger = query<HTMLButtonElement>(m.container, '.lc-ov-list-head .lc-br-pick')

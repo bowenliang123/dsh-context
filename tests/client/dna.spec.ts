@@ -215,48 +215,25 @@ describe('dnaDeltaMaximaOf', () => {
     assert.deepEqual(dnaDeltaMaximaOf(timeline(), null, []), { up: 0, down: 0 })
   })
 
-  test('matches the band fold on a plain growing surface', () => {
-    const data = timeline({ nodes: [nodeOf(1, 50), nodeOf(2, 70), nodeOf(3, 20, 'tool'), nodeOf(4, 90)] })
-    const requests = [reqAt(1), reqAt(2), reqAt(3), reqAt(4), reqAt(4)]
-    assert.deepEqual(dnaDeltaMaximaOf(data, null, requests), reference(data, null, requests))
-  })
-
-  test('matches the band fold across system prompt refreshes, including zero-token epochs', () => {
-    const data = timeline({
-      nodes: [nodeOf(1, 50), nodeOf(2, 30), nodeOf(3, 80)],
-      systems: [system({ seq: 1, tokens: 100 }), system({ seq: 3, tokens: 0 }), system({ seq: 5, tokens: 140 })],
-    })
-    const requests = [reqAt(1), reqAt(3), reqAt(5), reqAt(6), reqAt(9)]
-    assert.deepEqual(dnaDeltaMaximaOf(data, null, requests), reference(data, null, requests))
-    const refunded = timeline({
-      nodes: [nodeOf(1, 50)],
-      systems: [system({ seq: 1, tokens: 100 }), system({ seq: 3, tokens: -40 })],
-    })
-    assert.deepEqual(dnaDeltaMaximaOf(refunded, null, [reqAt(2), reqAt(4)]), reference(refunded, null, [reqAt(2), reqAt(4)]))
-  })
-
-  test('matches the band fold across header epochs with changing tool schemas', () => {
-    const data = timeline({ nodes: [nodeOf(2, 40), nodeOf(4, 60, 'user'), nodeOf(6, 25, 'tool')] })
-    const headers: ContextHeaders = { headers: [header({ seq: 1, tools: [tool('bash', 30), tool('read', 12)] }), header({ seq: 5, tools: [tool('bash', 44)] })] }
-    const requests = [reqAt(1), reqAt(2), reqAt(5), reqAt(6), reqAt(7)]
-    assert.deepEqual(dnaDeltaMaximaOf(data, headers, requests), reference(data, headers, requests))
+  test('matches the band fold on plain, refreshed, header-epoch, and fallback surfaces', () => {
+    const scenarios: [string, ContextTimeline, ContextHeaders | null, RequestRecord[]][] = [
+      ['plain growing surface', timeline({ nodes: [nodeOf(1, 50), nodeOf(2, 70), nodeOf(3, 20, 'tool'), nodeOf(4, 90)] }), null, [reqAt(1), reqAt(2), reqAt(3), reqAt(4), reqAt(4)]],
+      ['system prompt refreshes', timeline({ nodes: [nodeOf(1, 50), nodeOf(2, 30), nodeOf(3, 80)], systems: [system({ seq: 1, tokens: 100 }), system({ seq: 3, tokens: 0 }), system({ seq: 5, tokens: 140 })] }), null, [reqAt(1), reqAt(3), reqAt(5), reqAt(6), reqAt(9)]],
+      ['refunded system prompt', timeline({ nodes: [nodeOf(1, 50)], systems: [system({ seq: 1, tokens: 100 }), system({ seq: 3, tokens: -40 })] }), null, [reqAt(2), reqAt(4)]],
+      ['header epochs with changing tools', timeline({ nodes: [nodeOf(2, 40), nodeOf(4, 60, 'user'), nodeOf(6, 25, 'tool')] }), { headers: [header({ seq: 1, tools: [tool('bash', 30), tool('read', 12)] }), header({ seq: 5, tools: [tool('bash', 44)] })] }, [reqAt(1), reqAt(2), reqAt(5), reqAt(6), reqAt(7)]],
+      ['archive fallback', timeline({ nodes: [nodeOf(5, 40)], archive: [{ ...nodeOf(1, 70), gone: 4 }] }), null, [reqAt(1), reqAt(2), reqAt(5)]],
+      ['unsorted nodes fallback', timeline({ nodes: [nodeOf(3, 20), nodeOf(1, 50), nodeOf(2, 70)] }), null, [reqAt(1), reqAt(2), reqAt(5)]],
+      ['non-monotonic requests fallback', timeline({ nodes: [nodeOf(1, 50), nodeOf(2, 70)] }), null, [reqAt(3), reqAt(2), reqAt(1)]],
+    ]
+    for (const [label, data, headers, requests] of scenarios) {
+      assert.deepEqual(dnaDeltaMaximaOf(data, headers, requests), reference(data, headers, requests), label)
+    }
   })
 
   test('a negative node token falls back to the exact band fold instead of the surface fast path', () => {
     const data = timeline({ nodes: [nodeOf(1, 50), nodeOf(2, -30), nodeOf(3, 70)] })
     const requests = [reqAt(1), reqAt(2), reqAt(3)]
     assert.deepEqual(dnaDeltaMaximaOf(data, null, requests), reference(data, null, requests))
-  })
-
-  test('an archive, unsorted nodes, or non-monotonic requests fall back to the exact band fold', () => {
-    const archived = timeline({ nodes: [nodeOf(5, 40)], archive: [{ ...nodeOf(1, 70), gone: 4 }] })
-    const requests = [reqAt(1), reqAt(2), reqAt(5)]
-    assert.deepEqual(dnaDeltaMaximaOf(archived, null, requests), reference(archived, null, requests))
-    const unsorted = timeline({ nodes: [nodeOf(3, 20), nodeOf(1, 50), nodeOf(2, 70)] })
-    assert.deepEqual(dnaDeltaMaximaOf(unsorted, null, requests), reference(unsorted, null, requests))
-    const backwards = timeline({ nodes: [nodeOf(1, 50), nodeOf(2, 70)] })
-    const descending = [reqAt(3), reqAt(2), reqAt(1)]
-    assert.deepEqual(dnaDeltaMaximaOf(backwards, null, descending), reference(backwards, null, descending))
   })
 
   test('a removed negative-token tool lands its refund on the up arm like the band fold', () => {

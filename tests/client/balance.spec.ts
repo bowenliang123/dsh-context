@@ -6,6 +6,7 @@ import { balanceEntryOf, PLATFORM_BALANCES_STORAGE_KEY, platformBalanceOf, platf
 import { type PlatformBalances } from '../../src/shared/types'
 import { overviewValueOf } from '../../src/client/overviewSource'
 import { BASE_COVERAGE, daysValue, pageValue, summaryRaw, summaryValue, tallyValue } from './helpers/overviewWire'
+import { failureReply, jsonReply, stubFetch } from './helpers/fetch'
 
 describe('balance', () => {
 
@@ -32,14 +33,12 @@ function wire(total: number): PlatformBalances {
 }
 
 function stubRoute(body: unknown | undefined, mode: 'ok' | 'reject' | 'status' = 'ok'): { calls: () => number } {
-  let n = 0
-  vi.stubGlobal('fetch', async () => {
-    n++
+  const calls = stubFetch(() => {
     if (mode === 'reject') throw new Error('down')
-    if (mode === 'status') return { ok: false, status: 404, json: async () => ({}) }
-    return { ok: true, status: 200, json: async () => body }
+    if (mode === 'status') return failureReply(404, {})
+    return jsonReply(body)
   })
-  return { calls: () => n }
+  return { calls: () => calls.length }
 }
 
 function gatedRoute(): { release: () => void; calls: () => number } {

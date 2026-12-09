@@ -8,6 +8,7 @@ import type { TimelineEvent } from '../../src/host/fold'
 import { stateBytesOf, type TimelineState } from '../../src/host/foldState'
 import { assistantMessage, header, userMessage } from './helpers/events'
 import { driveTimeline } from './helpers/projection'
+import { fakeCtx } from './helpers/ctx'
 
 const BOUNDS = resolveBounds({})
 
@@ -19,33 +20,12 @@ interface CtxHarness {
 }
 
 function ctxOf(): CtxHarness {
-  const listeners = new Map<string, ((...args: unknown[]) => void)[]>()
-  const disposers: (() => void)[] = []
-  const ctx = {
-    on(event: string, listener: (...args: unknown[]) => void) {
-      const known = listeners.get(event) ?? []
-      known.push(listener)
-      listeners.set(event, known)
-    },
-    effect(fn: () => unknown) {
-      const d = fn()
-      const dispose = (): void => {
-        if (typeof d === 'function') (d as () => void)()
-      }
-      disposers.push(dispose)
-      return dispose
-    },
-    get: () => undefined,
-  }
+  const fake = fakeCtx({})
   return {
-    ctx: ctx as unknown as Context,
-    emit: (event, ...args) => {
-      for (const listener of listeners.get(event) ?? []) listener(...args)
-    },
-    disposed: () => disposers.length === 0,
-    dispose: () => {
-      for (const dispose of disposers.splice(0)) dispose()
-    },
+    ctx: fake.ctx,
+    emit: fake.emit,
+    disposed: () => fake.disposers.length === 0,
+    dispose: fake.dispose,
   }
 }
 

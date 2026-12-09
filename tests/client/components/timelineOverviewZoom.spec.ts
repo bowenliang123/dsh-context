@@ -2,8 +2,20 @@ import assert from 'node:assert/strict'
 import { act, createElement as h } from 'react'
 import { describe, test } from 'vitest'
 import { makeTimelineOverview } from '../../../src/client/components/timelineOverview'
-import { wheelZoomFactor } from '../../../src/client/components/timelineZoom'
-import { flush, mount, query, queryAll, wheel, type Mounted } from '../helpers/kit'
+import {
+  ZOOM_CAP_FLOOR,
+  ZOOM_FIT,
+  ZOOM_MAX,
+  ZOOM_PITCH_PX,
+  anchoredScrollLeft,
+  clampZoom,
+  maxZoomOf,
+  wheelZoomFactor,
+  zoomAnchorOf,
+  zoomLabelOf,
+} from '../../../src/client/components/timelineZoom'
+import { WHEEL_LINE_PX, wheelDeltaPx } from '../../../src/client/wheel'
+import { flush, mount, query, queryAll, wheel, stubResizeObserverCallbacks, type Mounted } from '../helpers/kit'
 import { kit, req, viewport } from './timelineChartHarness'
 import { probeScroll, propsOf, steps, wheelAt } from './timelineOverviewHarness'
 
@@ -172,46 +184,34 @@ describe('window stability', () => {
   })
 
   test('a pane resize keeps the zoomed record window and re-caps an over-zoomed scale', async () => {
-    const callbacks: (() => void)[] = []
-    class FakeResizeObserver {
-      constructor(cb: () => void) { callbacks.push(cb) }
-      observe(): void {}
-      disconnect(): void {}
-    }
-    const holder = globalThis as { ResizeObserver?: unknown }
-    const saved = holder.ResizeObserver
-    holder.ResizeObserver = FakeResizeObserver
+    const callbacks = stubResizeObserverCallbacks()
     let width = PANE
-    try {
-      const m = await mount(h(TimelineOverview, propsOf(steps(100))))
-      const wrap = query(m.container, '.lc-chart-wrap')
-      const scroller = query<HTMLElement>(m.container, '.lc-chart-scroll')
-      const probe = probeScroll(scroller, () => width)
-      await wheelAt(wrap, 0, -300, { clientX: 300 })
-      assert.equal(query(m.container, '.lc-zoom-chip').textContent, '×1.6')
-      const start = probe.scrollLeft
+    const m = await mount(h(TimelineOverview, propsOf(steps(100))))
+    const wrap = query(m.container, '.lc-chart-wrap')
+    const scroller = query<HTMLElement>(m.container, '.lc-chart-scroll')
+    const probe = probeScroll(scroller, () => width)
+    await wheelAt(wrap, 0, -300, { clientX: 300 })
+    assert.equal(query(m.container, '.lc-zoom-chip').textContent, '×1.6')
+    const start = probe.scrollLeft
 
-      width = 600
-      await act(async () => { for (const cb of callbacks) cb() })
-      assert.equal(query(m.container, '.lc-zoom-chip').textContent, '×1.6', 'the pane resize keeps the factor under the cap')
-      assert.ok(Math.abs(probe.scrollLeft - start * 1.5) < 0.01, String(probe.scrollLeft))
+    width = 600
+    await act(async () => { for (const cb of callbacks) cb() })
+    assert.equal(query(m.container, '.lc-zoom-chip').textContent, '×1.6', 'the pane resize keeps the factor under the cap')
+    assert.ok(Math.abs(probe.scrollLeft - start * 1.5) < 0.01, String(probe.scrollLeft))
 
-      for (let i = 0; i < 8; i++) {
-        const chip = query<HTMLElement>(m.container, '.lc-zoom-chip').textContent
-        if (chip === '×4') break
-        await wheelAt(wrap, 0, -3000, { clientX: 300 })
-      }
-      assert.equal(query(m.container, '.lc-zoom-chip').textContent, '×4')
-      scroller.scrollLeft = 1000
-
-      width = 800
-      await act(async () => { for (const cb of callbacks) cb() })
-      assert.equal(query(m.container, '.lc-zoom-chip').textContent, '×3', 'a wider pane lowers the pitch cap and re-caps the zoom')
-      assert.ok(Math.abs(probe.scrollLeft - 1000) < 0.01, 'the visible records survive the re-cap')
-      await m.unmount()
-    } finally {
-      holder.ResizeObserver = saved
+    for (let i = 0; i < 8; i++) {
+      const chip = query<HTMLElement>(m.container, '.lc-zoom-chip').textContent
+      if (chip === '×4') break
+      await wheelAt(wrap, 0, -3000, { clientX: 300 })
     }
+    assert.equal(query(m.container, '.lc-zoom-chip').textContent, '×4')
+    scroller.scrollLeft = 1000
+
+    width = 800
+    await act(async () => { for (const cb of callbacks) cb() })
+    assert.equal(query(m.container, '.lc-zoom-chip').textContent, '×3', 'a wider pane lowers the pitch cap and re-caps the zoom')
+    assert.ok(Math.abs(probe.scrollLeft - 1000) < 0.01, 'the visible records survive the re-cap')
+    await m.unmount()
   })
 
   test('switching the mode, the granularity, or the focused category fits the timeline again', async () => {
@@ -330,6 +330,62 @@ describe('zoomed overlays', () => {
     await press('ArrowLeft')
     assert.ok(Math.abs(probe.scrollLeft - (content - PANE)) < 0.01, 'a cursor already in view never scrolls')
     await m.unmount()
+  })
+})
+})
+
+describe('timelineZoom', () => {
+
+describe('wheel normalization', () => {
+  test('turns pixel, line and page deltas into pixels', () => {
+    assert.equal(wheelDeltaPx(120, 0, 400), 120)
+    assert.equal(wheelDeltaPx(3, 1, 400), 3 * WHEEL_LINE_PX)
+    assert.equal(wheelDeltaPx(1, 2, 400), 400)
+  })
+
+  test('maps the wheel direction onto a multiplicative factor, sharper for line deltas', () => {
+    assert.equal(wheelZoomFactor(-120, 0, 400), Math.exp(0.18))
+    assert.ok(wheelZoomFactor(120, 0, 400) < 1)
+    assert.ok(wheelZoomFactor(-3, 1, 400) > wheelZoomFactor(-3, 0, 400))
+  })
+})
+
+describe('zoom bounds', () => {
+  test('caps a dense history at the readable pitch, floors a sparse one, and keeps the hard ceiling', () => {
+    assert.equal(maxZoomOf(0, 100), ZOOM_MAX)
+    assert.equal(maxZoomOf(400, 0), ZOOM_MAX)
+    assert.equal(maxZoomOf(400, 2), ZOOM_CAP_FLOOR)
+    assert.equal(maxZoomOf(1000, 1), ZOOM_CAP_FLOOR)
+    assert.equal(maxZoomOf(400, 100), ZOOM_PITCH_PX * 100 / 400)
+    assert.equal(maxZoomOf(100, 10_000), ZOOM_MAX)
+  })
+
+  test('clamps the factor into the supported band', () => {
+    assert.equal(clampZoom(0.5, 4), ZOOM_FIT)
+    assert.equal(clampZoom(9, 4), 4)
+    assert.equal(clampZoom(2, 4), 2)
+    assert.equal(clampZoom(2, 0.5), ZOOM_FIT)
+  })
+
+  test('prints a compact factor label', () => {
+    assert.equal(zoomLabelOf(1.24), '×1.2')
+    assert.equal(zoomLabelOf(3), '×3')
+  })
+})
+
+describe('cursor anchoring', () => {
+  test('records the cursor fraction and resolves the scroll that keeps it in place', () => {
+    const anchor = zoomAnchorOf(150, 100, 500)
+    assert.deepEqual(anchor, { frac: 0.5, vx: 100 })
+    assert.equal(anchoredScrollLeft(anchor, 1000, 500), 400)
+    assert.equal(anchoredScrollLeft(zoomAnchorOf(0, 0, 500), 1000, 500), 0)
+    assert.equal(anchoredScrollLeft(zoomAnchorOf(400, 500, 500), 1000, 500), 500)
+    assert.equal(anchoredScrollLeft(zoomAnchorOf(0, 0, 0), 0, 500), 0)
+  })
+
+  test('keeps the fraction inside the content for a pointer outside the plot', () => {
+    assert.equal(zoomAnchorOf(-40, -20, 500).frac, 0)
+    assert.equal(zoomAnchorOf(999, 20, 500).frac, 1)
   })
 })
 })

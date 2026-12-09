@@ -1,28 +1,22 @@
 import assert from 'node:assert/strict'
-import { Context } from '@deepseek-ai/cordis'
 import { describe, test, vi } from 'vitest'
-import { watchOverviewRoute, OVERVIEW_ROUTE } from '../../src/host/overview'
+import { watchOverviewRoute } from '../../src/host/overview'
 import { buildRows as buildRowsOf } from '../../src/host/overviewCorpus'
 import { type ContextTimeline, type SessionCostUsage } from '../../src/shared/types'
 import { DAY_KEY_RE } from '../../src/shared/days'
-import { boot, call, summaryOf, pageOf, revisionOf, recordOf, unwrap, usageOf, timelineOf, timingOf, dayOf, costOfUsage, fakeCost, fakeBackfill, fakeState, tokenPartsOf, sortedParts, WIDE_RANGE, type RouteBox } from './helpers/overview'
+import { boot, call, summaryOf, pageOf, revisionOf, recordOf, unwrap, usageOf, timelineOf, timingOf, dayOf, costOfUsage, fakeCost, fakeBackfill, fakeState, tokenPartsOf, sortedParts, WIDE_RANGE } from './helpers/overview'
+import { assertNoRoute, connectionProbe } from './helpers/ctx'
 import { makeScanWindow, type ScanResult } from '../../src/host/overviewScan'
 
 describe('overview', () => {
 
 describe('dsh-context overview route', () => {
 
-  test('without the connection face the route never registers', async () => {
-    const ctx = new Context()
-    const routes = new Map<string, RouteBox>()
-    ctx.provide('connection', {} as never)
-    ctx.provide('sessionQuery', { listSessions: async () => [] })
-    ctx.provide('sessionProjectionCache', { cachedSnapshot: () => undefined })
-    ctx.provide('sessions', { get: () => undefined })
-    ctx.provide('sessionProjections', { snapshot: () => undefined })
-    watchOverviewRoute(ctx, fakeCost(true), fakeBackfill(fakeState()))
-    await new Promise(resolve => setTimeout(resolve, 2))
-    assert.equal(routes.has(OVERVIEW_ROUTE), false)
+  test('without the connection face the route never registers', () => {
+    const probe = connectionProbe()
+    watchOverviewRoute(probe.ctx, fakeCost(true), fakeBackfill(fakeState()))
+    assertNoRoute(probe)
+    probe.dispose()
   })
 
   test('summary aggregates the full corpus and equals the pure aggregation of the same session values', async () => {

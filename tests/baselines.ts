@@ -1,6 +1,6 @@
-export type BaselineId = 'v0.2.0-rc.2' | 'v0.2.1-rc.2' | 'v0.2.2-rc.1' | 'v0.2.3-alpha.4'
+type BaselineId = 'v0.2.0-rc.2' | 'v0.2.1-rc.2' | 'v0.2.2-rc.1' | 'v0.2.3-alpha.4'
 
-export interface ClientSeam {
+interface ClientSeam {
   imageFaceMethod: string
   markdownChrome: {
     file: string
@@ -309,11 +309,15 @@ function baseline(id: BaselineId, tag: string, session: string, line: {
   }
 }
 
-const line022Seams = {
-  cordis: '4.1.0',
+const line021Seams = {
   stockIds: ['llm-deepseek', 'web-search-deepseek', 'web-deepseek-api'],
   platformModules: [...DEFAULT_PLATFORM_MODULES, 'zod', '@tanstack/react-virtual'],
   extraFoldEvents: ['job/registered', 'job/settled'],
+}
+
+const line022Seams = {
+  cordis: '4.1.0',
+  ...line021Seams,
   stateOfNeedle: 'stateOf(session: Session): S',
   fallbackStateOfNeedle: 'stateOf(session: Session, key: string): unknown',
   awaitableRegister: true,
@@ -323,9 +327,7 @@ export const BASELINES: readonly Baseline[] = [
   baseline('v0.2.0-rc.2', 'dsh-v0.2.0-rc.2', '0.2.0-rc.2'),
   baseline('v0.2.1-rc.2', 'dsh-v0.2.1-rc.2', '0.2.1-rc.2', {
     cordis: '4.0.5',
-    stockIds: ['llm-deepseek', 'web-search-deepseek', 'web-deepseek-api'],
-    platformModules: [...DEFAULT_PLATFORM_MODULES, 'zod', '@tanstack/react-virtual'],
-    extraFoldEvents: ['job/registered', 'job/settled'],
+    ...line021Seams,
   }),
   baseline('v0.2.2-rc.1', 'dsh-v0.2.2-rc.1', '0.2.2-rc.1', { ...line022Seams }),
   baseline('v0.2.3-alpha.4', 'dsh-v0.2.3-alpha.4', '0.2.3-alpha.4', {

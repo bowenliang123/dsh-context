@@ -5,6 +5,7 @@ import { historyFace, makeContentFetcher, makeHeaderFetcher, pageNodesOf, subscr
 import { sessionAddressOf, type SessionAddressLike } from '../../src/client/services'
 import { asClientCtx, TestClientCtx } from './helpers/harness'
 import { flush, mount, makeKit } from './helpers/kit'
+import { stubFetch, valueReply } from './helpers/fetch'
 import { INSIGHT_PANEL_ID, INSIGHT_PANEL_ORDER, watchInsightPage } from '../../src/client/insightPage'
 import { createContextSettings } from '../../src/client/settings'
 import { resetSessionWarm, scheduleSessionWarm, useSessionDetailWarm } from '../../src/client/prefetch'
@@ -627,10 +628,9 @@ function detail(rev: number): unknown {
 
 function stubDetail(rev = 1): { reads: string[] } {
   const reads: string[] = []
-  vi.stubGlobal('fetch', async (_url: unknown, init?: { body?: string }) => {
-    const id = JSON.parse(init?.body ?? '{}').sessionId as string
-    reads.push(id)
-    return { ok: true, status: 200, json: async () => ({ ok: true, value: detail(rev) }) }
+  stubFetch(call => {
+    reads.push(call.body.sessionId as string)
+    return valueReply(detail(rev))
   })
   return { reads }
 }
@@ -710,44 +710,24 @@ describe('useSessionDetailWarm', () => {
 })
 
 describe('useSessionDetailWarm — teardown', () => {
-  test('a mount without a projection seat arms nothing', async () => {
+  test('a mount without a projection seat, without a session id, or unmounted before the window arms nothing', async () => {
     vi.useFakeTimers()
-    const { reads } = stubDetail()
-    function Probe(): null {
-      useSessionDetailWarm('s1', undefined)
-      return null
+    for (const scenario of ['no projection seat', 'no session id', 'unmount before the window'] as const) {
+      const { reads } = stubDetail()
+      function Probe(): null {
+        if (scenario === 'no projection seat') useSessionDetailWarm('s1', undefined)
+        else if (scenario === 'no session id') useSessionDetailWarm(undefined, () => ({ detailRev: 2 }))
+        else useSessionDetailWarm('s1', () => ({ detailRev: 2 }))
+        return null
+      }
+      const m = await mount(h(Probe))
+      await act(async () => { await vi.advanceTimersByTimeAsync(scenario === 'unmount before the window' ? 500 : 1000) })
+      if (scenario === 'unmount before the window') await m.unmount()
+      await act(async () => { await vi.advanceTimersByTimeAsync(1000) })
+      assert.deepEqual(reads, [], scenario)
+      if (scenario !== 'unmount before the window') await m.unmount()
     }
-    const m = await mount(h(Probe))
-    await act(async () => { await vi.advanceTimersByTimeAsync(1000) })
-    assert.deepEqual(reads, [])
-    await m.unmount()
-  })
-
-  test('a missing session id arms nothing and unmounts cleanly', async () => {
-    vi.useFakeTimers()
-    const { reads } = stubDetail()
-    function Probe(): null {
-      useSessionDetailWarm(undefined, () => ({ detailRev: 2 }))
-      return null
-    }
-    const m = await mount(h(Probe))
-    await act(async () => { await vi.advanceTimersByTimeAsync(1000) })
-    assert.deepEqual(reads, [])
-    await m.unmount()
-  })
-
-  test('unmounting before the window cancels the pending warm-up', async () => {
-    vi.useFakeTimers()
-    const { reads } = stubDetail()
-    function Probe(): null {
-      useSessionDetailWarm('s1', () => ({ detailRev: 2 }))
-      return null
-    }
-    const m = await mount(h(Probe))
-    await act(async () => { await vi.advanceTimersByTimeAsync(500) })
-    await m.unmount()
-    await act(async () => { await vi.advanceTimersByTimeAsync(1000) })
-    assert.deepEqual(reads, [])
+    vi.useRealTimers()
   })
 })
 

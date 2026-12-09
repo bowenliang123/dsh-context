@@ -2,10 +2,10 @@
 
 import assert from 'node:assert/strict'
 import { describe, test, vi } from 'vitest'
-import { DetailStore, historyOf } from '../../src/client/timelineSource'
+import { historyOf } from '../../src/client/timelineSource'
 import type { ContextEventRecord, RequestRecord } from '../../src/shared/types'
-import { head, T0 } from './helpers/factsFixtures'
-import { request } from './helpers/historyFixtures'
+import { head, storeOf, T0 } from './helpers/factsFixtures'
+import { historyPagesOf, historyStoreOf, injectEvent, pageOf, request } from './helpers/historyFixtures'
 import { until } from './helpers/kit'
 
 describe('history pages', () => {
@@ -21,27 +21,23 @@ describe('history pages', () => {
   })
 
   test('loads every request and event page into the detail payload and appends a tail refresh', async () => {
-    const event = (seq: number): ContextEventRecord => ({ seq, time: T0 + seq, kind: 'inject', form: 'context' })
+    const event = (seq: number): ContextEventRecord => injectEvent(seq, { time: T0 + seq })
     const page = <T,>(rows: T[], first: number, total: number, atStart: boolean, beforeSeq: number | undefined, revision: number) =>
       ({ rev: revision, live: true, part: 'requests' as const, rows, first, last: first + rows.length - 1, total, atStart, atEnd: !beforeSeq, ...(beforeSeq === undefined ? {} : { beforeSeq }) })
     const calls: string[] = []
     let rev = 1
-    const store = new DetailStore({
-      core: async () => ({ rev, live: true, parts: { head: head(rev), series: [request(3), request(4)] } }),
-      part: async () => null,
-      history: async (part, cursor) => {
-        const beforeSeq = cursor?.beforeSeq
-        calls.push(part + ':' + String(beforeSeq))
-        if (part === 'requests') {
-          return beforeSeq === undefined
-            ? page(rev === 1 ? [request(3), request(4)] : [request(4), request(5)], 2, rev === 1 ? 4 : 5, false, 3, rev)
-            : page([request(1), request(2)], 0, 4, true, undefined, rev)
-        }
+    const store = historyStoreOf(async (part, cursor) => {
+      const beforeSeq = cursor?.beforeSeq
+      calls.push(part + ':' + String(beforeSeq))
+      if (part === 'requests') {
         return beforeSeq === undefined
-          ? { ...page([event(3)], 2, 3, false, 3, rev), part }
-          : { ...page([event(1)], 0, 3, true, undefined, rev), part }
-      },
-    }, 0)
+          ? page(rev === 1 ? [request(3), request(4)] : [request(4), request(5)], 2, rev === 1 ? 4 : 5, false, 3, rev)
+          : page([request(1), request(2)], 0, 4, true, undefined, rev)
+      }
+      return beforeSeq === undefined
+        ? { ...page([event(3)], 2, 3, false, 3, rev), part }
+        : { ...page([event(1)], 0, 3, true, undefined, rev), part }
+    }, { rev: () => rev, core: async () => ({ rev, live: true, parts: { head: head(rev), series: [request(3), request(4)] } }) })
     store.subscribe(() => {})
     store.request(1)
     await until(() => store.getSnapshot().detail !== null, 'the core payload never landed')
@@ -63,14 +59,10 @@ describe('history pages', () => {
 
   test('keeps loaded history against a late events part refetch', async () => {
     let partCalls = 0
-    const store = new DetailStore({
-      core: async () => ({ rev: 1, live: true, parts: { head: head(1), series: [request(1)] } }),
-      part: async () => { partCalls++; return null },
-      history: async (part) => ({
-        rev: 1, live: true, part, rows: [part === 'requests' ? request(1) : { seq: 1, time: T0, kind: 'inject', form: 'context' }],
-        first: 0, last: 0, total: 1, atStart: true, atEnd: true,
-      }),
-    }, 0)
+    const store = historyStoreOf(historyPagesOf({
+      requests: [request(1)],
+      events: [injectEvent(1)],
+    }), { part: async () => { partCalls++; return null } })
     store.subscribe(() => {})
     store.request(1)
     await until(() => store.getSnapshot().detail !== null, 'the core payload never landed')
@@ -83,11 +75,7 @@ describe('history pages', () => {
   })
 
   test('a history failure leaves the tail payload in place', async () => {
-    const store = new DetailStore({
-      core: async () => ({ rev: 1, live: true, parts: { head: head(1), series: [request(1)] } }),
-      part: async () => null,
-      history: async () => { throw new Error('offline') },
-    }, 0)
+    const store = historyStoreOf(async () => { throw new Error('offline') })
     store.subscribe(() => {})
     store.request(1)
     await until(() => store.getSnapshot().detail !== null, 'the core payload never landed')
@@ -98,15 +86,11 @@ describe('history pages', () => {
   })
 
   test('a null request or event page leaves the tail untouched', async () => {
-    for (const nullPart of ['requests', 'events']) {
-      const store = new DetailStore({
-        core: async () => ({ rev: 1, live: true, parts: { head: head(1), series: [request(1)] } }),
-        part: async () => null,
-        history: async (part) => part === nullPart ? null : ({
-          rev: 1, live: true, part, rows: [part === 'requests' ? request(1) : { seq: 1, time: T0, kind: 'inject', form: 'context' }],
-          first: 0, last: 0, total: 1, atStart: true, atEnd: true,
-        }),
-      }, 0)
+    for (const nullPart of ['requests', 'events'] as const) {
+      const store = historyStoreOf(historyPagesOf({
+        requests: () => nullPart === 'requests' ? null : [request(1)],
+        events: () => nullPart === 'events' ? null : [injectEvent(1)],
+      }))
       store.subscribe(() => {})
       store.request(1)
       await until(() => store.getSnapshot().detail !== null, 'the core payload never landed')
@@ -120,7 +104,7 @@ describe('history pages', () => {
   test('a revision advancing during the event load restarts the history fetch', async () => {
     let rev = 1
     let triggered = false
-    const holder: { store: DetailStore | null } = { store: null }
+    const holder: { store: ReturnType<typeof historyStoreOf> | null } = { store: null }
     const page = (part: 'requests' | 'events', revision = rev): never => ({
       rev: revision,
       live: true,
@@ -132,20 +116,16 @@ describe('history pages', () => {
       atStart: true,
       atEnd: true,
     }) as never
-    const store = new DetailStore({
-      core: async () => ({ rev, live: true, parts: { head: head(rev), series: [request(rev)] } }),
-      part: async () => null,
-      history: async (part) => {
-        if (part === 'events' && !triggered) {
-          triggered = true
-          rev = 2
-          holder.store?.request(2)
-          await new Promise(resolve => setTimeout(resolve, 5))
-          return page('events', 1)
-        }
-        return page(part === 'events' ? 'events' : 'requests')
-      },
-    }, 0)
+    const store = historyStoreOf(async (part) => {
+      if (part === 'events' && !triggered) {
+        triggered = true
+        rev = 2
+        holder.store?.request(2)
+        await new Promise(resolve => setTimeout(resolve, 5))
+        return page('events', 1)
+      }
+      return page(part === 'events' ? 'events' : 'requests')
+    }, { rev: () => rev })
     holder.store = store
     store.subscribe(() => {})
     store.request(1)
@@ -157,10 +137,7 @@ describe('history pages', () => {
   })
 
   test('ensureHistory is inert without history, before detail, while loading and once ready', async () => {
-    const noHistory = new DetailStore({
-      core: async () => ({ rev: 1, live: true, parts: { head: head(1), series: [request(1)] } }),
-      part: async () => null,
-    }, 0)
+    const noHistory = storeOf(async () => ({ rev: 1, live: true, parts: { head: head(1), series: [request(1)] } }))
     noHistory.ensureHistory()
     noHistory.subscribe(() => {})
     noHistory.request(1)
@@ -170,17 +147,10 @@ describe('history pages', () => {
 
     let resolvePage: ((value: unknown) => void) | undefined
     const blocked = new Promise(resolve => { resolvePage = resolve })
-    const store = new DetailStore({
-      core: async () => ({ rev: 1, live: true, parts: { head: head(1), series: [request(1)] } }),
-      part: async () => null,
-      history: async (part) => {
-        await blocked
-        return {
-          rev: 1, live: true, part, rows: [part === 'requests' ? request(1) : { seq: 1, time: T0, kind: 'inject', form: 'context' }],
-          first: 0, last: 0, total: 1, atStart: true, atEnd: true,
-        }
-      },
-    }, 0)
+    const store = historyStoreOf(async (part) => {
+      await blocked
+      return pageOf(part, part === 'requests' ? [request(1)] : [injectEvent(1)])
+    })
     store.ensureHistory()
     store.subscribe(() => {})
     store.request(1)
@@ -193,15 +163,12 @@ describe('history pages', () => {
     store.release()
   })
 
-  test('a failed tail refresh keeps the loaded full history', async () => {    let rev = 1
-    const page = (part: 'requests' | 'events', rows: unknown[]): never => ({
-      rev, live: true, part, rows, first: 0, last: rows.length - 1, total: rows.length, atStart: true, atEnd: true,
-    }) as never
-    const store = new DetailStore({
-      core: async () => ({ rev, live: true, parts: { head: head(rev), series: [request(1)] } }),
-      part: async () => null,
-      history: async (part) => rev === 2 ? null : page(part === 'requests' ? 'requests' : 'events', part === 'requests' ? [request(1)] : [{ seq: 1, time: T0, kind: 'inject', form: 'context' }]),
-    }, 0)
+  test('a failed tail refresh keeps the loaded full history', async () => {
+    let rev = 1
+    const store = historyStoreOf(historyPagesOf({
+      requests: (_current: number) => [request(1)],
+      events: (current: number) => current === 2 ? null : [injectEvent(1)],
+    }, () => rev), { rev: () => rev, core: async () => ({ rev, live: true, parts: { head: head(rev), series: [request(1)] } }) })
     store.subscribe(() => {})
     store.request(1)
     await until(() => store.getSnapshot().detail !== null, 'the core payload never landed')
@@ -218,19 +185,10 @@ describe('history pages', () => {
 
   test('merges a first page into an empty history and keeps the fast append path', async () => {
     let rev = 1
-    const store = new DetailStore({
-      core: async () => ({ rev, live: true, parts: { head: head(rev), series: rev === 1 ? [] : [request(2)] } }),
-      part: async () => null,
-      history: async (part) => ({
-        rev, live: true, part,
-        rows: rev === 1 || rev === 3 ? [] : part === 'requests' ? [request(2)] : [{ seq: 2, time: T0, kind: 'inject', form: 'context' }],
-        first: 0,
-        last: rev === 1 || rev === 3 ? -1 : 0,
-        total: rev === 1 || rev === 3 ? 0 : 1,
-        atStart: true,
-        atEnd: true,
-      }),
-    }, 0)
+    const store = historyStoreOf(historyPagesOf({
+      requests: (current: number) => current === 1 || current === 3 ? [] : [request(2)],
+      events: (current: number) => current === 1 || current === 3 ? [] : [injectEvent(2)],
+    }, () => rev), { rev: () => rev, core: async () => ({ rev, live: true, parts: { head: head(rev), series: rev === 1 ? [] : [request(2)] } }) })
     store.subscribe(() => {})
     store.request(1)
     await until(() => store.getSnapshot().detail !== null, 'the core payload never landed')
@@ -255,18 +213,10 @@ describe('history pages', () => {
 
   test('a tail refresh released mid-flight leaves no half-merged history', async () => {
     let rev = 1
-    const store = new DetailStore({
-      core: async () => ({ rev, live: true, parts: { head: head(rev), series: [request(rev)] } }),
-      part: async () => null,
-      history: async (part) => {
-        if (rev === 2) await new Promise(resolve => setTimeout(resolve, 5))
-        return {
-          rev, live: true, part,
-          rows: part === 'requests' ? [request(1)] : [{ seq: 1, time: T0, kind: 'inject', form: 'context' }],
-          first: 0, last: 0, total: 1, atStart: true, atEnd: true,
-        }
-      },
-    }, 0)
+    const store = historyStoreOf(async (part) => {
+      if (rev === 2) await new Promise(resolve => setTimeout(resolve, 5))
+      return pageOf(part, part === 'requests' ? [request(1)] : [injectEvent(1)], rev)
+    }, { rev: () => rev })
     store.subscribe(() => {})
     store.request(1)
     await until(() => store.getSnapshot().detail !== null, 'the core payload never landed')
@@ -288,24 +238,10 @@ describe('history pages', () => {
       { seq: 9, ord: 0, time: T0, kind: 'todo-add', count: 1 },
       { seq: 9, ord: 1, time: T0, kind: 'todo-done', count: 1, items: ['a'] },
     ]
-    const store = new DetailStore({
-      core: async () => ({ rev, live: true, parts: { head: head(rev), series: [request(9)] } }),
-      part: async () => null,
-      history: async (part) => {
-        if (part === 'events') eventCalls++
-        return {
-          rev,
-          live: true,
-          part,
-          rows: part === 'events' ? events : [request(9)],
-          first: 0,
-          last: part === 'events' ? 1 : 0,
-          total: part === 'events' ? 2 : 1,
-          atStart: true,
-          atEnd: true,
-        }
-      },
-    }, 0)
+    const store = historyStoreOf(async (part) => {
+      if (part === 'events') eventCalls++
+      return pageOf(part, part === 'events' ? events : [request(9)], rev)
+    }, { rev: () => rev })
     store.subscribe(() => {})
     store.request(1)
     await until(() => store.getSnapshot().detail !== null, 'the core payload never landed')
@@ -324,7 +260,7 @@ describe('history pages', () => {
     const all = Array.from({ length: 2_505 }, (_, index) => request(index + 1))
     let rev = 1
     let requestCalls = 0
-    const pageOf = (beforeSeq: number | undefined): {
+    const pageOfGap = (beforeSeq: number | undefined): {
       rows: RequestRecord[]
       first: number
       last: number
@@ -348,21 +284,13 @@ describe('history pages', () => {
         ...(start > 0 ? { beforeSeq: all[start].seq } : {}),
       }
     }
-    const store = new DetailStore({
-      core: async () => ({ rev, live: true, parts: { head: head(rev), series: rev === 1 ? [request(1)] : [request(2)] } }),
-      part: async () => null,
-      history: async (part, cursor) => {
-        if (part === 'requests') requestCalls++
-        return {
-          rev,
-          live: true,
-          part,
-          ...(part === 'requests'
-            ? pageOf(cursor?.beforeSeq)
-            : { rows: [{ seq: 1, time: T0, kind: 'inject' as const }], first: 0, last: 0, total: 1, atStart: true, atEnd: true }),
-        }
-      },
-    }, 0)
+    const store = historyStoreOf(async (part, cursor) => {
+      if (part === 'requests') {
+        requestCalls++
+        return { rev, live: true, part, ...pageOfGap(cursor?.beforeSeq) }
+      }
+      return pageOf(part, [injectEvent(1)], rev)
+    }, { rev: () => rev })
     store.subscribe(() => {})
     store.request(1)
     await until(() => store.getSnapshot().detail !== null, 'the core payload never landed')
@@ -383,27 +311,11 @@ describe('history pages', () => {
       let releasePage: (() => void) | undefined
       const gate = new Promise<void>(resolve => { releasePage = resolve })
       let calls = 0
-      const store = new DetailStore({
-        core: async () => ({ rev: 1, live: true, parts: { head: head(1), series: [request(1)] } }),
-        part: async () => null,
-        history: async (part) => {
-          calls++
-          if (part === cancelPart) {
-            await gate
-          }
-          return {
-            rev: 1,
-            live: true,
-            part,
-            rows: [part === 'requests' ? request(1) : { seq: 1, time: T0, kind: 'inject' }],
-            first: 0,
-            last: 0,
-            total: 1,
-            atStart: true,
-            atEnd: true,
-          }
-        },
-      }, 0)
+      const store = historyStoreOf(async (part) => {
+        calls++
+        if (part === cancelPart) await gate
+        return pageOf(part, part === 'requests' ? [request(1)] : [injectEvent(1)])
+      })
       const off = store.subscribe(() => {})
       store.request(1)
       await until(() => store.getSnapshot().detail !== null, 'the core payload never landed')
@@ -421,25 +333,10 @@ describe('history pages', () => {
 
   test('a stalled cursor fails the walk instead of looping', async () => {
     let calls = 0
-    const store = new DetailStore({
-      core: async () => ({ rev: 1, live: true, parts: { head: head(1), series: [request(1)] } }),
-      part: async () => null,
-      history: async (part) => {
-        calls++
-        return {
-          rev: 1,
-          live: true,
-          part,
-          rows: [request(1)],
-          first: 0,
-          last: 0,
-          total: 1,
-          atStart: false,
-          atEnd: false,
-          beforeSeq: 1,
-        }
-      },
-    }, 0)
+    const store = historyStoreOf(async (part) => {
+      calls++
+      return { ...pageOf(part, [request(1)]), atStart: false, atEnd: false, beforeSeq: 1 }
+    })
     store.subscribe(() => {})
     store.request(1)
     await until(() => store.getSnapshot().detail !== null, 'the core payload never landed')
@@ -453,25 +350,21 @@ describe('history pages', () => {
   test('a stalled refresh cursor keeps the loaded history', async () => {
     let rev = 1
     let calls = 0
-    const store = new DetailStore({
-      core: async () => ({ rev, live: true, parts: { head: head(rev), series: [request(rev)] } }),
-      part: async () => null,
-      history: async (part) => {
-        calls++
-        return {
-          rev,
-          live: true,
-          part,
-          rows: [part === 'requests' ? request(rev) : { seq: rev, time: T0, kind: 'inject' }],
-          first: 0,
-          last: 0,
-          total: rev === 1 ? 1 : 100,
-          atStart: rev === 1,
-          atEnd: rev === 1,
-          ...(rev === 1 ? {} : { beforeSeq: rev }),
-        }
-      },
-    }, 0)
+    const store = historyStoreOf(async (part) => {
+      calls++
+      return {
+        rev,
+        live: true,
+        part,
+        rows: [part === 'requests' ? request(rev) : injectEvent(rev)],
+        first: 0,
+        last: 0,
+        total: rev === 1 ? 1 : 100,
+        atStart: rev === 1,
+        atEnd: rev === 1,
+        ...(rev === 1 ? {} : { beforeSeq: rev }),
+      }
+    }, { rev: () => rev })
     store.subscribe(() => {})
     store.request(1)
     await until(() => store.getSnapshot().detail !== null, 'the core payload never landed')
@@ -490,26 +383,12 @@ describe('history pages', () => {
 
   test('a null page retries automatically and then lands', async () => {
     const calls = new Map<string, number>()
-    const store = new DetailStore({
-      core: async () => ({ rev: 1, live: true, parts: { head: head(1), series: [request(1)] } }),
-      part: async () => null,
-      history: async (part) => {
-        const count = (calls.get(part) ?? 0) + 1
-        calls.set(part, count)
-        if (count === 1) return null
-        return {
-          rev: 1,
-          live: true,
-          part,
-          rows: [part === 'requests' ? request(1) : { seq: 1, time: T0, kind: 'inject' }],
-          first: 0,
-          last: 0,
-          total: 1,
-          atStart: true,
-          atEnd: true,
-        }
-      },
-    }, 0)
+    const store = historyStoreOf(async (part) => {
+      const count = (calls.get(part) ?? 0) + 1
+      calls.set(part, count)
+      if (count === 1) return null
+      return pageOf(part, part === 'requests' ? [request(1)] : [injectEvent(1)])
+    })
     store.subscribe(() => {})
     store.request(1)
     await until(() => store.getSnapshot().detail !== null, 'the core payload never landed')
@@ -524,29 +403,14 @@ describe('history pages', () => {
     let blocked = false
     let releaseRefresh: (() => void) | undefined
     const gate = new Promise<void>(resolve => { releaseRefresh = resolve })
-    const page = (part: 'requests' | 'events', revision = rev): never => ({
-      rev: revision,
-      live: true,
-      part,
-      rows: [part === 'requests' ? request(1) : { seq: 1, time: T0, kind: 'inject', form: 'context' }],
-      first: 0,
-      last: 0,
-      total: 1,
-      atStart: true,
-      atEnd: true,
-    }) as never
-    const store = new DetailStore({
-      core: async () => ({ rev, live: true, parts: { head: head(rev), series: [request(rev)] } }),
-      part: async () => null,
-      history: async (part) => {
-        if (rev === 2 && !blocked) {
-          blocked = true
-          await gate
-          return page(part === 'requests' ? 'requests' : 'events', 2)
-        }
-        return page(part === 'requests' ? 'requests' : 'events')
-      },
-    }, 0)
+    const store = historyStoreOf(async (part) => {
+      if (rev === 2 && !blocked) {
+        blocked = true
+        await gate
+        return { rev: 2, live: true, part, rows: [part === 'requests' ? request(1) : injectEvent(1)], first: 0, last: 0, total: 1, atStart: true, atEnd: true }
+      }
+      return { rev, live: true, part, rows: [part === 'requests' ? request(1) : injectEvent(1)], first: 0, last: 0, total: 1, atStart: true, atEnd: true }
+    }, { rev: () => rev })
     store.subscribe(() => {})
     store.request(1)
     await until(() => store.getSnapshot().detail !== null, 'the core payload never landed')
@@ -571,8 +435,10 @@ describe('history pages', () => {
     let releasePart: (() => void) | undefined
     const partGate = new Promise<void>(resolve => { releasePart = resolve })
     let partCalls = 0
-    const store = new DetailStore({
-      core: async () => ({ rev: 1, live: true, parts: { head: head(1), series: [request(1)] } }),
+    const store = historyStoreOf(historyPagesOf({
+      requests: [request(1)],
+      events: [injectEvent(1), injectEvent(2, { kind: 'prune' })],
+    }), {
       part: async (part) => {
         partCalls++
         await partGate
@@ -581,23 +447,10 @@ describe('history pages', () => {
           live: true,
           parts: part === 'requests'
             ? { requests: [request(1)] }
-            : { events: [{ seq: 1, time: T0, kind: 'inject', form: 'context' }] },
+            : { events: [injectEvent(1)] },
         }
       },
-      history: async (part) => ({
-        rev: 1,
-        live: true,
-        part,
-        rows: part === 'requests'
-          ? [request(1)]
-          : [{ seq: 1, time: T0, kind: 'inject', form: 'context' }, { seq: 2, time: T0, kind: 'prune' }],
-        first: 0,
-        last: part === 'requests' ? 0 : 1,
-        total: part === 'requests' ? 1 : 2,
-        atStart: true,
-        atEnd: true,
-      }),
-    }, 0)
+    })
     store.subscribe(() => {})
     store.request(1)
     await until(() => store.getSnapshot().detail !== null, 'the core payload never landed')
@@ -617,18 +470,14 @@ describe('history pages', () => {
       let releasePage: (() => void) | undefined
       const gate = new Promise<void>(resolve => { releasePage = resolve })
       let calls = 0
-      const store = new DetailStore({
-        core: async () => ({ rev: 1, live: true, parts: { head: head(1), series: [request(1)] } }),
-        part: async () => null,
-        history: async (part) => {
-          calls++
-          if (part === cancelPart) {
-            await gate
-            return null
-          }
-          return { rev: 1, live: true, part, rows: [request(1)], first: 0, last: 0, total: 1, atStart: true, atEnd: true }
-        },
-      }, 0)
+      const store = historyStoreOf(async (part) => {
+        calls++
+        if (part === cancelPart) {
+          await gate
+          return null
+        }
+        return pageOf(part, [request(1)])
+      })
       store.subscribe(() => {})
       store.request(1)
       await until(() => store.getSnapshot().detail !== null, 'the core payload never landed')
@@ -645,25 +494,11 @@ describe('history pages', () => {
     let rev = 1
     let failing = false
     let eventCalls = 0
-    const store = new DetailStore({
-      core: async () => ({ rev, live: true, parts: { head: head(rev), series: [request(1)] } }),
-      part: async () => null,
-      history: async (part) => {
-        if (part === 'events') eventCalls++
-        if (failing && part === 'events') throw new Error('refresh failed')
-        return {
-          rev,
-          live: true,
-          part,
-          rows: [part === 'requests' ? request(1) : { seq: 1, time: T0, kind: 'inject' }],
-          first: 0,
-          last: 0,
-          total: 1,
-          atStart: true,
-          atEnd: true,
-        }
-      },
-    }, 0)
+    const store = historyStoreOf(async (part) => {
+      if (part === 'events') eventCalls++
+      if (failing && part === 'events') throw new Error('refresh failed')
+      return pageOf(part, part === 'requests' ? [request(1)] : [injectEvent(1)])
+    }, { rev: () => rev })
     store.subscribe(() => {})
     store.request(1)
     await until(() => store.getSnapshot().detail !== null, 'the core payload never landed')
@@ -684,27 +519,13 @@ describe('history pages', () => {
     let rev = 1
     let releaseRefresh: (() => void) | undefined
     const gate = new Promise<void>(resolve => { releaseRefresh = resolve })
-    const store = new DetailStore({
-      core: async () => ({ rev, live: true, parts: { head: head(rev), series: [request(1)] } }),
-      part: async () => null,
-      history: async (part) => {
-        if (rev === 2 && part === 'events') {
-          await gate
-          throw new Error('released refresh')
-        }
-        return {
-          rev,
-          live: true,
-          part,
-          rows: [part === 'requests' ? request(1) : { seq: 1, time: T0, kind: 'inject' }],
-          first: 0,
-          last: 0,
-          total: 1,
-          atStart: true,
-          atEnd: true,
-        }
-      },
-    }, 0)
+    const store = historyStoreOf(async (part) => {
+      if (rev === 2 && part === 'events') {
+        await gate
+        throw new Error('released refresh')
+      }
+      return pageOf(part, part === 'requests' ? [request(1)] : [injectEvent(1)])
+    }, { rev: () => rev })
     const off = store.subscribe(() => {})
     store.request(1)
     await until(() => store.getSnapshot().detail !== null, 'the core payload never landed')
@@ -726,11 +547,7 @@ describe('history pages', () => {
     vi.useFakeTimers()
     try {
       let calls = 0
-      const store = new DetailStore({
-        core: async () => ({ rev: 1, live: true, parts: { head: head(1), series: [request(1)] } }),
-        part: async () => null,
-        history: async () => { calls++; return null },
-      }, 0)
+      const store = historyStoreOf(async () => { calls++; return null })
       store.subscribe(() => {})
       store.request(1)
       await vi.advanceTimersByTimeAsync(0)

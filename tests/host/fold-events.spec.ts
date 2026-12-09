@@ -352,43 +352,35 @@ describe('session/end-seed', () => {
     assert.equal(state.cost?.['']?.['deepseek-v3']?.peak?.uncached, 2)
   })
 
-  test('a tagged marker cuts the generated-reasoning tally with the spend; the live prefix keeps its price', () => {
-    const think = (text: string) => ({ type: 'reasoning', text })
-    const { states, state } = driveTimeline([
-      assistantMessage(1, { content: [think('think')] }),
-      endSeed(2, { inherited: true }),
-      assistantMessage(3, { content: [think('more')] }),
-    ])
-    assert.equal(states[1].generatedReasoning, 6)
-    assert.equal(states[2].generatedReasoning, undefined)
-    assert.equal(state.generatedReasoning, 5)
-    assert.equal(state.assistantReasoning, 11, 'the inherited surface stays live')
-  })
-
-  test('a tagged marker cuts the generated-answers tally with the spend; the live prefix keeps its price', () => {
-    const say = (text: string) => ({ type: 'text', text })
-    const { states, state } = driveTimeline([
-      assistantMessage(1, { content: [say('hello')] }),
-      endSeed(2, { inherited: true }),
-      assistantMessage(3, { content: [say('more')] }),
-    ])
-    assert.equal(states[1].generatedAnswerTokens, 6)
-    assert.equal(states[2].generatedAnswerTokens, undefined)
-    assert.equal(state.generatedAnswerTokens, 5)
-    assert.equal(state.assistantAnswerTokens, 11, 'the inherited surface stays live')
-  })
-
-  test('a tagged marker cuts the generated tool-call tally with the spend; the live prefix keeps its price', () => {
-    const call = () => ({ type: 'tool-call', name: 'bash', arguments: '{}' })
-    const { states, state } = driveTimeline([
-      assistantMessage(1, { content: [call()] }),
-      endSeed(2, { inherited: true }),
-      assistantMessage(3, { content: [call()] }),
-    ])
-    assert.equal(states[1].generatedCallTokens, 6)
-    assert.equal(states[2].generatedCallTokens, undefined)
-    assert.equal(state.generatedCallTokens, 6)
-    assert.equal(state.assistantCallTokens, 12, 'the inherited surface stays live')
+  test('a tagged marker cuts every generated tally with the spend; the live prefix keeps its price', () => {
+    const rows = [
+      {
+        first: [{ type: 'reasoning', text: 'think' }],
+        second: [{ type: 'reasoning', text: 'more' }],
+        tally: 'generatedReasoning', surface: 'assistantReasoning', early: 6, kept: 5, live: 11,
+      },
+      {
+        first: [{ type: 'text', text: 'hello' }],
+        second: [{ type: 'text', text: 'more' }],
+        tally: 'generatedAnswerTokens', surface: 'assistantAnswerTokens', early: 6, kept: 5, live: 11,
+      },
+      {
+        first: [{ type: 'tool-call', name: 'bash', arguments: '{}' }],
+        second: [{ type: 'tool-call', name: 'bash', arguments: '{}' }],
+        tally: 'generatedCallTokens', surface: 'assistantCallTokens', early: 6, kept: 6, live: 12,
+      },
+    ] as const
+    for (const row of rows) {
+      const { states, state } = driveTimeline([
+        assistantMessage(1, { content: [...row.first] }),
+        endSeed(2, { inherited: true }),
+        assistantMessage(3, { content: [...row.second] }),
+      ])
+      assert.equal(states[1][row.tally], row.early, row.tally)
+      assert.equal(states[2][row.tally], undefined, row.tally)
+      assert.equal(state[row.tally], row.kept, row.tally)
+      assert.equal(state[row.surface], row.live, 'the inherited surface stays live')
+    }
   })
 
   test('a marker without a strict `inherited: true` flag is a no-op', () => {

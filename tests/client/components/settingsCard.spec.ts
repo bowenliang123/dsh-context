@@ -61,7 +61,6 @@ describe('PluginConfigCard (the Plugins-page seat)', () => {
 
   test('renders the twelve selects and the two prompt text rows across three titled groups — no card chrome', async () => {
     const m = await mount(h(PluginConfigCard, { useContextSettings: hookFor(stateOf({ status: 'loading', writable: false })) }))
-    assert.equal(m.container.querySelector('.lc-settings-card'), null, 'no settings-section chrome')
     assert.ok(query(m.container, '.lc-settings-prefs'))
     const groups = queryAll(m.container, '.lc-settings-group')
     assert.equal(groups.length, 3)

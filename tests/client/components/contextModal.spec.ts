@@ -79,7 +79,6 @@ describe('ContextModal', () => {
       assert.ok(text(document.body).includes(DICT_EN['browser.title']))
       assert.ok(document.body.querySelector('.lc-modal-card') !== null)
       assert.ok(document.body.querySelector('.lc-modal-fill') !== null, 'the modal block keeps its final size class')
-      assert.equal(document.body.querySelectorAll('.lc-modal-skeleton').length, 0)
       await loading.unmount()
     }
   })

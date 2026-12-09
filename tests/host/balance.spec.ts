@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { afterEach, beforeEach, describe, test, vi } from 'vitest'
 import { BALANCE_ROUTE, accountBalanceOf, balanceOfPayload, resetBalance, setBalanceFetcher, watchBalanceChannel } from '../../src/host/balance'
-import { fakeCtx, responseJson, type FakeCtx, type FakeRoute } from './helpers/ctx'
+import { fakeCtx, responseJson, type FakeRoute } from './helpers/ctx'
 
 describe('balance', () => {
 
@@ -12,8 +12,6 @@ interface CtxSpec {
   llm?: unknown
   deepseekAccount?: unknown
 }
-
-const ctxOf = (spec: CtxSpec): FakeCtx => fakeCtx(spec)
 
 const serve = (captured: FakeRoute): Promise<Record<string, unknown>> => responseJson(captured)
 
@@ -96,12 +94,12 @@ afterEach(() => {
 
 describe('balance reads across credentials', () => {
   test('concurrent reads with different credentials never share one in-flight fetch', async () => {
-    const alpha = ctxOf({
+    const alpha = fakeCtx({
       connection: { fetch: { register: () => () => {} } },
       settings: settingsOf({ apiKeyEnv: 'ALPHA_KEY' }),
       credentials: credentialsOf('sk-alpha'),
     })
-    const beta = ctxOf({
+    const beta = fakeCtx({
       connection: { fetch: { register: () => () => {} } },
       settings: settingsOf({ apiKeyEnv: 'BETA_KEY' }),
       credentials: credentialsOf('sk-beta'),
@@ -137,17 +135,17 @@ describe('balance reads across credentials', () => {
 describe('balance route registration', () => {
   test('only a usable connection registry mounts the route; absent and rejecting registries leave it unregistered', () => {
     for (const connection of [undefined, {}, { fetch: { register: 42 } }]) {
-      const { ctx, captured } = ctxOf(configuredCtx({ connection }))
+      const { ctx, captured } = fakeCtx(configuredCtx({ connection }))
       watchBalanceChannel(ctx)
       assert.equal(captured.fetch, undefined)
     }
-    const { ctx, captured } = ctxOf(configuredCtx({
+    const { ctx, captured } = fakeCtx(configuredCtx({
       connection: { fetch: { register: () => { throw new Error('hostile registry') } } },
     }))
     assert.doesNotThrow(() => watchBalanceChannel(ctx))
     assert.equal(captured.fetch, undefined)
 
-    const mounted = ctxOf(configuredCtx())
+    const mounted = fakeCtx(configuredCtx())
     watchBalanceChannel(mounted.ctx)
     assert.equal(mounted.captured.path, BALANCE_ROUTE)
     for (const dispose of mounted.disposers) dispose()
@@ -158,7 +156,7 @@ describe('balance route registration', () => {
 describe('balance route outcomes', () => {
   test('the configured platform serves the redacted balance through the public API defaults; numeric and unavailable variants pass through', async () => {
     const refs: string[] = []
-    const { ctx, captured } = ctxOf({
+    const { ctx, captured } = fakeCtx({
       connection: { fetch: { register: () => () => {} } },
       settings: settingsOf({ apiKeyEnv: 'DEEPSEEK_API_KEY' }),
       credentials: credentialsOf('sk-test', refs),
@@ -179,7 +177,7 @@ describe('balance route outcomes', () => {
       },
     })
     resetBalance()
-    const numeric = ctxOf(configuredCtx())
+    const numeric = fakeCtx(configuredCtx())
     watchBalanceChannel(numeric.ctx)
     stubPlatform({
       is_available: false,
@@ -196,7 +194,7 @@ describe('balance route outcomes', () => {
 
   test('the section\'s credential ref and endpoint override win, only the origin counts', async () => {
     const refs: string[] = []
-    const { ctx, captured } = ctxOf({
+    const { ctx, captured } = fakeCtx({
       connection: { fetch: { register: () => () => {} } },
       settings: settingsOf({ apiKeyEnv: 'MY_DEEPSEEK_KEY', baseURL: 'https://proxy.test///' }),
       credentials: credentialsOf('sk-proxy', refs),
@@ -224,7 +222,7 @@ describe('balance route outcomes', () => {
     ]
     for (const spec of absent) {
       resetBalance()
-      const { ctx, captured } = ctxOf(spec)
+      const { ctx, captured } = fakeCtx(spec)
       watchBalanceChannel(ctx)
       const { calls } = stubPlatform(CNY_BALANCE)
       const reply = await serve(captured)
@@ -254,7 +252,7 @@ describe('balance route outcomes', () => {
     ]
     for (const [label, body, mode] of failures) {
       resetBalance()
-      const { ctx, captured } = ctxOf(configuredCtx())
+      const { ctx, captured } = fakeCtx(configuredCtx())
       watchBalanceChannel(ctx)
       stubPlatform(body, mode)
       const reply = await serve(captured)
@@ -263,7 +261,7 @@ describe('balance route outcomes', () => {
   })
 
   test('a hostile entry throwing on property access drops whole, valid siblings survive', async () => {
-    const { ctx, captured } = ctxOf(configuredCtx())
+    const { ctx, captured } = fakeCtx(configuredCtx())
     watchBalanceChannel(ctx)
     const hostile = new Proxy({}, { get() { throw new Error('hostile') } })
     stubPlatform({ is_available: true, balance_infos: [hostile, CNY_BALANCE.balance_infos[0]] })
@@ -281,7 +279,7 @@ describe('balance route outcomes', () => {
 describe('provider directory (the llm service)', () => {
   test('the provider directory names the DeepSeek row, whatever the entry is called, and the stock id serves', async () => {
     const refs: string[] = []
-    const { ctx, captured } = ctxOf({
+    const { ctx, captured } = fakeCtx({
       connection: { fetch: { register: () => () => {} } },
       llm: llmDirectoryOf('my-deepseek'),
       settings: settingsDescribeOf([
@@ -299,7 +297,7 @@ describe('provider directory (the llm service)', () => {
     assert.equal(log[0]?.auth, 'Bearer sk-v4')
 
     const stockRefs: string[] = []
-    const stock = ctxOf({
+    const stock = fakeCtx({
       connection: { fetch: { register: () => () => {} } },
       llm: llmDirectoryOf('llm-deepseek'),
       settings: settingsDescribeOf([{ ns: 'llm-deepseek', value: { apiKeyEnv: 'DEEPSEEK_API_KEY' } }]),
@@ -327,7 +325,7 @@ describe('provider directory (the llm service)', () => {
     for (const llm of directories) {
       resetBalance()
       const refs: string[] = []
-      const { ctx, captured } = ctxOf({
+      const { ctx, captured } = fakeCtx({
         connection: { fetch: { register: () => () => {} } },
         llm,
         settings: settingsDescribeOf([{ ns: 'llm-deepseek', value: { apiKeyEnv: 'DEEPSEEK_API_KEY' } }]),
@@ -345,7 +343,7 @@ describe('provider directory (the llm service)', () => {
 describe('settings face (the Config-form projection)', () => {
   test('the projection is read redacted, so a row\'s literal key never enters the fold', async () => {
     const settings = settingsOf({ apiKeyEnv: 'DEEPSEEK_API_KEY', apiKey: 'sk-literal' })
-    const { ctx, captured } = ctxOf({
+    const { ctx, captured } = fakeCtx({
       connection: { fetch: { register: () => () => {} } },
       settings,
       credentials: credentialsOf('sk-test'),
@@ -358,7 +356,7 @@ describe('settings face (the Config-form projection)', () => {
 
   test('rows are selected by the DeepSeek id: another provider is never read, and the first same-id row wins', async () => {
     const refs: string[] = []
-    const other = ctxOf({
+    const other = fakeCtx({
       connection: { fetch: { register: () => () => {} } },
       settings: settingsDescribeOf([
         { ns: 'renamed-a', value: { apiKeyEnv: 'FIRST_KEY' } },
@@ -375,7 +373,7 @@ describe('settings face (the Config-form projection)', () => {
 
     resetBalance()
     const winners: string[] = []
-    const { ctx, captured } = ctxOf({
+    const { ctx, captured } = fakeCtx({
       connection: { fetch: { register: () => () => {} } },
       settings: settingsDescribeOf([
         { ns: 42, value: { apiKeyEnv: 'NO_ID_KEY' } },
@@ -393,7 +391,7 @@ describe('settings face (the Config-form projection)', () => {
 
   test('a missing credential ref or an unresolved key means no request at all', async () => {
     const unresolvedRefs: string[] = []
-    const unresolved = ctxOf({
+    const unresolved = fakeCtx({
       connection: { fetch: { register: () => () => {} } },
       settings: settingsDescribeOf([
         { ns: 'llm-deepseek', value: { apiKeyEnv: 'DEEPSEEK_API_KEY' } },
@@ -408,7 +406,7 @@ describe('settings face (the Config-form projection)', () => {
     assert.equal(unresolvedFetch.calls(), 0)
 
     const refs: string[] = []
-    const refLess = ctxOf({
+    const refLess = fakeCtx({
       connection: { fetch: { register: () => () => {} } },
       settings: settingsDescribeOf([{ ns: 'llm-deepseek', value: { baseURL: 'https://api.deepseek.com' } }]),
       credentials: credentialsOf('sk-test', refs),
@@ -423,7 +421,7 @@ describe('settings face (the Config-form projection)', () => {
   test('only the endpoint origin counts: a path-carrying row collapses, non-HTTP(S) overrides fall back to the platform root', async () => {
     resetBalance()
     const refs: string[] = []
-    const web = ctxOf({
+    const web = fakeCtx({
       connection: { fetch: { register: () => () => {} } },
       settings: settingsDescribeOf([
         { ns: 'web-deepseek-api', value: { apiKeyEnv: 'DEEPSEEK_API_KEY', baseURL: 'https://api.deepseek.com/v1/tools' } },
@@ -437,7 +435,7 @@ describe('settings face (the Config-form projection)', () => {
     assert.equal(webFetch.log[0]?.url, 'https://api.deepseek.com/user/balance')
     for (const baseURL of ['not a url', 'file:///tmp/dsh', 'ftp://api.deepseek.com/v1']) {
       resetBalance()
-      const { ctx, captured } = ctxOf({
+      const { ctx, captured } = fakeCtx({
         connection: { fetch: { register: () => () => {} } },
         settings: settingsOf({ apiKeyEnv: 'DEEPSEEK_API_KEY', baseURL }),
         credentials: credentialsOf('sk-test'),
@@ -461,7 +459,7 @@ describe('settings face (the Config-form projection)', () => {
     ]
     for (const settings of faces) {
       resetBalance()
-      const { ctx, captured } = ctxOf({
+      const { ctx, captured } = fakeCtx({
         connection: { fetch: { register: () => () => {} } },
         settings,
         credentials: credentialsOf('sk-test'),
@@ -475,7 +473,7 @@ describe('settings face (the Config-form projection)', () => {
     resetBalance()
     const refs: string[] = []
     const hostile = new Proxy({}, { get() { throw new Error('hostile') } })
-    const { ctx, captured } = ctxOf({
+    const { ctx, captured } = fakeCtx({
       connection: { fetch: { register: () => () => {} } },
       settings: settingsDescribeOf([hostile, { ns: 'llm-deepseek', value: { apiKeyEnv: 'DEEPSEEK_API_KEY' } }]),
       credentials: credentialsOf('sk-test', refs),
@@ -526,7 +524,7 @@ describe('balanceOfPayload (direct)', () => {
 
 describe('balance reads', () => {
   test('no read is remembered — every call reaches the platform, and a failure retries at once', async () => {
-    const { ctx, captured } = ctxOf(configuredCtx())
+    const { ctx, captured } = fakeCtx(configuredCtx())
     watchBalanceChannel(ctx)
     const { calls } = stubPlatform(CNY_BALANCE)
     await serve(captured)
@@ -553,7 +551,7 @@ describe('balance reads', () => {
   })
 
   test('clearing the seam restores the default fetcher over the real global fetch', async () => {
-    const { ctx, captured } = ctxOf(configuredCtx())
+    const { ctx, captured } = fakeCtx(configuredCtx())
     watchBalanceChannel(ctx)
     setBalanceFetcher(async () => {
       throw new Error('bypassed')
@@ -577,7 +575,7 @@ describe('balance reads', () => {
   })
 
   test('concurrent identical reads share the one in-flight platform fetch', async () => {
-    const { ctx, captured } = ctxOf(configuredCtx())
+    const { ctx, captured } = fakeCtx(configuredCtx())
     watchBalanceChannel(ctx)
     let entries = 0
     let release!: () => void
@@ -632,7 +630,7 @@ describe('account balance', () => {
   test('a signed-in account and the configured API key each report their own wallets', async () => {
     const refs: string[] = []
     const calls: Record<string, unknown>[] = []
-    const { ctx, captured } = ctxOf(accountCtx(accountOf(ACCOUNT_BALANCE, calls), {
+    const { ctx, captured } = fakeCtx(accountCtx(accountOf(ACCOUNT_BALANCE, calls), {
       credentials: credentialsOf('sk-test', refs),
     }))
     watchBalanceChannel(ctx, '0.2.3')
@@ -669,7 +667,7 @@ describe('account balance', () => {
     ]
     for (const [label, deepseekAccount] of variants) {
       resetBalance()
-      const { ctx, captured } = ctxOf(accountCtx(deepseekAccount))
+      const { ctx, captured } = fakeCtx(accountCtx(deepseekAccount))
       watchBalanceChannel(ctx)
       const platform = stubPlatform(CNY_BALANCE)
       const reply = await serve(captured)

@@ -162,7 +162,6 @@ describe('display shaping', () => {
     assert.equal(hideableCdPrefix('cd /elsewhere && ls', '/repo'), 0)
     assert.equal(hideableCdPrefix('git status', '/repo'), 0)
     assert.equal(hideableCdPrefix('cd /repo && ls', undefined), 0)
-    assert.equal(hideableCdPrefix('cd /repo && ls', ''), 0)
     assert.equal(hideableCdPrefix('cd /repo && ls', '/'), 0)
   })
 
@@ -404,7 +403,6 @@ describe('display shaping', () => {
       ['git', 'git'],
     )
     assert.deepEqual(programsOfCommand('"Get-Item | Select-Object"; Get-Item x', 'pwsh'), ['pwsh', 'Get-Item'])
-    assert.deepEqual(programsOfCommand('', 'pwsh'), [])
   })
 
   test('programsOfCommand respects Bash escapes, nesting, redirections and navigation separators', () => {

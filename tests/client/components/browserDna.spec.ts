@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { describe, test, afterAll, beforeAll, vi } from 'vitest'
 import { type CatFocus, type ContextBrowserProps } from '../../../src/client/components/browser'
 import { type ContextHeaders } from '../../../src/shared/types'
-import { click, flush, hover, mount, query, queryAll, statRows, surfaceNode, text, unhover, type Mounted, settle, until } from '../helpers/kit'
+import { ControlledResizeObserver, click, flush, hover, mount, query, queryAll, statRows, surfaceNode, text, unhover, type Mounted, settle, until } from '../helpers/kit'
 import { Browser, catRow, filterStat, kit, props, req, tl, typeToolSearch, withEpochContent, pickStep, pickValue, pickLabels, pickFind } from './browserHarness'
 import { restoreLayout, stubClientSizes, stubResizeObserver } from '../helpers/layout'
 import { type ConversationNodeLike } from '../../../src/client/services'
@@ -433,34 +433,6 @@ describe('browserDnaWindow', () => {
 
 const ESTIMATE = 30
 
-class ControlledResizeObserver {
-  static all: ControlledResizeObserver[] = []
-  readonly targets: Element[] = []
-  constructor(readonly callback: ResizeObserverCallback) { ControlledResizeObserver.all.push(this) }
-  static reset(): void { ControlledResizeObserver.all = [] }
-  static rowObserver(): ControlledResizeObserver {
-    const found = ControlledResizeObserver.all.find(entry => entry.targets.some(target => target.classList.contains('lc-br-elem')))
-    if (found === undefined) throw new Error('no row observer')
-    return found
-  }
-  observe(target: Element): void { this.targets.push(target) }
-  unobserve(target: Element): void {
-    const at = this.targets.indexOf(target)
-    if (at >= 0) this.targets.splice(at, 1)
-  }
-  disconnect(): void { this.targets.length = 0 }
-  settle(height: number, target: Element | undefined = this.targets[0]): void {
-    this.callback(
-      [{
-        target,
-        borderBoxSize: [{ blockSize: height, inlineSize: 500 }],
-        contentRect: { height },
-      } as unknown as ResizeObserverEntry],
-      this as unknown as ResizeObserver,
-    )
-  }
-}
-
 beforeAll(() => {
   stubResizeObserver()
   stubClientSizes({ 'lc-br-scroll': { width: 500, height: 400 } })
@@ -538,10 +510,10 @@ describe('ContextBrowser windowing', () => {
     ControlledResizeObserver.reset()
     try {
       const m = await mount(h(Browser, props({ data: data(), headers: HEADERS, dna: true, onDnaChange: () => {} })))
-      const observer = ControlledResizeObserver.rowObserver()
+      const observer = ControlledResizeObserver.rowObserver(target => target.classList.contains('lc-br-elem'))
       for (const target of [...observer.targets]) {
         const index = dnaRows(m).findIndex(row => row === target)
-        await act(async () => { observer.settle(ESTIMATE + (index % 4 === 0 ? 60 : 0), target) })
+        await act(async () => { observer.settle(ESTIMATE + (index % 4 === 0 ? 60 : 0), target, true, 500) })
       }
       assert.ok(queryAll(m.container, '.lc-br-elem').length < 2_000, 'mixed heights stay windowed')
       assert.ok(queryAll<HTMLElement>(m.container, '.lc-row-pad').length <= 2)

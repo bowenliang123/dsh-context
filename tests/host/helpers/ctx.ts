@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict'
 import type { Context } from '@deepseek-ai/cordis'
 import type { ColdReadGate } from '../../../src/host/coldRead'
 
@@ -153,7 +154,7 @@ export function observationOf(events: readonly unknown[], over: Record<string, u
   }
 }
 
-export function postRequest(path: string, body?: unknown): Request {
+function postRequest(path: string, body?: unknown): Request {
   return new Request(`http://dsh.test${path}`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
@@ -169,4 +170,36 @@ export async function postJson(captured: { fetch?: RouteFetch }, path: string, b
 export async function responseJson(captured: { fetch?: RouteFetch }): Promise<Record<string, unknown>> {
   const response = await captured.fetch!(postRequest('/'))
   return await response.json() as Record<string, unknown>
+}
+
+interface ConnectionProbe {
+  ctx: Context
+  registerLookups: () => number
+  routes: Map<string, FakeRoute>
+  dispose: () => void
+}
+
+export function connectionProbe(services: object = {}): ConnectionProbe {
+  let lookups = 0
+  const fetch: { register?: unknown } = {}
+  Object.defineProperty(fetch, 'register', {
+    get: () => {
+      lookups++
+      return undefined
+    },
+  })
+  const fake = fakeCtx({
+    sessionQuery: { listSessions: async () => [] },
+    sessions: { get: () => undefined },
+    sessionProjectionCache: { cachedSnapshot: () => undefined },
+    sessionProjections: { snapshot: () => undefined },
+    ...services,
+    connection: { fetch },
+  }, { captureRoutes: false })
+  return { ctx: fake.ctx, registerLookups: () => lookups, routes: fake.routes, dispose: fake.dispose }
+}
+
+export function assertNoRoute(probe: ConnectionProbe): void {
+  assert.equal(probe.routes.size, 0, 'no route registers without a connection registrar')
+  assert.equal(probe.registerLookups(), 1, 'the mount looked up the missing registrar and returned')
 }

@@ -15,7 +15,8 @@ import { buildTimelineHead } from '../../src/host/foldWire'
 import { applyTimeline, createTimelineState, type TimelineEvent } from '../../src/host/fold'
 import { type TimelineState } from '../../src/host/foldState'
 import { fakeCtx, type FakeCtx } from './helpers/ctx'
-import { assistantMessage, header, toolCall, toolResult, userMessage } from './helpers/events'
+import { appendRealEnvelopes, assistantMessage, header, toolCall, toolResult, userMessage } from './helpers/events'
+import { until } from './helpers/backfill'
 import { createFallbackActivityDefinition, createFallbackHeadersDefinition, createFallbackTimelineDefinition } from '../../src/host/fallback'
 import { isolatePluginHome, seedPriceBook } from './helpers/pluginHome'
 import { setRecomFetcher } from '../../src/host/recoms'
@@ -39,34 +40,6 @@ async function bootWithHome(home: string) {
   await ctx.plugin(SessionProjectionRegistry)
   const fiber = await ctx.plugin(plugin, noConfig)
   return { ctx, fiber }
-}
-
-async function until<T>(read: () => T | undefined, message: string): Promise<T> {
-  for (let i = 0; i < 200; i++) {
-    const value = read()
-    if (value !== undefined) return value
-    await new Promise(resolve => setTimeout(resolve, 1))
-  }
-  assert.fail(message)
-}
-
-function appendRealEnvelopes(session: Session): void {
-  session.append('request/header', {
-    header: {
-      config: { model: 'deepseek-v4-flash', provider: 'deepseek' },
-    },
-    reason: 'initial',
-  })
-  session.append('user/message', {
-    content: [{ type: 'text', text: 'hi' }],
-    source: { kind: 'user' },
-  } as never, { surfaceOp: 'append' })
-  session.append('assistant/message', {
-    turn: 1,
-    step: 0,
-    message: { content: [{ type: 'text', text: 'hello' }] },
-    usage: { inputTokens: 10, outputTokens: 5 },
-  } as never, { surfaceOp: 'append' })
 }
 
 async function boot() {

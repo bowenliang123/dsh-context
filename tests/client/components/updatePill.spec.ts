@@ -3,21 +3,13 @@ import assert from 'node:assert/strict'
 import { afterEach, beforeEach, describe, test, vi } from 'vitest'
 import { flush, makeKit, mount, query, queryAll } from '../helpers/kit'
 import { asClientCtx, TestClientCtx } from '../helpers/harness'
+import { stubVersion } from './versionHarness'
 
 ;(globalThis as Record<string, unknown>).__DSH_CTX_VERSION__ = '1.0.0'
 const { resetVersionSource } = await import('../../../src/client/versionSource')
 const { makeUpdatePill } = await import('../../../src/client/components/updatePill')
 
 const UpdatePill = makeUpdatePill(makeKit(), asClientCtx(new TestClientCtx()))
-
-function stubVersion(latest: string): ReturnType<typeof vi.fn> {
-  const fetchMock = vi.fn(() => Promise.resolve({
-    ok: true,
-    json: async () => ({ ok: true, value: { ready: true, failed: false, checkedAt: 1, current: '1.0.0', latest } }),
-  }))
-  vi.stubGlobal('fetch', fetchMock)
-  return fetchMock
-}
 
 function fireClick(el: HTMLElement): void {
   el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))

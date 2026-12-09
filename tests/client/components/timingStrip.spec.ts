@@ -4,19 +4,10 @@ import { describe, test } from 'vitest'
 import type { TimingSpan } from '../../../src/shared/types'
 import { makeTimingStrip, timingGradientOf } from '../../../src/client/components/timingStrip'
 import { flush, makeKit, mount, query, queryAll, hover, unhover } from '../helpers/kit'
+import { SPANS, timeOf } from './statsFixtures'
 
 const kit = makeKit()
 const Strip = makeTimingStrip(kit)
-
-const timeOf = (ms: number): string => new Date(ms).toLocaleTimeString('en-GB', { hour12: false })
-
-const SPANS: TimingSpan[] = [
-  { kind: 'ttft', start: 1_000, end: 6_000 },
-  { kind: 'reasoning', start: 6_000, end: 16_000 },
-  { kind: 'text', start: 16_000, end: 21_000 },
-  { kind: 'tools', start: 26_000, end: 41_000 },
-  { kind: 'other', start: 46_000, end: 51_000 },
-]
 
 const segsOf = (container: HTMLElement): HTMLElement[] => queryAll(container, '.lc-tstrip-seg')
 const leftsOf = (container: HTMLElement): number[] => segsOf(container).map(s => parseFloat(s.style.left))
