@@ -34,9 +34,8 @@
 .lc-tip.lc-psec-tip.lc-tip-fixed { width: min(280px, calc(100vw - 16px)); max-width: min(280px, calc(100vw - 16px)); }
 .lc-tip.lc-psec-stat-tip.lc-tip-fixed { width: min(280px, calc(100vw - 16px)); max-width: min(280px, calc(100vw - 16px)); padding: 6px 10px; pointer-events: auto; }
 .lc-psec-stat-tip-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; color: var(--dsw-alias-label-secondary); font-size: 12px; font-weight: 600; }
-.lc-psec-stat-tip-head b { color: var(--dsw-alias-label-primary); font-size: 20px; line-height: 1; font-variant-numeric: tabular-nums; }
+.lc-psec-stat-tip-head b { color: var(--dsw-alias-label-primary); font-size: 16px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; }
 .lc-psec-stat-tip-summary { color: var(--dsw-alias-label-secondary); font-size: 10px; font-weight: 400; line-height: 1.5; text-align: right; }
-.lc-psec-stat-tip-head .lc-psec-stat-tip-summary b { font-size: 16px; font-weight: 600; }
 .lc-psec-stat-tip-summary i { font-style: normal; }
 .lc-psec-stat-tip-empty { padding: 12px 0 6px; color: var(--dsw-alias-label-secondary); text-align: center; }
 .lc-psec-rank-rows { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }

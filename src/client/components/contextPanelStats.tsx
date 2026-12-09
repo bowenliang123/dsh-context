@@ -87,7 +87,7 @@ export function makeContextPanelStat(kit: ViewKit): (props: ContextPanelStatProp
             )
             : tip.kind === 'skills'
               ? <span className="lc-psec-stat-tip-summary"><b>{tip.total}</b>{' '}<span>{t('panel.tip.items')}</span></span>
-              : <b>{tip.total}</b>}
+              : <span className="lc-psec-stat-tip-summary"><b>{tip.total}</b></span>}
         </div>
         {empty ? <div className="lc-psec-stat-tip-empty">{tip.empty}</div> : null}
         {rows.length > 0 ? (

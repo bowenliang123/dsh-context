@@ -156,6 +156,8 @@ describe('Session panel stat previews', () => {
 
     await hover(stats[3])
     assert.equal(text(query(tips[3], '.lc-psec-stat-tip-head')), 'Subagents6')
+    assert.equal(queryAll(tips[3], '.lc-psec-stat-tip-head > b').length, 0)
+    assert.equal(text(query(tips[3], '.lc-psec-stat-tip-head .lc-psec-stat-tip-summary')), '6')
     assert.deepEqual(queryAll(tips[3], '.lc-psec-agent-name').map(text), ['Busy newer', 'Busy first', 'Idle newer', 'Idle older', 'Idle last'])
     assert.deepEqual(queryAll(tips[3], '.lc-psec-agent-state-on').map(text), ['running', 'running'])
     assert.ok(queryAll(tips[3], '.lc-psec-agent-state').some(row => text(row).startsWith('idle · ')))
