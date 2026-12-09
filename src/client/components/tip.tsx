@@ -100,6 +100,7 @@ export function placePanelTip(
 export interface PanelTipProps {
   content: TipContent
   wrapRef: MutableRefObject<HTMLElement | null>
+  topRef?: MutableRefObject<HTMLElement | null>
   tipRef: MutableRefObject<HTMLDivElement | null>
   className: string
   shown: boolean
@@ -125,7 +126,7 @@ export function PanelTip(props: PanelTipProps): ReactElement {
     const panelEl = wrapEl.closest('[data-session-panel]')
     const anchor = {
       left: wrap.left + leftRef.current / 100 * wrap.width,
-      top: wrap.top,
+      top: props.topRef?.current?.getBoundingClientRect().top ?? wrap.top,
       width: 0,
       height: wrap.height,
       bottom: wrap.bottom,
@@ -138,7 +139,7 @@ export function PanelTip(props: PanelTipProps): ReactElement {
       props.align,
     )
     setPlaced(current => current !== null && current.left === next.left && current.top === next.top ? current : next)
-  }, [props.wrapRef, props.tipRef, props.align])
+  }, [props.wrapRef, props.topRef, props.tipRef, props.align])
   useLayoutEffect(() => {
     if (!props.shown) {
       setPlaced(null)

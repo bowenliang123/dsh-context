@@ -151,6 +151,7 @@ export function makeContextSection(ctx: ClientCtx, kit: ViewKit): (props: Contex
       return () => { clearTimeout(timer) }
     }, [settling, folded])
     const wrapRef = useRef<HTMLDivElement | null>(null)
+    const plotRef = useRef<HTMLDivElement | null>(null)
     const sectionRef = useRef<HTMLDivElement | null>(null)
     const tipRef = useRef<HTMLDivElement | null>(null)
     const statCloseTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -376,7 +377,7 @@ export function makeContextSection(ctx: ClientCtx, kit: ViewKit): (props: Contex
                         </div>
                       )
                       : null}
-                    <div className="lc-psec-plot" style={{ display: 'grid', gridTemplateColumns: `repeat(${PANEL_STEP_COUNT}, minmax(0, 1fr))` }}>
+                    <div className="lc-psec-plot" ref={plotRef} style={{ display: 'grid', gridTemplateColumns: `repeat(${PANEL_STEP_COUNT}, minmax(0, 1fr))` }}>
                       {Array.from({ length: PANEL_STEP_COUNT }, (_, index) => (
                         <span
                           key={index}
@@ -433,6 +434,7 @@ export function makeContextSection(ctx: ClientCtx, kit: ViewKit): (props: Contex
             label={t('panel.tools')}
             value={fmt(data.toolCalls ?? 0)}
             separator
+            topRef={plotRef}
             onOpen={openView('tools')}
             shown={activeStat === 'tools'}
             onPreview={() => { previewStat('tools') }}
@@ -445,6 +447,7 @@ export function makeContextSection(ctx: ClientCtx, kit: ViewKit): (props: Contex
             label={t('panel.commands')}
             value={fmt(data.commandStats?.runs ?? 0)}
             separator
+            topRef={plotRef}
             onOpen={openView('commands')}
             shown={activeStat === 'commands'}
             onPreview={() => { previewStat('commands') }}
@@ -457,6 +460,7 @@ export function makeContextSection(ctx: ClientCtx, kit: ViewKit): (props: Contex
             label={t('panel.skills')}
             value={fmt(data.counts?.skills ?? 0)}
             separator
+            topRef={plotRef}
             onOpen={openView('skills')}
             shown={activeStat === 'skills'}
             onPreview={() => { previewStat('skills') }}
@@ -469,6 +473,7 @@ export function makeContextSection(ctx: ClientCtx, kit: ViewKit): (props: Contex
             label={t('panel.subagents')}
             value={subagents === null ? '—' : fmt(subagents.length)}
             separator={false}
+            topRef={plotRef}
             onOpen={openFleet}
             shown={activeStat === 'agents'}
             onPreview={() => { previewStat('agents') }}

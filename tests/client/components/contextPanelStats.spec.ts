@@ -6,7 +6,7 @@ import { makeContextSection } from '../../../src/client/components/contextPanel'
 import { panelTallyOf } from '../../../src/client/components/contextPanelStats'
 import { subagentListOf } from '../../../src/client/agentTree'
 import type { ContextTimeline, RequestRecord } from '../../../src/shared/types'
-import { blur, flush, focus, hover, keydown, makeKit, mount, press, query, queryAll, text, unhover } from '../helpers/kit'
+import { blur, domRect, flush, focus, hover, keydown, makeKit, mount, press, query, queryAll, text, unhover } from '../helpers/kit'
 import { TestClientCtx, asClientCtx } from '../helpers/harness'
 import { FakeSessions } from '../helpers/agentGraphFixtures'
 
@@ -36,10 +36,11 @@ function projectionsOf(data: ContextTimeline) {
   return (key: string): unknown => key === 'contextTimeline' ? data : undefined
 }
 
-async function mountPanel(data: ContextTimeline, face = new FakeSessions({ s1: { running: true, updatedAt: 100 } })) {
+async function mountPanel(data: ContextTimeline, face = new FakeSessions({ s1: { running: true, updatedAt: 100 } }), docked = false) {
   const ctx = new TestClientCtx({ services: { sessions: face } })
   const Section = makeContextSection(asClientCtx(ctx), makeKit('en'))
-  const mounted = await mount(h(Section, { sessionId: 's1', useProjection: projectionsOf(data) }))
+  const view = h(Section, { sessionId: 's1', useProjection: projectionsOf(data) })
+  const mounted = await mount(docked ? h('aside', { 'data-session-panel': 'docked' }, view) : view)
   await flush()
   return mounted
 }
@@ -129,6 +130,33 @@ describe('Session panel stat previews', () => {
     await blur(stats[1])
     await m.unmount()
     assert.equal(tipsOf().length, 0)
+  })
+
+  test('aligns all four previews with the top of the chart plot', async () => {
+    const data = head({
+      requests: [request(), { ...request(), seq: 2, step: 2 }],
+      last: { seq: 2, total: 1200 },
+    })
+    const m = await mountPanel(data, undefined, true)
+    const panel = query(m.container, 'aside')
+    Object.defineProperty(panel, 'getBoundingClientRect', { configurable: true, value: () => domRect(800, 0, 360, 700) })
+    const plot = query(m.container, '.lc-psec-plot')
+    Object.defineProperty(plot, 'getBoundingClientRect', { configurable: true, value: () => domRect(820, 300, 336, 52) })
+    const stats = statsOf(m.container)
+    for (const stat of stats) {
+      Object.defineProperty(stat, 'getBoundingClientRect', { configurable: true, value: () => domRect(820, 380, 60, 18) })
+    }
+    const tips = tipsOf()
+    for (const tip of tips) {
+      Object.defineProperty(tip, 'offsetWidth', { configurable: true, get: () => 200 })
+      Object.defineProperty(tip, 'offsetHeight', { configurable: true, get: () => 80 })
+    }
+    for (const index of [0, 1, 2, 3]) {
+      await hover(stats[index])
+      assert.equal(tips[index].style.top, '300px')
+      await unhover(stats[index])
+    }
+    await m.unmount()
   })
 
   test('lists newest skills first and prioritizes running agents before recent idle agents', async () => {

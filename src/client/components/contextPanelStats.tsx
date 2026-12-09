@@ -1,4 +1,4 @@
-import { useId, useRef, type PointerEvent, type ReactElement } from 'react'
+import { useId, useRef, type MutableRefObject, type PointerEvent, type ReactElement } from 'react'
 import { relativeTime } from '../format'
 import { nameColorOf } from '../nameColor'
 import { IconSkill } from '../primitives'
@@ -44,6 +44,7 @@ export interface ContextPanelStatProps {
   label: string
   value: string
   separator: boolean
+  topRef: MutableRefObject<HTMLElement | null>
   onOpen: () => void
   tip: PanelStatTip
   shown: boolean
@@ -153,6 +154,7 @@ export function makeContextPanelStat(kit: ViewKit): (props: ContextPanelStatProp
         <PanelTip
           content={{}}
           wrapRef={anchorRef}
+          topRef={props.topRef}
           tipRef={tipRef}
           className="lc-tip lc-bar-tip lc-psec-stat-tip"
           shown={props.shown}
