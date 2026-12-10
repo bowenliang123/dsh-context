@@ -365,7 +365,9 @@
     {
       "files": [
         "src/**/*.{ts,tsx}",
-        "tests/**/*.{ts,tsx}"
+        "tests/**/*.{ts,tsx}",
+        "scripts/**/*.{ts,tsx}",
+        "scripts/**/*.d.mts"
       ],
       "rules": {
         "@stylistic/no-multiple-empty-lines": [
