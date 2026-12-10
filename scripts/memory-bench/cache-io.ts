@@ -25,7 +25,8 @@ await mkdir(work, { recursive: true })
 process.env.DSH_HOME = work
 const sourceModule = await import(pathToFileURL(source).href) as typeof import('../../src/host/overviewCache')
 const { createOverviewCache, OVERVIEW_CACHE_FORMAT } = sourceModule
-const records = OVERVIEW_CACHE_FORMAT < 3 ? originalRecords : originalRecords.map((record) => {
+const format: number = OVERVIEW_CACHE_FORMAT
+const records = format < 3 ? originalRecords : originalRecords.map((record) => {
   const session = record.session
   const materialization = session.materialization
   if (materialization === undefined) return record

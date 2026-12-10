@@ -14,35 +14,51 @@ import { join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { deriveEventMessage, isSurfaceEvent } from '@deepseek-ai/dsh-session'
 // Source, not the built bundle: the check must track the working tree.
-import { createContextTimelineDefinition } from '../src/host/timeline.ts'
-import { estimateImageTokens } from '../src/shared/imageTokens.ts'
+import { type TimelineEvent } from '../src/host/foldState'
+import { createContextTimelineDefinition } from '../src/host/timeline'
+import { estimateImageTokens } from '../src/shared/imageTokens'
+
+interface BreakdownView {
+  systemTokens: number
+  toolsTokens: number
+  messageTokens: number
+}
+
+interface BreakdownDefinition {
+  init: () => unknown
+  apply: (state: unknown, event: TimelineEvent) => unknown
+  wire: { view: (state: unknown) => BreakdownView }
+}
 
 const DSH_REPO = process.env.DSH_REPO || join(homedir(), 'dev', 'deepseek-harness')
 const TMP = join(fileURLToPath(new URL('..', import.meta.url)), '.tmp')
 mkdirSync(TMP, { recursive: true })
 const dir = mkdtempSync(join(TMP, 'dsh-diff-fold-'))
-process.on('exit', () => rmSync(dir, { recursive: true, force: true }))
+process.on('exit', () => { rmSync(dir, { recursive: true, force: true }) })
 const TM = join(DSH_REPO, 'packages/llm/token-meter/src')
 for (const file of ['breakdown-projection.ts', 'estimate.ts', 'projection.ts', 'surface-fold.ts']) {
   writeFileSync(join(dir, file), readFileSync(join(TM, file)))
 }
-const { contextBreakdownProjectionDefinition } = await import(pathToFileURL(join(dir, 'breakdown-projection.ts')).href)
+const { contextBreakdownProjectionDefinition } = await import(pathToFileURL(join(dir, 'breakdown-projection.ts')).href) as {
+  contextBreakdownProjectionDefinition: BreakdownDefinition
+}
 
 /** The image-pricing divergence: per image block with known dims, the official calculator price minus the meter's JSON price of the whole
  * block; unknown dims price identically. */
-function imageDeltaOf(blocks) {
+function imageDeltaOf(blocks: unknown): number {
   let delta = 0
   if (!Array.isArray(blocks)) return 0
   for (const block of blocks) {
     if (block === null || typeof block !== 'object') continue
-    if (block.type === 'image') {
-      const a = block.attachment
-      if (a !== null && typeof a === 'object' && typeof a.width === 'number' && typeof a.height === 'number') {
-        const corrected = estimateImageTokens(a.width, a.height)
-        if (corrected !== null) delta += corrected - Math.ceil(JSON.stringify(block).length / 4)
-      }
-    } else if (block.type === 'tool-result') {
-      delta += imageDeltaOf(block.content)
+    const { type, attachment, content } = block as { type?: unknown; attachment?: unknown; content?: unknown }
+    if (type === 'image') {
+      if (attachment === null || typeof attachment !== 'object') continue
+      const { width, height } = attachment as { width?: unknown; height?: unknown }
+      if (typeof width !== 'number' || typeof height !== 'number') continue
+      const corrected = estimateImageTokens(width, height)
+      if (corrected !== null) delta += corrected - Math.ceil(JSON.stringify(block).length / 4)
+    } else if (type === 'tool-result') {
+      delta += imageDeltaOf(content)
     }
   }
   return delta
@@ -57,11 +73,11 @@ if (files.length === 0) {
 let failed = 0
 for (const file of files) {
   const lines = readFileSync(file, 'utf8').split('\n').filter(l => l.trim() !== '')
-  const events = []
+  const events: TimelineEvent[] = []
   for (const line of lines) {
-    let ev
+    let ev: unknown
     try { ev = JSON.parse(line) } catch { continue }
-    if (ev !== null && typeof ev === 'object' && typeof ev.seq === 'number') events.push(ev)
+    if (ev !== null && typeof ev === 'object' && typeof (ev as { seq?: unknown }).seq === 'number') events.push(ev as TimelineEvent)
   }
   if (events.length === 0) {
     console.error('NO EVENTS ' + file)
@@ -77,23 +93,24 @@ for (const file of files) {
 
   const def = createContextTimelineDefinition({}, () => false)
   let mine = def.init()
-  for (const ev of events) mine = def.apply(mine, ev)
+  for (const ev of events) mine = def.apply(mine, ev as never)
   const view = def.wire.view(mine)
   const surfaceTotal = view.current.total - view.current.system - view.current.tools
 
   // Parallel image-delta surface: replay the same surface ops, tracking the per-node image divergence.
-  let live = []
-  let shadowedSeqs = null
+  let live: { seq: number; delta: number }[] = []
+  let shadowedSeqs: number[] | null = null
   for (const ev of events) {
     if (ev.type === 'compaction/summary' || ev.type === 'compaction/prune') {
-      shadowedSeqs = Array.isArray(ev.data?.shadowedSeqs) ? ev.data.shadowedSeqs : null
+      const shadowed = ev.data?.shadowedSeqs
+      shadowedSeqs = Array.isArray(shadowed) ? shadowed.filter((seq): seq is number => typeof seq === 'number') : null
       continue
     }
-    if (!isSurfaceEvent(ev)) { shadowedSeqs = null; continue }
-    const msg = deriveEventMessage(ev)
+    if (!isSurfaceEvent(ev as never)) { shadowedSeqs = null; continue }
+    const msg = deriveEventMessage(ev as never)
     const delta = msg === null ? 0 : imageDeltaOf(msg.content)
-    const op = ev.surfaceOp
-    if (op !== 'append') {
+    if (ev.surfaceOp !== 'append') {
+      const op = ev.surfaceOp as { startSeq: number; endSeq: number }
       if (Array.isArray(shadowedSeqs) && shadowedSeqs.length > 0) {
         const shadowed = new Set(shadowedSeqs)
         live = live.filter(n => !shadowed.has(n.seq))
