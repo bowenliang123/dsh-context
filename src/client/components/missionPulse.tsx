@@ -375,6 +375,10 @@ const PulseTasks = memo((props: PulseTasksProps): ReactElement => {
                         }${ownerLinked ? ' lc-pulse-work-linked' : ''}`}
                         data-task={item.id}
                         style={{ '--lc-owner-hue': owner?.hue ?? 'var(--dsw-alias-border-l2)' } as CSSProperties}
+                        onClick={(ev) => {
+                          if ((ev.target as HTMLElement).closest('button, .lc-pulse-work-detail')) return
+                          props.onFocus(item)
+                        }}
                         onMouseEnter={() => { if (item.kind === 'team') props.onHoverTask(item.id) }}
                         onMouseLeave={() => { if (item.kind === 'team') props.onHoverTask(null) }}
                       >
@@ -414,15 +418,12 @@ const PulseTasks = memo((props: PulseTasksProps): ReactElement => {
                                 <span>{t(`fleet.task.${item.status}`)}</span>
                               </span>
                             ) : null}
-                            <button
-                              type="button"
+                            <span
                               className="lc-pulse-work-chev"
-                              aria-expanded={focused}
-                              aria-label={t(focused ? 'fleet.collapse' : 'fleet.expand')}
-                              onClick={() => { props.onFocus(item) }}
+                              aria-hidden="true"
                             >
                               {focused ? <IconChevronUp size={11} /> : <IconChevronDown size={11} />}
-                            </button>
+                            </span>
                           </span>
                         </div>
                         {!focused && item.kind === 'team' && item.description !== undefined ? (
