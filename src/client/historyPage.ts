@@ -182,7 +182,6 @@ function pageReaderOf(addressOf: () => SessionAddressLike): ((seq: number) => Pr
   if (page === undefined) return undefined
   return seq =>
     page({ address: addressOf(), throughSeq: seq, beforeSeq: seq + 1 }, new AbortController().signal)
-
 }
 
 export function makeContentFetcher(

@@ -171,7 +171,7 @@ describe('balance route outcomes', () => {
     assert.equal(log[0]?.accept, 'application/json')
     assert.deepEqual(reply, {
       ok: true,
-      value: { account: null, api: { isAvailable: true, balances: [{ currency: 'CNY', total: 110, granted: 10, toppedUp: 100 }] }, },
+      value: { account: null, api: { isAvailable: true, balances: [{ currency: 'CNY', total: 110, granted: 10, toppedUp: 100 }] } },
     })
     resetBalance()
     const numeric = fakeCtx(configuredCtx())
@@ -182,7 +182,7 @@ describe('balance route outcomes', () => {
     })
     assert.deepEqual(await serve(numeric.captured), {
       ok: true,
-      value: { account: null, api: { isAvailable: false, balances: [{ currency: 'USD', total: 0.5, granted: 0, toppedUp: 0.5 }] }, },
+      value: { account: null, api: { isAvailable: false, balances: [{ currency: 'USD', total: 0.5, granted: 0, toppedUp: 0.5 }] } },
     })
   })
 
@@ -262,7 +262,7 @@ describe('balance route outcomes', () => {
     const reply = await serve(captured)
     assert.deepEqual(reply, {
       ok: true,
-      value: { account: null, api: { isAvailable: true, balances: [{ currency: 'CNY', total: 110, granted: 10, toppedUp: 100 }] }, },
+      value: { account: null, api: { isAvailable: true, balances: [{ currency: 'CNY', total: 110, granted: 10, toppedUp: 100 }] } },
     })
   })
 })
@@ -475,7 +475,7 @@ describe('settings face (the Config-form projection)', () => {
     assert.deepEqual(refs, ['DEEPSEEK_API_KEY'])
     assert.deepEqual(reply, {
       ok: true,
-      value: { account: null, api: { isAvailable: true, balances: [{ currency: 'CNY', total: 110, granted: 10, toppedUp: 100 }] }, },
+      value: { account: null, api: { isAvailable: true, balances: [{ currency: 'CNY', total: 110, granted: 10, toppedUp: 100 }] } },
     })
   })
 })
@@ -503,7 +503,7 @@ describe('balanceOfPayload (direct)', () => {
         balance_infos: [{ currency: 'CNY', granted_balance: '10.00', topped_up_balance: '100.00', ...totalField }],
       })?.balances, [{ currency: 'CNY', total: 110, granted: 10, toppedUp: 100 }])
     }
-    assert.equal(balanceOfPayload({ is_available: true, balance_infos: [{ currency: 'CNY', total_balance: '110.00' }], }), null)
+    assert.equal(balanceOfPayload({ is_available: true, balance_infos: [{ currency: 'CNY', total_balance: '110.00' }] }), null)
   })
 })
 
@@ -519,7 +519,7 @@ describe('balance reads', () => {
     assert.equal(calls(), 3, 'the account moves with every billed request, so no read is served from a cache')
     assert.deepEqual(settled, {
       ok: true,
-      value: { account: null, api: { isAvailable: true, balances: [{ currency: 'CNY', total: 110, granted: 10, toppedUp: 100 }] }, },
+      value: { account: null, api: { isAvailable: true, balances: [{ currency: 'CNY', total: 110, granted: 10, toppedUp: 100 }] } },
     })
     let fails = 0
     setBalanceFetcher(async () => {
@@ -548,7 +548,7 @@ describe('balance reads', () => {
     assert.deepEqual(seen, ['https://api.deepseek.com/user/balance'])
     assert.deepEqual(reply, {
       ok: true,
-      value: { account: null, api: { isAvailable: true, balances: [{ currency: 'CNY', total: 110, granted: 10, toppedUp: 100 }] }, },
+      value: { account: null, api: { isAvailable: true, balances: [{ currency: 'CNY', total: 110, granted: 10, toppedUp: 100 }] } },
     })
     vi.unstubAllGlobals()
   })
@@ -609,7 +609,7 @@ describe('account balance', () => {
   test('a signed-in account and the configured API key each report their own wallets', async () => {
     const refs: string[] = []
     const calls: Record<string, unknown>[] = []
-    const { ctx, captured } = fakeCtx(accountCtx(accountOf(ACCOUNT_BALANCE, calls), { credentials: credentialsOf('sk-test', refs), }))
+    const { ctx, captured } = fakeCtx(accountCtx(accountOf(ACCOUNT_BALANCE, calls), { credentials: credentialsOf('sk-test', refs) }))
     watchBalanceChannel(ctx, '0.2.3')
     const platform = stubPlatform(CNY_BALANCE)
     const reply = await serve(captured)
@@ -650,7 +650,7 @@ describe('account balance', () => {
       const reply = await serve(captured)
       assert.deepEqual(reply, {
         ok: true,
-        value: { account: null, api: { isAvailable: true, balances: [{ currency: 'CNY', total: 110, granted: 10, toppedUp: 100 }] }, },
+        value: { account: null, api: { isAvailable: true, balances: [{ currency: 'CNY', total: 110, granted: 10, toppedUp: 100 }] } },
       }, label)
       assert.equal(platform.calls(), 1, label)
     }

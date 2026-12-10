@@ -314,10 +314,6 @@
             "avoidEscape": true
           }
         ],
-        "@stylistic/comma-dangle": [
-          "error",
-          "always-multiline"
-        ],
         "@stylistic/eol-last": [
           "error",
           "always"
@@ -384,8 +380,7 @@
       "jsPlugins": [
         "@stylistic/eslint-plugin"
       ]
-    }
-    ,
+    },
     {
       "files": [
         "src/**/*.{ts,tsx}",
@@ -394,6 +389,10 @@
         "scripts/**/*.d.mts"
       ],
       "rules": {
+        "@stylistic/comma-dangle": [
+          "error",
+          "always-multiline"
+        ],
         "@stylistic/function-call-argument-newline": [
           "error",
           "consistent"

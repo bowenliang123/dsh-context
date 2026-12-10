@@ -372,7 +372,7 @@ export function boot(options: BootOptions = {}): Promise<Harness> {
   const ctx = new Context()
   const routes = new Map<string, RouteBox>()
   const calls = { list: 0, snapshot: [] as string[], cached: [] as string[] }
-  const cacheMode = { throwCached: false, throwSnapshot: false, values: options.values ?? {}, liveValues: options.liveValues ?? {}, }
+  const cacheMode = { throwCached: false, throwSnapshot: false, values: options.values ?? {}, liveValues: options.liveValues ?? {} }
   const state: Harness['state'] = {
     records: options.records ?? [],
     liveSeq: options.liveSeq ?? {},
@@ -464,7 +464,7 @@ export function boot(options: BootOptions = {}): Promise<Harness> {
       await new Promise(resolve => setTimeout(resolve, 1))
     }
     assert.ok(routes.has(OVERVIEW_ROUTE), 'the overview route registered')
-    return { ctx, routes, dispose, warm: () => dispose.warm(), cache: cache as FakeOverviewCache, calls, cacheMode, state, }
+    return { ctx, routes, dispose, warm: () => dispose.warm(), cache: cache as FakeOverviewCache, calls, cacheMode, state }
   })()
 }
 

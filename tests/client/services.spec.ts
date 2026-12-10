@@ -152,7 +152,7 @@ describe('timelineOf', () => {
   })
 
   test('non-array collections become empty lists', () => {
-    const out = timelineOf({ current, requests: 'nope', events: 7, nodes: null, archive: undefined, })
+    const out = timelineOf({ current, requests: 'nope', events: 7, nodes: null, archive: undefined })
     assert.ok(out !== null)
     assert.deepEqual(out.requests, [])
     assert.deepEqual(out.events, [])
@@ -186,7 +186,7 @@ describe('timelineOf', () => {
       assert.ok(!('maxOutputTokens' in capped), String(maxOutputTokens))
     }
 
-    const scalars = timelineOf({ current: 1, images: 3, toolCalls: 2, humanInputs: 5, surfaceFloor: 10, archiveFloor: 4, droppedNodes: 4, })
+    const scalars = timelineOf({ current: 1, images: 3, toolCalls: 2, humanInputs: 5, surfaceFloor: 10, archiveFloor: 4, droppedNodes: 4 })
     assert.ok(scalars !== null)
     assert.deepEqual(
       [scalars.images, scalars.toolCalls, scalars.humanInputs, scalars.surfaceFloor, scalars.archiveFloor, scalars.droppedNodes],
@@ -379,7 +379,7 @@ describe('timingOf', () => {
 
   test('rows failing the shape drop individually; a non-record tools map degrades to an empty ranking', () => {
     const out = timingOf({
-      wallMs: 10, tools: { good: { calls: 1, ms: 5 }, noCalls: { ms: 5 }, negMs: { calls: 1, ms: -5 }, nullRow: null, numRow: 7, },
+      wallMs: 10, tools: { good: { calls: 1, ms: 5 }, noCalls: { ms: 5 }, negMs: { calls: 1, ms: -5 }, nullRow: null, numRow: 7 },
     })
     assert.deepEqual(out?.tools, { good: { calls: 1, ms: 5 } })
     for (const tools of [null, 'x', 5, [ { calls: 1, ms: 1 } ]]) {
@@ -503,7 +503,7 @@ describe('timelineOf — the live system-prompt nodes', () => {
           { name: 'ordered-retired', state: 'retired', order: 2 },
           { name: 'valid', state: 'active', order: 1, contentIndex: -1, noticeIndex: [0, 'x', 2, -1] },
         ],
-      }, { seq: 8, time: 800, tokens: 5, position: Number.NaN, gone: Number.NaN, }],
+      }, { seq: 8, time: 800, tokens: 5, position: Number.NaN, gone: Number.NaN }],
       systemArchive: [{ seq: 1, time: 100, tokens: 1, gone: 7 }],
     })
     assert.deepEqual(out?.systemArchive, [{ seq: 1, time: 100, tokens: 1, gone: 7 }])
@@ -528,13 +528,13 @@ describe('timelineOf — the live system-prompt nodes', () => {
       ...base,
       systems: [null,
         { seq: 9, time: 900, tokens: 5, position: 1 },
-        { seq: 2, time: 200, tokens: 3, position: 1 },],
+        { seq: 2, time: 200, tokens: 3, position: 1 }],
     })
     assert.deepEqual(out?.systems?.map(node => node.seq), [2, 9])
   })
 
   test('new system fields and systemArchive always take the sanitizing path', () => {
-    const wire = { ...base, systems: [{ seq: 1, time: 100, tokens: 5, sections: {} }], systemArchive: {}, }
+    const wire = { ...base, systems: [{ seq: 1, time: 100, tokens: 5, sections: {} }], systemArchive: {} }
     const out = timelineOf(wire)
     assert.notEqual(out, wire)
     assert.deepEqual(out?.systems, [{ seq: 1, time: 100, tokens: 5 }])
@@ -789,7 +789,7 @@ describe('activityOf', () => {
     }, 'a malformed or empty fee drops whole; the day survives')
     const garbage = { deepseek: { 'deepseek-v4': { peak: { uncached: 'x', cacheRead: 5, cacheWrite: 0, output: 2 } } } }
     const mixed = activityOf({
-      days: { '2026-09-16': { tokens: 15, requests: 1, cost: garbage }, '2026-09-15': { tokens: 3, requests: 1 }, },
+      days: { '2026-09-16': { tokens: 15, requests: 1, cost: garbage }, '2026-09-15': { tokens: 3, requests: 1 } },
     })
     assert.deepEqual(mixed, {
       days: {
@@ -864,7 +864,7 @@ describe('activityOf', () => {
 
   test('the tool and command tables repair like the skill table', () => {
     const clean = {
-      days: { '2026-09-16': { tokens: 1, requests: 1, tools: { read: { n: 2, last: 5 } }, cmds: { git: { n: 1, last: 6 } }, }, },
+      days: { '2026-09-16': { tokens: 1, requests: 1, tools: { read: { n: 2, last: 5 } }, cmds: { git: { n: 1, last: 6 } } } },
     }
     assert.ok(activityOf(clean) === (clean as never), 'clean tables ride the pass-through')
     const dirty = activityOf({

@@ -13,7 +13,7 @@ import {
 import type { ContextEventRecord, ContextTimeline, RequestRecord } from '../../src/shared/types'
 
 function request(over: Partial<RequestRecord> & { seq: number }): RequestRecord {
-  return { turn: 1, step: 1, time: 0, total: 100, system: 10, tools: 20, user: 30, inject: 0, skill: 0, assistant: 30, tool: 10, ...over, }
+  return { turn: 1, step: 1, time: 0, total: 100, system: 10, tools: 20, user: 30, inject: 0, skill: 0, assistant: 30, tool: 10, ...over }
 }
 
 function event(seq: number, kind: ContextEventRecord['kind'], over: Partial<ContextEventRecord> = {}): ContextEventRecord {

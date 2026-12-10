@@ -102,7 +102,7 @@ function stageFileIfPresent(baseline: Baseline, tagPath: string, localName: stri
 }
 
 function hostDepsOf(baseline: Baseline): Record<string, string> {
-  return { '@deepseek-ai/cordis': baseline.cordis, '@deepseek-ai/dsh-session': baseline.session, semver: '^7.8.5', }
+  return { '@deepseek-ai/cordis': baseline.cordis, '@deepseek-ai/dsh-session': baseline.session, semver: '^7.8.5' }
 }
 
 export function ensureHostDeps(baseline: Baseline): void {

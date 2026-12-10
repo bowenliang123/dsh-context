@@ -22,7 +22,7 @@ describe('history pages', () => {
 
   test('loads every request and event page into the detail payload and appends a tail refresh', async () => {
     const event = (seq: number): ContextEventRecord => injectEvent(seq, { time: T0 + seq })
-    const page = <T,>(rows: T[], first: number, total: number, atStart: boolean, beforeSeq: number | undefined, revision: number) =>
+    const page = <T>(rows: T[], first: number, total: number, atStart: boolean, beforeSeq: number | undefined, revision: number) =>
       ({ rev: revision, live: true, part: 'requests' as const, rows, first, last: first + rows.length - 1, total, atStart, atEnd: !beforeSeq, ...(beforeSeq === undefined ? {} : { beforeSeq }) })
     const calls: string[] = []
     let rev = 1
@@ -435,11 +435,11 @@ describe('history pages', () => {
     let releasePart: (() => void) | undefined
     const partGate = new Promise<void>(resolve => { releasePart = resolve })
     let partCalls = 0
-    const store = historyStoreOf(historyPagesOf({ requests: [request(1)], events: [injectEvent(1), injectEvent(2, { kind: 'prune' })], }), {
+    const store = historyStoreOf(historyPagesOf({ requests: [request(1)], events: [injectEvent(1), injectEvent(2, { kind: 'prune' })] }), {
       part: async (part) => {
         partCalls++
         await partGate
-        return { rev: 1, live: true, parts: part === 'requests' ? { requests: [request(1)] } : { events: [injectEvent(1)] }, }
+        return { rev: 1, live: true, parts: part === 'requests' ? { requests: [request(1)] } : { events: [injectEvent(1)] } }
       },
     })
     store.subscribe(() => {})

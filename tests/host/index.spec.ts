@@ -702,7 +702,7 @@ function tableFace(harness: TableHarness, onFirstUpdate?: () => void) {
 function legacyRecord(val: unknown, ver = LEGACY_VERSION): RecordShape {
   return {
     identity: { formatVersion: 4, createdAt: 1, cwd: '/w', isSeeded: false, inheritedEventCount: 0 },
-    rows: { [ROW_KEY]: { ver, seq: 5, val }, contextHeaders: { ver: 1, seq: 5, val: { headers: [] } }, },
+    rows: { [ROW_KEY]: { ver, seq: 5, val }, contextHeaders: { ver: 1, seq: 5, val: { headers: [] } } },
   }
 }
 
@@ -833,8 +833,8 @@ async function boot() {
 }
 
 function appendAnything(session: Session): void {
-  session.append('request/header', { header: { config: { model: 'deepseek-v4-flash', provider: 'deepseek' } }, reason: 'initial', })
-  session.append('user/message', { content: [{ type: 'text', text: 'hi' }], source: { kind: 'user' }, } as never, { surfaceOp: 'append' })
+  session.append('request/header', { header: { config: { model: 'deepseek-v4-flash', provider: 'deepseek' } }, reason: 'initial' })
+  session.append('user/message', { content: [{ type: 'text', text: 'hi' }], source: { kind: 'user' } } as never, { surfaceOp: 'append' })
 }
 
 describe('fallback units over the real registry', () => {

@@ -27,7 +27,7 @@ const saved: [string, PropertyDescriptor | undefined][] = []
 let installed = false
 
 function makeRect(top: number, width: number, height: number): DOMRect {
-  return { top, y: top, bottom: top + height, left: 0, x: 0, right: width, width, height, toJSON: () => ({}), }
+  return { top, y: top, bottom: top + height, left: 0, x: 0, right: width, width, height, toJSON: () => ({}) }
 }
 
 function sizeOf(el: HTMLElement, axis: keyof Size): number | undefined {

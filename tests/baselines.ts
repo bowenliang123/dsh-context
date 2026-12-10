@@ -164,7 +164,7 @@ function baseline(id: BaselineId, tag: string, session: string, line: {
     ],
     client: {
       imageFaceMethod: 'imageUrl',
-      markdownChrome: { file: `${primitives}/markdown/MarkdownText.tsx`, needle: 'labels', },
+      markdownChrome: { file: `${primitives}/markdown/MarkdownText.tsx`, needle: 'labels' },
       jsonTree: {
         file: `${primitives}/JsonTree.tsx`,
         needles: ['data-json-expander', 'aria-expanded', 'css.summary', 'css.preview', 'css.punctuation', 'expandTopLevel', 'copyButtonTitle'],
@@ -186,7 +186,7 @@ function baseline(id: BaselineId, tag: string, session: string, line: {
         slotFile: 'packages/client/ui-sidebar-right/src/client/contract/slots.ts',
         slotNeedle: 'sidebar.right.pane.tab',
         titleSlotNeedle: 'sidebar.right.pane.tab.title',
-        nav: { file: 'packages/client/ui-sidebar-right/src/client/service.ts', needle: 'openResource(address', },
+        nav: { file: 'packages/client/ui-sidebar-right/src/client/service.ts', needle: 'openResource(address' },
         guideEntry: {
           file: 'packages/client/ui-sidebar-right/src/client/tab-registry.ts',
           fields: [
@@ -231,7 +231,7 @@ function baseline(id: BaselineId, tag: string, session: string, line: {
         mainFile: 'packages/client/ui-layout/src/client/index.ts',
         mainNeedle: "'main': { kind: 'keyed'",
       },
-      ledger: { file: 'packages/client/ui-renderer/src/client/registry.ts', needle: 'entries(key: keyof SlotMap', },
+      ledger: { file: 'packages/client/ui-renderer/src/client/registry.ts', needle: 'entries(key: keyof SlotMap' },
     },
     settings: {
       serviceFile: 'packages/settings/settings/src/index.ts',
@@ -248,15 +248,15 @@ function baseline(id: BaselineId, tag: string, session: string, line: {
       settingsGetPresent: false,
       settingsDescribeNeedle: 'describe(options?: SettingsDescribeOptions)',
       settingsRedactNeedle: 'redactSecrets?: boolean',
-      providerDirectory: { file: 'packages/llm/llm/src/index.ts', needle: 'listConfigurableProviders(): LlmConfigurableProvider', },
-      stockIds: { file: 'packages/bundle/base/cordis.patch.yml', ids: line.stockIds ?? ['llm-deepseek', 'web-search-deepseek'], },
+      providerDirectory: { file: 'packages/llm/llm/src/index.ts', needle: 'listConfigurableProviders(): LlmConfigurableProvider' },
+      stockIds: { file: 'packages/bundle/base/cordis.patch.yml', ids: line.stockIds ?? ['llm-deepseek', 'web-search-deepseek'] },
       providerFiles: [
-        { file: 'packages/llm/llm-deepseek-api-key/src/index.ts', needles: ["const PROVIDER = 'deepseek-official'"], },
+        { file: 'packages/llm/llm-deepseek-api-key/src/index.ts', needles: ["const PROVIDER = 'deepseek-official'"] },
         {
           file: 'packages/llm/llm-deepseek-api-key/src/config.ts',
           needles: ["apiKeyEnv: z.string().role('credential-ref').default('DEEPSEEK_API_KEY').volatile()"],
         },
-        { file: 'packages/llm/llm-deepseek/src/config.ts', needles: ['baseURL: z.string().volatile()'], },
+        { file: 'packages/llm/llm-deepseek/src/config.ts', needles: ['baseURL: z.string().volatile()'] },
       ],
       account: {
         serviceFile: line.account?.serviceFile ?? 'packages/credentials/deepseek-account/src/index.ts',
@@ -304,7 +304,7 @@ const line022Seams = {
 
 export const BASELINES: readonly Baseline[] = [
   baseline('v0.2.0-rc.2', 'dsh-v0.2.0-rc.2', '0.2.0-rc.2'),
-  baseline('v0.2.1-rc.2', 'dsh-v0.2.1-rc.2', '0.2.1-rc.2', { cordis: '4.0.5', ...line021Seams, }),
+  baseline('v0.2.1-rc.2', 'dsh-v0.2.1-rc.2', '0.2.1-rc.2', { cordis: '4.0.5', ...line021Seams }),
   baseline('v0.2.2-rc.1', 'dsh-v0.2.2-rc.1', '0.2.2-rc.1', { ...line022Seams }),
   baseline('v0.2.3-alpha.4', 'dsh-v0.2.3-alpha.4', '0.2.3-alpha.4', {
     ...line022Seams,

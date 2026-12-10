@@ -21,7 +21,7 @@ function Harness(props: { initial?: string; onChange?: (next: string) => void })
   return h(StepPick, {
     value,
     options: OPTIONS,
-    search: { filter: searchOptions, placeholder: 'Filter steps…', emptyLabel: 'No matching steps', clearLabel: 'Clear input', },
+    search: { filter: searchOptions, placeholder: 'Filter steps…', emptyLabel: 'No matching steps', clearLabel: 'Clear input' },
     ariaLabel: 'Pick a step',
     onChange: (next) => { setValue(next); props.onChange?.(next) },
   })

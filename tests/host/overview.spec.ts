@@ -101,7 +101,7 @@ describe('dsh-context overview route', () => {
           contextActivity: { days: { '2026-11-01': dayOf(22, 2, { turns: 2, cost: childUsage }) } },
           sessionListMetadata: { blank: false, lastPromptAt: 20 },
         },
-        other: { contextTimeline: timelineOf({ total: 5, turns: 0 }), sessionListMetadata: { blank: false, lastPromptAt: 30 }, },
+        other: { contextTimeline: timelineOf({ total: 5, turns: 0 }), sessionListMetadata: { blank: false, lastPromptAt: 30 } },
       },
     })
     const summary = summaryOf(await call(harness, { part: 'summary' }))
@@ -182,7 +182,7 @@ describe('dsh-context overview route', () => {
           },
           title: 'Alpha',
         },
-        b: { contextActivity: { days: { '2026-11-01': dayOf(5, 1, { cost: usageOf(5, 0, 0, 0) }), '2026-11-03': dayOf(0, 0) } }, },
+        b: { contextActivity: { days: { '2026-11-01': dayOf(5, 1, { cost: usageOf(5, 0, 0, 0) }), '2026-11-03': dayOf(0, 0) } } },
         c: { contextActivity: { days: {} } },
       },
     })
@@ -444,7 +444,7 @@ describe('dsh-context overview route', () => {
     })
     const summary = summaryOf(await call(harness, {
       part: 'summary',
-      scope: { range: { start: 1, end: 2 }, calendar: { from: '2026-11-01', to: '2026-11-02' }, },
+      scope: { range: { start: 1, end: 2 }, calendar: { from: '2026-11-01', to: '2026-11-02' } },
     }))
     assert.equal(summary.tokens, 11)
     assert.equal(summary.window?.from, '2026-11-01')
@@ -565,7 +565,7 @@ describe('dsh-context overview route', () => {
   })
 
   test('a live session with no registry snapshot and a cold session with a throwing cached read both stay listed', async () => {
-    const harness = await boot({ records: [recordOf('cold'), recordOf('live', { live: true })], liveSeq: { live: 1 }, })
+    const harness = await boot({ records: [recordOf('cold'), recordOf('live', { live: true })], liveSeq: { live: 1 } })
     harness.cacheMode.throwCached = true
     const summary = summaryOf(await call(harness, { part: 'summary' }))
     assert.equal(summary.sessions, 2)
@@ -656,7 +656,7 @@ describe('dsh-context overview route', () => {
       const harness = await boot({
         records: [recordOf('a', { createdAt: new Date(2026, 10, 8, 20, 0, 0).getTime() })],
         values: {
-          a: { contextTimeline: timelineOf({ total: 900, turns: 1 }), contextActivity: { days: { '2026-11-08': dayOf(900, 1) } }, },
+          a: { contextTimeline: timelineOf({ total: 900, turns: 1 }), contextActivity: { days: { '2026-11-08': dayOf(900, 1) } } },
         },
       })
       const before = await call(harness, { part: 'summary', scope: { range: { start: Date.UTC(2026, 10, 1), end: Date.UTC(2026, 11, 1) } } })

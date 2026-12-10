@@ -22,7 +22,7 @@ interface CtxSpec {
 
 function ctxOf(spec: CtxSpec): FakeCtx {
   const { stateOf, logger, ...services } = spec
-  return fakeCtx(services, { ...(logger === undefined ? {} : { logger }), sessionProjections: { stateOf: stateOf ?? (() => {}) }, })
+  return fakeCtx(services, { ...(logger === undefined ? {} : { logger }), sessionProjections: { stateOf: stateOf ?? (() => {}) } })
 }
 
 const call = (captured: FakeRoute, body: unknown): Promise<Record<string, unknown>> => postJson(captured, DETAIL_ROUTE, body)
@@ -56,7 +56,7 @@ describe('watchDetailChannel gating', () => {
   })
 
   test('the gate opens on registration and closes on unload', () => {
-    const fake = ctxOf({ connection: connectionOf(), sessions: sessionsWith(okSession()), })
+    const fake = ctxOf({ connection: connectionOf(), sessions: sessionsWith(okSession()) })
     const gate = watchDetailChannel(fake.ctx, BOUNDS)
     assert.equal(gate.live, true)
     assert.equal(fake.captured.path, '/api/dsh-context/detail')
@@ -164,7 +164,7 @@ describe('the detail route', () => {
     const rejecting = ctxOf({
       connection: { fetch: { register: () => () => {} } },
       sessions: sessionsWith(okSession()),
-      sessionQuery: { observeSession: () => Promise.reject(new Error('persistence down')), },
+      sessionQuery: { observeSession: () => Promise.reject(new Error('persistence down')) },
     })
     watchDetailChannel(rejecting.ctx, BOUNDS)
     const result = await call(rejecting.captured, { sessionId: 'cold' }) as { ok: boolean; error: { code: string; message: string } }
@@ -199,7 +199,7 @@ describe('the detail route', () => {
 
     const { state } = driveTimeline([userMessage(1, [{ type: 'text', text: 'hi' }], { kind: 'user' })])
     const live = liveCtx(state, [])
-    watchDetailChannel(live.ctx, BOUNDS, { admit: <T>(_read: () => Promise<T>): Promise<T | undefined> => Promise.resolve(undefined), })
+    watchDetailChannel(live.ctx, BOUNDS, { admit: <T>(_read: () => Promise<T>): Promise<T | undefined> => Promise.resolve(undefined) })
     const refused = await call(live.captured, { sessionId: 's1' }) as { ok: boolean; value: unknown }
     assert.deepEqual(refused, { ok: true, value: null }, 'a refused live seed answers the typed null')
 

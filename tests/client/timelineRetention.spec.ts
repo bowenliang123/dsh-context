@@ -257,7 +257,7 @@ describe('useTimelineSource — retention wiring', () => {
   })
 
   test('the fresher costRead carried by the served detail head wins over the projection copy', async () => {
-    stubDetailFetch(() => ({ body: { ok: true, value: detail(1, { head: { ...slimHead(1), costRead: { usd: 2.5, ready: true } } }), }, }))
+    stubDetailFetch(() => ({ body: { ok: true, value: detail(1, { head: { ...slimHead(1), costRead: { usd: 2.5, ready: true } } }) } }))
     const m = await mount(h(DetailProbe, { sessionId: 's1', value: { ...slimHead(1), costRead: { usd: 9, ready: true } } }))
     try {
       await until(() => probeRead(m.container, 'state') === 'ready', 'the detail never landed')

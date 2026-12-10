@@ -46,7 +46,7 @@ describe('assistant reasoning accounting', () => {
   const reasoning = (t: string) => ({ type: 'reasoning', text: t })
 
   test('a node prices its reasoning blocks as a live subset, and the whole message as the generated tally', () => {
-    const drive = driveTimeline([assistantMessage(1, { content: [reasoning('think'), ...text('reply')], })])
+    const drive = driveTimeline([assistantMessage(1, { content: [reasoning('think'), ...text('reply')] })])
     const node = drive.state.surface.at(-1)
     assert.deepEqual([node?.tokens, node?.reasoning], [16, 6])
     assert.equal(drive.state.sums.assistant, 16)
@@ -119,7 +119,7 @@ describe('applySurface tool/result branch', () => {
     assert.deepEqual([flagged?.err, flagged?.tool], [true, 'bash'], 'the message mark flags while the source callId still pairs')
     const ev: TimelineEvent = {
       type: 'tool/result', seq: 2, time: at(),
-      data: { error: true, message: { role: 'tool', toolCallId: 'c1', source: { kind: 'tool', callId: 'c1' }, content: text('boom') }, },
+      data: { error: true, message: { role: 'tool', toolCallId: 'c1', source: { kind: 'tool', callId: 'c1' }, content: text('boom') } },
       surfaceOp: 'append',
     }
     const { state } = driveTimeline([toolCall(1, { callId: 'c1', name: 'bash' }), ev])

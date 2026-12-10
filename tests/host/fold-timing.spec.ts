@@ -253,7 +253,7 @@ describe('timing — PTC sub-dispatches', () => {
   test('dispatched starts stay bounded when the program never settles them', () => {
     const events: TimelineEvent[] = [runCode(1, 0)]
     for (let i = 0; i < 210; i++) {
-      events.push(codeDispatchStart(10 + i, { rootCallId: 'rc1', subCallId: `rc1:ptc:${i}`, name: 'read', arguments: {}, time: 10 + i, }))
+      events.push(codeDispatchStart(10 + i, { rootCallId: 'rc1', subCallId: `rc1:ptc:${i}`, name: 'read', arguments: {}, time: 10 + i }))
     }
     const { state } = driveTimeline(events)
     assert.equal(Object.keys(state.pendingCodeStarts ?? {}).length, 200)
@@ -402,7 +402,7 @@ describe('timing — the generation split (reasoning / text / tool args)', () =>
   test('a stream with no block marker contributes no split (the card keeps the un-split shape)', () => {
     const { state } = driveTimeline([
       stepStart(1, { time: 0 }),
-      assistantMessage(2, { time: 1_000, stream: [{ type: 'text-chunks', time0: 100, index: 0, dt: [], texts: ['hi'] }], }),
+      assistantMessage(2, { time: 1_000, stream: [{ type: 'text-chunks', time0: 100, index: 0, dt: [], texts: ['hi'] }] }),
     ])
     assert.deepEqual(
       [state.timing?.genMs, state.timing?.reasoningMs, state.timing?.textMs, state.timing?.toolArgMs, state.timing?.textBlocks],

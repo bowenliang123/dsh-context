@@ -59,7 +59,7 @@ describe.skipIf(staging.artifactsMissing())('bundle smoke — the built lib/clie
     runInThisContext(readFileSync(join(staging.REPO, 'lib', 'client.js'), 'utf8'))
     assert.ok(handoff !== null, 'bundle must register through __ModuleLoader__.load')
 
-    const removeFrom = <T,>(list: T[]) => (item: T) => () => {
+    const removeFrom = <T>(list: T[]) => (item: T) => () => {
       const i = list.indexOf(item)
       if (i >= 0) list.splice(i, 1)
     }

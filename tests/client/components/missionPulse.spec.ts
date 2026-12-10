@@ -65,7 +65,7 @@ describe('MissionPulse boundary parties', () => {
       text: 'outside excerpt…',
       clipped: true,
     }
-    const selfRow: CommsRow = { key: 'self:2:500:relay', to: 'self', seq: 2, time: 500, kind: 'relay', from: 'self', text: 'note to self', }
+    const selfRow: CommsRow = { key: 'self:2:500:relay', to: 'self', seq: 2, time: 500, kind: 'relay', from: 'self', text: 'note to self' }
     const details = makeDetails(new Map([['unknown-target', { messages: [{ seq: 99, time: 2000, kind: 'relay' as const, text: 'unrelated' }], truncated: false }]]))
     const mounted = await mount(h(MissionPulse, {
       graph,
@@ -650,7 +650,7 @@ describe('MissionPulse boundary parties', () => {
     })
     const forest: AgentForest = {
       nodes: [
-        node('child', { model: 'deepseek-flash', reasoningEffort: 'high', billed: 12_300, costRead: { usd: 0.15, ready: true }, }),
+        node('child', { model: 'deepseek-flash', reasoningEffort: 'high', billed: 12_300, costRead: { usd: 0.15, ready: true } }),
         node('plain', {}),
       ],
       edges: [],

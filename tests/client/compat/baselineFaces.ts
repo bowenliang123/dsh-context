@@ -14,7 +14,7 @@ export function chatSeat(nodes: readonly ConversationNodeLike[] | undefined): Us
 
 function historyEvents(): unknown[] {
   return [
-    { type: 'user/message', seq: 4, time: 1, data: { content: [{ type: 'text', text: 'history node hello' }] }, },
+    { type: 'user/message', seq: 4, time: 1, data: { content: [{ type: 'text', text: 'history node hello' }] } },
     { type: 'text-chunks', seq0: 5, time0: 2, members: [] },
   ]
 }

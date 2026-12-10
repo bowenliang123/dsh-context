@@ -140,7 +140,7 @@ describe('dsh-context overview route', () => {
             },
           },
         },
-        b: { contextActivity: { days: { '2026-11-01': dayOf(5, 1, { skills: ['scan'], tools: ['bash'], cmds: ['git status'] }) }, }, },
+        b: { contextActivity: { days: { '2026-11-01': dayOf(5, 1, { skills: ['scan'], tools: ['bash'], cmds: ['git status'] }) } } },
       },
     })
     const skills = tallyOf(await call(harness, { part: 'tally', tally: 'skills' }))
@@ -269,7 +269,7 @@ describe('dsh-context overview route', () => {
             timing: { wallMs: 20, ttftMs: 2, genMs: 16, calls: 1, toolsMs: 4, toolCalls: 1, tools: { read: { calls: 1, ms: 4 } }, reasoningMs: 2 },
           },
         },
-        empty: { contextActivity: { days: { '2026-11-03': { tokens: 0, requests: 0, skills: { x: { n: 1, last: 1 } } } } }, },
+        empty: { contextActivity: { days: { '2026-11-03': { tokens: 0, requests: 0, skills: { x: { n: 1, last: 1 } } } } } },
       },
     })
     const summary = summaryOf(await call(harness, { part: 'summary' }))
@@ -288,7 +288,7 @@ describe('dsh-context overview route', () => {
   })
 
   test('family activity merges every day field and an all-empty family keeps no activity', async () => {
-    const dayFields = (tokens: number, extra: Record<string, unknown>): ActivityDay => ({ tokens, requests: 1, ...extra, })
+    const dayFields = (tokens: number, extra: Record<string, unknown>): ActivityDay => ({ tokens, requests: 1, ...extra })
     const harness = await boot({
       records: [recordOf('root'), recordOf('child', { parentSession: 'root', origin: 'subagent' })],
       values: {
@@ -389,7 +389,7 @@ describe('dsh-context overview route', () => {
     })
     const noGetPage = pageOf(await call(noGet, { part: 'page' }))
     assert.equal(noGetPage.items.length, 2, 'a sessions face without get reads every row cold')
-    const throwingGet = await boot({ records: [recordOf('a')], values: { a: { title: 'A' } }, sessionsGetThrows: true, })
+    const throwingGet = await boot({ records: [recordOf('a')], values: { a: { title: 'A' } }, sessionsGetThrows: true })
     const throwingPage = pageOf(await call(throwingGet, { part: 'page' }))
     assert.equal(throwingPage.items.length, 1, 'a throwing live lookup reads the row cold')
     const noList = await boot({
@@ -559,7 +559,7 @@ describe('dsh-context overview route', () => {
   })
 
   test('invalid request shells and empty pick filters are rejected or ignored', async () => {
-    const harness = await boot({ records: [recordOf('a'), recordOf('b')], values: { a: { contextTimeline: timelineOf() }, b: {} }, })
+    const harness = await boot({ records: [recordOf('a'), recordOf('b')], values: { a: { contextTimeline: timelineOf() }, b: {} } })
     for (const body of ['null', '42', '"text"']) {
       const reply = await call(harness, body)
       assert.equal(reply.reply.error?.code, 'dsh-context/bad-request', body)

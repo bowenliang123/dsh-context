@@ -218,7 +218,7 @@ describe('skillColorOf', () => {
 
 describe('OverviewSkills', () => {
   test('each row shows the dot, the name, the tally, and its share bar', async () => {
-    const m = await mount(h(Skills, { stats: [statOf('tdd', 12, NOW - 3 * 3_600_000), statOf('grill-me', 3, NOW - 40_000)], }))
+    const m = await mount(h(Skills, { stats: [statOf('tdd', 12, NOW - 3 * 3_600_000), statOf('grill-me', 3, NOW - 40_000)] }))
     const rows = queryAll<HTMLButtonElement>(m.container, 'button.lc-ov-tally')
     assert.equal(rows.length, 2)
     assert.equal(text(query(rows[0], '.lc-ov-tally-name')), 'tdd')
@@ -405,7 +405,7 @@ describe('OverviewSkills', () => {
       await m.unmount()
 
       setSkillCopier(async () => { throw new Error('denied') })
-      const failed = await mount(h(Skills, { stats: [statOf('tdd', 2, NOW)], selected: 'tdd', catalog: CATALOG, }))
+      const failed = await mount(h(Skills, { stats: [statOf('tdd', 2, NOW)], selected: 'tdd', catalog: CATALOG }))
       await click(query(failed.container, 'button.lc-skilld-pathv'))
       await flush()
       assert.equal(text(query(failed.container, '.lc-skilld-pathv-text')), '/home/u/.agents/skills/tdd/SKILL.md')
@@ -552,7 +552,7 @@ describe('OverviewUsage', () => {
 
   test('the frame: gridlines share the bars’ box, with a solid baseline, and tick rails off the same maxima', async () => {
     const m = await mount(h(OverviewUsage, {
-      days: { '2026-09-16': day({ tokens: 1000, cost: 1 }), '2026-09-15': day({ tokens: 250, cost: 0.25 }), },
+      days: { '2026-09-16': day({ tokens: 1000, cost: 1 }), '2026-09-15': day({ tokens: 250, cost: 0.25 }) },
       currency: 'usd',
       today: TODAY,
     }))
@@ -569,7 +569,7 @@ describe('OverviewUsage', () => {
   })
 
   test('an unpriced window reads the cost rail as dashes; the bars stay', async () => {
-    const m = await mount(h(OverviewUsage, { days: { '2026-09-16': day({ tokens: 500, cost: null }) }, currency: 'usd', today: TODAY, }))
+    const m = await mount(h(OverviewUsage, { days: { '2026-09-16': day({ tokens: 500, cost: null }) }, currency: 'usd', today: TODAY }))
     const right = queryAll(m.container, '.lc-ov-usage-rail-r .lc-ov-usage-tick').map(el => el.textContent)
     assert.deepEqual(right, ['—', '—', '—', '—', '—'])
     const col = queryAll(m.container, '.lc-ov-usage-col')[6]
@@ -579,7 +579,7 @@ describe('OverviewUsage', () => {
   })
 
   test('a priced-but-free day draws no bars yet keeps the column (not the empty note)', async () => {
-    const m = await mount(h(OverviewUsage, { days: { '2026-09-16': day({ tokens: 0, cost: 0 }) }, currency: 'usd', today: TODAY, }))
+    const m = await mount(h(OverviewUsage, { days: { '2026-09-16': day({ tokens: 0, cost: 0 }) }, currency: 'usd', today: TODAY }))
     assert.equal(queryAll(m.container, '.lc-ov-usage-col').length, 7)
     assert.equal(text(m.container).includes('No usage in the last 7 days'), false)
     await m.unmount()
@@ -587,7 +587,7 @@ describe('OverviewUsage', () => {
 
   test('each tokens bar carries its own day’s figure, and only where there are tokens', async () => {
     const m = await mount(h(OverviewUsage, {
-      days: { '2026-09-16': day({ tokens: 1_200_000 }), '2026-09-15': day({ tokens: 5000 }), },
+      days: { '2026-09-16': day({ tokens: 1_200_000 }), '2026-09-15': day({ tokens: 5000 }) },
       currency: 'usd',
       today: TODAY,
     }))
@@ -612,7 +612,7 @@ const NOW = Date.UTC(2026, 8, 20, 12)
 
 describe('OverviewTally', () => {
   test('a tool card renders the tally rows with the shared row parts and the tool summary', async () => {
-    const m = await mount(h(Tally, { kind: 'tool', stats: [statOf('read', 8, NOW - 3600_000, 3), statOf('bash', 2, NOW - 40_000)], }))
+    const m = await mount(h(Tally, { kind: 'tool', stats: [statOf('read', 8, NOW - 3600_000, 3), statOf('bash', 2, NOW - 40_000)] }))
     assert.equal(text(query(m.container, '.lc-card-title-text')), 'Tool Calls')
     assert.ok(text(query(m.container, '.lc-ov-tally-note')).includes('2 tools · 10 calls'))
     const rows = queryAll<HTMLButtonElement>(m.container, 'button.lc-ov-tally')
@@ -628,7 +628,7 @@ describe('OverviewTally', () => {
   })
 
   test('a command card speaks in program runs and sessions', async () => {
-    const m = await mount(h(Tally, { kind: 'command', stats: [statOf('git', 4, NOW - 5000), statOf('pnpm', 1, NOW - 10_000)], }))
+    const m = await mount(h(Tally, { kind: 'command', stats: [statOf('git', 4, NOW - 5000), statOf('pnpm', 1, NOW - 10_000)] }))
     assert.equal(text(query(m.container, '.lc-card-title-text')), 'Command Executions')
     assert.ok(text(query(m.container, '.lc-ov-tally-note')).includes('2 programs · 5 runs'))
     assert.equal(query(m.container, 'button.lc-ov-tally').title, '4 runs · 1 sessions')

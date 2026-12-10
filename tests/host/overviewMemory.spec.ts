@@ -24,7 +24,7 @@ function hostSessionOf(id: string, options: { turns?: number; tokens?: number } 
     updatedAt: 1_000 + tokens,
     blank: false,
     signature: 'stale-signature',
-    timeline: { current: currentOf(tokens * 10), total: tokens * 10, turns: options.turns ?? 1, },
+    timeline: { current: currentOf(tokens * 10), total: tokens * 10, turns: options.turns ?? 1 },
     activity: { days: { '2026-11-01': day } },
   }
 }

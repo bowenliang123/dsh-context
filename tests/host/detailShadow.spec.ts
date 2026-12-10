@@ -21,7 +21,7 @@ interface CtxHarness {
 
 function ctxOf(): CtxHarness {
   const fake = fakeCtx({})
-  return { ctx: fake.ctx, emit: fake.emit.bind(fake), disposed: () => fake.disposers.length === 0, dispose: fake.dispose.bind(fake), }
+  return { ctx: fake.ctx, emit: fake.emit.bind(fake), disposed: () => fake.disposers.length === 0, dispose: fake.dispose.bind(fake) }
 }
 
 function gate(admit = true): { admit: <T>(read: () => Promise<T>) => Promise<T | undefined>; count: () => number } {
@@ -42,7 +42,7 @@ async function shadowSeed(
   events: TimelineEvent[],
 ): Promise<TimelineState | null> {
   const shadow = new DetailShadow(harness.ctx, bounds, gate2, () => (_id, _options) => 
-    Promise.resolve({ events, [Symbol.dispose]: () => {} })
+    Promise.resolve({ events, [Symbol.dispose]: () => {} }),
   )
   return shadow.stateOf('s1')
 }
@@ -216,7 +216,7 @@ describe('DetailShadow', () => {
     }
     events.splice(50, 0, { seq: 50.5 } as TimelineEvent, 'junk' as unknown as TimelineEvent, { type: 'user/message', seq: 'x' } as unknown as TimelineEvent)
     const slowGate = {
-      admit: async <T,>(read: () => Promise<T>): Promise<T> => {
+      admit: async <T>(read: () => Promise<T>): Promise<T> => {
         await new Promise(resolve => setTimeout(resolve, 30))
         return read()
       },
@@ -265,7 +265,7 @@ describe('DetailShadow', () => {
       Promise.resolve({
         events: log(1, 3_200),
         [Symbol.dispose]: () => { disposed.count++ },
-      })
+      }),
     )
     const pending = shadow.stateOf('s1')
     await new Promise(resolve => setTimeout(resolve, 20))
@@ -308,7 +308,7 @@ describe('DetailShadow', () => {
         return read()
       },
     }, () => (id, options) => 
-      observeOf(events)(id, options)
+      observeOf(events)(id, options),
     )
     const pending = shadow.stateOf('s1')
     harness.emit('session/event', { id: 's1' }, events[1])

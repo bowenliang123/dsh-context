@@ -194,7 +194,7 @@ describe('watchActivityBackfill', () => {
     coldFaces(ctx, state)
     let admissions = 0
     const gate: ColdReadGate = {
-      admit: async <T,>(read: () => Promise<T>): Promise<T | undefined> => {
+      admit: async <T>(read: () => Promise<T>): Promise<T | undefined> => {
         admissions++
         return admissions === 1 ? undefined : await read()
       },
@@ -242,7 +242,7 @@ describe('watchActivityBackfill', () => {
     coldFaces(ctx, state)
     let admissions = 0
     const gate: ColdReadGate = {
-      admit: async <T,>(read: () => Promise<T>): Promise<T | undefined> => {
+      admit: async <T>(read: () => Promise<T>): Promise<T | undefined> => {
         admissions++
         return admissions === 1 ? undefined : await read()
       },
@@ -260,7 +260,7 @@ describe('watchActivityBackfill', () => {
     coldFaces(ctx, state)
     let admissions = 0
     const gate: ColdReadGate = {
-      admit: async <T,>(): Promise<T | undefined> => {
+      admit: async <T>(): Promise<T | undefined> => {
         admissions++
         return undefined
       },

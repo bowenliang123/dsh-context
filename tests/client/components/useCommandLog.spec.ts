@@ -65,7 +65,7 @@ afterEach(() => {
 describe('useCommandLog scope isolation', () => {
   test('switching session resets the known ledger and refills from the new floor', async () => {
     const fetchPage = async (beforeSeq: number): Promise<CommandPage | null> => page([cmd(beforeSeq - 1, `old ${String(beforeSeq)}`)], true, 1)
-    const m = await mount(h(Probe, { commands: [cmd(10, 'A10'), cmd(12, 'A12')], floor: 9, fetchOlder: fetchPage, scope: 'A', }))
+    const m = await mount(h(Probe, { commands: [cmd(10, 'A10'), cmd(12, 'A12')], floor: 9, fetchOlder: fetchPage, scope: 'A' }))
     try {
       await until(() => log?.status === 'done', 'session A never filled')
       assert.ok(bodies().includes('old 10'), 'A read below its floor')
@@ -75,7 +75,7 @@ describe('useCommandLog scope isolation', () => {
         bCalls.push(beforeSeq)
         return page([cmd(beforeSeq - 1, `new ${String(beforeSeq)}`)], true, 1)
       }
-      await m.update(h(Probe, { commands: [cmd(10, 'B10'), cmd(12, 'B12')], floor: 9, fetchOlder: fetchB, scope: 'B', }))
+      await m.update(h(Probe, { commands: [cmd(10, 'B10'), cmd(12, 'B12')], floor: 9, fetchOlder: fetchB, scope: 'B' }))
       await until(() => log?.status === 'done', 'session B never filled')
       assert.deepEqual(bodies().sort(), ['B10', 'B12', 'new 10'], 'only session B records remain')
       assert.deepEqual(bCalls, [10], 'the fill restarted from B’s floor')
@@ -90,10 +90,10 @@ describe('useCommandLog scope isolation', () => {
     let resolveOld: ((value: CommandPage | null) => void) | undefined
     const oldPage = (): Promise<CommandPage | null> => new Promise((resolve) => { resolveOld = resolve })
     const fetchB = async (): Promise<CommandPage | null> => page([cmd(8, 'B8')], true, 1)
-    const m = await mount(h(Probe, { commands: [cmd(10, 'A10')], floor: 9, fetchOlder: oldPage, scope: 'A', }))
+    const m = await mount(h(Probe, { commands: [cmd(10, 'A10')], floor: 9, fetchOlder: oldPage, scope: 'A' }))
     try {
       await until(() => resolveOld !== undefined, 'the old fill never started')
-      await m.update(h(Probe, { commands: [cmd(10, 'B10')], floor: 9, fetchOlder: fetchB, scope: 'B', }))
+      await m.update(h(Probe, { commands: [cmd(10, 'B10')], floor: 9, fetchOlder: fetchB, scope: 'B' }))
       await until(() => log?.status === 'done', 'session B never filled')
       await act(async () => { resolveOld?.(page([cmd(8, 'A8')], true, 1)) })
       assert.equal(bodies().includes('A8'), false, 'the stale page was dropped')
@@ -152,11 +152,11 @@ describe('useCommandLog scope isolation', () => {
 
   test('a same-seq record from another session never shows the wrong command', async () => {
     const fetchPage = async (): Promise<CommandPage | null> => null
-    const m = await mount(h(Probe, { commands: [cmd(8, 'A8')], floor: 7, fetchOlder: fetchPage, scope: 'A', }))
+    const m = await mount(h(Probe, { commands: [cmd(8, 'A8')], floor: 7, fetchOlder: fetchPage, scope: 'A' }))
     try {
       await act(async () => { await new Promise(resolve => setTimeout(resolve, 60)) })
       assert.deepEqual(bodies(), ['A8'])
-      await m.update(h(Probe, { commands: [cmd(8, 'B8')], floor: 7, fetchOlder: fetchPage, scope: 'B', }))
+      await m.update(h(Probe, { commands: [cmd(8, 'B8')], floor: 7, fetchOlder: fetchPage, scope: 'B' }))
       await until(() => bodies()[0] === 'B8', 'the same seq kept A’s command')
       assert.equal(bodies().length, 1)
     } finally {
@@ -540,7 +540,7 @@ describe('MissionPulse delegation records', () => {
     const enter = vi.fn()
     const details = makeDetails()
     details.fullPending.add('peer')
-    details.landed.set('child', { updatedAt: 1, detail: { messages: [], truncated: false, initialPrompt: 'Child deep research prompt' }, })
+    details.landed.set('child', { updatedAt: 1, detail: { messages: [], truncated: false, initialPrompt: 'Child deep research prompt' } })
     const delegations = [
       { key: 'parent:1:child', time: 500, seq: 1, from: 'parent', to: 'child', mode: 'one-shot' as const },
       { key: 'bare:3:barechild', time: 550, seq: 3, from: 'bare', to: 'barechild', mode: 'one-shot' as const },

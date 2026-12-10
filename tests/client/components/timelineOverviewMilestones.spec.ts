@@ -15,7 +15,7 @@ const originalRect = Reflect.get(HTMLElement.prototype, 'getBoundingClientRect')
 beforeAll(() => {
   HTMLElement.prototype.getBoundingClientRect = function (this: HTMLElement): DOMRect {
     if (this.classList.contains('lc-chart')) {
-      return { top: 0, left: 0, right: chartWidth, bottom: 148, width: chartWidth, height: 148, x: 0, y: 0, toJSON: () => null, }
+      return { top: 0, left: 0, right: chartWidth, bottom: 148, width: chartWidth, height: 148, x: 0, y: 0, toJSON: () => null }
     }
     return originalRect.call(this)
   }
@@ -26,7 +26,7 @@ afterAll(() => {
 })
 
 function paced(count: number): RequestRecord[] {
-  return Array.from({ length: count }, (_, i) => req(i + 1, { turn: 1 + Math.floor(i / 5), step: i % 5, total: 1000 + i * 100, }))
+  return Array.from({ length: count }, (_, i) => req(i + 1, { turn: 1 + Math.floor(i / 5), step: i % 5, total: 1000 + i * 100 }))
 }
 
 function flat(count: number): RequestRecord[] {
@@ -55,7 +55,7 @@ describe('TimelineOverview milestone bands', () => {
       { seq: 2, time: 1, kind: 'compaction', tokens: 1000, turn: 1, step: 1 },
       { seq: 6, time: 2, kind: 'agent', form: 'spawn', name: 'explorer', turn: 2, step: 0 },
     ]
-    const spies = { pick: [] as number[], select: [] as (number | null)[], hover: [] as (number | null)[], cat: [] as string[], }
+    const spies = { pick: [] as number[], select: [] as (number | null)[], hover: [] as (number | null)[], cat: [] as string[] }
     const m = await mount(h(TimelineOverview, propsOf(reqs, {
       events,
       onPickMilestone: (seq) => { spies.pick.push(seq) },

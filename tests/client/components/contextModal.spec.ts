@@ -55,12 +55,12 @@ describe('ContextModal', () => {
     await m1.unmount()
 
     const closedProjection = vi.fn(() => timeline())
-    const m2 = await mount(h(ContextModal, { sessionId: 'sm-closed', useContextModal: () => false, useProjection: closedProjection, }))
+    const m2 = await mount(h(ContextModal, { sessionId: 'sm-closed', useContextModal: () => false, useProjection: closedProjection }))
     assert.equal(m2.container.childElementCount, 0)
     assert.equal(closedProjection.mock.calls.length, 0, 'a closed modal never mounts the detail reader')
 
     const openProjection = vi.fn(() => timeline())
-    await m2.update(h(ContextModal, { sessionId: 'sm-closed', useContextModal: OPEN, useProjection: openProjection, }))
+    await m2.update(h(ContextModal, { sessionId: 'sm-closed', useContextModal: OPEN, useProjection: openProjection }))
     assert.ok(openProjection.mock.calls.length > 0, 'opening mounts the detail reader')
     assert.ok(document.body.querySelector('.lc-modal-backdrop') !== null)
     await m2.unmount()
@@ -69,7 +69,7 @@ describe('ContextModal', () => {
       ['sm-load1', undefined],
       ['sm-load2', () => {}],
     ] as const) {
-      const loading = await mount(h(ContextModal, { sessionId: sid, useContextModal: OPEN, ...(useProjection !== undefined ? { useProjection } : {}), }))
+      const loading = await mount(h(ContextModal, { sessionId: sid, useContextModal: OPEN, ...(useProjection !== undefined ? { useProjection } : {}) }))
       assert.ok(text(document.body).includes(DICT_EN['overview.title']), 'no projection hook (or an empty one) keeps the zero layout')
       assert.ok(text(document.body).includes(DICT_EN['browser.title']))
       assert.ok(document.body.querySelector('.lc-modal-card') !== null)
@@ -81,7 +81,7 @@ describe('ContextModal', () => {
   test('an open modal without a session id still paints its skeleton', async () => {
     const ctx = new TestClientCtx({ services: { sessions: new TestSessions() } })
     const ContextModal = makeContextModal(asClientCtx(ctx), kit, settings)
-    const m = await mount(h(ContextModal, { sessionId: '', useContextModal: OPEN, useProjection: () => timeline(), }))
+    const m = await mount(h(ContextModal, { sessionId: '', useContextModal: OPEN, useProjection: () => timeline() }))
     try {
       assert.ok(document.body.querySelector('.lc-modal-fill') !== null)
       assert.ok(document.body.querySelector('.lc-br') !== null, 'the browser keeps its card shape without a session id')
@@ -110,7 +110,7 @@ describe('ContextModal', () => {
     vi.stubGlobal('fetch', () => Promise.resolve({ ok: false, status: 500, json: async () => null } as Response))
     const ctx = new TestClientCtx({ services: { sessions: new TestSessions() } })
     const ContextModal = makeContextModal(asClientCtx(ctx), kit, settings)
-    const m = await mount(h(ContextModal, { sessionId: 'sm-cold-fail', useContextModal: OPEN, useProjection: () => {}, }))
+    const m = await mount(h(ContextModal, { sessionId: 'sm-cold-fail', useContextModal: OPEN, useProjection: () => {} }))
     await until(() => text(document.body).includes(DICT_EN['detail.loadFailed']), 'the failure note never surfaced')
     assert.ok(document.body.querySelector('.lc-modal-card') !== null, 'the modal keeps its frame once failed')
     await act(async () => {
@@ -140,12 +140,12 @@ describe('ContextModal', () => {
     const ctx = new TestClientCtx({ services: { sessions } })
     const ContextModal = makeContextModal(asClientCtx(ctx), kit, settings)
     const projections: Record<string, unknown> = {
-      contextTimeline: timeline({ model: 'deepseek-v4-flash', provider: 'deepseek', reasoningEffort: 'high', }),
+      contextTimeline: timeline({ model: 'deepseek-v4-flash', provider: 'deepseek', reasoningEffort: 'high' }),
       contextPressure: { projectedTokens: 100, contextWindow: 128000 },
       contextBreakdown: { systemTokens: 1, toolsTokens: 2, messageTokens: 18 },
-      contextHeaders: { headers: [{ seq: 1, time: 0, system: 'SYS', tools: [{ name: 'bash', tokens: 12, description: 'run' }] }], },
+      contextHeaders: { headers: [{ seq: 1, time: 0, system: 'SYS', tools: [{ name: 'bash', tokens: 12, description: 'run' }] }] },
     }
-    const m = await mount(h(ContextModal, { sessionId: 'sm-full', useContextModal: OPEN, useProjection: (key: string) => projections[key], }))
+    const m = await mount(h(ContextModal, { sessionId: 'sm-full', useContextModal: OPEN, useProjection: (key: string) => projections[key] }))
     assert.ok(text(document.body).includes('deepseek · deepseek-v4-flash (high)'))
 
     const compCard = query(document.body, '.lc-modal-card .lc-card')
@@ -166,7 +166,7 @@ describe('ContextModal', () => {
     assert.ok(!text(document.body).includes('only-model ·'))
     await onlyModel.unmount()
 
-    const noModel = await mount(h(ContextModal, { sessionId: 'sm-sub2', useContextModal: OPEN, useProjection: (key: string) => key === 'contextTimeline' ? timeline() : undefined, }))
+    const noModel = await mount(h(ContextModal, { sessionId: 'sm-sub2', useContextModal: OPEN, useProjection: (key: string) => key === 'contextTimeline' ? timeline() : undefined }))
     assert.equal(query(document.body, '.lc-modal-card .lc-card').querySelector('.lc-card-sub'), null)
     await noModel.unmount()
   })
@@ -195,7 +195,7 @@ describe('ContextModal', () => {
     const sid = 'sm-close'
     modalStoreOf(sid).set(true)
     setPendingConsume(sid, { kind: 'bare-token', token: '/context' })
-    const m = await mount(h(ContextModal, { sessionId: sid, useContextModal: boundModalHook(sid), useProjection: () => {}, }))
+    const m = await mount(h(ContextModal, { sessionId: sid, useContextModal: boundModalHook(sid), useProjection: () => {} }))
     assert.ok(document.body.querySelector('.lc-modal-backdrop') !== null)
 
     await click(query(document.body, '.lc-modal-close'))
@@ -222,7 +222,7 @@ describe('ContextModal', () => {
       const QuietModal = makeContextModal(asClientCtx(ctx), kit, settings)
       modalStoreOf(quietSid).set(true)
       if (guard !== undefined) setPendingConsume(quietSid, guard)
-      const quiet = await mount(h(QuietModal, { sessionId: quietSid, useContextModal: boundModalHook(quietSid), useProjection: () => {}, }))
+      const quiet = await mount(h(QuietModal, { sessionId: quietSid, useContextModal: boundModalHook(quietSid), useProjection: () => {} }))
       await click(query(document.body, '.lc-modal-backdrop'))
       assert.equal(modalStoreOf(quietSid).getSnapshot(), false)
       assert.equal(document.body.querySelector('.lc-modal-backdrop'), null)
@@ -245,7 +245,7 @@ describe('ContextModal', () => {
     document.body.appendChild(frame)
 
     const disconnectSpy = vi.spyOn(MutationObserver.prototype, 'disconnect')
-    const m = await mount(h(ContextModal, { sessionId: sid, useContextModal: boundModalHook(sid), useProjection: () => {}, }))
+    const m = await mount(h(ContextModal, { sessionId: sid, useContextModal: boundModalHook(sid), useProjection: () => {} }))
     seat.appendChild(m.container)
     await act(async () => {
       modalStoreOf(sid).set(true)
@@ -269,7 +269,7 @@ describe('ContextModal', () => {
     frame.remove()
     await m.unmount()
 
-    const noFrame = await mount(h(ContextModal, { sessionId: 'sm-noframe', useContextModal: OPEN, useProjection: () => {}, }))
+    const noFrame = await mount(h(ContextModal, { sessionId: 'sm-noframe', useContextModal: OPEN, useProjection: () => {} }))
     const noFrameBackdrop = query(document.body, '.lc-modal-backdrop')
     assert.equal(noFrameBackdrop.style.left, '0px', 'without a frame ancestor the mask stays full-viewport')
     assert.equal(noFrameBackdrop.style.right, '0px')
@@ -282,7 +282,7 @@ describe('ContextModal', () => {
     const ContextModal = makeContextModal(asClientCtx(ctx), kit, settings)
     const sid = 'sm-esc'
     modalStoreOf(sid).set(true)
-    const m = await mount(h(ContextModal, { sessionId: sid, useContextModal: boundModalHook(sid), useProjection: () => {}, }))
+    const m = await mount(h(ContextModal, { sessionId: sid, useContextModal: boundModalHook(sid), useProjection: () => {} }))
     await keydown('a')
     assert.ok(document.body.querySelector('.lc-modal-backdrop') !== null)
 
@@ -305,7 +305,7 @@ describe('ContextModal', () => {
     document.body.appendChild(btn)
     btn.focus()
     assert.equal(document.activeElement, btn)
-    const m1 = await mount(h(ContextModal, { sessionId: 'sm-focus', useContextModal: boundModalHook('sm-focus'), useProjection: () => {}, }))
+    const m1 = await mount(h(ContextModal, { sessionId: 'sm-focus', useContextModal: boundModalHook('sm-focus'), useProjection: () => {} }))
     await act(async () => { modalStoreOf('sm-focus').set(true) })
     const closeBtn = query(document.body, '.lc-modal-close')
     closeBtn.focus()
@@ -318,7 +318,7 @@ describe('ContextModal', () => {
     const gone = document.createElement('button')
     document.body.appendChild(gone)
     gone.focus()
-    const m2 = await mount(h(ContextModal, { sessionId: 'sm-focus-gone', useContextModal: boundModalHook('sm-focus-gone'), useProjection: () => {}, }))
+    const m2 = await mount(h(ContextModal, { sessionId: 'sm-focus-gone', useContextModal: boundModalHook('sm-focus-gone'), useProjection: () => {} }))
     await act(async () => { modalStoreOf('sm-focus-gone').set(true) })
     gone.remove()
     await click(query(document.body, '.lc-modal-close'))
@@ -328,7 +328,7 @@ describe('ContextModal', () => {
 
     modalStoreOf('sm-focus-null').set(true)
     vi.spyOn(document, 'activeElement', 'get').mockReturnValue(null)
-    const m3 = await mount(h(ContextModal, { sessionId: 'sm-focus-null', useContextModal: boundModalHook('sm-focus-null'), useProjection: () => {}, }))
+    const m3 = await mount(h(ContextModal, { sessionId: 'sm-focus-null', useContextModal: boundModalHook('sm-focus-null'), useProjection: () => {} }))
     vi.restoreAllMocks()
     await click(query(document.body, '.lc-modal-close'))
     assert.equal(modalStoreOf('sm-focus-null').getSnapshot(), false)
@@ -368,7 +368,7 @@ describe('ContextModal — the split generation', () => {
       last: { seq: 1, total: 21, prompt: 20 },
       detailRev: 1,
     })
-    const m = await mount(h(ContextModal, { sessionId: 'sm-slim', useContextModal: OPEN, useProjection: (key: string) => (key === 'contextTimeline' ? head : undefined), }))
+    const m = await mount(h(ContextModal, { sessionId: 'sm-slim', useContextModal: OPEN, useProjection: (key: string) => (key === 'contextTimeline' ? head : undefined) }))
     assert.ok(text(document.body).includes(DICT_EN['overview.title']))
     assert.ok(document.body.querySelector('.lc-br-note .lc-skel-note') !== null, 'the browser reserves its loading bar')
     await act(async () => { await new Promise(resolve => setTimeout(resolve, 20)) })
@@ -436,7 +436,7 @@ describe('ContextModal — the split generation', () => {
       contextTimeline: timeline(),
       contextHeaders: { headers: [{ seq: 1, time: 0, systemTokens: 5, tools: [] }] },
     }
-    const m = await mount(h(ContextModal, { sessionId: 'sm-race', useContextModal: OPEN, useProjection: (key: string) => projections[key], }))
+    const m = await mount(h(ContextModal, { sessionId: 'sm-race', useContextModal: OPEN, useProjection: (key: string) => projections[key] }))
     const sysRow = queryAll(document.body, '.lc-br-cat-row').find(r => text(r).includes(DICT_EN['cat.system']))
     assert.ok(sysRow !== undefined)
     await click(sysRow)

@@ -41,7 +41,7 @@ test('handles empty and disjoint texts', () => {
 })
 
 test('splits character changes into common prefix, middle and suffix', () => {
-  assert.deepEqual(charParts('old model', 'new model'), { prefix: '', beforeMid: 'old', afterMid: 'new', suffix: ' model', })
+  assert.deepEqual(charParts('old model', 'new model'), { prefix: '', beforeMid: 'old', afterMid: 'new', suffix: ' model' })
   assert.deepEqual(charParts('same', 'same'), { prefix: 'same', beforeMid: '', afterMid: '', suffix: '' })
   assert.deepEqual(charParts('abc', 'xyz'), { prefix: '', beforeMid: 'abc', afterMid: 'xyz', suffix: '' })
   assert.deepEqual(charParts('read', 'read tool'), { prefix: 'read', beforeMid: '', afterMid: ' tool', suffix: '' })

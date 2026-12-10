@@ -21,7 +21,7 @@ function op(
 ): { node: SurfaceNode; conv: ConversationNodeLike } {
   return {
     node: { seq, cat: 'tool', tokens: 5, tool, time: T0 + seq, ...extra },
-    conv: { kind: 'tool', seq, call: args !== null ? { name: tool, argsRaw: JSON.stringify(args) } : null, ...convExtra, },
+    conv: { kind: 'tool', seq, call: args !== null ? { name: tool, argsRaw: JSON.stringify(args) } : null, ...convExtra },
   }
 }
 
@@ -466,7 +466,7 @@ describe('activityOf — search meta attribution', () => {
       op(10, 'grep', { pattern: 'needle', include: '*.ts' }, {}, {
         meta: { shape: 'matches', truncated: false, total: 1, files: [{ path: '/a.ts', matches: [{ lineNumber: 1, line: 'x' }] }] },
       }),
-      op(12, 'glob', { pattern: '**/*.md' }, {}, { meta: { shape: 'paths', truncated: false, total: 2, paths: ['/r.md', '/o.md'] }, }),
+      op(12, 'glob', { pattern: '**/*.md' }, {}, { meta: { shape: 'paths', truncated: false, total: 2, paths: ['/r.md', '/o.md'] } }),
     ])
     assert.deepEqual(a.entries.map(e => e.path), ['**/*.md', '/r.md', '/o.md', 'needle', '/a.ts'])
     const byPath = new Map(a.entries.map(e => [e.path, e]))
@@ -501,7 +501,7 @@ describe('activityOf — search meta attribution', () => {
   })
 
   test('meta attribution survives an aged-out call head — no args, no pattern detail', () => {
-    const a = run([op(10, 'grep', null, {}, { meta: { shape: 'paths', truncated: false, total: 1, paths: ['/only.md'] }, })])
+    const a = run([op(10, 'grep', null, {}, { meta: { shape: 'paths', truncated: false, total: 1, paths: ['/only.md'] } })])
     assert.deepEqual(a.entries.map(e => e.path), ['/only.md'])
     assert.equal(a.entries[0].ops[0].detail, undefined)
   })

@@ -25,7 +25,7 @@ const BOOK_PAYLOAD = {
       },
     },
   },
-  mystery: { models: { unknown: { cost: { input: 1, output: 2 } }, }, },
+  mystery: { models: { unknown: { cost: { input: 1, output: 2 } } } },
 }
 
 function bookOf(): ModelBook {
@@ -86,7 +86,7 @@ describe('host cost source', () => {
 
   test('reports unpriced models as misses and an empty usage without money', () => {
     const cost = createCostSource(catalogOf(bookOf()))
-    const read = cost.read({ ghost: { phantom: { peak: { uncached: 10, cacheRead: 0, cacheWrite: 0, output: 0 } } }, })
+    const read = cost.read({ ghost: { phantom: { peak: { uncached: 10, cacheRead: 0, cacheWrite: 0, output: 0 } } } })
     assert.ok(read !== undefined)
     assert.equal(read.usd, null)
     assert.equal(read.faces, undefined)
@@ -101,7 +101,7 @@ describe('host cost source', () => {
 
   test('resolves a face without a canonical id and reports ambiguous candidates', () => {
     const plain = createCostSource(catalogOf(bookOf()))
-    const read = plain.read({ mystery: { unknown: { peak: { uncached: 2, cacheRead: 0, cacheWrite: 0, output: 0 } } }, })
+    const read = plain.read({ mystery: { unknown: { peak: { uncached: 2, cacheRead: 0, cacheWrite: 0, output: 0 } } } })
     assert.ok(read !== undefined)
     assert.equal(read.faces?.[0].canonical, undefined)
     assert.ok((read.usd ?? 0) > 0)

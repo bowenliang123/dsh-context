@@ -764,7 +764,7 @@ describe('useConversationSurface', () => {
 
 describe('derivedCache', () => {
 
-const headers: ContextHeaders = { headers: [{ seq: 1, time: 1, systemTokens: 0, tools: [] }], }
+const headers: ContextHeaders = { headers: [{ seq: 1, time: 1, systemTokens: 0, tools: [] }] }
 
 describe('derived cache', () => {
   test('cachedByData reuses a value per projection and key', () => {

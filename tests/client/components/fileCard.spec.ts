@@ -41,7 +41,7 @@ function richActivity(over: Partial<FileActivity> = {}): FileActivity {
       entry('/shots/ui.png', { form: 'image', reads: 1, ops: [fileOp(9, 'read', 'read_image')] }),
       entry('/src/', { form: 'dir', searches: 1, ops: [fileOp(6, 'search', 'grep', { detail: 'needle' })] }),
       entry('solo.md', { writes: 1, added: 5, ops: [fileOp(8, 'write', 'write', { added: 5, time: undefined })] }),
-      entry('/var/many.log', { reads: 9, ops: Array.from({ length: 9 }, (_, i) => fileOp(28 - i, 'read', 'read')), }),
+      entry('/var/many.log', { reads: 9, ops: Array.from({ length: 9 }, (_, i) => fileOp(28 - i, 'read', 'read')) }),
     ],
     totals: {
       read: { files: 3, ops: 12 },
@@ -73,7 +73,7 @@ async function typeSearch(container: ParentNode, value: string): Promise<void> {
 
 describe('FileCard — empty state', () => {
   test('no file ops keeps the controls so the card measures the same as a populated one', async () => {
-    const m = await mount(h(FileCard, { activity: richActivity({ entries: [] }), }))
+    const m = await mount(h(FileCard, { activity: richActivity({ entries: [] }) }))
     assert.ok(text(m.container).includes('No file reads, writes, or searches'))
     assert.equal(queryAll(m.container, '.lc-card-title .lc-fa-chips').length, 1)
     assert.equal(queryAll(m.container, '.lc-fa-ctl').length, 1)
@@ -337,7 +337,7 @@ describe('FileCard — header, rows, and filters', () => {
 describe('FileCard — expansion and locate', () => {
   test('a row click expands its op log; an op click locates it; re-click collapses; stamps ride the right edge', async () => {
     const located: number[] = []
-    const m = await mount(h(FileCard, { activity: richActivity(), onLocate: op => { located.push(op.seq) }, }))
+    const m = await mount(h(FileCard, { activity: richActivity(), onLocate: op => { located.push(op.seq) } }))
     const row = rowByTitle(m.container, '/src/a.ts')
     await click(row)
     const ops = queryAll(m.container, '.lc-fa-op')
@@ -355,7 +355,7 @@ describe('FileCard — expansion and locate', () => {
     assert.equal(queryAll(m.container, '.lc-fa-ops').length, 0)
     await m.unmount()
 
-    const stamped = await mount(h(FileCard, { activity: richActivity(), stampOf: seq => (seq === 7 ? { turn: 2, step: 1 } : seq === 3 ? { turn: 3, step: 4 } : null), }))
+    const stamped = await mount(h(FileCard, { activity: richActivity(), stampOf: seq => (seq === 7 ? { turn: 2, step: 1 } : seq === 3 ? { turn: 3, step: 4 } : null) }))
     await click(rowByTitle(stamped.container, '/src/a.ts'))
     const stampedOps = queryAll(stamped.container, '.lc-fa-op')
     for (const op of stampedOps) assert.equal(op.lastElementChild, query(op, '.lc-fa-op-meta'), 'values and stamp ride the right edge')
@@ -604,7 +604,7 @@ describe('FileCard — workspace display and system open', () => {
     assert.equal(queryAll(m1.container, '.lc-fa-file').length, 0)
     await m1.unmount()
     const opened: string[] = []
-    const m2 = await mount(h(FileCard, { activity: workspaceActivity(), onOpen: p => { opened.push(p) }, }))
+    const m2 = await mount(h(FileCard, { activity: workspaceActivity(), onOpen: p => { opened.push(p) } }))
     assert.equal(queryAll(m2.container, '.lc-fa-file').length, 2)
     await click(baseOf(rowOf(m2.container, 'rel/b.md')))
     assert.deepEqual(opened, [])
@@ -625,7 +625,7 @@ describe('FileCard — workspace display and system open', () => {
     const opened: string[] = []
     const dirActivity = workspaceActivity()
     dirActivity.entries.push(entry('/repo/src/', { form: 'dir', searches: 1, ops: [fileOp(0, 'search', 'grep')] }))
-    const m = await mount(h(FileCard, { activity: dirActivity, workspace: '/repo', onPreview: e => { previewed.push(e); return true }, onOpen: p => { opened.push(p) }, }))
+    const m = await mount(h(FileCard, { activity: dirActivity, workspace: '/repo', onPreview: e => { previewed.push(e); return true }, onOpen: p => { opened.push(p) } }))
     assert.equal(baseOf(rowOf(m.container, 'needle')).className.includes('lc-fa-file'), false)
     const a = baseOf(rowOf(m.container, '/repo/src/a.ts'))
     assert.equal(a.getAttribute('title'), 'Preview in the sidebar')
@@ -633,7 +633,7 @@ describe('FileCard — workspace display and system open', () => {
     assert.deepEqual(previewed.map(e => e.path), ['/repo/src/a.ts'])
     assert.equal(opened.length, 0)
     await m.unmount()
-    const m2 = await mount(h(FileCard, { activity: workspaceActivity(), workspace: '/repo', onPreview: () => false, onOpen: p => { opened.push(p) }, }))
+    const m2 = await mount(h(FileCard, { activity: workspaceActivity(), workspace: '/repo', onPreview: () => false, onOpen: p => { opened.push(p) } }))
     await click(baseOf(rowOf(m2.container, '/repo/src/a.ts')))
     assert.deepEqual(opened, ['/repo/src/a.ts'])
     await m2.unmount()
@@ -643,13 +643,13 @@ describe('FileCard — workspace display and system open', () => {
 
 describe('FileCard — the split generation detail states', () => {
   test('a pending detail read shows the loading note; a failed one arms its retry, or keeps the plain empty claim without one', async () => {
-    const m = await mount(h(FileCard, { activity: richActivity({ entries: [] }), state: 'loading', onRetry: () => {}, }))
+    const m = await mount(h(FileCard, { activity: richActivity({ entries: [] }), state: 'loading', onRetry: () => {} }))
     assert.ok(query(m.container, '.lc-loading-lane') !== null, 'a pending read paints the loading lane')
     assert.ok(!text(m.container).includes('No file reads'))
     await m.unmount()
 
     let retries = 0
-    const failed = await mount(h(FileCard, { activity: richActivity({ entries: [] }), state: 'failed', onRetry: () => { retries++ }, }))
+    const failed = await mount(h(FileCard, { activity: richActivity({ entries: [] }), state: 'failed', onRetry: () => { retries++ } }))
     await click(query(failed.container, '.lc-br-retry'))
     assert.equal(retries, 1)
     await failed.unmount()

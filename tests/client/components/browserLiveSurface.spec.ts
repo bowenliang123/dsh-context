@@ -156,7 +156,7 @@ describe('ContextBrowser live surface', () => {
       nodes: [0, 1, 2, 3, 4, 5].map(seq => surfaceNode({ seq, tokens: 10 })),
       systems: [{ seq: 0, time: 1, tokens: 1 }],
     })
-    const headers: ContextHeaders = { headers: [{ seq: 0, time: 1, systemTokens: 1, tools: [{ name: 'bash', tokens: 2 }] }], }
+    const headers: ContextHeaders = { headers: [{ seq: 0, time: 1, systemTokens: 1, tools: [{ name: 'bash', tokens: 2 }] }] }
     const m = await mount(h(Browser, props({ data, headers })))
     const userRow = (): HTMLElement => queryAll(m.container, '.lc-br-cat')[ROW.user]
     await pickStep(m, '4')
@@ -501,7 +501,7 @@ describe('ContextBrowser header epochs', () => {
 
   test('an epoch missing from the durable log degrades to the not-in-log note', async () => {
     const data = tl({ current: { system: 30, tools: 9, user: 0, inject: 0, skill: 0, assistant: 0, tool: 0, total: 39 } })
-    const m = await mount(h(Browser, props({ data, headers: HEADERS, fetchHeader: () => Promise.resolve(null), })))
+    const m = await mount(h(Browser, props({ data, headers: HEADERS, fetchHeader: () => Promise.resolve(null) })))
     await click(catRow(m, 'system'))
     await flush()
     assert.ok(text(query(m.container, '.lc-br-body')).includes('not in the session log'))
@@ -584,7 +584,7 @@ describe('ContextBrowser header epochs', () => {
   test('a fetched epoch or resolved prompt event without system text explains its absence', async () => {
     const headers: ContextHeaders = { headers: [{ seq: 3, time: 3, systemTokens: 0, tools: [] }] }
     const data = tl({ current: { system: 0, tools: 0, user: 0, inject: 0, skill: 0, assistant: 0, tool: 0, total: 0 } })
-    const m = await mount(h(Browser, props({ data, headers, fetchHeader: () => Promise.resolve({ tools: [] }), })))
+    const m = await mount(h(Browser, props({ data, headers, fetchHeader: () => Promise.resolve({ tools: [] }) })))
     await click(catRow(m, 'system'))
     await flush()
     assert.ok(text(query(m.container, '.lc-br-body')).includes('carried no system prompt'))
@@ -697,7 +697,7 @@ describe('ContextBrowser tool results', () => {
   ]
   convNodes.push({ kind: 'tool-result', seq: 97, call: { name: 'bash', argsRaw: '{}' }, content: [{ type: 'text', text: 'skill body' }] })
 
-  const data = tl({ current: { system: 0, tools: 0, user: 0, inject: 0, skill: 0, assistant: 0, tool: 162, total: 162 }, nodes, })
+  const data = tl({ current: { system: 0, tools: 0, user: 0, inject: 0, skill: 0, assistant: 0, tool: 162, total: 162 }, nodes })
 
   test('tail-status matrix drives the error dot; tags and previews render on collapsed rows', async () => {
     const m = await mount(h(Browser, props({ data, convNodes })))

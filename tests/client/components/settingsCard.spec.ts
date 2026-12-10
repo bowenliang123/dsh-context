@@ -15,7 +15,7 @@ const kit = makeKit()
 const PluginConfigCard = makePluginConfigCard(kit)
 
 function hookFor(state: SettingsState) {
-  return <T,>(sel: (s: SettingsState) => T): T => sel(state)
+  return <T>(sel: (s: SettingsState) => T): T => sel(state)
 }
 
 function stateOf(partial: Partial<SettingsState> = {}): SettingsState {

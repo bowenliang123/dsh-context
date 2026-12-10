@@ -133,7 +133,7 @@ const report = {
   subset: subsetReport,
   prune,
   pruneVerification,
-  final: { files: files.length, bytes: sizes.reduce((sum, size) => sum + size, 0), maxFileBytes: Math.max(0, ...sizes), },
+  final: { files: files.length, bytes: sizes.reduce((sum, size) => sum + size, 0), maxFileBytes: Math.max(0, ...sizes) },
 }
 await cache.flush()
 await cache.dispose()

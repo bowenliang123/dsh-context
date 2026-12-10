@@ -56,7 +56,7 @@ export class RegistryDriver {
       throw new RegistryViolationError(`stateVersion must be a non-negative integer, got ${String(definition.stateVersion)}`)
     }
     const rawWire = definition.wire
-    const wire = rawWire === undefined ? undefined : { viewSchema: rawWire.viewSchema, view: (state: unknown) => rawWire.view(state), }
+    const wire = rawWire === undefined ? undefined : { viewSchema: rawWire.viewSchema, view: (state: unknown) => rawWire.view(state) }
     const def: ErasedDefinition = {
       key: definition.key,
       stateSchema: definition.stateSchema,

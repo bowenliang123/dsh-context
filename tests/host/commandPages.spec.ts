@@ -413,7 +413,7 @@ describe('skills route: the session-addressed resolution', () => {
         { log: observed },
       ),
       agents: { get: () => {} },
-      agentPresets: { acquireScope: async (id?: string) => ({ key: 'scope-key', ...(id === undefined ? {} : {}) }), },
+      agentPresets: { acquireScope: async (id?: string) => ({ key: 'scope-key', ...(id === undefined ? {} : {}) }) },
     })
     const reply = await serve(captured, { sessionId: 'cold-1' })
     assert.deepEqual(observed, [{ projectionMode: 'none' }], 'the observation skips every projection fold')

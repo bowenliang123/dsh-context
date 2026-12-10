@@ -74,8 +74,7 @@ const JUMP_ID = 'context-jump'
 function apply(ctx: ClientCtx): void {
   if (entrySeated(ctx, JUMP_SLOT, JUMP_ID)) return
   ctx.effect(() =>
-    ctx.locale.register(NS, DICTS)
-  , 'dsh-context: dictionaries')
+    ctx.locale.register(NS, DICTS), 'dsh-context: dictionaries')
   const t = ctx.locale.bind(NS)
 
   const kit = makeViewKit(t, ctx.locale)
@@ -115,8 +114,7 @@ function apply(ctx: ClientCtx): void {
     ctx.slots.register(
       { name: JUMP_SLOT, id: JUMP_ID, order: 20, locale: NS },
       props => h(ContextJump, props),
-    ),
-  )
+    ))
 
   const installSection = (): (() => void) => {
     try {
@@ -152,8 +150,7 @@ function apply(ctx: ClientCtx): void {
         locale: NS,
         inject: (sessionId = '') => ({ hooks: { contextModal: modalStoreOf(sessionId) }, warm: true }) },
       props => h(ContextModal, props),
-    ),
-  )
+    ))
 
   const OverviewPanel = makeOverviewPanel(ctx, kit, settings)
   ctx.effect(() => watchInsightPage(

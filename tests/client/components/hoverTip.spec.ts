@@ -469,7 +469,7 @@ function agentOf(id: string): CommsAgent {
 
 function mountEvent(row: CommsRow, options: { full?: FleetMessage | null; fullPending?: boolean } = {}) {
   const full = options.full ?? null
-  return mount(h(CommsEvent, { row, agentOf, open: true, onToggle: vi.fn(), full, t: kit.t, }, h(CommsEventDetail, {
+  return mount(h(CommsEvent, { row, agentOf, open: true, onToggle: vi.fn(), full, t: kit.t }, h(CommsEventDetail, {
     row,
     agentOf,
     full,
@@ -564,7 +564,7 @@ describe('CommsEvent and detail', () => {
   })
 
   test('long labels stack into stem and digits inside the badge', async () => {
-    const row: CommsRow = { key: 'root:30:10000:relay', to: 'root', seq: 30, time: 10000, kind: 'relay', from: 'w2', text: 'note', }
+    const row: CommsRow = { key: 'root:30:10000:relay', to: 'root', seq: 30, time: 10000, kind: 'relay', from: 'w2', text: 'note' }
     const mounted = await mountEvent(row)
     const avatar = query(mounted.container, '.lc-comms-avatar')
     assert.ok(avatar.className.includes('lc-comms-avatar-stack'))
@@ -623,7 +623,7 @@ describe('CommsEvent and detail', () => {
   })
 
   test('json-shaped message text still opens as markdown', async () => {
-    const row: CommsRow = { key: 'root:41:11100:relay', to: 'root', seq: 41, time: 11100, kind: 'relay', from: 'w1', text: '{"ok":true}', }
+    const row: CommsRow = { key: 'root:41:11100:relay', to: 'root', seq: 41, time: 11100, kind: 'relay', from: 'w1', text: '{"ok":true}' }
     const mounted = await mountEvent(row)
     const body = query(mounted.container, '.lc-comms-detail-body')
     assert.ok(query(body, '.lc-ts-desc-md'))

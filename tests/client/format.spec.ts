@@ -487,7 +487,7 @@ describe('watchPlacement', () => {
 
   test('a disposerless mount is tolerated and still counted as mounted — later publishes never register a second copy', () => {
     const settings = createContextSettings()
-    const dispose = watchPlacement(settings, { tab: () => {}, sidebar: () => {}, })
+    const dispose = watchPlacement(settings, { tab: () => {}, sidebar: () => {} })
     assert.doesNotThrow(() => { settings.set('defaultPlacement', 'tab') })
     assert.doesNotThrow(() => { dispose() })
 

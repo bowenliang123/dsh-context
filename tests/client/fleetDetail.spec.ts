@@ -136,7 +136,7 @@ describe('fleetSummaryOf and fleetBatchOf — the wire decoders', () => {
 
   test('a batch decodes rows, missing and the fallback total', () => {
     const batch = fleetBatchOf({
-      rows: { a: { messages: [], truncated: false }, '': { messages: [], truncated: false }, b: null, },
+      rows: { a: { messages: [], truncated: false }, '': { messages: [], truncated: false }, b: null },
       missing: ['gone', 42],
     })
     assert.ok(batch !== null)
@@ -371,7 +371,7 @@ describe('fleetDetail decoders — hostile edges', () => {
         negativeDelegations: { readAt: 1, messagesTotal: 1, delegationsCount: -1 },
       },
     })?.counts, {})
-    assert.deepEqual(fleetBatchOf({ rows: { a: null, b: 42 }, missing: [null, 7] }), { rows: new Map(), missing: [], total: 0, })
+    assert.deepEqual(fleetBatchOf({ rows: { a: null, b: 42 }, missing: [null, 7] }), { rows: new Map(), missing: [], total: 0 })
   })
 
   test('a delegation without a label stays label-free', () => {
@@ -473,10 +473,10 @@ describe('commsAgentsOf — team branch', () => {
     assert.deepEqual(agents.get('w1'), {
       id: 'w1', name: 'worker-bee', role: 'teammate', self: false, hue: familyHue(1), initials: 'WB', description: 'schema duty',
     })
-    assert.deepEqual(agents.get('w2'), { id: 'w2', name: 'side-quest', role: 'teammate', self: false, hue: familyHue(2), initials: 'SQ', })
-    assert.deepEqual(agents.get('w3'), { id: 'w3', name: 'tests-a', role: 'teammate', self: false, hue: familyHue(2), initials: 'TA', })
-    assert.deepEqual(agents.get('w4'), { id: 'w4', name: 'cold-scout', role: 'subagent', self: false, hue: familyHue(4), initials: 'CS', })
-    assert.deepEqual(agents.get('w6'), { id: 'w6', name: 'w6', role: 'teammate', self: false, hue: familyHue(5), initials: 'W6', })
+    assert.deepEqual(agents.get('w2'), { id: 'w2', name: 'side-quest', role: 'teammate', self: false, hue: familyHue(2), initials: 'SQ' })
+    assert.deepEqual(agents.get('w3'), { id: 'w3', name: 'tests-a', role: 'teammate', self: false, hue: familyHue(2), initials: 'TA' })
+    assert.deepEqual(agents.get('w4'), { id: 'w4', name: 'cold-scout', role: 'subagent', self: false, hue: familyHue(4), initials: 'CS' })
+    assert.deepEqual(agents.get('w6'), { id: 'w6', name: 'w6', role: 'teammate', self: false, hue: familyHue(5), initials: 'W6' })
     assert.deepEqual(agents.get('w9'), {
       id: 'w9', name: 'ghost-nine', role: 'teammate', self: false, hue: familyHue(3), initials: 'GN', description: 'ghost duty',
     })
@@ -514,9 +514,9 @@ describe('commsAgentsOf — no team', () => {
     assert.deepEqual(agents.get('w2'), {
       id: 'w2', name: 'scout', role: 'teammate', self: false, hue: familyHue(2), initials: 'SC', description: 'side-quest',
     })
-    assert.deepEqual(agents.get('w3'), { id: 'w3', name: 'side-quest', role: 'teammate', self: false, hue: familyHue(3), initials: 'SQ', })
-    assert.deepEqual(agents.get('w4'), { id: 'w4', name: 'cold-scout', role: 'subagent', self: false, hue: familyHue(4), initials: 'CS', })
-    assert.deepEqual(agents.get('solo'), { id: 'solo', name: 'Solo session', role: 'agent', self: true, hue: LEAD_HUE, initials: 'SS', })
+    assert.deepEqual(agents.get('w3'), { id: 'w3', name: 'side-quest', role: 'teammate', self: false, hue: familyHue(3), initials: 'SQ' })
+    assert.deepEqual(agents.get('w4'), { id: 'w4', name: 'cold-scout', role: 'subagent', self: false, hue: familyHue(4), initials: 'CS' })
+    assert.deepEqual(agents.get('solo'), { id: 'solo', name: 'Solo session', role: 'agent', self: true, hue: LEAD_HUE, initials: 'SS' })
   })
 })
 

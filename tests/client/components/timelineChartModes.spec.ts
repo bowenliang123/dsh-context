@@ -601,7 +601,7 @@ describe('capDnaRuns', () => {
   test('passes short runs through and samples dense ones onto a fixed stop count', () => {
     const short = [{ color: '#a', from: 0, to: 50 }, { color: '#b', from: 50, to: 100 }]
     assert.equal(capDnaRuns(short, 96), short)
-    const dense = Array.from({ length: 400 }, (_, i) => ({ color: i % 2 === 0 ? '#a' : '#b', from: i / 4, to: (i + 1) / 4, }))
+    const dense = Array.from({ length: 400 }, (_, i) => ({ color: i % 2 === 0 ? '#a' : '#b', from: i / 4, to: (i + 1) / 4 }))
     const capped = capDnaRuns(dense, 96)
     assert.ok(capped.length <= 96)
     assert.equal(capped[0].from, 0)

@@ -25,7 +25,7 @@ describe('commands', () => {
 const T0 = 1_700_000_000_000
 
 function cmd(seq: number, over: Partial<Command> = {}): Command {
-  return { seq, time: T0 + seq * 1000, tool: 'bash', cmd: 'git status', start: T0 + seq * 1000, status: 'completed', err: false, ...over, }
+  return { seq, time: T0 + seq * 1000, tool: 'bash', cmd: 'git status', start: T0 + seq * 1000, status: 'completed', err: false, ...over }
 }
 
 describe('commandsOf — the gone join', () => {

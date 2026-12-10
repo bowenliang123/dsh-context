@@ -79,7 +79,7 @@ function collector(): { seen: PlatformBalances[]; onRefresh: (v: PlatformBalance
 }
 
 function seededStorage(): FakeStorage {
-  const fake = new FakeStorage({ [PLATFORM_BALANCES_STORAGE_KEY]: JSON.stringify({ at: Date.now(), balances: WIRE_BALANCES }), })
+  const fake = new FakeStorage({ [PLATFORM_BALANCES_STORAGE_KEY]: JSON.stringify({ at: Date.now(), balances: WIRE_BALANCES }) })
   setPlatformBalanceStorage(fake)
   return fake
 }
@@ -113,9 +113,9 @@ describe('platformBalanceOf', () => {
     assert.equal(platformBalanceOf({ isAvailable: true }), null)
     assert.equal(platformBalanceOf({ balances: 'CNY' }), null)
     assert.equal(platformBalanceOf({ balances: [null, 'CNY', [], {}] }), null)
-    assert.equal(platformBalanceOf({ balances: [{ currency: '', total: 1, granted: 0, toppedUp: 0 }], }), null)
-    assert.equal(platformBalanceOf({ balances: [{ currency: 'CNY', total: 'abc', granted: 0, toppedUp: 0 }], }), null)
-    assert.equal(platformBalanceOf({ balances: [{ currency: 'CNY', total: -1, granted: 0, toppedUp: 0 }], }), null)
+    assert.equal(platformBalanceOf({ balances: [{ currency: '', total: 1, granted: 0, toppedUp: 0 }] }), null)
+    assert.equal(platformBalanceOf({ balances: [{ currency: 'CNY', total: 'abc', granted: 0, toppedUp: 0 }] }), null)
+    assert.equal(platformBalanceOf({ balances: [{ currency: 'CNY', total: -1, granted: 0, toppedUp: 0 }] }), null)
   })
 
   test('entries failing the shape or throwing on property access drop whole; valid siblings survive', () => {
@@ -127,7 +127,7 @@ describe('platformBalanceOf', () => {
         { currency: 'EUR', total: 2, granted: 0, toppedUp: 2 },
       ],
     })
-    assert.deepEqual(balance, { isAvailable: false, balances: [{ currency: 'EUR', total: 2, granted: 0, toppedUp: 2 }], })
+    assert.deepEqual(balance, { isAvailable: false, balances: [{ currency: 'EUR', total: 2, granted: 0, toppedUp: 2 }] })
     const hostile = new Proxy({}, { get() { throw new Error('hostile') } })
     assert.equal(platformBalanceOf({ balances: [hostile] }), null)
     const mixed = platformBalanceOf({ balances: [hostile, ACCOUNT_BALANCE.balances[0]] })
@@ -497,7 +497,7 @@ describe('overviewValueOf', () => {
       { id: 'd', reason: 'host refused' },
     ])
     assert.equal(decoded.summary.coverage.unreadable, 2)
-    const blank = overviewValueOf(summaryValue({ summary: summaryRaw({ coverage: { ...BASE_COVERAGE, unreadableSessions: [] } }), }))
+    const blank = overviewValueOf(summaryValue({ summary: summaryRaw({ coverage: { ...BASE_COVERAGE, unreadableSessions: [] } }) }))
     assert.ok(blank !== null && 'summary' in blank)
     assert.equal(blank.summary.coverage.unreadableSessions, undefined)
   })

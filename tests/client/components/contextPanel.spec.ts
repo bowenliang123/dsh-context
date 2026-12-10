@@ -323,7 +323,7 @@ describe('ContextSection', () => {
 
   test('floats the step content preview under the delta rows', async () => {
     const Section = section()
-    const useChat = <T,>(selector: (snapshot: unknown) => T): T => selector({
+    const useChat = <T>(selector: (snapshot: unknown) => T): T => selector({
       legacy: {
         nodes: [
           { kind: 'tool-result', seq: 2, call: { name: 'read', argsRaw: '{"file_path":"src/conv.ts"}' } },

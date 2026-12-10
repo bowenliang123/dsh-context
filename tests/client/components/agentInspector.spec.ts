@@ -29,7 +29,7 @@ function nodeOf(id: string, over: Partial<AgentNode> = {}): AgentNode {
     completed: false,
     subagent: true,
     updatedAt: 0,
-    head: { tokens: 500, window: 1000, pct: 50, parts: [{ key: 'user', color: '#22c55e', value: 500 }], },
+    head: { tokens: 500, window: 1000, pct: 50, parts: [{ key: 'user', color: '#22c55e', value: 500 }] },
     requests: 5,
     billed: 150,
     costUsage: null,

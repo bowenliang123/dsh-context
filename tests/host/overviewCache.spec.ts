@@ -90,7 +90,7 @@ function sessionOf(id: string, options: { signature?: string; activity?: HostSes
 
 function withMaterialization(session: HostSession): HostSession {
   const timeline = session.timeline
-  const current = timeline?.current ?? { system: 0, tools: 0, user: 0, inject: 0, skill: 0, assistant: 0, tool: 0, total: 0, }
+  const current = timeline?.current ?? { system: 0, tools: 0, user: 0, inject: 0, skill: 0, assistant: 0, tool: 0, total: 0 }
   return {
     ...session,
     materialization: {
@@ -107,7 +107,7 @@ function withMaterialization(session: HostSession): HostSession {
         contextTimeline: {
           ok: true,
           current,
-          counts: { turns: timeline?.turns ?? 0, steps: timeline?.steps ?? 0, injects: 0, compactions: 0, prunes: 0, },
+          counts: { turns: timeline?.turns ?? 0, steps: timeline?.steps ?? 0, injects: 0, compactions: 0, prunes: 0 },
           ...(timeline?.contextWindow === undefined ? {} : { contextWindow: timeline.contextWindow }),
           ...(timeline?.maxOutputTokens === undefined ? {} : { maxOutputTokens: timeline.maxOutputTokens }),
           ...(timeline?.model === undefined ? {} : { model: timeline.model }),
@@ -458,7 +458,7 @@ describe('overviewCache', () => {
     assert.equal(await cache.save([{ session: cyclic, identity: null }]), false)
     assert.equal(await cache.save([savedRecord('valid')]), true)
     await cache.flush()
-    const loaded = await cache.load(new Set(['valid'], ), new Map([['valid', null]]))
+    const loaded = await cache.load(new Set(['valid'] ), new Map([['valid', null]]))
     assert.deepEqual([...loaded.rebuild], ['valid'])
     assert.equal(await cache.save([{ session: cyclic, identity: null }]), false)
     void cache.dispose()

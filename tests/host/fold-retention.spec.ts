@@ -525,7 +525,7 @@ describe('spans — the step flush', () => {
   test('without model slices the generation window falls to the residue fill', () => {
     const marked = driveTimeline([
       stepStart(1, { time: 0 }),
-      assistantMessage(2, { time: 1_000, stream: [chunkRec(100, { type: 'text-delta', text: 'x' })], }),
+      assistantMessage(2, { time: 1_000, stream: [chunkRec(100, { type: 'text-delta', text: 'x' })] }),
       stepEnd(3, { time: 1_400 }),
     ]).state
     assert.deepEqual(marked.spans, [

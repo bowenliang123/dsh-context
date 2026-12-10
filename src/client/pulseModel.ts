@@ -177,7 +177,7 @@ export function pulseLaneVisibility(
       if (matched.has(link.from) && (related === null || related.has(link.to))) linked.add(link.to)
       else if (matched.has(link.to) && (related === null || related.has(link.from))) linked.add(link.from)
     }
-    return { visible: lanes .filter(lane => matched.has(lane.agent.id) || linked.has(lane.agent.id)) .map(lane => lane.agent.id), matched }
+    return { visible: lanes.filter(lane => matched.has(lane.agent.id) || linked.has(lane.agent.id)).map(lane => lane.agent.id), matched }
   }
   if (related !== null) {
     return { visible: lanes.filter(lane => related.has(lane.agent.id)).map(lane => lane.agent.id), matched: new Set() }

@@ -93,11 +93,11 @@ describe('watchFleetChannel gating', () => {
   })
 
   test('a throwing observation surfaces as an internal failure', async () => {
-    const { captured } = armed({ sessionQuery: { observeSession: () => Promise.reject(new Error('log unreadable')) }, })
+    const { captured } = armed({ sessionQuery: { observeSession: () => Promise.reject(new Error('log unreadable')) } })
     const r = await call(captured, { sessionId: 's1' })
     assert.equal(r.ok, false)
     assert.equal((r.error as { message: string }).message, 'log unreadable')
-    const nonError = armed({ sessionQuery: { observeSession: () => Promise.reject('nope') }, })
+    const nonError = armed({ sessionQuery: { observeSession: () => Promise.reject('nope') } })
     const r2 = await call(nonError.captured, { sessionId: 's1' })
     assert.equal((r2.error as { message: string }).message, 'nope')
   })
@@ -680,7 +680,7 @@ describe('fleet summary', () => {
 
 describe('fleet batch', () => {
   test('folds each id, isolates per-id failures, dedupes, and caps the call', async () => {
-    const byId: Record<string, unknown> = { a: [catalogEvent(1, 'kid')], drop: new Error('unreadable'), junk: 'not-events', 'ok-live': [], }
+    const byId: Record<string, unknown> = { a: [catalogEvent(1, 'kid')], drop: new Error('unreadable'), junk: 'not-events', 'ok-live': [] }
     for (let i = 0; i < 13; i++) byId[`ok-${i}`] = []
     const query = observingMap(byId)
     const { captured } = armed({ sessionQuery: query })
@@ -781,7 +781,7 @@ describe('the fleet fold cache bounds', () => {
 describe('fleet fold cache idle sweep', () => {
   test('drops the fold cache after inactivity and a later request still serves', async () => {
     const relay = { type: 'user/message', seq: 1, time: 1, data: { source: { kind: 'agent-message', senderSessionId: 'lead' }, content: [{ type: 'text', text: 'one' }] } }
-    const keyed = { sessionQuery: { observeSession: () => Promise.resolve({ source: 'stored', revision: 'r-1', events: [relay] }), }, }
+    const keyed = { sessionQuery: { observeSession: () => Promise.resolve({ source: 'stored', revision: 'r-1', events: [relay] }) } }
     const fake = fakeCtx({ connection: connectionOf(), ...keyed })
     watchFleetChannel(fake.ctx, OPEN_GATE, { idleSweepMs: 10 })
     const first = await postJson(fake.captured, FLEET_ROUTE, { sessionId: 's1', summary: true })

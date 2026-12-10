@@ -106,7 +106,7 @@ function armSliced(ctx: Context, eventsById: Map<string, SessionEvent[]>, opts: 
 } = {}): SliceRig {
   const route: RouteBox = {}
   const state = fakeState([...eventsById.keys()].map(id => ({ header: { id, cwd: `/repo/${id}` } })))
-  const rig: SliceRig = { route, writes: new Map(), prepares: [], coldSnapshots: state.coldSnapshots, restoreCalls: [], viewed: 0, }
+  const rig: SliceRig = { route, writes: new Map(), prepares: [], coldSnapshots: state.coldSnapshots, restoreCalls: [], viewed: 0 }
   const registry = new SessionProjectionRegistry(ctx)
   registry.register(createContextTimelineDefinition({}, () => true) as never)
   registry.register(createContextActivityDefinition() as never)
@@ -151,7 +151,7 @@ function armSliced(ctx: Context, eventsById: Map<string, SessionEvent[]>, opts: 
     },
   })
   const threwPrepare = new Set<string>()
-  const sessionsFace: Record<string, unknown> = { get: (id: string) => (state.live.has(id) || threwPrepare.has(id) ? { id } : undefined), }
+  const sessionsFace: Record<string, unknown> = { get: (id: string) => (state.live.has(id) || threwPrepare.has(id) ? { id } : undefined) }
   if (opts.dataBacked === true) sessionsFace.announce = () => {}
   if (opts.noPrepare !== true) {
     sessionsFace.prepare = (id: string, o: { seed: SessionEvent[]; meta: unknown; inheritedEventCount: number }) => {
@@ -798,8 +798,8 @@ describe('the sliced cold fold (issue #145)', () => {
     ownCache.probe = async () => {
       loads++
       return loads === 1
-        ? { warm: new Set(['a']), identities: new Map([['a', { path: '/repo/a.jsonl', sizeBytes: 10, mtimeMs: 1 }]]), rebuild: new Set(), }
-        : { warm: new Set(), identities: new Map([['a', { path: '/repo/a.jsonl', sizeBytes: 10, mtimeMs: 3 }]]), rebuild: new Set(['a']), }
+        ? { warm: new Set(['a']), identities: new Map([['a', { path: '/repo/a.jsonl', sizeBytes: 10, mtimeMs: 1 }]]), rebuild: new Set() }
+        : { warm: new Set(), identities: new Map([['a', { path: '/repo/a.jsonl', sizeBytes: 10, mtimeMs: 3 }]]), rebuild: new Set(['a']) }
     }
     const handle = watchActivityBackfill(ctx, undefined, undefined, { ownCache, config: {} })
     await trigger(route)

@@ -133,7 +133,7 @@ describe('Session panel stat previews', () => {
   })
 
   test('aligns all four previews with the top of the chart plot', async () => {
-    const data = head({ requests: [request(), { ...request(), seq: 2, step: 2 }], last: { seq: 2, total: 1200 }, })
+    const data = head({ requests: [request(), { ...request(), seq: 2, step: 2 }], last: { seq: 2, total: 1200 } })
     const m = await mountPanel(data, undefined, true)
     const panel = query(m.container, 'aside')
     Object.defineProperty(panel, 'getBoundingClientRect', { configurable: true, value: () => domRect(800, 0, 360, 700) })

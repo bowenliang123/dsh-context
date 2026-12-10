@@ -140,7 +140,7 @@ describe('usePanelBrief', () => {
 
 describe('briefTipRowsOf', () => {
   const kit = makeKit('en')
-  const conv: ConversationNodeLike = { kind: 'tool-result', seq: 2, call: { name: 'read', argsRaw: '{"file_path":"src/a.ts"}' }, }
+  const conv: ConversationNodeLike = { kind: 'tool-result', seq: 2, call: { name: 'read', argsRaw: '{"file_path":"src/a.ts"}' } }
   const rowOf = (
     response: BriefRowFacts['response'],
     inputs: BriefNodeFacts[] = [],
@@ -154,7 +154,7 @@ describe('briefTipRowsOf', () => {
       { seq: 2, cat: 'skill', tag: 'skill', text: 'ponytail-gain' },
       { seq: 2, cat: 'skill' },
       { seq: 9, cat: 'skill' },
-    ], { opener: { seq: 1, cat: 'user', text: 'Open the turn' }, hiddenInputs: 2, }), seq => seq === 2 ? conv : undefined, kit.t)
+    ], { opener: { seq: 1, cat: 'user', text: 'Open the turn' }, hiddenInputs: 2 }), seq => seq === 2 ? conv : undefined, kit.t)
     assert.equal(lines.length, 6)
     assert.equal(lines[0].tag, kit.t('brief.turn'))
     assert.equal(lines[0].text, 'Open the turn')

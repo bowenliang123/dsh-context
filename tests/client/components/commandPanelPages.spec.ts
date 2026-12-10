@@ -48,7 +48,7 @@ describe('CommandPanel — incremental history fill', () => {
       calls.push(beforeSeq)
       return pages.shift() ?? null
     }
-    const m = await mount(h(PagedPanel, { commands: [cmd(10, { cmd: 'echo 10' }), cmd(12, { cmd: 'echo 12' })], floor: 9, fetchOlder, }))
+    const m = await mount(h(PagedPanel, { commands: [cmd(10, { cmd: 'echo 10' }), cmd(12, { cmd: 'echo 12' })], floor: 9, fetchOlder }))
     try {
       await until(() => rowTexts(m.container).length === 7, 'the history never filled')
       assert.deepEqual(calls, [10, 6, 2], 'each page starts below the previous page’s oldest record')
@@ -70,7 +70,7 @@ describe('CommandPanel — incremental history fill', () => {
       assert.ok(next !== undefined)
       return next.promise
     }
-    const m = await mount(h(PagedPanel, { commands: [cmd(10, { cmd: 'echo 10' }), cmd(12, { cmd: 'echo 12' })], floor: 9, fetchOlder, }))
+    const m = await mount(h(PagedPanel, { commands: [cmd(10, { cmd: 'echo 10' }), cmd(12, { cmd: 'echo 12' })], floor: 9, fetchOlder }))
     try {
       await until(() => text(m.container).includes('Loading earlier runs…'), 'the fill never started')
       assert.ok(!text(m.container).includes('/ 600'), 'the total is unknown before the first page')
@@ -88,7 +88,7 @@ describe('CommandPanel — incremental history fill', () => {
     const fetchOlder = vi.fn<() => Promise<CommandPage | null>>()
       .mockResolvedValueOnce(null)
       .mockResolvedValueOnce(page([cmd(8, { cmd: 'echo 8' })], true, 3))
-    const m = await mount(h(PagedPanel, { commands: [cmd(10, { cmd: 'echo 10' }), cmd(12, { cmd: 'echo 12' })], floor: 9, fetchOlder, }))
+    const m = await mount(h(PagedPanel, { commands: [cmd(10, { cmd: 'echo 10' }), cmd(12, { cmd: 'echo 12' })], floor: 9, fetchOlder }))
     try {
       await until(() => text(m.container).includes('older ones could not be loaded'), 'the failure note never landed')
       assert.ok(text(m.container).includes('Loaded 2 runs'))
@@ -105,7 +105,7 @@ describe('CommandPanel — incremental history fill', () => {
 
   test('a page that makes no backward progress fails the fill instead of looping', async () => {
     const fetchOlder = async (): Promise<CommandPage | null> => page([cmd(10, { cmd: 'echo 10' })], false, 99)
-    const m = await mount(h(PagedPanel, { commands: [cmd(10, { cmd: 'echo 10' }), cmd(12, { cmd: 'echo 12' })], floor: 9, fetchOlder, }))
+    const m = await mount(h(PagedPanel, { commands: [cmd(10, { cmd: 'echo 10' }), cmd(12, { cmd: 'echo 12' })], floor: 9, fetchOlder }))
     try {
       await until(() => text(m.container).includes('older ones could not be loaded'), 'the no-progress guard never fired')
       assert.equal(rowTexts(m.container).length, 2)
@@ -220,7 +220,7 @@ describe('CommandPanel — incremental history fill', () => {
 
     const late = deferred<CommandPage | null>()
     const latePager = vi.fn(() => late.promise)
-    const lateMount = await mount(h(PagedPanel, { commands: [cmd(10, { cmd: 'echo 10' })], floor: 9, fetchOlder: latePager, }))
+    const lateMount = await mount(h(PagedPanel, { commands: [cmd(10, { cmd: 'echo 10' })], floor: 9, fetchOlder: latePager }))
     await until(() => latePager.mock.calls.length === 1, 'the late read never started')
     await lateMount.unmount()
     await act(async () => { late.reject(new Error('unmounted')) })
@@ -236,7 +236,7 @@ describe('CommandPanel — bounded bursts and auto-resume', () => {
       seq -= 1
       return page([cmd(seq, { cmd: `deep-${String(seq)}` })], false, 5_000)
     }
-    const m = await mount(h(PagedPanel, { commands: [cmd(4_001, { cmd: 'echo recent' })], floor: 4_000, fetchOlder, }))
+    const m = await mount(h(PagedPanel, { commands: [cmd(4_001, { cmd: 'echo recent' })], floor: 4_000, fetchOlder }))
     try {
       await until(() => calls.length === 12, 'the burst never paused at the budget')
       const rowsBefore = rowTexts(m.container).length
@@ -257,7 +257,7 @@ describe('CommandPanel — bounded bursts and auto-resume', () => {
       seq -= 1
       return page([cmd(seq, { cmd: `old-${String(seq)}` })], false, 5_000)
     }
-    const m = await mount(h(PagedPanel, { commands: [cmd(4_001, { cmd: 'echo recent' })], floor: 4_000, fetchOlder, }))
+    const m = await mount(h(PagedPanel, { commands: [cmd(4_001, { cmd: 'echo recent' })], floor: 4_000, fetchOlder }))
     try {
       await until(() => calls.length === 12, 'the burst never paused at the budget')
       await until(() => calls.length > 12, 'the visible oldest row never auto-resumed the walk')

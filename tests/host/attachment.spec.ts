@@ -768,7 +768,7 @@ describe('createToolAttribution', () => {
     const app = new Context()
     const fake = {
       register() { return () => {} },
-      layers: { global: { tools: { entries: () => [ ['claim_files', {}], ['pending_write', {}], ['read', {}], ] } } },
+      layers: { global: { tools: { entries: () => [ ['claim_files', {}], ['pending_write', {}], ['read', {}] ] } } },
     }
     app.provide('tools', fake)
     const attribution = createToolAttribution(app)

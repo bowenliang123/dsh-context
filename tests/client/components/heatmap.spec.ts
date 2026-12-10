@@ -102,7 +102,7 @@ describe('Heatmap', () => {
   })
 
   test('the sessions metric depths on each day’s distinct sessions, independently of tokens', async () => {
-    const days = { '2026-09-16': { tokens: 100, sessions: 2, cost: null }, '2026-09-09': { tokens: 75, sessions: 3, cost: null }, }
+    const days = { '2026-09-16': { tokens: 100, sessions: 2, cost: null }, '2026-09-09': { tokens: 75, sessions: 3, cost: null } }
     const m = await mount(h(Heatmap, { days, today: TODAY, weeks: 2, metric: 'sessions' }))
     const byKey = new Map(queryAll<HTMLButtonElement>(m.container, 'button.lc-heat-cell').map(b => [b.getAttribute('aria-label')?.split('\n')[0], b]))
     assert.ok(byKey.get('2026-09-16')?.className.includes('lc-heat-3'), 'two of the three-session peak draws level 3')
@@ -111,7 +111,7 @@ describe('Heatmap', () => {
   })
 
   test('cells carry the page hover tip in data attributes (date, sessions, tokens; an empty day the bare date)', async () => {
-    const m = await mount(h(Heatmap, { days: { '2026-09-16': { tokens: 10, sessions: 3, cost: null } }, today: TODAY, weeks: 2, }))
+    const m = await mount(h(Heatmap, { days: { '2026-09-16': { tokens: 10, sessions: 3, cost: null } }, today: TODAY, weeks: 2 }))
     assert.equal(
       query<HTMLButtonElement>(m.container, 'button.lc-heat-cell').getAttribute('data-lc-tip'),
       '2026-09-16\n3 active sessions\n10 tokens',

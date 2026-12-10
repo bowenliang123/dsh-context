@@ -248,7 +248,7 @@ describe('ContextView — file activity card', () => {
       },
     })
     const View = makeView(ctx)
-    const m = await mount(h(View, { sessionId: 'sv-open-late', useProjection: projectionsFor(fileTimeline()), }))
+    const m = await mount(h(View, { sessionId: 'sv-open-late', useProjection: projectionsFor(fileTimeline()) }))
     await m.unmount()
     resolveProbe({ ok: true, value: true })
     await new Promise(resolve => setTimeout(resolve, 0))
@@ -282,7 +282,7 @@ describe('ContextView — the split generation (slim head + detail channel)', ()
 
   function slimDetail(rev = 6): Record<string, unknown> {
     const rich = richTimeline()
-    return { rev, requests: rich.requests, events: rich.events, nodes: rich.nodes, droppedNodes: rich.droppedNodes, archive: rich.archive, }
+    return { rev, requests: rich.requests, events: rich.events, nodes: rich.nodes, droppedNodes: rich.droppedNodes, archive: rich.archive }
   }
 
   function slimCtx(serve: () => Promise<unknown>): TestClientCtx {
@@ -500,7 +500,7 @@ describe('ContextView — the op-log generation (fileOps on the detail payload)'
     const View = makeView(ctx)
     const m = await mount(h(View, {
       sessionId: 'sv-opslog',
-      useProjection: projectionsFor(timeline({ counts: { turns: 1, steps: 1, injects: 0, compactions: 0, prunes: 0 }, detailRev: 1, })),
+      useProjection: projectionsFor(timeline({ counts: { turns: 1, steps: 1, injects: 0, compactions: 0, prunes: 0 }, detailRev: 1 })),
     }))
     await until(() => text(m.container).includes('README.md'), 'the detail never landed')
     assert.ok(text(m.container).includes('a.ts'), 'both served ops row')
@@ -582,7 +582,7 @@ describe('ContextView — targeted content fetch and image loading', () => {
     const View = makeView(ctx)
     const m = await mount(h(View, {
       sessionId: 'sv-sys',
-      useProjection: projectionsFor(timeline(), { contextHeaders: { headers: [{ seq: 1, time: 0, systemTokens: 5, tools: [] }] }, }),
+      useProjection: projectionsFor(timeline(), { contextHeaders: { headers: [{ seq: 1, time: 0, systemTokens: 5, tools: [] }] } }),
     }))
     const sysRow = queryAll(m.container, '.lc-br-cat-row').find(r => text(r).includes(DICT_EN['cat.system']))
     assert.ok(sysRow !== undefined)
@@ -628,14 +628,14 @@ describe('ContextView — targeted content fetch and image loading', () => {
     const View = makeView(ctx)
     const m = await mount(h(View, {
       sessionId: 'sv-img',
-      useProjection: projectionsFor(timeline({ images: 1, nodes: [{ seq: 1, cat: 'user', tokens: 400, text: 'see this', imgs: 1 }], })),
+      useProjection: projectionsFor(timeline({ images: 1, nodes: [{ seq: 1, cat: 'user', tokens: 400, text: 'see this', imgs: 1 }] })),
       useChat: (sel =>
         sel({
           legacy: { nodes: [{
             kind: 'user',
             seq: 1,
             content: [{ type: 'image', attachment: { attachmentId: 'att-1', name: 'pic.png', bytes: 2048, width: 640, height: 480 } }],
-          }] }
+          }] },
         })),
     }))
     const catRow = queryAll(m.container, '.lc-br-cat-row').find(r => text(r).includes(DICT_EN['cat.user']))
@@ -653,7 +653,7 @@ describe('ContextView — targeted content fetch and image loading', () => {
 describe('ContextView — scroll ledger', () => {
   test('restores the saved position per session and re-applies only once per mount', async () => {
     const View = makeView(new TestClientCtx())
-    const props = { sessionId: 'sv-scroll', useProjection: undefined as ((key: string) => unknown) | undefined, }
+    const props = { sessionId: 'sv-scroll', useProjection: undefined as ((key: string) => unknown) | undefined }
 
     const scroller1 = document.createElement('div')
     scroller1.setAttribute('data-conversation-scroll', '')
@@ -765,7 +765,7 @@ describe('ContextView — command panel', () => {
 
   test('the split generation serves the command log through the detail channel', async () => {
     const rich = commandTimeline([cmd(10, { resultSeq: 3 })])
-    const head = timeline({ counts: { turns: 1, steps: 2, injects: 0, compactions: 0, prunes: 0 }, detailRev: 2, })
+    const head = timeline({ counts: { turns: 1, steps: 2, injects: 0, compactions: 0, prunes: 0 }, detailRev: 2 })
     vi.stubGlobal('fetch', async (_url: string, init?: RequestInit) => {
       const body = typeof init?.body === 'string' ? JSON.parse(init.body) as Record<string, unknown> : {}
       if ('beforeSeq' in body) {

@@ -499,7 +499,7 @@ describe('Multi-Agent Fleet', () => {
       const messages = sessionId === 'q2'
         ? [{ seq: 1, time: 500, kind: 'relay', from: 'q3', text: 'burst' }]
         : []
-      return Promise.resolve({ ok: true, json: () => Promise.resolve({ ok: true, value: { messages, truncated: false } }), } as Response)
+      return Promise.resolve({ ok: true, json: () => Promise.resolve({ ok: true, value: { messages, truncated: false } }) } as Response)
     })
     const snapshot = { byId }
     const ctx = new TestClientCtx({ services: { sessions: { list: { getSnapshot: () => snapshot, subscribe: () => () => {} } } } })

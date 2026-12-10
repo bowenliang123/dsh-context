@@ -195,7 +195,7 @@ describe('catalog defaults', () => {
 
   test('reads the plugin version from its own package manifest when no override is injected', async () => {
     const pkg = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')) as { version: string }
-    const service = createCatalogService({ fetch: fetcherOf([{ match: isVersionUrl, body: { version: '0.90.0' } }]), cachePath: null, })
+    const service = createCatalogService({ fetch: fetcherOf([{ match: isVersionUrl, body: { version: '0.90.0' } }]), cachePath: null })
     assert.equal(service.currentVersion(), pkg.version)
     assert.equal((await service.version()).value, '0.90.0')
   })

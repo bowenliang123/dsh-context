@@ -49,7 +49,7 @@ export function sizeOf(el: HTMLElement, height: number, width = 300): void {
 export function pinBox(el: Element, top: number, height: number, left = 0, width = 300): void {
   Object.defineProperty(el, 'getBoundingClientRect', {
     configurable: true,
-    value: () => ({ top, left, height, width, bottom: top + height, right: left + width, x: left, y: top, toJSON: () => ({}), }) as DOMRect,
+    value: () => ({ top, left, height, width, bottom: top + height, right: left + width, x: left, y: top, toJSON: () => ({}) }) as DOMRect,
   })
 }
 
@@ -75,11 +75,11 @@ export function pinListAt(list: Element, scroller: HTMLElement, contentTop: numb
     configurable: true,
     value: () => {
       const top = contentTop - scroller.scrollTop
-      return { top, y: top, bottom: top + 20, left: 0, x: 0, right: 300, width: 300, height: 20, toJSON: () => ({}), } as DOMRect
+      return { top, y: top, bottom: top + 20, left: 0, x: 0, right: 300, width: 300, height: 20, toJSON: () => ({}) } as DOMRect
     },
   })
 }
 
 export function numbers(el: HTMLElement): { from: number; to: number; top: number; bottom: number } {
-  return { from: Number(el.dataset.from), to: Number(el.dataset.to), top: Number(el.dataset.top), bottom: Number(el.dataset.bottom), }
+  return { from: Number(el.dataset.from), to: Number(el.dataset.to), top: Number(el.dataset.top), bottom: Number(el.dataset.bottom) }
 }

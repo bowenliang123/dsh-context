@@ -8,7 +8,7 @@ export function materializedCache(session: HostSession): OverviewCache {
       identities: new Map(),
       rebuild: new Set(),
     }),
-    probe: async ids => ({ warm: new Set(ids.has(session.id) ? [session.id] : []), identities: new Map(), rebuild: new Set(), }),
+    probe: async ids => ({ warm: new Set(ids.has(session.id) ? [session.id] : []), identities: new Map(), rebuild: new Set() }),
     refresh: async () => ({ identities: new Map(), changed: new Set() }),
     capture: async (ids) => new Map(ids.map(id => [id, null])),
     save: async () => true,
