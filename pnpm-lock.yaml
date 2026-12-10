@@ -43,7 +43,7 @@ importers:
         specifier: ^4.5.0
         version: 4.5.0
       '@stylistic/eslint-plugin':
-        specifier: 5.10.0
+        specifier: ^5.10.0
         version: 5.10.0(eslint@10.13.0(jiti@2.7.0))
       '@tailwindcss/node':
         specifier: 4.3.3
