@@ -352,7 +352,7 @@ function useOverviewPart<T>(options: PartOptions<T>): PartState<T> {
       try {
         const heldPart = heldFor(heldRef.current, key)
         const body: OverviewRequest = { ...request, revision: heldPart === null ? null : heldPart.revision }
-        const read = await postRoute(OVERVIEW_ROUTE, body, overviewValueOf, { label: 'overview ' + request.part })
+        const read = await postRoute(OVERVIEW_ROUTE, body, overviewValueOf, { label: `overview ${request.part}` })
         if (stopped()) return
         if (read === null) {
           setError(true)

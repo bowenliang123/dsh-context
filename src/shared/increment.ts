@@ -139,7 +139,7 @@ export function incrementOf(view: Assembled, base: Assembled | null): Increment 
 
 export function incrementHas(inc: Increment, key: string): boolean {
   if (key === 'sys') return inc.systems.length > 0
-  if (key.startsWith('sys:')) return inc.systems.some(node => 'sys:' + String(node.seq) === key)
+  if (key.startsWith('sys:')) return inc.systems.some(node => `sys:${String(node.seq)}` === key)
   if (key === 'tools') return inc.tools.length > 0
   if (key.startsWith('tool:')) return inc.toolNames.has(key.slice(5))
   return key.startsWith('n') && inc.seqs.has(Number(key.slice(1)))

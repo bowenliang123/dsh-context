@@ -127,7 +127,7 @@ function useSubagentList(ctx: ClientCtx, sessionId: string): ReturnType<typeof s
 
 export function makeContextSection(ctx: ClientCtx, kit: ViewKit): (props: ContextSectionProps) => ReactElement | null {
   const { t, fmt, catLabel } = kit
-  const signed = (value: number): string => value > 0 ? '+' + fmt(value) : fmt(value)
+  const signed = (value: number): string => value > 0 ? `+${fmt(value)}` : fmt(value)
   const stepHead = (turn?: number, step?: number): string => t('tip.stepAt', { t: turn ?? 0, s: step ?? 0 })
   const StackedBar = makeStackedBar(kit)
   const ContextPanelStat = makeContextPanelStat(kit)
@@ -299,7 +299,7 @@ export function makeContextSection(ctx: ClientCtx, kit: ViewKit): (props: Contex
       return [head, ...entryRows, t('timeline.ms.open')].join('. ')
     }
     return (
-      <div ref={sectionRef} className={'lc-psec' + (folded ? ' lc-psec-folded' : '')} data-lc-panel-context="">
+      <div ref={sectionRef} className={`lc-psec${folded ? ' lc-psec-folded' : ''}`} data-lc-panel-context="">
         <button type="button" className="lc-psec-current" onClick={openView('current')} aria-label={t('overview.title')}>
           <span className="lc-psec-figure">
             <b>{fmt(line.tokens)}</b>
@@ -315,7 +315,7 @@ export function makeContextSection(ctx: ClientCtx, kit: ViewKit): (props: Contex
           <Arrow />
         </button>
         <div
-          className={'lc-psec-collapsible' + (folded || settling ? ' lc-psec-collapsible-clip' : '')}
+          className={`lc-psec-collapsible${folded || settling ? ' lc-psec-collapsible-clip' : ''}`}
           onTransitionEnd={settleFold}
         >
           <div className="lc-psec-collapsible-body">
@@ -356,7 +356,7 @@ export function makeContextSection(ctx: ClientCtx, kit: ViewKit): (props: Contex
                               <button
                                 key={group.key}
                                 type="button"
-                                className={'lc-psec-flag' + (linked ? ' lc-psec-flag-on' : '')}
+                                className={`lc-psec-flag${linked ? ' lc-psec-flag-on' : ''}`}
                                 style={{ '--lc-flag-x': `${(group.targetIdx + 0.5) / PANEL_STEP_COUNT * 100}%` } as CSSProperties}
                                 data-kind={lead.kind}
                                 data-target-idx={group.targetIdx}
@@ -390,7 +390,7 @@ export function makeContextSection(ctx: ClientCtx, kit: ViewKit): (props: Contex
                         <button
                           key={step.seq}
                           type="button"
-                          className={'lc-psec-col' + (flagHit !== null && flagHit.targetIdx === index ? ' lc-psec-col-on' : '')}
+                          className={`lc-psec-col${flagHit !== null && flagHit.targetIdx === index ? ' lc-psec-col-on' : ''}`}
                           style={{ gridColumn: index + 1, gridRow: 1 }}
                           data-seq={step.seq}
                           aria-label={`${t('browser.stepAt', { t: step.turn ?? 0, s: step.step ?? 0 })} · ${t('tip.delta', { n: signed(step.net) })}`}

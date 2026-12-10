@@ -43,7 +43,7 @@ const STATE_CACHE_BYTES = 64 * 1024 * 1024
 function coldCursorOf(events: readonly unknown[]): string {
   for (let index = events.length - 1; index >= 0; index--) {
     const seq = asRecord(events[index])?.seq
-    if (typeof seq === 'number' && Number.isFinite(seq)) return 'cold-seq:' + String(seq)
+    if (typeof seq === 'number' && Number.isFinite(seq)) return `cold-seq:${String(seq)}`
   }
   return 'cold-seq:-1'
 }

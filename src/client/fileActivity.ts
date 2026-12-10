@@ -164,8 +164,8 @@ function dotPathOf(path: string, windows: boolean): string {
   const dotPrefix = windows ? /^(?:\.\\)+/ : /^(?:\.\/)+/
   const bare = trimmed.replace(dotPrefix, '')
   if (bare === '' || bare === '.') return '.'
-  if (bare === '..' || bare.startsWith('..' + sep)) return bare
-  return '.' + sep + bare
+  if (bare === '..' || bare.startsWith(`..${sep}`)) return bare
+  return `.${sep}${bare}`
 }
 
 function windowsDisplayPathOf(path: string, workspace: string | undefined): string {
@@ -175,7 +175,7 @@ function windowsDisplayPathOf(path: string, workspace: string | undefined): stri
     const lowerRoot = root.toLowerCase()
     const lowerFull = full.toLowerCase()
     if (lowerFull === lowerRoot) return '.'
-    if (lowerFull.startsWith(lowerRoot + '\\')) return dotPathOf(full.slice(root.length + 1), true)
+    if (lowerFull.startsWith(`${lowerRoot}\\`)) return dotPathOf(full.slice(root.length + 1), true)
   }
   if (isAbsoluteWorkspacePath(full)) return full
   return dotPathOf(full, true)
@@ -189,7 +189,7 @@ function posixDisplayPathOf(path: string, workspace: string | undefined): string
   const root = workspace === undefined ? '' : trimSeps(workspace)
   if (root !== '') {
     if (path === root) return '.'
-    if (path.startsWith(root + '/')) return dotPathOf(path.slice(root.length + 1), false)
+    if (path.startsWith(`${root}/`)) return dotPathOf(path.slice(root.length + 1), false)
   }
   if (path.startsWith('/')) return path
   return dotPathOf(path, false)
@@ -293,7 +293,7 @@ function aggregateOps(ops: readonly FileOp[], before: number | null): FileActivi
 export function mergeByDisplay(entries: readonly FileEntry[], workspace: string | undefined): FileEntry[] {
   const byDisplay = new Map<string, FileEntry>()
   for (const e of entries) {
-    const key = e.pattern === true ? 'p:' + e.path : displayPathOf(e.path, workspace)
+    const key = e.pattern === true ? `p:${e.path}` : displayPathOf(e.path, workspace)
     const prev = byDisplay.get(key)
     if (prev === undefined) {
       byDisplay.set(key, { ...e, ops: [...e.ops] })

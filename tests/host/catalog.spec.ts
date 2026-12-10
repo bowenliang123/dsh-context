@@ -39,7 +39,7 @@ function fetcherOf(
   return (url) => {
     calls.push({ url })
     const route = routes.find(candidate => candidate.match(url))
-    if (route === undefined) return Promise.reject(new Error('unexpected ' + url))
+    if (route === undefined) return Promise.reject(new Error(`unexpected ${url}`))
     if (route.reject === true) return Promise.reject(new Error('down'))
     return Promise.resolve({
       ok: (route.status ?? 200) === 200,

@@ -4,7 +4,7 @@ import type { ClientCtx, InputTriggersFace } from './services'
 import type { ViewKit } from './viewkit'
 
 const COMMAND = 'context'
-const LINE = '/' + COMMAND
+const LINE = `/${COMMAND}`
 
 export function registerContextCommand(ctx: ClientCtx, kit: ViewKit): void {
   ctx.inject(['inputTriggers'], (ictx) => {

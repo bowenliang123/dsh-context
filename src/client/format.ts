@@ -2,17 +2,17 @@ export function fmt(n: number | null | undefined): string {
   if (n === undefined || n === null || isNaN(n)) return '—'
   const sign = n < 0 ? '-' : ''
   const a = Math.abs(n)
-  if (a >= 1e9) return sign + (a / 1e9).toFixed(1) + 'B'
-  if (a >= 1e6) return sign + (a / 1e6).toFixed(1) + 'M'
-  if (a >= 1000) return sign + (a / 1000).toFixed(1) + 'k'
+  if (a >= 1e9) return `${sign + (a / 1e9).toFixed(1)}B`
+  if (a >= 1e6) return `${sign + (a / 1e6).toFixed(1)}M`
+  if (a >= 1000) return `${sign + (a / 1000).toFixed(1)}k`
   return sign + String(Math.round(a))
 }
 
 export function fmtBytes(n: number | null | undefined): string {
   if (n === undefined || n === null || isNaN(n) || n < 0) return '—'
-  if (n >= 1e6) return (n / 1e6).toFixed(1) + ' MB'
-  if (n >= 1000) return (n / 1000).toFixed(1) + ' kB'
-  return String(Math.round(n)) + ' B'
+  if (n >= 1e6) return `${(n / 1e6).toFixed(1)} MB`
+  if (n >= 1000) return `${(n / 1000).toFixed(1)} kB`
+  return `${String(Math.round(n))} B`
 }
 
 export function cacheHitRate(reads: number, billed: number): number | null {

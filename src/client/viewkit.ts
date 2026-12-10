@@ -34,7 +34,7 @@ export function makeViewKit(t: Translate, locale?: LocaleService): ViewKit {
     fmtTime,
     fmtDuration,
     fmtShare,
-    catLabel: key => t('cat.' + key),
+    catLabel: key => t(`cat.${key}`),
     eventLabel,
     eventLabelParts,
     eventAt,

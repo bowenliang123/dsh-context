@@ -22,9 +22,7 @@ function deferred<T>(): { promise: Promise<T>; resolve: (value: T) => void } {
 
 function Harness(props: { sessionId: string; headSeq: number | null; wantedSeq: number | null }): ReactElement {
   const state = usePanelBrief(props.sessionId, props.headSeq, props.wantedSeq)
-  return h('div', {},
-    h('span', { className: 'brief-row' }, state.row === null ? 'none' : String(state.row.seq)),
-    h('span', { className: 'brief-loading' }, state.loading ? 'loading' : 'idle'),
+  return h('div', {}, h('span', { className: 'brief-row' }, state.row === null ? 'none' : String(state.row.seq)), h('span', { className: 'brief-loading' }, state.loading ? 'loading' : 'idle'),
   )
 }
 
@@ -228,12 +226,12 @@ describe('briefTipRowsOf', () => {
     const response = { seq: 3, cat: 'assistant' as const, tag: 'read' }
     const clipped = briefTipRowsOf(rowOf(response), () => assistant('x'.repeat(300)), kit.t)
     assert.equal(clipped[0].tag, kit.t('brief.think'))
-    assert.equal(clipped[0].text, 'x'.repeat(240) + '…')
+    assert.equal(clipped[0].text, `${'x'.repeat(240)}…`)
     assert.equal(clipped[1].text, 'read')
-    const trimmed = briefTipRowsOf(rowOf(response), () => assistant('y'.repeat(239) + ' tail'), kit.t)
-    assert.equal(trimmed[0].text, 'y'.repeat(239) + '…')
-    const emoji = briefTipRowsOf(rowOf(response), () => assistant('x'.repeat(239) + '😀 tail'), kit.t)
-    assert.equal(emoji[0].text, 'x'.repeat(239) + '…')
+    const trimmed = briefTipRowsOf(rowOf(response), () => assistant(`${'y'.repeat(239)} tail`), kit.t)
+    assert.equal(trimmed[0].text, `${'y'.repeat(239)}…`)
+    const emoji = briefTipRowsOf(rowOf(response), () => assistant(`${'x'.repeat(239)}😀 tail`), kit.t)
+    assert.equal(emoji[0].text, `${'x'.repeat(239)}…`)
     const blank = briefTipRowsOf(rowOf(response), () => assistant(' \n '), kit.t)
     assert.deepEqual(blank.map(line => line.tag), [kit.t('brief.call')])
   })

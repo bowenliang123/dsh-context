@@ -59,7 +59,7 @@ export async function loadAllHistory<T extends HistoryRow>(
 export type HistorySeqRow = { seq: number; ord?: number }
 
 export function historyRowKey(row: HistorySeqRow): string {
-  return String(row.seq) + ':' + String(row.ord ?? '')
+  return `${String(row.seq)}:${String(row.ord ?? '')}`
 }
 
 function compareRows(a: HistorySeqRow, b: HistorySeqRow): number {

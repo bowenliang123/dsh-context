@@ -98,7 +98,7 @@ export function makeCommandPanel(kit: ViewKit): ComponentType<CommandPanelProps>
     )
   }
 
-  return memo(function CommandPanel(props: CommandPanelProps): ReactElement {
+  return memo((props: CommandPanelProps): ReactElement => {
     kit.useLocaleTick()
     const highlightShell = useCodeHighlighter('bash')
     const highlightPwsh = useCodeHighlighter('powershell')
@@ -193,7 +193,7 @@ export function makeCommandPanel(kit: ViewKit): ComponentType<CommandPanelProps>
     const [progQuery, setProgQuery] = useState('')
     const railPreview = (cmd: string): string => {
       const first = previewTextOf(cmd, props.workspace)
-      return first.length > 34 ? first.slice(0, 34) + '…' : first
+      return first.length > 34 ? `${first.slice(0, 34)}…` : first
     }
     type LensPatch = { filter?: CommandFilter; query?: string; sort?: CommandSort; program?: string | null }
     const lensActive = (patch: LensPatch): boolean =>
@@ -242,15 +242,15 @@ export function makeCommandPanel(kit: ViewKit): ComponentType<CommandPanelProps>
     }
     if (attention.failing !== undefined) {
       const f = attention.failing
-      pushAttention({ key: 'failing', label: t('cmds.rail.failing'), value: f.program, n: '×' + fmt(f.count) }, { filter: 'failed', program: f.program, query: f.program })
+      pushAttention({ key: 'failing', label: t('cmds.rail.failing'), value: f.program, n: `×${fmt(f.count)}` }, { filter: 'failed', program: f.program, query: f.program })
     }
     if (attention.repeats !== undefined) {
       const r = attention.repeats
-      pushAttention({ key: 'repeats', label: t('cmds.rail.repeats'), value: railPreview(r.cmd), n: '×' + fmt(r.count), title: r.cmd }, { query: r.cmd })
+      pushAttention({ key: 'repeats', label: t('cmds.rail.repeats'), value: railPreview(r.cmd), n: `×${fmt(r.count)}`, title: r.cmd }, { query: r.cmd })
     }
     if (attention.background !== undefined) {
       const bg = attention.background
-      pushAttention({ key: 'background', label: t('cmds.rail.bgRuns'), value: '', n: '×' + fmt(bg) }, { filter: 'background' })
+      pushAttention({ key: 'background', label: t('cmds.rail.bgRuns'), value: '', n: `×${fmt(bg)}` }, { filter: 'background' })
     }
     const topProgramN = Math.max(1, ...programs.map(p => p.n))
     const pq = progQuery.trim().toLowerCase()
@@ -294,7 +294,7 @@ export function makeCommandPanel(kit: ViewKit): ComponentType<CommandPanelProps>
             </button>
             <button type="button" className="lc-cmd-kpi lc-cmd-kpi-fail" onClick={() => { applyLens({ filter: 'failed' }) }}>
               <b>{fmt(tally.failed)}</b>
-              <span>{t('cmds.rail.failed')}{tally.runs > 0 ? ' · ' + kit.fmtShare(tally.failed, tally.runs) : ''}</span>
+              <span>{t('cmds.rail.failed')}{tally.runs > 0 ? ` · ${kit.fmtShare(tally.failed, tally.runs)}` : ''}</span>
             </button>
             <button type="button" className="lc-cmd-kpi lc-cmd-kpi-bg" onClick={() => { applyLens({ filter: 'background' }) }}>
               <b>{fmt(tally.bg)}</b><span>{t('cmds.rail.background')}</span>
@@ -309,7 +309,7 @@ export function makeCommandPanel(kit: ViewKit): ComponentType<CommandPanelProps>
                 <button
                   key={row.key}
                   type="button"
-                  className={'lc-cmd-attn-row lc-cmd-attn-' + row.key + (row.active ? ' lc-cmd-attn-on' : '')}
+                  className={`lc-cmd-attn-row lc-cmd-attn-${row.key}${row.active ? ' lc-cmd-attn-on' : ''}`}
                   title={row.title}
                   aria-pressed={row.active}
                   onClick={row.apply}
@@ -345,14 +345,14 @@ export function makeCommandPanel(kit: ViewKit): ComponentType<CommandPanelProps>
                   <button
                     key={p.name}
                     type="button"
-                    className={'lc-cmd-prog' + (programPick === p.name ? ' lc-cmd-prog-on' : '')}
+                    className={`lc-cmd-prog${programPick === p.name ? ' lc-cmd-prog-on' : ''}`}
                     title={t(programPick === p.name ? 'cmds.rail.topTipOn' : 'cmds.rail.topTip', { name: p.name })}
                     aria-pressed={programPick === p.name}
                     onClick={() => { pickProgram(programPick === p.name ? null : p.name) }}
                   >
                     <i className="lc-cmd-prog-dot" style={{ background: color }} />
                     <span className="lc-cmd-prog-name">{p.name}</span>
-                    <span className="lc-cmd-prog-n">{'×' + fmt(p.n)}</span>
+                    <span className="lc-cmd-prog-n">{`×${fmt(p.n)}`}</span>
                     <span className="lc-cmd-prog-runs">
                       {t(p.runs === 1 ? 'cmds.rail.programRun' : 'cmds.rail.programRuns', { n: fmt(p.runs) })}
                     </span>
@@ -405,7 +405,7 @@ export function makeCommandPanel(kit: ViewKit): ComponentType<CommandPanelProps>
       if (rec.sandbox !== undefined) facts.push(<span key="sand">{t('cmds.sandboxAsk', { s: rec.sandbox })}</span>)
       const result = target !== undefined ? results.get(target) : undefined
       const factsEl = facts.length > 0 ? <div className="lc-cmd-detail-facts">{facts}</div> : null
-      const stampSuffix = stamp !== null ? ' · ' + t('browser.stepAt', { t: stamp.turn, s: stamp.step }) : ''
+      const stampSuffix = stamp !== null ? ` · ${t('browser.stepAt', { t: stamp.turn, s: stamp.step })}` : ''
       const resultCard = target !== undefined && props.fetchContent !== undefined ? (
         result !== undefined && result.state === 'ready' ? (
           <FindCard
@@ -466,10 +466,10 @@ export function makeCommandPanel(kit: ViewKit): ComponentType<CommandPanelProps>
       const locatable = props.onLocate !== undefined && target !== undefined
       const bodyId = bodyIdOf(index)
       const toggle = (): void => { setOpenSeq(open ? null : rec.seq) }
-      const stampSuffix = stamp !== null ? ' · ' + t('browser.stepAt', { t: stamp.turn, s: stamp.step }) : ''
+      const stampSuffix = stamp !== null ? ` · ${t('browser.stepAt', { t: stamp.turn, s: stamp.step })}` : ''
       const collapsedDescription = open ? undefined : rec.description
       return (
-        <div key={rec.seq} className={'lc-cmd-item' + (index % 2 === 0 ? ' lc-cmd-item-alt' : '') + (open ? ' lc-cmd-item-on' : '')} ref={scope.measure(String(rec.seq))}>
+        <div key={rec.seq} className={`lc-cmd-item${index % 2 === 0 ? ' lc-cmd-item-alt' : ''}${open ? ' lc-cmd-item-on' : ''}`} ref={scope.measure(String(rec.seq))}>
           <div
             className="lc-cmd-row hover:bg-(--dsw-alias-interactive-bg-hover)"
             title={rec.description ?? view.preview}
@@ -477,15 +477,15 @@ export function makeCommandPanel(kit: ViewKit): ComponentType<CommandPanelProps>
           >
             <button
               type="button"
-              className={'lc-cmd-toggle' + (collapsedDescription ? ' lc-cmd-toggle-desc' : '')}
+              className={`lc-cmd-toggle${collapsedDescription ? ' lc-cmd-toggle-desc' : ''}`}
               tabIndex={scope.tabIndexFor(String(rec.seq))}
               aria-expanded={open}
               {...(open ? { 'aria-controls': bodyId } : {})}
               aria-label={t(open ? 'fleet.collapse' : 'fleet.expand')}
               onClick={(ev) => { ev.stopPropagation(); toggle() }}
             >
-              <span className={'lc-br-chev' + (open ? ' lc-br-chev-on' : '')} />
-              <span className={'lc-cmd-st lc-cmd-st-' + st.cls} title={st.tip}>{st.glyph}</span>
+              <span className={`lc-br-chev${open ? ' lc-br-chev-on' : ''}`} />
+              <span className={`lc-cmd-st lc-cmd-st-${st.cls}`} title={st.tip}>{st.glyph}</span>
               <span className="lc-cmd-copy">
                 {collapsedDescription ? <span className="lc-cmd-desc" title={collapsedDescription}>{collapsedDescription}</span> : null}
                 <span className="lc-cmd-cmd">
@@ -503,7 +503,7 @@ export function makeCommandPanel(kit: ViewKit): ComponentType<CommandPanelProps>
               {d !== undefined
                 ? (
                   <span
-                    className={'lc-cmd-dur' + (d >= 60_000 ? ' lc-cmd-dur-3' : d >= 10_000 ? ' lc-cmd-dur-2' : d >= 1000 ? ' lc-cmd-dur-1' : '')}
+                    className={`lc-cmd-dur${d >= 60_000 ? ' lc-cmd-dur-3' : d >= 10_000 ? ' lc-cmd-dur-2' : d >= 1000 ? ' lc-cmd-dur-1' : ''}`}
                     title={rec.derived === true ? t('cmds.derivedTip') : undefined}
                   >
                     {rec.derived === true ? '≈' : ''}{fmtDuration(d)}
@@ -523,10 +523,10 @@ export function makeCommandPanel(kit: ViewKit): ComponentType<CommandPanelProps>
                     props.onLocate?.(rec)
                   }}
                 >
-                  {stamp !== null ? t('browser.stepAt', { t: stamp.turn, s: stamp.step }) + ' · ' : ''}{fmtTime(rec.time)}
+                  {stamp !== null ? `${t('browser.stepAt', { t: stamp.turn, s: stamp.step })} · ` : ''}{fmtTime(rec.time)}
                 </button>
               )
-              : <span className="lc-cmd-time">{stamp !== null ? t('browser.stepAt', { t: stamp.turn, s: stamp.step }) + ' · ' : ''}{fmtTime(rec.time)}</span>}
+              : <span className="lc-cmd-time">{stamp !== null ? `${t('browser.stepAt', { t: stamp.turn, s: stamp.step })} · ` : ''}{fmtTime(rec.time)}</span>}
           </div>
           {open ? detailOf(view, bodyId) : null}
         </div>
@@ -545,11 +545,11 @@ export function makeCommandPanel(kit: ViewKit): ComponentType<CommandPanelProps>
               <button
                 key={f}
                 type="button"
-                className={'lc-gran-btn lc-cmd-chip-' + f + (filter === f ? ' lc-gran-on' : '')}
+                className={`lc-gran-btn lc-cmd-chip-${f}${filter === f ? ' lc-gran-on' : ''}`}
                 aria-pressed={filter === f}
                 onClick={() => { setFilter(cur => (cur === f ? 'all' : f)) }}
               >
-                {t('cmds.filter.' + f)}
+                {t(`cmds.filter.${f}`)}
                 <b className="lc-fa-n">{fmt(counts[f])}</b>
               </button>
             ))}
@@ -571,11 +571,11 @@ export function makeCommandPanel(kit: ViewKit): ComponentType<CommandPanelProps>
                   <button
                     key={k}
                     type="button"
-                    className={'lc-gran-btn' + (sort === k ? ' lc-gran-on' : '')}
+                    className={`lc-gran-btn${sort === k ? ' lc-gran-on' : ''}`}
                     aria-pressed={sort === k}
                     onClick={() => { setSort(k) }}
                   >
-                    {t('cmds.sort.' + k)}
+                    {t(`cmds.sort.${k}`)}
                   </button>
                 ))}
               </span>

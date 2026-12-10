@@ -32,16 +32,13 @@ export function Probe(props: ProbeProps) {
     'data-top': scope.topPad,
     'data-bottom': scope.bottomPad,
     'data-enabled': String(scope.enabled),
-  },
-  rows === null
+  }, rows === null
     ? props.rows?.(keys, scope)
     : rows.slice(scope.from, scope.to + 1).map(({ key, index }) => h('div', {
       key,
       'data-row': key,
       ref: scope.measure(key),
-    }, h('button', { 'data-focus': key, tabIndex: scope.tabIndexFor(key) }, key + ':' + String(index)))),
-  h('input', { key: 'guard-input', 'data-guard': 'input' }),
-  h('div', { key: 'guard-editable', 'data-guard': 'editable', contentEditable: true }))
+    }, h('button', { 'data-focus': key, tabIndex: scope.tabIndexFor(key) }, `${key}:${String(index)}`))), h('input', { key: 'guard-input', 'data-guard': 'input' }), h('div', { key: 'guard-editable', 'data-guard': 'editable', contentEditable: true }))
 }
 
 export function sizeOf(el: HTMLElement, height: number, width = 300): void {

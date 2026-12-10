@@ -42,7 +42,7 @@ export function usePanelBrief(sessionId: string, headSeq: number | null, wantedS
       setLoading(false)
       return undefined
     }
-    const key = sessionId + ':' + String(headSeq)
+    const key = `${sessionId}:${String(headSeq)}`
     if (loadedKey.current === key) {
       setLoading(false)
       return undefined
@@ -92,12 +92,12 @@ function clipPreview(text: string): string {
   const cut = flat.slice(0, PREVIEW_MAX)
   const last = cut.charCodeAt(cut.length - 1)
   const safe = last >= 0xD800 && last <= 0xDBFF ? cut.slice(0, -1) : cut
-  return safe.trimEnd() + '…'
+  return `${safe.trimEnd()}…`
 }
 
 function callLineOf(conv: ConversationNodeLike | undefined): string {
   return callPreviewsOf(conv)
-    .map(call => call.summary === null ? call.name : call.name + ' · ' + call.summary)
+    .map(call => call.summary === null ? call.name : `${call.name} · ${call.summary}`)
     .join(' › ')
 }
 

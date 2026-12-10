@@ -38,7 +38,7 @@ export function makeSystemText(kit: {
     previewOf(content, sys, index) {
       const text = content.get(sys.seq)?.system?.replace(/\s+/g, ' ').trim().slice(0, 80) ?? ''
       const label = t('browser.systemVersion', { n: index + 1 })
-      return text === '' ? label : label + ' · ' + text
+      return text === '' ? label : `${label} · ${text}`
     },
     bodyOf(content, note, sys) {
       const epoch = content.get(sys.seq)
@@ -162,7 +162,7 @@ function DocumentBlock({ block, format, t, flat = false }: {
   flat?: boolean
 }): ReactElement {
   return (
-    <section className={'lc-sys-block' + (flat ? ' lc-sys-flat' : '')} data-search={`${block.name}\n${block.text}`}>
+    <section className={`lc-sys-block${flat ? ' lc-sys-flat' : ''}`} data-search={`${block.name}\n${block.text}`}>
       {flat ? null : <SectionTitle block={block} t={t} />}
       <BlockBody block={block} format={format} t={t} />
       {block.notice === undefined ? null : <div className="lc-sys-notice">{block.notice}</div>}
@@ -254,7 +254,7 @@ function SystemDocument(props: {
   const copyButton = (
     <button
       type="button"
-      className={'lc-rich-copy' + (copied ? ' lc-rich-copy-on' : '')}
+      className={`lc-rich-copy${copied ? ' lc-rich-copy-on' : ''}`}
       title={copied ? t('browser.systemCopied') : t('browser.systemCopy')}
       aria-label={copied ? t('browser.systemCopied') : t('browser.systemCopy')}
       onClick={copy}

@@ -47,7 +47,7 @@ describe('imageLoaderOf — the uiConversation loader', () => {
   test('uses the uiConversation.imageUrl face', async () => {
     const calls: string[] = []
     const load = imageLoaderOf(ctxWith({ uiConversation: { imageUrl: (sid: string, att: { attachmentId: string }) => {
-      calls.push(sid + ':' + att.attachmentId)
+      calls.push(`${sid}:${att.attachmentId}`)
       return Promise.resolve('blob:modern')
     } } }), 'sv')
     assert.equal(await load!(attachment), 'blob:modern')
@@ -546,8 +546,7 @@ describe('timelineOf — the live system-prompt nodes', () => {
       ...base,
       systems: [null,
         { seq: 9, time: 900, tokens: 5, position: 1 },
-        { seq: 2, time: 200, tokens: 3, position: 1 },
-      ],
+        { seq: 2, time: 200, tokens: 3, position: 1 },],
     })
     assert.deepEqual(out?.systems?.map(node => node.seq), [2, 9])
   })

@@ -753,7 +753,7 @@ describe('RecomCard cache ttl', () => {
     let calls = 0
     vi.stubGlobal('fetch', async () => {
       calls += 1
-      return { ok: true, json: async () => ({ value: [{ ...remoteRecom(), id: 'x' + String(calls) }], degraded: false }) }
+      return { ok: true, json: async () => ({ value: [{ ...remoteRecom(), id: `x${String(calls)}` }], degraded: false }) }
     })
     try {
       const first = await mount(h(RecomCard, {}))

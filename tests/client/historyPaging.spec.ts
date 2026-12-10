@@ -181,7 +181,7 @@ describe('history merge', () => {
 })
 
 function file(seq: number): FileOpRecord {
-  return { seq, path: 'f' + String(seq), kind: 'read', tool: 'read', err: false, added: 0, removed: 0 }
+  return { seq, path: `f${String(seq)}`, kind: 'read', tool: 'read', err: false, added: 0, removed: 0 }
 }
 
 function page(over: { rows: FileOpRecord[]; first: number; total: number; beforeIndex?: number; beforeSeq?: number }): HistoryPage {

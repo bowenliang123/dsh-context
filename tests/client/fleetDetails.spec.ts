@@ -93,8 +93,8 @@ describe('useFleetDetails — progressive family loading', () => {
       const rows: Record<string, FleetDetail> = {}
       for (const id of ids) {
         rows[id] = detailWith({
-          messages: [{ seq: 1, time: 1, kind: 'relay', text: 'm-' + id }],
-          delegations: [{ seq: 2, time: 2, to: 'kid-' + id, mode: 'continuable', label: 'duty' }],
+          messages: [{ seq: 1, time: 1, kind: 'relay', text: `m-${id}` }],
+          delegations: [{ seq: 2, time: 2, to: `kid-${id}`, mode: 'continuable', label: 'duty' }],
         })
       }
       return Promise.resolve(batchOf(rows))
@@ -125,8 +125,8 @@ describe('useFleetDetails — progressive family loading', () => {
       for (const id of ids) {
         rows[id] = detailWith({
           messages: [{ seq: 1, time: 1, kind: 'relay', text: 'x'.repeat(500_000) }],
-          initialPrompt: 'prompt-' + id,
-          delegations: [{ seq: 2, time: 2, to: 'kid-' + id, mode: 'continuable' }],
+          initialPrompt: `prompt-${id}`,
+          delegations: [{ seq: 2, time: 2, to: `kid-${id}`, mode: 'continuable' }],
         })
       }
       return Promise.resolve(batchOf(rows))
@@ -224,8 +224,8 @@ describe('useFleetDetails — progressive family loading', () => {
       const rows: Record<string, FleetDetail> = {}
       for (const id of ids) {
         rows[id] = mode === 'history'
-          ? detailWith({ messages: Array.from({ length: 5 }, (_, i) => ({ seq: i + 1, time: i + 1, kind: 'relay' as const, text: 'old-' + String(i) })) })
-          : detailWith({ messages: [{ seq: 1, time: 1, kind: 'relay', text: 'preview-' + String(previewStamp) }], messagesTotal: 5 })
+          ? detailWith({ messages: Array.from({ length: 5 }, (_, i) => ({ seq: i + 1, time: i + 1, kind: 'relay' as const, text: `old-${String(i)}` })) })
+          : detailWith({ messages: [{ seq: 1, time: 1, kind: 'relay', text: `preview-${String(previewStamp)}` }], messagesTotal: 5 })
       }
       return Promise.resolve(batchOf(rows))
     })
@@ -287,9 +287,9 @@ describe('useFleetDetails — progressive family loading', () => {
     const cache = new FleetDetailCache()
     vi.spyOn(cache, 'fetchSummary').mockResolvedValue(null)
     vi.spyOn(cache, 'fetch').mockImplementation((id: string) => Promise.resolve(detailWith({
-      messages: [{ seq: 1, time: 1, kind: 'relay', text: 'single-' + id }],
+      messages: [{ seq: 1, time: 1, kind: 'relay', text: `single-${id}` }],
       messagesTotal: 2,
-      delegations: [{ seq: 2, time: 2, to: 'kid-' + id, mode: 'continuable' }],
+      delegations: [{ seq: 2, time: 2, to: `kid-${id}`, mode: 'continuable' }],
     })))
     vi.spyOn(cache, 'fetchHistory').mockResolvedValue(detailWith({
       messages: Array.from({ length: 2 }, (_, i) => ({ seq: i + 1, time: i + 1, kind: 'relay' as const, text: 'history' })),
@@ -590,8 +590,8 @@ describe('useFleetDetails — facts, ordering and edge states', () => {
       for (const id of ids) {
         rows[id] = detailWith({
           messagesTotal: 1,
-          lastReply: { time: 2, text: 'reply-' + id },
-          roster: [{ name: 'name-' + id, description: 'duty' }],
+          lastReply: { time: 2, text: `reply-${id}` },
+          roster: [{ name: `name-${id}`, description: 'duty' }],
         })
       }
       return Promise.resolve(batchOf(rows))
@@ -896,11 +896,11 @@ describe('useFleetDetails — full-scope totals with a capped payload ledger', (
       const rows: Record<string, FleetDetail> = {}
       for (const id of ids) {
         rows[id] = mode === 'history'
-          ? detailWith({ messages: Array.from({ length: 5 }, (_, i) => ({ seq: i + 1, time: i + 1, kind: 'relay' as const, text: 'event-' + String(i) })) })
+          ? detailWith({ messages: Array.from({ length: 5 }, (_, i) => ({ seq: i + 1, time: i + 1, kind: 'relay' as const, text: `event-${String(i)}` })) })
           : detailWith({
             messagesTotal: 5,
             messages: [{ seq: 1, time: 1, kind: 'relay', text: 'preview' }],
-            delegations: [{ seq: 2, time: 2, to: 'kid-' + id, mode: 'continuable' }],
+            delegations: [{ seq: 2, time: 2, to: `kid-${id}`, mode: 'continuable' }],
           })
       }
       return Promise.resolve(batchOf(rows))

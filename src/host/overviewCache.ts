@@ -366,8 +366,8 @@ export function createOverviewCache(options: OverviewCacheOptions = {}): Overvie
     ;(timer as { unref?: () => void }).unref?.()
   }
 
-  const waitForCapacity = async (): Promise<boolean> => {
-    return await new Promise<boolean>((resolve) => {
+  const waitForCapacity = async (): Promise<boolean> =>
+    await new Promise<boolean>((resolve) => {
       const ready = (): void => {
         clearTimeout(timeout)
         resolve(!disposed)
@@ -379,7 +379,6 @@ export function createOverviewCache(options: OverviewCacheOptions = {}): Overvie
       ;(timeout as { unref?: () => void }).unref?.()
       capacityWaiters.add(ready)
     })
-  }
 
   const accept = async (descriptor: Descriptor): Promise<boolean> => {
     for (;;) {

@@ -39,7 +39,7 @@ export function AgentAvatar(props: {
       aria-hidden="true"
     >
       {label.lines.map((line, index) => (
-        <span key={index} className={'lc-comms-avatar-text' + (index > 0 ? ' lc-comms-avatar-num' : '')}>{line}</span>
+        <span key={index} className={`lc-comms-avatar-text${index > 0 ? ' lc-comms-avatar-num' : ''}`}>{line}</span>
       ))}
     </span>
   )

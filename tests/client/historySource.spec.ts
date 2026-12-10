@@ -28,7 +28,7 @@ describe('history pages', () => {
     let rev = 1
     const store = historyStoreOf(async (part, cursor) => {
       const beforeSeq = cursor?.beforeSeq
-      calls.push(part + ':' + String(beforeSeq))
+      calls.push(`${part}:${String(beforeSeq)}`)
       if (part === 'requests') {
         return beforeSeq === undefined
           ? page(rev === 1 ? [request(3), request(4)] : [request(4), request(5)], 2, rev === 1 ? 4 : 5, false, 3, rev)

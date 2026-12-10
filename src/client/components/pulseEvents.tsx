@@ -140,7 +140,7 @@ interface PulseEventsProps {
 
 const EVENT_KINDS = ['all', 'message', 'report', 'delegation'] as const
 
-export const PulseEvents = memo(function PulseEvents(props: PulseEventsProps): ReactElement {
+export const PulseEvents = memo((props: PulseEventsProps): ReactElement => {
   const { t } = props
   const inspectorRef = useRef<HTMLDivElement | null>(null)
   const listRef = useRef<HTMLUListElement | null>(null)
@@ -215,7 +215,7 @@ export const PulseEvents = memo(function PulseEvents(props: PulseEventsProps): R
             <button
               key={kind}
               type="button"
-              className={'lc-gran-btn' + (props.kind === kind ? ' lc-gran-on' : '')}
+              className={`lc-gran-btn${props.kind === kind ? ' lc-gran-on' : ''}`}
               aria-pressed={props.kind === kind}
               onClick={() => { props.onKind(kind) }}
             >

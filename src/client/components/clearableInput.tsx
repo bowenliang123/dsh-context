@@ -42,7 +42,7 @@ export function ClearButton(props: { label: string; onClick: () => void; classNa
   return (
     <button
       type="button"
-      className={'lc-searchbox-x' + (props.className !== undefined ? ' ' + props.className : '')}
+      className={`lc-searchbox-x${props.className !== undefined ? ` ${props.className}` : ''}`}
       title={props.label}
       aria-label={props.label}
       onMouseDown={(ev) => { ev.preventDefault() }}
@@ -67,7 +67,7 @@ export function ClearableInput(props: ClearableInputProps): ReactElement {
     clearOnEscape(ev, () => { props.onChange('') })
   }
   return (
-    <span className={'lc-searchbox' + (filled ? ' lc-searchbox-on' : '') + (hasTrailing ? ' lc-searchbox-with-tools' : '')}>
+    <span className={`lc-searchbox${filled ? ' lc-searchbox-on' : ''}${hasTrailing ? ' lc-searchbox-with-tools' : ''}`}>
       <input
         ref={ref}
         type={props.type ?? 'text'}

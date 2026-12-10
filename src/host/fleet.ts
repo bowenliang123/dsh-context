@@ -43,7 +43,7 @@ function textOfContent(content: unknown): string {
 const REMINDER_PREFIX = /^\s*<system-reminder>[\s\S]*?<\/system-reminder>\s*/
 
 function clip(text: string, max: number): { text: string; cut: boolean } {
-  return text.length > max ? { text: text.slice(0, max) + '…', cut: true } : { text, cut: false }
+  return text.length > max ? { text: `${text.slice(0, max)}…`, cut: true } : { text, cut: false }
 }
 
 function descriptorOf(data: Record<string, unknown>): FleetDescriptor | null {

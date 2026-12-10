@@ -81,7 +81,7 @@ for (const file of files) {
     if (ev !== null && typeof ev === 'object' && typeof (ev as { seq?: unknown }).seq === 'number') events.push(ev as TimelineEvent)
   }
   if (events.length === 0) {
-    console.error('NO EVENTS ' + file)
+    console.error(`NO EVENTS ${file}`)
     failed = 1
     continue
   }
@@ -129,11 +129,11 @@ for (const file of files) {
     && surfaceTotal === breakdown.messageTokens + imageDelta
   if (!match) failed = 1
   console.log(
-    (match ? 'MATCH    ' : 'MISMATCH ')
+    `${(match ? 'MATCH    ' : 'MISMATCH ')
     + file
-    + ' official=' + String(breakdown.systemTokens) + '/' + String(breakdown.toolsTokens) + '/' + String(breakdown.messageTokens)
-    + ' plugin=' + String(view.current.system) + '/' + String(view.current.tools) + '/' + String(surfaceTotal)
-    + (imageDelta !== 0 ? ' imageDelta=' + String(imageDelta) : ''),
+     } official=${String(breakdown.systemTokens)}/${String(breakdown.toolsTokens)}/${String(breakdown.messageTokens)
+     } plugin=${String(view.current.system)}/${String(view.current.tools)}/${String(surfaceTotal)
+     }${imageDelta !== 0 ? ` imageDelta=${String(imageDelta)}` : ''}`,
   )
 }
 process.exit(failed)

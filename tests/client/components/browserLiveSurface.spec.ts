@@ -684,7 +684,7 @@ describe('ContextBrowser tool results', () => {
   const convNodes: ConversationNodeLike[] = cases.map(c => ({
     kind: 'tool-result', seq: c.seq,
     call: { name: 'bash', argsRaw: '{"description":"run it"}' },
-    content: [{ type: 'image', attachment: { attachmentId: 'x' + String(c.seq) } }, null, { type: 'text', text: c.tail }],
+    content: [{ type: 'image', attachment: { attachmentId: `x${String(c.seq)}` } }, null, { type: 'text', text: c.tail }],
   }))
   convNodes.push(
     { kind: 'tool-result', seq: 91, call: { name: 'read', argsRaw: '{}' }, content: [{ type: 'text', text: 'denied' }], isError: true },
@@ -848,8 +848,8 @@ describe('ContextBrowser targeted content fetch', () => {
     const fetched: string[] = []
     let session = 'A'
     const fetchContent = async (seq: number) => {
-      fetched.push(session + ':' + String(seq))
-      return { kind: 'user', seq, content: [{ type: 'text', text: session + ' BODY' }] } as ConversationNodeLike
+      fetched.push(`${session}:${String(seq)}`)
+      return { kind: 'user', seq, content: [{ type: 'text', text: `${session} BODY` }] } as ConversationNodeLike
     }
     const mountWith = (value: string) => props({ data, convNodes: [], fetchContent, session: value })
     const m = await mount(h(Browser, mountWith('A')))
@@ -871,7 +871,7 @@ describe('ContextBrowser targeted content fetch', () => {
     const fetchContent = (seq: number): Promise<ConversationNodeLike | null> => {
       fetchedFor.push(seq)
       if (seq === 5) return new Promise((resolve, reject) => { deferreds.push({ resolve, reject }) })
-      return Promise.resolve({ kind: 'user', seq, content: [{ type: 'text', text: 'BODY ' + String(seq) }] } as ConversationNodeLike)
+      return Promise.resolve({ kind: 'user', seq, content: [{ type: 'text', text: `BODY ${String(seq)}` }] } as ConversationNodeLike)
     }
     let snap: { nodes?: readonly ConversationNodeLike[] } = { nodes: [] }
     const el = () => h(Browser, props({ data, convNodes: snap.nodes, fetchContent }))

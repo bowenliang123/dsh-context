@@ -767,9 +767,9 @@ function row(over: Partial<CommsRow> & { seq: number; to: string; time: number; 
 describe('party keys', () => {
   test('an id outranks a name; name-only parties key by name; the bare arrow is unknown; channels are unordered and agent scope matches either side', () => {
     assert.equal(fromPartyOf(row({ seq: 1, to: 'a', time: 1, text: 'x', from: 'b', fromName: 'Bee' })), 'b')
-    assert.equal(fromPartyOf(row({ seq: 1, to: 'a', time: 1, text: 'x', fromName: 'Bee' })), NAME_PARTY_PREFIX + 'Bee')
+    assert.equal(fromPartyOf(row({ seq: 1, to: 'a', time: 1, text: 'x', fromName: 'Bee' })), `${NAME_PARTY_PREFIX}Bee`)
     assert.equal(fromPartyOf(row({ seq: 1, to: 'a', time: 1, text: 'x' })), UNKNOWN_PARTY)
-    assert.equal(nameOfParty(NAME_PARTY_PREFIX + 'Bee'), 'Bee')
+    assert.equal(nameOfParty(`${NAME_PARTY_PREFIX}Bee`), 'Bee')
     assert.equal(nameOfParty('session-a'), undefined)
     const forward = row({ seq: 1, to: 'b', time: 1, text: 'x', from: 'a' })
     assert.equal(includesAgent(forward, 'a'), true)

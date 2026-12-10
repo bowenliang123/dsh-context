@@ -52,7 +52,7 @@ export function makeOverviewCard(kit: ViewKit): (props: OverviewCardProps) => Re
     return (
       <button
         type="button"
-        className={'lc-ov-session' + (row.current ? ' lc-ov-session-current' : '')}
+        className={`lc-ov-session${row.current ? ' lc-ov-session-current' : ''}`}
         aria-disabled={row.archived || undefined}
         onClick={() => { if (!row.archived) props.onOpen(row.id) }}
       >

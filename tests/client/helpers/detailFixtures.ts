@@ -42,19 +42,7 @@ export function DetailProbe(props: {
   const useProjection = props.useProjection ?? ((key: string) => (key === 'contextTimeline' ? props.value : undefined))
   const source = useTimelineSource({ sessionId: props.sessionId, useProjection })
   const data = source.data
-  return h('div', null,
-    h('span', { 'data-k': 'state' }, source.detailState),
-    h('span', { 'data-k': 'steps' }, data === null ? 'null' : String(data.requests.length)),
-    h('span', { 'data-k': 'turns' }, String(data?.counts?.turns ?? 'x')),
-    h('span', { 'data-k': 'rev' }, String(data?.detailRev ?? 'x')),
-    h('span', { 'data-k': 'floors' }, `${String(data?.surfaceFloor ?? 'x')}/${String(data?.archiveFloor ?? 'x')}`),
-    h('span', { 'data-k': 'ops' }, String(data?.fileOps?.length ?? 'x')),
-    h('span', { 'data-k': 'spans' }, String(data?.spans?.length ?? 'x')),
-    h('span', { 'data-k': 'model' }, data?.model ?? 'x'),
-    h('span', { 'data-k': 'cost' }, String(data?.costRead?.usd ?? 'x')),
-    h('span', { 'data-k': 'cmds' }, String(data?.commands?.length ?? 'x')),
-    h('button', { 'data-k': 'retry', onClick: source.retryDetail }, 'retry'),
-    h('button', { 'data-k': 'part', onClick: () => { source.ensurePart('nodes') } }, 'part'))
+  return h('div', null, h('span', { 'data-k': 'state' }, source.detailState), h('span', { 'data-k': 'steps' }, data === null ? 'null' : String(data.requests.length)), h('span', { 'data-k': 'turns' }, String(data?.counts?.turns ?? 'x')), h('span', { 'data-k': 'rev' }, String(data?.detailRev ?? 'x')), h('span', { 'data-k': 'floors' }, `${String(data?.surfaceFloor ?? 'x')}/${String(data?.archiveFloor ?? 'x')}`), h('span', { 'data-k': 'ops' }, String(data?.fileOps?.length ?? 'x')), h('span', { 'data-k': 'spans' }, String(data?.spans?.length ?? 'x')), h('span', { 'data-k': 'model' }, data?.model ?? 'x'), h('span', { 'data-k': 'cost' }, String(data?.costRead?.usd ?? 'x')), h('span', { 'data-k': 'cmds' }, String(data?.commands?.length ?? 'x')), h('button', { 'data-k': 'retry', onClick: source.retryDetail }, 'retry'), h('button', { 'data-k': 'part', onClick: () => { source.ensurePart('nodes') } }, 'part'))
 }
 
 export function probeRead(container: HTMLElement, key: string): string {

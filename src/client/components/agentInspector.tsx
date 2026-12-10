@@ -125,7 +125,7 @@ export function AgentInspector(props: AgentInspectorProps): ReactElement {
               <span className="lc-agents-badge">{t(member.role === 'lead' ? 'fleet.role.lead' : 'fleet.role.teammate')}</span>
               {member.phase !== 'active'
                 ? (
-                  <span className={'lc-agents-badge' + (member.phase === 'failed' ? ' lc-agents-badge-err' : '')}>
+                  <span className={`lc-agents-badge${member.phase === 'failed' ? ' lc-agents-badge-err' : ''}`}>
                     {t(member.phase === 'failed' ? 'fleet.phase.failed' : 'fleet.phase.provisioning')}
                   </span>
                 )
@@ -180,7 +180,7 @@ export function AgentInspector(props: AgentInspectorProps): ReactElement {
       {prompt !== undefined ? (
         <div className="lc-inspector-section">
           <div className="lc-inspector-caption">{t('fleet.prompt')}</div>
-          <div ref={promptRef} className={'lc-inspector-prompt' + (promptOpen ? ' lc-inspector-prompt-open' : '')}>
+          <div ref={promptRef} className={`lc-inspector-prompt${promptOpen ? ' lc-inspector-prompt-open' : ''}`}>
             {prompt}
           </div>
           {promptClamped || promptOpen ? (

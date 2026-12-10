@@ -194,13 +194,13 @@ function rowsOf(response: unknown): readonly unknown[] {
 function pageReaderOf(addressOf: () => SessionAddressLike): ((seq: number) => Promise<unknown>) | undefined {
   const page = declaredPage
   if (page === undefined) return undefined
-  return (seq) => {
-    return page({
+  return seq =>
+    page({
       address: addressOf(),
       throughSeq: seq,
       beforeSeq: seq + 1,
     }, new AbortController().signal)
-  }
+
 }
 
 export function makeContentFetcher(

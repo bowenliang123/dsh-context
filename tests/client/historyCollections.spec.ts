@@ -120,7 +120,7 @@ describe('history collections', () => {
       const total = part === 'files' ? (current === 1 ? 1 : 2_500) : (current === 1 ? 1_001 : 2_502)
       if (part === 'files') filePages++
       const all = Array.from({ length: total }, (_, index) => part === 'files'
-        ? fileOp(index + 1, 'f' + String(index + 1))
+        ? fileOp(index + 1, `f${String(index + 1)}`)
         : { kind: 'ttft' as const, start: index, end: index + 1 })
       const end = cursor?.beforeIndex ?? all.length
       const start = Math.max(0, end - 1_000)
@@ -240,7 +240,7 @@ describe('history collections', () => {
           block = false
           await gate
         }
-        return pageOf(part, pageRev === 1 ? [fileOp(1, 'f1')] : [fileOp(1, 'f1'), fileOp(pageRev, 'f' + String(pageRev))], pageRev)
+        return pageOf(part, pageRev === 1 ? [fileOp(1, 'f1')] : [fileOp(1, 'f1'), fileOp(pageRev, `f${String(pageRev)}`)], pageRev)
       }, { rev: () => rev })
       store.subscribe(() => {})
       store.request(1)
@@ -341,7 +341,7 @@ describe('history collections', () => {
     let blocked = false
     let releaseFiles: (() => void) | undefined
     const gate = new Promise<void>(resolve => { releaseFiles = resolve })
-    const all = Array.from({ length: 2_001 }, (_, index) => fileOp(index + 1, 'f' + String(index + 1)))
+    const all = Array.from({ length: 2_001 }, (_, index) => fileOp(index + 1, `f${String(index + 1)}`))
     let fileCalls = 0
     const store = historyStoreOf(async (part, cursor) => {
       const current = rev

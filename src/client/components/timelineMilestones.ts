@@ -222,7 +222,7 @@ function mergeCluster(members: MilestoneGroup[]): MilestoneGroup {
   const lead = entries[0]
   const representative = owner.get(lead.kind) as MilestoneGroup
   return {
-    key: 'c:' + members[0].key + ':' + members[members.length - 1].key,
+    key: `c:${members[0].key}:${members[members.length - 1].key}`,
     targetIdx: representative.targetIdx,
     targetSeq: representative.targetSeq,
     targetTurn: representative.targetTurn,

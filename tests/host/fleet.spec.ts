@@ -342,7 +342,7 @@ describe('fleetDetailOfEvents — inter-agent messages', () => {
     assert.equal(clipped.messages[0]?.report?.length, 401)
     assert.equal(clipped.messages[0]?.clipped, true)
     assert.equal(clipped.truncated, true)
-    const longSummary = 'Background subagent ' + 's'.repeat(500)
+    const longSummary = `Background subagent ${'s'.repeat(500)}`
     const summaryCut = fleetDetailOfEvents([settled(longSummary, longSummary)])
     assert.equal(summaryCut.messages[0]?.summary?.length, 401)
     assert.equal(summaryCut.messages[0]?.clipped, true)
@@ -417,7 +417,7 @@ describe('the fleet fold cache', () => {
     const { captured } = armed({
       sessionQuery: {
         observeSession: (id: string) => Promise.resolve({
-          source: 'stored', revision: 'r-' + id,
+          source: 'stored', revision: `r-${id}`,
           events: [{ type: 'user/message', seq: 1, time: 1, data: { content: [{ type: 'text', text: id }] } }],
         }),
       },
@@ -483,7 +483,7 @@ function observingMap(byId: Record<string, unknown>, over: Record<string, unknow
   return {
     observeSession: (id: string) => {
       const events = byId[id]
-      if (events === undefined) return Promise.reject(new Error('missing ' + id))
+      if (events === undefined) return Promise.reject(new Error(`missing ${id}`))
       if (events instanceof Error) return Promise.reject(events)
       return Promise.resolve({ events, ...over, [Symbol.dispose]() { disposed += 1 } })
     },
@@ -708,7 +708,7 @@ describe('fleet batch', () => {
   test('serves complete history on request and the bounded excerpt otherwise', async () => {
     const messages = Array.from({ length: 85 }, (_, i) => ({
       type: 'user/message', seq: i + 1, time: i + 1,
-      data: { source: { kind: 'agent-message', senderSessionId: 'lead' }, content: [{ type: 'text', text: 'event ' + String(i) }] },
+      data: { source: { kind: 'agent-message', senderSessionId: 'lead' }, content: [{ type: 'text', text: `event ${String(i)}` }] },
     }))
     const { captured } = armed({ sessionQuery: observingMap({ p: messages }) })
     const preview = await call(captured, { batch: { ids: ['p'], mode: 'preview' } }) as { value: { rows: Record<string, { messages: unknown[]; messagesTotal?: number }> } }

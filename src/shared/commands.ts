@@ -527,7 +527,7 @@ function commandSegments(cmd: string, dialect: CommandDialect): CommandSegment[]
     if (dialect === 'pwsh' && c === '@' && (cmd[i + 1] === '"' || cmd[i + 1] === "'")) {
       const quote = cmd[i + 1]
       if (/^\r?\n/.test(cmd.slice(i + 2))) {
-        const close = '\n' + quote + '@'
+        const close = `\n${quote}@`
         const end = cmd.indexOf(close, i + 2)
         i = end === -1 ? cmd.length : end + close.length
         continue

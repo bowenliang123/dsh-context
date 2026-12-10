@@ -14,13 +14,13 @@ const NAMES_MAX = 24
 function nameList(names: string[], missingBase = 0): string {
   const listed = names.slice(0, NAMES_MAX)
   const missing = Math.max(0, missingBase + names.length - listed.length)
-  return listed.join(', ') + (missing > 0 ? (listed.length > 0 ? ' ' : '') + '+' + String(missing) : '')
+  return listed.join(', ') + (missing > 0 ? `${listed.length > 0 ? ' ' : ''}+${String(missing)}` : '')
 }
 
 export function milestoneKindLabel(t: ViewKit['t'], granularity: 'step' | 'turn', kind: MilestoneKind): string {
   if (kind === 'longest') return t(granularity === 'turn' ? 'timeline.ms.longestTurn' : 'timeline.ms.longest')
   if (kind === 'growth') return t(granularity === 'turn' ? 'timeline.ms.growthTurn' : 'timeline.ms.growth')
-  return t('timeline.ms.' + kind)
+  return t(`timeline.ms.${kind}`)
 }
 
 function agentEventLabel(t: ViewKit['t'], ev: ContextEventRecord): string {
@@ -44,25 +44,25 @@ export function milestoneEntryRows(kit: TextKit, granularity: 'step' | 'turn', e
     ? agentEntryLabel(kit.t, entry.events)
     : milestoneKindLabel(kit.t, granularity, entry.kind)
   if (isMetricEntry(entry)) {
-    return [label + ' · ' + (entry.kind === 'longest' ? kit.fmtDuration(entry.value) : '+' + kit.fmt(entry.value))]
+    return [`${label} · ${entry.kind === 'longest' ? kit.fmtDuration(entry.value) : `+${kit.fmt(entry.value)}`}`]
   }
   const first = entry.events[0]
-  const more = entry.events.length > 1 ? ' ×' + String(entry.events.length) : ''
+  const more = entry.events.length > 1 ? ` ×${String(entry.events.length)}` : ''
   if (entry.kind === 'goal-create' || entry.kind === 'goal-complete'
     || entry.kind === 'team-task-complete') {
     const names = entry.events
       .map(ev => ev.name)
       .filter((name): name is string => name !== undefined && name !== '')
     if (entry.events.length > 1) {
-      const head = label + ' · ×' + String(entry.events.length)
+      const head = `${label} · ×${String(entry.events.length)}`
       return names.length > 0 ? [head, nameList(names)] : [head]
     }
-    return [label + (names.length > 0 ? ' · ' + names[0] : '')]
+    return [label + (names.length > 0 ? ` · ${names[0]}` : '')]
   }
   if (entry.kind === 'todo-add' || entry.kind === 'team-task-create') {
     let count = 0
     for (const ev of entry.events) count += milestoneItemCount(ev)
-    return [label + (count > 1 ? ' · ×' + String(count) : '')]
+    return [label + (count > 1 ? ` · ×${String(count)}` : '')]
   }
   if (entry.kind === 'todo-done' || entry.kind === 'ask') {
     const items: string[] = []
@@ -74,20 +74,20 @@ export function milestoneEntryRows(kit: TextKit, granularity: 'step' | 'turn', e
       }
     }
     if (count > 1) {
-      const head = label + ' · ×' + String(count)
+      const head = `${label} · ×${String(count)}`
       return [head, nameList(items, Math.max(0, count - items.length))]
     }
     const name = items.length > 0 ? items[0] : first.name ?? ''
-    return [label + (name !== '' ? ' · ' + name : '')]
+    return [label + (name !== '' ? ` · ${name}` : '')]
   }
   if (entry.kind === 'compaction' || entry.kind === 'prune') {
     let tokens = 0
     for (const ev of entry.events) tokens += ev.tokens ?? 0
-    return [label + more + (tokens > 0 ? ' · −' + kit.fmt(tokens) : '')]
+    return [label + more + (tokens > 0 ? ` · −${kit.fmt(tokens)}` : '')]
   }
   if (entry.kind === 'model') {
     const route = first.from !== undefined || first.to !== undefined
-      ? ' · ' + (first.from ?? '?') + ' → ' + (first.to ?? '?')
+      ? ` · ${first.from ?? '?'} → ${first.to ?? '?'}`
       : ''
     return [label + route + more]
   }
@@ -95,10 +95,10 @@ export function milestoneEntryRows(kit: TextKit, granularity: 'step' | 'turn', e
     .map(ev => entry.kind === 'agent' ? ev.agent : ev.name)
     .filter((name): name is string => name !== undefined && name !== '')
   if (entry.events.length > 1) {
-    const head = label + ' · ×' + String(entry.events.length)
+    const head = `${label} · ×${String(entry.events.length)}`
     return names.length > 0 ? [head, nameList(names)] : [head]
   }
-  return [label + (names.length > 0 ? ' · ' + names[0] : '')]
+  return [label + (names.length > 0 ? ` · ${names[0]}` : '')]
 }
 
 export function milestoneTipRows(

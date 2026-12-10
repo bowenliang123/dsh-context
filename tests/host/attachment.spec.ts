@@ -315,7 +315,7 @@ describe('attachment previews sweeper', () => {
       assert.ok(existsSync(freshDir), 'the fresh directory survives')
 
       for (let i = 0; i < PREVIEWS_MAX_DIRS + 40; i++) {
-        const dir = join(previews, 'cap-' + String(i).padStart(4, '0'))
+        const dir = join(previews, `cap-${String(i).padStart(4, '0')}`)
         mkdirSync(dir, { recursive: true })
         const at = new Date(clock - i * 1_000)
         utimesSync(dir, at, at)
@@ -353,7 +353,7 @@ describe('attachment previews sweeper', () => {
 
 describe('attribution', () => {
 
-const fileUrl = (file: string) => 'file:///' + file.replace(/\\/g, '/')
+const fileUrl = (file: string) => `file:///${file.replace(/\\/g, '/')}`
 
 const specFile = path.normalize(fileURLToPath(import.meta.url))
 

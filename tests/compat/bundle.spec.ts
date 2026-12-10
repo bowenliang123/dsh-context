@@ -81,7 +81,7 @@ describe.skipIf(staging.artifactsMissing())('bundle smoke — the built lib/clie
         register: (ns: string, d: Record<string, Record<string, string>>) => { state.dicts.set(ns, d); return () => state.dicts.delete(ns) },
         bind: (ns: string) => (key: string, vars?: Record<string, string | number>) => {
           let s = state.dicts.get(ns)?.zh[key] ?? key
-          if (vars) for (const k in vars) s = s.replace('{' + k + '}', String(vars[k]))
+          if (vars) for (const k in vars) s = s.replace(`{${k}}`, String(vars[k]))
           return s
         },
       },
@@ -123,8 +123,8 @@ describe.skipIf(staging.artifactsMissing())('bundle smoke — the built lib/clie
   test('command lists chain their scrolling to the page', () => {
     const css = styleTags().map(tag => tag.textContent).join('\n')
     for (const selector of ['.lc-cmd-list', '.lc-cmd-progs-list']) {
-      assert.ok(css.includes(selector + '{'), `styles carry a ${selector} rule`)
-      const contained = new RegExp(selector.replaceAll('.', '\\.') + '[^{}]*\\{[^{}]*overscroll-behavior')
+      assert.ok(css.includes(`${selector}{`), `styles carry a ${selector} rule`)
+      const contained = new RegExp(`${selector.replaceAll('.', '\\.')}[^{}]*\\{[^{}]*overscroll-behavior`)
       assert.ok(!contained.test(css), `${selector} does not contain its scrolling`)
     }
   })
@@ -133,7 +133,7 @@ describe.skipIf(staging.artifactsMissing())('bundle smoke — the built lib/clie
     const css = styleTags().map(tag => tag.textContent).join('\n')
     const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(match => [match[1], match[2]] as const)
     for (const className of ['.lc-event', '.lc-fa-row', '.lc-cmd-row']) {
-      const owner = new RegExp(className.replaceAll('.', '\\.') + '(?![-\\w])')
+      const owner = new RegExp(`${className.replaceAll('.', '\\.')}(?![-\\w])`)
       const touching = rules.filter(([selector]) => owner.test(selector))
       assert.ok(touching.some(([, body]) => body.includes('display:flex')), `styles carry the ${className} row rule`)
       for (const [selector, body] of touching) {

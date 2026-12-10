@@ -30,8 +30,8 @@ export function StepPick(props: StepPickProps): ReactElement {
   const panelRef = useRef<HTMLSpanElement | null>(null)
   const listRef = useRef<HTMLSpanElement | null>(null)
   const idBase = useId()
-  const listId = idBase + '-list'
-  const optionId = (index: number): string => idBase + '-opt-' + String(index)
+  const listId = `${idBase}-list`
+  const optionId = (index: number): string => `${idBase}-opt-${String(index)}`
 
   const searchable = props.search !== undefined
   const q = query.trim().toLowerCase()
@@ -105,13 +105,13 @@ export function StepPick(props: StepPickProps): ReactElement {
       <button
         ref={triggerRef}
         type="button"
-        className={'lc-br-pick' + (open ? ' lc-br-pick-on' : '')}
+        className={`lc-br-pick${open ? ' lc-br-pick-on' : ''}`}
         data-value={props.value}
         title={selected?.title}
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={open ? listId : undefined}
-        aria-label={props.ariaLabel + ': ' + selectedAria}
+        aria-label={`${props.ariaLabel}: ${selectedAria}`}
         onClick={() => { if (open) close(true); else show() }}
         onKeyDown={onTriggerKeyDown}
       >
@@ -156,7 +156,7 @@ export function StepPick(props: StepPickProps): ReactElement {
                   role="option"
                   tabIndex={-1}
                   aria-selected={o.value === props.value}
-                  className={'lc-br-pick-opt' + (i === activeOf ? ' lc-br-pick-opt-on' : '')}
+                  className={`lc-br-pick-opt${i === activeOf ? ' lc-br-pick-opt-on' : ''}`}
                   data-value={o.value}
                   aria-label={o.ariaLabel}
                   title={o.title}

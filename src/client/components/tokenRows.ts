@@ -23,7 +23,7 @@ export function tokenRowsOf(kit: ViewKit, parts: readonly PartsPart[], total: nu
       color: p.color,
       label: labelKey !== undefined ? t(labelKey) : catLabel(p.key),
       pct: fmtShare(p.value, total),
-      count: '≈' + fmt(p.value),
+      count: `≈${fmt(p.value)}`,
       ...(tipKey !== undefined ? { tip: t(tipKey) } : {}),
     }
   })

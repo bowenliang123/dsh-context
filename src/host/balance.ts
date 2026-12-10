@@ -219,14 +219,14 @@ export function resetBalance(): void {
 }
 
 async function readBalance(facts: DeepSeekFacts): Promise<PlatformBalance | null> {
-  const key = facts.baseUrl + '\u0000' + facts.apiKey
+  const key = `${facts.baseUrl}\u0000${facts.apiKey}`
   const pending = inFlight.get(key)
   if (pending !== undefined) return pending
   const promise = (async () => {
     let value: PlatformBalance | null = null
     try {
-      const response = await fetcher(facts.baseUrl + '/user/balance', {
-        headers: { accept: 'application/json', authorization: 'Bearer ' + facts.apiKey },
+      const response = await fetcher(`${facts.baseUrl}/user/balance`, {
+        headers: { accept: 'application/json', authorization: `Bearer ${facts.apiKey}` },
         signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
       })
       if (response.ok) value = balanceOfPayload(await response.json())

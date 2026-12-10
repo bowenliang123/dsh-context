@@ -79,7 +79,7 @@ describe('ContextBrowser message categories', () => {
 
   const loadImage: ImageLoader = async (att) => {
     if (att.attachmentId === 'a3' || att.attachmentId === 'b1') throw new Error('denied')
-    return 'blob:' + att.attachmentId
+    return `blob:${att.attachmentId}`
   }
 
   const mountBrowser = async (over: Partial<ContextBrowserProps> = {}) =>

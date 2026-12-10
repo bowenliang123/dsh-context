@@ -646,13 +646,13 @@ describe('useTimelineSource', () => {
         return { body: { ok: true, value: detail(1, { head: slimHead(1) }) } }
       })
       const m = await mount(h(DetailProbe, { sessionId: 's1', value }))
-      await until(() => probeRead(m.container, 'state') === 'failed', 'the failure never surfaced: ' + scenario)
+      await until(() => probeRead(m.container, 'state') === 'failed', `the failure never surfaced: ${scenario}`)
       if (value === undefined) assert.equal(probeRead(m.container, 'steps'), 'null')
       online = true
       await act(async () => {
         ;(m.container.querySelector('[data-k="retry"]') as HTMLElement).click()
       })
-      await until(() => probeRead(m.container, 'state') === 'ready', 'the retry never recovered: ' + scenario)
+      await until(() => probeRead(m.container, 'state') === 'ready', `the retry never recovered: ${scenario}`)
       assert.ok(calls >= 2)
       await m.unmount()
     }

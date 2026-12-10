@@ -816,12 +816,12 @@ describe('system/message — the system prompt as a surface node', () => {
   test('every surviving node prices into systemTokens', () => {
     const events: TimelineEvent[] = []
     for (let i = 1; i <= 12; i++) {
-      events.push({ type: 'system/message', seq: i, time: i * 1000, data: { message: { content: text('p' + String(i)) } }, surfaceOp: 'append' })
+      events.push({ type: 'system/message', seq: i, time: i * 1000, data: { message: { content: text(`p${String(i)}`) } }, surfaceOp: 'append' })
     }
     const { state } = driveTimeline(events)
     assert.equal(state.systems?.length, 12)
     assert.deepEqual(state.systems?.map(n => n.seq), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])
-    const expected = events.reduce((sum, _, index) => sum + estimateSystemContent(text('p' + String(index + 1))), 0)
+    const expected = events.reduce((sum, _, index) => sum + estimateSystemContent(text(`p${String(index + 1)}`)), 0)
     assert.equal(state.systemTokens, expected)
   })
 })

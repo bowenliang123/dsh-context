@@ -83,7 +83,7 @@ export function commsAgentsOf(
 }
 
 function shortIdOf(id: string): string {
-  return id.length > 12 ? id.slice(0, 8) + '…' : id
+  return id.length > 12 ? `${id.slice(0, 8)}…` : id
 }
 
 export function fallbackAgentOf(

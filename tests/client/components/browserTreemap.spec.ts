@@ -370,7 +370,7 @@ describe('the attachment block', () => {
     let reads = 0
     const counting: ImageLoader = async (att) => {
       reads += 1
-      return 'blob:' + att.attachmentId
+      return `blob:${att.attachmentId}`
     }
     const m = await mountSection({ load: counting, attachments: [{ kind: 'image', attachmentId: 'sha256:i1', name: 'a.png', width: 4, height: 4 }] })
     await flush()

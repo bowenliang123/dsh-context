@@ -45,7 +45,7 @@ export function Donut(props: DonutProps): ReactElement {
     && arcs.some(a => a.key === props.hoverKey)
   return (
     <div
-      className={'lc-donut @max-[240px]/lc-card:mx-auto' + (hovering ? ' lc-donut-dim' : '')}
+      className={`lc-donut @max-[240px]/lc-card:mx-auto${hovering ? ' lc-donut-dim' : ''}`}
       style={{ width: size, height: size }}
       onMouseLeave={() => { if (props.onHoverKey !== undefined) props.onHoverKey(null) }}
     >
@@ -55,7 +55,7 @@ export function Donut(props: DonutProps): ReactElement {
           : arcs.map((a, i) => (
             <circle
               key={a.key}
-              className={'lc-donut-seg fill-none stroke-4 animate-lc-donut-in motion-reduce:animate-none' + (props.hoverKey === a.key ? ' lc-donut-seg-on' : '')}
+              className={`lc-donut-seg fill-none stroke-4 animate-lc-donut-in motion-reduce:animate-none${props.hoverKey === a.key ? ' lc-donut-seg-on' : ''}`}
               cx="21"
               cy="21"
               r="15.9155"

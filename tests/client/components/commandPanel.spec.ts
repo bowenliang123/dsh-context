@@ -165,7 +165,7 @@ describe('CommandPanel — filtering, search, sort', () => {
       return hit
     }
     for (const [label, cls] of [['All', 'all'], ['Failed', 'failed'], ['Slow', 'slow'], ['Background', 'background']] as const) {
-      assert.ok(chip(label).className.includes('lc-cmd-chip-' + cls), `the ${label} chip carries its tone class`)
+      assert.ok(chip(label).className.includes(`lc-cmd-chip-${cls}`), `the ${label} chip carries its tone class`)
     }
     assert.ok(chip('All').className.includes('lc-gran-on'), 'All starts active')
     await click(chip('Failed'))

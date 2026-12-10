@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react'
 
 function cls(base: string, extra: string | undefined): string {
-  return extra === undefined || extra === '' ? base : base + ' ' + extra
+  return extra === undefined || extra === '' ? base : `${base} ${extra}`
 }
 
 export function SkeletonBar(props: { className?: string }): ReactElement {

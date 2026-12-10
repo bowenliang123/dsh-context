@@ -7,7 +7,7 @@ import type { ViewKit } from '../viewkit'
 
 const UNCACHED_STATE: RecomRead = { recom: DEFAULT_RECOM, degraded: false }
 
-const textKeyOf = (value: RecomText): string => value.en + '\u0000' + value.zh
+const textKeyOf = (value: RecomText): string => `${value.en}\u0000${value.zh}`
 
 const shapeOf = (value: RecomRead): string =>
   [value.degraded ? '1' : '0', value.recom.id, value.recom.name, value.recom.url, value.recom.icon,
@@ -97,7 +97,7 @@ export function makeRecomCard(kit: ViewKit, ctx: ClientCtx): () => ReactElement 
     const text = (value: RecomText): string => value[locale]
     return (
       <a
-        className={'lc-card lc-recom' + (degraded ? ' lc-recom-degraded' : '')}
+        className={`lc-card lc-recom${degraded ? ' lc-recom-degraded' : ''}`}
         href={recom.url}
         target="_blank"
         rel="noreferrer"
@@ -106,7 +106,7 @@ export function makeRecomCard(kit: ViewKit, ctx: ClientCtx): () => ReactElement 
         <div className="lc-recom-link">
           <span className="lc-recom-sponsor">{t('recom.sponsor')}</span>
           <div className="lc-recom-main">
-            <div className={'lc-recom-mark' + (iconState === 'loaded' ? ' lc-recom-mark-loaded' : '')}>
+            <div className={`lc-recom-mark${iconState === 'loaded' ? ' lc-recom-mark-loaded' : ''}`}>
               <span className="lc-recom-fallback" aria-hidden="true">{recom.name.charAt(0).toUpperCase()}</span>
               {iconState !== 'failed' ? (
                 <img

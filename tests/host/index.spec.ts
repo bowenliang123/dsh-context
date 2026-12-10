@@ -503,8 +503,7 @@ describe('streamTimingOf', () => {
     assert.deepEqual(streamTimingOf([], 100), { spans: [] })
     assert.deepEqual(streamTimingOf([chunk(500, 'text')], Number.NaN), { spans: [] })
     assert.deepEqual(streamTimingOf([{ type: 'text-chunks', time0: 1, index: 0, dt: [], texts: ['a'] }], 100).spans, [])
-    assert.equal(streamTimingOf([{ type: 'chunk', time: 2, chunk: { type: 'text-delta', text: 'x' } }], Number.NaN).firstToken, 2,
-      'the token scan survives a non-finite endTime')
+    assert.equal(streamTimingOf([{ type: 'chunk', time: 2, chunk: { type: 'text-delta', text: 'x' } }], Number.NaN).firstToken, 2, 'the token scan survives a non-finite endTime')
     const hostile = streamTimingOf([
       null, 7, 'x',
       { type: 'chunk' },

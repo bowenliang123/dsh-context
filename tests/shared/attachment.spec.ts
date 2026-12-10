@@ -357,7 +357,7 @@ describe('estimateSystemContent', () => {
   test('trims each text block and prices an all-blank prompt as zero', () => {
     assert.equal(
       estimateSystemContent([{ type: 'text', text: '  alpha  ' }, { type: 'text', text: '\nbeta\n' }]),
-      Math.ceil(('alpha' + '\n\n' + 'beta').length / 4) + 4,
+      Math.ceil(('alpha\n\nbeta').length / 4) + 4,
     )
     assert.equal(estimateSystemContent([{ type: 'text', text: '   ' }, { type: 'text', text: '\n' }]), 0)
   })
@@ -493,7 +493,7 @@ describe('recom payload', () => {
   })
 
   test('relative icons resolve against the repository root and absolute links keep their form', () => {
-    assert.equal(recomOf(entry())?.icon, RECOM_REPOSITORY_ROOT + 'docs/recoms/deepseek.svg')
+    assert.equal(recomOf(entry())?.icon, `${RECOM_REPOSITORY_ROOT}docs/recoms/deepseek.svg`)
     assert.equal(recomOf(entry({ icon: 'https://simpleicons.org/icons/deepseek.svg' }))?.icon, 'https://simpleicons.org/icons/deepseek.svg')
     assert.equal(recomOf(entry({ url: 'https://example.com/' }))?.url, 'https://example.com/')
   })

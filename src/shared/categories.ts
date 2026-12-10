@@ -24,9 +24,9 @@ export const CAT_COLOR = Object.fromEntries(CATS.map(c => [c.key, c.color])) as 
 export const MESSAGE_CATS: readonly (Category | 'system' | 'tools')[] = ['user', 'inject', 'skill', 'assistant', 'tool']
 
 export function partsOf(breakdown: Snapshot['current'] | RequestRecord): PartsPart[] {
-  return CATS.map((c) => {
-    return { key: c.key, color: c.color, value: breakdown[c.key] || 0 }
-  })
+  return CATS.map(c => (
+    { key: c.key, color: c.color, value: breakdown[c.key] || 0 }
+  ))
 }
 
 export function officialParts(

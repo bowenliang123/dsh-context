@@ -26,7 +26,7 @@ export function TimelineMilestoneBand(props: TimelineMilestoneBandProps): ReactE
         return (
           <div
             key={item.key}
-            className={'lc-ms' + (active ? ' lc-ms-active' : '') + (selected ? ' lc-ms-selected' : '') + (inTurn ? ' lc-ms-in-turn' : '')}
+            className={`lc-ms${active ? ' lc-ms-active' : ''}${selected ? ' lc-ms-selected' : ''}${inTurn ? ' lc-ms-in-turn' : ''}`}
             style={{ left: `${item.x}px`, ...lead }}
             data-anchor={group.anchor}
             data-target-idx={group.targetIdx}

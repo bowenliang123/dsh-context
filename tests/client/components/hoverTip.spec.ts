@@ -392,12 +392,12 @@ describe('useFetchOnMiss retry and bounds', () => {
   })
 
   test('the value map stays bounded under heavy churn', async () => {
-    const fetcher = async (key: number): Promise<string | null> => 'body ' + String(key)
+    const fetcher = async (key: number): Promise<string | null> => `body ${String(key)}`
     const m = await mount(h(Probe, { missKey: 0, fetcher, scope: 's' }))
     try {
       for (let key = 0; key < 40; key++) {
         await m.update(h(Probe, { missKey: key, fetcher, scope: 's' }))
-        await until(() => current?.values.has(key) === true, 'key ' + String(key) + ' never landed')
+        await until(() => current?.values.has(key) === true, `key ${String(key)} never landed`)
       }
       assert.equal(current?.values.size, 32, 'the miss cache is bounded')
       assert.equal(current?.values.has(39), true)

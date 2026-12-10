@@ -523,7 +523,7 @@ describe('skills route: the session-addressed resolution', () => {
     assert.deepEqual(await serve(armed({ skills: registryOf(new Error('disk down')) })), { ok: true, value: null })
     assert.deepEqual(await serve(armed({ skills: registryOf('not an array') })), { ok: true, value: { skills: [] } })
     const captured = armed({ skills: registryOf(ROWS) })
-    const response = await captured.fetch!(new Request('http://localhost' + SKILLS_ROUTE, { method: 'POST', body: 'not json' }))
+    const response = await captured.fetch!(new Request(`http://localhost${SKILLS_ROUTE}`, { method: 'POST', body: 'not json' }))
     assert.deepEqual(await response.json(), { ok: true, value: null })
   })
 

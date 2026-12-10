@@ -875,7 +875,7 @@ describe('version route', () => {
     assert.deepEqual(mounted.route.methods, ['POST'])
     assert.equal(mounted.route.requestBody, 'buffered')
     assert.deepEqual(mounted.labels, ['dsh-context: version route'], 'the route carries its effect label')
-    const response = await mounted.route.fetch!(new Request('http://dsh.test' + VERSION_ROUTE, { method: 'POST' }))
+    const response = await mounted.route.fetch!(new Request(`http://dsh.test${VERSION_ROUTE}`, { method: 'POST' }))
     assert.equal(response.headers.get('cache-control'), 'no-store')
     assert.deepEqual(await response.json(), {
       ok: true,
@@ -886,7 +886,7 @@ describe('version route', () => {
   test('the host-side compare marks a same-version registry read as no update', async () => {
     const mounted = mountableCtx()
     watchVersionChannel(mounted.ctx, serviceOf({ value: '0.82.2', ready: true, failed: false, checkedAt: 7 }))
-    const response = await mounted.route.fetch!(new Request('http://dsh.test' + VERSION_ROUTE, { method: 'POST' }))
+    const response = await mounted.route.fetch!(new Request(`http://dsh.test${VERSION_ROUTE}`, { method: 'POST' }))
     const body = await response.json() as { value: Record<string, unknown> }
     assert.equal(body.value.updateAvailable, false)
   })
@@ -894,7 +894,7 @@ describe('version route', () => {
   test('answers without a latest version when the registry check is not ready', async () => {
     const mounted = mountableCtx()
     watchVersionChannel(mounted.ctx, serviceOf({ value: null, ready: false, failed: true, checkedAt: 5 }))
-    const response = await mounted.route.fetch!(new Request('http://dsh.test' + VERSION_ROUTE, { method: 'POST' }))
+    const response = await mounted.route.fetch!(new Request(`http://dsh.test${VERSION_ROUTE}`, { method: 'POST' }))
     const body = await response.json() as { value: Record<string, unknown> }
     assert.deepEqual(body.value, { ready: false, failed: true, checkedAt: 5, current: '0.82.2', updateAvailable: null })
     assert.ok(!('latest' in body.value))
@@ -903,7 +903,7 @@ describe('version route', () => {
   test('answers a null current version when the host cannot name itself', async () => {
     const mounted = mountableCtx()
     watchVersionChannel(mounted.ctx, serviceOf({ value: '0.91.0', ready: true, failed: false, checkedAt: 3 }, null))
-    const response = await mounted.route.fetch!(new Request('http://dsh.test' + VERSION_ROUTE, { method: 'POST' }))
+    const response = await mounted.route.fetch!(new Request(`http://dsh.test${VERSION_ROUTE}`, { method: 'POST' }))
     const body = await response.json() as { value: Record<string, unknown> }
     assert.equal(body.value.current, null)
     assert.equal(body.value.latest, '0.91.0')
@@ -917,14 +917,14 @@ describe('version route', () => {
       version: () => Promise.reject(new Error('boom')),
     }
     watchVersionChannel(mounted.ctx, thrown)
-    const response = await mounted.route.fetch!(new Request('http://dsh.test' + VERSION_ROUTE, { method: 'POST' }))
+    const response = await mounted.route.fetch!(new Request(`http://dsh.test${VERSION_ROUTE}`, { method: 'POST' }))
     assert.deepEqual(await response.json(), {
       ok: false,
       error: { code: 'gateway/internal', message: 'boom' },
     })
     const plain = mountableCtx()
     watchVersionChannel(plain.ctx, { ...serviceOf(), version: () => Promise.reject('plain failure') })
-    const plainResponse = await plain.route.fetch!(new Request('http://dsh.test' + VERSION_ROUTE, { method: 'POST' }))
+    const plainResponse = await plain.route.fetch!(new Request(`http://dsh.test${VERSION_ROUTE}`, { method: 'POST' }))
     const plainBody = await plainResponse.json() as { error: Record<string, unknown> }
     assert.equal(plainBody.error.message, 'plain failure')
   })

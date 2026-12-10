@@ -431,7 +431,7 @@ describe('ContextView — the stats board\'s lower-lane jumps', () => {
       const gBCR = stubRevealRects(scroller, el => (el.classList.contains('lc-col-browser') ? 450 : 0))
       try {
         const View = makeView(new TestClientCtx())
-        const m = await mountInScroller(h(View, { sessionId: 'sv-tooljump-' + c.tool, useProjection: projectionsFor(c.data) }), scroller)
+        const m = await mountInScroller(h(View, { sessionId: `sv-tooljump-${c.tool}`, useProjection: projectionsFor(c.data) }), scroller)
         const chip = queryAll(m.container, '.lc-ledger-out-chips .lc-ledger-chip').find(el => text(el).startsWith(c.tool))
         assert.ok(chip !== undefined)
         await click(chip)
@@ -534,7 +534,7 @@ describe('ContextView — the events card\'s boundary rows', () => {
     })
     const spawnView = makeView(new TestClientCtx())
     const spawn = await mount(h(spawnView, { sessionId: 'sv-spawnjump', useProjection: projectionsFor(spawnData) }))
-    await click(eventLink(spawn.container, DICT_EN['ev.agentSpawn'] + ' · spec-review'))
+    await click(eventLink(spawn.container, `${DICT_EN['ev.agentSpawn']} · spec-review`))
     assert.ok(query(spawn.container, '.lc-bar[data-seq="2"]').className.includes('lc-bar-selected'), 'the spawned step is pinned')
     assert.equal(pickValue(spawn), '2')
     await spawn.unmount()
@@ -550,7 +550,7 @@ describe('ContextView — the events card\'s boundary rows', () => {
     for (const [label, fields] of cases) {
       const View = makeView(new TestClientCtx())
       const data = richTimeline({ events: [{ seq: 3, time: T0 + 2000, ...fields }] })
-      const m = await mount(h(View, { sessionId: 'sv-workflow-' + label, useProjection: projectionsFor(data) }))
+      const m = await mount(h(View, { sessionId: `sv-workflow-${label}`, useProjection: projectionsFor(data) }))
       await click(eventLink(m.container, label))
       assert.ok(query(m.container, '.lc-bar[data-seq="4"]').className.includes('lc-bar-selected'), label)
       assert.equal(pickValue(m), '4', label)
@@ -677,7 +677,7 @@ describe('ContextView — injection rows reveal their item', () => {
       }), scroller)
       assert.equal(queryAll(m.container, '.lc-br-elem-on').length, 0, 'nothing is open before the click')
 
-      await click(eventLink(m.container, DICT_EN['form.notice'] + ' · hook'))
+      await click(eventLink(m.container, `${DICT_EN['form.notice']} · hook`))
 
       assert.equal(pickValue(m), '4', 'the entry step is selected')
       const open = queryAll(m.container, '.lc-br-elem-on')
@@ -693,7 +693,7 @@ describe('ContextView — injection rows reveal their item', () => {
 
   test('an injection past the last request reveals on the live surface', async () => {
     const m = await mountInject('sv-injectlive', injectTimeline())
-    await click(eventLink(m.container, DICT_EN['form.notice'] + ' · late'))
+    await click(eventLink(m.container, `${DICT_EN['form.notice']} · late`))
     assert.equal(pickValue(m), 'live')
     const open = queryAll(m.container, '.lc-br-elem-on')
     assert.equal(open.length, 1)
@@ -703,7 +703,7 @@ describe('ContextView — injection rows reveal their item', () => {
 
   test('an injection whose item is no longer served moves to its step, opening the category only', async () => {
     const m = await mountInject('sv-injectdropped', injectTimeline())
-    await click(eventLink(m.container, DICT_EN['form.context'] + ' · dropped'))
+    await click(eventLink(m.container, `${DICT_EN['form.context']} · dropped`))
     assert.equal(pickValue(m), '8')
     assert.equal(queryAll(m.container, '.lc-br-elem-on').length, 0, 'the item is not served, so no row can open')
     assert.ok(queryAll(m.container, '.lc-br-cat-row')[3].className.includes('lc-br-cat-open'))
@@ -717,7 +717,7 @@ describe('ContextView — injection rows reveal their item', () => {
     })
 
     const m = await mountInject('sv-injectshadow', archived(6))
-    await click(eventLink(m.container, DICT_EN['form.notice'] + ' · hook'))
+    await click(eventLink(m.container, `${DICT_EN['form.notice']} · hook`))
     assert.equal(pickValue(m), '4')
     const open = queryAll(m.container, '.lc-br-elem-on')
     assert.equal(open.length, 1)
@@ -725,7 +725,7 @@ describe('ContextView — injection rows reveal their item', () => {
     await m.unmount()
 
     const gone = await mountInject('sv-injectgone', archived(4))
-    await click(eventLink(gone.container, DICT_EN['form.notice'] + ' · hook'))
+    await click(eventLink(gone.container, `${DICT_EN['form.notice']} · hook`))
     assert.equal(pickValue(gone), 'live')
     assert.equal(queryAll(gone.container, '.lc-br-elem-on').length, 0)
     assert.ok(!queryAll(gone.container, '.lc-br-cat-row')[3].className.includes('lc-br-cat-open'))

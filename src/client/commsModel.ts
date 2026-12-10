@@ -61,7 +61,7 @@ export function previewOf(text: string): string {
     .replace(/\s+/g, ' ')
     .trim()
   const out = plain !== '' ? plain : text.replace(/\s+/g, ' ').trim()
-  return out.length > PREVIEW_MAX ? out.slice(0, PREVIEW_MAX) + '…' : out
+  return out.length > PREVIEW_MAX ? `${out.slice(0, PREVIEW_MAX)}…` : out
 }
 
 export function initialsOf(name: string): string {

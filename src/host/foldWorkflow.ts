@@ -24,7 +24,7 @@ function sameStatuses<T extends string>(a: Record<string, T>, b: Record<string, 
 }
 
 function clip(value: string): string {
-  return value.length > TALLY_NAME_CHARS_MAX ? value.slice(0, TALLY_NAME_CHARS_MAX - 1) + '…' : value
+  return value.length > TALLY_NAME_CHARS_MAX ? `${value.slice(0, TALLY_NAME_CHARS_MAX - 1)}…` : value
 }
 
 function textOf(value: unknown): string | undefined {

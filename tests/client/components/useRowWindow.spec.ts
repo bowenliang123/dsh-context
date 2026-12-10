@@ -714,9 +714,7 @@ function Probe(props: { kind?: ConversationSurfaceKind; attach?: boolean }) {
 }
 
 function Scene(props: { kind?: ConversationSurfaceKind; attach?: boolean; second?: boolean }) {
-  return h('div', { 'data-conversation-scroll': '' },
-    h(Probe, { kind: props.kind, attach: props.attach }),
-    props.second === true ? h(Probe, { kind: props.kind }) : null,
+  return h('div', { 'data-conversation-scroll': '' }, h(Probe, { kind: props.kind, attach: props.attach }), props.second === true ? h(Probe, { kind: props.kind }) : null,
   )
 }
 

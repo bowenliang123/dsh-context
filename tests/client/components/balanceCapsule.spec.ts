@@ -229,7 +229,7 @@ describe('the dropdown', () => {
       await click(options()[1])
       assert.equal(query(m.container, '.lc-ov-balance-label').textContent, 'DeepSeek API balance', label)
       assert.equal(query(m.container, '.lc-ov-balance-value').textContent, '$20.00', label)
-      assert.deepEqual(sets, [], label + ': no settings write is attempted')
+      assert.deepEqual(sets, [], `${label}: no settings write is attempted`)
       await m.unmount()
     }
   })

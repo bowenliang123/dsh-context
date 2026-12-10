@@ -36,8 +36,8 @@ export function makeCurrentComposition(
           <b>{fmt(head.tokens)}</b>
           <span>
             {head.window
-              ? ' / ' + fmt(head.window) + ' tokens'
-              : ' ' + t('overview.estimate')}
+              ? ` / ${fmt(head.window)} tokens`
+              : ` ${t('overview.estimate')}`}
           </span>
           {head.pct !== null ? (
             <span className="lc-overview-pct">

@@ -90,7 +90,7 @@ export function RowToolbar(props: {
         onKeyDown={props.onKeyDown}
         trailing={props.inputTrailing}
       />
-      <span className="lc-br-filter-stat">{'×' + fmt(props.count) + ' ≈' + fmt(props.tokens)}</span>
+      <span className="lc-br-filter-stat">{`×${fmt(props.count)} ≈${fmt(props.tokens)}`}</span>
       {props.children !== undefined
         ? <span className="lc-gran" role="group" title={props.tip}>{props.children}</span>
         : null}
@@ -186,7 +186,7 @@ export function BlocksBody(props: {
     if (i === firstAt) {
       out.push(
         <att.Section
-          key={'att' + String(out.length)}
+          key={`att${String(out.length)}`}
           attachments={attachments}
           load={att.load}
           open={att.open}
@@ -272,7 +272,7 @@ export function ToolCallCard(props: {
   const args = useMemo(() => parseCallArgs(props.argsRaw), [props.argsRaw])
   return (
     <Section
-      label={(props.arrow ?? '→') + ' ' + props.name}
+      label={`${props.arrow ?? '→'} ${props.name}`}
       labelClass="lc-ts-call-name"
       meta={props.status}
     >

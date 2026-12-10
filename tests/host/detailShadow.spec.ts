@@ -46,9 +46,9 @@ async function shadowSeed(
   gate2: { admit: <T>(read: () => Promise<T>) => Promise<T | undefined> },
   events: TimelineEvent[],
 ): Promise<TimelineState | null> {
-  const shadow = new DetailShadow(harness.ctx, bounds, gate2, () => (_id, _options) => {
-    return Promise.resolve({ events, [Symbol.dispose]: () => {} })
-  })
+  const shadow = new DetailShadow(harness.ctx, bounds, gate2, () => (_id, _options) => 
+    Promise.resolve({ events, [Symbol.dispose]: () => {} })
+  )
   return shadow.stateOf('s1')
 }
 
@@ -266,12 +266,12 @@ describe('DetailShadow', () => {
   test('a session disposed mid-seed aborts at the next yield and still disposes its lease once', async () => {
     const harness = ctxOf()
     const disposed = { count: 0 }
-    const shadow = new DetailShadow(harness.ctx, BOUNDS, gate(), () => (_id, _options) => {
-      return Promise.resolve({
+    const shadow = new DetailShadow(harness.ctx, BOUNDS, gate(), () => (_id, _options) => 
+      Promise.resolve({
         events: log(1, 3_200),
         [Symbol.dispose]: () => { disposed.count++ },
       })
-    })
+    )
     const pending = shadow.stateOf('s1')
     await new Promise(resolve => setTimeout(resolve, 20))
     harness.emit('session/disposed', { id: 's1' })
@@ -312,9 +312,9 @@ describe('DetailShadow', () => {
         await blocked
         return read()
       },
-    }, () => (id, options) => {
-      return observeOf(events)(id, options)
-    })
+    }, () => (id, options) => 
+      observeOf(events)(id, options)
+    )
     const pending = shadow.stateOf('s1')
     harness.emit('session/event', { id: 's1' }, events[1])
     harness.emit('session/event', { id: 's1' }, fresh)

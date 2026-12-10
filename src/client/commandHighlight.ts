@@ -20,7 +20,7 @@ registerRetentionCleanup(() => { runs.dispose() })
 
 export function highlightRuns(highlight: CodeHighlighter, grammar: ShellGrammar, text: string): readonly HighlightSpan[][] | undefined {
   if (LONG_LINE.test(text)) return undefined
-  const key = grammar + '\u0000' + text
+  const key = `${grammar}\u0000${text}`
   const hit = runs.get(key)
   if (hit !== undefined) return hit
   const value = highlight(text)

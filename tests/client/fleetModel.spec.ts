@@ -93,8 +93,7 @@ describe('teamOfSnapshot', () => {
       { id: 'root', name: 'lead', role: 'lead', phase: 'active' },
       { id: 'kid', name: 'agent-1', role: 'teammate', phase: 'active' },
     ])
-    assert.equal(teamOfSnapshot({ byId: { root: { projectionValues: { agentTeam: { enabled: false, tasks: [] } } } } }, forest), null,
-      'Team mode off keeps the plain fleet')
+    assert.equal(teamOfSnapshot({ byId: { root: { projectionValues: { agentTeam: { enabled: false, tasks: [] } } } } }, forest), null, 'Team mode off keeps the plain fleet')
   })
 })
 
@@ -841,7 +840,7 @@ describe('makeViewKit', () => {
     const dicts: Record<'en' | 'zh', Record<string, string>> = { en: { 'files.title': 'File Activity' }, zh: { 'files.title': '文件活动' } }
     const liveT = (key: string, params?: Record<string, string | number>): string => {
       let s = dicts[active as 'en' | 'zh'][key] ?? key
-      if (params) for (const k in params) s = s.replace('{' + k + '}', String(params[k]))
+      if (params) for (const k in params) s = s.replace(`{${k}}`, String(params[k]))
       return s
     }
     const kit = makeViewKit(liveT, locale)

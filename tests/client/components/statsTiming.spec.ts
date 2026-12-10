@@ -580,9 +580,7 @@ function ShiftProbe(props: { anchor: number | null }): ReactElement {
   const wrapRef = useRef<HTMLDivElement>(null)
   const tipRef = useRef<HTMLDivElement>(null)
   const shift = useTipShift(wrapRef, tipRef, props.anchor === null ? null : { unit: 'px', value: props.anchor })
-  return h('div', { ref: wrapRef, className: 'probe-wrap' },
-    h('div', { ref: tipRef, className: 'probe-tip' }),
-    h('span', { className: 'probe-shift' }, String(shift)))
+  return h('div', { ref: wrapRef, className: 'probe-wrap' }, h('div', { ref: tipRef, className: 'probe-tip' }), h('span', { className: 'probe-shift' }, String(shift)))
 }
 
 describe('useTipShift', () => {
@@ -602,9 +600,7 @@ describe('useTipShift', () => {
       const wrapRef = useRef<HTMLDivElement>(null)
       const tipRef = useRef<HTMLDivElement>(null)
       const shift = useTipShift(wrapRef, tipRef, { unit: 'pct', value: props.leftPct })
-      return h('div', { ref: wrapRef, className: 'probe-wrap' },
-        h('div', { ref: tipRef, className: 'probe-tip' }),
-        h('span', { className: 'probe-shift' }, String(shift)))
+      return h('div', { ref: wrapRef, className: 'probe-wrap' }, h('div', { ref: tipRef, className: 'probe-tip' }), h('span', { className: 'probe-shift' }, String(shift)))
     }
     const m = await mount(h(PctProbe, { leftPct: 50 }))
     pinRect(query(m.container, '.probe-wrap'), 300)

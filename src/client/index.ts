@@ -73,9 +73,9 @@ const JUMP_ID = 'context-jump'
 
 function apply(ctx: ClientCtx): void {
   if (entrySeated(ctx, JUMP_SLOT, JUMP_ID)) return
-  ctx.effect(() => {
-    return ctx.locale.register(NS, DICTS)
-  }, 'dsh-context: dictionaries')
+  ctx.effect(() =>
+    ctx.locale.register(NS, DICTS)
+  , 'dsh-context: dictionaries')
   const t = ctx.locale.bind(NS)
 
   const kit = makeViewKit(t, ctx.locale)
@@ -111,12 +111,12 @@ function apply(ctx: ClientCtx): void {
   ), 'dsh-context: fleet tab')
 
   const ContextJump = makeContextJumpButton(ctx, kit, settings)
-  ctx.slots.inject(JUMP_SLOT, () => {
-    return ctx.slots.register(
+  ctx.slots.inject(JUMP_SLOT, () =>
+    ctx.slots.register(
       { name: JUMP_SLOT, id: JUMP_ID, order: 20, locale: NS },
       props => h(ContextJump, props),
-    )
-  })
+    ),
+  )
 
   const installSection = (): (() => void) => {
     try {
@@ -144,16 +144,16 @@ function apply(ctx: ClientCtx): void {
 
   registerContextCommand(ctx, kit)
   const ContextModal = makeContextModal(ctx, kit, settings)
-  ctx.slots.inject('conversation.input.overlay', () => {
-    return ctx.slots.register(
+  ctx.slots.inject('conversation.input.overlay', () =>
+    ctx.slots.register(
       { name: 'conversation.input.overlay',
         id: 'context-modal',
         order: 10,
         locale: NS,
         inject: (sessionId = '') => ({ hooks: { contextModal: modalStoreOf(sessionId) }, warm: true }) },
       props => h(ContextModal, props),
-    )
-  })
+    ),
+  )
 
   const OverviewPanel = makeOverviewPanel(ctx, kit, settings)
   ctx.effect(() => watchInsightPage(
@@ -178,14 +178,14 @@ function apply(ctx: ClientCtx): void {
     if (forms === undefined || typeof forms.get !== 'function' || typeof forms.whileServed !== 'function') return
     c.effect(() => settings.attach(forms.get(NS)), 'dsh-context: config forms')
     const PluginConfigCard = makePluginConfigCard(kit)
-    c.effect(() => forms.whileServed([NS], () => {
-      return c.slots.inject('plugins.bundle.config', () => {
-        return c.slots.register(
+    c.effect(() => forms.whileServed([NS], () =>
+      c.slots.inject('plugins.bundle.config', () =>
+        c.slots.register(
           { name: 'plugins.bundle.config', key: NS, locale: NS, inject: cardFace },
           props => h(PluginConfigCard, props as unknown as Parameters<typeof PluginConfigCard>[0]),
-        )
-      }) as () => void
-    }), 'dsh-context: plugins-page card')
+        ),
+      ) as () => void,
+    ), 'dsh-context: plugins-page card')
   })
 }
 

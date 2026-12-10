@@ -39,7 +39,7 @@ export function agentNameOf(value: unknown): string | undefined {
   if (typeof value !== 'string') return undefined
   const trimmed = value.trim()
   if (trimmed === '') return undefined
-  return trimmed.length > TALLY_NAME_CHARS_MAX ? trimmed.slice(0, TALLY_NAME_CHARS_MAX - 1) + '…' : trimmed
+  return trimmed.length > TALLY_NAME_CHARS_MAX ? `${trimmed.slice(0, TALLY_NAME_CHARS_MAX - 1)}…` : trimmed
 }
 
 function textAgentOf(kind: string, content: unknown, summary: string | undefined): string | undefined {
@@ -61,7 +61,7 @@ function referenceAgentOf(source: MessageSource): string | undefined {
     labels.push(label)
   }
   if (labels.length === 0) return undefined
-  return labels.length === 1 ? labels[0] : labels[0] + ' +' + String(labels.length - 1)
+  return labels.length === 1 ? labels[0] : `${labels[0]} +${String(labels.length - 1)}`
 }
 
 function senderIdOf(source: MessageSource): string | undefined {

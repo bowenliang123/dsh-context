@@ -733,8 +733,7 @@ describe('ContextSection', () => {
 
   test('floats the step tip beside the Session panel and follows a scroll', async () => {
     const Section = section()
-    const m = await mount(h('aside', { 'data-session-panel': 'docked' },
-      h(Section, { sessionId: 's1', useProjection: projectionsOf(fullHead()) })))
+    const m = await mount(h('aside', { 'data-session-panel': 'docked' }, h(Section, { sessionId: 's1', useProjection: projectionsOf(fullHead()) })))
     await flush()
     const panel = query(m.container, 'aside')
     Object.defineProperty(panel, 'getBoundingClientRect', { configurable: true, value: () => domRect(800, 0, 360, 700) })
@@ -760,8 +759,7 @@ describe('ContextSection', () => {
   test('keeps the tip above, then below, the hovered bar when the panel leaves no side room', async () => {
     vi.stubGlobal('innerWidth', 390)
     const Section = section()
-    const m = await mount(h('aside', { 'data-session-panel': 'overlay' },
-      h(Section, { sessionId: 's1', useProjection: projectionsOf(fullHead()) })))
+    const m = await mount(h('aside', { 'data-session-panel': 'overlay' }, h(Section, { sessionId: 's1', useProjection: projectionsOf(fullHead()) })))
     await flush()
     const panel = query(m.container, 'aside')
     Object.defineProperty(panel, 'getBoundingClientRect', { configurable: true, value: () => domRect(100, 0, 280, 600) })

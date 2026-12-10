@@ -25,7 +25,7 @@ export function surfaceNodeAt(seq: number, over: Partial<SurfaceNode> = {}): Sur
 export function makeTranslate(active = 'en', dicts: Record<string, Record<string, string>> = DICTS): Translate {
   return (key, params) => {
     let s = dicts[active]?.[key] ?? dicts.en[key] ?? key
-    if (params) for (const k in params) s = s.replace('{' + k + '}', String(params[k]))
+    if (params) for (const k in params) s = s.replace(`{${k}}`, String(params[k]))
     return s
   }
 }

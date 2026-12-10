@@ -13,7 +13,7 @@ export function Section(props: {
   const right = props.actions !== undefined || props.meta !== undefined
   return (
     <div className="lc-ts-card">
-      <div className={'lc-ts-card-head' + (props.foldHead === true ? ' lc-ts-card-head-wrap' : '')}>
+      <div className={`lc-ts-card-head${props.foldHead === true ? ' lc-ts-card-head-wrap' : ''}`}>
         <b className={props.labelClass} title={props.label}>{props.label}</b>
         {props.headNote ? <span className="lc-ts-card-head-note" title={props.headNote}>{props.headNote}</span> : null}
         {right ? <span className="lc-ts-card-right">{props.meta}{props.actions}</span> : null}

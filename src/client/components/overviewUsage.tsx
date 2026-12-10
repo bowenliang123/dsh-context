@@ -72,7 +72,7 @@ export function makeOverviewUsage(kit: ViewKit): (props: OverviewUsageProps) => 
                     {TICKS.map(p => (
                       <span
                         key={p}
-                        className={'lc-ov-usage-line' + (p === 0 ? ' lc-ov-usage-line-0' : '')}
+                        className={`lc-ov-usage-line${p === 0 ? ' lc-ov-usage-line-0' : ''}`}
                         style={{ bottom: `${p}%` }}
                         aria-hidden="true"
                       />

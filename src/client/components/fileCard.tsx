@@ -53,13 +53,13 @@ export function makeFileCard(kit: ViewKit, settings: ContextSettings): Component
   function DeltaPair(props: { added: number; removed: number }): ReactElement {
     return (
       <span className="lc-fa-delta">
-        {props.added > 0 ? <span className="lc-fa-up">{'+' + fmt(props.added)}</span> : null}
-        {props.removed > 0 ? <span className="lc-fa-down">{'−' + fmt(props.removed)}</span> : null}
+        {props.added > 0 ? <span className="lc-fa-up">{`+${fmt(props.added)}`}</span> : null}
+        {props.removed > 0 ? <span className="lc-fa-down">{`−${fmt(props.removed)}`}</span> : null}
       </span>
     )
   }
 
-  return memo(function FileCard(props: FileCardProps): ReactElement {
+  return memo((props: FileCardProps): ReactElement => {
     kit.useLocaleTick()
     const { activity } = props
     const [filter, setFilter] = useState<FileFilter>('all')
@@ -194,13 +194,12 @@ export function makeFileCard(kit: ViewKit, settings: ContextSettings): Component
               <button
                 key={c.key}
                 type="button"
-                className={'lc-gran-btn' + (filter === c.key ? ' lc-gran-on' : '')
-                  + (c.key === 'image' ? '' : ' lc-fa-chip-' + c.key)}
+                className={`lc-gran-btn${filter === c.key ? ' lc-gran-on' : ''}${c.key === 'image' ? '' : ` lc-fa-chip-${c.key}`}`}
                 aria-pressed={filter === c.key}
                 title={t('files.chipTip', { files: c.files, ops: c.ops })}
                 onClick={() => { setFilter(cur => (cur === c.key ? 'all' : c.key)) }}
               >
-                {t('files.kind.' + c.key)}
+                {t(`files.kind.${c.key}`)}
                 <b className="lc-fa-n">{fmt(c.ops)}</b>
               </button>
             ))}
@@ -220,11 +219,11 @@ export function makeFileCard(kit: ViewKit, settings: ContextSettings): Component
                 <button
                   key={k}
                   type="button"
-                  className={'lc-gran-btn' + (sort === k ? ' lc-gran-on' : '')}
+                  className={`lc-gran-btn${sort === k ? ' lc-gran-on' : ''}`}
                   aria-pressed={sort === k}
                   onClick={() => { setSort(k) }}
                 >
-                  {t('files.sort.' + k)}
+                  {t(`files.sort.${k}`)}
                 </button>
               ))}
             </span>
@@ -256,7 +255,7 @@ export function makeFileCard(kit: ViewKit, settings: ContextSettings): Component
                 const bodyId = bodyIdOf(index)
                 return (
                   <div key={e.path} className="lc-fa-slot" ref={scope.measure(e.path)}>
-                    <div className={'lc-fa-item' + (open ? ' lc-fa-item-on' : '') + (alt ? ' lc-fa-item-alt' : '')}>
+                    <div className={`lc-fa-item${open ? ' lc-fa-item-on' : ''}${alt ? ' lc-fa-item-alt' : ''}`}>
                       <div
                         className="lc-fa-row hover:bg-(--dsw-alias-interactive-bg-hover) @max-[380px]/lc-card:flex-wrap"
                         title={e.path}
@@ -274,7 +273,7 @@ export function makeFileCard(kit: ViewKit, settings: ContextSettings): Component
                             setOpenPath(open ? null : e.path)
                           }}
                         >
-                          <span className={'lc-br-chev' + (open ? ' lc-br-chev-on' : '')} />
+                          <span className={`lc-br-chev${open ? ' lc-br-chev-on' : ''}`} />
                           <span className="lc-fa-form" title={t(glyph.tip)}>
                             {glyph.color !== undefined
                               ? (
@@ -293,7 +292,7 @@ export function makeFileCard(kit: ViewKit, settings: ContextSettings): Component
                                 type="button"
                                 className="lc-fa-file hover:underline"
                                 title={t(previewable ? 'files.preview' : 'files.open')}
-                                aria-label={t(previewable ? 'files.preview' : 'files.open') + ' ' + base}
+                                aria-label={`${t(previewable ? 'files.preview' : 'files.open')} ${base}`}
                                 onClick={(ev) => {
                                   ev.stopPropagation()
                                   if (previewable && props.onPreview?.(e) === true) return

@@ -4,14 +4,14 @@ import { PLUGIN_REPO } from '../meta'
 import { openPluginSettings, type ClientCtx } from '../services'
 import type { ViewKit } from '../viewkit'
 
-const RELEASES_URL = PLUGIN_REPO + '/releases/latest'
+const RELEASES_URL = `${PLUGIN_REPO}/releases/latest`
 
 export function makeUpdatePill(kit: ViewKit, ctx: ClientCtx): () => ReactElement | null {
   const { t } = kit
   return function UpdatePill(): ReactElement | null {
     const update = useNewerVersion()
     if (update === null) return null
-    const tip = t('update.tip', { version: 'v' + update })
+    const tip = t('update.tip', { version: `v${update}` })
     const jump = (event: MouseEvent): void => {
       if (openPluginSettings(ctx)) event.preventDefault()
     }

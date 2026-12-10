@@ -803,7 +803,7 @@ describe('invalidation seam', () => {
 
   test('unsubscribe and reset stop delivery, including listeners changed mid-dispatch', () => {
     const seen: string[] = []
-    const second = (event: InvalidationEvent): void => { seen.push('second:' + event.kind) }
+    const second = (event: InvalidationEvent): void => { seen.push(`second:${event.kind}`) }
     const offFirst = subscribeInvalidations(() => {
       seen.push('first')
       offFirst()
@@ -815,7 +815,7 @@ describe('invalidation seam', () => {
       assert.deepEqual(seen, ['first', 'second:fleet'])
       invalidate('fleet')
       assert.deepEqual(seen, ['first', 'second:fleet'])
-      subscribeInvalidations(event => { seen.push('third:' + event.kind) })
+      subscribeInvalidations(event => { seen.push(`third:${event.kind}`) })
       resetInvalidations()
       invalidate('overview')
       assert.deepEqual(seen, ['first', 'second:fleet'])

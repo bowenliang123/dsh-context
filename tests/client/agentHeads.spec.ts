@@ -408,7 +408,7 @@ describe('makeAgentHeads freshness', () => {
     let calls = 0
     vi.stubGlobal('fetch', async () => {
       calls++
-      return headResponse('m' + String(calls))
+      return headResponse(`m${String(calls)}`)
     })
     const heads = makeAgentHeads()
     assert.equal((await heads.headOf('s1'))?.model, 'm1')
@@ -519,7 +519,7 @@ describe('makeAgentHeads per-id detail fallback', () => {
   }
 
   test('missing batch heads land through the per-id head read and are cached', async () => {
-    const log = stubRoutes(async id => ({ rev: 1, head: { ok: true, current: { system: 1, tools: 2, user: 3, inject: 0, skill: 0, assistant: 4, tool: 0, total: 10 }, model: 'detail-' + id } }))
+    const log = stubRoutes(async id => ({ rev: 1, head: { ok: true, current: { system: 1, tools: 2, user: 3, inject: 0, skill: 0, assistant: 4, tool: 0, total: 10 }, model: `detail-${id}` } }))
     const heads = makeAgentHeads()
     const reads = await heads.headOfMany!(['a', 'b'])
     assert.deepEqual([...reads.keys()].sort(), ['a', 'b'])

@@ -92,7 +92,7 @@ describe('TimelineOverview milestone bands', () => {
     await hover(compaction)
     assert.deepEqual(tipRows(m.container), [
       kit.t('tip.step', { t: 1, s: 1, n: 5 }),
-      'Compacted · −' + kit.fmt(1000),
+      `Compacted · −${kit.fmt(1000)}`,
       kit.t('timeline.ms.open'),
     ])
     assert.equal(spies.hover.at(-1), 2)
@@ -148,9 +148,9 @@ describe('TimelineOverview milestone bands', () => {
     assert.deepEqual(tipRows(m.container), [
       kit.t('tip.step', { t: 1, s: 1, n: 5 }),
       kit.t('timeline.ms.cluster'),
-      'Compacted ×2 · −' + kit.fmt(150),
+      `Compacted ×2 · −${kit.fmt(150)}`,
       'Pruned',
-      kit.t('timeline.ms.spawn') + ' · worker',
+      `${kit.t('timeline.ms.spawn')} · worker`,
       kit.t('timeline.ms.open'),
     ])
     await click(query(mast, '.lc-ms-head'))

@@ -209,8 +209,7 @@ describe('rowGeometryOf and the legacy row helpers', () => {
     const geometry = useRowGeometry(ref, props.count, '.g-row', props.signature)
     const rows = useWindowedRows(ref, props.count, geometry, true)
     props.onScope(rows, geometry)
-    return h('div', { ref },
-      Array.from({ length: props.count }, (_, index) => h('div', { key: keys[index], className: 'g-row' }, keys[index]))
+    return h('div', { ref }, Array.from({ length: props.count }, (_, index) => h('div', { key: keys[index], className: 'g-row' }, keys[index]))
         .slice(rows.from, rows.to + 1))
   }
 
@@ -286,8 +285,7 @@ describe('rowGeometryOf and the legacy row helpers', () => {
       const ref = useRef<HTMLDivElement | null>(null)
       const scope = useMeasuredWindow(ref, props.keys, estimateAt(40), props.rowCount)
       props.onScope(scope)
-      return h('div', { ref, 'data-from': scope.from, 'data-to': scope.to, 'data-top': scope.topPad, 'data-bottom': scope.bottomPad },
-        props.keys.slice(scope.from, scope.to + 1).map(key => h('div', { key, 'data-row': key, ref: scope.measure(key) }, key)))
+      return h('div', { ref, 'data-from': scope.from, 'data-to': scope.to, 'data-top': scope.topPad, 'data-bottom': scope.bottomPad }, props.keys.slice(scope.from, scope.to + 1).map(key => h('div', { key, 'data-row': key, ref: scope.measure(key) }, key)))
     }
     const keys = keysOf(80)
     let scope: MeasuredWindow | null = null
@@ -552,8 +550,7 @@ describe('legacy geometry windows', () => {
     const geometry = useRowGeometry(ref, props.count, '.g-row', props.signature, props.enabled)
     const rows = useWindowedRows(ref, props.count, geometry, props.windowEnabled ?? false)
     props.onScope(rows, geometry)
-    return h('div', { ref },
-      keys.slice(rows.from, rows.to + 1).map(key => h('div', { key, className: 'g-row', 'data-row': key }, key)))
+    return h('div', { ref }, keys.slice(rows.from, rows.to + 1).map(key => h('div', { key, className: 'g-row', 'data-row': key }, key)))
   }
 
   test('measures uniform row geometry and windows the list with derived pads', async () => {

@@ -30,9 +30,9 @@ export function makePluginInfo(kit: ViewKit, ctx: ClientCtx): () => ReactElement
   )
   return function PluginInfo(): ReactElement {
     const update = useNewerVersion()
-    const nameText = PLUGIN_NAME + ' (v' + PLUGIN_VERSION + ')'
+    const nameText = `${PLUGIN_NAME} (v${PLUGIN_VERSION})`
     const nameValue: ReactNode[] = [nameText]
-    if (update) nameValue.push(<span key="update" className="lc-pi-update">{'↑ v' + update}</span>)
+    if (update) nameValue.push(<span key="update" className="lc-pi-update">{`↑ v${update}`}</span>)
     return (
       <div className="lc-card">
         <div className="lc-card-title">
@@ -50,7 +50,7 @@ export function makePluginInfo(kit: ViewKit, ctx: ClientCtx): () => ReactElement
             t('plugin.name'),
             nameValue,
             PLUGIN_REPO,
-            update !== null ? t('update.tip', { version: 'v' + update }) : nameText,
+            update !== null ? t('update.tip', { version: `v${update}` }) : nameText,
             update !== null ? () => openPluginSettings(ctx) : undefined,
           )}
           {row(<SiteMark icon={siGithub} />, t('plugin.github'), PLUGIN_REPO_SHORT, PLUGIN_REPO, PLUGIN_REPO_SHORT)}

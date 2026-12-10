@@ -244,7 +244,7 @@ describe('readPlatformBalances', () => {
       assert.deepEqual(readPlatformBalances(onRefresh), WIRE_BALANCES, label)
       await drain()
       assert.equal(seen.length, 0, label)
-      assert.deepEqual(readPlatformBalances(() => {}), WIRE_BALANCES, label + ' — the report survives the miss')
+      assert.deepEqual(readPlatformBalances(() => {}), WIRE_BALANCES, `${label} — the report survives the miss`)
     }
   })
 

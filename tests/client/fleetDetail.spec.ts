@@ -547,8 +547,8 @@ describe('fallback identity', () => {
   const attested = new Map([['session-attested', 'legacy-worker']])
 
   test('a mailbox name, an attested id, a session title, an unknown party, and a short id each resolve', () => {
-    assert.deepEqual(fallbackAgentOf(NAME_PARTY_PREFIX + 'Bee', titles, attested, kit.t), {
-      id: NAME_PARTY_PREFIX + 'Bee', name: 'Bee', role: 'other', self: false, hue: NEUTRAL_HUE,
+    assert.deepEqual(fallbackAgentOf(`${NAME_PARTY_PREFIX}Bee`, titles, attested, kit.t), {
+      id: `${NAME_PARTY_PREFIX}Bee`, name: 'Bee', role: 'other', self: false, hue: NEUTRAL_HUE,
     })
     assert.deepEqual(fallbackAgentOf('session-attested', titles, attested, kit.t), {
       id: 'session-attested', name: 'legacy-worker', role: 'other', self: false, hue: NEUTRAL_HUE,
@@ -651,14 +651,11 @@ describe('teamOf — the sanitizing parse', () => {
     const named = teamOf({ enabled: true, tasks: [] }, [
       { id: 'root-9', createdAt: 1, mode: 'continuable', name: 'agent-0' },
     ], 'root-9')
-    assert.deepEqual(named?.members, [{ id: 'root-9', name: 'lead', role: 'lead', phase: 'active' }],
-      'a catalog row equal to the carrier never shadows the Lead')
+    assert.deepEqual(named?.members, [{ id: 'root-9', name: 'lead', role: 'lead', phase: 'active' }], 'a catalog row equal to the carrier never shadows the Lead')
     assert.deepEqual(teamOf({ enabled: true, tasks: [] }, 'nope', 'root-9')?.members,
       [{ id: 'root-9', name: 'lead', role: 'lead', phase: 'active' }])
-    assert.equal(teamOf({ members: [{ id: 'r', name: 'lead', role: 'lead', phase: 'active' }] }, catalog, 'root-9')?.members.length, 1,
-      'a members array keeps the recorded roster and ignores the catalog')
-    assert.equal(teamOf({ enabled: false, tasks: [] }, catalog, 'root-9'), null,
-      'Team mode stays off for a members-less view marked disabled')
+    assert.equal(teamOf({ members: [{ id: 'r', name: 'lead', role: 'lead', phase: 'active' }] }, catalog, 'root-9')?.members.length, 1, 'a members array keeps the recorded roster and ignores the catalog')
+    assert.equal(teamOf({ enabled: false, tasks: [] }, catalog, 'root-9'), null, 'Team mode stays off for a members-less view marked disabled')
   })
 
   test('malformed members and tasks drop alone', () => {

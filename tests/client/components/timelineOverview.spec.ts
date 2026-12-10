@@ -781,9 +781,7 @@ describe('TimelineChart entrance rise', () => {
     function GranularityHarness(props: { requests: RequestRecord[] }) {
       const [granularity, setGranularity] = useState<'step' | 'turn'>('turn')
       const display = granularity === 'turn' ? aggregateByTurn(props.requests) : props.requests
-      return h('div', null,
-        h('button', { onClick: () => { setGranularity('step') } }, 'to-step'),
-        h(TimelineChart, { ...propsOf(display), granularity }))
+      return h('div', null, h('button', { onClick: () => { setGranularity('step') } }, 'to-step'), h(TimelineChart, { ...propsOf(display), granularity }))
     }
     const reqs = [req(1, { turn: 1, step: 0 }), req(2, { turn: 1, step: 1 }), req(3, { turn: 2, step: 0 })]
     const m = await mount(h(GranularityHarness, { requests: reqs }))
@@ -827,9 +825,7 @@ describe('TimelineChart entrance rise', () => {
   test('switching total ↔ delta remounts every bar so the entrance rise replays', async () => {
     function ModeHarness(props: { requests: RequestRecord[] }) {
       const [mode, setMode] = useState<'total' | 'delta'>('total')
-      return h('div', null,
-        h('button', { onClick: () => { setMode(m => (m === 'total' ? 'delta' : 'total')) } }, 'flip-mode'),
-        h(TimelineChart, { ...propsOf(props.requests), mode }))
+      return h('div', null, h('button', { onClick: () => { setMode(m => (m === 'total' ? 'delta' : 'total')) } }, 'flip-mode'), h(TimelineChart, { ...propsOf(props.requests), mode }))
     }
     const reqs = [req(1, { turn: 1, step: 0 }), req(2, { turn: 1, step: 1 })]
     const m = await mount(h(ModeHarness, { requests: reqs }))

@@ -89,7 +89,7 @@ export function makeHeatmap(kit: ViewKit): (props: HeatmapProps) => ReactElement
               const opens = wi === 0 || column[0].key.slice(0, 7) !== column[6].key.slice(0, 7) || column[0].key.slice(8, 10) === '01'
               return (
                 <div key={wi} className="lc-heat-col">
-                  {opens && <span className="lc-heat-mon" aria-hidden="true">{t('ov.heat.mon.' + column[6].key.slice(5, 7))}</span>}
+                  {opens && <span className="lc-heat-mon" aria-hidden="true">{t(`ov.heat.mon.${column[6].key.slice(5, 7)}`)}</span>}
                   {column.map((cell) => {
                     if (cell.future) return <span key={cell.key} className="lc-heat-cell lc-heat-future" aria-hidden="true" />
                     const level = cell.entry === undefined ? 0 : levelOf(metricValueOf(cell.entry), max)

@@ -58,16 +58,16 @@ describe('TimelineChart milestone flags', () => {
     assert.equal(queryAll(m.container, '.lc-bar-marker').length, 0)
 
     const cases: [number, 'boundary' | 'bar', string, string[]][] = [
-      [3, 'boundary', 'compaction', ['Compacted ×2 · −' + kit.fmt(1200)]],
+      [3, 'boundary', 'compaction', [`Compacted ×2 · −${kit.fmt(1200)}`]],
       [5, 'boundary', 'model', ['Model']],
       [7, 'boundary', 'prune', ['Pruned']],
-      [9, 'boundary', 'longest', ['Longest step · ' + kit.fmtDuration(9000), 'Skill']],
+      [9, 'boundary', 'longest', [`Longest step · ${kit.fmtDuration(9000)}`, 'Skill']],
       [11, 'boundary', 'skill', ['Skill · ×2', 'review, review']],
       [13, 'boundary', 'model', ['Model · a → ?']],
-      [15, 'boundary', 'agent', [kit.t('timeline.ms.agent') + ' · worker']],
+      [15, 'boundary', 'agent', [`${kit.t('timeline.ms.agent')} · worker`]],
       [17, 'boundary', 'model', ['Model · ? → b']],
-      [19, 'boundary', 'growth', ['Most context added · +' + kit.fmt(5100), 'Model · a → b']],
-      [23, 'boundary', 'spawn', [kit.t('timeline.ms.spawn') + ' · explorer']],
+      [19, 'boundary', 'growth', [`Most context added · +${kit.fmt(5100)}`, 'Model · a → b']],
+      [23, 'boundary', 'spawn', [`${kit.t('timeline.ms.spawn')} · explorer`]],
     ]
     for (const [idx, anchor, kind, rows] of cases) {
       const head = headAt(m.container, idx, anchor)
@@ -200,7 +200,7 @@ describe('TimelineChart milestone flags', () => {
     assert.deepEqual(tipText(m.container), [
       kit.t('tip.turn', { t: 1, n: 2 }),
       kit.t('timeline.ms.compaction'),
-      kit.t('timeline.ms.longestTurn') + ' · ' + kit.fmtDuration(3000),
+      `${kit.t('timeline.ms.longestTurn')} · ${kit.fmtDuration(3000)}`,
       kit.t('timeline.ms.open'),
     ])
     await unhover(headAt(m.container, 0, 'boundary'))
@@ -208,8 +208,8 @@ describe('TimelineChart milestone flags', () => {
     await hover(headAt(m.container, 1, 'boundary'))
     assert.deepEqual(tipText(m.container), [
       kit.t('tip.turn1', { t: 2 }),
-      kit.t('timeline.ms.growthTurn') + ' · +' + kit.fmt(500),
-      kit.t('timeline.ms.spawn') + ' · worker',
+      `${kit.t('timeline.ms.growthTurn')} · +${kit.fmt(500)}`,
+      `${kit.t('timeline.ms.spawn')} · worker`,
       kit.t('timeline.ms.open'),
     ])
     await m.unmount()
@@ -299,7 +299,7 @@ describe('TimelineMilestoneBand', () => {
         }),
       }),
     ]
-    const labels = new Map(items.map(it => [it.key, 'label-' + it.key]))
+    const labels = new Map(items.map(it => [it.key, `label-${it.key}`]))
     const m = await mount(h(TimelineMilestoneBand, {
       items,
       activeKey: 'b:1',

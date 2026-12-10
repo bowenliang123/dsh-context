@@ -188,8 +188,8 @@ export function signaturesOf(
   coldSignatureOf: (entry: ScanEntry) => string,
 ): string {
   for (const entry of entries) {
-    entry.signature = `${entry.id}\u0000${entry.facts.createdAt}\u0000${entry.facts.origin ?? ''}\u0000`
-      + (entry.live ? `L${sessionSeqOf(entry.session)}` : coldSignatureOf(entry))
+    entry.signature = `${entry.id}\u0000${entry.facts.createdAt}\u0000${entry.facts.origin ?? ''}\u0000${
+      entry.live ? `L${sessionSeqOf(entry.session)}` : coldSignatureOf(entry)}`
   }
   return revisionOf(entries.map(entry => entry.signature))
 }

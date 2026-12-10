@@ -478,14 +478,14 @@ describe('milestone entry rows', () => {
           { seq: 2, time: 2, kind: 'goal-create', name: 'Polish the docs', count: 1 },
         ],
       }),
-      [kit.t('timeline.ms.goal-create') + ' · ×2', 'Ship the redesign, Polish the docs'],
+      [`${kit.t('timeline.ms.goal-create')} · ×2`, 'Ship the redesign, Polish the docs'],
     )
     assert.deepEqual(
       milestoneEntryRows(kit, 'step', {
         kind: 'team-task-complete',
         events: [{ seq: 1, time: 1, kind: 'team-task-complete', name: 'Build the parser', count: 1 }],
       }),
-      [kit.t('timeline.ms.team-task-complete') + ' · Build the parser'],
+      [`${kit.t('timeline.ms.team-task-complete')} · Build the parser`],
     )
     assert.deepEqual(
       milestoneEntryRows(kit, 'step', {
@@ -495,7 +495,7 @@ describe('milestone entry rows', () => {
           { seq: 2, time: 2, kind: 'goal-create', count: 1 },
         ],
       }),
-      [kit.t('timeline.ms.goal-create') + ' · ×2'],
+      [`${kit.t('timeline.ms.goal-create')} · ×2`],
     )
     assert.deepEqual(
       milestoneEntryRows(kit, 'step', {
@@ -512,7 +512,7 @@ describe('milestone entry rows', () => {
         kind: 'todo-add',
         events: [{ seq: 1, time: 1, kind: 'todo-add', count: 3 }],
       }),
-      [kit.t('timeline.ms.todo-add') + ' · ×3'],
+      [`${kit.t('timeline.ms.todo-add')} · ×3`],
     )
     assert.deepEqual(
       milestoneEntryRows(kit, 'step', {
@@ -529,7 +529,7 @@ describe('milestone entry rows', () => {
           { seq: 2, time: 2, kind: 'todo-add', count: 1 },
         ],
       }),
-      [kit.t('timeline.ms.todo-add') + ' · ×2'],
+      [`${kit.t('timeline.ms.todo-add')} · ×2`],
     )
     assert.deepEqual(
       milestoneEntryRows(kit, 'step', {
@@ -553,7 +553,7 @@ describe('milestone entry rows', () => {
           { seq: 2, time: 2, kind: 'team-task-create', count: 1 },
         ],
       }),
-      [kit.t('timeline.ms.team-task-create') + ' · ×2'],
+      [`${kit.t('timeline.ms.team-task-create')} · ×2`],
     )
   })
 
@@ -563,14 +563,14 @@ describe('milestone entry rows', () => {
         kind: 'todo-done',
         events: [{ seq: 1, time: 1, kind: 'todo-done', items: ['a'] }],
       }),
-      [kit.t('timeline.ms.todo-done') + ' · a'],
+      [`${kit.t('timeline.ms.todo-done')} · a`],
     )
     assert.deepEqual(
       milestoneEntryRows(kit, 'step', {
         kind: 'todo-done',
         events: [{ seq: 1, time: 1, kind: 'todo-done', count: 1, items: [], name: 'only' }],
       }),
-      [kit.t('timeline.ms.todo-done') + ' · only'],
+      [`${kit.t('timeline.ms.todo-done')} · only`],
     )
     assert.deepEqual(
       milestoneEntryRows(kit, 'step', {
@@ -580,21 +580,21 @@ describe('milestone entry rows', () => {
           { seq: 2, time: 2, kind: 'todo-done', count: 1, items: ['b'], name: 'b' },
         ],
       }),
-      [kit.t('timeline.ms.todo-done') + ' · ×2', 'a, b'],
+      [`${kit.t('timeline.ms.todo-done')} · ×2`, 'a, b'],
     )
     assert.deepEqual(
       milestoneEntryRows(kit, 'step', {
         kind: 'todo-done',
         events: [{ seq: 1, time: 1, kind: 'todo-done', count: 2, items: [] }],
       }),
-      [kit.t('timeline.ms.todo-done') + ' · ×2', '+2'],
+      [`${kit.t('timeline.ms.todo-done')} · ×2`, '+2'],
     )
     assert.deepEqual(
       milestoneEntryRows(kit, 'step', {
         kind: 'todo-done',
         events: [{ seq: 1, time: 1, kind: 'todo-done', count: 5, items: ['a', 'b', 'c'], name: 'a' }],
       }),
-      [kit.t('timeline.ms.todo-done') + ' · ×5', 'a, b, c +2'],
+      [`${kit.t('timeline.ms.todo-done')} · ×5`, 'a, b, c +2'],
     )
     assert.deepEqual(
       milestoneEntryRows(kit, 'step', {
@@ -604,7 +604,7 @@ describe('milestone entry rows', () => {
           { seq: 2, time: 2, kind: 'todo-done', count: 1, items: ['a'], name: 'a' },
         ],
       }),
-      [kit.t('timeline.ms.todo-done') + ' · ×2', 'a +1'],
+      [`${kit.t('timeline.ms.todo-done')} · ×2`, 'a +1'],
     )
     assert.deepEqual(
       milestoneEntryRows(kit, 'step', {
@@ -625,14 +625,14 @@ describe('milestone entry rows', () => {
         kind: 'ask',
         events: [{ seq: 1, time: 1, kind: 'ask', count: 2, items: ['Which one?', 'And when?'], name: 'Which one?' }],
       }),
-      [kit.t('timeline.ms.ask') + ' · ×2', 'Which one?, And when?'],
+      [`${kit.t('timeline.ms.ask')} · ×2`, 'Which one?, And when?'],
     )
     assert.deepEqual(
       milestoneEntryRows(kit, 'step', {
         kind: 'ask',
         events: [{ seq: 1, time: 1, kind: 'ask', count: 1, items: ['Why?'], name: 'Why?' }],
       }),
-      [kit.t('timeline.ms.ask') + ' · Why?'],
+      [`${kit.t('timeline.ms.ask')} · Why?`],
     )
   })
 
@@ -645,7 +645,7 @@ describe('milestone entry rows', () => {
           { seq: 2, time: 2, kind: 'inject', agent: 'spec-review' },
         ],
       }),
-      [kit.t('timeline.ms.agent') + ' · ×2', 'standards-review, spec-review'],
+      [`${kit.t('timeline.ms.agent')} · ×2`, 'standards-review, spec-review'],
     )
     assert.deepEqual(
       milestoneEntryRows(kit, 'step', {
@@ -679,28 +679,28 @@ describe('milestone entry rows', () => {
         kind: 'agent',
         events: [{ seq: 1, time: 1, kind: 'inject', name: 'agent-message', agent: 'explorer' }],
       }),
-      [kit.t('timeline.ms.agentMessage') + ' · explorer'],
+      [`${kit.t('timeline.ms.agentMessage')} · explorer`],
     )
     assert.deepEqual(
       milestoneEntryRows(kit, 'step', {
         kind: 'agent',
         events: [{ seq: 1, time: 1, kind: 'inject', name: 'team-message', agent: 'worker' }],
       }),
-      [kit.t('timeline.ms.agentTeam') + ' · worker'],
+      [`${kit.t('timeline.ms.agentTeam')} · worker`],
     )
     assert.deepEqual(
       milestoneEntryRows(kit, 'step', {
         kind: 'agent',
         events: [{ seq: 1, time: 1, kind: 'inject', name: 'subagent-settled', agent: 'dataplane-specialist' }],
       }),
-      [kit.t('timeline.ms.agentDone') + ' · dataplane-specialist'],
+      [`${kit.t('timeline.ms.agentDone')} · dataplane-specialist`],
     )
     assert.deepEqual(
       milestoneEntryRows(kit, 'step', {
         kind: 'agent',
         events: [{ seq: 1, time: 1, kind: 'inject', name: 'session-reference', agent: 'Alpha' }],
       }),
-      [kit.t('timeline.ms.agentRef') + ' · Alpha'],
+      [`${kit.t('timeline.ms.agentRef')} · Alpha`],
     )
     assert.deepEqual(
       milestoneEntryRows(kit, 'step', {
@@ -710,7 +710,7 @@ describe('milestone entry rows', () => {
           { seq: 2, time: 2, kind: 'inject', name: 'team-message', agent: 'b' },
         ],
       }),
-      [kit.t('timeline.ms.agent') + ' · ×2', 'a, b'],
+      [`${kit.t('timeline.ms.agent')} · ×2`, 'a, b'],
     )
     assert.deepEqual(
       milestoneEntryRows(kit, 'step', {
@@ -720,7 +720,7 @@ describe('milestone entry rows', () => {
           { seq: 2, time: 2, kind: 'inject', name: 'subagent-settled', agent: 'b' },
         ],
       }),
-      [kit.t('timeline.ms.agentDone') + ' · ×2', 'a, b'],
+      [`${kit.t('timeline.ms.agentDone')} · ×2`, 'a, b'],
     )
   })
 })
@@ -736,7 +736,7 @@ describe('milestone tip rows', () => {
       kit.t('tip.step', { t: 1, s: 2, n: 5 }),
       'Subagent created · ×5',
       'a, b, c, d, e',
-      'Compacted · −' + kit.fmt(120),
+      `Compacted · −${kit.fmt(120)}`,
       kit.t('timeline.ms.open'),
     ])
     assert.equal(milestoneLabel(kit, { granularity: 'step', stepsOf: () => 5 }, textGroup(entries), labelReq()), rows.join('. '))
@@ -755,18 +755,18 @@ describe('milestone tip rows', () => {
     assert.deepEqual(milestoneTipRows(kit, { granularity: 'step', stepsOf: () => 5 }, clustered, labelReq()), [
       kit.t('tip.step', { t: 1, s: 2, n: 5 }),
       kit.t('timeline.ms.cluster'),
-      'Compacted · −' + kit.fmt(120),
+      `Compacted · −${kit.fmt(120)}`,
       kit.t('timeline.ms.open'),
     ])
   })
 
   test('a long merged name list is capped with a remainder', () => {
-    const names = Array.from({ length: 26 }, (_, i) => 'agent-' + String(i))
+    const names = Array.from({ length: 26 }, (_, i) => `agent-${String(i)}`)
     const rows = milestoneEntryRows(kit, 'step', {
       kind: 'spawn',
       events: names.map((name, i) => spawn(name, i + 1)),
     })
     assert.equal(rows[0], 'Subagent created · ×26')
-    assert.equal(rows[1], names.slice(0, 24).join(', ') + ' +2')
+    assert.equal(rows[1], `${names.slice(0, 24).join(', ')} +2`)
   })
 })

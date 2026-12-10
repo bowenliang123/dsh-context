@@ -19,7 +19,7 @@ export const EVENT_FILTERS = ['all', ...EVENT_KINDS] as const
 export type EventKindFilter = (typeof EVENT_FILTERS)[number]
 
 export function eventFilterLabelOf(t: Translate, filter: EventKindFilter): string {
-  return t(filter === 'model' ? 'kind.modelSwitch' : 'kind.' + filter)
+  return t(filter === 'model' ? 'kind.modelSwitch' : `kind.${filter}`)
 }
 
 const EVENT_ICONS: Record<string, string> = { mode: '⇄' }
@@ -78,15 +78,15 @@ export function makeEventText(t: Translate): {
     if (ev.kind === 'agent') {
       return {
         lead: t('ev.agentSpawn'),
-        tail: (ev.name ? ' · ' + ev.name : '') + (ev.detail ? ' · ' + ev.detail : ''),
+        tail: (ev.name ? ` · ${ev.name}` : '') + (ev.detail ? ` · ${ev.detail}` : ''),
       }
     }
     if (ev.kind === 'goal-create' || ev.kind === 'goal-complete' || ev.kind === 'team-task-complete') {
-      return { lead: t('timeline.ms.' + ev.kind), tail: ev.name ? ' · ' + ev.name : '' }
+      return { lead: t(`timeline.ms.${ev.kind}`), tail: ev.name ? ` · ${ev.name}` : '' }
     }
     if (ev.kind === 'todo-add') {
       const count = ev.count ?? 1
-      return { lead: t('timeline.ms.todo-add'), tail: count > 1 ? ' · ×' + String(count) : '' }
+      return { lead: t('timeline.ms.todo-add'), tail: count > 1 ? ` · ×${String(count)}` : '' }
     }
     if (ev.kind === 'team-task-create') return { lead: t('timeline.ms.team-task-create'), tail: '' }
     if (ev.kind === 'todo-done' || ev.kind === 'ask') {
@@ -94,19 +94,19 @@ export function makeEventText(t: Translate): {
       const count = ev.count ?? items.length
       const missing = Math.max(0, count - items.length)
       return {
-        lead: t('timeline.ms.' + ev.kind),
-        tail: (count > 1 ? ' · ×' + String(count) : '')
-          + (items.length > 0 ? ' · ' + items.join(', ') : '')
-          + (missing > 0 ? ' +' + String(missing) : ''),
+        lead: t(`timeline.ms.${ev.kind}`),
+        tail: (count > 1 ? ` · ×${String(count)}` : '')
+          + (items.length > 0 ? ` · ${items.join(', ')}` : '')
+          + (missing > 0 ? ` +${String(missing)}` : ''),
       }
     }
-    if (ev.sub === 'skill') return { lead: t('ev.skillLead'), tail: ' · ' + (ev.name || '?') }
+    if (ev.sub === 'skill') return { lead: t('ev.skillLead'), tail: ` · ${ev.name || '?'}` }
     const agent = agentOf(ev)
     return {
       lead: formLabelOf(t, ev.form),
-      tail: (ev.name ? ' · ' + ev.name : '')
-        + (ev.detail && noticeAgentOf(ev) === undefined ? ' · ' + ev.detail : '')
-        + (agent !== undefined ? ' · ' + agent : ''),
+      tail: (ev.name ? ` · ${ev.name}` : '')
+        + (ev.detail && noticeAgentOf(ev) === undefined ? ` · ${ev.detail}` : '')
+        + (agent !== undefined ? ` · ${agent}` : ''),
     }
   }
 
@@ -147,7 +147,7 @@ function syncTitles(root: HTMLElement): void {
   for (const el of clipped) {
     const tip = el.getAttribute('data-tip')
     const label = el.textContent || ''
-    el.title = tip === null ? label : label + '\n' + tip
+    el.title = tip === null ? label : `${label}\n${tip}`
   }
 }
 
@@ -160,7 +160,7 @@ export function makeEventList(kit: ViewKit): (props: EventListProps) => ReactEle
     const sorted = useMemo(() => props.events.slice().reverse(), [props.events])
     const getKey = useCallback((index: number): string => {
       const ev = sorted[index]
-      return String(ev.seq) + ':' + String(ev.ord ?? '') + ':' + ev.kind
+      return `${String(ev.seq)}:${String(ev.ord ?? '')}:${ev.kind}`
     }, [sorted])
     const scope = useSurfaceWindow(rootRef, {
       count: sorted.length,
@@ -219,12 +219,12 @@ export function makeEventList(kit: ViewKit): (props: EventListProps) => ReactEle
           const tip = eventTipOf(ev)
           return (
             <div key={key} ref={scope.measure(key)} className="lc-event @max-[380px]/lc-card:flex-wrap">
-              <span className={'lc-event-icon lc-event-' + ev.kind}>{glyph}</span>
-              <span className={'lc-kind lc-kind-' + ev.kind}>{t('kind.' + ev.kind)}</span>
+              <span className={`lc-event-icon lc-event-${ev.kind}`}>{glyph}</span>
+              <span className={`lc-kind lc-kind-${ev.kind}`}>{t(`kind.${ev.kind}`)}</span>
               {reveal !== undefined ? (
                 <button
                   type="button"
-                  className={labelClass + ' lc-event-jump'}
+                  className={`${labelClass} lc-event-jump`}
                   tabIndex={scope.tabIndexFor(key)}
                   data-tip={tip}
                   title={tip}
@@ -236,7 +236,7 @@ export function makeEventList(kit: ViewKit): (props: EventListProps) => ReactEle
               {at !== null ? <span className="lc-event-at">{at}</span> : null}
               {ev.tokens ? (
                 <span
-                  className={'lc-event-tokens' + (ev.kind === 'inject' ? ' lc-up' : ' lc-down')}
+                  className={`lc-event-tokens${ev.kind === 'inject' ? ' lc-up' : ' lc-down'}`}
                   title={ev.grossTokens !== undefined && ev.grossTokens !== ev.tokens
                     ? t('ev.compactionGross', { gross: fmt(ev.grossTokens), net: fmt(ev.tokens) })
                     : undefined}

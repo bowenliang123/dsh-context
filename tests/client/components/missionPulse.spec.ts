@@ -269,10 +269,10 @@ describe('MissionPulse boundary parties', () => {
     assert.deepEqual(
       queryAll(mounted.container, '[data-work-phase]').map(button => [button.dataset.workPhase, text(button)]),
       [
-        ['all', kit.t('fleet.tasks.filterAll') + '3'],
-        ['in_progress', kit.t('fleet.tasks.filterInProgress') + '1'],
-        ['pending', kit.t('fleet.tasks.filterPending') + '1'],
-        ['completed', kit.t('fleet.tasks.filterCompleted') + '1'],
+        ['all', `${kit.t('fleet.tasks.filterAll')}3`],
+        ['in_progress', `${kit.t('fleet.tasks.filterInProgress')}1`],
+        ['pending', `${kit.t('fleet.tasks.filterPending')}1`],
+        ['completed', `${kit.t('fleet.tasks.filterCompleted')}1`],
       ],
     )
     await click(query(workItem, '.lc-pulse-work-focus'))

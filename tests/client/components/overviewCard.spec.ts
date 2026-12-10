@@ -546,7 +546,7 @@ describe('OverviewUsage', () => {
       today: TODAY,
     }))
     const heightOf = (col: number, cls: string): string =>
-      (queryAll(m.container, '.lc-ov-usage-col')[col].querySelector('.' + cls) as HTMLElement).style.height
+      (queryAll(m.container, '.lc-ov-usage-col')[col].querySelector(`.${cls}`) as HTMLElement).style.height
     assert.equal(heightOf(6, 'lc-ov-usage-tokens'), '100%')
     assert.equal(heightOf(5, 'lc-ov-usage-tokens'), '10%')
     assert.equal(heightOf(4, 'lc-ov-usage-tokens'), '4%')

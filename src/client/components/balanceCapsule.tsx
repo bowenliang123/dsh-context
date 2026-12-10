@@ -29,7 +29,7 @@ const ROWS = [
 function symbolOf(currency: string): string {
   if (currency === 'CNY') return '¥'
   if (currency === 'USD') return '$'
-  return currency + ' '
+  return `${currency} `
 }
 
 function money(amount: number, currency: string): string {
@@ -101,7 +101,7 @@ export function makeBalanceCapsule(ctx: ClientCtx, kit: ViewKit, settings: Conte
           onClick={toggle}
         >
           {rows.length > 1
-            ? <IconChevronDown className={'lc-ov-balance-caret' + (open ? ' lc-ov-balance-caret-open' : '')} size={12} />
+            ? <IconChevronDown className={`lc-ov-balance-caret${open ? ' lc-ov-balance-caret-open' : ''}`} size={12} />
             : null}
           <span className="lc-ov-balance-label">{t(LABELS[current.source])}</span>
           <span className="lc-ov-balance-value">{money(current.entry.total, current.entry.currency)}</span>
@@ -120,7 +120,7 @@ export function makeBalanceCapsule(ctx: ClientCtx, kit: ViewKit, settings: Conte
               <button
                 key={source}
                 type="button"
-                className={'lc-bal-option' + (source === current.source ? ' lc-bal-option-on' : '')}
+                className={`lc-bal-option${source === current.source ? ' lc-bal-option-on' : ''}`}
                 aria-pressed={source === current.source}
                 onClick={() => { select(source) }}
               >

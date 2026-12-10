@@ -226,8 +226,7 @@ describe('StackedBar hover link', () => {
         parts: props.parts, max: props.max, hoverKey, onHoverKey: setHoverKey, floatTip: true,
       })
     }
-    const m = await mount(h('aside', { 'data-session-panel': 'docked' },
-      h(FloatHarness, { parts: [part('system', 300), part('user', 700)], max: 2000 })))
+    const m = await mount(h('aside', { 'data-session-panel': 'docked' }, h(FloatHarness, { parts: [part('system', 300), part('user', 700)], max: 2000 })))
     const panel = query(m.container, 'aside')
     Object.defineProperty(panel, 'getBoundingClientRect', { configurable: true, value: () => domRect(800, 0, 360, 700) })
     const wrap = query(m.container, '.lc-stacked-wrap')
@@ -458,14 +457,14 @@ describe('StackedBar minBand floor', () => {
     assert.ok(queryAll(few.container, '.lc-stacked-seg').every(s => s.className.includes('animate-lc-stacked-in')))
     await few.unmount()
 
-    const atCap = Array.from({ length: SEGMENT_ANIMATION_MAX }, (_, i) => part('n' + String(i), 10))
+    const atCap = Array.from({ length: SEGMENT_ANIMATION_MAX }, (_, i) => part(`n${String(i)}`, 10))
     const capped = await mount(h(StackedBar, { parts: atCap }))
     const cappedSegs = queryAll(capped.container, '.lc-stacked-seg')
     assert.ok(cappedSegs.every(s => s.className.includes('animate-lc-stacked-in')))
     assert.equal(capped.container.querySelectorAll('.lc-stacked-seg')[0].getAttribute('style')?.includes('--lc-i'), true)
     await capped.unmount()
 
-    const many = Array.from({ length: SEGMENT_ANIMATION_MAX + 1 }, (_, i) => part('n' + String(i), 10))
+    const many = Array.from({ length: SEGMENT_ANIMATION_MAX + 1 }, (_, i) => part(`n${String(i)}`, 10))
     const m = await mount(h(StackedBar, { parts: many }))
     const segs = queryAll(m.container, '.lc-stacked-seg')
     assert.equal(segs.length, many.length)

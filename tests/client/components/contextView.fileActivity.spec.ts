@@ -394,13 +394,10 @@ describe('ContextView — the split generation (slim head + detail channel)', ()
     const m = await mount(h(View, { sessionId: 'sv-reserve', useProjection: projectionsFor(slimHead()) }))
 
     assert.equal(queryAll(m.container, '.lc-timeline-lane').length, 1, 'the reserved body renders while the read is in flight')
-    assert.equal(queryAll(m.container, '.lc-timeline-lane .lc-legend .lc-chip').length, 7,
-      'the lane reserves one chip per category')
+    assert.equal(queryAll(m.container, '.lc-timeline-lane .lc-legend .lc-chip').length, 7, 'the lane reserves one chip per category')
     const laneChip = query(m.container, '.lc-timeline-lane .lc-legend .lc-chip')
-    assert.deepEqual(Array.from(laneChip.children).map(el => el.className.split(' ')[0]), ['', 'lc-chip-label', 'lc-chip-nums'],
-      'the reserved chips wear the legend chip anatomy, so the panels measure alike')
-    assert.equal(queryAll(m.container, '.lc-timeline-lane .lc-detail-metrics').length, 0,
-      'no fabricated figures in the reserved panel')
+    assert.deepEqual(Array.from(laneChip.children).map(el => el.className.split(' ')[0]), ['', 'lc-chip-label', 'lc-chip-nums'], 'the reserved chips wear the legend chip anatomy, so the panels measure alike')
+    assert.equal(queryAll(m.container, '.lc-timeline-lane .lc-detail-metrics').length, 0, 'no fabricated figures in the reserved panel')
 
     await act(async () => { await new Promise(resolve => setTimeout(resolve, 20)) })
     await act(async () => { release() })

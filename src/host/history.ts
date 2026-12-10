@@ -163,7 +163,7 @@ function pageValue(state: TimelineState, live: boolean, read: HistoryRead, cold?
 function coldCursorOf(events: readonly unknown[]): string {
   const last = events[events.length - 1]
   const seq = asRecord(last)?.seq
-  return 'cold-seq:' + (typeof seq === 'number' ? String(seq) : '-1')
+  return `cold-seq:${typeof seq === 'number' ? String(seq) : '-1'}`
 }
 
 function compactHistoryState(state: TimelineState): TimelineState {
@@ -208,7 +208,7 @@ async function statRevisionOf(persistence: PersistenceLike | undefined, sessionI
   if (persistence === undefined || typeof persistence.stat !== 'function') return undefined
   try {
     const revision = asRecord(await persistence.stat(sessionId))?.revision
-    return typeof revision === 'string' && revision !== '' ? 'stat:' + revision : undefined
+    return typeof revision === 'string' && revision !== '' ? `stat:${revision}` : undefined
   } catch {
     return undefined
   }

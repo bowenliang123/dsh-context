@@ -45,6 +45,40 @@
           }
         ],
         "no-useless-constructor": "error",
+        "no-unreachable": "error",
+        "no-else-return": "error",
+        "no-lonely-if": "error",
+        "no-unneeded-ternary": "error",
+        "no-useless-return": "error",
+        "no-useless-catch": "error",
+        "no-useless-concat": "error",
+        "no-useless-computed-key": "error",
+        "no-useless-rename": "error",
+        "no-useless-escape": "error",
+        "no-self-assign": "error",
+        "no-self-compare": "error",
+        "no-constant-binary-expression": "error",
+        "no-empty-pattern": "error",
+        "no-empty": [
+          "error",
+          {
+            "allowEmptyCatch": true
+          }
+        ],
+        "prefer-object-has-own": "error",
+        "prefer-optional-catch-binding": "error",
+        "prefer-template": "error",
+        "arrow-body-style": "error",
+        "prefer-arrow-callback": "error",
+        "object-shorthand": "error",
+        "max-lines": [
+          "error",
+          {
+            "max": 1000,
+            "skipBlankLines": true,
+            "skipComments": true
+          }
+        ],
         "typescript/await-thenable": "error",
         "typescript/ban-ts-comment": [
           "error",
@@ -327,6 +361,32 @@
             "maxBOF": 0,
             "maxEOF": 0
           }
+        ]
+      },
+      "jsPlugins": [
+        "@stylistic/eslint-plugin"
+      ]
+    }
+    ,
+    {
+      "files": [
+        "src/**/*.{ts,tsx}",
+        "tests/**/*.{ts,tsx}",
+        "scripts/**/*.{ts,tsx}",
+        "scripts/**/*.d.mts"
+      ],
+      "rules": {
+        "@stylistic/function-call-argument-newline": [
+          "error",
+          "consistent"
+        ],
+        "@stylistic/array-bracket-newline": [
+          "error",
+          "consistent"
+        ],
+        "@stylistic/template-curly-spacing": [
+          "error",
+          "never"
         ]
       },
       "jsPlugins": [

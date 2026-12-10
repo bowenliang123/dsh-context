@@ -119,14 +119,14 @@ function AttachmentCard(props: {
   return (
     <button
       type="button"
-      className={'lc-att-item hover:border-(--dsw-alias-label-dimmed) hover:bg-[var(--dsw-alias-interactive-bg-hover,var(--dsw-alias-bg-layer-2))]'
-        + (state === 'failed' ? ' lc-att-item-failed' : '')}
-      title={name + ' · ' + hint}
+      className={`lc-att-item hover:border-(--dsw-alias-label-dimmed) hover:bg-[var(--dsw-alias-interactive-bg-hover,var(--dsw-alias-bg-layer-2))]${
+        state === 'failed' ? ' lc-att-item-failed' : ''}`}
+      title={`${name} · ${hint}`}
       data-state={state}
       aria-busy={state === 'opening'}
       onClick={props.onOpen}
     >
-      <span className={'lc-att-thumb' + (image ? '' : ' lc-att-thumb-file')}>
+      <span className={`lc-att-thumb${image ? '' : ' lc-att-thumb-file'}`}>
         {image
           ? thumb.src !== null
             ? <img src={thumb.src} alt={name} />
@@ -141,7 +141,7 @@ function AttachmentCard(props: {
               <span className="lc-att-ext">{typeOf(attachment, t)}</span>
             </>
           )}
-        <span className={'lc-att-hint' + (state === 'opening' ? ' lc-att-hint-on' : '')}>
+        <span className={`lc-att-hint${state === 'opening' ? ' lc-att-hint-on' : ''}`}>
           <span className="lc-att-hint-label">{state === 'opening' ? t('attach.loading') : hint}</span>
         </span>
       </span>
@@ -194,7 +194,7 @@ export function makeAttachmentSection(kit: ViewKit): AttachmentKit['Section'] {
         <div className="lc-att-grid">
           {attachments.map((a, i) => (
             <AttachmentCard
-              key={a.attachmentId + ':' + String(i)}
+              key={`${a.attachmentId}:${String(i)}`}
               attachment={a}
               load={load}
               t={t}

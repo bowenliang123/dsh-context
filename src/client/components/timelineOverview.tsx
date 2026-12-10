@@ -495,7 +495,7 @@ export function makeTimelineOverview(kit: ViewKit): (props: TimelineOverviewProp
         </div>
         <div className="lc-chart-wrap" ref={wrapRef}>
           <div
-            className={'lc-chart-scroll lc-chart-fit' + (props.activeTurn !== null ? ' lc-chart-dim' : '')}
+            className={`lc-chart-scroll lc-chart-fit${props.activeTurn !== null ? ' lc-chart-dim' : ''}`}
             ref={scrollRef}
             onScroll={syncTip}
           >
@@ -521,7 +521,7 @@ export function makeTimelineOverview(kit: ViewKit): (props: TimelineOverviewProp
               {geo.bands.length > 0 || geo.curveRuns.length > 0 || geo.curveDots.length > 0 ? (
                 <svg
                   key={riseKeyOf(props.granularity, props.mode, focus)}
-                  className={'lc-duration lc-fit-svg' + RISE_CLASS}
+                  className={`lc-duration lc-fit-svg${RISE_CLASS}`}
                   viewBox={`0 0 ${u} ${CHART_H}`}
                   preserveAspectRatio="none"
                   aria-hidden="true"
@@ -576,7 +576,7 @@ export function makeTimelineOverview(kit: ViewKit): (props: TimelineOverviewProp
                 return (
                   <span
                     key={`turn-${gi}`}
-                    className={'lc-turn' + (on ? ' lc-turn-on' : '')}
+                    className={`lc-turn${on ? ' lc-turn-on' : ''}`}
                     style={{ flexGrow: grp.count, flexBasis: 0, background: TURN_FILLS[gi % TURN_FILLS.length] }}
                     title={`T${grp.turn}`}
                     role="button"

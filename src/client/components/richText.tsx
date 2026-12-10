@@ -134,7 +134,7 @@ export function makeRichText(kit: ViewKit): RichKit {
     const seg = (m: RichMode, label: string, tip: string) => (
       <button
         type="button"
-        className={'lc-gran-btn' + (props.mode === m ? ' lc-gran-on' : '')}
+        className={`lc-gran-btn${props.mode === m ? ' lc-gran-on' : ''}`}
         aria-pressed={props.mode === m}
         title={tip}
         onClick={() => { props.onPick(m) }}
@@ -178,7 +178,7 @@ export function makeRichText(kit: ViewKit): RichKit {
     return (
       <button
         type="button"
-        className={'lc-rich-copy' + (copied ? ' lc-rich-copy-on' : '')}
+        className={`lc-rich-copy${copied ? ' lc-rich-copy-on' : ''}`}
         title={label}
         aria-label={label}
         onClick={onCopy}
@@ -295,7 +295,7 @@ export function makeRichText(kit: ViewKit): RichKit {
     const button = (
       <button
         type="button"
-        className={'lc-find-btn' + (open ? ' lc-find-btn-on' : '')}
+        className={`lc-find-btn${open ? ' lc-find-btn-on' : ''}`}
         title={findLabel}
         aria-label={findLabel}
         onClick={() => { setOpen(o => !o) }}
@@ -313,7 +313,7 @@ export function makeRichText(kit: ViewKit): RichKit {
           onKeyDown={onKey}
         />
         {needle !== '' ? (
-          <span className="lc-find-count">{String(count > 0 ? active + 1 : 0) + '/' + String(count) + (capped ? '+' : '')}</span>
+          <span className="lc-find-count">{`${String(count > 0 ? active + 1 : 0)}/${String(count)}${capped ? '+' : ''}`}</span>
         ) : null}
         {iconBtn(t('rich.findPrev'), <IconChevronUp size={13} />, () => { step(-1) }, count === 0)}
         {iconBtn(t('rich.findNext'), <IconChevronDown size={13} />, () => { step(1) }, count === 0)}

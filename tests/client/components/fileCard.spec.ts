@@ -294,7 +294,8 @@ describe('FileCard — header, rows, and filters', () => {
     }))
     await click(queryAll(names.container, '.lc-fa-sort .lc-gran-btn')[4])
     assert.deepEqual(queryAll(names.container, '.lc-fa-row').map(r => r.title),
-      ['/a/x.ts', '/b/x.ts', '/d/x.ts', 'C:\\repo\\x.ts', '/a/z.ts'], 'the last segment leads, ties break on the full path')
+      ['/a/x.ts', '/b/x.ts', '/d/x.ts', 'C:\\repo\\x.ts', '/a/z.ts'],
+'the last segment leads, ties break on the full path')
     await names.unmount()
 
     const churn = await mount(h(FileCard, {

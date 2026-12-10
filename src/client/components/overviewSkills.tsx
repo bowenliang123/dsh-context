@@ -33,7 +33,7 @@ function originLabelOf(t: ViewKit['t'], info: SkillInfo): string {
 
 function descriptionOf(info: SkillInfo): string {
   const flat = info.description.replace(/\s+/g, ' ').trim()
-  return flat.length > MAX_DESC ? flat.slice(0, MAX_DESC) + '…' : flat
+  return flat.length > MAX_DESC ? `${flat.slice(0, MAX_DESC)}…` : flat
 }
 
 function usageLineOf(kit: ViewKit, s: TallyStat): string {

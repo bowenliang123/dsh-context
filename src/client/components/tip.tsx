@@ -160,7 +160,7 @@ export function PanelTip(props: PanelTipProps): ReactElement {
     <TipBubble
       content={props.content}
       tipRef={props.tipRef}
-      className={props.className + ' lc-tip-fixed'}
+      className={`${props.className} lc-tip-fixed`}
       onClass="lc-bar-tip-on"
       shown={props.shown}
       id={props.id}
@@ -237,7 +237,7 @@ export function TipBubble(props: TipBubbleProps): ReactElement {
     <div
       ref={props.tipRef}
       id={props.id}
-      className={props.className + (props.shown ? ' ' + props.onClass : '')}
+      className={props.className + (props.shown ? ` ${props.onClass}` : '')}
       role={props.shown ? 'tooltip' : undefined}
       onMouseEnter={props.onMouseEnter}
       onMouseLeave={props.onMouseLeave}
@@ -252,7 +252,7 @@ export function TipBubble(props: TipBubbleProps): ReactElement {
               <>
                 <span className="lc-bar-tip-delta-head">
                   <TipHead head={content.head} color={content.headColor} />{' '}
-                  <span className={'lc-bar-tip-fig' + toneClass(content.tone)}>{content.figure}</span>
+                  <span className={`lc-bar-tip-fig${toneClass(content.tone)}`}>{content.figure}</span>
                 </span>
                 {content.rows !== undefined && content.rows.length > 0
                   ? (
@@ -283,7 +283,7 @@ export function TipBubble(props: TipBubbleProps): ReactElement {
                         <span className="lc-bar-tip-divider" aria-hidden="true" />
                         <span className="lc-bar-tip-brief">
                           {content.brief.map((line, index) => (
-                            <span key={index} className={'lc-bar-tip-brief-line' + (line.wrap === true ? ' lc-bar-tip-brief-line-wrap' : '')}>
+                            <span key={index} className={`lc-bar-tip-brief-line${line.wrap === true ? ' lc-bar-tip-brief-line-wrap' : ''}`}>
                               <i className="lc-bar-tip-dot" style={{ background: line.color }} />
                               {line.tag !== undefined ? <b className="lc-bar-tip-brief-tag">{line.tag}</b> : null}
                               <span className="lc-bar-tip-brief-text">{line.text}</span>

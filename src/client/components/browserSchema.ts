@@ -27,7 +27,7 @@ export function typeOf(p: ParamSchema): string {
     const items = p.items
     if (items !== null && typeof items === 'object') {
       const inner = typeOf(items)
-      return 'array<' + inner + '>'
+      return `array<${inner}>`
     }
     return 'array'
   }
@@ -39,7 +39,7 @@ export function typeOf(p: ParamSchema): string {
       }
     }
     if (Array.isArray(p.enum) && p.enum.length > 0) {
-      return t + ' (enum)'
+      return `${t} (enum)`
     }
     return t
   }

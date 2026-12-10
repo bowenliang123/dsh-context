@@ -12,7 +12,7 @@ function blocksTextOf(conv: ConversationNodeLike | undefined, kind: TextBlockKin
       const k = blk !== null
         ? typeof blk.kind === 'string' ? blk.kind : typeof blk.type === 'string' ? blk.type : ''
         : ''
-      if (k === kind && typeof blk?.text === 'string') out += blk.text + '\n'
+      if (k === kind && typeof blk?.text === 'string') out += `${blk.text}\n`
     }
   }
   return out

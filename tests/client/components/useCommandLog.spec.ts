@@ -64,7 +64,7 @@ afterEach(() => {
 
 describe('useCommandLog scope isolation', () => {
   test('switching session resets the known ledger and refills from the new floor', async () => {
-    const fetchPage = async (beforeSeq: number): Promise<CommandPage | null> => page([cmd(beforeSeq - 1, 'old ' + String(beforeSeq))], true, 1)
+    const fetchPage = async (beforeSeq: number): Promise<CommandPage | null> => page([cmd(beforeSeq - 1, `old ${String(beforeSeq)}`)], true, 1)
     const m = await mount(h(Probe, {
       commands: [cmd(10, 'A10'), cmd(12, 'A12')],
       floor: 9,
@@ -78,7 +78,7 @@ describe('useCommandLog scope isolation', () => {
       const bCalls: number[] = []
       const fetchB = async (beforeSeq: number): Promise<CommandPage | null> => {
         bCalls.push(beforeSeq)
-        return page([cmd(beforeSeq - 1, 'new ' + String(beforeSeq))], true, 1)
+        return page([cmd(beforeSeq - 1, `new ${String(beforeSeq)}`)], true, 1)
       }
       await m.update(h(Probe, {
         commands: [cmd(10, 'B10'), cmd(12, 'B12')],
@@ -332,7 +332,7 @@ describe('useCommandLog fill budget and cap', () => {
     const fetchPage = async (beforeSeq: number): Promise<CommandPage | null> => {
       calls.push(beforeSeq)
       seq -= 1
-      return page([cmd(seq, 'row ' + String(seq))], false, 5_000)
+      return page([cmd(seq, `row ${String(seq)}`)], false, 5_000)
     }
     const m = await mount(h(Probe, { commands: [cmd(10_001, 'served')], floor: 10_000, fetchOlder: fetchPage, scope: 's' }))
     try {
@@ -350,14 +350,14 @@ describe('useCommandLog fill budget and cap', () => {
   })
 
   test('the automatic fill keeps walking past the old cap without user action', async () => {
-    const rows = Array.from({ length: 60 }, (_, i) => cmd(i + 1, 'row ' + String(i + 1)))
+    const rows = Array.from({ length: 60 }, (_, i) => cmd(i + 1, `row ${String(i + 1)}`))
     let cursor = 100
     let served = 0
     const fetchPage = async (): Promise<CommandPage | null> => {
       const out: Command[] = []
       for (let i = 0; i < 50; i++) {
         cursor -= 1
-        out.push(cmd(cursor, 'old ' + String(cursor)))
+        out.push(cmd(cursor, `old ${String(cursor)}`))
       }
       served += out.length
       return { commands: out, atStart: false, total: 10_000 }
@@ -608,7 +608,7 @@ describe('MissionPulse delegation records', () => {
     assert.ok(text(query(mounted.container, '.lc-pulse-inspector')).includes(kit.t('fleet.comms.detail.loading')))
     assert.ok(text(query(mounted.container, '.lc-pulse-inspector')).includes(kit.t('fleet.tasks.brief')))
     const chips = queryAll<HTMLButtonElement>(mounted.container, '.lc-pulse-event-tools .lc-fleet-filters button')
-    assert.ok(text(chips[3]).includes(kit.t('fleet.comms.kind.delegation') + '3'))
+    assert.ok(text(chips[3]).includes(`${kit.t('fleet.comms.kind.delegation')}3`))
     await click(chips[1])
     assert.equal(queryAll(mounted.container, '.lc-pulse-event-list .lc-comms-event').length, 0)
     await click(chips[3])

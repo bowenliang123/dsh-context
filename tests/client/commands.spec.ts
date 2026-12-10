@@ -418,7 +418,7 @@ describe('highlightRuns', () => {
     const long = 'x'.repeat(1001)
     assert.equal(highlightRuns(highlight, 'bash', long), undefined)
     assert.equal(calls, 2)
-    assert.equal(highlightRuns(highlight, 'bash', 'ls\n' + long), undefined)
+    assert.equal(highlightRuns(highlight, 'bash', `ls\n${long}`), undefined)
     assert.equal(calls, 2)
   })
 

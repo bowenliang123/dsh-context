@@ -399,8 +399,7 @@ describe('applyActivity: the route in force', () => {
     state = applyActivity({ days: {} }, requestHeader('deepseek-v4', undefined))
     state = applyActivity(state, assistantMessage(OFF_UTC, { inputTokens: 10 }))
     const day = state.days[dayKeyOf(OFF_UTC) ?? '']
-    assert.deepEqual(day?.cost, { '': { 'deepseek-v4': { peak: { uncached: 10, cacheRead: 0, cacheWrite: 0, output: 0 } } } },
-      'an unattributed provider is not DeepSeek, so its usage books under peak and is never doubled')
+    assert.deepEqual(day?.cost, { '': { 'deepseek-v4': { peak: { uncached: 10, cacheRead: 0, cacheWrite: 0, output: 0 } } } }, 'an unattributed provider is not DeepSeek, so its usage books under peak and is never doubled')
   })
 })
 

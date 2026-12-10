@@ -17,12 +17,12 @@ export function dnaOf(view: Assembled): DnaItem[] {
   }
   if (view.header !== null) {
     for (const tool of view.header.tools) {
-      items.push({ key: 'tool:' + tool.name, cat: 'tools', tokens: tool.tokens })
+      items.push({ key: `tool:${tool.name}`, cat: 'tools', tokens: tool.tokens })
     }
   }
   for (const n of view.nodes) {
     items.push({
-      key: 'n' + String(n.seq),
+      key: `n${String(n.seq)}`,
       cat: n.cat,
       tokens: n.tokens,
       node: n,
@@ -137,7 +137,7 @@ function surfaceMaximaOf(data: ContextTimeline, headers: ContextHeaders | null, 
       prevSys = system === null ? undefined : system.tokens
       const header = headerAt(headers, seq)
       if (header !== null) {
-        prevTools = new Map(header.tools.map(tool => ['tool:' + tool.name, tool.tokens] as const))
+        prevTools = new Map(header.tools.map(tool => [`tool:${tool.name}`, tool.tokens] as const))
       }
       continue
     }
@@ -155,7 +155,7 @@ function surfaceMaximaOf(data: ContextTimeline, headers: ContextHeaders | null, 
     const header = headerAt(headers, seq)
     const tools = new Map<string, number>()
     if (header !== null) {
-      for (const tool of header.tools) tools.set('tool:' + tool.name, tool.tokens)
+      for (const tool of header.tools) tools.set(`tool:${tool.name}`, tool.tokens)
     }
     if (prevTools !== null || tools.size > 0) {
       const before = prevTools ?? new Map<string, number>()

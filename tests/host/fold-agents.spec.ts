@@ -218,7 +218,7 @@ describe('injection agent labels', () => {
   test('alias ids cap at 512 and head-only rows drop the map', () => {
     const events: TimelineEvent[] = []
     for (let i = 0; i < 513; i++) {
-      events.push(catalogEvent(i + 1, 'agent-' + String(i), { mode: 'continuable', label: 'task ' + String(i) }))
+      events.push(catalogEvent(i + 1, `agent-${String(i)}`, { mode: 'continuable', label: `task ${String(i)}` }))
     }
     const capped = driveTimeline(events).state
     assert.equal(capped.agents?.['agent-0']?.catalogLabel, 'task 0')

@@ -29,12 +29,10 @@ function monoMarkup(id: string): string {
     .map(([dx, dy]) => canvasRect('#000', ` mask="url(#${hole})" transform="translate(${dx} ${dy})"`))
     .join('')
   return '<defs>'
-    + `<mask id="${hole}" maskUnits="userSpaceOnUse" ${CANVAS_ATTRS}>`
-    + `${canvasRect('#fff')}<g fill="#000">${SHEET_OUTLINE}</g>`
-    + '</mask>'
+    + `<mask id="${hole}" maskUnits="userSpaceOnUse" ${CANVAS_ATTRS}>${canvasRect('#fff')}<g fill="#000">${SHEET_OUTLINE}</g></mask>`
     + `<mask id="${thin}" maskUnits="userSpaceOnUse" ${CANVAS_ATTRS}>${canvasRect('#fff')}${shifts}</mask>`
-    + '</defs>'
-    + canvasRect('currentColor', ` mask="url(#${thin})"`)
+    + `</defs>${
+      canvasRect('currentColor', ` mask="url(#${thin})"`)}`
 }
 
 interface ContextIconProps {

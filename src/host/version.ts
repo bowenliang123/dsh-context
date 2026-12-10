@@ -37,7 +37,7 @@ function versionOfManifest(manifestPath: string, expectedName?: string): string 
 
 function versionViaManifest(resolve: Resolve, packageName: string): string | undefined {
   try {
-    return versionOfManifest(resolve(packageName + '/package.json'))
+    return versionOfManifest(resolve(`${packageName}/package.json`))
   } catch {
     return undefined
   }

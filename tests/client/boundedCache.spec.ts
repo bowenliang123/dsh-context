@@ -354,7 +354,7 @@ describe('BoundedCache retention', () => {
 
 describe('ttl timer receiver', () => {
   test('calls unref on the timer object itself, never as a detached function', () => {
-    const fake = { unref: function (this: unknown): void { receiver = this } }
+    const fake = { unref (this: unknown): void { receiver = this } }
     let receiver: unknown = 'unset'
     const real = globalThis.setTimeout
     vi.stubGlobal('setTimeout', () => fake as unknown as ReturnType<typeof setTimeout>)
@@ -580,14 +580,14 @@ describe('retention policies', () => {
     const cache = makeRetentionCache<string, number>('commandHighlight', {
       onEvict: (_value, key, reason) => { evicted.push(`${key}:${reason}`) },
     })
-    for (let i = 0; i < 601; i++) cache.set('k' + String(i), i)
+    for (let i = 0; i < 601; i++) cache.set(`k${String(i)}`, i)
     assert.equal(cache.size, 600)
     assert.equal(cache.get('k0'), undefined)
     assert.deepEqual(evicted, ['k0:trim'])
     cache.dispose()
 
     const plain = makeRetentionCache<string, number>('contentMissValues')
-    for (let i = 0; i < 33; i++) plain.set('k' + String(i), i)
+    for (let i = 0; i < 33; i++) plain.set(`k${String(i)}`, i)
     assert.equal(plain.size, 32)
     plain.dispose()
   })

@@ -95,7 +95,7 @@ export function makeTimelineChart(kit: ViewKit): (props: TimelineChartProps) => 
     onHover: (seq: number | null) => void
   }
 
-  const ChartBar = memo(function ChartBar(props: ChartBarProps): ReactElement {
+  const ChartBar = memo((props: ChartBarProps): ReactElement => {
     kit.useLocaleTick()
     const { req } = props
     const deltaBar = props.deltaScale !== undefined
@@ -106,15 +106,15 @@ export function makeTimelineChart(kit: ViewKit): (props: TimelineChartProps) => 
       : t('browser.stepAt', { t: req.turn ?? 0, s: req.step ?? 0 })
     return (
       <div
-        className={'lc-bar hover:bg-(--dsw-alias-interactive-bg-hover)'
-          + (props.selected ? ' lc-bar-selected' : '')
-          + (props.hovered ? ' lc-bar-hovered' : '')
-          + (props.inTurn ? ' lc-bar-in-turn' : '')}
+        className={`lc-bar hover:bg-(--dsw-alias-interactive-bg-hover)${
+          props.selected ? ' lc-bar-selected' : ''
+        }${props.hovered ? ' lc-bar-hovered' : ''
+        }${props.inTurn ? ' lc-bar-in-turn' : ''}`}
         data-seq={req.seq}
         style={{ width: `${BAR_W}px` }}
         role="button"
         tabIndex={0}
-        aria-label={label + ' · ' + t('tip.total', { n: fmt(req.total) })}
+        aria-label={`${label} · ${t('tip.total', { n: fmt(req.total) })}`}
         aria-pressed={props.selected}
         onClick={() => { props.onSelect(props.selected ? null : req.seq) }}
         onKeyDown={(ev) => {
@@ -152,7 +152,7 @@ export function makeTimelineChart(kit: ViewKit): (props: TimelineChartProps) => 
             />
           )
         ) : deltaBar ? (
-          <div className={'lc-bar-up' + riseCls} style={{ bottom: 0, ...enterStyle }}>
+          <div className={`lc-bar-up${riseCls}`} style={{ bottom: 0, ...enterStyle }}>
             {CATS.map((c) => {
               const d = req[c.key] || 0
               if (d <= 0) return null
@@ -160,7 +160,7 @@ export function makeTimelineChart(kit: ViewKit): (props: TimelineChartProps) => 
             })}
           </div>
         ) : (
-          <div className={'lc-bar-stack' + riseCls} style={enterStyle}>
+          <div className={`lc-bar-stack${riseCls}`} style={enterStyle}>
             {CATS.map((c) => {
               const v = req[c.key] || 0
               if (!v) return null
@@ -656,7 +656,7 @@ export function makeTimelineChart(kit: ViewKit): (props: TimelineChartProps) => 
         </div>
         <div className="lc-chart-wrap">
           <div
-            className={'lc-chart-scroll' + (props.activeTurn !== null ? ' lc-chart-dim' : '')}
+            className={`lc-chart-scroll${props.activeTurn !== null ? ' lc-chart-dim' : ''}`}
             ref={scrollRef}
             onScroll={(e: UIEvent<HTMLDivElement>) => {
               clampSpacerScroll(e.currentTarget)
@@ -732,7 +732,7 @@ export function makeTimelineChart(kit: ViewKit): (props: TimelineChartProps) => 
                 return (
                   <span
                     key={`turn-${gi}`}
-                    className={'lc-turn' + (on ? ' lc-turn-on' : '')}
+                    className={`lc-turn${on ? ' lc-turn-on' : ''}`}
                     style={{
                       width: `${turnWidths[gi]}px`,
                       background: TURN_FILLS[gi % TURN_FILLS.length],

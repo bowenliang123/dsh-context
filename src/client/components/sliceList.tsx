@@ -23,9 +23,9 @@ export function SliceList(props: SliceListProps): ReactElement {
       {props.rows.map(r => (
         <div
           key={r.key}
-          className={'lc-sl-row'
-            + (r.dim ? ' lc-sl-row-dim' : '')
-            + (props.hoverKey !== undefined && props.hoverKey === r.key ? ' lc-sl-row-on' : '')}
+          className={`lc-sl-row${
+            r.dim ? ' lc-sl-row-dim' : ''
+          }${props.hoverKey !== undefined && props.hoverKey === r.key ? ' lc-sl-row-on' : ''}`}
           title={r.tip}
           {...(setHoverKey === undefined ? {} : {
             tabIndex: 0,

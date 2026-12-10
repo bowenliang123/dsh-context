@@ -28,12 +28,12 @@ interface Laid<T> { item: T; rect: MapBox }
 
 function groupOf(n: SurfaceNode, t: Translate): { gkey: string; label: string } {
   switch (n.cat) {
-    case 'tool': return { gkey: 'tool:' + (n.tool ?? '?'), label: n.tool ?? '?' }
+    case 'tool': return { gkey: `tool:${n.tool ?? '?'}`, label: n.tool ?? '?' }
     case 'skill':
       return n.skill !== undefined
-        ? { gkey: 'skill:' + n.skill, label: n.skill }
-        : { gkey: 'skill~' + (n.form || 'context'), label: formLabelOf(t, n.form) }
-    default: return { gkey: 'inject:' + (n.form || 'context'), label: formLabelOf(t, n.form) }
+        ? { gkey: `skill:${n.skill}`, label: n.skill }
+        : { gkey: `skill~${n.form || 'context'}`, label: formLabelOf(t, n.form) }
+    default: return { gkey: `inject:${n.form || 'context'}`, label: formLabelOf(t, n.form) }
   }
 }
 
@@ -47,7 +47,7 @@ function pushCat(cats: MapCat[], cat: Category | 'system' | 'tools', blocks: Map
     for (const b of rest) tokens += b.tokens
     folded = [
       ...blocks.slice(0, TOP_BLOCKS),
-      { key: '~' + cat, label: t('browser.mapOthers', { n: rest.length }), tokens, count: rest.length },
+      { key: `~${cat}`, label: t('browser.mapOthers', { n: rest.length }), tokens, count: rest.length },
     ]
   }
   let tokens = 0
@@ -68,7 +68,7 @@ export function mapOf(view: Assembled, t: Translate, catLabel: (key: string) => 
   if (view.header !== null) {
     pushCat(cats, 'tools', view.header.tools
       .filter(tool => tool.tokens > 0)
-      .map(tool => ({ key: 'tools:' + tool.name, label: tool.name, tokens: tool.tokens, count: 1, elem: 'tool:' + tool.name })), t)
+      .map(tool => ({ key: `tools:${tool.name}`, label: tool.name, tokens: tool.tokens, count: 1, elem: `tool:${tool.name}` })), t)
   }
   for (const cat of MESSAGE_CATS) {
     const blocks: MapBlock[] = []
@@ -78,8 +78,8 @@ export function mapOf(view: Assembled, t: Translate, catLabel: (key: string) => 
       if (n.cat === 'user' || n.cat === 'assistant') {
         const label = n.cat === 'assistant' && Array.isArray(n.calls) && n.calls.length > 0
           ? n.calls.join(' › ')
-          : '#' + String(n.seq)
-        blocks.push({ key: 'n' + String(n.seq), label, tokens: n.tokens, count: 1, elem: 'n' + String(n.seq) })
+          : `#${String(n.seq)}`
+        blocks.push({ key: `n${String(n.seq)}`, label, tokens: n.tokens, count: 1, elem: `n${String(n.seq)}` })
         continue
       }
       const g = groupOf(n, t)
@@ -93,7 +93,7 @@ export function mapOf(view: Assembled, t: Translate, catLabel: (key: string) => 
     }
     for (const g of groups.values()) {
       blocks.push(g.count === 1
-        ? { key: g.key, label: g.label, tokens: g.tokens, count: 1, elem: 'n' + String(g.seq) }
+        ? { key: g.key, label: g.label, tokens: g.tokens, count: 1, elem: `n${String(g.seq)}` }
         : { key: g.key, label: g.label, tokens: g.tokens, count: g.count, query: g.label })
     }
     pushCat(cats, cat, blocks, t)
