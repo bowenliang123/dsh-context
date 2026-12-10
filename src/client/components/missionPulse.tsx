@@ -201,12 +201,7 @@ function workSegmentsOf(groups: readonly PulseWorkGroup[]): WorkSegment[] {
       continue
     }
     for (let from = 0; from < group.items.length; from += WORK_SEGMENT_MAX) {
-      segments.push({
-        key: `${group.key}#${from}`,
-        group,
-        from,
-        to: Math.min(from + WORK_SEGMENT_MAX, group.items.length) - 1,
-      })
+      segments.push({ key: `${group.key}#${from}`, group, from, to: Math.min(from + WORK_SEGMENT_MAX, group.items.length) - 1 })
     }
   }
   return segments
@@ -239,12 +234,7 @@ const PulseTasks = memo((props: PulseTasksProps): ReactElement => {
   const dependencyChain = focusedItem?.kind === 'team'
     ? pulseDependencyChainOf(props.items, focusedItem.id)
     : new Set<string>()
-  const counts: Record<'all' | PulseWorkPhase, number> = {
-    all: props.visibleItems.length,
-    in_progress: 0,
-    pending: 0,
-    completed: 0,
-  }
+  const counts: Record<'all' | PulseWorkPhase, number> = { all: props.visibleItems.length, in_progress: 0, pending: 0, completed: 0 }
   for (const item of props.visibleItems) counts[pulseWorkPhaseOf(item)] += 1
   useEffect(() => {
     if (focusedItem === undefined || phase === 'all' || pulseWorkPhaseOf(focusedItem) === phase) return

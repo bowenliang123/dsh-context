@@ -21,12 +21,7 @@ interface CtxHarness {
 
 function ctxOf(): CtxHarness {
   const fake = fakeCtx({})
-  return {
-    ctx: fake.ctx,
-    emit: fake.emit.bind(fake),
-    disposed: () => fake.disposers.length === 0,
-    dispose: fake.dispose.bind(fake),
-  }
+  return { ctx: fake.ctx, emit: fake.emit.bind(fake), disposed: () => fake.disposers.length === 0, dispose: fake.dispose.bind(fake), }
 }
 
 function gate(admit = true): { admit: <T>(read: () => Promise<T>) => Promise<T | undefined>; count: () => number } {

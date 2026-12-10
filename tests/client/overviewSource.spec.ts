@@ -331,10 +331,7 @@ describe('useOverviewSummary', () => {
   test('a scope switch posts cold and each scope repaints its own numbers', async () => {
     vi.useFakeTimers()
     const mod = await fresh()
-    const calls = stubServed(scope => summaryValue({
-      revision: 'r1',
-      summary: summaryRaw({ sessions: scope.range === 'today' ? 1 : 3 }),
-    }))
+    const calls = stubServed(scope => summaryValue({ revision: 'r1', summary: summaryRaw({ sessions: scope.range === 'today' ? 1 : 3 }), }))
     const probe = await mountSummary(mod, { range: 'today' })
     await advance(0)
     assert.equal(lastOf(probe.states).data?.summary.sessions, 1)
@@ -683,10 +680,7 @@ describe('useOverviewProjects', () => {
     const probe = await mountProjects(mod, request)
     await settle(5)
     assert.deepEqual(calls, [{ route: OVERVIEW_ROUTE, body: { ...request, revision: null }, method: 'POST' }])
-    assert.deepEqual(lastOf(probe.states).data, {
-      projects: [{ key: 'w', tokens: 100, sessions: 2 }],
-      pricingReady: true,
-    })
+    assert.deepEqual(lastOf(probe.states).data, { projects: [{ key: 'w', tokens: 100, sessions: 2 }], pricingReady: true, })
     await probe.m.unmount()
   })
 

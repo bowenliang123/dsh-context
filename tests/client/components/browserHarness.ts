@@ -29,11 +29,7 @@ export function tl(over: Partial<ContextTimeline>): ContextTimeline {
 }
 
 export function req(over: Partial<RequestRecord>): RequestRecord {
-  return {
-    time: 1_000, seq: 1, turn: 1, step: 0,
-    system: 0, tools: 0, user: 0, inject: 0, assistant: 0, tool: 0, total: 0,
-    ...over,
-  }
+  return { time: 1_000, seq: 1, turn: 1, step: 0, system: 0, tools: 0, user: 0, inject: 0, assistant: 0, tool: 0, total: 0, ...over, }
 }
 
 export function catRow(m: Mounted, cat: keyof typeof ROW): HTMLElement {

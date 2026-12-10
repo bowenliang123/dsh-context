@@ -148,9 +148,7 @@ const commandSchema = z.object({
   gone: z.number().int().nonnegative().optional(),
 }).strict()
 
-const commandStateSchema = commandSchema.extend({
-  call: z.string().optional(),
-}).strict()
+const commandStateSchema = commandSchema.extend({ call: z.string().optional() }).strict()
 
 const commandStatsSchema = z.object({
   runs: z.number().int().nonnegative(),
@@ -186,19 +184,13 @@ const costBucketsSchema = z.object({
   output: z.number().int().nonnegative(),
 }).strict()
 
-const costModelSchema = z.object({
-  peak: costBucketsSchema.optional(),
-  off: costBucketsSchema.optional(),
-}).strict()
+const costModelSchema = z.object({ peak: costBucketsSchema.optional(), off: costBucketsSchema.optional() }).strict()
 
 const costModelsSchema = z.record(z.string(), costModelSchema)
 
 export const costUsageSchema = z.record(z.string(), costModelsSchema)
 
-const toolTimingSchema = z.object({
-  calls: z.number().int().nonnegative(),
-  ms: z.number().nonnegative(),
-}).strict()
+const toolTimingSchema = z.object({ calls: z.number().int().nonnegative(), ms: z.number().nonnegative() }).strict()
 
 const timingTotalsSchema = z.object({
   wallMs: z.number().nonnegative(),
@@ -220,10 +212,7 @@ const timingTotalsSchema = z.object({
   tools: z.record(z.string(), toolTimingSchema),
 }).strict()
 
-const unsupportedSchema = z.object({
-  current: z.string(),
-  minimum: z.string(),
-}).strict()
+const unsupportedSchema = z.object({ current: z.string(), minimum: z.string() }).strict()
 
 const countsSchema = z.object({
   turns: z.number().int().nonnegative(),
@@ -247,12 +236,7 @@ const tallySchema = z.record(z.string(), z.number().int().nonnegative())
 const costFaceSchema = z.object({
   provider: z.string(),
   model: z.string(),
-  rate: z.object({
-    hit: z.number(),
-    miss: z.number(),
-    write: z.number(),
-    out: z.number(),
-  }).strict(),
+  rate: z.object({ hit: z.number(), miss: z.number(), write: z.number(), out: z.number() }).strict(),
   via: z.string(),
   confidence: z.enum(['high', 'medium', 'low']),
   canonical: z.string().optional(),
@@ -361,10 +345,7 @@ const timelineStateSchema = z.object({
   humanInputs: z.number().int().nonnegative().optional(),
   answers: z.number().int().nonnegative().optional(),
   lastUser: z.string().optional(),
-  stepStart: z.object({
-    time: z.number(),
-    firstToken: z.number().optional(),
-  }).strict().optional(),
+  stepStart: z.object({ time: z.number(), firstToken: z.number().optional() }).strict().optional(),
   stepWaits: z.array(z.object({ start: z.number(), end: z.number() }).strict()).optional(),
   stepApprovals: z.record(z.string(), z.number()).optional(),
   stepRequestSeq: z.number().optional(),

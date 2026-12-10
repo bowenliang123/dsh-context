@@ -89,11 +89,7 @@ describe('the model-side resolution tiers', () => {
   test('tier: vendor, org, family, and carrier signals resolve; an unmatchable org and model price nothing', () => {
     assert.deepEqual(priceOf(VENDOR_B, 'claude', 'claude-sonnet-5'), ANTHROPIC_RATE)
     assert.deepEqual(priceOf(VENDOR_B, 'codex', 'claude-sonnet-5'), ANTHROPIC_RATE, 'the proxy route spells no vendor')
-    const orgBook = bookOf({
-      deepseek: { 'deepseek-v4-pro': PRO },
-      gateway: { 'deepseek-v4-pro': KIMI },
-      acme: { 'acme/model-1': K3 },
-    })
+    const orgBook = bookOf({ deepseek: { 'deepseek-v4-pro': PRO }, gateway: { 'deepseek-v4-pro': KIMI }, acme: { 'acme/model-1': K3 }, })
     assert.deepEqual(priceOf(orgBook, 'together', 'deepseek-ai/DeepSeek-V4-Pro'), PRO, 'deepseek-ai resolves to the deepseek branch')
     assert.deepEqual(priceOf(orgBook, 'unknown', 'acme/model-1'), K3, 'an org naming its own provider resolves on the full id')
     assert.equal(priceOf(orgBook, 'together', 'zzz-org/Mystery'), null, 'an org and model nothing matches price nothing')
@@ -117,10 +113,7 @@ describe('the model-side resolution tiers', () => {
   })
 
   test('unaccounted candidates never win by rate majority alone; float noise counts as agreement', () => {
-    const disagree = bookOf({
-      a: { 'x': { hit: 1, miss: 1, write: 1, out: 1 } },
-      b: { 'x': { hit: 2, miss: 2, write: 2, out: 2 } },
-    })
+    const disagree = bookOf({ a: { 'x': { hit: 1, miss: 1, write: 1, out: 1 } }, b: { 'x': { hit: 2, miss: 2, write: 2, out: 2 } }, })
     assert.equal(priceOf(disagree, '', 'x'), null, 'two disagreeing vendors refuse')
     const majority = bookOf({
       a: { 'x': { hit: 1, miss: 1, write: 1, out: 1 } },
@@ -141,29 +134,16 @@ describe('the model-side resolution tiers', () => {
     assert.deepEqual(priceOf(VENDOR_B, 'unknown', 'ZZZ/Gpt-Oss-120B'), KIMI, 'the segment lookup is case-insensitive too')
     const R1 = { hit: 1, miss: 1, write: 1, out: 1 }
     const R2 = { hit: 2, miss: 2, write: 2, out: 2 }
-    const org = bookOf({
-      xx: { 'm': R1 },
-      'xx-ai': { 'm': R2 },
-    })
+    const org = bookOf({ xx: { 'm': R1 }, 'xx-ai': { 'm': R2 }, })
     assert.deepEqual(priceOf(org, '', 'xx-ai/m'), R2, 'the org segment names a real branch')
-    const prefix = bookOf({
-      x: { 'x-y-z': R1 },
-      'x-y': { 'x-y-z': R2 },
-    })
+    const prefix = bookOf({ x: { 'x-y-z': R1 }, 'x-y': { 'x-y-z': R2 }, })
     assert.equal(priceOf(prefix, '', 'x-y-z'), null, 'prefix-shaped suffixes still refuse')
-    const agree = bookOf({
-      x: { 'x-y-z': R1 },
-      'x-y': { 'x-y-z': R1 },
-    })
+    const agree = bookOf({ x: { 'x-y-z': R1 }, 'x-y': { 'x-y-z': R1 }, })
     assert.deepEqual(priceOf(agree, '', 'x-y-z'), R1, 'a unanimous suffix tier carries the rate')
   })
 
   test('hostile branches and partial rate entries are skipped at lookup', () => {
-    const hostile = bookOf({
-      junk: ['nope'],
-      broken: { 'x': 'nope' },
-      good: { 'x': KIMI },
-    } as unknown as ModelPrices)
+    const hostile = bookOf({ junk: ['nope'], broken: { 'x': 'nope' }, good: { 'x': KIMI }, } as unknown as ModelPrices)
     assert.deepEqual(priceOf(hostile, '', 'x'), KIMI)
     assert.equal(priceOf(hostile, '', 'y'), null)
     assert.equal(priceOf(hostile, 'broken', 'x'), null, 'a broken rate inside the routed branch is skipped')
@@ -192,10 +172,7 @@ describe('billedTokensOf (the token face of the billed buckets)', () => {
   })
 
   test('hostile branches skip, the estimator’s own resilience', () => {
-    const usage = {
-      junk: 5,
-      p: { m: 'garbage', m2: { peak: null, off: { uncached: 'x', cacheRead: 7 } } },
-    } as unknown as SessionCostUsage
+    const usage = { junk: 5, p: { m: 'garbage', m2: { peak: null, off: { uncached: 'x', cacheRead: 7 } } }, } as unknown as SessionCostUsage
     assert.equal(billedTokensOf(usage), 7)
   })
 })
@@ -215,10 +192,7 @@ describe('estimateSessionCost', () => {
 
   test('prices every period bucket at its own rate (hit / miss / write / out)', () => {
     const usage = {
-      'deepseek-official': {
-        'deepseek-v4-flash': { off: bucket(M, M, M, M) },
-        'deepseek-v4-pro': { off: bucket(M, M, M, M) },
-      },
+      'deepseek-official': { 'deepseek-v4-flash': { off: bucket(M, M, M, M) }, 'deepseek-v4-pro': { off: bucket(M, M, M, M) }, },
       'kimi-coding': { 'kimi-k2.7-code': { peak: bucket(0, M, 0, M) } },
     }
     close(estimateSessionCost(usage, BOOK_B, 'usd'), 0.903 + (0.003625 + 0.435 + 0.435 + 0.87) + 0.95 + 4)
@@ -465,10 +439,7 @@ describe('canonical authority and branch dialects', () => {
   })
 
   test('priceLookupsOf keeps priced and unpriced faces distinct', () => {
-    const usage = {
-      codex: { 'gpt-5.6-sol': { off: bucket(0, M, 0, 0) } },
-      unknown: { private: { off: bucket(0, M, 0, 0) } },
-    }
+    const usage = { codex: { 'gpt-5.6-sol': { off: bucket(0, M, 0, 0) } }, unknown: { private: { off: bucket(0, M, 0, 0) } }, }
     const lookups = priceLookupsOf(usage, CANON_BOOK)
     assert.equal(lookups.length, 2)
     assert.equal(lookups[0].face?.pid, 'openai')
@@ -551,10 +522,7 @@ const FIXTURE = {
     npm: '@ai-sdk/openai-compatible',
     models: { 'claude-sonnet-5': { cost: { input: 2, output: 10, cache_read: 0.2, cache_write: 2.5 } } },
   },
-  foreign: {
-    npm: '@ai-sdk/openai',
-    models: { 'claude-sonnet-5': { cost: { input: 9, output: 9, cache_read: 9, cache_write: 9 } } },
-  },
+  foreign: { npm: '@ai-sdk/openai', models: { 'claude-sonnet-5': { cost: { input: 9, output: 9, cache_read: 9, cache_write: 9 } } }, },
   moonshotai: { models: { 'kimi-k2.7-code': { cost: { input: 1.9, output: 8, cache_read: 0.38, cache_write: 3 } } } },
   minimax: { models: { 'broken-input': { cost: { input: 'junk', output: 2 } } } },
   zhipuai: { models: 'nope' },
@@ -946,10 +914,7 @@ describe('timelineOf — host cost reads', () => {
       costRead: { usd: 5, ready: true, faces: [{ provider: 'p', model: 'm', rate, via: 7, confidence: 'high' }] },
     })
     assert.deepEqual(viaHostile?.costRead, { usd: 5, ready: true })
-    const missHostile = timelineOf({
-      ...base,
-      costRead: { usd: 6, ready: true, misses: [null, { provider: 'p', model: 'm' }] },
-    })
+    const missHostile = timelineOf({ ...base, costRead: { usd: 6, ready: true, misses: [null, { provider: 'p', model: 'm' }] }, })
     assert.deepEqual(missHostile?.costRead, { usd: 6, ready: true })
     const fastBoth = timelineOf({
       ...base,

@@ -19,9 +19,7 @@ describe('request/header', () => {
     assert.equal(absentData.toolsTokens, 0)
     assert.equal(absentData.systemTokens, 0)
     assert.equal(absentData.model, undefined)
-    const absentHeader = def.apply(def.init(), {
-      type: 'request/header', seq: 1, time: at(), data: { reason: 'initial' },
-    })
+    const absentHeader = def.apply(def.init(), { type: 'request/header', seq: 1, time: at(), data: { reason: 'initial' }, })
     assert.equal(absentHeader.lastModel, undefined)
     assert.equal(absentHeader.provider, undefined)
     const hostileModel = driveTimeline([header(1, { model: 42, provider: 'p' })]).state
@@ -208,11 +206,7 @@ describe('tool/result skill tagging', () => {
     }]).state
     assert.equal(empty.surface.at(-1)?.skill, undefined)
     assert.equal(empty.events.length, 0)
-    const noContent = driveTimeline([{
-      type: 'tool/result', seq: 1, time: at(),
-      data: { message: {} },
-      surfaceOp: 'append',
-    }]).state
+    const noContent = driveTimeline([{ type: 'tool/result', seq: 1, time: at(), data: { message: {} }, surfaceOp: 'append', }]).state
     assert.equal(noContent.surface.length, 1)
     assert.equal(noContent.surface[0].cat, 'tool')
     assert.equal(noContent.events.length, 0)
@@ -776,11 +770,7 @@ function developerMessage(seq: number, options: {
     type: 'developer/message', seq, time: at(), surfaceOp: options.surfaceOp ?? 'append',
     data: {
       turn: 1, step: 1, headerSeq: 0,
-      message: {
-        role: 'developer',
-        source: options.source ?? { kind: 'tool-registry' },
-        content: options.content ?? changes,
-      },
+      message: { role: 'developer', source: options.source ?? { kind: 'tool-registry' }, content: options.content ?? changes, },
     },
   }
 }

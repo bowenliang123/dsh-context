@@ -745,10 +745,7 @@ describe('EventList', () => {
 
   test('a clipped named settlement keeps the summary tooltip', async () => {
     const m = await mount(h(EventList, {
-      events: [ev({
-        seq: 1, kind: 'inject', form: 'notice', name: 'subagent-settled',
-        detail: 'summary', agent: 'explorer',
-      })],
+      events: [ev({ seq: 1, kind: 'inject', form: 'notice', name: 'subagent-settled', detail: 'summary', agent: 'explorer', })],
     }))
     const label = query(m.container, '.lc-event-label')
     Object.defineProperty(label, 'scrollWidth', { value: 100, configurable: true })

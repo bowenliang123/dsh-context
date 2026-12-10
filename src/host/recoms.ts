@@ -59,10 +59,7 @@ export function setRecomFetcher(next: RecomFetcher | null): void {
 export async function readRecoms(): Promise<RecomsRead & { sourceUrl?: string }> {
   for (const [url, timeoutMs] of [[RECOM_CDN_URL, RECOM_CDN_TIMEOUT_MS], [RECOM_DATA_URL, RECOM_RAW_TIMEOUT_MS]] as const) {
     try {
-      const response = await fetcher(url, {
-        headers: { accept: 'application/json' },
-        signal: AbortSignal.timeout(timeoutMs),
-      })
+      const response = await fetcher(url, { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(timeoutMs) })
       if (!response.ok) continue
       const recoms = recomsOfPayload(await response.json())
       if (recoms.length > 0) return { recoms, degraded: false, sourceUrl: url }

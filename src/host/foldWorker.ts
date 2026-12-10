@@ -120,10 +120,7 @@ interface FoldPoolOptions {
 }
 
 function spawnFoldWorker(): Worker {
-  return new Worker(FOLD_WORKER_BOOTSTRAP, {
-    eval: true,
-    workerData: { entry: fileURLToPath(new URL('./index.js', import.meta.url)) },
-  })
+  return new Worker(FOLD_WORKER_BOOTSTRAP, { eval: true, workerData: { entry: fileURLToPath(new URL('./index.js', import.meta.url)) } })
 }
 
 export function createFoldPool(spawnWorker: () => Worker = spawnFoldWorker, options: FoldPoolOptions = {}): FoldPool {

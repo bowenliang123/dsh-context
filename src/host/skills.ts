@@ -60,10 +60,7 @@ async function sessionViewOf(
     const header = asRecord(obs?.header)
     const cwd = stringOf(header?.cwd)
     const agentPreset = stringOf(header?.agentPreset)
-    return {
-      ...(cwd === undefined ? {} : { cwd }),
-      ...(agentPreset === undefined ? {} : { agentPreset }),
-    }
+    return { ...(cwd === undefined ? {} : { cwd }), ...(agentPreset === undefined ? {} : { agentPreset }) }
   } finally {
     await disposeOf(observation)
   }

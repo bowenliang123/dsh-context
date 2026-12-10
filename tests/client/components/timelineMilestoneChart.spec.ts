@@ -291,12 +291,7 @@ describe('TimelineMilestoneBand', () => {
         key: 'm:1',
         x: 23,
         maxIcons: 3,
-        group: group({
-          key: 'm:1',
-          anchor: 'bar',
-          leadKind: 'longest',
-          entries: [{ kind: 'longest', value: 20 }],
-        }),
+        group: group({ key: 'm:1', anchor: 'bar', leadKind: 'longest', entries: [{ kind: 'longest', value: 20 }], }),
       }),
     ]
     const labels = new Map(items.map(it => [it.key, `label-${it.key}`]))

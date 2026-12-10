@@ -28,16 +28,5 @@ export function makeViewKit(t: Translate, locale?: LocaleService): ViewKit {
     : (): void => {
       useSyncExternalStore(subscribe, () => locale?.getLocale?.().active ?? '')
     }
-  return {
-    t,
-    fmt,
-    fmtTime,
-    fmtDuration,
-    fmtShare,
-    catLabel: key => t(`cat.${key}`),
-    eventLabel,
-    eventLabelParts,
-    eventAt,
-    useLocaleTick,
-  }
+  return { t, fmt, fmtTime, fmtDuration, fmtShare, catLabel: key => t(`cat.${key}`), eventLabel, eventLabelParts, eventAt, useLocaleTick }
 }

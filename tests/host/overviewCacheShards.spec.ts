@@ -101,9 +101,7 @@ function sessionOf(id: string, title = `Session ${id}`): HostSession {
       values: {
         contextTimeline: {
           ok: true,
-          current: {
-            system: 0, tools: 0, user: 0, inject: 0, skill: 0, assistant: 0, tool: 0, total: 0,
-          },
+          current: { system: 0, tools: 0, user: 0, inject: 0, skill: 0, assistant: 0, tool: 0, total: 0, },
           counts: { turns: 0, steps: 0, injects: 0, compactions: 0, prunes: 0 },
         },
         contextActivity: { days: {} },

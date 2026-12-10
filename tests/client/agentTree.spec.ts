@@ -26,9 +26,7 @@ describe('agentRowOf', () => {
   test('rejects non-records, re-proves every field, and caches one immutable row per object', () => {
     assert.equal(agentRowOf(null), null)
     assert.equal(agentRowOf('row'), null)
-    assert.deepEqual(agentRowOf({}), {
-      running: false, blank: false, updatedAt: 0,
-    })
+    assert.deepEqual(agentRowOf({}), { running: false, blank: false, updatedAt: 0, })
     for (const origin of ['subagent', 'side'] as const) {
       assert.deepEqual(agentRowOf({
         displayTitle: 'Main', title: 'T', parentId: 'p', origin,
@@ -148,11 +146,7 @@ describe('agentStatsOf', () => {
   })
 
   test('split-generation rows: the precomputed tally serves without the request records', () => {
-    const slim = {
-      ...timeline(500, 0),
-      counts: { turns: 2, steps: 7, injects: 1, compactions: 0, prunes: 0 },
-      detailRev: 7,
-    }
+    const slim = { ...timeline(500, 0), counts: { turns: 2, steps: 7, injects: 1, compactions: 0, prunes: 0 }, detailRev: 7, }
     const stats = agentStatsOf({ contextTimeline: slim })
     assert.equal(stats.requests, 7)
     assert.ok(stats.head !== null, 'the head still derives from the slim row')
@@ -322,9 +316,7 @@ describe('agentForestOf', () => {
     const warm = forest.nodes.find(n => n.id === 'warm')
     assert.equal(warm?.head?.tokens, 100)
     assert.ok(forest.nodes[0].head === null)
-    const solo = agentForestOf(snap({
-      s1: row({}),
-    }), 's1', undefined, new Map([['s1', composed]]))
+    const solo = agentForestOf(snap({ s1: row({}), }), 's1', undefined, new Map([['s1', composed]]))
     assert.ok(solo !== null)
     const soloHead = solo.nodes[0].head
     assert.ok(soloHead !== null)
@@ -404,16 +396,11 @@ describe('agentForestOf', () => {
   })
 
   test('subagent flag comes from origin or a descriptor identity', () => {
-    const forest = agentForestOf(snap({
-      root: row({}),
-      byOrigin: row({ parentId: 'root', origin: 'subagent' }),
-    }), 'root')
+    const forest = agentForestOf(snap({ root: row({}), byOrigin: row({ parentId: 'root', origin: 'subagent' }), }), 'root')
     assert.ok(forest !== null)
     assert.equal(forest.nodes.find(n => n.id === 'byOrigin')?.subagent, true)
     assert.equal(forest.nodes[0].subagent, false)
-    const self = agentForestOf(snap({
-      self: row({ projectionValues: { subagent: { mode: 'continuable', label: 'task' } } }),
-    }), 'self')
+    const self = agentForestOf(snap({ self: row({ projectionValues: { subagent: { mode: 'continuable', label: 'task' } } }), }), 'self')
     assert.ok(self !== null)
     assert.equal(self.nodes[0].subagent, true)
     assert.equal(self.nodes[0].label, 'task')
@@ -492,11 +479,7 @@ describe('subagentCostFoldOf', () => {
     return row({
       ...(parentId !== undefined ? { parentId, origin: 'subagent' } : {}),
       projectionValues: {
-        contextTimeline: {
-          ...timeline(100),
-          ...(cost !== undefined ? { cost } : {}),
-          ...(costRead !== undefined ? { costRead } : {}),
-        },
+        contextTimeline: { ...timeline(100), ...(cost !== undefined ? { cost } : {}), ...(costRead !== undefined ? { costRead } : {}), },
       },
     })
   }
@@ -726,10 +709,7 @@ describe('runningOnlyForestOf', () => {
   })
 
   test('keeps running chains even without a current node and passes the solo flag through', () => {
-    const forest = agentForestOf(snap({
-      root: row({}),
-      sub: row({ parentId: 'root', origin: 'subagent', running: true }),
-    }), 'root')
+    const forest = agentForestOf(snap({ root: row({}), sub: row({ parentId: 'root', origin: 'subagent', running: true }), }), 'root')
     assert.ok(forest !== null)
     const noCurrent = { ...forest, nodes: forest.nodes.map(n => ({ ...n, isCurrent: false })), solo: true }
     const view = runningOnlyForestOf(noCurrent)

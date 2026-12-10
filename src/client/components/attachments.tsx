@@ -89,10 +89,7 @@ function factsOf(ref: AttachmentRef, t: ViewKit['t'], fmt: ViewKit['fmt']): Fact
   if (rawDims !== null) rows.push({ label: t('attach.raw'), value: rawDims })
   const sent = dimsOf(ref.width, ref.height)
   if (sent !== null) {
-    rows.push({
-      label: t('attach.sent'),
-      value: ref.bytes !== undefined ? `${sent} · ${fmtBytes(ref.bytes)}` : sent,
-    })
+    rows.push({ label: t('attach.sent'), value: ref.bytes !== undefined ? `${sent} · ${fmtBytes(ref.bytes)}` : sent })
   }
   const tokens = ref.width !== undefined && ref.height !== undefined
     ? estimateImageTokens(ref.width, ref.height)

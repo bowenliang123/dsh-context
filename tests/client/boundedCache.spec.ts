@@ -105,11 +105,7 @@ describe('BoundedCache', () => {
   })
 
   test('the weighted bound and its reserve admit the next payload slot like the old registry', () => {
-    const cache = new BoundedCache<string, number>({
-      maxEntries: 10,
-      maxWeight: 1,
-      weightOf: value => (value === 1 ? 1 : 0),
-    })
+    const cache = new BoundedCache<string, number>({ maxEntries: 10, maxWeight: 1, weightOf: value => (value === 1 ? 1 : 0), })
     cache.set('a', 0)
     cache.set('b', 0)
     cache.trim({ reserveWeight: 1 })
@@ -130,10 +126,7 @@ describe('BoundedCache', () => {
   })
 
   test('non-evictable entries are skipped in favor of the ones behind them', () => {
-    const cache = new BoundedCache<string, string>({
-      maxEntries: 1,
-      evictable: value => value !== 'pinned',
-    })
+    const cache = new BoundedCache<string, string>({ maxEntries: 1, evictable: value => value !== 'pinned', })
     cache.set('a', 'pinned')
     cache.set('b', 'other')
     assert.equal(cache.size, 2, 'the pinned oldest entry outlives the bound')
@@ -307,11 +300,7 @@ describe('BoundedCache retention', () => {
   })
 
   test('reweight re-trims after asynchronous payload growth and ignores missing keys', () => {
-    const cache = new BoundedCache<string, { n: number }>({
-      maxEntries: 10,
-      maxBytes: 8,
-      sizeOf: value => value.n,
-    })
+    const cache = new BoundedCache<string, { n: number }>({ maxEntries: 10, maxBytes: 8, sizeOf: value => value.n, })
     const grown = { n: 4 }
     cache.set('a', grown)
     cache.set('b', { n: 4 })

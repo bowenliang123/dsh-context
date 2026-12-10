@@ -84,19 +84,9 @@ export function pageValue(over: Record<string, unknown> = {}): Record<string, un
 }
 
 export function tallyValue(over: Record<string, unknown> = {}): Record<string, unknown> {
-  return {
-    revision: 'r1',
-    pricingReady: true,
-    tally: { field: 'tools', stats: [{ name: 'read', n: 2, sessions: 1, last: 5 }] },
-    ...over,
-  }
+  return { revision: 'r1', pricingReady: true, tally: { field: 'tools', stats: [{ name: 'read', n: 2, sessions: 1, last: 5 }] }, ...over, }
 }
 
 export function projectsValue(over: Record<string, unknown> = {}): Record<string, unknown> {
-  return {
-    revision: 'r1',
-    pricingReady: true,
-    projects: [{ key: 'w', tokens: 100, sessions: 2 }],
-    ...over,
-  }
+  return { revision: 'r1', pricingReady: true, projects: [{ key: 'w', tokens: 100, sessions: 2 }], ...over, }
 }

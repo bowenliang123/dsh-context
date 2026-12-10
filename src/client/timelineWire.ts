@@ -163,12 +163,7 @@ export function factsOf(value: unknown): FactsRead | null {
       ...(events === undefined ? {} : { events }),
       ...(fileOps === undefined
         ? {}
-        : {
-          files: {
-            fileOps,
-            ...(fileOpsFloor === undefined ? {} : { fileOpsFloor }),
-          },
-        }),
+        : { files: { fileOps, ...(fileOpsFloor === undefined ? {} : { fileOpsFloor }) } }),
       ...(commandRows === undefined
         ? {}
         : {
@@ -198,11 +193,7 @@ export function detailOf(value: unknown): ContextTimelineDetail | null {
   if (data === null) return null
   if (typeof data.rev !== 'number' || !Number.isFinite(data.rev) || data.rev < 0) return null
   const head = timelineOf(data.head)
-  return {
-    rev: data.rev,
-    ...(head !== null ? { head } : {}),
-    ...collectionsOf(data),
-  }
+  return { rev: data.rev, ...(head !== null ? { head } : {}), ...collectionsOf(data) }
 }
 
 const HISTORY_PART_SET = new Set<HistoryPart>(HISTORY_PARTS)

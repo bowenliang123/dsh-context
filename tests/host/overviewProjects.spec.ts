@@ -10,10 +10,7 @@ describe('dsh-context overview projects', () => {
     for (let index = 0; index < 30; index++) {
       const id = `s${String(index).padStart(2, '0')}`
       records.push(recordOf(id))
-      values[id] = {
-        contextTimeline: timelineOf(),
-        contextActivity: { days: { '2026-11-01': dayOf(index + 1, 1) } },
-      }
+      values[id] = { contextTimeline: timelineOf(), contextActivity: { days: { '2026-11-01': dayOf(index + 1, 1) } }, }
     }
     const workspace = {
       list: () => [
@@ -50,29 +47,12 @@ describe('dsh-context overview projects', () => {
         recordOf('n'),
       ],
       values: {
-        p: {
-          contextTimeline: timelineOf(),
-          contextActivity: { days: { '2026-11-01': dayOf(10, 1) } },
-        },
-        q: {
-          contextTimeline: timelineOf(),
-          contextActivity: { days: { '2026-11-01': dayOf(0, 1) } },
-        },
-        c: {
-          contextTimeline: timelineOf(),
-          contextActivity: { days: { '2026-11-01': dayOf(20, 1) } },
-        },
-        z: {
-          contextTimeline: timelineOf(),
-          contextActivity: { days: { '2026-11-01': dayOf(0, 1) } },
-        },
-        u: {
-          contextTimeline: timelineOf(),
-          contextActivity: { days: { '2026-11-01': dayOf(5, 1) } },
-        },
-        n: {
-          contextTimeline: timelineOf(),
-        },
+        p: { contextTimeline: timelineOf(), contextActivity: { days: { '2026-11-01': dayOf(10, 1) } }, },
+        q: { contextTimeline: timelineOf(), contextActivity: { days: { '2026-11-01': dayOf(0, 1) } }, },
+        c: { contextTimeline: timelineOf(), contextActivity: { days: { '2026-11-01': dayOf(20, 1) } }, },
+        z: { contextTimeline: timelineOf(), contextActivity: { days: { '2026-11-01': dayOf(0, 1) } }, },
+        u: { contextTimeline: timelineOf(), contextActivity: { days: { '2026-11-01': dayOf(5, 1) } }, },
+        n: { contextTimeline: timelineOf(), },
       },
       workspace: {
         list: () => [
@@ -93,15 +73,9 @@ describe('dsh-context overview projects', () => {
     const harness = await boot({
       records: [recordOf('a')],
       values: {
-        a: {
-          contextTimeline: timelineOf(),
-          contextActivity: { days: { '2026-10-01': dayOf(3, 1), '2026-11-01': dayOf(7, 1) } },
-        },
+        a: { contextTimeline: timelineOf(), contextActivity: { days: { '2026-10-01': dayOf(3, 1), '2026-11-01': dayOf(7, 1) } }, },
       },
-      workspace: {
-        list: () => [{ id: 'w1', title: 'Team', sessionIds: ['a'] }],
-        archivedSessionIds: [],
-      },
+      workspace: { list: () => [{ id: 'w1', title: 'Team', sessionIds: ['a'] }], archivedSessionIds: [], },
     })
     const range = { start: Date.UTC(2026, 10, 1), end: Date.UTC(2026, 10, 1, 23, 59) }
     assert.deepEqual(projectsOf(await call(harness, { part: 'projects', scope: { range } })), [

@@ -33,10 +33,7 @@ describe('mapOf grouping', () => {
   })
 
   test('every surviving system version counts in the one system block, whose area is their sum', () => {
-    const cats = mapOf(asm({ systems: [
-      { seq: 1, time: 1, tokens: 100 },
-      { seq: 3, time: 3, tokens: 50 },
-    ] }), kit.t, kit.catLabel)
+    const cats = mapOf(asm({ systems: [ { seq: 1, time: 1, tokens: 100 }, { seq: 3, time: 3, tokens: 50 }, ] }), kit.t, kit.catLabel)
     assert.deepEqual(cats, [{
       cat: 'system',
       tokens: 150,

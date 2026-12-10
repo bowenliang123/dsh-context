@@ -415,10 +415,7 @@ describe('CommandPanel — the result block', () => {
   })
 
   test('keeps only the most recent expanded results so a long session cannot retain every output', async () => {
-    const commands = Array.from({ length: 12 }, (_, index) => cmd(index + 1, {
-      cmd: `echo out-${index}`,
-      resultSeq: 100 + index,
-    }))
+    const commands = Array.from({ length: 12 }, (_, index) => cmd(index + 1, { cmd: `echo out-${index}`, resultSeq: 100 + index, }))
     const calls: number[] = []
     const outputs = new Map<number, string>()
     for (let seq = 100; seq < 112; seq++) outputs.set(seq, `output-${seq}`)

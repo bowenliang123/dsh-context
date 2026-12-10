@@ -305,20 +305,14 @@ export function archiveWindowOf(
   }
   if (state.archived.length - drop > tail) drop = state.archived.length - tail
   if (drop === 0) {
-    return {
-      archive: state.archived,
-      ...(state.archiveFloor !== undefined ? { archiveFloor: state.archiveFloor } : {}),
-    }
+    return { archive: state.archived, ...(state.archiveFloor !== undefined ? { archiveFloor: state.archiveFloor } : {}) }
   }
   const stateFloor = state.archiveFloor
   const dropFloor = state.archived[drop - 1].gone
   if (stateFloor === undefined && dropFloor === undefined) {
     return { archive: state.archived.slice(drop) }
   }
-  return {
-    archive: state.archived.slice(drop),
-    archiveFloor: Math.max(stateFloor ?? 0, dropFloor ?? 0),
-  }
+  return { archive: state.archived.slice(drop), archiveFloor: Math.max(stateFloor ?? 0, dropFloor ?? 0) }
 }
 
 export function surfaceWindowOf(state: TimelineState, tail: number, archiveTail: number): SurfaceNodeWindow {
@@ -329,11 +323,7 @@ export function surfaceWindowOf(state: TimelineState, tail: number, archiveTail:
   const nodes = pinned.length > 0 ? [...pinned, ...kept] : kept
   const droppedNodes = overflowCount - pinned.length
   const archive = archiveWindowOf(state, archiveTail)
-  const window: SurfaceNodeWindow = {
-    nodes,
-    droppedNodes,
-    archive: archive.archive,
-  }
+  const window: SurfaceNodeWindow = { nodes, droppedNodes, archive: archive.archive }
   if (droppedNodes > 0) {
     let floor = 0
     for (const node of overflow) {

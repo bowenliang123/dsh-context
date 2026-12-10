@@ -139,12 +139,7 @@ function messageOf(seq: number, time: number, data: Record<string, unknown>, max
     const framed = prefix.exec(raw)
     const text = raw.replace(prefix, '')
     if (text.trim() === '') return null
-    message = {
-      seq,
-      time,
-      kind: kind === 'agent-message' ? 'relay' : 'mailbox',
-      text,
-    }
+    message = { seq, time, kind: kind === 'agent-message' ? 'relay' : 'mailbox', text }
     const from = kind === 'agent-message' ? source?.senderSessionId : source?.senderId
     if (typeof from === 'string' && from !== '') message.from = from
     const fromName = typeof source?.senderName === 'string' && source.senderName !== ''
@@ -186,10 +181,7 @@ function rosterMemberOf(data: Record<string, unknown>): FleetMemberInfo | null {
   const member = asRecord(data.member)
   if (member === null) return null
   if (typeof member.name !== 'string' || member.name === '') return null
-  const out: FleetMemberInfo = {
-    name: member.name,
-    description: typeof member.description === 'string' ? member.description : '',
-  }
+  const out: FleetMemberInfo = { name: member.name, description: typeof member.description === 'string' ? member.description : '' }
   if (typeof member.provider === 'string' && member.provider !== '') out.provider = member.provider
   if (member.context === 'fresh' || member.context === 'fork') out.context = member.context
   return out
@@ -498,11 +490,7 @@ function foldOf(
 }
 
 function countsOf(detail: FleetDetail, readAt: number): FleetDetailCounts {
-  return {
-    readAt,
-    messagesTotal: detail.messagesTotal ?? detail.messages.length,
-    delegationsCount: detail.delegations?.length ?? 0,
-  }
+  return { readAt, messagesTotal: detail.messagesTotal ?? detail.messages.length, delegationsCount: detail.delegations?.length ?? 0 }
 }
 
 function batchOf(body: unknown): FleetBatchRequest | null {

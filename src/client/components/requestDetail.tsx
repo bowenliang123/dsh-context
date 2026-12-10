@@ -72,10 +72,7 @@ export function makeRequestDetail(
     if (n.cat === 'assistant') {
       const names = n.calls !== undefined && n.calls.length > 0 ? n.calls : callNamesOf(conv)
       const own = n.text !== undefined && n.text !== '' ? n.text : blockSummaryOf(conv) ?? ''
-      return {
-        tag: names.length > 0 ? names.join(' › ') : null,
-        text: own !== '' ? own : (names.length > 0 ? '' : t('node.empty')),
-      }
+      return { tag: names.length > 0 ? names.join(' › ') : null, text: own !== '' ? own : (names.length > 0 ? '' : t('node.empty')) }
     }
     if (n.cat === 'inject') {
       const text = n.text !== undefined && n.text !== ''
@@ -84,10 +81,7 @@ export function makeRequestDetail(
       return { tag: formLabelOf(t, n.form), text }
     }
     const imgs = n.imgs ?? 0
-    return {
-      tag: imgs > 0 ? t('attach.image') + (imgs > 1 ? ` ×${String(imgs)}` : '') : null,
-      text: n.text ?? '',
-    }
+    return { tag: imgs > 0 ? t('attach.image') + (imgs > 1 ? ` ×${String(imgs)}` : '') : null, text: n.text ?? '' }
   }
 
   function factTitle(tag: string | null, text: string): string {

@@ -43,15 +43,9 @@ const storedEpochSchema = z.object({
   tools: z.array(storedToolSchema),
 }).strict()
 
-const contextHeadersStateSchema = z.object({
-  headers: z.array(storedEpochSchema),
-}).strict() as unknown as z.ZodType<HeadersState>
+const contextHeadersStateSchema = z.object({ headers: z.array(storedEpochSchema) }).strict() as unknown as z.ZodType<HeadersState>
 
-const headerToolWireSchema = z.object({
-  name: z.string(),
-  tokens: z.number().int().nonnegative(),
-  plugin: z.string().optional(),
-}).strict()
+const headerToolWireSchema = z.object({ name: z.string(), tokens: z.number().int().nonnegative(), plugin: z.string().optional() }).strict()
 
 export const contextHeadersSchema = z.object({
   headers: z.array(z.object({
@@ -73,10 +67,7 @@ function recordOf(event: SessionEvent): StoredHeaderRecord | null {
     time: event.time,
     tools: tools.map((t): StoredHeaderTool => {
       const tool = (t !== null && typeof t === 'object' ? t : {}) as { name?: unknown; plugin?: unknown }
-      const entry: StoredHeaderTool = {
-        name: typeof tool.name === 'string' ? tool.name : '?',
-        tokens: estimateToolSchema(t),
-      }
+      const entry: StoredHeaderTool = { name: typeof tool.name === 'string' ? tool.name : '?', tokens: estimateToolSchema(t) }
       if (typeof tool.plugin === 'string' && tool.plugin !== '') {
         entry.plugin = tool.plugin
       }
@@ -111,9 +102,7 @@ export function headerRecordsOf(
 export function createContextHeadersDefinition(
   resolve?: (name: string) => string | undefined,
 ): WiredProjection<'contextHeaders', HeadersState> {
-  const view = (state: HeadersState): ContextHeaders => ({
-    headers: headerRecordsOf(state, resolve).slice(-HEADERS_MAX),
-  })
+  const view = (state: HeadersState): ContextHeaders => ({ headers: headerRecordsOf(state, resolve).slice(-HEADERS_MAX) })
   const definition: WiredProjection<'contextHeaders', HeadersState> = {
     key: 'contextHeaders',
     stateSchema: contextHeadersStateSchema,

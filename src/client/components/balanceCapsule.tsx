@@ -15,10 +15,7 @@ const PANEL_ID = 'lc-bal-panel'
 
 const SOURCES: readonly BalanceSource[] = ['account', 'api']
 
-const LABELS: Record<BalanceSource, string> = {
-  account: 'balance.account',
-  api: 'balance.api',
-}
+const LABELS: Record<BalanceSource, string> = { account: 'balance.account', api: 'balance.api' }
 
 const ROWS = [
   ['balance.total', 'total'],

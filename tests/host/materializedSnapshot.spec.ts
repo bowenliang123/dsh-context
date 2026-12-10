@@ -19,11 +19,7 @@ function sessionOf(): HostSession {
       facts: { id: 'cold-a', createdAt: 1 },
       signature: '',
       values: {
-        contextTimeline: {
-          ok: true,
-          current: { system: 1, total: 2 },
-          counts: { turns: 3, steps: 1 },
-        },
+        contextTimeline: { ok: true, current: { system: 1, total: 2 }, counts: { turns: 3, steps: 1 }, },
         contextActivity: { days: { '2026-11-01': { tokens: 5, requests: 1 } } },
       },
     },

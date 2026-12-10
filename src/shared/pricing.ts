@@ -132,13 +132,7 @@ function candidateOf(branch: Branch, mid: string): PriceCandidate | null {
   if (rateOfEntry(rate) === null) return null
   const canonical = canonicalOf(branch, mid)
   const lab = canonical === undefined ? undefined : labOf(canonical)
-  return {
-    pid: branch.pid,
-    mid,
-    rate,
-    ...canonical === undefined ? {} : { canonical },
-    ...lab === undefined ? {} : { lab },
-  }
+  return { pid: branch.pid, mid, rate, ...canonical === undefined ? {} : { canonical }, ...lab === undefined ? {} : { lab } }
 }
 
 function memoOf<K, V>(store: WeakMap<ModelBook, Map<K, V>>, book: ModelBook): Map<K, V> {
@@ -476,12 +470,7 @@ function eachPricedEntry(value: unknown, visit: (entry: PricedEntry) => void): b
       const cost = modelRecord !== null ? asRecord(modelRecord.cost) : null
       if (cost === null) continue
       const canonical = modelRecord?.['canonical_model_id']
-      visit({
-        provider,
-        model,
-        cost,
-        canonical: typeof canonical === 'string' && canonical.length > 0 ? canonical : undefined,
-      })
+      visit({ provider, model, cost, canonical: typeof canonical === 'string' && canonical.length > 0 ? canonical : undefined })
     }
   }
   return true
@@ -495,10 +484,7 @@ export function priceSourceOf(value: unknown): Record<string, unknown> | null {
       models = {}
       providers.set(provider, models)
     }
-    models[model] = {
-      cost: { ...cost },
-      ...canonical === undefined ? {} : { canonical_model_id: canonical },
-    }
+    models[model] = { cost: { ...cost }, ...canonical === undefined ? {} : { canonical_model_id: canonical } }
   })
   if (!walked) return null
   const out: Record<string, unknown> = {}
@@ -514,12 +500,7 @@ export function pricesBookOf(value: unknown): ModelBook | null {
     const out = rateNum(cost.output)
     if (miss === null || out === null) return
     const branch = prices[provider] ?? (prices[provider] = {})
-    branch[model] = {
-      hit: rateNum(cost.cache_read) ?? miss,
-      miss,
-      write: rateNum(cost.cache_write) ?? miss,
-      out,
-    }
+    branch[model] = { hit: rateNum(cost.cache_read) ?? miss, miss, write: rateNum(cost.cache_write) ?? miss, out }
     if (canonicalId !== undefined) (canonicalIds[provider] ??= {})[model] = canonicalId
   })
   return walked ? { prices, canonicalIds } : null

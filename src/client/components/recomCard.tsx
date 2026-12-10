@@ -35,11 +35,7 @@ function nextCachedState(): RecomRead | null {
 
 async function requestRecoms(): Promise<RecomsRead | null> {
   try {
-    const response = await fetch(RECOM_ROUTE, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: '{}',
-    })
+    const response = await fetch(RECOM_ROUTE, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' })
     if (!response.ok) return null
     const payload = await response.json() as { value?: unknown; degraded?: unknown } | null
     const recoms = recomsOfPayload(payload?.value)

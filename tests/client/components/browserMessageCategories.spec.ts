@@ -16,10 +16,7 @@ describe('ContextBrowser message categories', () => {
       { type: 'image', attachment: { attachmentId: 'a2' } },
       { type: 'text', text: 'with images' },
     ] },
-    { kind: 'user', seq: 2, content: [
-      { type: 'text', text: 'one pic' },
-      { kind: 'image', attachment: { attachmentId: 'a3' } },
-    ] },
+    { kind: 'user', seq: 2, content: [ { type: 'text', text: 'one pic' }, { kind: 'image', attachment: { attachmentId: 'a3' } }, ] },
     { kind: 'user', seq: 5 },
     { kind: 'assistant', seq: 68, blocks: [
       { kind: 'text', text: 'final answer' },
@@ -28,10 +25,7 @@ describe('ContextBrowser message categories', () => {
       { kind: 'tool-call', name: 'broken', argsRaw: 'not json' },
       { type: 'tool-call', arguments: '{"file_path":"x.ts"}' },
       { kind: 'tool-call', name: 'noargs' },
-      { type: 'tool-result', content: [
-        { type: 'text', text: 'inner result' },
-        { type: 'image', attachment: { attachmentId: 'b1' } },
-      ] },
+      { type: 'tool-result', content: [ { type: 'text', text: 'inner result' }, { type: 'image', attachment: { attachmentId: 'b1' } }, ] },
       { type: 'tool-result', content: 'not-an-array' },
       { kind: 'image', attachment: { attachmentId: 'b2', name: 'pic.png', bytes: 4096, width: 640, height: 480 } },
       { type: 'mystery', foo: 1 },
@@ -248,10 +242,7 @@ describe('ContextBrowser message categories', () => {
       ],
     })
     const blankTextConvNodes: ConversationNodeLike[] = [
-      { kind: 'assistant', seq: 2, blocks: [
-        { kind: 'text', text: '\n\n' },
-        { kind: 'tool-call', name: 'bash', argsRaw: '{}' },
-      ] },
+      { kind: 'assistant', seq: 2, blocks: [ { kind: 'text', text: '\n\n' }, { kind: 'tool-call', name: 'bash', argsRaw: '{}' }, ] },
       { kind: 'assistant', seq: 3, blocks: [{ kind: 'text', text: 'real reply' }] },
     ]
     const m = await mount(h(Browser, props({ data, convNodes: blankTextConvNodes })))
@@ -824,11 +815,7 @@ describe('ContextBrowser tool schemas', () => {
   })
 
   test('a single-tool category opens its schema row with the category; multi stays collapsed', async () => {
-    const lone: ContextHeaders = {
-      headers: [{ seq: 1, time: 1, systemTokens: 3, tools: [
-        { name: 'only', tokens: 5 },
-      ] }],
-    }
+    const lone: ContextHeaders = { headers: [{ seq: 1, time: 1, systemTokens: 3, tools: [ { name: 'only', tokens: 5 }, ] }], }
     const loneContent: HeaderEpochContent = {
       system: 'SYS',
       tools: [{ name: 'only', schema: { type: 'object', properties: { x: { type: 'string' } } } }],

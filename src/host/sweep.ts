@@ -55,13 +55,7 @@ async function sweep(ctx: Context, table: TableLike): Promise<void> {
       await table.update(id, (current) => {
         const currentRow = current.rows?.[ROW_KEY]
         if (currentRow === undefined || currentRow.ver !== LEGACY_VERSION) return current
-        return {
-          ...current,
-          rows: {
-            ...current.rows,
-            [ROW_KEY]: { ver: HEAD_ONLY_STATE_VERSION, seq: currentRow.seq, val: slim },
-          },
-        }
+        return { ...current, rows: { ...current.rows, [ROW_KEY]: { ver: HEAD_ONLY_STATE_VERSION, seq: currentRow.seq, val: slim } } }
       })
       migrated++
     } catch {

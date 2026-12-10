@@ -214,10 +214,7 @@ export function makeTimelineChart(kit: ViewKit): (props: TimelineChartProps) => 
       () => (delta ? preprocessTimeline(props.requests, false, dnaOn ? null : props.focusCat).requests : requests),
       [props.requests, delta, props.focusCat, dnaOn, requests],
     )
-    const bandStore = useMemo(() => ({
-      bands: new Map<number, TimelineBand[]>(),
-      deltas: new Map<number, DnaDelta>(),
-    }), [dnaAt, dnaArray])
+    const bandStore = useMemo(() => ({ bands: new Map<number, TimelineBand[]>(), deltas: new Map<number, DnaDelta>() }), [dnaAt, dnaArray])
     const bandAt = useCallback((idx: number): TimelineBand[] => {
       const seq = requests[idx].seq
       const hit = bandStore.bands.get(seq)
@@ -424,10 +421,7 @@ export function makeTimelineChart(kit: ViewKit): (props: TimelineChartProps) => 
       const overscan = dnaOn ? DNA_WINDOW_OVERSCAN : WINDOW_OVERSCAN_BARS
       const hysteresis = dnaOn ? DNA_WINDOW_HYSTERESIS : WINDOW_HYSTERESIS_BARS
       const desired = windowRangeFor(el.scrollLeft, el.clientWidth, requests.length, overscan)
-      const next = {
-        from: Math.max(0, desired.from - hysteresis),
-        to: Math.min(requests.length - 1, desired.to + hysteresis),
-      }
+      const next = { from: Math.max(0, desired.from - hysteresis), to: Math.min(requests.length - 1, desired.to + hysteresis) }
       if (next.from !== barWindowRef.current.from || next.to !== barWindowRef.current.to) {
         barWindowRef.current = next
         setBarWindow(next)
@@ -568,10 +562,7 @@ export function makeTimelineChart(kit: ViewKit): (props: TimelineChartProps) => 
         if (dnaDeltaOn) {
           const d = deltaAt(i)
           for (const b of d.up) {
-            byKey.set(b.key, {
-              bottom: Math.round(b.off * deltaScale),
-              height: Math.max(1, Math.round(b.tokens * deltaScale)),
-            })
+            byKey.set(b.key, { bottom: Math.round(b.off * deltaScale), height: Math.max(1, Math.round(b.tokens * deltaScale)) })
           }
         } else {
           for (const b of bandAt(i)) {
@@ -733,10 +724,7 @@ export function makeTimelineChart(kit: ViewKit): (props: TimelineChartProps) => 
                   <span
                     key={`turn-${gi}`}
                     className={`lc-turn${on ? ' lc-turn-on' : ''}`}
-                    style={{
-                      width: `${turnWidths[gi]}px`,
-                      background: TURN_FILLS[gi % TURN_FILLS.length],
-                    }}
+                    style={{ width: `${turnWidths[gi]}px`, background: TURN_FILLS[gi % TURN_FILLS.length] }}
                     title={`T${grp.turn}`}
                     role="button"
                     tabIndex={0}

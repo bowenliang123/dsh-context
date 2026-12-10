@@ -589,9 +589,7 @@ describe('OverviewPanel', () => {
 
     const noCwdCalls = stubRoutes()
     pinCurrentSession('b')
-    const noCwd = await openPanel(makeCtx(), {
-      useSessions: hookOf({ ids: ['b'], byId: { b: {} } }),
-    })
+    const noCwd = await openPanel(makeCtx(), { useSessions: hookOf({ ids: ['b'], byId: { b: {} } }), })
     assert.deepEqual(skillsBodyOf(noCwdCalls), { sessionId: 'b' }, 'a session without a cwd still anchors the catalog')
     assert.ok(query(cardWith(noCwd.m.container, 'beta session'), '.lc-ov-current') !== null)
     await noCwd.m.unmount()

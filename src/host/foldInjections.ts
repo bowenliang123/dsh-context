@@ -105,10 +105,7 @@ function agentAliasEvent(type: string, data: Record<string, unknown> | undefined
     if (name === undefined && label === undefined) return null
     return {
       id: childId,
-      alias: {
-        ...(name !== undefined ? { catalogName: name } : {}),
-        ...(label !== undefined ? { catalogLabel: label } : {}),
-      },
+      alias: { ...(name !== undefined ? { catalogName: name } : {}), ...(label !== undefined ? { catalogLabel: label } : {}) },
     }
   }
   const member = data?.member

@@ -47,11 +47,7 @@ describe('makeHeadFetcher', () => {
     assert.equal(makeHeadFetcher(''), undefined)
     vi.stubGlobal('fetch', async () => ({ ok: false, status: 500 }))
     await assert.rejects(makeHeadFetcher('s1')!())
-    vi.stubGlobal('fetch', async () => ({
-      ok: true,
-      status: 200,
-      json: async () => ({ ok: true, value: { rev: 1, head: 7 } }),
-    }))
+    vi.stubGlobal('fetch', async () => ({ ok: true, status: 200, json: async () => ({ ok: true, value: { rev: 1, head: 7 } }), }))
     await assert.rejects(makeHeadFetcher('s1')!(), /malformed/)
     vi.stubGlobal('fetch', async () => ({ ok: true, status: 200, json: async () => ({ ok: false }) }))
     await assert.rejects(makeHeadFetcher('s1')!())
@@ -701,10 +697,7 @@ describe('pulse lane layout', () => {
 })
 
 describe('pulse lane visibility', () => {
-  const lanes = Array.from({ length: 10 }, (_, index) => ({
-    agent: agent(`a${index}`, `Agent ${index}`),
-    active: index === 1,
-  }))
+  const lanes = Array.from({ length: 10 }, (_, index) => ({ agent: agent(`a${index}`, `Agent ${index}`), active: index === 1, }))
 
   test('folds quiet lanes around active traffic', () => {
     const rows = [row(1, 'traffic', 'a2', 'a3')]

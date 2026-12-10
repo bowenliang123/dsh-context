@@ -38,10 +38,7 @@ export interface ActivityState {
   skillCalls?: string[]
 }
 
-const activityTallySchema = z.object({
-  n: z.number().int().nonnegative(),
-  last: z.number(),
-}).strict()
+const activityTallySchema = z.object({ n: z.number().int().nonnegative(), last: z.number() }).strict()
 
 const toolStartSchema = z.object({
   start: z.number().nonnegative(),
@@ -170,10 +167,7 @@ function withToolStart(state: ActivityState, callId: string, name: string | unde
 function markTransport(state: ActivityState, callId: string): ActivityState {
   const prev = toolStartOf(state, callId)
   if (prev === undefined || prev.transport === true) return state
-  return {
-    ...state,
-    toolStarts: { ...state.toolStarts, [callId]: { ...prev, transport: true } },
-  }
+  return { ...state, toolStarts: { ...state.toolStarts, [callId]: { ...prev, transport: true } } }
 }
 
 function bookToolResult(state: ActivityState, callId: string, end: number): ActivityState {
@@ -184,10 +178,7 @@ function bookToolResult(state: ActivityState, callId: string, end: number): Acti
   const day = byKey[start.day]
   const timed = start.transport === true
     ? state
-    : withDayPatch(state, start.day, {
-      toolCalls: (day?.toolCalls ?? 0) + 1,
-      toolsMs: (day?.toolsMs ?? 0) + durOf(start.start, end),
-    })
+    : withDayPatch(state, start.day, { toolCalls: (day?.toolCalls ?? 0) + 1, toolsMs: (day?.toolsMs ?? 0) + durOf(start.start, end) })
   const kept = Object.fromEntries(Object.entries(starts).filter(([id]) => id !== callId))
   const next = { ...timed }
   if (Object.keys(kept).length > 0) next.toolStarts = kept

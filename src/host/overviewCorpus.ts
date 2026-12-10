@@ -250,11 +250,7 @@ function timelineOf(value: unknown): HostTimeline | null {
   if (data === null) return null
   const current = currentOf(data.current)
   const counts = asRecord(data.counts)
-  const timeline: HostTimeline = {
-    current,
-    total: current?.total ?? 0,
-    turns: counts === null ? 0 : numOf(counts.turns),
-  }
+  const timeline: HostTimeline = { current, total: current?.total ?? 0, turns: counts === null ? 0 : numOf(counts.turns) }
   const steps = counts === null ? undefined : optionalNumOf(counts.steps)
   if (steps !== undefined) timeline.steps = steps
   const contextWindow = optionalNumOf(data.contextWindow)
@@ -347,18 +343,12 @@ function materializationOf(
   const parsedTimeline = contextTimelineSchema.safeParse(withoutCostRead)
   const parsedActivity = contextActivitySchema.safeParse(activity)
   if (!parsedTimeline.success || !parsedActivity.success) return undefined
-  const clean: Record<string, unknown> = {
-    contextTimeline: parsedTimeline.data,
-    contextActivity: parsedActivity.data,
-  }
+  const clean: Record<string, unknown> = { contextTimeline: parsedTimeline.data, contextActivity: parsedActivity.data }
   if (typeof values.title === 'string' && values.title !== '') clean.title = values.title
   const metadata = asRecord(values.sessionListMetadata)
   if (metadata !== null) {
     const lastPromptAt = optionalNumOf(metadata.lastPromptAt)
-    clean.sessionListMetadata = {
-      blank: metadata.blank === true,
-      ...(lastPromptAt === undefined ? {} : { lastPromptAt }),
-    }
+    clean.sessionListMetadata = { blank: metadata.blank === true, ...(lastPromptAt === undefined ? {} : { lastPromptAt }) }
   }
   if (typeof asOfSeq !== 'number' || !Number.isSafeInteger(asOfSeq)) return undefined
   return { asOfSeq, facts, signature, values: clean }

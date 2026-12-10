@@ -156,10 +156,7 @@ export function watchSnapshotRoute(
                 const materialization = materialized.get(id)?.materialization
                 if (materialization !== undefined) {
                   const timeline = asRecord(materialization.values.contextTimeline)
-                  served = {
-                    ...materialization.values,
-                    ...(timeline === null ? {} : { contextTimeline: withCost(cost, timeline) }),
-                  }
+                  served = { ...materialization.values, ...(timeline === null ? {} : { contextTimeline: withCost(cost, timeline) }) }
                 } else if (!stale.has(id)) {
                   served = asRecord(cachedOf(header, SNAPSHOT_KEYS)?.values)
                 }

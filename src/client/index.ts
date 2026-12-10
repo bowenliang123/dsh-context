@@ -189,8 +189,4 @@ function apply(ctx: ClientCtx): void {
   })
 }
 
-module.exports = {
-  name: 'dsh-context',
-  inject: ['slots', 'locale'],
-  apply,
-}
+module.exports = { name: 'dsh-context', inject: ['slots', 'locale'], apply }

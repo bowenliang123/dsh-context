@@ -7,10 +7,7 @@ interface PlacementMounts {
 }
 
 export function placementSurfaces(placement: DefaultPlacement): { tab: boolean; sidebar: boolean } {
-  return {
-    tab: placement === 'all' || placement === 'tab',
-    sidebar: placement === 'all' || placement === 'sidebar',
-  }
+  return { tab: placement === 'all' || placement === 'tab', sidebar: placement === 'all' || placement === 'sidebar' }
 }
 
 export function watchPlacement(settings: ContextSettings, mounts: PlacementMounts): () => void {

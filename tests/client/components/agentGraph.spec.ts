@@ -254,10 +254,7 @@ describe('AgentGraph — the family tree', () => {
       },
       windowless: {
         parentId: 'root', origin: 'subagent', updatedAt: 5,
-        projectionValues: {
-          contextPressure: { pressureTokens: 640 },
-          subagentTiming: { settledMs: 5000 },
-        },
+        projectionValues: { contextPressure: { pressureTokens: 640 }, subagentTiming: { settledMs: 5000 }, },
       },
       flatusage: {
         parentId: 'root', origin: 'subagent', updatedAt: 6,
@@ -435,10 +432,7 @@ describe('AgentGraph — running-only filter', () => {
 })
 
 describe('AgentGraph — the Fleet seat', () => {
-  const TEAM = {
-    members: [{ id: 'root', name: 'lead', role: 'lead' as const, phase: 'active' as const }],
-    tasks: [],
-  }
+  const TEAM = { members: [{ id: 'root', name: 'lead', role: 'lead' as const, phase: 'active' as const }], tasks: [], }
 
   test('the team prop surfaces the chip and a teammate’s roster name; the pin rings both cards; an explicit null wins', async () => {
     const face = new FakeSessions(family())
@@ -562,15 +556,7 @@ describe('AgentGraph — cold-relative composition fetch', () => {
   }
 
   function detailValue(head: unknown): Record<string, unknown> {
-    return {
-      rev: 1,
-      ...(head !== undefined ? { head } : {}),
-      requests: [],
-      events: [],
-      nodes: [],
-      droppedNodes: 0,
-      archive: [],
-    }
+    return { rev: 1, ...(head !== undefined ? { head } : {}), requests: [], events: [], nodes: [], droppedNodes: 0, archive: [], }
   }
 
   function detailFetch(options: { reject?: boolean; head?: unknown; nullValue?: boolean; defer?: boolean } = {}) {
@@ -583,11 +569,7 @@ describe('AgentGraph — cold-relative composition fetch', () => {
       if (options.defer) {
         return await new Promise((resolve) => { release = resolve })
       }
-      return {
-        ok: true,
-        status: 200,
-        json: async () => ({ ok: true, value: options.nullValue ? null : detailValue(options.head) }),
-      }
+      return { ok: true, status: 200, json: async () => ({ ok: true, value: options.nullValue ? null : detailValue(options.head) }), }
     })
     return { calls, release: (value: unknown) => release?.(value) }
   }
@@ -682,10 +664,7 @@ describe('AgentGraph — cold-relative composition fetch', () => {
     const rpc = detailFetch({ head: composedHead(), defer: true })
     const face = new FakeSessions({
       root: { displayTitle: 'Main', running: false, updatedAt: 10 },
-      cold: {
-        parentId: 'root', origin: 'subagent', updatedAt: 2,
-        projectionValues: { subagent: { mode: 'one-shot', label: 'chill' } },
-      },
+      cold: { parentId: 'root', origin: 'subagent', updatedAt: 2, projectionValues: { subagent: { mode: 'one-shot', label: 'chill' } }, },
     })
     const ctx = new TestClientCtx({ services: { sessions: face } })
     const View = makeAgentGraph(asClientCtx(ctx), kit)

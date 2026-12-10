@@ -124,14 +124,7 @@ export function arm(ctx: Context, state: FakeState, overrides: ColdFaceOverrides
 }
 
 export function fakeState(listed: unknown): FakeState {
-  return {
-    listed,
-    served: new Set(),
-    live: new Set(),
-    coldReads: [],
-    coldSnapshots: [],
-    failReads: new Map(),
-  }
+  return { listed, served: new Set(), live: new Set(), coldReads: [], coldSnapshots: [], failReads: new Map(), }
 }
 
 export function assertIssueDetail(issues: { id: string; reason: string }[] | undefined, firstId: string): void {

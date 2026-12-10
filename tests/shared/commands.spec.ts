@@ -489,10 +489,7 @@ describe('opsOfCall — one op per settled call', () => {
   })
 
   test('an edit books the old/new line delta; a write books its content', () => {
-    const [edit] = opsOfCall({
-      seq: 1, tool: 'edit',
-      argsRaw: JSON.stringify({ file_path: 'a.ts', old_string: 'x\ny', new_string: 'z' }),
-    })
+    const [edit] = opsOfCall({ seq: 1, tool: 'edit', argsRaw: JSON.stringify({ file_path: 'a.ts', old_string: 'x\ny', new_string: 'z' }), })
     assert.deepEqual([edit.added, edit.removed], [1, 2])
     const [write] = opsOfCall({ seq: 2, tool: 'write', argsRaw: JSON.stringify({ file_path: 'b.ts', content: 'a\nb\n' }) })
     assert.deepEqual([write.added, write.removed], [2, 0])
@@ -513,10 +510,7 @@ describe('opsOfCall — one op per settled call', () => {
   })
 
   test('a search target rows as the path with the pattern detail, or as the pattern itself when pathless', () => {
-    const [op] = opsOfCall({
-      seq: 3, tool: 'grep',
-      argsRaw: JSON.stringify({ pattern: 'TODO', path: 'src/', include: '*.ts' }),
-    })
+    const [op] = opsOfCall({ seq: 3, tool: 'grep', argsRaw: JSON.stringify({ pattern: 'TODO', path: 'src/', include: '*.ts' }), })
     assert.deepEqual([op.kind, op.path, op.detail, op.pattern], ['search', 'src/', 'TODO (*.ts)', undefined])
     const [pathless] = opsOfCall({ seq: 1, tool: 'glob', argsRaw: JSON.stringify({ pattern: '**/*.md' }) })
     assert.deepEqual([pathless.path, pathless.pattern, pathless.detail], ['**/*.md', true, undefined])

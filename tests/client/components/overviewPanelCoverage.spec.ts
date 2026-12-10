@@ -35,9 +35,7 @@ describe('OverviewPanel coverage state', () => {
   test('an incomplete coverage shows progress and re-reads overview without posting backfill', async () => {
     vi.useFakeTimers()
     const incomplete = { complete: false, running: false, remaining: 2, failed: 0, total: 3, covered: 1, unsupported: 0, unreadable: 0 }
-    const calls = stubRoutes({
-      summary: () => ({ revision: 's0', pricingReady: true, summary: summaryRaw({ coverage: incomplete }) }),
-    })
+    const calls = stubRoutes({ summary: () => ({ revision: 's0', pricingReady: true, summary: summaryRaw({ coverage: incomplete }) }), })
     const { m } = await openPanelFake(makeCtx())
     assert.equal(calls.filter(c => c.route.endsWith('/overview')).length, 7, 'summary, days, page, projects, and three tallies fetched once')
     assert.ok(text(m.container).includes(progress(1, 3)), 'the partial projection set is annotated')
@@ -61,9 +59,7 @@ describe('OverviewPanel coverage state', () => {
     await first.m.unmount()
 
     const failed = { complete: false, running: false, remaining: 0, failed: 1, total: 3, covered: 2, unsupported: 0, unreadable: 0 }
-    const failedCalls = stubRoutes({
-      summary: () => ({ revision: 's1', pricingReady: true, summary: summaryRaw({ coverage: failed }) }),
-    })
+    const failedCalls = stubRoutes({ summary: () => ({ revision: 's1', pricingReady: true, summary: summaryRaw({ coverage: failed }) }), })
     const second = await openPanelFake(makeCtx())
     assert.ok(text(second.m.container).includes('1 sessions failed to fold'), 'a failed pass is marked, not silent')
     await act(async () => { await vi.advanceTimersByTimeAsync(2_000) })
@@ -145,9 +141,7 @@ describe('OverviewPanel coverage state', () => {
         revision: 's2',
         pricingReady: true,
         summary: summaryRaw({
-          coverage: {
-            complete: true, remaining: 0, failed: 0, running: false, total: 3, covered: 2, unsupported: 0, unreadable: 1,
-          },
+          coverage: { complete: true, remaining: 0, failed: 0, running: false, total: 3, covered: 2, unsupported: 0, unreadable: 1, },
         }),
       }),
     })
@@ -189,9 +183,7 @@ describe('OverviewPanel coverage state', () => {
 
   test('a posting retry disables its pill until the acknowledgement lands', async () => {
     vi.useFakeTimers()
-    stubRoutes({
-      summary: () => ({ revision: 's0', pricingReady: true, summary: summaryRaw({ coverage: STALLED }) }),
-    })
+    stubRoutes({ summary: () => ({ revision: 's0', pricingReady: true, summary: summaryRaw({ coverage: STALLED }) }), })
     const { m } = await openPanelFake(makeCtx())
     const pill = m.container.querySelector('.lc-ov-folding')
     assert.ok(pill instanceof HTMLButtonElement)

@@ -83,11 +83,7 @@ export function msgKindsOf(n: SurfaceNode, conv: ConversationNodeLike | undefine
       else if (k === 'tool-call') tool = true
     }
   }
-  return {
-    think,
-    tool: tool || (Array.isArray(n.calls) && n.calls.length > 0),
-    answer: typeof n.text === 'string' && n.text !== '',
-  }
+  return { think, tool: tool || (Array.isArray(n.calls) && n.calls.length > 0), answer: typeof n.text === 'string' && n.text !== '' }
 }
 
 export const ROW_KINDS = ['think', 'tool', 'answer'] as const

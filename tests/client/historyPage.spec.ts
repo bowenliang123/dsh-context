@@ -35,9 +35,7 @@ describe('pageNodesOf — the durable-page mapper', () => {
       row('compaction/summary', 7, { compactionId: 'k0b', summary: 'not-an-array' }),
     ])
     assert.equal(nodes.size, 0)
-    assert.deepEqual(pageNodesOf([{ event: { type: 'user/message', seq: 3 } }]).get(3), {
-      kind: 'user', seq: 3, content: [],
-    })
+    assert.deepEqual(pageNodesOf([{ event: { type: 'user/message', seq: 3 } }]).get(3), { kind: 'user', seq: 3, content: [], })
   })
 
   test('call heads degrade missing names and raw arguments, and read the message toolCallId when the source omits it', () => {
@@ -279,11 +277,7 @@ describe('makeContentFetcher — the per-session targeted read', () => {
     ]
     const ctx = armHistoryFaces({ session: pageFace([], calls, () => ({ ok: true, value: { records } })) })
     const node = await makeContentFetcher(plainOf('sess-9'))!(7)
-    assert.deepEqual(calls, [{
-      address: { kind: 'session', sessionId: 'sess-9' },
-      throughSeq: 7,
-      beforeSeq: 8,
-    }])
+    assert.deepEqual(calls, [{ address: { kind: 'session', sessionId: 'sess-9' }, throughSeq: 7, beforeSeq: 8, }])
     assert.equal((node?.content as { text: string }[])[0]?.text, 'PAGED BODY')
     ctx.dispose()
     const bare = armHistoryFaces({ session: pageFace([], [], () => ({ records })) })
@@ -463,9 +457,7 @@ describe('subagent sessions — the read carries the durable parent address (iss
     await assert.rejects(fetch(7))
     learned.address = { parentSessionId: 'parent', childSessionId: 'child', mode: 'continuable' }
     assert.deepEqual(await fetch(7), { system: 'healed', systemBlocks: [{ text: 'healed' }], tools: [] })
-    assert.deepEqual(calls[1]?.address, {
-      kind: 'subagent', parentSessionId: 'parent', childSessionId: 'child', mode: 'continuable',
-    })
+    assert.deepEqual(calls[1]?.address, { kind: 'subagent', parentSessionId: 'parent', childSessionId: 'child', mode: 'continuable', })
     ctx.dispose()
   })
 })
@@ -620,11 +612,7 @@ function detail(rev: number): unknown {
   return {
     rev,
     requests: [], events: [], nodes: [], droppedNodes: 0, archive: [],
-    head: {
-      ok: true,
-      current: { system: 1, tools: 2, user: 3, inject: 0, skill: 0, assistant: 4, tool: 5, total: 15 },
-      detailRev: rev,
-    },
+    head: { ok: true, current: { system: 1, tools: 2, user: 3, inject: 0, skill: 0, assistant: 4, tool: 5, total: 15 }, detailRev: rev, },
   }
 }
 

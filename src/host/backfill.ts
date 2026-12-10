@@ -200,11 +200,7 @@ async function readColdLog(
     throw error
   }
   await handle.close()
-  return {
-    header: handle.header,
-    inheritedEventCount: handle.inheritedEventCount,
-    events: [...events],
-  }
+  return { header: handle.header, inheritedEventCount: handle.inheritedEventCount, events: [...events] }
 }
 
 function isLive(sessions: Record<string, unknown> | null, id: string): boolean {
@@ -260,11 +256,7 @@ async function coldSnapshotSliced(
   if ('viewCheckpoint' in faces) {
     const values = faces.viewCheckpoint(rows) as Record<string, unknown>
     const lastEvent = events.at(-1) as SessionEvent
-    return {
-      outcome: 'done',
-      workMs,
-      snapshot: { asOfSeq: lastEvent.seq, values },
-    }
+    return { outcome: 'done', workMs, snapshot: { asOfSeq: lastEvent.seq, values } }
   }
   const persistFaces = faces
   let prepared: unknown

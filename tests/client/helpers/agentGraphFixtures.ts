@@ -63,10 +63,7 @@ export function selfStats(over: Partial<AgentSelfStats> = {}): AgentSelfStats {
 
 export function family(): Record<string, unknown> {
   return {
-    root: {
-      displayTitle: 'Main Agent', running: true, updatedAt: 10,
-      projectionValues: { contextTimeline: timeline(200, 2) },
-    },
+    root: { displayTitle: 'Main Agent', running: true, updatedAt: 10, projectionValues: { contextTimeline: timeline(200, 2) }, },
     worker: {
       parentId: 'root', origin: 'subagent', running: true, updatedAt: 8,
       projectionValues: {

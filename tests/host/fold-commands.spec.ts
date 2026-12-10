@@ -824,10 +824,7 @@ describe('the file-op log — call/result pairing', () => {
       toolCall(3, { callId: 'c2', name: 'read', arguments: JSON.stringify({ file_path: 'b.ts' }) }),
       {
         type: 'tool/result', seq: 4, time: 4,
-        data: {
-          error: true,
-          message: { role: 'tool', toolCallId: 'c2', source: { kind: 'tool', callId: 'c2' }, content: [] },
-        },
+        data: { error: true, message: { role: 'tool', toolCallId: 'c2', source: { kind: 'tool', callId: 'c2' }, content: [] }, },
       },
     ])
     assert.deepEqual(state.fileOps.map(o => o.err), [true, false])

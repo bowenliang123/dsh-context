@@ -74,13 +74,7 @@ function delegationOf(value: unknown): FleetDelegation | null {
   const mode = rec.mode
   if (mode !== 'one-shot' && mode !== 'continuable' && mode !== 'external' && mode !== 'unknown') return null
   const label = stringOf(rec.label)
-  return {
-    seq: numOf(rec.seq),
-    time: numOf(rec.time),
-    to,
-    mode,
-    ...(label !== undefined ? { label } : {}),
-  }
+  return { seq: numOf(rec.seq), time: numOf(rec.time), to, mode, ...(label !== undefined ? { label } : {}) }
 }
 
 export function fleetDetailOf(value: unknown): FleetDetail | null {
@@ -180,14 +174,7 @@ export function fleetSummaryOf(value: unknown): FleetSummary | null {
   }
   const rootCreatedAt = typeof rec.rootCreatedAt === 'number' && Number.isFinite(rec.rootCreatedAt) ? rec.rootCreatedAt : undefined
   const familySize = typeof rec.familySize === 'number' && Number.isFinite(rec.familySize) ? rec.familySize : members.length + 1
-  return {
-    rootId,
-    ...(rootCreatedAt === undefined ? {} : { rootCreatedAt }),
-    detail,
-    members,
-    familySize,
-    counts,
-  }
+  return { rootId, ...(rootCreatedAt === undefined ? {} : { rootCreatedAt }), detail, members, familySize, counts }
 }
 
 export interface FleetBatch {

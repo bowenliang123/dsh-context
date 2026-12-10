@@ -222,9 +222,7 @@ describe('StackedBar hover link', () => {
   test('floatTip places the segment tip beside the Session panel and drops it on leave', async () => {
     function FloatHarness(props: { parts: PartsPart[]; max: number }) {
       const [hoverKey, setHoverKey] = useState<string | null>(null)
-      return h(StackedBar, {
-        parts: props.parts, max: props.max, hoverKey, onHoverKey: setHoverKey, floatTip: true,
-      })
+      return h(StackedBar, { parts: props.parts, max: props.max, hoverKey, onHoverKey: setHoverKey, floatTip: true, })
     }
     const m = await mount(h('aside', { 'data-session-panel': 'docked' }, h(FloatHarness, { parts: [part('system', 300), part('user', 700)], max: 2000 })))
     const panel = query(m.container, 'aside')
@@ -306,18 +304,10 @@ describe('StackedBar reserve masks', () => {
   })
 
   test('a zero-extent mask is dropped; an output-only reserve renders the rightmost mask alone', async () => {
-    const m = await mount(h(HoverHarness, {
-      parts: [part('user', 100)],
-      max: 1000,
-      reserve: { threshold: 1000, headroom: 0, output: 0 },
-    }))
+    const m = await mount(h(HoverHarness, { parts: [part('user', 100)], max: 1000, reserve: { threshold: 1000, headroom: 0, output: 0 }, }))
     assert.equal(queryAll(m.container, '.lc-reserve').length, 0)
     assert.equal(queryAll(m.container, '.lc-trigger').length, 0)
-    await m.update(h(HoverHarness, {
-      parts: [part('user', 100)],
-      max: 1000,
-      reserve: { threshold: 900, headroom: 0, output: 100 },
-    }))
+    await m.update(h(HoverHarness, { parts: [part('user', 100)], max: 1000, reserve: { threshold: 900, headroom: 0, output: 100 }, }))
     assert.equal(queryAll(m.container, '.lc-reserve-headroom').length, 0)
     assert.equal(queryAll(m.container, '.lc-trigger').length, 0)
     const output = query(m.container, '.lc-reserve-output')
@@ -536,9 +526,7 @@ describe('RequestDetail header', () => {
   })
 
   test('step detail: title, time, usage chips, per-category chips', async () => {
-    const m = await mount(h(RequestDetail, {
-      request: req({ prompt: 1000, output: 120, cacheRead: 500, tps: 60.5, activeMs: 45_200 }),
-    }))
+    const m = await mount(h(RequestDetail, { request: req({ prompt: 1000, output: 120, cacheRead: 500, tps: 60.5, activeMs: 45_200 }), }))
     const head = text(query(m.container, '.lc-detail-head'))
     assert.ok(head.includes('Turn 1 · Step 1'))
     assert.ok(head.includes('Turn 1 · Step 1 of 1'), 'no stepsOf getter degrades to a 1-step turn')
@@ -634,10 +622,7 @@ describe('RequestDetail header', () => {
     assert.equal(chip.getAttribute('title'), 'Context compacted (summary replaced 3 messages)')
     await m.unmount()
 
-    const m4 = await mount(h(RequestDetail, {
-      request: req({}),
-      marker: { seq: 9, time: 1, kind: 'prune' },
-    }))
+    const m4 = await mount(h(RequestDetail, { request: req({}), marker: { seq: 9, time: 1, kind: 'prune' }, }))
     assert.equal(queryAll(m4.container, '.lc-detail-marker').length, 0)
     await m4.unmount()
 
@@ -757,10 +742,7 @@ describe('RequestDetail brief section', () => {
       ],
       response: surfaceNode({ seq: 25, cat: 'assistant', calls: ['bash', 'write'], text: 'done' }),
     }
-    const m = await mount(h(RequestDetail, {
-      request: req({}), brief,
-      convOf: (seq) => seq === 21 ? convOk : undefined,
-    }))
+    const m = await mount(h(RequestDetail, { request: req({}), brief, convOf: (seq) => seq === 21 ? convOk : undefined, }))
     const rows = queryAll(m.container, '.lc-brief-row')
     assert.equal(rows.length, 3)
     assert.ok(text(rows[0]).includes('please refactor this'), 'opener row carries the user text')
@@ -795,10 +777,7 @@ describe('RequestDetail brief section', () => {
       ],
       response: surfaceNode({ seq: 25, cat: 'assistant', text: 'reply text' }),
     }
-    const m = await mount(h(RequestDetail, {
-      request: req({}), brief, onLocate,
-      convOf: (seq) => seq === 21 ? convOk : undefined,
-    }))
+    const m = await mount(h(RequestDetail, { request: req({}), brief, onLocate, convOf: (seq) => seq === 21 ? convOk : undefined, }))
     const rows = queryAll(m.container, '.lc-brief-row')
     assert.equal(rows[0].tagName, 'BUTTON', 'rows become buttons when locate is wired')
     assert.equal(queryAll(rows[1], '.lc-br-err-dot').length, 1)
@@ -838,11 +817,7 @@ describe('RequestDetail brief section', () => {
       44: { kind: 'assistant', seq: 44, blocks: [{ kind: 'tool-call', name: 'write', argsRaw: '{"file_path":"a.ts"}' }] },
     }
     const render = async (list: SurfaceNode[]) => {
-      const m = await mount(h(RequestDetail, {
-        request: req({}),
-        brief: { inputs: list },
-        convOf: (seq) => convs[seq],
-      }))
+      const m = await mount(h(RequestDetail, { request: req({}), brief: { inputs: list }, convOf: (seq) => convs[seq], }))
       return m
     }
     const chipText = (m: Awaited<ReturnType<typeof render>>, i: number) =>
@@ -905,10 +880,7 @@ describe('RequestDetail brief section', () => {
     const onLocate = (n: SurfaceNode, isResponse: boolean): void => {
       calls.push({ seq: n.seq, isResponse })
     }
-    const brief: StepBrief = {
-      opener: surfaceNode({ seq: 1, cat: 'user' }),
-      inputs: [],
-    }
+    const brief: StepBrief = { opener: surfaceNode({ seq: 1, cat: 'user' }), inputs: [], }
     const m = await mount(h(RequestDetail, { request: req({}), brief, onLocate }))
     const rows = queryAll(m.container, '.lc-brief-row')
     assert.equal(rows.length, 2, 'the opener row plus the ALWAYS-present In row')

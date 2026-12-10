@@ -226,10 +226,7 @@ describe('delta route', () => {
   })
 
   test('a cold session without a readable observation returns null', async () => {
-    const noObserve = fakeCtx({
-      connection: connectionOf(),
-      sessions: { get: () => undefined },
-    })
+    const noObserve = fakeCtx({ connection: connectionOf(), sessions: { get: () => undefined }, })
     watchDeltaChannel(
       noObserve.ctx,
       BOUNDS,

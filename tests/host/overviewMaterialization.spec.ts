@@ -11,13 +11,7 @@ import {
 } from '../../src/host/overviewCorpus'
 import { activityOf, currentOf } from '../../src/host/overviewDecode'
 
-const facts: HeaderFacts = {
-  id: 'session-a',
-  createdAt: 10,
-  cwd: '/repo/project',
-  parentSession: 'parent',
-  origin: 'subagent',
-}
+const facts: HeaderFacts = { id: 'session-a', createdAt: 10, cwd: '/repo/project', parentSession: 'parent', origin: 'subagent', }
 
 function block(): { asOfSeq: number; values: Record<string, unknown> } {
   return {
@@ -25,9 +19,7 @@ function block(): { asOfSeq: number; values: Record<string, unknown> } {
     values: {
       contextTimeline: {
         ok: true,
-        current: {
-          system: 1, tools: 2, user: 3, inject: 0, skill: 0, assistant: 4, tool: 5, total: 15,
-        },
+        current: { system: 1, tools: 2, user: 3, inject: 0, skill: 0, assistant: 4, tool: 5, total: 15, },
         counts: { turns: 2, steps: 3, injects: 0, compactions: 0, prunes: 0 },
         contextWindow: 128000,
         maxOutputTokens: 8192,
@@ -143,16 +135,7 @@ describe('session materialization', () => {
     assert.equal(currentOf(null), null)
     assert.equal(currentOf('bad'), null)
     assert.deepEqual(activityOf({
-      days: {
-        bad: 'nope',
-        empty: {
-          tokens: 'bad',
-          requests: 1,
-          skills: { bad: { n: 'bad', last: 1 } },
-          tools: {},
-          cmds: 'bad',
-        },
-      },
+      days: { bad: 'nope', empty: { tokens: 'bad', requests: 1, skills: { bad: { n: 'bad', last: 1 } }, tools: {}, cmds: 'bad', }, },
     }), { days: { empty: { tokens: 0, requests: 1 } } })
   })
 

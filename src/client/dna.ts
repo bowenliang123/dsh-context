@@ -21,13 +21,7 @@ export function dnaOf(view: Assembled): DnaItem[] {
     }
   }
   for (const n of view.nodes) {
-    items.push({
-      key: `n${String(n.seq)}`,
-      cat: n.cat,
-      tokens: n.tokens,
-      node: n,
-      ...(n.time !== undefined ? { time: n.time } : {}),
-    })
+    items.push({ key: `n${String(n.seq)}`, cat: n.cat, tokens: n.tokens, node: n, ...(n.time !== undefined ? { time: n.time } : {}) })
   }
   return items
 }

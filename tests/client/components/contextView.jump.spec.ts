@@ -455,12 +455,7 @@ describe('ContextView — the stats board\'s lower-lane jumps', () => {
     const scroller = overflowingScroller(1200)
     const gBCR = stubRevealRects(scroller, el => (el.classList.contains('lc-events-card') ? 700 : 0))
     try {
-      const data = richTimeline({
-        events: [
-          ...richTimeline().events,
-          { seq: 7, time: T0 + 6000, kind: 'model', from: 'a', to: 'b' },
-        ],
-      })
+      const data = richTimeline({ events: [ ...richTimeline().events, { seq: 7, time: T0 + 6000, kind: 'model', from: 'a', to: 'b' }, ], })
       const View = makeView(new TestClientCtx())
       const m = await mountInScroller(h(View, { sessionId: 'sv-eventsjump', useProjection: projectionsFor(data) }), scroller)
       await click(query(m.container, '.lc-core-kv-events'))
@@ -503,10 +498,7 @@ describe('ContextView — the events card\'s boundary rows', () => {
     const gBCR = stubRevealRects(scroller, el => (el.hasAttribute('data-lc-timeline') ? 450 : 0))
     try {
       const View = makeView(new TestClientCtx())
-      const m = await mountInScroller(h(View, {
-        sessionId: 'sv-compactjump',
-        useProjection: projectionsFor(richTimeline()),
-      }), scroller)
+      const m = await mountInScroller(h(View, { sessionId: 'sv-compactjump', useProjection: projectionsFor(richTimeline()), }), scroller)
       assert.equal(queryAll(m.container, '.lc-bar-selected').length, 0, 'nothing is pinned before the click')
 
       await click(compactionLink(m.container))
@@ -671,10 +663,7 @@ describe('ContextView — injection rows reveal their item', () => {
     const gBCR = stubRevealRects(scroller, el => (el.classList.contains('lc-col-browser') ? 450 : 0))
     try {
       const View = makeView(new TestClientCtx())
-      const m = await mountInScroller(h(View, {
-        sessionId: 'sv-injectfocus',
-        useProjection: projectionsFor(injectTimeline()),
-      }), scroller)
+      const m = await mountInScroller(h(View, { sessionId: 'sv-injectfocus', useProjection: projectionsFor(injectTimeline()), }), scroller)
       assert.equal(queryAll(m.container, '.lc-br-elem-on').length, 0, 'nothing is open before the click')
 
       await click(eventLink(m.container, `${DICT_EN['form.notice']} · hook`))

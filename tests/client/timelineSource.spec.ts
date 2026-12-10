@@ -50,9 +50,7 @@ describe('detailOf', () => {
     }))
     assert.equal(withOps?.fileOps?.length, 1, 'junk entries drop')
     assert.equal(withOps?.fileOpsFloor, 4)
-    const withSpans = detailOf(detail(1, {
-      spans: [{ kind: 'ttft', start: 0, end: 100 }, null],
-    }))
+    const withSpans = detailOf(detail(1, { spans: [{ kind: 'ttft', start: 0, end: 100 }, null], }))
     assert.equal(withSpans?.spans?.length, 1, 'junk span entries drop')
     assert.equal(detailOf(detail(1))?.fileOps, undefined)
     assert.equal(detailOf(detail(1))?.spans, undefined)
@@ -546,10 +544,7 @@ describe('useTimelineSource', () => {
     vi.stubGlobal('fetch', async () => ({ ok: true, status: 200, json: async () => ({ ok: true, value: detail(servedRev, { head: slimHead(servedRev, { model: servedRev === 1 ? 'cold-m' : 'pushed-m' }) }) }) }))
     let pushed: unknown = undefined
     function PushProbe(): ReactElement {
-      return h(DetailProbe, {
-        sessionId: 's1',
-        useProjection: (key: string) => (key === 'contextTimeline' ? pushed : undefined),
-      })
+      return h(DetailProbe, { sessionId: 's1', useProjection: (key: string) => (key === 'contextTimeline' ? pushed : undefined), })
     }
     const m = await mount(h(PushProbe, null))
     await until(() => probeRead(m.container, 'state') === 'ready', 'the cold read never landed')

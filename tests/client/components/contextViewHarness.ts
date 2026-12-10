@@ -180,8 +180,7 @@ export async function mountRich(sessionId: string) {
       contextHeaders: { headers: [{ seq: 1, time: T0, system: 'SYS', tools: [{ name: 'bash', tokens: 12, description: 'run' }] }] },
     }),
     useChat: (sel =>
-        sel({
-          legacy: { nodes: [] } })),
+        sel({ legacy: { nodes: [] } })),
   }))
   return m
 }

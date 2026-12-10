@@ -201,10 +201,7 @@ describe('ContextView — projection guards', () => {
 
   test('a corrupt timeline is sanitized and the whole tab still renders empty-section states', async () => {
     const View = makeView(new TestClientCtx())
-    const m = await mount(h(View, {
-      sessionId: 'sv-garbage',
-      useProjection: projectionsFor(timeline(), {}),
-    }))
+    const m = await mount(h(View, { sessionId: 'sv-garbage', useProjection: projectionsFor(timeline(), {}), }))
     assert.ok(text(m.container).includes(DICT_EN['overview.title']))
     assert.ok(text(m.container).includes(DICT_EN['stats.title']))
     assert.ok(text(m.container).includes(DICT_EN['timeline.empty']))
@@ -442,10 +439,7 @@ describe('ContextView — error boundary', () => {
         },
       }
       const View = makeView(new TestClientCtx(), flaky)
-      const m = await mount(h(View, {
-        sessionId: 'sv-err',
-        useProjection: projectionsFor(richTimeline()),
-      }))
+      const m = await mount(h(View, { sessionId: 'sv-err', useProjection: projectionsFor(richTimeline()), }))
       assert.ok(text(m.container).includes(DICT_EN.error))
       assert.ok(text(m.container).includes('boom-settings'))
 

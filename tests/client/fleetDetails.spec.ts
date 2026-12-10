@@ -23,14 +23,7 @@ afterEach(() => {
 })
 
 function rootSummary(over: Partial<FleetSummary> = {}): FleetSummary {
-  return {
-    rootId: 'root',
-    detail: { messages: [], truncated: false },
-    members: [],
-    familySize: 1,
-    counts: {},
-    ...over,
-  }
+  return { rootId: 'root', detail: { messages: [], truncated: false }, members: [], familySize: 1, counts: {}, ...over, }
 }
 
 function batchOf(rows: Record<string, FleetDetail>, missing: readonly string[] = []): {

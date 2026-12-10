@@ -144,10 +144,7 @@ describe('injectionSourceName', () => {
       kind: 'agent-instructions',
       changes: [{ path: 'AGENTS.md' }, { path: 'AGENTS.md' }, { path: 'docs/TEAM.md' }],
     }), 'AGENTS.md, docs/TEAM.md')
-    assert.equal(injectionSourceName({
-      kind: 'agent-instructions',
-      changes: [null, { path: '' }, { path: 'A.md' }],
-    }), 'A.md')
+    assert.equal(injectionSourceName({ kind: 'agent-instructions', changes: [null, { path: '' }, { path: 'A.md' }], }), 'A.md')
     for (const source of [
       { kind: 'agent-instructions', changes: [null] },
       { kind: 'agent-instructions', changes: [] },

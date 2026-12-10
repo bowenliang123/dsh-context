@@ -141,13 +141,7 @@ export function makeOverviewPanel(
     const summaryState = useOverviewSummary(summaryScope, true)
     const daysState = useOverviewDays(daysScope, true)
     const hostToday = daysState.data?.today ?? todayKey()
-    const pageState = useOverviewPage({
-      part: 'page',
-      scope: listScope,
-      sort,
-      page,
-      ...(pick === null ? {} : { pick }),
-    }, true)
+    const pageState = useOverviewPage({ part: 'page', scope: listScope, sort, page, ...(pick === null ? {} : { pick }) }, true)
     const skillsState = useOverviewTally({ part: 'tally', scope: tallyScope, tally: 'skills' }, bodyMounted)
     const toolsState = useOverviewTally({ part: 'tally', scope: tallyScope, tally: 'tools' }, bodyMounted)
     const cmdsState = useOverviewTally({ part: 'tally', scope: tallyScope, tally: 'cmds' }, bodyMounted)

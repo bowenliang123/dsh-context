@@ -25,15 +25,7 @@ interface TimingSlice {
 
 const COLOR = TIMING_COLOR
 
-const ZERO_TIMING: TimingTotals = {
-  wallMs: 0,
-  ttftMs: 0,
-  genMs: 0,
-  calls: 0,
-  toolsMs: 0,
-  toolCalls: 0,
-  tools: {},
-}
+const ZERO_TIMING: TimingTotals = { wallMs: 0, ttftMs: 0, genMs: 0, calls: 0, toolsMs: 0, toolCalls: 0, tools: {} }
 
 function formatTokensPerSecond(tps: number): string {
   const clamped = Math.max(0, tps)

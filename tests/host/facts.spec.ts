@@ -134,10 +134,7 @@ describe('live sessions', () => {
     const fullRequests = [{ seq: 3, time: 1, total: 9, system: 1, tools: 2, user: 1, inject: 0, assistant: 2, tool: 3 }]
     state.requests = fullRequests
     const fullState = { ...state }
-    const fake = liveFake(state, snapshot, {
-      detailState: async () => fullState,
-      recentState: async () => fullState,
-    })
+    const fake = liveFake(state, snapshot, { detailState: async () => fullState, recentState: async () => fullState, })
     const body = await call(fake.captured, { sessionId: 's1' })
     const value = body.value as Record<string, unknown>
     assert.equal(value.live, true)
@@ -784,9 +781,7 @@ describe('createContextHeadersDefinition', () => {
     const init = def.init()
     assert.deepEqual(init, { headers: [] })
 
-    const state = def.apply(init, header(1, {
-      tools: [{ name: 'bash', description: 'run a command' }],
-    }) as never)
+    const state = def.apply(init, header(1, { tools: [{ name: 'bash', description: 'run a command' }], }) as never)
     assert.notEqual(state, init, 'a header event produces a new state')
     assertPlainJson(state)
     assert.equal(state.headers.length, 1)

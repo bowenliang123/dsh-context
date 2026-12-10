@@ -39,12 +39,7 @@ export function collectionsOf(data: Record<string, unknown>): Pick<ContextTimeli
 function commandStatsOf(value: unknown): ContextTimeline['commandStats'] | undefined {
   const data = asRecord(value)
   if (data === null) return undefined
-  return {
-    runs: numOf(data.runs),
-    failed: numOf(data.failed),
-    ms: numOf(data.ms),
-    bg: numOf(data.bg),
-  }
+  return { runs: numOf(data.runs), failed: numOf(data.failed), ms: numOf(data.ms), bg: numOf(data.bg) }
 }
 
 function recordsOnly(value: unknown): boolean {

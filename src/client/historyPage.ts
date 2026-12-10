@@ -47,11 +47,7 @@ function assistantBlockOf(block: unknown): Record<string, unknown> {
     case 'image':
       return { kind: 'image', ...(b.attachment !== undefined ? { attachment: b.attachment } : {}) }
     case 'tool-call':
-      return {
-        kind: 'tool-call',
-        name: typeof b.name === 'string' ? b.name : '?',
-        argsRaw: b.arguments,
-      }
+      return { kind: 'tool-call', name: typeof b.name === 'string' ? b.name : '?', argsRaw: b.arguments }
     default:
       return block !== null && typeof block === 'object' ? block as Record<string, unknown> : { value: block }
   }
@@ -91,21 +87,13 @@ export function pageNodesOf(entries: readonly unknown[]): Map<number, Conversati
         nodes.set(seq, { kind: 'compaction', seq, summary: summaries.get(compactionId) ?? null })
         continue
       }
-      nodes.set(seq, {
-        kind: 'user',
-        seq,
-        content: Array.isArray(data.content) ? data.content as readonly unknown[] : [],
-      })
+      nodes.set(seq, { kind: 'user', seq, content: Array.isArray(data.content) ? data.content as readonly unknown[] : [] })
       continue
     }
     if (type === 'assistant/message') {
       const message = data.message !== null && typeof data.message === 'object' ? data.message as Record<string, unknown> : null
       const content = message !== null && Array.isArray(message.content) ? message.content : []
-      nodes.set(seq, {
-        kind: 'assistant',
-        seq,
-        blocks: (content as unknown[]).map(assistantBlockOf),
-      })
+      nodes.set(seq, { kind: 'assistant', seq, blocks: (content as unknown[]).map(assistantBlockOf) })
       continue
     }
     if (type === 'tool/result') {
@@ -195,11 +183,7 @@ function pageReaderOf(addressOf: () => SessionAddressLike): ((seq: number) => Pr
   const page = declaredPage
   if (page === undefined) return undefined
   return seq =>
-    page({
-      address: addressOf(),
-      throughSeq: seq,
-      beforeSeq: seq + 1,
-    }, new AbortController().signal)
+    page({ address: addressOf(), throughSeq: seq, beforeSeq: seq + 1 }, new AbortController().signal)
 
 }
 

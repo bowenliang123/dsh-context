@@ -79,11 +79,7 @@ function briefInputLine(node: BriefNodeFacts, conv: ConversationNodeLike | undef
   const tag = node.tag ?? (node.form === undefined ? undefined : formLabelOf(t, node.form))
   const text = node.cat === 'tool' ? (summary ?? node.text ?? '') : (node.text ?? summary ?? '')
   if ((tag === undefined || tag === '') && text === '') return null
-  return {
-    color: CAT_COLOR[node.cat],
-    ...(tag === undefined || tag === '' ? {} : { tag }),
-    text,
-  }
+  return { color: CAT_COLOR[node.cat], ...(tag === undefined || tag === '' ? {} : { tag }), text }
 }
 
 function clipPreview(text: string): string {

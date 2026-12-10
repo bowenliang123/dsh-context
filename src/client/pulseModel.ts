@@ -28,14 +28,7 @@ function pulseItemsOf(
   delegations: readonly FleetDelegationRow[],
 ): PulseTimelineItem[] {
   return [
-    ...rows.map(row => ({
-      kind: 'message' as const,
-      key: row.key,
-      time: row.time,
-      from: fromPartyOf(row),
-      to: row.to,
-      row,
-    })),
+    ...rows.map(row => ({ kind: 'message' as const, key: row.key, time: row.time, from: fromPartyOf(row), to: row.to, row })),
     ...delegations.map(delegation => ({
       kind: 'delegation' as const,
       key: delegation.key,
@@ -127,12 +120,7 @@ export function layoutPulse(
       y: lane.center,
     })
   })
-  return {
-    width: PULSE_TRACK_PADDING * 2 + totalCount * PULSE_POINT_PITCH,
-    lanes,
-    points,
-    height: lanes.length * PULSE_LANE_HEIGHT,
-  }
+  return { width: PULSE_TRACK_PADDING * 2 + totalCount * PULSE_POINT_PITCH, lanes, points, height: lanes.length * PULSE_LANE_HEIGHT }
 }
 
 export interface PulseLaneStats {
@@ -190,18 +178,10 @@ export function pulseLaneVisibility(
       if (matched.has(link.from) && (related === null || related.has(link.to))) linked.add(link.to)
       else if (matched.has(link.to) && (related === null || related.has(link.from))) linked.add(link.from)
     }
-    return {
-      visible: lanes
-        .filter(lane => matched.has(lane.agent.id) || linked.has(lane.agent.id))
-        .map(lane => lane.agent.id),
-      matched,
-    }
+    return { visible: lanes .filter(lane => matched.has(lane.agent.id) || linked.has(lane.agent.id)) .map(lane => lane.agent.id), matched }
   }
   if (related !== null) {
-    return {
-      visible: lanes.filter(lane => related.has(lane.agent.id)).map(lane => lane.agent.id),
-      matched: new Set(),
-    }
+    return { visible: lanes.filter(lane => related.has(lane.agent.id)).map(lane => lane.agent.id), matched: new Set() }
   }
   if (showQuiet || lanes.length <= 8) return { visible: lanes.map(lane => lane.agent.id), matched: new Set() }
   const communicating = new Set<string>()

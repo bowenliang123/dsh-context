@@ -24,16 +24,10 @@ export function windowRangeFor(scrollLeft: number, clientWidth: number, n: numbe
 export function nextBarWindow(prev: BarWindow, desired: BarWindow, n: number, hysteresis: number = WINDOW_HYSTERESIS_BARS): BarWindow {
   if (n <= TIMELINE_WINDOW_MIN) return { from: 0, to: Math.max(0, n - 1) }
   if (desired.from >= prev.from && desired.to <= prev.to) return prev
-  return {
-    from: Math.max(0, desired.from - hysteresis),
-    to: Math.min(n - 1, desired.to + hysteresis),
-  }
+  return { from: Math.max(0, desired.from - hysteresis), to: Math.min(n - 1, desired.to + hysteresis) }
 }
 
 export function windowPads(from: number, to: number, n: number): { left: number; right: number } {
   const pitch = BAR_W + BAR_GAP
-  return {
-    left: from > 0 ? from * pitch - BAR_GAP : 0,
-    right: to < n - 1 ? (n - 1 - to) * pitch - BAR_GAP : 0,
-  }
+  return { left: from > 0 ? from * pitch - BAR_GAP : 0, right: to < n - 1 ? (n - 1 - to) * pitch - BAR_GAP : 0 }
 }

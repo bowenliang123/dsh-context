@@ -186,11 +186,7 @@ describe('cold timeline states', () => {
 
   test('disposes the observation lease once per read', async () => {
     const observation = observing(EVENTS, { revision: 'r1' })
-    const fake = fakeCtx({
-      connection: connectionOf(),
-      sessionQuery: observation,
-      sessionPersistence: { id: 'p1' },
-    })
+    const fake = fakeCtx({ connection: connectionOf(), sessionQuery: observation, sessionPersistence: { id: 'p1' }, })
     const states = createColdTimelineStates(fake.ctx, BOUNDS, { coldReads: OPEN_GATE })
     await states.stateOf('s1')
     await states.stateOf('s1')

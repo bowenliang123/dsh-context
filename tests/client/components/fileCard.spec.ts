@@ -41,10 +41,7 @@ function richActivity(over: Partial<FileActivity> = {}): FileActivity {
       entry('/shots/ui.png', { form: 'image', reads: 1, ops: [fileOp(9, 'read', 'read_image')] }),
       entry('/src/', { form: 'dir', searches: 1, ops: [fileOp(6, 'search', 'grep', { detail: 'needle' })] }),
       entry('solo.md', { writes: 1, added: 5, ops: [fileOp(8, 'write', 'write', { added: 5, time: undefined })] }),
-      entry('/var/many.log', {
-        reads: 9,
-        ops: Array.from({ length: 9 }, (_, i) => fileOp(28 - i, 'read', 'read')),
-      }),
+      entry('/var/many.log', { reads: 9, ops: Array.from({ length: 9 }, (_, i) => fileOp(28 - i, 'read', 'read')), }),
     ],
     totals: {
       read: { files: 3, ops: 12 },

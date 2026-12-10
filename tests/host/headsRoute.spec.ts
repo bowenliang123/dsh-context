@@ -291,10 +291,7 @@ describe('dsh-context heads route per-id resolution', () => {
         asOfSeq: 9,
         facts: { id: 'cold-a', createdAt: 1 },
         signature: '',
-        values: {
-          contextTimeline: { ok: true, model: 'materialized' },
-          contextActivity: { days: {} },
-        },
+        values: { contextTimeline: { ok: true, model: 'materialized' }, contextActivity: { days: {} }, },
       },
     }
     const harness = await bootDirect({
@@ -308,10 +305,7 @@ describe('dsh-context heads route per-id resolution', () => {
   })
   test('explicit ids resolve through sessionPersistence.stat without listing the corpus', async () => {
     const harness = await bootDirect({
-      persistence: statOf({ stat: [] }, {
-        'cold-a': { id: 'cold-a', ...STAT_HEADER },
-        'cold-b': { id: 'cold-b', ...STAT_HEADER },
-      }),
+      persistence: statOf({ stat: [] }, { 'cold-a': { id: 'cold-a', ...STAT_HEADER }, 'cold-b': { id: 'cold-b', ...STAT_HEADER }, }),
     })
     const persistence = harness.routes.size
     assert.equal(persistence, 1)
@@ -417,11 +411,7 @@ describe('dsh-context heads route cold fallback', () => {
       observeSession: (id) => Promise.resolve(id === 'bad-shape' ? observationOf('junk') : observationOf(HEAD_EVENTS)),
     })
     assert.deepEqual((await callRoute(harness.routes, { ids: ['bad-shape'] })).value, {})
-    const rejecting = await bootDirect({
-      listed: [],
-      cached: () => undefined,
-      observeSession: () => Promise.reject(new Error('down')),
-    })
+    const rejecting = await bootDirect({ listed: [], cached: () => undefined, observeSession: () => Promise.reject(new Error('down')), })
     assert.deepEqual((await callRoute(rejecting.routes, { ids: ['x'] })).value, {})
     const throwingGate = await bootDirect({
       listed: [],
@@ -492,9 +482,7 @@ async function bootWithRoutes(): Promise<{
     },
   })
   const listed: { header: unknown }[] = []
-  ctx.provide('sessionQuery', {
-    listSessions: () => Promise.resolve(listed),
-  })
+  ctx.provide('sessionQuery', { listSessions: () => Promise.resolve(listed), })
   const cacheMode: { throws: boolean; empty: boolean; requested: string[]; values?: Record<string, unknown> } = { throws: false, empty: false, requested: [] }
   ctx.provide('sessionProjectionCache', {
     cachedSnapshot: (header: unknown, keys: unknown) => {
@@ -912,16 +900,10 @@ describe('version route', () => {
 
   test('isolates a throwing service behind the internal error reply', async () => {
     const mounted = mountableCtx()
-    const thrown = {
-      ...serviceOf(),
-      version: () => Promise.reject(new Error('boom')),
-    }
+    const thrown = { ...serviceOf(), version: () => Promise.reject(new Error('boom')), }
     watchVersionChannel(mounted.ctx, thrown)
     const response = await mounted.route.fetch!(new Request(`http://dsh.test${VERSION_ROUTE}`, { method: 'POST' }))
-    assert.deepEqual(await response.json(), {
-      ok: false,
-      error: { code: 'gateway/internal', message: 'boom' },
-    })
+    assert.deepEqual(await response.json(), { ok: false, error: { code: 'gateway/internal', message: 'boom' }, })
     const plain = mountableCtx()
     watchVersionChannel(plain.ctx, { ...serviceOf(), version: () => Promise.reject('plain failure') })
     const plainResponse = await plain.route.fetch!(new Request(`http://dsh.test${VERSION_ROUTE}`, { method: 'POST' }))

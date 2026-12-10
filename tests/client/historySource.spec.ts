@@ -435,20 +435,11 @@ describe('history pages', () => {
     let releasePart: (() => void) | undefined
     const partGate = new Promise<void>(resolve => { releasePart = resolve })
     let partCalls = 0
-    const store = historyStoreOf(historyPagesOf({
-      requests: [request(1)],
-      events: [injectEvent(1), injectEvent(2, { kind: 'prune' })],
-    }), {
+    const store = historyStoreOf(historyPagesOf({ requests: [request(1)], events: [injectEvent(1), injectEvent(2, { kind: 'prune' })], }), {
       part: async (part) => {
         partCalls++
         await partGate
-        return {
-          rev: 1,
-          live: true,
-          parts: part === 'requests'
-            ? { requests: [request(1)] }
-            : { events: [injectEvent(1)] },
-        }
+        return { rev: 1, live: true, parts: part === 'requests' ? { requests: [request(1)] } : { events: [injectEvent(1)] }, }
       },
     })
     store.subscribe(() => {})

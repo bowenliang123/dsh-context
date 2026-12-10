@@ -828,11 +828,7 @@ describe('StatsContext — the real subagent-cost seat (makeSubagentCost)', () =
     vi.stubGlobal('fetch', async (_url: unknown, init: { body: string }) => {
       calls.push(JSON.parse(init?.body))
       const headless = { rev: 1, requests: [], events: [], nodes: [], droppedNodes: 0, archive: [] }
-      return {
-        ok: true,
-        status: 200,
-        json: async () => ({ ok: true, value: { headless: { head: headless } } }),
-      }
+      return { ok: true, status: 200, json: async () => ({ ok: true, value: { headless: { head: headless } } }), }
     })
     const { seat, face } = makeSeat({
       root: { running: false, updatedAt: 1 },

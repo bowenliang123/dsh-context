@@ -328,10 +328,7 @@ export function makeContextBrowser(
       const c = openCat as Category
       const nodes = shownByCat[c] ?? []
       const tokens = inc !== null ? inc.tokens[c] : breakdown[c] || 0
-      return {
-        kind: 'nodes' as const,
-        nodes: catNodesModelOf(nodes, c, rowQuery, rowKind, nodeRowOf, tokens),
-      }
+      return { kind: 'nodes' as const, nodes: catNodesModelOf(nodes, c, rowQuery, rowKind, nodeRowOf, tokens) }
     }, [breakdown, byCat, dna, headerContent, inc, nodeRowOf, openCat, rowKind, rowQuery, toolSort, view])
     const catKeyOf = useCallback((index: number): string => {
       /* v8 ignore next 1 */
@@ -929,10 +926,7 @@ export function makeContextBrowser(
                       {rowTagNode(r.tag, r.tagNames)}
                     </>
                   ), (over) => { setRowDnaKey(over ? `n${String(r.n.seq)}` : null) },
-                  {
-                    tabIndex: flatScope.tabIndexFor(key),
-                    rowRef: flatScope.measure(key),
-                  })
+                  { tabIndex: flatScope.tabIndexFor(key), rowRef: flatScope.measure(key) })
                 })}
                 {flatScope.bottomPad > 0
                   ? <div className="lc-row-pad" style={{ height: flatScope.bottomPad }} aria-hidden="true" />

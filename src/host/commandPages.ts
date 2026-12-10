@@ -56,11 +56,7 @@ function pageOf(state: TimelineState, beforeSeq: number | undefined, limit: numb
   for (const rec of state.commands) if (beforeSeq === undefined || rec.seq < beforeSeq) older.push(rec)
   older.sort((a, b) => a.seq - b.seq)
   const page = older.length > limit ? older.slice(older.length - limit) : older
-  return {
-    commands: page.map(serveCommand),
-    atStart: older.length <= limit,
-    total: state.commands.length,
-  }
+  return { commands: page.map(serveCommand), atStart: older.length <= limit, total: state.commands.length }
 }
 
 async function readPage(
@@ -101,10 +97,7 @@ export function watchCommandPageChannel(
   coldReads: ColdReadGate = makeColdReadGate(),
   options: { idleSweepMs?: number } = {},
 ): void {
-  const cache = makeFoldCache<CachedState>(ctx, {
-    maxEntries: STATE_CACHE_MAX,
-    idleMs: options.idleSweepMs,
-  })
+  const cache = makeFoldCache<CachedState>(ctx, { maxEntries: STATE_CACHE_MAX, idleMs: options.idleSweepMs })
   mountPostRoute({
     ctx,
     deps: ['connection', 'sessionQuery'],

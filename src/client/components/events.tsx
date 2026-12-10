@@ -76,10 +76,7 @@ export function makeEventText(t: Translate): {
     if (ev.kind === 'model') return { lead: '', tail: t('ev.model', { a: ev.from || '?', b: ev.to || '?' }) }
     if (ev.kind === 'mode') return { lead: '', tail: modeLabelOf(t, ev.name) }
     if (ev.kind === 'agent') {
-      return {
-        lead: t('ev.agentSpawn'),
-        tail: (ev.name ? ` · ${ev.name}` : '') + (ev.detail ? ` · ${ev.detail}` : ''),
-      }
+      return { lead: t('ev.agentSpawn'), tail: (ev.name ? ` · ${ev.name}` : '') + (ev.detail ? ` · ${ev.detail}` : '') }
     }
     if (ev.kind === 'goal-create' || ev.kind === 'goal-complete' || ev.kind === 'team-task-complete') {
       return { lead: t(`timeline.ms.${ev.kind}`), tail: ev.name ? ` · ${ev.name}` : '' }
@@ -162,13 +159,7 @@ export function makeEventList(kit: ViewKit): (props: EventListProps) => ReactEle
       const ev = sorted[index]
       return `${String(ev.seq)}:${String(ev.ord ?? '')}:${ev.kind}`
     }, [sorted])
-    const scope = useSurfaceWindow(rootRef, {
-      count: sorted.length,
-      getKey,
-      estimateSize: eventRowSize,
-      overscan: 240,
-      seed: 10,
-    })
+    const scope = useSurfaceWindow(rootRef, { count: sorted.length, getKey, estimateSize: eventRowSize, overscan: 240, seed: 10 })
     useLayoutEffect(() => {
       const root = rootRef.current
       if (!root) return

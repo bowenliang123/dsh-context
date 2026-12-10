@@ -395,11 +395,7 @@ function applyTimelineEvent(state: TimelineState, event: TimelineEvent, bounds: 
           const s = ensure(keys)
           const argsRaw = bounds.headOnly === true || !rawArgsNeeded(data.name) ? undefined : argsRawOf(data.arguments)
           if (data.callId !== '__proto__') {
-            s.callNames[data.callId] = {
-              name: data.name,
-              start: event.time,
-              ...(argsRaw !== undefined ? { argsRaw } : {}),
-            }
+            s.callNames[data.callId] = { name: data.name, start: event.time, ...(argsRaw !== undefined ? { argsRaw } : {}) }
           }
           if (cmdTool !== null) {
             const parsed = commandArgsOf(cmdTool, data.arguments, bounds.maxCommandChars)
@@ -547,11 +543,7 @@ function applyTimelineEvent(state: TimelineState, event: TimelineEvent, bounds: 
           const texts = resultTextsOf(data?.content)
           const markers = markersOfText(texts.at(-1) ?? '')
           const isError = data?.isError === true
-          const next: CommandStateRecord = {
-            ...prev,
-            ...resultPatchOf(texts, markers),
-            err: isError,
-          }
+          const next: CommandStateRecord = { ...prev, ...resultPatchOf(texts, markers), err: isError }
           if (markers.backgroundAck === true) {
             next.background = true
             if (prev.background !== true) bumpBg(s)
@@ -755,12 +747,7 @@ function applyTimelineEvent(state: TimelineState, event: TimelineEvent, bounds: 
               const texts = resultTextsOf(toolMsg?.content)
               const markers = markersOfText(texts.at(-1) ?? '')
               const isError = toolMsg?.isError === true
-              const next: CommandStateRecord = {
-                ...prev,
-                ...resultPatchOf(texts, markers),
-                resultSeq: event.seq,
-                err: isError,
-              }
+              const next: CommandStateRecord = { ...prev, ...resultPatchOf(texts, markers), resultSeq: event.seq, err: isError }
               if (markers.exit !== undefined) delete next.exitInferred
               const metaCwd = (data?.meta as { cwd?: unknown } | null | undefined)?.cwd
               if (typeof metaCwd === 'string' && metaCwd !== '') next.cwd = metaCwd

@@ -8,10 +8,7 @@ const RING_LABEL: Partial<Record<string, string>> = {
   thinking: 'tokens.thinking',
 }
 
-const RING_TIP: Partial<Record<string, string>> = {
-  toolCalls: 'tokens.toolCallsTip',
-  answers: 'tokens.answersTip',
-}
+const RING_TIP: Partial<Record<string, string>> = { toolCalls: 'tokens.toolCallsTip', answers: 'tokens.answersTip' }
 
 export function tokenRowsOf(kit: ViewKit, parts: readonly PartsPart[], total: number): SliceRow[] {
   const { t, fmt, fmtShare, catLabel } = kit

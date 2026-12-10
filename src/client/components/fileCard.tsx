@@ -114,20 +114,10 @@ export function makeFileCard(kit: ViewKit, settings: ContextSettings): Component
     const matchedTotals = useMemo(() => totalsOf(matched), [matched])
     const shownTotals = useMemo(() => totalsOf(shown), [shown])
     const getKey = useCallback((index: number): string => shown[index].path, [shown])
-    const scope = useSurfaceWindow(listRef, {
-      count: shown.length,
-      getKey,
-      estimateSize: rowEstimateSize,
-      overscan: 240,
-      seed: 10,
-    })
+    const scope = useSurfaceWindow(listRef, { count: shown.length, getKey, estimateSize: rowEstimateSize, overscan: 240, seed: 10 })
     const remote = remoteStateOf(entries.length, props.state, props.onRetry)
     const chips: { key: FileFilter; files: number; ops: number }[] = [
-      {
-        key: 'all',
-        files: matched.length,
-        ops: matchedTotals.read.ops + matchedTotals.write.ops + matchedTotals.search.ops,
-      },
+      { key: 'all', files: matched.length, ops: matchedTotals.read.ops + matchedTotals.write.ops + matchedTotals.search.ops },
       { key: 'read', files: matchedTotals.read.files, ops: matchedTotals.read.ops },
       { key: 'write', files: matchedTotals.write.files, ops: matchedTotals.write.ops },
       { key: 'search', files: matchedTotals.search.files, ops: matchedTotals.search.ops },

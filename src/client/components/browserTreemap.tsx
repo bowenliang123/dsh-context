@@ -214,13 +214,7 @@ export function makeBrowserTreemap(kit: ViewKit): (props: BrowserTreemapProps) =
                     key={b.key}
                     type="button"
                     className={`lc-map-block${on ? ' lc-map-block-on' : ''}`}
-                    style={{
-                      left: lb.sx,
-                      top: lb.sy,
-                      width: lb.sw,
-                      height: lb.sh,
-                      '--lc-map-a': `${alpha}%`,
-                    } as CSSProperties}
+                    style={{ left: lb.sx, top: lb.sy, width: lb.sw, height: lb.sh, '--lc-map-a': `${alpha}%` } as CSSProperties}
                     onMouseEnter={enter(b.key, c.cat)}
                     onFocus={enter(b.key, c.cat)}
                     onBlur={leave}

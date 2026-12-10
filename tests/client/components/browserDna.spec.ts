@@ -12,10 +12,7 @@ describe('browserDna', () => {
 
 describe('ContextBrowser DNA mode and the open-category bar pin', () => {
   const dnaHeaders: ContextHeaders = {
-    headers: [{
-      seq: 1, time: 1000, systemTokens: 100,
-      tools: [{ name: 'bash', tokens: 50 }, { name: 'write', tokens: 25 }],
-    }],
+    headers: [{ seq: 1, time: 1000, systemTokens: 100, tools: [{ name: 'bash', tokens: 50 }, { name: 'write', tokens: 25 }], }],
   }
   const dnaData = tl({
     current: { system: 100, tools: 75, user: 20, inject: 10, skill: 0, assistant: 40, tool: 30, total: 275 },
@@ -443,13 +440,9 @@ afterAll(() => {
   restoreLayout()
 })
 
-const NODES = Array.from({ length: 2_000 }, (_, i) => surfaceNode({
-  seq: i + 1, tokens: 10, time: 1_000 + i, cat: 'tool', tool: 'bash',
-}))
+const NODES = Array.from({ length: 2_000 }, (_, i) => surfaceNode({ seq: i + 1, tokens: 10, time: 1_000 + i, cat: 'tool', tool: 'bash', }))
 
-const HEADERS: ContextHeaders = {
-  headers: [{ seq: 0, time: 0, systemTokens: 100, tools: [{ name: 'bash', tokens: 50 }] }],
-}
+const HEADERS: ContextHeaders = { headers: [{ seq: 0, time: 0, systemTokens: 100, tools: [{ name: 'bash', tokens: 50 }] }], }
 
 function data() {
   return tl({
@@ -683,13 +676,7 @@ describe('browserFocus', () => {
 
 describe('ContextBrowser focus bridges', () => {
   const headers: ContextHeaders = {
-    headers: [{
-      seq: 1, time: 1, systemTokens: 3,
-      tools: [
-        { name: 'beta', tokens: 50 },
-        { name: 'alpha', tokens: 10 },
-      ],
-    }],
+    headers: [{ seq: 1, time: 1, systemTokens: 3, tools: [ { name: 'beta', tokens: 50 }, { name: 'alpha', tokens: 10 }, ], }],
   }
   const data = tl({
     current: { system: 10, tools: 60, user: 10, inject: 0, skill: 0, assistant: 0, tool: 0, total: 80 },
@@ -722,10 +709,7 @@ describe('ContextBrowser focus bridges', () => {
       })))
       assert.ok(text(query(m.container, '.lc-br-meta')).includes('Turn 1 · Step 1'))
       assert.equal(handled, 2)
-      await m.update(h(Browser, props({
-        data, headers, convNodes,
-        nodeFocus: { step: 'live', key: 'n999', cat: 'user' },
-      })))
+      await m.update(h(Browser, props({ data, headers, convNodes, nodeFocus: { step: 'live', key: 'n999', cat: 'user' }, })))
       assert.equal(queryAll(m.container, '.lc-br-elem-on').length, 0)
       await m.unmount()
     } finally {

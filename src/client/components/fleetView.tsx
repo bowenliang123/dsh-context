@@ -103,11 +103,7 @@ export function makeFleetView(
     const open = (id: string): void => {
       const node = byId.get(id)
       /* v8 ignore next 5 */
-      if (openChildAsideVia(ctx, {
-        childSessionId: id,
-        parentSessionId: node?.parentId,
-        mode: node?.identity?.mode,
-      })) return
+      if (openChildAsideVia(ctx, { childSessionId: id, parentSessionId: node?.parentId, mode: node?.identity?.mode })) return
       openSessionVia(ctx, id)
     }
     const enter = (id: string): void => {

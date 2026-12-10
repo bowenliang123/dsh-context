@@ -122,11 +122,7 @@ export function panelTalliesZero(): ServerTallies {
 }
 
 export function panelSessionsSnapshot(over: Record<string, unknown> = {}): Record<string, unknown> {
-  return {
-    ids: ['a', 'b'],
-    byId: { a: { cwd: '/repo/alpha' }, b: { cwd: '/repo/beta' } },
-    ...over,
-  }
+  return { ids: ['a', 'b'], byId: { a: { cwd: '/repo/alpha' }, b: { cwd: '/repo/beta' } }, ...over, }
 }
 
 export function pinCurrentSession(id: string | null): void {

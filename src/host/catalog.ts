@@ -94,10 +94,7 @@ export function createCatalogService(options: CatalogOptions = {}): CatalogServi
   const fresh = (at: number): boolean => at !== 0 && now() - at < ttlMs
 
   const readJson = async (url: string): Promise<unknown> => {
-    const response = await fetcher(url, {
-      headers: { accept: 'application/json' },
-      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-    })
+    const response = await fetcher(url, { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) })
     if (!response.ok) throw new Error(`catalog fetch ${response.status}`)
     return response.json()
   }

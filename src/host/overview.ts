@@ -185,11 +185,7 @@ interface FeedView {
 function valueOf(parsed: ParsedRequest, revision: string, cost: CostSource, data: FeedView): OverviewValue {
   const pricingReady = cost.ready()
   if (parsed.part === 'summary') {
-    return {
-      revision,
-      pricingReady,
-      summary: summaryOf(data.allRows, data.rows, data.filters, cost, data.coverage),
-    }
+    return { revision, pricingReady, summary: summaryOf(data.allRows, data.rows, data.filters, cost, data.coverage) }
   }
   if (parsed.part === 'days') {
     return { revision, pricingReady, days: daysOf(data.allRows, data.filters.coverage, cost), today: dayKeyOf(data.now) }
@@ -591,9 +587,7 @@ export function watchOverviewRoute(
       }
     },
   })
-  return Object.assign(dispose, {
-    warm: (): Promise<void> => warmHandler?.() ?? Promise.resolve(),
-  })
+  return Object.assign(dispose, { warm: (): Promise<void> => warmHandler?.() ?? Promise.resolve() })
 }
 
 function requestKeyOf(parsed: ParsedRequest, timeKey: string): string {

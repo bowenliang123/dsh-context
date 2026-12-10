@@ -75,13 +75,7 @@ export function fakeCtx(services: object, options: FakeCtxOptions = {}): FakeCtx
     }
   }
 
-  const logger: LoggerFace = {
-    error: noop,
-    warn: noop,
-    info: noop,
-    debug: noop,
-    ...options.logger,
-  }
+  const logger: LoggerFace = { error: noop, warn: noop, info: noop, debug: noop, ...options.logger, }
   const ctx = {
     get: (name: string) => {
       const getter = options.serviceGetters?.[name]

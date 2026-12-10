@@ -27,10 +27,7 @@ function log(): TimelineEvent[] {
 const STATE = driveTimeline(log(), LIMITS).state
 
 function liveCtx(detailState = STATE) {
-  const fake = fakeCtx({
-    connection: connectionOf(),
-    sessions: { get: () => ({}) },
-  })
+  const fake = fakeCtx({ connection: connectionOf(), sessions: { get: () => ({}) }, })
   watchHistoryChannel(fake.ctx, BOUNDS, { detailState: async () => detailState })
   return fake
 }
@@ -202,10 +199,7 @@ describe('history route', () => {
 
   test('cold sessions without a revision use the log cursor', async () => {
     const observation = observationOf(log())
-    const fake = fakeCtx({
-      connection: connectionOf(),
-      sessionQuery: { observeSession: () => Promise.resolve(observation) },
-    })
+    const fake = fakeCtx({ connection: connectionOf(), sessionQuery: { observeSession: () => Promise.resolve(observation) }, })
     watchHistoryChannel(fake.ctx, BOUNDS, { coldReads: OPEN_GATE })
     const first = await page(fake, { part: 'requests' })
     assert.equal(first.total, 1_600)
@@ -218,18 +212,12 @@ describe('history route', () => {
   })
 
   test('a failed live shadow falls back and a throwing session lookup is contained', async () => {
-    const noShadow = fakeCtx({
-      connection: connectionOf(),
-      sessions: { get: () => ({}) },
-    })
+    const noShadow = fakeCtx({ connection: connectionOf(), sessions: { get: () => ({}) }, })
     watchHistoryChannel(noShadow.ctx, BOUNDS)
     const noValue = await postJson(noShadow.captured, HISTORY_ROUTE, { sessionId: 's', part: 'requests' })
     assert.equal(noValue.value, null)
 
-    const fallback = fakeCtx({
-      connection: connectionOf(),
-      sessions: { get: () => ({}) },
-    })
+    const fallback = fakeCtx({ connection: connectionOf(), sessions: { get: () => ({}) }, })
     watchHistoryChannel(fallback.ctx, BOUNDS, { detailState: async () => { throw new Error('seed failed') } })
     const response = await postJson(fallback.captured, HISTORY_ROUTE, { sessionId: 's', part: 'requests' })
     assert.equal(response.value, null)
@@ -244,10 +232,7 @@ describe('history route', () => {
   })
 
   test('cold history skips unreadable observations and optional gates', async () => {
-    const unreadable = fakeCtx({
-      connection: connectionOf(),
-      sessionQuery: { observeSession: () => Promise.resolve({ events: 'bad' }) },
-    })
+    const unreadable = fakeCtx({ connection: connectionOf(), sessionQuery: { observeSession: () => Promise.resolve({ events: 'bad' }) }, })
     watchHistoryChannel(unreadable.ctx, BOUNDS, { coldReads: OPEN_GATE })
     const missing = await postJson(unreadable.captured, HISTORY_ROUTE, { sessionId: 's', part: 'requests' })
     assert.equal(missing.value, null)
@@ -270,10 +255,7 @@ describe('history route', () => {
   })
 
   test('serves an empty state and rejects a null body', async () => {
-    const fake = fakeCtx({
-      connection: connectionOf(),
-      sessions: { get: () => ({}) },
-    })
+    const fake = fakeCtx({ connection: connectionOf(), sessions: { get: () => ({}) }, })
     watchHistoryChannel(fake.ctx, BOUNDS, { detailState: async () => driveTimeline([]).state })
     const empty = await page(fake, { part: 'requests' })
     assert.equal(empty.total, 0)

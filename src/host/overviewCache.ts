@@ -30,11 +30,7 @@ export interface OverviewFoldVersions {
 }
 
 export function overviewFoldVersions(config?: Config): OverviewFoldVersions {
-  return {
-    timeline: TIMELINE_STATE_VERSION,
-    activity: ACTIVITY_STATE_VERSION,
-    config: JSON.stringify(resolveBounds(config)),
-  }
+  return { timeline: TIMELINE_STATE_VERSION, activity: ACTIVITY_STATE_VERSION, config: JSON.stringify(resolveBounds(config)) }
 }
 
 function sameVersions(left: OverviewFoldVersions | undefined, right: OverviewFoldVersions): boolean {
