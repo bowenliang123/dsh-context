@@ -191,8 +191,8 @@ function matchesFilters(row: ServerRow, scope: OverviewScope, pick: OverviewPick
   const query = (scope.query ?? '').trim().toLowerCase()
   if (query !== '') {
     const inTitle = row.title.toLowerCase().includes(query)
-    const inCwd = row.cwd !== undefined && row.cwd.toLowerCase().includes(query)
-    const inLastUser = row.lastUser !== undefined && row.lastUser.toLowerCase().includes(query)
+    const inCwd = row.cwd?.toLowerCase().includes(query)
+    const inLastUser = row.lastUser?.toLowerCase().includes(query)
     if (!inTitle && !inCwd && !inLastUser) return false
   }
   if (scope.group !== null && scope.group !== undefined) {

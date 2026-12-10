@@ -40,7 +40,7 @@ function attachmentIn(value: unknown, id: string, depth: number): AttachmentRef 
   }
   if (value === null || typeof value !== 'object') return null
   const ref = attachmentOf(value)
-  if (ref !== null && ref.attachmentId === id) return ref
+  if (ref?.attachmentId === id) return ref
   for (const child of Object.values(value as Record<string, unknown>)) {
     const hit = attachmentIn(child, id, depth + 1)
     if (hit !== null) return hit

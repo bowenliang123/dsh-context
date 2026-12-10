@@ -26,7 +26,7 @@ function toolCallBlocksOf(conv: ConversationNodeLike | undefined): ToolCallBlock
   const out: ToolCallBlock[] = []
   for (const b of conv.blocks) {
     const blk = b !== null && typeof b === 'object' ? b as { kind?: unknown; name?: unknown; argsRaw?: unknown } : null
-    if (blk !== null && blk.kind === 'tool-call') out.push(blk)
+    if (blk?.kind === 'tool-call') out.push(blk)
   }
   return out
 }

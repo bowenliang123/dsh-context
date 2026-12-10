@@ -407,7 +407,7 @@ export function makeCommandPanel(kit: ViewKit): ComponentType<CommandPanelProps>
       const factsEl = facts.length > 0 ? <div className="lc-cmd-detail-facts">{facts}</div> : null
       const stampSuffix = stamp !== null ? ` · ${t('browser.stepAt', { t: stamp.turn, s: stamp.step })}` : ''
       const resultCard = target !== undefined && props.fetchContent !== undefined ? (
-        result !== undefined && result.state === 'ready' ? (
+        result?.state === 'ready' ? (
           <FindCard
             label={t('block.result')}
             text={result.text}

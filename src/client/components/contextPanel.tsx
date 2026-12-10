@@ -93,7 +93,7 @@ function usePanelRecent(sessionId: string, series: PanelHeadRows): RecentFacts |
         if (aborted(controller)) return
         const read = await readPanelRecent(sessionId, controller.signal).catch(() => null)
         if (aborted(controller)) return
-        if (read !== null && read.requests !== null && read.requests.at(-1)?.seq === seq) {
+        if (read?.requests?.at(-1)?.seq === seq) {
           setState({ sessionId, seq, recent: { requests: read.requests, events: read.events } })
           return
         }
@@ -102,7 +102,7 @@ function usePanelRecent(sessionId: string, series: PanelHeadRows): RecentFacts |
       setState(current => ({
         sessionId,
         seq,
-        recent: current !== null && current.sessionId === sessionId && current.seq < seq ? current.recent : EMPTY_RECENT,
+        recent: current?.sessionId === sessionId && current.seq < seq ? current.recent : EMPTY_RECENT,
       }))
     }
     void load()

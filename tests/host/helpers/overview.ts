@@ -484,7 +484,7 @@ function withWideRange(body: unknown): unknown {
 
 export async function call(harness: Harness, body: unknown): Promise<CallResult> {
   const route = harness.routes.get(OVERVIEW_ROUTE)
-  assert.ok(route !== undefined && route.fetch !== undefined)
+  assert.ok(route?.fetch !== undefined)
   const payload = withWideRange(body)
   const response = await route.fetch(new Request(`http://dsh.test${OVERVIEW_ROUTE}`, {
     method: 'POST',

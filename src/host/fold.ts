@@ -725,7 +725,7 @@ function applyTimelineEvent(state: TimelineState, event: TimelineEvent, bounds: 
         bumpDetailRev(s)
         const node = applySurface(s, event, event.type, toolMsg, bounds)
         if (node.tool === ASK_USER_TOOL) s.humanInputs = (s.humanInputs ?? 0) + 1
-        if (pendingEntry !== undefined && pendingEntry.name === ASK_USER_TOOL && state.stepStart !== undefined) {
+        if (pendingEntry?.name === ASK_USER_TOOL && state.stepStart !== undefined) {
           s.stepWaits = [...(state.stepWaits ?? []), { start: pendingEntry.start, end: event.time }]
         }
         if (pendingEntry !== undefined) {
@@ -799,7 +799,7 @@ function applyTimelineEvent(state: TimelineState, event: TimelineEvent, bounds: 
           const name = skillNameOf(toolMsg)
           if (name !== '') {
             node.skill = name
-            if (node.tool === undefined) node.tool = 'skill'
+            node.tool ??= 'skill'
             s.sums.tool -= node.tokens
             node.cat = 'skill'
             s.sums.skill += node.tokens

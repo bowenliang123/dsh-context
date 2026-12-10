@@ -22,7 +22,7 @@ export function capDnaRuns(
     while (j < runs.length - 1 && runs[j].to <= mid) j++
     const color = runs[j].color
     const last = out.length > 0 ? out[out.length - 1] : null
-    if (last !== null && last.color === color) last.to = to
+    if (last?.color === color) last.to = to
     else out.push({ color, from, to })
   }
   return out
@@ -126,7 +126,7 @@ export const DnaDeltaBar = function DnaDeltaBar(props: DnaDeltaBarProps): ReactE
     const from = Math.round(at / sum * 10000) / 100
     const to = Math.round((at + mag) / sum * 10000) / 100
     const last = runs.length > 0 ? runs[runs.length - 1] : null
-    if (last !== null && last.color === color && last.to === from) last.to = to
+    if (last?.color === color && last.to === from) last.to = to
     else runs.push({ color, from, to })
     return at + mag
   }

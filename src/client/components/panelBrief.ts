@@ -37,7 +37,7 @@ export function usePanelBrief(sessionId: string, headSeq: number | null, wantedS
       setLoading(false)
       return undefined
     }
-    if (state !== null && state.sessionId === sessionId && wantedRef.current !== null
+    if (state?.sessionId === sessionId && wantedRef.current !== null
       && state.rows.some(row => row.seq === wantedRef.current)) {
       setLoading(false)
       return undefined
@@ -68,7 +68,7 @@ export function usePanelBrief(sessionId: string, headSeq: number | null, wantedS
     void load()
     return () => { controller.abort() }
   }, [active, sessionId, headSeq, state])
-  const row = state !== null && state.sessionId === sessionId && wantedSeq !== null
+  const row = state?.sessionId === sessionId && wantedSeq !== null
     ? state.rows.find(entry => entry.seq === wantedSeq) ?? null
     : null
   return { row, loading }

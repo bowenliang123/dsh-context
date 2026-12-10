@@ -23,7 +23,7 @@ beforeAll(() => {
   Object.defineProperty(HTMLElement.prototype, 'scrollWidth', {
     configurable: true,
     get(this: LayoutEl): number {
-      if (this.classList && this.classList.contains('lc-chart-scroll')) {
+      if (this.classList?.contains('lc-chart-scroll')) {
         const total = Number(this.querySelector('.lc-chart')?.getAttribute('data-lc-bars') ?? '')
         const columns = Number.isFinite(total) && total > 0 ? total : this.querySelectorAll('.lc-bar').length
         return Math.max(this.clientWidth, columns * BAR_CELL)

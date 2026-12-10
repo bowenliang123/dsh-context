@@ -50,7 +50,7 @@ export function timingGradientOf(
     const start = band.leftPct
     const end = band.leftPct + band.widthPct
     const last = runs.length > 0 ? runs[runs.length - 1] : null
-    if (last !== null && last.color === color) last.end = end
+    if (last?.color === color) last.end = end
     else runs.push({ color, start, end })
   }
   return `linear-gradient(to right, ${runs

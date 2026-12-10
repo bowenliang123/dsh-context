@@ -210,7 +210,7 @@ describe('ContextView — projection guards', () => {
     assert.ok(text(m.container).includes(DICT_EN['footer']))
     assert.ok(m.container.querySelector('.lc-br-cats') !== null)
     const comp = queryAll(m.container, '.lc-card').find(c => text(c).includes(DICT_EN['overview.title']))
-    assert.ok(comp !== undefined && comp.querySelector('.lc-card-sub') === null)
+    assert.ok(comp?.querySelector('.lc-card-sub') === null)
     await m.unmount()
   })
 

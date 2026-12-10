@@ -190,7 +190,7 @@ export function CommsEventDetail(props: CommsEventDetailProps): ReactElement {
   const diagnostic = props.full?.diagnostic ?? row.diagnostic
   const copyText = body !== '' ? body : (resolvedSummary ?? row.text)
   const view = props.rich.useRichView(body, false)
-  const stillClipped = props.full !== null && props.full.clipped === true
+  const stillClipped = props.full?.clipped === true
   const excerptOnly = row.clipped === true && !props.fullPending && (props.full === null || stillClipped)
   const loadingNote = props.fullPending
     ? t('fleet.comms.detail.loading')

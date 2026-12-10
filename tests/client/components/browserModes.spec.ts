@@ -658,7 +658,7 @@ describe('ContextBrowser host delta', () => {
     assert.equal(slot.getAttribute('role'), 'status', 'the marker is a status region')
     assert.equal(slot.getAttribute('aria-label'), kit.t('browser.deltaPending'), 'the marker carries the complete pending copy for assistive tech')
     assert.equal(slot.getAttribute('title'), kit.t('browser.deltaPending'), 'the marker carries the complete pending copy on hover')
-    assert.ok(slot.parentElement !== null && slot.parentElement.classList.contains('lc-br-meta'), 'the marker holds a slot in the meta row')
+    assert.ok(slot.parentElement?.classList.contains('lc-br-meta'), 'the marker holds a slot in the meta row')
     assert.equal(list.getAttribute('aria-busy'), 'true', 'the scrolled list reports the pending read to assistive tech')
     assert.equal(queryAll(m.container, '.lc-br-note').length, 0, 'the pending copy no longer mounts a block that shifts the rows')
     release(deltaOf())

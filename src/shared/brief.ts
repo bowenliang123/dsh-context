@@ -62,7 +62,7 @@ export function briefOf(nodes: readonly SurfaceNode[], requests: readonly StepBr
   const req = requests[idx]
   const ri = lowerBound(nodes, req.seq)
   const hit = ri < nodes.length && nodes[ri].seq === req.seq ? nodes[ri] : undefined
-  const response = hit !== undefined && hit.cat === 'assistant' ? hit : undefined
+  const response = hit?.cat === 'assistant' ? hit : undefined
 
   const turnStart = turnStartOf(requests, idx)
 

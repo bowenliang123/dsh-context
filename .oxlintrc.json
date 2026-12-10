@@ -79,6 +79,13 @@
             "skipComments": true
           }
         ],
+        "typescript/prefer-optional-chain": "error",
+        "typescript/prefer-nullish-coalescing": [
+          "error",
+          {
+            "ignorePrimitives": true
+          }
+        ],
         "typescript/await-thenable": "error",
         "typescript/ban-ts-comment": [
           "error",

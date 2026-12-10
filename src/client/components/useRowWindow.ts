@@ -220,7 +220,7 @@ export function useSurfaceWindow(
     if (!force && previous !== null && Math.abs(scrollTop - previous.scrollTop) < hysteresis && viewport === previous.viewport) {
       return
     }
-    if (previous !== null && previous.keys === keys && previous.leadingEl === leadingEl) {
+    if (previous?.keys === keys && previous.leadingEl === leadingEl) {
       const anchorIndex = anchorKey !== null && indexOf.has(anchorKey)
         ? indexOf.get(anchorKey) as number
         : clampIndex(previous.range.from, count)
@@ -467,7 +467,7 @@ export function useSurfaceWindow(
     const key = watchedKeyOf(watched.current, target)
     const known = key !== null ? indexOf.get(key) : undefined
     /* v8 ignore next 1 */
-    const current = known !== undefined ? known : clampIndex(range !== null ? range.from : 0, count)
+    const current = known ?? clampIndex(range !== null ? range.from : 0, count)
     const page = nextPageRows(readViewport(el), offsets, count, overscan)
     let next = current
     if (event.key === 'ArrowDown' || event.key === 'ArrowRight') next = current + 1
@@ -647,7 +647,7 @@ export function useRowGeometry(
     if (items.length !== count) return
     setMeasured({ signature, geometry: rowGeometryOf(items) })
   }, [count, enabled, ref, selector, signature])
-  return measured !== null && measured.signature === signature ? measured.geometry : null
+  return measured?.signature === signature ? measured.geometry : null
 }
 
 export interface WindowedRows {

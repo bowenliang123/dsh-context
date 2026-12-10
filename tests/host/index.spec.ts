@@ -350,7 +350,7 @@ describe('dsh-context host plugin', () => {
 
     assert.ok(routes.has('/api/dsh-context/attachment'), 'the attachment-location route registered beside the detail route')
     const route = routes.get('/api/dsh-context/detail')
-    assert.ok(route !== undefined && route.fetch !== undefined, 'the detail route registered')
+    assert.ok(route?.fetch !== undefined, 'the detail route registered')
     const response = await route.fetch(new Request('http://dsh.test/api/dsh-context/detail', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },

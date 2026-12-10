@@ -579,7 +579,7 @@ export function MissionPulse(props: MissionPulseProps): ReactElement {
       const to = agentOf(item.to)
       const prompt = item.kind === 'delegation' ? agentPromptOf(props.details, item.delegation.to) : undefined
       return [...pulseEventMatchesOf(item), prompt, from.name, to.name]
-        .some(value => value !== undefined && value.toLowerCase().includes(needle))
+        .some(value => value?.toLowerCase().includes(needle))
     })
   }, [agentOf, kind, query, props.details, scopedEvents])
   const visibleRows = useMemo(() => pulseEventRowsOf(visibleEvents), [visibleEvents])
@@ -642,7 +642,7 @@ export function MissionPulse(props: MissionPulseProps): ReactElement {
       const owner = item.ownerId !== undefined ? agentOf(item.ownerId).name : undefined
       const prompt = item.kind === 'agent' && item.ownerId !== undefined ? agentPromptOf(props.details, item.ownerId) : undefined
       return [item.id, item.subject, item.ownerName, owner, item.description, workSubjectOf(prompt, item.subject)]
-        .some(value => value !== undefined && value.toLowerCase().includes(needle))
+        .some(value => value?.toLowerCase().includes(needle))
     })
   }, [agentOf, props.details, selectedAgent, workItems, workQuery])
   const selectedItem = useMemo(() => {
@@ -660,7 +660,7 @@ export function MissionPulse(props: MissionPulseProps): ReactElement {
   }, [props.focusMember])
   useEffect(() => {
     if (hoveredAgent === null) return
-    if (props.forest !== null && props.forest.nodes.some(node => node.id === hoveredAgent)) return
+    if (props.forest?.nodes.some(node => node.id === hoveredAgent)) return
     setHoveredAgent(null)
   }, [hoveredAgent, props.forest])
   const selectAgent = useCallback((id: string): void => {

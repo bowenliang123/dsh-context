@@ -55,7 +55,7 @@ export function useTimelineSource(props: SessionStandardProps): TimelineSource {
       noteCostPending(head.costRead)
       return { data: head, detailState: 'legacy', retryDetail: noopRetry, ensurePart: noopEnsurePart, ensureHistory: noopEnsureHistory }
     }
-    const base = head !== null ? head : detail !== null ? detail.head ?? null : null
+    const base = head ?? detail?.head ?? null
     if (base === null) {
       const failed = store !== null && (snap.failed || detail !== null)
       return { data: null, detailState: failed ? 'failed' : 'loading', retryDetail: retry, ensurePart, ensureHistory }

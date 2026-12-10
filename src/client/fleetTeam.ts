@@ -131,7 +131,7 @@ export function teamMemberOf(team: FleetTeam | null, sessionId: string): FleetTe
 export function teammateNameOf(team: FleetTeam | null, node: AgentNode): string | undefined {
   if (node.isCurrent) return undefined
   const member = teamMemberOf(team, node.id)
-  return member !== null && member.role === 'teammate' ? member.name : undefined
+  return member?.role === 'teammate' ? member.name : undefined
 }
 
 export function memberIdByName(team: FleetTeam | null, name: string | undefined): string | undefined {

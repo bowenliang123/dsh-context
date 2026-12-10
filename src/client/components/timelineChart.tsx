@@ -274,7 +274,7 @@ export function makeTimelineChart(kit: ViewKit): (props: TimelineChartProps) => 
         }
       }
       const metricMax = metricCeilingOf(metricValues, metric)
-      setVisMax(prev => prev !== null && prev.total === total && prev.up === up && prev.metricMax === metricMax
+      setVisMax(prev => prev?.total === total && prev.up === up && prev.metricMax === metricMax
         ? prev
         : { total, up, metricMax })
     }

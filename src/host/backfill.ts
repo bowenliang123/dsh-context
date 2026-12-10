@@ -174,7 +174,7 @@ async function servesRows(
     return false
   }
   const values = asRecord(block?.values)
-  if (values === null || values.contextActivity === undefined || values.contextTimeline === undefined) return false
+  if (values?.contextActivity === undefined || values.contextTimeline === undefined) return false
   const asOfSeq = block?.asOfSeq
   if (typeof asOfSeq !== 'number' || !Number.isSafeInteger(asOfSeq)) return false
   const eventCount = await durableEventCount(persistence, header.id, capability)

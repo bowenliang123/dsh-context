@@ -59,8 +59,8 @@ export function timeline(over: Record<string, unknown> = {}): ContextTimeline {
     archive: [],
     ...over,
   } as ContextTimeline
-  if (view.counts === undefined) view.counts = countsOf(view.requests, view.events)
-  if (view.toolTally === undefined) view.toolTally = tallyOf(view.nodes)
+  view.counts ??= countsOf(view.requests, view.events)
+  view.toolTally ??= tallyOf(view.nodes)
   return view
 }
 

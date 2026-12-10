@@ -22,7 +22,7 @@ export function mcpSourceOf(name: string): string | undefined {
 function legacyScheduleTool(name: string, version: string | undefined): boolean {
   if (!LEGACY_SCHEDULE_TOOLS.has(name)) return false
   const parsed = version === undefined ? null : parseVersion(version)
-  return parsed !== null && parsed.major === 0 && parsed.minor === 2 && parsed.patch === 0
+  return parsed?.major === 0 && parsed.minor === 2 && parsed.patch === 0
 }
 
 export function pinnedSourceOf(name: string, version?: string): string | undefined {

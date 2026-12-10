@@ -88,7 +88,7 @@ async function boot(options: { queryThrows?: boolean | string } = {}): Promise<H
 async function callRoute(routes: Map<string, RouteBox>, body: unknown): Promise<{ ok: boolean; value?: Record<string, { head: Record<string, unknown>; asOfSeq?: number }>; error?: { code: string; message?: string } }> {
   if (!routes.has(HEADS_ROUTE)) await new Promise(resolve => setTimeout(resolve, 1))
   const route = routes.get(HEADS_ROUTE)
-  assert.ok(route !== undefined && route.fetch !== undefined, 'the heads route registered')
+  assert.ok(route?.fetch !== undefined, 'the heads route registered')
   const response = await route.fetch(new Request(`http://dsh.test${HEADS_ROUTE}`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
@@ -512,7 +512,7 @@ async function bootWithRoutes(): Promise<{
 
 async function callRoute(routes: Map<string, RouteBox>, body: unknown): Promise<{ ok: boolean; value?: Record<string, Record<string, unknown>>; error?: { code: string; message?: string }; revision?: string; unchanged?: boolean }> {
   const route = routes.get(SNAPSHOT_ROUTE)
-  assert.ok(route !== undefined && route.fetch !== undefined, 'the snapshot route registered')
+  assert.ok(route?.fetch !== undefined, 'the snapshot route registered')
   const response = await route.fetch(new Request(`http://dsh.test${SNAPSHOT_ROUTE}`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },

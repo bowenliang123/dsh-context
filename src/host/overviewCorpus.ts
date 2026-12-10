@@ -293,8 +293,7 @@ function sessionOf(
       : cache.cachedSnapshot(entry.header, OVERVIEW_KEYS)
     const served = asRecord(block?.values)
     values = served ?? {}
-    cacheable = served !== null
-      && served.contextTimeline !== undefined
+    cacheable = served?.contextTimeline !== undefined
       && served.contextActivity !== undefined
   } catch {
     values = null

@@ -79,8 +79,7 @@ export function pageNodesOf(entries: readonly unknown[]): Map<number, Conversati
     }
     if (type === 'user/message') {
       const source = data.source !== null && typeof data.source === 'object' ? data.source as Record<string, unknown> : null
-      const compactionId = source !== null
-        && source.kind === 'plugin' && typeof source.compactionId === 'string'
+      const compactionId = source?.kind === 'plugin' && typeof source.compactionId === 'string'
         ? source.compactionId
         : null
       if (compactionId !== null) {

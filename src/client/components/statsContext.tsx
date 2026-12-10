@@ -212,7 +212,7 @@ function useFittedChips(tally: readonly unknown[]) {
       return
     }
     let cached = widthsRef.current
-    if (cached !== null && cached.tally === tally) {
+    if (cached?.tally === tally) {
       const first = gauge.children[0] as HTMLElement | undefined
       if (first === undefined || first.getBoundingClientRect().width !== cached.widths[0]) cached = null
     } else {

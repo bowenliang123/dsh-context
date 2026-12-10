@@ -343,13 +343,11 @@ export function createOverviewCache(options: OverviewCacheOptions = {}): Overvie
   }
 
   const requestDrain = (): Promise<boolean> => {
-    if (drainPromise === null) {
-      drainPromise = drain().finally(() => {
-        drainPromise = null
-        if (active === null && hasWork(pending)) void requestDrain()
-        else if (active === null) clearHistory()
-      })
-    }
+    drainPromise ??= drain().finally(() => {
+      drainPromise = null
+      if (active === null && hasWork(pending)) void requestDrain()
+      else if (active === null) clearHistory()
+    })
     return drainPromise
   }
 

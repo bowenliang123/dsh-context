@@ -29,7 +29,7 @@ export function headlineOf(
   const last = data.last
   const requests = data.requests
   const lastReq = requests.length > 0 ? requests[requests.length - 1] : null
-  const anchor = last !== undefined ? last : lastReq
+  const anchor = last ?? lastReq
   const derived = anchor !== null && typeof anchor.prompt === 'number'
     ? anchor.prompt + (current.total - anchor.total)
     : undefined

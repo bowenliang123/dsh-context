@@ -38,7 +38,7 @@ export function entrySeated(ctx: ClientCtx, name: string, id: string): boolean {
     if (!Array.isArray(entries)) return false
     for (const entry of entries) {
       const options = asRecord(asRecord(entry)?.options)
-      if (options !== null && options.id === id) return true
+      if (options?.id === id) return true
     }
     return false
   } catch {
@@ -261,7 +261,7 @@ export async function canOpenPathsOf(ctx: ClientCtx): Promise<boolean> {
     if (connection?.isLoopback !== true) return false
     const result = await call(OPEN_CHANNEL, CAN_OPEN_ENDPOINT, { args: {} })
     const r = asRecord(result)
-    return r !== null && r.ok === true && r.value === true
+    return r?.ok === true && r.value === true
   } catch {
     return false
   }
@@ -353,10 +353,10 @@ export function openChildAsideVia(ctx: ClientCtx, address: SubagentAddressLike):
   const { parentSessionId, childSessionId, mode } = address
   if (parentSessionId === undefined) return false
   const open = openResourceVia(ctx)
-  return open !== undefined && open(
+  return open?.(
     subagentChatAddressOf({ parentSessionId, childSessionId, mode: mode ?? 'unknown' }),
     { kind: 'subagentchat', preferNewPane: true },
-  )
+  ) ?? false
 }
 
 export type ContentFetcher = (seq: number) => Promise<ConversationNodeLike | null>

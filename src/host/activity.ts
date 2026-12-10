@@ -152,7 +152,7 @@ function withToolStart(state: ActivityState, callId: string, name: string | unde
   const day = dayKeyOf(state.stepStart ?? start)
   if (day === null) return state
   const prev = toolStartOf(state, callId)
-  if (prev !== undefined && prev.start === start && prev.day === day && prev.name === name) return state
+  if (prev?.start === start && prev.day === day && prev.name === name) return state
   const starts: Record<string, ToolStart | undefined> = {
     ...state.toolStarts,
     [callId]: { start, day, ...(name !== undefined ? { name } : {}) },
@@ -226,8 +226,8 @@ export function applyActivity(state: ActivityState, event: SessionEvent): Activi
     if (config === null || typeof config !== 'object') return state
     const model = typeof config.model === 'string' ? config.model : undefined
     const provider = typeof config.provider === 'string' ? config.provider : undefined
-    const nextModel = model !== undefined ? model : state.model
-    const nextProvider = provider !== undefined ? provider : state.provider
+    const nextModel = model ?? state.model
+    const nextProvider = provider ?? state.provider
     if (nextModel === state.model && nextProvider === state.provider) return state
     return {
       ...state,
@@ -312,7 +312,7 @@ export function applyActivity(state: ActivityState, event: SessionEvent): Activi
     return name === '' ? consumed : bookSkillLoad(consumed, name, event.time)
   }
   if (event.type !== 'assistant/message') return state
-  const initiated = state.stepStart !== undefined ? state.stepStart : event.time
+  const initiated = state.stepStart ?? event.time
   const key = dayKeyOf(initiated)
   if (key === null) return state
   const data = event.data as { usage?: unknown; turn?: unknown } | undefined

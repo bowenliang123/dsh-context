@@ -139,7 +139,7 @@ export function watchSnapshotRoute(
           const pricingKey = cost === undefined ? '' : cost.ready() ? `ready${cost.version?.() ?? 0}` : 'cold'
           const revision = revisionOf([baseRevision, sourceKey, pricingKey])
           if (requestedRevision !== undefined && requestedRevision === revision
-            && servedRequests !== null && servedRequests.revision === revision && servedRequests.keys.has(servedKey)) {
+            && servedRequests?.revision === revision && servedRequests.keys.has(servedKey)) {
             return reply({ ok: true, value: {}, revision, unchanged: true })
           }
           const values: Record<string, Record<string, unknown>> = {}

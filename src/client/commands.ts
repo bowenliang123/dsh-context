@@ -85,8 +85,8 @@ export function matchesQuery(rec: CommandRecord, q: string, program: string | re
   if (q === '') return true
   const needle = q.toLowerCase()
   if ((rec.cmd ?? '').toLowerCase().includes(needle)) return true
-  if (rec.description !== undefined && rec.description.toLowerCase().includes(needle)) return true
-  if (rec.cwd !== undefined && rec.cwd.toLowerCase().includes(needle)) return true
+  if (rec.description?.toLowerCase().includes(needle)) return true
+  if (rec.cwd?.toLowerCase().includes(needle)) return true
   const programs = typeof program === 'string' ? [program] : program
   return programs.some(name => name.toLowerCase().includes(needle))
 }

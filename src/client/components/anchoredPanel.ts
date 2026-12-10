@@ -42,7 +42,7 @@ export function useAnchoredPanel(
     const top = below + panel.offsetHeight > window.innerHeight - MARGIN
       ? Math.max(MARGIN, rect.top - panel.offsetHeight - GAP)
       : below
-    setSpot(current => current !== null && current.left === left && current.top === top ? current : { left, top })
+    setSpot(current => current?.left === left && current.top === top ? current : { left, top })
   })
   return open ? spot : null
 }

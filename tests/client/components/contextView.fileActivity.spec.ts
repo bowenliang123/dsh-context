@@ -424,7 +424,7 @@ describe('ContextView — the split generation (slim head + detail channel)', ()
     await flush()
     const assistantCat = openCat()
     const answerChip = queryAll(assistantCat, '.lc-gran-btn').find(b => text(b).includes('Answer'))
-    assert.ok(answerChip !== undefined && answerChip.className.includes('lc-gran-on'), 'the Answer chip is picked')
+    assert.ok(answerChip?.className.includes('lc-gran-on'), 'the Answer chip is picked')
     assert.equal(queryAll(assistantCat, '.lc-br-elem').length, 3, 'all three textual replies survive the filter')
 
     await click(query(m.container, '.lc-core-kv-skills.lc-core-kv-btn'))

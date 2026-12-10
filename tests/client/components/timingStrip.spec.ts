@@ -131,7 +131,7 @@ describe('TimingStrip', () => {
       { kind: 'ttft' as const, leftPct: 20, widthPct: 10 },
     ]
     const base = timingGradientOf(bands, null)
-    assert.equal((base.match(/--color-teal-500/g) || []).length, 1)
+    assert.equal((base.match(/--color-teal-500/g) ?? []).length, 1)
     assert.ok(base.includes('var(--color-teal-500) 0.0000% 20.0000%'))
     const hot = timingGradientOf(bands, 'tools')
     assert.ok(hot.includes('var(--color-teal-500) 0.0000% 20.0000%, transparent 20.0000% 30.0000%'))

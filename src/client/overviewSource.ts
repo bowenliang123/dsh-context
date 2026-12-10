@@ -307,7 +307,7 @@ interface HeldPart<T> {
 }
 
 function heldFor<T>(held: HeldPart<T> | null, key: string): HeldPart<T> | null {
-  return held !== null && held.key === key ? held : null
+  return held?.key === key ? held : null
 }
 
 function useOverviewPart<T>(options: PartOptions<T>): PartState<T> {

@@ -795,7 +795,7 @@ describe('ContextBrowser open-category reporting', () => {
     const assistantCat = catRow(m, 'assistant').parentElement as HTMLElement
     const chips = queryAll(assistantCat, '.lc-gran-btn')
     const answerChip = chips.find(b => text(b).includes('Answer'))
-    assert.ok(answerChip !== undefined && answerChip.className.includes('lc-gran-on'), 'the answer chip is picked')
+    assert.ok(answerChip?.className.includes('lc-gran-on'), 'the answer chip is picked')
     const shownRows = queryAll(assistantCat, '.lc-br-elem')
     assert.equal(shownRows.length, 1, 'only the textual reply survives the answer filter')
     assert.ok(text(shownRows[0]).includes('an answer'))

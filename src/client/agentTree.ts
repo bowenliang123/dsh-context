@@ -101,7 +101,7 @@ export function agentRowOf(value: unknown): AgentRow | null {
 }
 
 export function familyParentOf(row: AgentRow | undefined): string | undefined {
-  return row !== undefined && row.origin === 'subagent' ? row.parentId : undefined
+  return row?.origin === 'subagent' ? row.parentId : undefined
 }
 
 export function modelLabelOf(model: string | undefined, effort: string | undefined): string | undefined {

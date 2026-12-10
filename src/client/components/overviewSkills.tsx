@@ -180,7 +180,7 @@ export function makeOverviewSkills(kit: ViewKit): (props: OverviewSkillsProps) =
       const origin = info === undefined ? '' : originLabelOf(t, info)
       const description = info === undefined ? '' : descriptionOf(info)
       const pinned = props.selected === hoverStat.name
-      const shown = spot !== null && spot.forRow === hoverRow ? spot : null
+      const shown = spot?.forRow === hoverRow ? spot : null
       return createPortal(
         <div
           ref={bubbleRef}

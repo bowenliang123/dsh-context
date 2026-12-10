@@ -56,7 +56,7 @@ export function pricedSystemsOf(systems: readonly SystemPromptNode[]): SystemPro
 }
 
 function headerSystemOf(header: HeaderRecord | null): SystemPromptNode | null {
-  return header !== null && header.systemTokens !== undefined
+  return header?.systemTokens !== undefined
     ? { seq: header.seq, time: header.time, tokens: header.systemTokens }
     : null
 }

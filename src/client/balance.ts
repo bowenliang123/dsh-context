@@ -117,18 +117,16 @@ async function readRoute(): Promise<PlatformBalances | null> {
 
 export function readPlatformBalances(onRefresh: (value: PlatformBalances) => void): PlatformBalances | null {
   landingCallbacks.add(onRefresh)
-  if (refreshing === null) {
-    refreshing = (async () => {
-      const value = await readRoute()
-      if (value === null) return
-      cached = value
-      rememberBalances(value)
-      for (const waiter of landingCallbacks) waiter(value)
-    })().finally(() => {
-      refreshing = null
-      landingCallbacks.clear()
-    })
-  }
+  refreshing ??= (async () => {
+    const value = await readRoute()
+    if (value === null) return
+    cached = value
+    rememberBalances(value)
+    for (const waiter of landingCallbacks) waiter(value)
+  })().finally(() => {
+    refreshing = null
+    landingCallbacks.clear()
+  })
   return cached ?? storedBalances()
 }
 

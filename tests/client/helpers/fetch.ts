@@ -30,7 +30,7 @@ export function failureReply(status: number, body: unknown = null): JsonReply {
 export function stubFetch(handler: FetchHandler): FetchCall[] {
   const calls: FetchCall[] = []
   vi.stubGlobal('fetch', async (input: unknown, init?: { body?: string; method?: string }) => {
-    const raw = init?.body === undefined ? undefined : init.body
+    const raw = init?.body
     const call: FetchCall = {
       url: String(input),
       method: init?.method,

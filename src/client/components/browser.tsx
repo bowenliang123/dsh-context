@@ -77,7 +77,7 @@ export function makeContextBrowser(
     const convNodes = props.convNodes
     const convBySeq = useMemo(() => conversationBySeqOf(convNodes ?? []), [convNodes])
 
-    const openSeq = openElem !== null && openElem.startsWith('n')
+    const openSeq = openElem?.startsWith('n')
       ? Number(openElem.slice(1))
       : null
     const fetchContent = props.fetchContent
@@ -96,7 +96,7 @@ export function makeContextBrowser(
     }, [convBySeq, miss.values])
     const pinSeq = props.pinSeq
     useEffect(() => {
-      setSel(pinSeq === null || pinSeq === undefined ? 'live' : pinSeq)
+      setSel(pinSeq ?? 'live')
       setCat(null)
       setOpenElem(null)
     }, [pinSeq, onOpenCat])
@@ -240,14 +240,14 @@ export function makeContextBrowser(
       : view
     const shownByCat = inc !== null ? inc.byCat : byCat
 
-    const toolsElemOpen = (): boolean => openElem === 'tools' || (openElem !== null && openElem.startsWith('tool:'))
+    const toolsElemOpen = (): boolean => openElem === 'tools' || (openElem?.startsWith('tool:') ?? false)
     const fetchHeader = props.fetchHeader
     const headerSeq = shownView.header !== null ? shownView.header.seq : null
     const systemRows = systemRowsOf(shownView.systems, shownView.system)
     const systemKeyOf = (sys: SystemPromptNode): string =>
       sys.seq === systemRows[systemRows.length - 1]?.seq ? 'sys' : `sys:${String(sys.seq)}`
     const currentSystemSeq = view.system !== null ? view.system.seq : null
-    const openSysSeq = openElem !== null && openElem.startsWith('sys:') ? Number(openElem.slice(4)) : null
+    const openSysSeq = openElem?.startsWith('sys:') ? Number(openElem.slice(4)) : null
     const sysOpen = (systemRows.length > 0 || (inc?.removedSystems.length ?? 0) > 0)
       && (openCat === 'system' || openElem === 'sys' || openSysSeq !== null)
     const toolsOpen = shownView.header !== null && (openCat === 'tools' || toolsElemOpen())
@@ -261,7 +261,7 @@ export function makeContextBrowser(
     const headerContent = epoch.values
     const headerNote = fetchMissNote(t, fetchHeader, epoch.state, epoch.retry, 'browser.headerMetaOnly')
 
-    const breakdown = req !== null ? req : data.current
+    const breakdown = req ?? data.current
     const parts = partsOf(breakdown)
     const total = breakdown.total
     const catTokensOf = (c: IncrementCat): number => inc !== null ? inc.tokens[c] : breakdown[c] || 0
@@ -403,7 +403,7 @@ export function makeContextBrowser(
       if (c === 'system') return systemRows.length === 1 ? systemKeyOf(systemRows[0]) : null
       if (c === 'tools') {
         const tools = shownView.header?.tools
-        return tools !== undefined && tools.length === 1 ? `tool:${tools[0].name}` : null
+        return tools?.length === 1 ? `tool:${tools[0].name}` : null
       }
       /* v8 ignore next 1 */
       const nodes = shownByCat[c as Category] ?? []
@@ -478,7 +478,7 @@ export function makeContextBrowser(
             {err ? <span className="lc-br-err-dot" title={t('node.failed')} /> : null}
             {tag !== null ? <span className="lc-br-tags">{tag}</span> : null}
             <span className="lc-br-preview">{preview}</span>
-            {trailing !== null ? trailing : null}
+            {trailing ?? null}
             {stamp !== null || time !== undefined
               ? <span
                 className={`lc-br-time${stamp !== null && stamp.pending ? ' lc-br-time-pending' : ''}`}
@@ -584,7 +584,7 @@ export function makeContextBrowser(
         }
         const content = headerContent.get(header.seq)
         const epochStamp = stampFor(header.seq)
-        const model = catModel !== null && catModel.kind === 'tools' ? catModel.tools : null
+        const model = catModel?.kind === 'tools' ? catModel.tools : null
         const toolctl = (
           <RowToolbar
             value={rowQuery}
@@ -657,7 +657,7 @@ export function makeContextBrowser(
         )
       }
       /* v8 ignore next 1 */
-      if (catModel === null || catModel.kind !== 'nodes') return <div className="lc-br-note">{t('browser.rowNoMatch')}</div>
+      if (catModel?.kind !== 'nodes') return <div className="lc-br-note">{t('browser.rowNoMatch')}</div>
       const model = catModel.nodes
       const shown = model.shown
       const rowctl = model.kindCounts === null
@@ -746,7 +746,7 @@ export function makeContextBrowser(
     const flatHeader = shownView.header
     const flatTail: ReactElement[] = []
     let flatTailTokens = 0
-    if (dna && flatHeader !== null && flatHeader.tools.some(tool =>
+    if (dna && flatHeader?.tools.some(tool =>
       tool.name.toLowerCase().includes(flatQ) || (tool.plugin ?? '').toLowerCase().includes(flatQ))) {
       flatTail.push(toolsGroupRow(flatHeader))
       flatTailTokens += catTokensOf('tools')

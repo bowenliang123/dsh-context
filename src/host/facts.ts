@@ -169,7 +169,7 @@ const briefNodesCache = new WeakMap<TimelineState, { rev: number; nodes: Surface
 function briefNodesFor(state: TimelineState): SurfaceNode[] {
   const rev = state.detailRev ?? 0
   const cached = briefNodesCache.get(state)
-  if (cached !== undefined && cached.rev === rev) return cached.nodes
+  if (cached?.rev === rev) return cached.nodes
   const nodes = briefNodesOf(state.surface, state.archived)
   briefNodesCache.set(state, { rev, nodes })
   return nodes
