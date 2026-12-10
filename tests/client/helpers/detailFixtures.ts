@@ -54,7 +54,7 @@ export function DetailProbe(props: {
     h('span', { 'data-k': 'cost' }, String(data?.costRead?.usd ?? 'x')),
     h('span', { 'data-k': 'cmds' }, String(data?.commands?.length ?? 'x')),
     h('button', { 'data-k': 'retry', onClick: source.retryDetail }, 'retry'),
-    h('button', { 'data-k': 'part', onClick: () => source.ensurePart('nodes') }, 'part'))
+    h('button', { 'data-k': 'part', onClick: () => { source.ensurePart('nodes') } }, 'part'))
 }
 
 export function probeRead(container: HTMLElement, key: string): string {

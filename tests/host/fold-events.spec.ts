@@ -15,13 +15,13 @@ const text = (t: string) => [{ type: 'text', text: t }]
 describe('request/header', () => {
   test('an absent payload, header, or hostile scalar folds as an empty header', () => {
     const def = timelineDef({})
-    const absentData = def.apply(def.init(), { type: 'request/header', seq: 1, time: at() } as TimelineEvent)
+    const absentData = def.apply(def.init(), { type: 'request/header', seq: 1, time: at() })
     assert.equal(absentData.toolsTokens, 0)
     assert.equal(absentData.systemTokens, 0)
     assert.equal(absentData.model, undefined)
     const absentHeader = def.apply(def.init(), {
       type: 'request/header', seq: 1, time: at(), data: { reason: 'initial' },
-    } as TimelineEvent)
+    })
     assert.equal(absentHeader.lastModel, undefined)
     assert.equal(absentHeader.provider, undefined)
     const hostileModel = driveTimeline([header(1, { model: 42, provider: 'p' })]).state
@@ -85,7 +85,7 @@ describe('tool/call', () => {
     const empty = driveTimeline([]).state
     assertStable(empty, toolCall(1, { callId: 5, name: 'bash' }))
     assertStable(empty, toolCall(1, { callId: 'c1', name: 42 }))
-    assertStable(empty, { type: 'tool/call', seq: 1, time: at() } as TimelineEvent)
+    assertStable(empty, { type: 'tool/call', seq: 1, time: at() })
   })
 })
 
@@ -198,21 +198,21 @@ describe('tool/result skill tagging', () => {
         },
       },
       surfaceOp: 'append',
-    } as TimelineEvent]).state
+    }]).state
     assert.equal(nested.surface.at(-1)?.skill, undefined)
     assert.equal(nested.events.length, 0)
     const empty = driveTimeline([{
       type: 'tool/result', seq: 1, time: at(),
       data: { message: { role: 'tool', toolCallId: 'e', content: [{ type: 'text', text: '' }] } },
       surfaceOp: 'append',
-    } as TimelineEvent]).state
+    }]).state
     assert.equal(empty.surface.at(-1)?.skill, undefined)
     assert.equal(empty.events.length, 0)
     const noContent = driveTimeline([{
       type: 'tool/result', seq: 1, time: at(),
       data: { message: {} },
       surfaceOp: 'append',
-    } as TimelineEvent]).state
+    }]).state
     assert.equal(noContent.surface.length, 1)
     assert.equal(noContent.surface[0].cat, 'tool')
     assert.equal(noContent.events.length, 0)
@@ -552,7 +552,7 @@ describe('hostile events', () => {
   test('a malformed assistant/message is dropped instead of taking the fold down', () => {
     const def = timelineDef({})
     const init = def.init()
-    const next = def.apply(init, { type: 'assistant/message', seq: 1, time: at(), data: {} } as TimelineEvent)
+    const next = def.apply(init, { type: 'assistant/message', seq: 1, time: at(), data: {} })
     assert.equal(next, init, 'a failed event leaves the state untouched')
     const then = def.apply(next, assistantMessage(2, { turn: 1, step: 1 }))
     assert.equal(then.surface.length, 1)

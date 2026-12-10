@@ -6,7 +6,6 @@ import { makeContextView } from '../../../src/client/components/contextView'
 import { makeAgentHeads } from '../../../src/client/agentHeads'
 import { resetTimelineDetailStores } from '../../../src/client/timelineSource'
 import { createContextSettings } from '../../../src/client/settings'
-import type { UseChatLike } from '../../../src/client/services'
 import type { ContextEventRecord, ContextTimeline, RequestRecord, SurfaceNode, TimelineCounts } from '../../../src/shared/types'
 import { TestClientCtx, asClientCtx } from '../helpers/harness'
 import { makeKit, mount, query, queryAll, text } from '../helpers/kit'
@@ -182,7 +181,7 @@ export async function mountRich(sessionId: string) {
     }),
     useChat: (sel =>
         sel({
-          legacy: { nodes: [] } })) as UseChatLike,
+          legacy: { nodes: [] } })),
   }))
   return m
 }

@@ -118,7 +118,7 @@ describe('AgentInspector — identity and figures', () => {
     await click(query(m.container, `.lc-inspector-btn:not(.lc-inspector-open)`))
     assert.deepEqual(opened, ['w1'])
     assert.deepEqual(pins, [null])
-    assert.ok(query(m.container, '.lc-inspector')!.hasAttribute('data-pinned'))
+    assert.ok(query(m.container, '.lc-inspector').hasAttribute('data-pinned'))
     await m.unmount()
   })
 })
@@ -220,9 +220,9 @@ describe('AgentInspector — the fleet-detail sections', () => {
       const buttons = queryAll(el, '.lc-inspector-btn').filter(b => text(b) === DICT_EN['fleet.expand'])
       assert.equal(buttons.length, 1)
       await click(buttons[0])
-      assert.ok(query(el, '.lc-inspector-prompt')!.className.includes('lc-inspector-prompt-open'))
+      assert.ok(query(el, '.lc-inspector-prompt').className.includes('lc-inspector-prompt-open'))
       await click(queryAll(el, '.lc-inspector-btn').filter(b => text(b) === DICT_EN['fleet.collapse'])[0])
-      assert.ok(!query(el, '.lc-inspector-prompt')!.className.includes('lc-inspector-prompt-open'))
+      assert.ok(!query(el, '.lc-inspector-prompt').className.includes('lc-inspector-prompt-open'))
       await m.unmount()
     } finally {
       if (realScroll !== undefined) Object.defineProperty(HTMLElement.prototype, 'scrollHeight', realScroll)
@@ -376,7 +376,7 @@ describe('UpgradeGate retention', () => {
   test('the dismissed ledger is bounded and dispose forgets dismissals', async () => {
     const gate = makeUpgradeGate(makeKit())
     for (let i = 0; i < 65; i++) {
-      const m = await mount(h(gate, { sessionId: 'gate-cap-' + i, current: '0.1.0', minimum: '0.2.0-rc.2' }))
+      const m = await mount(h(gate, { sessionId: `gate-cap-${i}`, current: '0.1.0', minimum: '0.2.0-rc.2' }))
       await click(query(m.container, '.lc-gate-ok'))
       await m.unmount()
     }
@@ -454,7 +454,7 @@ describe('PluginInfo', () => {
     await flush()
     assert.equal(fetchMock.mock.calls.length, 1)
     assert.equal(String(fetchMock.mock.calls[0]?.[0]), 'api/dsh-context/version')
-    assert.deepEqual(JSON.parse(String((fetchMock.mock.calls[0]?.[1] as { body: string }).body)), {})
+    assert.deepEqual(JSON.parse((fetchMock.mock.calls[0]?.[1] as { body: string }).body), {})
     assert.ok(text(m.container).includes('dsh-context (v1.0.0)'))
     assert.equal(query(m.container, '.lc-pi-update').textContent, '↑ v1.1.0')
     await m.unmount()

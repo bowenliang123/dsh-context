@@ -14,7 +14,7 @@ import type { Checkpoint, SessionLike } from './registryDriver'
 import { assertStatesPlainJson, driveTimeline } from '../helpers/projection'
 
 function fullLog(): TimelineEvent[] {
-  return [{ seq: 0, time: 0, type: 'session/created', data: {} } as unknown as TimelineEvent, ...canonicalLog()]
+  return [{ seq: 0, time: 0, type: 'session/created', data: {} }, ...canonicalLog()]
 }
 
 function bootSession(log = fullLog(), slim = false): { driver: RegistryDriver; session: SessionLike } {
@@ -192,7 +192,7 @@ describe('registry contract — the semantics every supported line shares', () =
     for (const event of malformed) {
       session.events[event.seq] = event
       session.seq = event.seq + 1
-      assert.doesNotThrow(() => driver.driveEvent(session, event))
+      assert.doesNotThrow(() => { driver.driveEvent(session, event) })
     }
     assert.ok(driver.snapshot(session).values.contextTimeline !== undefined)
   })
@@ -200,8 +200,8 @@ describe('registry contract — the semantics every supported line shares', () =
   test('registry registration rules: bad stateVersion and shared-key version conflicts are refused', () => {
     const driver = new RegistryDriver()
     const def = createContextTimelineDefinition({}, () => false)
-    assert.throws(() => driver.register({ ...def, key: 'x' as never, stateVersion: -1 }), RegistryViolationError)
-    assert.throws(() => driver.register({ ...def, key: 'y' as never, stateVersion: 1.5 }), RegistryViolationError)
+    assert.throws(() => driver.register({ ...def, key: 'x', stateVersion: -1 }), RegistryViolationError)
+    assert.throws(() => driver.register({ ...def, key: 'y', stateVersion: 1.5 }), RegistryViolationError)
     driver.register(def)
     assert.doesNotThrow(() => driver.register(createContextTimelineDefinition({}, () => false)))
     assert.throws(() => driver.register({ ...def, stateVersion: def.stateVersion + 1 }), RegistryViolationError)

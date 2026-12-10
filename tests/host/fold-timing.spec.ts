@@ -18,7 +18,7 @@ function step(seq: number, startMs: number, lmMs: number, opts: { tokenMs?: numb
     ? undefined
     : [chunkRec(startMs + opts.tokenMs, { type: 'text-delta', text: 'x' })]
   events.push(
-    assistantMessage(seq + 1, { time: startMs + lmMs, usage: opts.usage as never, stream }),
+    assistantMessage(seq + 1, { time: startMs + lmMs, usage: opts.usage, stream }),
     { type: 'step/end', seq: seq + 2, time: startMs + lmMs + 4000 },
   )
   return events
@@ -176,8 +176,8 @@ describe('timing — tool call durations', () => {
     const events: TimelineEvent[] = []
     let seq = 1
     for (let i = 0; i < 17; i++) {
-      events.push({ type: 'tool/call', seq: seq++, time: i * 1_000, data: { callId: 'c' + i, name: 't' + i, arguments: '{}' } })
-      events.push(toolResult(seq++, { callId: 'c' + i, content: text('ok'), time: i * 1_000 + (i === 0 ? 100 : 5_000) }))
+      events.push({ type: 'tool/call', seq: seq++, time: i * 1_000, data: { callId: `c${i}`, name: `t${i}`, arguments: '{}' } })
+      events.push(toolResult(seq++, { callId: `c${i}`, content: text('ok'), time: i * 1_000 + (i === 0 ? 100 : 5_000) }))
     }
     const { state } = driveTimeline(events)
     assert.equal(Object.keys(state.timing?.tools ?? {}).length, 16)
@@ -774,7 +774,7 @@ describe('timing — the idle carve (eventless stretches price out of the active
   test('a heartbeat flood skips the carve and keeps the wall figure whole', () => {
     const events: TimelineEvent[] = [stepStart(1, { time: 0 })]
     for (let i = 0; i < 1_030; i++) {
-      events.push(toolCall(i + 2, { callId: 'c' + i, name: 'bash', time: 1_000 + i }))
+      events.push(toolCall(i + 2, { callId: `c${i}`, name: 'bash', time: 1_000 + i }))
     }
     events.push(stepEnd(1_100, { time: 800_000 }))
     const { state } = driveTimeline(events)
@@ -859,8 +859,8 @@ describe('cumulative tallies in the fold', () => {
     const log: ReturnType<typeof toolCall>[] = [...baseLog()] as never[]
     for (let i = 0; i < 130; i++) {
       const seq = 4 + i * 2
-      log.push(toolCall(seq, { callId: 'c' + i, name: 'tool_' + i, arguments: '{}' }))
-      log.push(toolResult(seq + 1, { callId: 'c' + i, content: [{ type: 'text', text: 'ok' }] }))
+      log.push(toolCall(seq, { callId: `c${i}`, name: `tool_${i}`, arguments: '{}' }))
+      log.push(toolResult(seq + 1, { callId: `c${i}`, content: [{ type: 'text', text: 'ok' }] }))
     }
     const proto = log.length
     log.push(toolCall(proto, { callId: 'p', name: '__proto__', arguments: '{}' }))

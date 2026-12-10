@@ -34,7 +34,7 @@ function projectionSeat(values: Record<string, unknown>) {
       await notify()
     },
     async clear(key: string): Promise<void> {
-      delete values[key]
+      Reflect.deleteProperty(values, key)
       await notify()
     },
   }

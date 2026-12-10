@@ -40,15 +40,14 @@ beforeAll(() => {
     get(this: LayoutEl): number { return this.__scrollL ?? 0 },
     set(this: LayoutEl, v: number) {
       this.__scrollL = Math.max(0, Math.min(v, Math.max(0, this.scrollWidth - this.clientWidth)))
-      const el = this
-      queueMicrotask(() => { if (el.isConnected) el.dispatchEvent(new Event('scroll')) })
+      queueMicrotask(() => { if (this.isConnected) this.dispatchEvent(new Event('scroll')) })
     },
   })
 })
 
 afterAll(() => {
   for (const [name, desc] of saved) {
-    if (desc === undefined) delete (HTMLElement.prototype as unknown as Record<string, unknown>)[name]
+    if (desc === undefined) Reflect.deleteProperty(HTMLElement.prototype, name)
     else Object.defineProperty(HTMLElement.prototype, name, desc)
   }
 })

@@ -634,7 +634,7 @@ describe('the panel seat', () => {
       const { m } = await open()
       const rect = { left: 800, right: 900, top: 680, bottom: 700 }
       query(m.container, '.lc-dp').getBoundingClientRect = () =>
-        ({ ...rect, x: rect.left, y: rect.top, width: 100, height: 20, toJSON: () => '' }) as DOMRect
+        ({ ...rect, x: rect.left, y: rect.top, width: 100, height: 20, toJSON: () => '' })
 
       await toggle(m)
       const seated = panel()!

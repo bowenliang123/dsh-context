@@ -68,7 +68,7 @@ describe('detailStoreOf', () => {
 
   test('the page cache bounds retained payloads; a demoted session reads again', async () => {
     const calls = countingFetch()
-    const ids = Array.from({ length: 12 }, (_, i) => 'cap-' + i)
+    const ids = Array.from({ length: 12 }, (_, i) => `cap-${i}`)
     for (const id of ids) await visitStore(id)
     assert.equal(detailStoreOf(ids[11]).hasPayload, true, 'the newest visit stays cached')
     assert.equal(detailStoreOf(ids[0]).hasPayload, false, 'the oldest visit was demoted')
@@ -80,7 +80,7 @@ describe('detailStoreOf', () => {
 
   test('a mounted store is never demoted', async () => {
     countingFetch()
-    const ids = Array.from({ length: 12 }, (_, i) => 'live-' + i)
+    const ids = Array.from({ length: 12 }, (_, i) => `live-${i}`)
     const held = detailStoreOf(ids[0])
     const off = held.subscribe(() => {})
     held.request(1)
@@ -94,7 +94,7 @@ describe('detailStoreOf', () => {
 
   test('payload growth is trimmed as it lands, without waiting for the next open', async () => {
     countingFetch()
-    const ids = Array.from({ length: 12 }, (_, i) => 'burst-' + i)
+    const ids = Array.from({ length: 12 }, (_, i) => `burst-${i}`)
     const created: DetailStore[] = []
     for (const id of ids) {
       const store = detailStoreOf(id)
@@ -186,7 +186,7 @@ describe('detailStoreOf — pricing invalidation', () => {
     vi.stubGlobal('fetch', () => {
       calls++
       return new Promise((resolve) => {
-        release = () => resolve({ ok: true, status: 200, json: async () => ({ ok: true, value: detail(1) }) })
+        release = () => { resolve({ ok: true, status: 200, json: async () => ({ ok: true, value: detail(1) }) }) }
       })
     })
     const store = detailStoreOf('racing-priced')

@@ -23,9 +23,9 @@ function ctxOf(): CtxHarness {
   const fake = fakeCtx({})
   return {
     ctx: fake.ctx,
-    emit: fake.emit,
+    emit: fake.emit.bind(fake),
     disposed: () => fake.disposers.length === 0,
-    dispose: fake.dispose,
+    dispose: fake.dispose.bind(fake),
   }
 }
 
@@ -46,9 +46,7 @@ async function shadowSeed(
   gate2: { admit: <T>(read: () => Promise<T>) => Promise<T | undefined> },
   events: TimelineEvent[],
 ): Promise<TimelineState | null> {
-  const shadow = new DetailShadow(harness.ctx, bounds, gate2, () => (id, options) => {
-    void id
-    void options
+  const shadow = new DetailShadow(harness.ctx, bounds, gate2, () => (_id, _options) => {
     return Promise.resolve({ events, [Symbol.dispose]: () => {} })
   })
   return shadow.stateOf('s1')
@@ -124,7 +122,6 @@ describe('DetailShadow', () => {
       },
     }, () => (id, options) => {
       reads.count++
-      void id
       return observeOf(events, reads)(id, options)
     })
     const pending = shadow.stateOf('s1')
@@ -251,13 +248,12 @@ describe('DetailShadow', () => {
       },
     }, () => (id, options) => {
       reads.count++
-      void id
       return observeOf(events, reads)(id, options)
     })
     const pending = shadow.stateOf('s1')
     harness.emit('session/event', { nope: true }, log(4, 1)[1])
     harness.emit('session/disposed', { nope: true })
-    harness.emit('session/event', { id: 's1' }, 'junk' as unknown as TimelineEvent)
+    harness.emit('session/event', { id: 's1' }, 'junk')
     harness.emit('session/event', { id: 's1' }, log(1, 2)[1])
     harness.emit('session/event', { id: 's1' }, { type: 'user/message', seq: null })
     release!()
@@ -270,9 +266,7 @@ describe('DetailShadow', () => {
   test('a session disposed mid-seed aborts at the next yield and still disposes its lease once', async () => {
     const harness = ctxOf()
     const disposed = { count: 0 }
-    const shadow = new DetailShadow(harness.ctx, BOUNDS, gate(), () => (id, options) => {
-      void id
-      void options
+    const shadow = new DetailShadow(harness.ctx, BOUNDS, gate(), () => (_id, _options) => {
       return Promise.resolve({
         events: log(1, 3_200),
         [Symbol.dispose]: () => { disposed.count++ },
@@ -319,7 +313,6 @@ describe('DetailShadow', () => {
         return read()
       },
     }, () => (id, options) => {
-      void id
       return observeOf(events)(id, options)
     })
     const pending = shadow.stateOf('s1')
@@ -337,7 +330,7 @@ describe('DetailShadow', () => {
     const called: string[] = []
     const wrapped = observeFaceOf({ get: () => ({ observeSession: (id: string) => { called.push(id); return Promise.resolve({}) } }) } as never)
     assert.ok(wrapped !== undefined)
-    await wrapped!('s9', {})
+    await wrapped('s9', {})
     assert.deepEqual(called, ['s9'])
     assert.equal(observeFaceOf({ get: () => ({}) } as never), undefined)
   })
@@ -388,9 +381,7 @@ describe('DetailShadow', () => {
       userMessage(2, [{ type: 'text', text: 'hi' }], { kind: 'user' }),
       assistantMessage(3, { turn: 1, step: 0, usage: { inputTokens: 10, outputTokens: 5 } }),
     ]
-    const shadow = new DetailShadow(harness.ctx, BOUNDS, gate(), () => (id, options) => {
-      void id
-      void options
+    const shadow = new DetailShadow(harness.ctx, BOUNDS, gate(), () => (_id, _options) => {
       reads++
       return Promise.resolve({ events, [Symbol.dispose]: () => {} })
     }, 0, 1)

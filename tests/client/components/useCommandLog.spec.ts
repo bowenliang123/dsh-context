@@ -458,7 +458,7 @@ describe('MissionPulse delegation records', () => {
     const mounted = await mount(pulse(rows))
     assert.ok(text(query(mounted.container, '.lc-pulse-inspector')).includes('second'))
     assert.ok(query(mounted.container, '[data-comms-key="child:2:2000:relay"]').className.includes('lc-comms-event-open'))
-    const scroller = query<HTMLElement>(mounted.container, '[data-sequence-scroller]')
+    const scroller = query(mounted.container, '[data-sequence-scroller]')
     Object.defineProperties(scroller, {
       clientWidth: { configurable: true, value: 200 },
       scrollWidth: { configurable: true, value: 1000 },
@@ -466,7 +466,7 @@ describe('MissionPulse delegation records', () => {
     })
     assert.equal(scroller.scrollLeft, 0)
     await act(async () => { scroller.dispatchEvent(new Event('scroll')) })
-    assert.equal(query<HTMLElement>(mounted.container, '.lc-pulse-lane-labels-rows').style.transform, 'translateY(-120px)')
+    assert.equal(query(mounted.container, '.lc-pulse-lane-labels-rows').style.transform, 'translateY(-120px)')
     const laneButton = query<HTMLButtonElement>(mounted.container, '[data-agent="child"]')
     scroller.scrollTop = 0
     await act(async () => { laneButton.dispatchEvent(new FocusEvent('focusin', { bubbles: true })) })
@@ -481,14 +481,14 @@ describe('MissionPulse delegation records', () => {
     scroller.scrollLeft = 300
     await mounted.update(pulse([...rows]))
     assert.equal(scroller.scrollLeft, 300)
-    const events = queryAll<HTMLElement>(mounted.container, '.lc-pulse-event')
+    const events = queryAll(mounted.container, '.lc-pulse-event')
     assert.deepEqual(events.map(event => event.dataset.eventKey), ['root:4:child', 'child:1:1000:relay', 'child:2:2000:relay'])
     assert.equal(events[0].dataset.record, 'delegation')
     assert.equal(events[0].style.getPropertyValue('--lc-ch-a'), 'red')
     assert.equal(events[0].style.getPropertyValue('--lc-ch-b'), 'blue')
     assert.equal(queryAll(mounted.container, '.lc-pulse-lane-baseline').length, 2)
-    const laneLabel = query<HTMLElement>(mounted.container, '[data-lane-label="root"]')
-    const laneTrack = query<HTMLElement>(mounted.container, '[data-lane="root"]')
+    const laneLabel = query(mounted.container, '[data-lane-label="root"]')
+    const laneTrack = query(mounted.container, '[data-lane="root"]')
     assert.equal(laneLabel.style.getPropertyValue('--lc-lane-hue'), 'red')
     assert.equal(laneTrack.style.getPropertyValue('--lc-lane-hue'), 'red')
     await act(async () => { laneLabel.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })) })
@@ -599,10 +599,10 @@ describe('MissionPulse delegation records', () => {
       rich: makeRichText(kit),
       t: kit.t,
     }))
-    const events = queryAll<HTMLElement>(mounted.container, '.lc-pulse-event')
+    const events = queryAll(mounted.container, '.lc-pulse-event')
     assert.equal(events.length, 3)
     assert.deepEqual(
-      queryAll<HTMLElement>(mounted.container, '.lc-pulse-event-list .lc-comms-event').map(el => el.dataset.commsKey),
+      queryAll(mounted.container, '.lc-pulse-event-list .lc-comms-event').map(el => el.dataset.commsKey),
       ['other:2:peer', 'bare:3:barechild', 'parent:1:child'],
     )
     assert.equal(queryAll(mounted.container, '[data-comms-key="bare:3:barechild"] .lc-comms-preview-text').length, 0)
@@ -615,7 +615,7 @@ describe('MissionPulse delegation records', () => {
     assert.equal(queryAll(mounted.container, '.lc-pulse-event-list .lc-comms-event').length, 0)
     await click(chips[3])
     await click(chips[0])
-    await click(queryAll<HTMLElement>(mounted.container, '.lc-pulse-event')[0])
+    await click(queryAll(mounted.container, '.lc-pulse-event')[0])
     assert.deepEqual(details.requestFull.mock.calls, [['child']])
     const actions = queryAll<HTMLButtonElement>(mounted.container, '.lc-pulse-delegation-actions button')
     await click(actions[0])
@@ -627,12 +627,12 @@ describe('MissionPulse delegation records', () => {
     await click(actions[2])
     assert.deepEqual(open.mock.calls, [['child']])
     assert.deepEqual(enter.mock.calls, [['child']])
-    await click(queryAll<HTMLElement>(mounted.container, '.lc-pulse-event')[0])
+    await click(queryAll(mounted.container, '.lc-pulse-event')[0])
     assert.ok(text(query(mounted.container, '.lc-pulse-inspector')).includes('Peer duty'))
     const laneSearch = query<HTMLInputElement>(mounted.container, '.lc-pulse-timeline .lc-pulse-search')
     await typeText(laneSearch, 'peer')
     assert.deepEqual(
-      queryAll<HTMLElement>(mounted.container, '[data-lane-label]').map(el => el.dataset.laneLabel),
+      queryAll(mounted.container, '[data-lane-label]').map(el => el.dataset.laneLabel),
       ['other', 'peer'],
     )
     assert.ok(query(mounted.container, '[data-lane-label="peer"]').className.includes('lc-pulse-lane-match'))
@@ -726,7 +726,7 @@ describe('FleetView Mission Pulse states', () => {
     let release!: () => void
     vi.stubGlobal('fetch', () => {
       reads += 1
-      if (reads === 1) return new Promise(res => { release = () => { res({ ok: false, status: 503 } as Response) } })
+      if (reads === 1) return new Promise(res => { release = () => { res({ ok: false, status: 503 }) } })
       return Promise.resolve({ ok: false, status: 503 } as Response)
     })
     const ctx = new TestClientCtx({ services: { sessions: selfOnly('sv-cold') } })
@@ -923,7 +923,7 @@ describe('PulseEvents — stream interactions', () => {
     const rows = rowsOf(70)
     const events = pulseEventItemsOf(rows, [])
     const m = await mount(h(PulseEvents, propsOf(events)))
-    const list = query<HTMLElement>(m.container, '.lc-pulse-event-list')
+    const list = query(m.container, '.lc-pulse-event-list')
     Object.defineProperties(list, {
       clientHeight: { configurable: true, value: 640 },
       scrollTop: { configurable: true, value: 0, writable: true },
@@ -932,12 +932,12 @@ describe('PulseEvents — stream interactions', () => {
     await until(() => queryAll(m.container, '[data-comms-key]').length < 70, 'the stream never windowed')
     list.scrollTop = 1000
     await act(async () => { list.dispatchEvent(new Event('scroll')) })
-    await until(() => queryAll<HTMLElement>(m.container, '.lc-pulse-event-list > li[aria-hidden]').length === 2, 'both window pads never rendered')
-    const [topPad] = queryAll<HTMLElement>(m.container, '.lc-pulse-event-list > li[aria-hidden]')
+    await until(() => queryAll(m.container, '.lc-pulse-event-list > li[aria-hidden]').length === 2, 'both window pads never rendered')
+    const [topPad] = queryAll(m.container, '.lc-pulse-event-list > li[aria-hidden]')
     assert.ok(Number.parseFloat(topPad.style.height) > 0)
     list.scrollTop = 0
     await act(async () => { list.dispatchEvent(new Event('scroll')) })
-    await until(() => queryAll<HTMLElement>(m.container, '.lc-pulse-event-list > li[aria-hidden]').length === 1, 'the window never returned to the top')
+    await until(() => queryAll(m.container, '.lc-pulse-event-list > li[aria-hidden]').length === 1, 'the window never returned to the top')
     const frames: FrameRequestCallback[] = []
     vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
       frames.push(callback)

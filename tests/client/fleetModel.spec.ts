@@ -210,7 +210,7 @@ describe('useFleetModel', () => {
       headOfMany: (): Promise<Map<string, ContextTimeline>> => {
         calls += 1
         if (fail) return Promise.reject(new Error('down'))
-        return Promise.resolve(new Map())
+        return Promise.resolve(new Map<string, ContextTimeline>())
       },
     }
     const box: { current: FleetModel | null } = { current: null }
@@ -735,19 +735,19 @@ describe('activateViewTab', () => {
 
 describe('focus relays stay bounded and release on dispose', () => {
   test('the pending focus map keeps only its newest sixteen sessions', () => {
-    for (let i = 0; i < 17; i++) requestContextFocus('focus-cap-' + i, i)
+    for (let i = 0; i < 17; i++) requestContextFocus(`focus-cap-${i}`, i)
     assert.equal(takeContextFocus('focus-cap-0'), null)
     assert.equal(takeContextFocus('focus-cap-16'), 16)
   })
 
   test('the member focus map keeps only its newest eight sessions', () => {
-    for (let i = 0; i < 9; i++) requestFleetMemberFocus('member-cap-' + i, 'm' + i)
+    for (let i = 0; i < 9; i++) requestFleetMemberFocus(`member-cap-${i}`, `m${i}`)
     assert.equal(currentFleetMemberFocus('member-cap-0'), null)
     assert.equal(currentFleetMemberFocus('member-cap-8'), 'm8')
   })
 
   test('the view relay keeps only its newest sixteen sessions', () => {
-    for (let i = 0; i < 17; i++) requestContextView('view-cap-' + i, 'tools')
+    for (let i = 0; i < 17; i++) requestContextView(`view-cap-${i}`, 'tools')
     assert.equal(takeContextViewRequest('view-cap-0'), null)
     assert.equal(takeContextViewRequest('view-cap-16'), 'tools')
   })
@@ -844,7 +844,7 @@ describe('makeViewKit', () => {
       if (params) for (const k in params) s = s.replace('{' + k + '}', String(params[k]))
       return s
     }
-    const kit = makeViewKit(liveT, locale as never)
+    const kit = makeViewKit(liveT, locale)
     const Live = (): ReturnType<typeof h> => {
       kit.useLocaleTick()
       return h('span', null, kit.t('files.title'))

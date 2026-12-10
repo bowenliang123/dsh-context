@@ -26,7 +26,7 @@ vi.mock('@deepseek-ai/dsh-client-ui-primitives', async () => {
   return {
     MarkdownText: (props: Record<string, unknown>) => {
       captured.markdownProps = props
-      return React.createElement('div', null, String(props.text ?? ''))
+      return React.createElement('div', null, (props.text ?? '') as string)
     },
     JsonTree: () => React.createElement('div', null, 'json-tree'),
     IconCopyOutlineRegular: () => React.createElement('span', null),

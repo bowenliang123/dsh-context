@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, test } from 'vitest'
 import { resolveBounds, type FoldBounds } from '../../src/host/config'
-import { applyTimeline, type TimelineEvent } from '../../src/host/fold'
+import { applyTimeline } from '../../src/host/fold'
 import { archiveWindowOf, createTimelineState, deriveHeadState, noteCommandCall, trimState, trimHeadState, type TimelineState } from '../../src/host/foldState'
 import { codeDispatchStart, jobRegistered, jobSettled, planMode, toolCall } from './helpers/events'
 import { buildTimelineHead } from '../../src/host/foldWire'
@@ -18,7 +18,7 @@ describe('head state slimming', () => {
     const st = createTimelineState()
     st.requests.push(...Array.from({ length: 5 }, (_, i) => ({ seq: i, time: i, total: i })))
     st.events.push({ seq: 1, time: 1, kind: 'inject', form: 'context' })
-    st.commands.push(rec('done'), rec('running', { status: 'running' }), ...Array.from({ length: 20 }, (_, i) => rec('r' + i, { status: 'running' })))
+    st.commands.push(rec('done'), rec('running', { status: 'running' }), ...Array.from({ length: 20 }, (_, i) => rec(`r${i}`, { status: 'running' })))
     st.fileOps.push({ seq: 1, path: 'a', kind: 'read', tool: 'read', err: false, added: 0, removed: 0 })
     st.spans.push({ kind: 'text', start: 1, end: 2 })
     st.archived.push({ seq: 1, cat: 'user', tokens: 1 })
@@ -43,9 +43,9 @@ describe('head state slimming', () => {
     noteCommandCall(st, 'a')
     noteCommandCall(st, 'b')
     assert.deepEqual(st.commandCalls, ['a', 'b'])
-    for (let i = 0; i < 1030; i++) noteCommandCall(st, 'x' + i)
+    for (let i = 0; i < 1030; i++) noteCommandCall(st, `x${i}`)
     assert.equal(st.commandCalls?.length, 1024)
-    assert.equal(st.commandCalls?.[0], 'x' + (1030 - 1024))
+    assert.equal(st.commandCalls?.[0], `x${1030 - 1024}`)
     assert.equal(st.commandCallsOverflow, true, 'evicting call ids turns on the overflow fallback')
     const overflowed = applyTimeline({ ...createTimelineState(), detailRev: 1, commandCalls: ['old'], commandCallsOverflow: true }, jobSettled(9, { callId: 'evicted', finishedAt: 9, status: 'completed' }), HEAD)
     assert.equal(overflowed.detailRev, 2, 'late settlements of evicted ids still refresh the detail revision')
@@ -61,7 +61,7 @@ describe('head state slimming', () => {
   })
 
   test('a head-only ledger cap never mutates the predecessor', () => {
-    const state: TimelineState = { ...createTimelineState(), commandCalls: Array.from({ length: 1024 }, (_, i) => 'c' + i) }
+    const state: TimelineState = { ...createTimelineState(), commandCalls: Array.from({ length: 1024 }, (_, i) => `c${i}`) }
     const shared = state.commandCalls
     const next = applyTimeline(state, toolCall(1, { callId: 'new', name: 'bash', arguments: JSON.stringify({ command: 'pwd' }) }), HEAD)
     assert.equal(state.commandCalls?.length, 1024)
@@ -83,7 +83,7 @@ describe('head state slimming', () => {
   })
 
   test('a derived state skips call-less records and caps the carried ids', () => {
-    const commands = Array.from({ length: 1030 }, (_, i) => rec('call-' + i))
+    const commands = Array.from({ length: 1030 }, (_, i) => rec(`call-${i}`))
     commands.push(rec())
     const derived = deriveHeadState({
       surface: [],
@@ -193,7 +193,7 @@ describe('head state slimming', () => {
 
   test('the head plan-mode and compaction events still drop detail rows', () => {
     const st = { ...createTimelineState(), detailRev: 1 }
-    const next = applyTimeline(st, planMode(2, { active: true }) as TimelineEvent, HEAD)
+    const next = applyTimeline(st, planMode(2, { active: true }), HEAD)
     assert.equal(next.detailRev, 2)
     assert.deepEqual(next.events, [])
   })

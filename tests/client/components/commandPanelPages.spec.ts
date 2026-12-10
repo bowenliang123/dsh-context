@@ -146,7 +146,7 @@ describe('CommandPanel — incremental history fill', () => {
       const failedTwelve = cmd(12, { cmd: 'echo 12', status: 'failed', end: undefined })
       await m.update(h(PagedPanel, { commands: [failedTwelve, fourteen], floor: 11, fetchOlder }))
       await settle(0)
-      const row = queryAll<HTMLElement>(m.container, '.lc-cmd-row').find(r => text(r).includes('echo 12'))
+      const row = queryAll(m.container, '.lc-cmd-row').find(r => text(r).includes('echo 12'))
       assert.ok(row !== undefined && queryAll(row, '.lc-cmd-st-fail').length === 1, 'the served update replaced the copy')
 
       await m.update(h(PagedPanel, { commands: [failedTwelve, fourteen], floor: 11, fetchOlder }))
@@ -384,24 +384,24 @@ describe('CommandPanel row windowing', () => {
   test('never mounts the full list: the window follows the scroll with full-height pads', async () => {
     const m = await mount(h(Panel, { commands: commandsOf(400), workspace: '/repo' }))
     try {
-      const list = query<HTMLElement>(m.container, '.lc-cmd-list')
+      const list = query(m.container, '.lc-cmd-list')
       assert.equal(list.clientHeight, LIST_HEIGHT)
       const initial = queryAll(m.container, '.lc-cmd-item').length
       assert.ok(initial < 400, `bounded first paint (${initial})`)
       assert.ok(initial >= 8, 'a window wide enough to scroll through')
       assert.equal(queryAll(m.container, '.lc-cmd-item').length, 13)
       assert.equal(rowSeqs(m.container)[0], 0, 'the window starts at the newest row')
-      const [headPad] = queryAll<HTMLElement>(m.container, '.lc-row-pad')
+      const [headPad] = queryAll(m.container, '.lc-row-pad')
       assert.equal(headPad.style.height, '17802px', 'a bottom spacer keeps the full scroll height')
 
       list.scrollTop = 900
       await act(async () => { list.dispatchEvent(new Event('scroll')) })
-      await until(() => queryAll<HTMLElement>(m.container, '.lc-row-pad').length === 2, 'a top pad appears after scrolling')
+      await until(() => queryAll(m.container, '.lc-row-pad').length === 2, 'a top pad appears after scrolling')
       const seqs = rowSeqs(m.container)
       assert.equal(seqs.length, 18)
       assert.equal(seqs[0], 14, 'the window starts at the row reaching the viewport top')
       assert.equal(seqs.at(-1), 31, 'the window ends at the row covering the viewport bottom plus overscan')
-      const [topPad, bottomPad] = queryAll<HTMLElement>(m.container, '.lc-row-pad')
+      const [topPad, bottomPad] = queryAll(m.container, '.lc-row-pad')
       assert.equal(topPad.style.height, '644px')
       assert.equal(bottomPad.style.height, '16928px')
       await m.unmount()
@@ -417,24 +417,24 @@ describe('CommandPanel row windowing', () => {
       const m = await mount(h(Panel, { commands: commandsOf(400), workspace: '/repo' }))
       await measureRows(index => (index % 5 === 0 ? 90 : 30))
       assert.ok(queryAll(m.container, '.lc-cmd-item').length < 400, 'mixed heights stay windowed')
-      const [first] = queryAll<HTMLElement>(m.container, '.lc-cmd-toggle')
+      const [first] = queryAll(m.container, '.lc-cmd-toggle')
       assert.ok(first !== undefined)
       assert.equal(first.getAttribute('aria-expanded'), 'false')
       await act(async () => { first.click() })
       assert.ok(query(m.container, '.lc-cmd-detail') !== null, 'the row expands')
-      assert.equal(queryAll<HTMLElement>(m.container, '.lc-cmd-toggle')[0].getAttribute('aria-expanded'), 'true')
+      assert.equal(queryAll(m.container, '.lc-cmd-toggle')[0].getAttribute('aria-expanded'), 'true')
       assert.ok(queryAll(m.container, '.lc-cmd-item').length < 400, 'the expanded row keeps the list windowed')
       const observer = ControlledResizeObserver.rowObserver(target => target.classList.contains('lc-cmd-item'))
       const expanded = observer.targets.find(target => (target as HTMLElement).querySelector('.lc-cmd-detail') !== null)
       assert.ok(expanded !== undefined, 'the expanded item is measured')
       await act(async () => { observer.settle(420, expanded) })
       assert.ok(queryAll(m.container, '.lc-cmd-item').length < 400, 'a tall expanded item does not expand the window')
-      await act(async () => { query<HTMLElement>(m.container, '.lc-cmd-toggle').click() })
+      await act(async () => { query(m.container, '.lc-cmd-toggle').click() })
       assert.ok(queryAll(m.container, '.lc-cmd-detail').length === 0)
-      await act(async () => { query<HTMLElement>(m.container, '.lc-cmd-toggle').click() })
+      await act(async () => { query(m.container, '.lc-cmd-toggle').click() })
       assert.ok(query(m.container, '.lc-cmd-detail') !== null, 'the collapsed row re-expands')
       for (let toggle = 0; toggle < 8; toggle++) {
-        await act(async () => { query<HTMLElement>(m.container, '.lc-cmd-toggle').click() })
+        await act(async () => { query(m.container, '.lc-cmd-toggle').click() })
         assert.equal(queryAll(m.container, '.lc-cmd-detail').length === 1, toggle % 2 === 1, `toggle ${toggle} alternates the detail`)
         assert.ok(queryAll(m.container, '.lc-cmd-item').length < 400, 'every toggle keeps the list windowed')
       }
@@ -452,14 +452,14 @@ describe('CommandPanel row windowing', () => {
       onLocate: rec => { located.push(rec) },
     }))
     try {
-      const roving = queryAll<HTMLElement>(m.container, '.lc-cmd-toggle').filter(toggle => toggle.tabIndex === 0)
+      const roving = queryAll(m.container, '.lc-cmd-toggle').filter(toggle => toggle.tabIndex === 0)
       assert.equal(roving.length, 1, 'one tab stop for the rows')
       await act(async () => {
         roving[0].focus()
         roving[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true, cancelable: true }))
       })
       await until(() => activeTitle()?.includes('item-0') === true, 'End reaches and focuses the oldest row')
-      assert.equal(queryAll<HTMLElement>(m.container, '.lc-cmd-toggle').filter(toggle => toggle.tabIndex === 0).length, 1)
+      assert.equal(queryAll(m.container, '.lc-cmd-toggle').filter(toggle => toggle.tabIndex === 0).length, 1)
       await act(async () => {
         document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true, cancelable: true }))
       })
@@ -468,7 +468,7 @@ describe('CommandPanel row windowing', () => {
         document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }))
       })
       await until(() => activeTitle()?.includes('item-398') === true, 'ArrowDown moves one row')
-      const locate = query<HTMLElement>(m.container, '.lc-cmd-time-link')
+      const locate = query(m.container, '.lc-cmd-time-link')
       assert.equal(locate.tagName, 'BUTTON')
       assert.ok((locate.getAttribute('aria-label') ?? '').length > 0)
       await act(async () => { locate.click() })
@@ -502,7 +502,7 @@ const Jump = makeContextJumpButton(asClientCtx(new TestClientCtx()), kit, create
 const SESSION = 'sv-jump'
 
 function chatWith(nodes: unknown): { useChat?: UseChatLike } {
-  return { useChat: (sel => sel({ legacy: { nodes: nodes as readonly ConversationNodeLike[] } })) as UseChatLike }
+  return { useChat: (sel => sel({ legacy: { nodes: nodes as readonly ConversationNodeLike[] } })) }
 }
 
 const reply = { kind: 'assistant', seq: 4, messageId: 'msg-4' }

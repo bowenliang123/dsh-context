@@ -71,7 +71,7 @@ function gatedBoot(ids: readonly string[], options: { idleMs?: number; tokens?: 
 }> {
   let count = 0
   let release!: () => void
-  const gate = new Promise<void>((resolve) => { release = () => resolve() })
+  const gate = new Promise<void>((resolve) => { release = () => { resolve() } })
   return (async () => {
     const values = Object.fromEntries(ids.map((id, index) => [id, valuesOf(options.tokens?.[index] ?? 10)]))
     const harness = await boot({
@@ -112,7 +112,7 @@ describe('overview memory: disk cache, idle release, incremental updates', () =>
     const unchanged = await call(harness, { part: 'summary', revision })
     assert.deepEqual(unchanged.reply.value, { revision, unchanged: true })
     assert.ok(unchanged.bytes < 400, `the unchanged poll stays tiny (${unchanged.bytes} B)`)
-    harness.dispose()
+    void harness.dispose()
   })
 
   test('warm materializes the full rows without an HTTP request and the first paint reuses them', async () => {
@@ -125,7 +125,7 @@ describe('overview memory: disk cache, idle release, incremental updates', () =>
     const first = await call(harness, { part: 'summary' })
     assert.equal(summaryOf(first).sessions, 2)
     assert.deepEqual(harness.calls.cached, ['a', 'b'], 'the HTTP paint performs no second projection build')
-    harness.dispose()
+    void harness.dispose()
   })
 
   test('concurrent warm calls coalesce one follow-up and disposal stops a pending scan', async () => {
@@ -134,8 +134,8 @@ describe('overview memory: disk cache, idle release, incremental updates', () =>
     let lists = 0
     let releaseFirst!: () => void
     let releaseThird!: () => void
-    const firstGate = new Promise<void>(resolve => { releaseFirst = () => resolve() })
-    const thirdGate = new Promise<void>(resolve => { releaseThird = () => resolve() })
+    const firstGate = new Promise<void>(resolve => { releaseFirst = () => { resolve() } })
+    const thirdGate = new Promise<void>(resolve => { releaseThird = () => { resolve() } })
     const harness = await boot({
       persistence: PERSISTENCE,
       records,
@@ -157,7 +157,7 @@ describe('overview memory: disk cache, idle release, incremental updates', () =>
     const third = harness.warm()
     await sleep(5)
     assert.equal(lists, 3)
-    harness.dispose()
+    void harness.dispose()
     releaseThird()
     await third
     await harness.warm()
@@ -166,7 +166,7 @@ describe('overview memory: disk cache, idle release, incremental updates', () =>
   test('warm contains a corpus read failure without an unhandled rejection', async () => {
     const harness = await boot({ listSessions: () => Promise.reject(new Error('listing failed')) })
     await harness.warm()
-    harness.dispose()
+    void harness.dispose()
   })
 
   test('a large cold corpus captures durable identities in the background so the first paint is not blocked', async () => {
@@ -185,7 +185,7 @@ describe('overview memory: disk cache, idle release, incremental updates', () =>
     assert.ok(harness.cache.saveCalls >= 1, 'the captured identities reach the disk cache')
     assert.equal(harness.state.savedRecords.length, 130)
     assert.ok(harness.state.savedRecords.every(record => record.identity !== null))
-    harness.dispose()
+    void harness.dispose()
   })
 
   test('a rejected background-capture save requests a rebuild without changing the painted corpus', async () => {
@@ -248,7 +248,7 @@ describe('overview memory: disk cache, idle release, incremental updates', () =>
     harness.state.coverage.running = false
     await sleep(80)
     assert.equal(harness.cache.captureCalls.length, 1, 'the capture starts once the backfill pass finishes')
-    harness.dispose()
+    void harness.dispose()
   })
 
   test('a capture waiting on an unverified backfill starts once coverage completes, and a disposed route starts nothing', async () => {
@@ -268,7 +268,7 @@ describe('overview memory: disk cache, idle release, incremental updates', () =>
     harness.state.coverage = { ...harness.state.coverage, complete: true }
     await sleep(80)
     assert.equal(harness.cache.captureCalls.length, 1)
-    harness.dispose()
+    void harness.dispose()
 
     const disposed = await boot({
       persistence: PERSISTENCE,
@@ -280,7 +280,7 @@ describe('overview memory: disk cache, idle release, incremental updates', () =>
     for (const id of ids) disposed.state.captureIdentities.set(id, identityOf(id))
     disposed.state.coverage = { ...disposed.state.coverage, complete: false, running: true }
     await call(disposed, { part: 'summary' })
-    disposed.dispose()
+    void disposed.dispose()
     await sleep(80)
     assert.equal(disposed.cache.captureCalls.length, 0, 'a disposed route never captures')
   })
@@ -301,7 +301,7 @@ describe('overview memory: disk cache, idle release, incremental updates', () =>
     assert.equal(harness.cache.captureCalls.length, 1)
     const second = await call(harness, { part: 'summary' })
     assert.equal(summaryOf(second).sessions, 130, 'the route keeps serving after a capture failure')
-    harness.dispose()
+    void harness.dispose()
   })
 
   test('an idle release flushes the cache; the warm reload reuses persisted rows without projection reads', async () => {
@@ -330,7 +330,7 @@ describe('overview memory: disk cache, idle release, incremental updates', () =>
     assert.notEqual(refreshedRevision, revision)
     const unchanged = await call(harness, { part: 'summary', revision: refreshedRevision })
     assert.deepEqual(unchanged.reply.value, { revision: refreshedRevision, unchanged: true })
-    harness.dispose()
+    void harness.dispose()
   })
 
   test('an idle release resets the scan window', async () => {
@@ -341,7 +341,7 @@ describe('overview memory: disk cache, idle release, incremental updates', () =>
     await sleep(20)
     await call(harness, { part: 'summary', revision: revisionOf(first) })
     assert.ok(harness.calls.list > reads, 'the released scan was not reused')
-    harness.dispose()
+    void harness.dispose()
   })
 
   test('a build longer than the idle window releases the feed only after it completes', async () => {
@@ -355,7 +355,7 @@ describe('overview memory: disk cache, idle release, incremental updates', () =>
     assert.equal(summaryOf(first).sessions, 2)
     await sleep(20)
     assert.ok(gated.harness.cache.flushCalls >= 1, 'the completed build arms a fresh idle release')
-    gated.harness.dispose()
+    void gated.harness.dispose()
   })
 
   test('a long warm build re-arms the idle release after it completes', async () => {
@@ -368,7 +368,7 @@ describe('overview memory: disk cache, idle release, incremental updates', () =>
     await warming
     await sleep(20)
     assert.ok(gated.harness.cache.flushCalls >= 1, 'the completed warm build arms a fresh idle release')
-    gated.harness.dispose()
+    void gated.harness.dispose()
   })
 
   test('a warm follow-up round never releases between iterations', async () => {
@@ -380,7 +380,7 @@ describe('overview memory: disk cache, idle release, incremental updates', () =>
     assert.equal(gated.harness.cache.flushCalls, 0, 'no release lands between warm iterations')
     await sleep(20)
     assert.ok(gated.harness.cache.flushCalls >= 1, 'the settled warm loop arms the release')
-    gated.harness.dispose()
+    void gated.harness.dispose()
   })
 
   test('overlapping requests release only after the last one settles', async () => {
@@ -396,7 +396,7 @@ describe('overview memory: disk cache, idle release, incremental updates', () =>
     assert.equal(two.reply.ok, true)
     await sleep(20)
     assert.ok(gated.harness.cache.flushCalls >= 1, 'the shared activity arms one release after both settle')
-    gated.harness.dispose()
+    void gated.harness.dispose()
   })
 
   test('a failed build still re-arms the idle release', async () => {
@@ -418,20 +418,20 @@ describe('overview memory: disk cache, idle release, incremental updates', () =>
     const recovered = await call(harness, { part: 'summary' })
     assert.equal(recovered.reply.ok, true)
     assert.equal(summaryOf(recovered).sessions, 2)
-    harness.dispose()
+    void harness.dispose()
   })
 
   test('a disposed route never re-arms the idle release', async () => {
     const gated = await gatedBoot(['a', 'b'], { idleMs: 5 })
     const pending = call(gated.harness, { part: 'summary' })
     while (gated.yields() < 1) await sleep(1)
-    gated.harness.dispose()
+    void gated.harness.dispose()
     gated.release()
     const first = await pending
     assert.equal(first.reply.ok, true, 'the in-flight request still answers')
     await sleep(20)
     assert.equal(gated.harness.cache.flushCalls, 0, 'a disposed route never re-arms the release')
-    gated.harness.dispose()
+    void gated.harness.dispose()
   })
 
   test('a pre-populated disk cache serves the first paint without any projection read', async () => {
@@ -444,7 +444,7 @@ describe('overview memory: disk cache, idle release, incremental updates', () =>
     assert.equal(summaryOf(first).sessions, 2)
     assert.deepEqual(harness.calls.cached, [], 'validated persisted rows skip the projection cache')
     assert.equal(harness.cache.saveCalls, 1, 'the initial retain save prunes any offline-deleted ids')
-    harness.dispose()
+    void harness.dispose()
   })
 
   test('an offline deletion is pruned on the initial warm-cache load', async () => {
@@ -458,7 +458,7 @@ describe('overview memory: disk cache, idle release, incremental updates', () =>
     assert.deepEqual(harness.calls.cached, [])
     assert.equal(harness.cache.saveCalls, 1)
     assert.deepEqual(harness.state.savedRecords.map(record => record.session.id), ['a'])
-    harness.dispose()
+    void harness.dispose()
   })
 
   test('an equal-size corpus replacement prunes the removed id', async () => {
@@ -492,7 +492,7 @@ describe('overview memory: disk cache, idle release, incremental updates', () =>
     assert.equal(summaryOf(first).sessions, 2)
     assert.deepEqual(harness.calls.cached, ['a'], 'only the invalidated record is refolded')
     assert.equal(harness.cache.saveCalls, 1)
-    harness.dispose()
+    void harness.dispose()
   })
 
   test('backfill folds drain incrementally, overflow marks every cold session dirty, and unknown ids are ignored', async () => {
@@ -518,7 +518,7 @@ describe('overview memory: disk cache, idle release, incremental updates', () =>
     assert.equal(harness.calls.cached.length, readsAfterFirst + 1 + 2, 'an overflow refolds every cold session')
     const overflowRevision = revisionOf(overflow)
     assert.notEqual(overflowRevision, foldedRevision)
-    harness.dispose()
+    void harness.dispose()
   })
 
   test('a fold-journal overflow reloads every worker-only cached session before rebuilding', async () => {
@@ -550,7 +550,7 @@ describe('overview memory: disk cache, idle release, incremental updates', () =>
     const second = await call(harness, { part: 'summary', revision })
     assert.deepEqual(second.reply.value, { revision, unchanged: true }, 'no fold drain, no revision move')
     assert.deepEqual(harness.state.foldCalls, [])
-    harness.dispose()
+    void harness.dispose()
   })
 
   test('refresh detects changed durable identities, captures new sessions, and keeps identities when a refresh skips them', async () => {
@@ -584,7 +584,7 @@ describe('overview memory: disk cache, idle release, incremental updates', () =>
     const settled = await call(harness, { part: 'summary', revision: thirdRevision })
     assert.deepEqual(settled.reply.value, { revision: thirdRevision, unchanged: true }, 'an unvalidatable identity is not re-captured every poll')
     assert.equal(harness.cache.captureCalls.length, 2, 'only the first capture of a session happens once')
-    harness.dispose()
+    void harness.dispose()
   })
 
   test('an unvalidatable capture keeps its sessions visible and is not retried every poll', async () => {
@@ -598,7 +598,7 @@ describe('overview memory: disk cache, idle release, incremental updates', () =>
     const second = await call(harness, { part: 'summary', revision })
     assert.deepEqual(second.reply.value, { revision, unchanged: true })
     assert.equal(harness.cache.captureCalls.length, 1, 'a retained null identity counts as known')
-    harness.dispose()
+    void harness.dispose()
   })
 
   test('capture answers missing from the cache fall back to an unvalidatable identity', async () => {
@@ -607,7 +607,7 @@ describe('overview memory: disk cache, idle release, incremental updates', () =>
     const first = await call(harness, { part: 'summary' })
     assert.equal(summaryOf(first).sessions, 2)
     assert.equal(summaryOf(first).tokens, 30)
-    harness.dispose()
+    void harness.dispose()
   })
 
   test('a large rebuild yields to the event loop every yieldEvery sessions', async () => {
@@ -618,7 +618,7 @@ describe('overview memory: disk cache, idle release, incremental updates', () =>
     for (let index = 0; index < 5; index++) harness.state.captureIdentities.set(`s${index}`, identityOf(`s${index}`))
     let yields = 0
     const first = await call(harness, { part: 'summary' })
-    harness.dispose()
+    void harness.dispose()
     const yielding = await boot({
       persistence: PERSISTENCE,
       records,
@@ -632,7 +632,7 @@ describe('overview memory: disk cache, idle release, incremental updates', () =>
     await call(yielding, { part: 'summary' })
     assert.equal(yields, 2, 'five rebuilt sessions cross two yield boundaries')
     assert.equal(summaryOf(first).sessions, 5)
-    yielding.dispose()
+    void yielding.dispose()
   })
 
   test('legacy mode (no persistence face) keeps working and rebuilds after an idle release', async () => {
@@ -645,7 +645,7 @@ describe('overview memory: disk cache, idle release, incremental updates', () =>
     const second = await call(harness, { part: 'summary' })
     assert.equal(summaryOf(second).sessions, 2)
     assert.equal(harness.calls.cached.length, 4, 'legacy mode refolds both rows after the release')
-    harness.dispose()
+    void harness.dispose()
   })
 
   test('a persistence face without stat or a non-record face keeps legacy mode', async () => {
@@ -655,7 +655,7 @@ describe('overview memory: disk cache, idle release, incremental updates', () =>
       assert.equal(reply.reply.ok, true)
       assert.equal(summaryOf(reply).sessions, 1)
       assert.equal(harness.cache.loadCalls, 0)
-      harness.dispose()
+      void harness.dispose()
     }
   })
 
@@ -665,14 +665,14 @@ describe('overview memory: disk cache, idle release, incremental updates', () =>
     await call(harness, { part: 'summary' })
     await call(harness, { part: 'days' })
     assert.equal(harness.cache.refreshCalls, 0, 'no refresh inside the scan TTL')
-    harness.dispose()
+    void harness.dispose()
     const refreshed = await identityBoot({ scanTtlMs: 1 })
     seedIdentities(refreshed)
     await call(refreshed, { part: 'summary' })
     await sleep(10)
     await call(refreshed, { part: 'days' })
     assert.equal(refreshed.cache.refreshCalls, 1, 'a fresh scan refreshes every known identity')
-    refreshed.dispose()
+    void refreshed.dispose()
   })
 
   test('concurrent parts sharing one fresh scan refresh the durable identities once', async () => {
@@ -682,7 +682,7 @@ describe('overview memory: disk cache, idle release, incremental updates', () =>
     await sleep(10)
     await Promise.all([call(harness, { part: 'days' }), call(harness, { part: 'page' }), call(harness, { part: 'tally' })])
     assert.equal(harness.cache.refreshCalls, 1, 'the shared scan refreshes once, not once per part')
-    harness.dispose()
+    void harness.dispose()
   })
 
   test('cache failures, disposes, disabled idle timers, and post-dispose requests stay contained', async () => {
@@ -699,7 +699,7 @@ describe('overview memory: disk cache, idle release, incremental updates', () =>
     const reply = await call(failed, { part: 'summary' })
     assert.equal(reply.reply.error?.code, 'gateway/internal')
     assert.ok((reply.reply.error?.message ?? '').includes('cache broken'))
-    failed.dispose()
+    void failed.dispose()
 
     const harness = await identityBoot({ idleMs: 0 })
     seedIdentities(harness)
@@ -707,11 +707,11 @@ describe('overview memory: disk cache, idle release, incremental updates', () =>
     const flushes = harness.cache.flushCalls
     await sleep(10)
     assert.equal(harness.cache.flushCalls, flushes, 'an idle timeout of zero never schedules a release')
-    harness.dispose()
+    void harness.dispose()
     assert.equal(harness.cache.disposeCalls, 1)
     const afterDispose = await call(harness, { part: 'summary' })
     assert.equal(afterDispose.reply.ok, true, 'a request after the disposer is still answered')
-    harness.dispose()
+    void harness.dispose()
     assert.equal(harness.cache.disposeCalls, 1, 'the disposer is idempotent')
   })
 
@@ -774,7 +774,7 @@ describe('overview memory: disk cache, idle release, incremental updates', () =>
     await sleep(20)
     const second = await call(harness, { part: 'summary' })
     assert.equal(second.reply.ok, true)
-    harness.dispose()
+    void harness.dispose()
   })
 
   test('a rejected cache save preserves the complete response and requests another backfill', async () => {
@@ -803,7 +803,7 @@ describe('overview memory: disk cache, idle release, incremental updates', () =>
     const recovered = await call(harness, { part: 'summary', revision })
     assert.equal(summaryOf(recovered).sessions, 2)
     assert.equal(harness.state.savedRecords.length, 2)
-    harness.dispose()
+    void harness.dispose()
   })
 
   test('the default yield cadence and a yieldTo-only build option are honored', async () => {
@@ -815,7 +815,7 @@ describe('overview memory: disk cache, idle release, incremental updates', () =>
     const first = await call(harness, { part: 'summary' })
     assert.equal(summaryOf(first).sessions, 65)
     assert.equal(harness.calls.cached.length, 65)
-    harness.dispose()
+    void harness.dispose()
     let yields = 0
     const custom = await boot({
       persistence: PERSISTENCE,
@@ -828,7 +828,7 @@ describe('overview memory: disk cache, idle release, incremental updates', () =>
     for (let index = 0; index < 3; index++) custom.state.captureIdentities.set(`c${index}`, identityOf(`c${index}`))
     await call(custom, { part: 'summary' })
     assert.equal(yields, 0, 'below the default cadence no yield happens')
-    custom.dispose()
+    void custom.dispose()
   })
 
   test('yieldEvery alone still uses the default event-loop yield', async () => {
@@ -839,7 +839,7 @@ describe('overview memory: disk cache, idle release, incremental updates', () =>
     for (let index = 0; index < 3; index++) harness.state.captureIdentities.set(`y${index}`, identityOf(`y${index}`))
     const first = await call(harness, { part: 'summary' })
     assert.equal(summaryOf(first).sessions, 3)
-    harness.dispose()
+    void harness.dispose()
   })
 
   test('a refresh that skips a null-identity session keeps the null fallback', async () => {
@@ -854,7 +854,7 @@ describe('overview memory: disk cache, idle release, incremental updates', () =>
     harness.state.refreshSkip = ['a']
     const settled = await call(harness, { part: 'summary', revision: invalidatedRevision })
     assert.deepEqual(settled.reply.value, { revision: invalidatedRevision, unchanged: true })
-    harness.dispose()
+    void harness.dispose()
   })
 
   test('six concurrent overview parts on a cold corpus trigger exactly one session rebuild pass', async () => {
@@ -886,7 +886,7 @@ describe('overview memory: disk cache, idle release, incremental updates', () =>
     assert.equal(harness.cache.captureCalls.length, 1, 'identities are captured once for the burst')
     assert.equal(harness.cache.saveCalls, 1, 'the materialized rows are persisted once')
     assert.equal(harness.cache.loadCalls, 1)
-    harness.dispose()
+    void harness.dispose()
   })
 
   test('parts at the same revision reuse the materialized rows without a second build', async () => {
@@ -912,7 +912,7 @@ describe('overview memory: disk cache, idle release, incremental updates', () =>
     assert.equal(harness.cache.saveCalls, saved, 'a reused row set is not re-persisted')
     const unchanged = await call(harness, { part: 'summary', revision })
     assert.deepEqual(unchanged.reply.value, { revision, unchanged: true })
-    harness.dispose()
+    void harness.dispose()
   })
 
   test('a request arriving mid-build waits for the critical section and never interleaves a second build', async () => {
@@ -932,7 +932,7 @@ describe('overview memory: disk cache, idle release, incremental updates', () =>
     assert.equal(two.reply.ok, true)
     assert.equal(gated.yields(), 2, 'only the first build yielded')
     assert.deepEqual(gated.harness.calls.cached.sort(), ['a', 'b'])
-    gated.harness.dispose()
+    void gated.harness.dispose()
   })
 
   test('a folded revision rebuilds once for a concurrent part burst and the next revision is served from rows', async () => {
@@ -965,7 +965,7 @@ describe('overview memory: disk cache, idle release, incremental updates', () =>
     const days = await call(harness, { part: 'days', revision: nextRevision })
     assert.equal(days.reply.ok, true)
     assert.equal(yields, 1, 'the new revision reuses its rows')
-    harness.dispose()
+    void harness.dispose()
   })
 
   test('a failed critical section does not poison the serialization chain', async () => {
@@ -985,6 +985,6 @@ describe('overview memory: disk cache, idle release, incremental updates', () =>
     const recovered = await call(harness, { part: 'summary' })
     assert.equal(recovered.reply.ok, true)
     assert.equal(summaryOf(recovered).sessions, 2)
-    harness.dispose()
+    void harness.dispose()
   })
 })

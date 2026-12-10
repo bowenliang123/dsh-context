@@ -197,7 +197,7 @@ describe('OverviewPanel coverage state', () => {
     assert.ok(pill instanceof HTMLButtonElement)
     let release: (() => void) | null = null
     vi.stubGlobal('fetch', () => new Promise((resolve) => {
-      release = () => resolve({ ok: true, json: async () => ({ ok: true, coverage: STALLED }) })
+      release = () => { resolve({ ok: true, json: async () => ({ ok: true, coverage: STALLED }) }) }
     }))
     await click(pill)
     assert.equal(pill.disabled, true, 'the pill parks while the pass starts')
@@ -230,7 +230,7 @@ describe('OverviewPanel coverage state', () => {
 })
 
 function bodyOf(calls: ReturnType<typeof stubRoutes>, part: string): Record<string, unknown>[] {
-  return overviewBodies(calls as never, part)
+  return overviewBodies(calls, part)
 }
 
 describe('OverviewPanel — progressive body', () => {

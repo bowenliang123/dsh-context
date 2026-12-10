@@ -312,7 +312,7 @@ describe('StatsTokens', () => {
       { pct: '8.9%', label: 'Injected Context', count: '≈40' },
       { pct: '37.8%', label: 'Tool Calls', count: '≈170' },
     ]
-    expected.forEach((row, i) => assert.deepEqual(rowOf(m.container, i), row))
+    expected.forEach((row, i) => { assert.deepEqual(rowOf(m.container, i), row) })
     await m.unmount()
 
     const zh = await mount(h(makeStatsTokens(makeKit('zh'), Donut), { usage: USAGE, current: CURRENT, breakdown: null }))
@@ -508,8 +508,8 @@ describe('Donut entrance sweep', () => {
       centerTop: 'x',
     }))
     const arcs = queryAll(m.container, '.lc-donut-seg')
-    assert.equal((arcs[0] as HTMLElement).style.getPropertyValue('--lc-i'), '0')
-    assert.equal((arcs[1] as HTMLElement).style.getPropertyValue('--lc-i'), '1')
+    assert.equal((arcs[0]).style.getPropertyValue('--lc-i'), '0')
+    assert.equal((arcs[1]).style.getPropertyValue('--lc-i'), '1')
     await m.unmount()
   })
 })

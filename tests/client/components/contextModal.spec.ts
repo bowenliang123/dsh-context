@@ -29,13 +29,13 @@ function timeline(over: Record<string, unknown> = {}): ContextTimeline {
     droppedNodes: 0,
     archive: [],
     ...over,
-  } as ContextTimeline
+  }
 }
 
 function boundModalHook(sessionId: string) {
   const store = modalStoreOf(sessionId)
   return (sel: (open: boolean) => boolean): boolean =>
-    useSyncExternalStore(store.subscribe, () => sel(store.getSnapshot()))
+    useSyncExternalStore(store.subscribe.bind(store), () => sel(store.getSnapshot()))
 }
 
 const OPEN = (): boolean => true
@@ -373,7 +373,7 @@ describe('ContextModal — the split generation', () => {
     let reads = 0
     vi.stubGlobal('fetch', () => {
       reads++
-      if (reads === 1) return new Promise(res => { release = () => res(response) })
+      if (reads === 1) return new Promise(res => { release = () => { res(response) } })
       return Promise.resolve(response)
     })
     const ctx = new TestClientCtx({ services: { sessions: new TestSessions() } })
@@ -486,7 +486,7 @@ describe('ContextModal — opt-in session warm-up', () => {
     vi.useFakeTimers()
     const reads: string[] = []
     vi.stubGlobal('fetch', async (_url: unknown, init?: { body?: string }) => {
-      reads.push(JSON.parse(init?.body ?? '{}').sessionId as string)
+      reads.push((JSON.parse(init?.body ?? '{}') as { sessionId: string }).sessionId)
       return { ok: true, status: 200, json: async () => ({ ok: true, value: {
         rev: 2, requests: [], events: [], nodes: [], droppedNodes: 0, archive: [],
         head: timeline({ detailRev: 2 }),

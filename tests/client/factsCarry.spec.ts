@@ -243,7 +243,7 @@ describe('DetailStore carries the accepted parts across a core refresh', () => {
 
   test('a degraded core read keeps the carried head and series', async () => {
     const reads = [core(1), { rev: 2, live: true, parts: { series: series(2) as never } }, { rev: 3, live: true, parts: { head: head(3) as never } }]
-    const store = storeOf(async () => reads.shift() as never)
+    const store = storeOf(async () => reads.shift())
     store.subscribe(() => {})
     store.request(1)
     await until(() => store.getSnapshot().detail?.rev === 1, 'the first core never landed')

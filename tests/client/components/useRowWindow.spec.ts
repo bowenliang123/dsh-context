@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { act, createElement as h, useRef, type ReactElement } from 'react'
 import { describe, test, vi } from 'vitest'
-import { ROW_WINDOW_OVERSCAN, rowWindowFor, type SurfaceWindow, type SurfaceWindowOptions, type WindowAlign } from '../../../src/client/components/useRowWindow'
+import { ROW_WINDOW_OVERSCAN, rowWindowFor, type SurfaceWindow, type SurfaceWindowOptions } from '../../../src/client/components/useRowWindow'
 import { ControlledResizeObserver, mount, query, queryAll, until } from '../helpers/kit'
 import { estimateAt, numbers, pinBox, pinListAt, Probe, scrollBy, sizeOf } from './useRowWindowHarness'
 import { restoreLayout, stubClientSizes, stubListRect } from '../helpers/layout'
@@ -33,7 +33,7 @@ describe('useSurfaceWindow — estimated windows', () => {
   test('bounds a large list by the viewport plus overscan, with pads that close the scroll height', async () => {
     const m = await mount(h(Probe, { count: 50, options: { estimateSize: estimateAt(20), overscan: 80, hysteresis: 0 } }))
     try {
-      const el = query<HTMLElement>(m.container, 'div')
+      const el = query(m.container, 'div')
       const seeded = numbers(el)
       assert.ok(seeded.to - seeded.from < 50, 'the first paint is already bounded')
       sizeOf(el, 100)
@@ -43,7 +43,7 @@ describe('useSurfaceWindow — estimated windows', () => {
       assert.equal(queryAll(el, '[data-row]').length, 10)
       await scrollBy(el, 200)
       assert.deepEqual(numbers(el), { from: 6, to: 19, top: 120, bottom: (50 - 20) * 20 })
-      await until(() => query<HTMLElement>(el, '[data-row="row-6"]') !== null, 'the window follows the scroll')
+      await until(() => query(el, '[data-row="row-6"]') !== null, 'the window follows the scroll')
       await m.unmount()
     } finally {
       vi.unstubAllGlobals()
@@ -53,7 +53,7 @@ describe('useSurfaceWindow — estimated windows', () => {
   test('defaults its options and keeps the seed window when the scroller has no height', async () => {
     const m = await mount(h(Probe, { count: 80 }))
     try {
-      const el = query<HTMLElement>(m.container, 'div')
+      const el = query(m.container, 'div')
       const range = numbers(el)
       assert.ok(range.to - range.from + 1 < 80)
       assert.ok(range.to >= 0)
@@ -70,23 +70,23 @@ describe('useSurfaceWindow — estimated windows', () => {
     const small = await mount(h(Probe, { count: 5, options: { estimateSize: estimateAt(20) } }))
     try {
       assert.equal(small.container.querySelectorAll('[data-row]').length, 5)
-      assert.equal(query<HTMLElement>(small.container, 'div').dataset.enabled, 'false')
+      assert.equal(query(small.container, 'div').dataset.enabled, 'false')
     } finally {
       await small.unmount()
     }
     const off = await mount(h(Probe, { count: 40, options: { estimateSize: estimateAt(20), enabled: false } }))
     try {
-      const el = query<HTMLElement>(off.container, 'div')
+      const el = query(off.container, 'div')
       assert.equal(off.container.querySelectorAll('[data-row]').length, 40)
       assert.equal(el.dataset.enabled, 'false')
       assert.equal(numbers(el).top, 0)
       assert.equal(numbers(el).bottom, 0)
       await act(async () => {
-        query<HTMLElement>(off.container, '[data-row="row-0"] button').dispatchEvent(
+        query(off.container, '[data-row="row-0"] button').dispatchEvent(
           new KeyboardEvent('keydown', { key: 'End', bubbles: true, cancelable: true }),
         )
       })
-      assert.equal(queryAll<HTMLElement>(off.container, '[data-focus]')[0].tabIndex, 0, 'a disabled window keeps native tab stops')
+      assert.equal(queryAll(off.container, '[data-focus]')[0].tabIndex, 0, 'a disabled window keeps native tab stops')
     } finally {
       await off.unmount()
     }
@@ -96,7 +96,7 @@ describe('useSurfaceWindow — estimated windows', () => {
     let scope: SurfaceWindow | null = null
     const m = await mount(h(Probe, { count: 60, attachRef: false, options: { estimateSize: estimateAt(20) }, onScope: next => { scope = next } }))
     try {
-      const el = query<HTMLElement>(m.container, 'div')
+      const el = query(m.container, 'div')
       assert.ok(Number(el.dataset.to) - Number(el.dataset.from) + 1 < 60)
       assert.equal(Number(el.dataset.bottom) > 0, true)
       const shown = scope as unknown as SurfaceWindow
@@ -116,7 +116,7 @@ describe('useSurfaceWindow — estimated windows', () => {
     vi.stubGlobal('cancelAnimationFrame', cancel)
     try {
       const m = await mount(h(Probe, { count: 60, options: { estimateSize: estimateAt(20), overscan: 80 } }))
-      const el = query<HTMLElement>(m.container, 'div')
+      const el = query(m.container, 'div')
       sizeOf(el, 100)
       await scrollBy(el, 0, frames)
       const before = numbers(el)
@@ -147,7 +147,7 @@ describe('useSurfaceWindow — estimated windows', () => {
         count: 60,
         options: { estimateSize: estimateAt(20), overscan: 80, hysteresis: 0, initial: 'end', anchorKey: 'row-55' },
       }))
-      const el = query<HTMLElement>(m.container, 'div')
+      const el = query(m.container, 'div')
       assert.equal(el.scrollTop, 0, 'a zero-height pane cannot anchor to the end yet')
       sizeOf(el, 100)
       await scrollBy(el, 1_200, frames)
@@ -167,7 +167,7 @@ describe('useSurfaceWindow — estimated windows', () => {
 
   test('offsets a shared scroller through a static leading amount or a measured list element', async () => {
     const m = await mount(h(Probe, { count: 50, options: { estimateSize: estimateAt(20), overscan: 80, hysteresis: 0, leading: 64 } }))
-    const el = query<HTMLElement>(m.container, 'div')
+    const el = query(m.container, 'div')
     try {
       sizeOf(el, 100)
       pinBox(el, 0, 100)
@@ -196,7 +196,7 @@ describe('useSurfaceWindow — estimated windows', () => {
 
   test('enabling a window or measuring its leading element for the first time never scrolls the pane', async () => {
     const m = await mount(h(Probe, { count: 50, options: { estimateSize: estimateAt(20), overscan: 80, hysteresis: 0, enabled: false } }))
-    const el = query<HTMLElement>(m.container, 'div')
+    const el = query(m.container, 'div')
     try {
       sizeOf(el, 100)
       pinBox(el, 0, 100)
@@ -220,7 +220,7 @@ describe('useSurfaceWindow — estimated windows', () => {
   test('an unstable estimateSize identity keeps the window and never loops updates across re-renders', async () => {
     const unstable = (): Partial<SurfaceWindowOptions> => ({ estimateSize: () => 20, overscan: 80, hysteresis: 0 })
     const m = await mount(h(Probe, { count: 50, options: unstable() }))
-    const el = query<HTMLElement>(m.container, 'div')
+    const el = query(m.container, 'div')
     try {
       sizeOf(el, 100)
       await scrollBy(el, 200)
@@ -242,7 +242,7 @@ describe('useSurfaceWindow — estimated windows', () => {
       options: { estimateSize: estimateAt(20), overscan: 80, hysteresis: 0 },
       onScope: next => { scope = next },
     }))
-    const el = query<HTMLElement>(m.container, 'div')
+    const el = query(m.container, 'div')
     try {
       sizeOf(el, 100)
       await scrollBy(el, 0)
@@ -255,7 +255,7 @@ describe('useSurfaceWindow — estimated windows', () => {
       assert.equal(el.scrollTop, 0)
       await act(async () => { shown.scrollToIndex(49, 'nearest') })
       assert.equal(el.scrollTop, 50 * 20 - 100)
-      await act(async () => { shown.scrollToIndex(10, 'nearest' as WindowAlign) })
+      await act(async () => { shown.scrollToIndex(10, 'nearest') })
       assert.equal(el.scrollTop, 200, 'nearest scrolls the row to the viewport top when it sits above it')
       await act(async () => { shown.scrollToIndex(49, 'start') })
       assert.equal(el.scrollTop, 50 * 20 - 100, 'a start jump clamps to the last full viewport')
@@ -282,7 +282,7 @@ describe('useSurfaceWindow — focus and keyboard', () => {
     const handled = vi.fn()
     const base = { count: 60, options: { estimateSize: estimateAt(20), overscan: 80, hysteresis: 0 }, onScope: (next: SurfaceWindow) => { scope = next } }
     const m = await mount(h(Probe, base))
-    const el = query<HTMLElement>(m.container, 'div')
+    const el = query(m.container, 'div')
     try {
       sizeOf(el, 100)
       await scrollBy(el, 0)
@@ -314,7 +314,7 @@ describe('useSurfaceWindow — focus and keyboard', () => {
   test('a detached scroller ignores keyboard events and a disabled window ignores focus requests', async () => {
     const m = await mount(h(Probe, { count: 40, attachRef: false, options: { estimateSize: estimateAt(20), overscan: 80, hysteresis: 0 } }))
     try {
-      const button = query<HTMLElement>(m.container, '[data-focus]')
+      const button = query(m.container, '[data-focus]')
       await act(async () => {
         button.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true, cancelable: true }))
       })
@@ -345,17 +345,17 @@ describe('useSurfaceWindow — focus and keyboard', () => {
   test('one roving tab stop follows focus and the active row, including when it leaves the window', async () => {
     let scope: SurfaceWindow | null = null
     const m = await mount(h(Probe, { count: 200, options: { estimateSize: estimateAt(20), overscan: 80, hysteresis: 0 }, onScope: next => { scope = next } }))
-    const el = query<HTMLElement>(m.container, 'div')
+    const el = query(m.container, 'div')
     try {
       sizeOf(el, 100)
       await scrollBy(el, 0)
-      const stops = (): HTMLElement[] => queryAll<HTMLElement>(el, '[data-focus]').filter(button => button.tabIndex === 0)
+      const stops = (): HTMLElement[] => queryAll(el, '[data-focus]').filter(button => button.tabIndex === 0)
       assert.equal(stops().length, 1)
       const shown = scope as unknown as SurfaceWindow
       assert.equal(shown.tabIndexFor('row-0'), 0)
       assert.equal(shown.tabIndexFor('row-1'), -1)
       assert.equal(shown.tabIndexFor('ghost'), -1)
-      const firstButton = query<HTMLElement>(el, '[data-focus="row-0"]')
+      const firstButton = query(el, '[data-focus="row-0"]')
       await act(async () => { firstButton.focus() })
       assert.equal((scope as unknown as SurfaceWindow).activeKey, 'row-0')
       await scrollBy(el, 20 * 60)
@@ -366,7 +366,6 @@ describe('useSurfaceWindow — focus and keyboard', () => {
       await act(async () => { shown.setActiveKey('row-1') })
       assert.equal((scope as unknown as SurfaceWindow).activeKey, 'row-1')
       await m.unmount()
-      void el
     } finally {
       vi.unstubAllGlobals()
     }
@@ -374,11 +373,11 @@ describe('useSurfaceWindow — focus and keyboard', () => {
 
   test('focusin keeps the roving key in sync and ignores events from outside the measured rows', async () => {
     const m = await mount(h(Probe, { count: 60, options: { estimateSize: estimateAt(20), overscan: 80, hysteresis: 0 } }))
-    const el = query<HTMLElement>(m.container, 'div')
+    const el = query(m.container, 'div')
     try {
       sizeOf(el, 100)
       await scrollBy(el, 0)
-      const target = query<HTMLElement>(el, '[data-focus="row-0"]')
+      const target = query(el, '[data-focus="row-0"]')
       await act(async () => { target.dispatchEvent(new FocusEvent('focusin', { bubbles: true })) })
       await act(async () => { el.dispatchEvent(new FocusEvent('focusin', { bubbles: true })) })
       await act(async () => {})
@@ -390,7 +389,7 @@ describe('useSurfaceWindow — focus and keyboard', () => {
 
   test('Arrow/Page/Home/End move the roving focus through the full list', async () => {
     const m = await mount(h(Probe, { count: 120, options: { estimateSize: estimateAt(20), overscan: 80, hysteresis: 0 } }))
-    const el = query<HTMLElement>(m.container, 'div')
+    const el = query(m.container, 'div')
     try {
       sizeOf(el, 100)
       await scrollBy(el, 0)
@@ -399,7 +398,7 @@ describe('useSurfaceWindow — focus and keyboard', () => {
           target.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
         })
       }
-      await act(async () => { query<HTMLElement>(el, '[data-focus="row-0"]').focus() })
+      await act(async () => { query(el, '[data-focus="row-0"]').focus() })
       await press('ArrowDown')
       await until(() => document.activeElement?.getAttribute('data-focus') === 'row-1', 'ArrowDown moves one row')
       await press('ArrowUp')
@@ -421,9 +420,9 @@ describe('useSurfaceWindow — focus and keyboard', () => {
       await until(() => document.activeElement?.getAttribute('data-focus') === 'row-0', 'an event from the list root falls back to the window head')
       await press('ArrowDown')
       await until(() => document.activeElement?.getAttribute('data-focus') === 'row-1', 'the roving focus resumes from the active row')
-      const editable = query<HTMLElement>(el, '[data-guard="editable"]')
+      const editable = query(el, '[data-guard="editable"]')
       Object.defineProperty(editable, 'isContentEditable', { configurable: true, value: true })
-      await press('End', query<HTMLElement>(el, '[data-guard="input"]'))
+      await press('End', query(el, '[data-guard="input"]'))
       await press('End', editable)
       const prevented = new KeyboardEvent('keydown', { key: 'End', bubbles: true, cancelable: true })
       prevented.preventDefault()
@@ -489,7 +488,7 @@ describe('useElementSize', () => {
     })
     try {
       const m = await mount(h(SizeProbe, { mode: 'content' }))
-      const el = query<HTMLElement>(m.container, '.size-probe')
+      const el = query(m.container, '.size-probe')
       assert.equal(el.getAttribute('data-w'), '200')
       el.style.padding = '5px 10px'
       await act(async () => { observers[0]([], {} as ResizeObserver) })
@@ -511,7 +510,7 @@ describe('useScrollMetrics', () => {
     vi.stubGlobal('cancelAnimationFrame', () => {})
     try {
       const m = await mount(h(ScrollProbe, {}))
-      const el = query<HTMLElement>(m.container, '.scroll-probe')
+      const el = query(m.container, '.scroll-probe')
       assert.equal(el.getAttribute('data-h'), '200')
       assert.equal(el.getAttribute('data-measured'), 'true')
       Object.defineProperty(el, 'scrollTop', { configurable: true, value: 75 })
@@ -545,7 +544,7 @@ describe('useScrollMetrics', () => {
     vi.stubGlobal('cancelAnimationFrame', () => { cancels.push(1) })
     try {
       const m = await mount(h(ScrollProbe, {}))
-      const el = query<HTMLElement>(m.container, '.scroll-probe')
+      const el = query(m.container, '.scroll-probe')
       Object.defineProperty(el, 'clientHeight', { configurable: true, value: 300 })
       await act(async () => { observers[0]([], {} as ResizeObserver) })
       await act(async () => { for (const frame of frames.splice(0)) frame(0) })
@@ -806,7 +805,7 @@ describe('derived cache bounds', () => {
     let calls = 0
     const compute = () => { calls++; return calls }
     const first = cachedByData(data, 'k0', compute)
-    for (let i = 1; i < 16; i++) cachedByData(data, 'k' + i, compute)
+    for (let i = 1; i < 16; i++) cachedByData(data, `k${i}`, compute)
     assert.equal(cachedByData(data, 'k0', compute), first, 'a hit replays and refreshes recency')
     cachedByData(data, 'k16', compute)
     assert.equal(cachedByData(data, 'k0', compute), first, 'the touched key survived the trim')

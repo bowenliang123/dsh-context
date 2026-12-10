@@ -810,12 +810,12 @@ describe('ContextBrowser tool schemas', () => {
     assert.equal(chips.length, 3, 'only attributed tools chip')
     assert.ok(text(chips[0]).includes('@deepseek-ai/dsh-tool-fs'))
     assert.ok(text(chips[1]).includes('mcp:github'))
-    assert.ok((chips[0] as HTMLElement).title.includes('The registering plugin of this tool'), 'the chip carries the i18n tooltip')
+    assert.ok((chips[0]).title.includes('The registering plugin of this tool'), 'the chip carries the i18n tooltip')
     assert.ok(!text(rows[2]).includes('@'), 'unattributed tools stay untagged')
     assert.equal(chips[2].textContent, 'Unknown plugin')
-    assert.ok((chips[2] as HTMLElement).title.includes('registered before the context plugin loaded'), 'unknown chips explain the boot gap')
+    assert.ok((chips[2]).title.includes('registered before the context plugin loaded'), 'unknown chips explain the boot gap')
     assert.equal(text(query(rows[0], '.lc-br-preview')), 'write', 'tool name leads')
-    const chip = chips[0] as HTMLElement
+    const chip = chips[0]
     assert.equal(chip.previousElementSibling, query(rows[0], '.lc-br-preview'), 'plugin chip sits right after the tool name')
     assert.ok(chip.parentElement!.classList.contains('lc-br-elem-row'), 'plugin chip is a single frame, a direct row child')
     assert.equal(queryAll(chip, '.lc-br-tag').length, 0, 'no nested tag wrapper')

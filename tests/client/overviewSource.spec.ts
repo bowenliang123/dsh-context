@@ -93,7 +93,7 @@ function stubDeferred(): { bodies: Record<string, unknown>[]; releases: ((value:
   const bodies: Record<string, unknown>[] = []
   const releases: ((value: unknown) => void)[] = []
   vi.stubGlobal('fetch', async (_input: unknown, init: { body: string }) => {
-    bodies.push(JSON.parse(String(init.body)) as Record<string, unknown>)
+    bodies.push(JSON.parse(init.body) as Record<string, unknown>)
     const value = await new Promise<unknown>((resolve) => { releases.push(resolve) })
     return { ok: true, json: async () => ({ ok: true, value }) }
   })

@@ -55,7 +55,7 @@ export function snapshotJson(value: unknown, ancestors: Set<object> = new Set())
       }
       return out
     }
-    const proto = Object.getPrototypeOf(value)
+    const proto = Object.getPrototypeOf(value) as unknown
     if (proto !== Object.prototype && proto !== null) return undefined
     const out: Record<string, unknown> = {}
     for (const key of Object.keys(value)) {

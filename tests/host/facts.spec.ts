@@ -133,7 +133,7 @@ describe('live sessions', () => {
     const state = createTimelineState()
     state.detailRev = 2
     const fullRequests = [{ seq: 3, time: 1, total: 9, system: 1, tools: 2, user: 1, inject: 0, assistant: 2, tool: 3 }]
-    state.requests = fullRequests as never
+    state.requests = fullRequests
     const fullState = { ...state }
     const fake = liveFake(state, snapshot, {
       detailState: async () => fullState,
@@ -149,7 +149,7 @@ describe('live sessions', () => {
     assert.ok(parts.head !== undefined)
     assert.ok(Array.isArray(parts.series))
     assert.equal((parts.series as unknown[]).length, 1)
-    const series = (parts.series as Record<string, unknown>[])[0] as Record<string, unknown>
+    const series = (parts.series as Record<string, unknown>[])[0]
     assert.equal(series.seq, 3)
     assert.equal(series.total, 9)
     assert.equal(series.assistant, 2)
@@ -584,7 +584,7 @@ describe('detail parts and windows', () => {
       commandsFloor: undefined,
       requests: [1, 2, 3].map(seq => ({ seq, time: seq, total: seq, turn: 1, step: seq, system: 1, tools: 1, user: 1, inject: 0, assistant: 1, tool: 1 })) as never,
       events: [1, 2, 3, 4].map(seq => ({ seq, time: seq, kind: 'inject', form: 'context' })) as never,
-      fileOps: [1, 2, 3].map(seq => ({ seq, path: 'x' + seq, kind: 'read', tool: 'read', err: false, added: 0, removed: 0 })) as never,
+      fileOps: [1, 2, 3].map(seq => ({ seq, path: `x${seq}`, kind: 'read', tool: 'read', err: false, added: 0, removed: 0 })) as never,
       commands: [1, 2, 3].map(seq => ({ seq, time: seq, tool: 'bash', cmd: 'ls', start: seq, status: 'completed', err: false })) as never,
     }
     const bounds = { ...BOUNDS, maxRequestSteps: 2, maxEvents: 2, maxFileOps: 2, maxCommands: 2, maxNodes: 2 }
@@ -663,7 +663,7 @@ describe('cold sessions', () => {
     watchFactsChannel(fake.ctx, BOUNDS, { coldReads: OPEN_GATE })
     const first = (await call(fake.captured, { sessionId: 's2', parts: ['head'] })).value as Record<string, unknown>
     assert.equal((first.parts as { head: { lastUser?: string } }).head.lastUser, 'hi')
-    events.push(userMessage(4, [{ type: 'text', text: 'next' }], { kind: 'user' }) as never)
+    events.push(userMessage(4, [{ type: 'text', text: 'next' }], { kind: 'user' }))
     const advanced = (await call(fake.captured, { sessionId: 's2', parts: ['head'] })).value as Record<string, unknown>
     assert.equal((advanced.parts as { head: { lastUser?: string } }).head.lastUser, 'next')
   })
@@ -681,7 +681,7 @@ describe('cold sessions', () => {
     const { fake, calls } = coldCtx({ revision: 'r0' })
     watchFactsChannel(fake.ctx, BOUNDS, { coldReads: OPEN_GATE })
     for (let i = 0; i < 5; i++) {
-      assert.equal((await call(fake.captured, { sessionId: 's' + i })).value !== null, true)
+      assert.equal((await call(fake.captured, { sessionId: `s${i}` })).value !== null, true)
     }
     assert.equal(calls(), 5)
   })
@@ -697,7 +697,7 @@ describe('cold sessions', () => {
     events.push({ type: 'unknown', time: 1 } as never)
     const tail = (await call(fake.captured, { sessionId: 's2', parts: ['head'] })).value as Record<string, unknown>
     assert.equal((tail.parts as { head: { lastUser?: string } }).head.lastUser, 'hi')
-    events.push(userMessage(4, [{ type: 'text', text: 'next' }], { kind: 'user' }) as never)
+    events.push(userMessage(4, [{ type: 'text', text: 'next' }], { kind: 'user' }))
     const advanced = (await call(fake.captured, { sessionId: 's2', parts: ['head'] })).value as Record<string, unknown>
     assert.equal((advanced.parts as { head: { lastUser?: string } }).head.lastUser, 'next', 'a longer log must invalidate the cold cursor cache')
   })

@@ -213,7 +213,7 @@ describe('DetailStore over the facts protocol', () => {
     store.ensurePart('nodes', {})
     await until(() => windows.length === 1, 'the base window never fired')
     for (const window of [{ requestsTail: 3 }, { nodesTail: 4 }, { eventsTail: 5 }, { filesTail: 6 }, { commandsTail: 7 }, { spansTail: 8 }]) {
-      store.ensurePart('nodes', window as never)
+      store.ensurePart('nodes', window)
       await until(() => windows.length > 1, 'the changed window never fired')
     }
     assert.equal(windows.length, 7)
@@ -664,7 +664,7 @@ describe('DetailStore over the facts protocol', () => {
     let legacyReads = 0
     const store = legacyStoreOf(async () => {
       coreCalls++
-      return emptyDetail(1) as never
+      return emptyDetail(1)
     }, async () => { legacyReads++; return emptyDetail(1) })
     store.subscribe(() => {})
     store.request(1)

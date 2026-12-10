@@ -330,7 +330,7 @@ describe('the command log — Code Mode (PTC) sub-dispatches', () => {
       toolCall(1, { callId: 'rc1', name: 'run_code', arguments: JSON.stringify({ code: 'x' }) }),
       codeDispatch(2, { rootCallId: 'rc1', subCallId: 'rc1:ptc:9', name: 'bash', arguments: { command: 'x' } }),
       { type: 'tool/ptc-dispatch-start', seq: 3, time: 3, data: null } as unknown as TimelineEvent,
-      { type: 'tool/ptc-dispatch', seq: 5, time: 5, data: { rootCallId: 'rc1', name: 'bash', isError: false, content: [] } } as unknown as TimelineEvent,
+      { type: 'tool/ptc-dispatch', seq: 5, time: 5, data: { rootCallId: 'rc1', name: 'bash', isError: false, content: [] } },
       toolResult(4, { callId: 'rc1', content: [{ type: 'text', text: 'ok' }] }),
     ])
     assert.equal(cmdsOf(state).length, 1, 'only the run_code root')
@@ -696,7 +696,7 @@ describe('head-only retention (issue #217)', () => {
       { surface: [], requests: ['junk'], commands: [], events: [], sums: { user: 0, inject: 0, skill: 0, assistant: 0, tool: 0 } },
       { surface: [], requests: [], commands: [], events: [], sums: null },
     ]) {
-      assert.equal(deriveHeadState(bad), undefined, JSON.stringify(bad) ?? String(bad))
+      assert.equal(deriveHeadState(bad), undefined, JSON.stringify(bad) ?? 'undefined')
     }
   })
 
@@ -805,13 +805,13 @@ describe('the file-op log — call/result pairing', () => {
 
   test('call-argument shapes degrade: no arguments books no op, an object form normalizes', () => {
     const { state } = driveTimeline([
-      { type: 'tool/call', seq: 1, time: 1, data: { callId: 'c1', name: 'read' } } as unknown as TimelineEvent,
+      { type: 'tool/call', seq: 1, time: 1, data: { callId: 'c1', name: 'read' } },
       toolResult(2, { callId: 'c1', content: [{ type: 'text', text: 'ok' }] }),
     ])
     assert.deepEqual(state.fileOps, [], 'no arguments — no target')
     assert.equal(state.callNames.c1, undefined, 'the pending entry consumed at the result')
     const objectArgs = driveTimeline([
-      { type: 'tool/call', seq: 1, time: 1, data: { callId: 'c1', name: 'read', arguments: { file_path: 'a.ts' } } } as unknown as TimelineEvent,
+      { type: 'tool/call', seq: 1, time: 1, data: { callId: 'c1', name: 'read', arguments: { file_path: 'a.ts' } } },
       toolResult(2, { callId: 'c1', content: [{ type: 'text', text: 'ok' }] }),
     ])
     assert.deepEqual(objectArgs.state.fileOps.map(o => [o.kind, o.path]), [['read', 'a.ts']])
@@ -828,7 +828,7 @@ describe('the file-op log — call/result pairing', () => {
           error: true,
           message: { role: 'tool', toolCallId: 'c2', source: { kind: 'tool', callId: 'c2' }, content: [] },
         },
-      } as unknown as TimelineEvent,
+      },
     ])
     assert.deepEqual(state.fileOps.map(o => o.err), [true, false])
   })

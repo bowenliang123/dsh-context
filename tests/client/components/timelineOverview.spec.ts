@@ -16,7 +16,7 @@ describe('timelineOverview', () => {
 const TimelineOverview = makeTimelineOverview(kit)
 
 function stubSurfaceRect(el: HTMLElement, width = 400): void {
-  el.getBoundingClientRect = () => ({ top: 0, left: 0, right: width, bottom: 148, width, height: 148, x: 0, y: 0, toJSON: () => null }) as DOMRect
+  el.getBoundingClientRect = () => ({ top: 0, left: 0, right: width, bottom: 148, width, height: 148, x: 0, y: 0, toJSON: () => null })
 }
 
 async function moveXY(el: HTMLElement, clientX: number, clientY: number): Promise<void> {
@@ -246,7 +246,7 @@ describe('TimelineOverview flags and markers', () => {
     const flags = queryAll(m.container, '.lc-timeline-flag')
     assert.equal(flags.length, 4)
     const idx = [12, 23, 35]
-    flags.slice(0, 3).forEach((f, i) => assert.ok(Math.abs(parseFloat(f.style.left) - idx[i] / 46 * 100) < 1e-9, f.style.left))
+    flags.slice(0, 3).forEach((f, i) => { assert.ok(Math.abs(parseFloat(f.style.left) - idx[i] / 46 * 100) < 1e-9, f.style.left) })
     assert.equal(flags[3].style.left, 'calc(100% - 1px)')
     assert.deepEqual(flags.map(f => query(f, '.lc-timeline-flag-label').textContent), ['13', '24', '36', '47'])
     await m.unmount()
@@ -269,7 +269,7 @@ describe('TimelineOverview flags and markers', () => {
   })
 
   test('a turn-less history falls back to turn zero on the flag axis and the strip labels', async () => {
-    const records = [1, 2, 3].map(seq => ({ ...req(seq), turn: undefined } as RequestRecord))
+    const records = [1, 2, 3].map(seq => ({ ...req(seq), turn: undefined }))
     const m = await mount(h(TimelineOverview, overviewPropsOf(records, { granularity: 'turn' })))
     assert.deepEqual(queryAll(m.container, '.lc-timeline-flag-label').map(l => l.textContent), ['0', '0'])
     assert.deepEqual(queryAll(m.container, '.lc-turn-label').map(l => l.textContent), ['0'])
@@ -280,7 +280,7 @@ describe('TimelineOverview flags and markers', () => {
     const m = await mount(h(TimelineOverview, overviewPropsOf(aggregateByTurn(steps(10, 2)), { granularity: 'turn' })))
     const flags = queryAll(m.container, '.lc-timeline-flag')
     assert.equal(flags.length, 4)
-    flags.slice(0, 3).forEach((f, i) => assert.ok(Math.abs(parseFloat(f.style.left) - (i + 1) / 4 * 100) < 1e-9, f.style.left))
+    flags.slice(0, 3).forEach((f, i) => { assert.ok(Math.abs(parseFloat(f.style.left) - (i + 1) / 4 * 100) < 1e-9, f.style.left) })
     assert.equal(flags[3].style.left, 'calc(100% - 1px)')
     assert.deepEqual(flags.map(f => query(f, '.lc-timeline-flag-label').textContent), ['2', '3', '4', '5'])
     assert.deepEqual(queryAll(m.container, '.lc-turn-label').map(l => l.textContent), ['2', '3', '4', '5'])
@@ -499,15 +499,15 @@ describe('TimelineOverview pointer interaction', () => {
 
     const grew = req(2, { turn: 1, step: 1, system: 200, tools: 100, user: 60, inject: 40, assistant: 80, tool: 120, total: 600 })
     const m2 = await mount(h(TimelineOverview, overviewPropsOf([req(1), grew], { mode: 'delta', hoveredSeq: 2 })))
-    assert.ok(query(m2.container, '.lc-chart-tip').textContent!.includes(kit.t('tip.delta', { n: '+300' })))
+    assert.ok(query(m2.container, '.lc-chart-tip').textContent.includes(kit.t('tip.delta', { n: '+300' })))
     await m2.update(h(TimelineOverview, overviewPropsOf([grew, req(4)], { mode: 'delta', hoveredSeq: 4 })))
-    assert.ok(query(m2.container, '.lc-chart-tip').textContent!.includes(kit.t('tip.delta', { n: '-300' })))
+    assert.ok(query(m2.container, '.lc-chart-tip').textContent.includes(kit.t('tip.delta', { n: '-300' })))
     await m2.unmount()
 
     const m3 = await mount(h(TimelineOverview, overviewPropsOf([req(1, { activeMs: 2000 }), grew], { metric: 'duration', hoveredSeq: 1 })))
-    assert.ok(query(m3.container, '.lc-chart-tip').textContent!.includes(kit.t('tip.duration', { n: '2.0s' })))
+    assert.ok(query(m3.container, '.lc-chart-tip').textContent.includes(kit.t('tip.duration', { n: '2.0s' })))
     await m3.update(h(TimelineOverview, overviewPropsOf([req(1), grew], { focusCat: 'tool', hoveredSeq: 1 })))
-    assert.ok(query(m3.container, '.lc-chart-tip').textContent!.includes(kit.t('tip.cat', { cat: kit.catLabel('tool'), n: '60' })))
+    assert.ok(query(m3.container, '.lc-chart-tip').textContent.includes(kit.t('tip.cat', { cat: kit.catLabel('tool'), n: '60' })))
     await m3.unmount()
 
     const m4 = await mount(h(TimelineOverview, overviewPropsOf([req(9, { turn: undefined, step: undefined })], { hoveredSeq: 9 })))

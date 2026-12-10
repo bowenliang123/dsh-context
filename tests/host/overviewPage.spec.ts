@@ -298,7 +298,7 @@ describe('dsh-context overview route', () => {
       tokens,
       requests: 1,
       ...extra,
-    } as ActivityDay)
+    })
     const harness = await boot({
       records: [recordOf('root'), recordOf('child', { parentSession: 'root', origin: 'subagent' })],
       values: {

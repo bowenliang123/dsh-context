@@ -139,17 +139,17 @@ describe('MissionPulse boundary parties', () => {
       t: kit.t,
     }))
     assert.ok(text(query(mounted.container, '.lc-pulse-task-lane-label')).includes(kit.t('fleet.pulse.taskLane')))
-    const chips = queryAll<HTMLElement>(mounted.container, '[data-task-chip]')
+    const chips = queryAll(mounted.container, '[data-task-chip]')
     assert.deepEqual(chips.map(chip => chip.dataset.taskChip), ['task-1', 'task-1'])
     assert.deepEqual(chips.map(chip => chip.style.left), ['24px', '56px'])
     assert.equal(text(chips[0]), '1')
     assert.ok(chips[0].title.includes('task-1 · Parse it'))
-    const workItem = query<HTMLElement>(mounted.container, '[data-task="task-1"]')
+    const workItem = query(mounted.container, '[data-task="task-1"]')
     assert.equal(text(query(workItem, '.lc-pulse-work-id')), '1')
-    const otherLabel = query<HTMLElement>(mounted.container, '[data-lane-label="child"]')
-    const otherTrack = query<HTMLElement>(mounted.container, '[data-lane="child"]')
-    const laneLabel = query<HTMLElement>(mounted.container, '[data-lane-label="root"]')
-    const laneTrack = query<HTMLElement>(mounted.container, '[data-lane="root"]')
+    const otherLabel = query(mounted.container, '[data-lane-label="child"]')
+    const otherTrack = query(mounted.container, '[data-lane="child"]')
+    const laneLabel = query(mounted.container, '[data-lane-label="root"]')
+    const laneTrack = query(mounted.container, '[data-lane="root"]')
     await act(async () => { chips[0].dispatchEvent(new MouseEvent('mouseover', { bubbles: true })) })
     assert.ok(workItem.className.includes('lc-pulse-work-task-hover'))
     await act(async () => { chips[0].dispatchEvent(new MouseEvent('mouseout', { bubbles: true })) })
@@ -261,13 +261,13 @@ describe('MissionPulse boundary parties', () => {
     assert.ok(text(query(group, '.lc-pulse-work-group-head')).includes('worker-bee'))
     assert.ok(text(query(group, '.lc-pulse-work-group-head')).includes(kit.t('agents.running')))
     assert.ok(text(query(group, '.lc-pulse-work-group-head')).includes('3'))
-    const workItem = query<HTMLElement>(group, '[data-task="task-3"]')
+    const workItem = query(group, '[data-task="task-3"]')
     assert.equal(text(query(workItem, '.lc-pulse-work-id')), '3')
     assert.equal(text(query(workItem, '.lc-pulse-work-subject')), 'Build the board')
     assert.ok(text(query(workItem, '.lc-pulse-work-identity')).includes('worker-bee'))
     assert.ok(text(query(workItem, '.lc-pulse-work-identity')).includes(kit.t('agents.running')))
     assert.deepEqual(
-      queryAll<HTMLElement>(mounted.container, '[data-work-phase]').map(button => [button.dataset.workPhase, text(button)]),
+      queryAll(mounted.container, '[data-work-phase]').map(button => [button.dataset.workPhase, text(button)]),
       [
         ['all', kit.t('fleet.tasks.filterAll') + '3'],
         ['in_progress', kit.t('fleet.tasks.filterInProgress') + '1'],
@@ -323,7 +323,7 @@ describe('MissionPulse boundary parties', () => {
       t: kit.t,
     }))
     assert.equal(text(query(mounted.container, '.lc-pulse-work-group-name')), 'ghost')
-    const task = query<HTMLElement>(mounted.container, '[data-task="task-5"]')
+    const task = query(mounted.container, '[data-task="task-5"]')
     assert.equal(text(query(task, '.lc-pulse-work-owner-name')), 'ghost')
     assert.equal(queryAll(task, '.lc-pulse-work-owner').length, 0)
     assert.ok(text(query(task, '.lc-pulse-work-agent-state')).includes(kit.t('fleet.pulse.statusUnknown')))
@@ -358,7 +358,7 @@ describe('MissionPulse boundary parties', () => {
       rich: makeRichText(kit),
       t: kit.t,
     }))
-    const task = query<HTMLElement>(mounted.container, '[data-task="task-6"]')
+    const task = query(mounted.container, '[data-task="task-6"]')
     assert.ok(text(query(mounted.container, '.lc-pulse-work-group-owner')).includes('worker-bee'))
     assert.ok(text(query(task, '.lc-pulse-work-owner')).includes('worker-bee'))
     assert.ok(text(query(task, '.lc-pulse-work-identity')).includes(kit.t('fleet.pulse.statusUnknown')))
@@ -460,26 +460,26 @@ describe('MissionPulse boundary parties', () => {
     }))
     const laneSearch = query<HTMLInputElement>(mounted.container, '.lc-pulse-timeline .lc-pulse-search')
     assert.deepEqual(
-      queryAll<HTMLElement>(mounted.container, '.lc-pulse-event').map(el => [el.dataset.to, el.style.left]),
+      queryAll(mounted.container, '.lc-pulse-event').map(el => [el.dataset.to, el.style.left]),
       [['root', '88px'], ['child', '24px'], ['delta', '56px']],
     )
     await typeText(laneSearch, 'child')
     assert.deepEqual(
-      queryAll<HTMLElement>(mounted.container, '.lc-pulse-lane-label').map(el => el.dataset.laneLabel),
+      queryAll(mounted.container, '.lc-pulse-lane-label').map(el => el.dataset.laneLabel),
       ['root', 'child'],
     )
     assert.deepEqual(
-      queryAll<HTMLElement>(mounted.container, '.lc-pulse-event').map(el => [el.dataset.to, el.style.left]),
+      queryAll(mounted.container, '.lc-pulse-event').map(el => [el.dataset.to, el.style.left]),
       [['root', '56px'], ['child', '24px']],
     )
-    const matchedLane = query<HTMLElement>(mounted.container, '[data-lane-label="child"]')
+    const matchedLane = query(mounted.container, '[data-lane-label="child"]')
     assert.ok(matchedLane.className.includes('lc-pulse-lane-match'))
     assert.ok(!text(matchedLane).includes(kit.t('fleet.pulse.linked')))
-    assert.ok(query<HTMLElement>(mounted.container, '[data-lane="child"]').className.includes('lc-pulse-lane-track-match'))
-    const linkedLane = query<HTMLElement>(mounted.container, '[data-lane-label="root"]')
+    assert.ok(query(mounted.container, '[data-lane="child"]').className.includes('lc-pulse-lane-track-match'))
+    const linkedLane = query(mounted.container, '[data-lane-label="root"]')
     assert.ok(!linkedLane.className.includes('lc-pulse-lane-match'))
     assert.ok(text(linkedLane).includes(kit.t('fleet.pulse.linked')))
-    assert.ok(!query<HTMLElement>(mounted.container, '[data-lane="root"]').className.includes('lc-pulse-lane-track-match'))
+    assert.ok(!query(mounted.container, '[data-lane="root"]').className.includes('lc-pulse-lane-track-match'))
     assert.ok(text(query(mounted.container, '.lc-pulse-timeline')).includes(
       kit.t('fleet.pulse.timelineSub', { shown: 2, total: 3, lanes: 2 }),
     ))
@@ -534,8 +534,8 @@ describe('MissionPulse boundary parties', () => {
       { key: 'child:2:2000:relay', to: 'child', seq: 2, time: 2000, kind: 'relay', from: 'root', text: 'second' },
     ]
     const mounted = await mount(pulseOf(rows))
-    const list = query<HTMLElement>(mounted.container, '.lc-pulse-event-list')
-    const target = query<HTMLElement>(mounted.container, '[data-comms-key="child:2:2000:relay"]')
+    const list = query(mounted.container, '.lc-pulse-event-list')
+    const target = query(mounted.container, '[data-comms-key="child:2:2000:relay"]')
     pinBox(list, 0, 300)
     pinBox(target, 220, 40)
     Object.defineProperty(list, 'scrollTop', { configurable: true, value: 0, writable: true })
@@ -548,7 +548,7 @@ describe('MissionPulse boundary parties', () => {
     await click(query(mounted.container, '[data-event-key="child:2:2000:relay"]'))
     await click(query(mounted.container, '[data-event-key="child:2:2000:relay"]'))
     assert.equal(list.scrollTop, 620)
-    const first = query<HTMLElement>(mounted.container, '[data-comms-key="child:1:1000:relay"]')
+    const first = query(mounted.container, '[data-comms-key="child:1:1000:relay"]')
     pinScrolledBox(first, list, 500, 40)
     list.scrollTop = 0
     await click(query(first, '.lc-comms-hit'))
@@ -596,7 +596,7 @@ describe('MissionPulse boundary parties', () => {
       ['child', { id: 'child', name: 'child', role: 'subagent' as const, self: false, hue: 'blue' }],
     ])
     const mounted = await mount(pulseOf(rows, null, agents))
-    const scroller = query<HTMLElement>(mounted.container, '[data-sequence-scroller]')
+    const scroller = query(mounted.container, '[data-sequence-scroller]')
     Object.defineProperty(scroller, 'clientWidth', { configurable: true, value: 200 })
     await click(query(mounted.container, '[data-event-key="child:10:10000:relay"]'))
     assert.equal(scroller.scrollLeft, 8 + 9.5 * 32 - 100)
@@ -619,7 +619,7 @@ describe('MissionPulse boundary parties', () => {
       text: `event ${index}`,
     }))
     const mounted = await mount(pulseOf(rows))
-    const list = query<HTMLElement>(mounted.container, '.lc-pulse-event-list')
+    const list = query(mounted.container, '.lc-pulse-event-list')
     Object.defineProperty(list, 'clientHeight', { configurable: true, value: 640 })
     Object.defineProperty(list, 'scrollTop', { configurable: true, value: 0, writable: true })
     pinBox(list, 0, 640)
@@ -708,7 +708,7 @@ describe('Fleet pane virtualization', () => {
   test('windows a very large lane set and follows its measured scroll range', async () => {
     const { agents, comms } = manyAgents(241)
     const mounted = await mount(h(MissionPulse, { graph, forest: null, team: null, details: makeDetails(), landedDetails: new Map(), comms, delegations: [], agents, titles: new Map(), attested: new Map(), focusMember: null, currency: 'usd', onOpen: () => {}, onEnter: () => {}, rich: makeRichText(kit), t: kit.t }))
-    const scroller = query<HTMLElement>(mounted.container, '[data-sequence-scroller]')
+    const scroller = query(mounted.container, '[data-sequence-scroller]')
     pinViewport(scroller, 200)
     scroller.scrollTop = 1900
     await act(async () => { scroller.dispatchEvent(new Event('scroll')) })
@@ -743,7 +743,7 @@ describe('Fleet pane virtualization', () => {
         comms, delegations: [], agents, titles: new Map(), attested: new Map(), focusMember: null,
         currency: 'usd', onOpen: () => {}, onEnter: () => {}, rich: makeRichText(kit), t: kit.t,
       }))
-      const body = query<HTMLElement>(mounted.container, '.lc-pulse-work-body')
+      const body = query(mounted.container, '.lc-pulse-work-body')
       pinScroll(body)
       pinViewport(body, 200)
       body.scrollTop = 0
@@ -751,19 +751,19 @@ describe('Fleet pane virtualization', () => {
       await flushFrames(frames)
       assert.ok(queryAll(mounted.container, '.lc-pulse-work-item').length < 40, 'the measured board bounds its rows')
       assert.equal(queryAll(mounted.container, '[data-task="task-39"]').length, 0, 'the trailing task starts outside the window')
-      const scroller = query<HTMLElement>(mounted.container, '[data-sequence-scroller]')
+      const scroller = query(mounted.container, '[data-sequence-scroller]')
       pinViewport(scroller, 200)
       scroller.scrollTop = 2500
       await act(async () => { scroller.dispatchEvent(new Event('scroll')) })
       await flushFrames(frames)
-      const chip = query<HTMLElement>(mounted.container, '[data-task-chip="task-39"]')
+      const chip = query(mounted.container, '[data-task-chip="task-39"]')
       await act(async () => { chip.click() })
       await act(async () => { body.dispatchEvent(new Event('scroll')) })
       await flushFrames(frames)
       assert.ok(query(mounted.container, '[data-task="task-39"]') !== null, 'the revealed task renders')
       assert.ok(body.scrollTop > 0, 'the board scrolls itself to the revealed task')
       const scrolled = body.scrollTop
-      const owner = queryAll<HTMLElement>(mounted.container, '.lc-pulse-work-item [data-owner]')[0]
+      const owner = queryAll(mounted.container, '.lc-pulse-work-item [data-owner]')[0]
       await act(async () => { owner.click() })
       await act(async () => { body.dispatchEvent(new Event('scroll')) })
       await flushFrames(frames)
@@ -806,7 +806,7 @@ describe('Fleet work board — large owner groups', () => {
         comms, delegations: [], agents, titles: new Map(), attested: new Map(), focusMember: null,
         currency: 'usd', onOpen: () => {}, onEnter: () => {}, rich: makeRichText(kit), t: kit.t,
       }))
-      const body = query<HTMLElement>(mounted.container, '.lc-pulse-work-body')
+      const body = query(mounted.container, '.lc-pulse-work-body')
       pinScroll(body)
       Object.defineProperty(body, 'clientHeight', { configurable: true, value: 200 })
       await act(async () => { body.dispatchEvent(new Event('scroll')) })
@@ -819,8 +819,8 @@ describe('Fleet work board — large owner groups', () => {
       body.scrollTop = 0
       await act(async () => { body.dispatchEvent(new Event('scroll')) })
       await act(async () => { for (const frame of frames.splice(0)) frame(0) })
-      await act(async () => { query<HTMLElement>(mounted.container, '[data-work-phase="completed"]').click() })
-      await act(async () => { query<HTMLElement>(mounted.container, '[data-task-chip="task-0"]').click() })
+      await act(async () => { query(mounted.container, '[data-work-phase="completed"]').click() })
+      await act(async () => { query(mounted.container, '[data-task-chip="task-0"]').click() })
       await act(async () => { body.dispatchEvent(new Event('scroll')) })
       await act(async () => { for (const frame of frames.splice(0)) frame(0) })
       assert.ok(queryAll(mounted.container, '[data-task="task-0"]').length > 0, 'a phase reset restores the focused task')

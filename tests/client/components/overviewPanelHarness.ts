@@ -5,7 +5,7 @@ import { createContextSettings, type ContextSettings } from '../../../src/client
 import type { DefaultOverviewRange } from '../../../src/shared/types'
 import { TestClientCtx, asClientCtx } from '../helpers/harness'
 import { flush, makeKit, mount, settle, type Mounted } from '../helpers/kit'
-import { panelSessionsSnapshot as sessionsSnapshot, useHookOf } from '../overview.fixtures'
+import { hookOf, panelSessionsSnapshot as sessionsSnapshot } from '../overview.fixtures'
 
 export function makeCtx(sessions: Record<string, unknown> = {}): TestClientCtx {
   return new TestClientCtx({ services: { sessions } })
@@ -24,7 +24,7 @@ export function settingsWith(range?: DefaultOverviewRange): ContextSettings {
 }
 
 export function propsOf(over: Record<string, unknown> = {}): Record<string, unknown> {
-  return { useSessions: useHookOf(sessionsSnapshot()), ...over }
+  return { useSessions: hookOf(sessionsSnapshot()), ...over }
 }
 
 export async function openPanel(

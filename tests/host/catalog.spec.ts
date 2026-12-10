@@ -161,7 +161,7 @@ describe('catalog service', () => {
     assert.ok(service.book() !== null)
     service.dispose()
     assert.equal(service.book(), null)
-    await service.ensure()
+    service.ensure()
     assert.equal(service.book(), null)
   })
 
@@ -329,7 +329,7 @@ describe('catalog price cache', () => {
     assert.equal(service.pricesVersion(), 1)
     assert.equal(priceOf(service.book(), 'deepseek', 'deepseek-v4-flash')?.out, 0.6, 'the in-memory book survives')
     assert.equal(io.writes, 0, 'an empty source is never persisted')
-    assert.deepEqual(JSON.parse(io.files.get(CACHE_PATH) ?? '{}').source, PRICES, 'the good persisted book survives')
+    assert.deepEqual((JSON.parse(io.files.get(CACHE_PATH) ?? '{}') as { source?: unknown }).source, PRICES, 'the good persisted book survives')
   })
 
   test('a transient cache read failure is retried on a later ensure', async () => {

@@ -158,7 +158,7 @@ export function pinRect(el: Element, width: number, height = 0): void {
 }
 
 export function domRect(left: number, top: number, width: number, height: number): DOMRect {
-  return { left, top, width, height, right: left + width, bottom: top + height, x: left, y: top, toJSON: () => ({}) } as DOMRect
+  return { left, top, width, height, right: left + width, bottom: top + height, x: left, y: top, toJSON: () => ({}) }
 }
 
 export async function click(el: HTMLElement): Promise<void> {
@@ -259,7 +259,7 @@ export class ControlledResizeObserver {
         ...(border ? { borderBoxSize: [{ blockSize: height, inlineSize }] } : {}),
         contentRect: { height },
       } as unknown as ResizeObserverEntry],
-      this as unknown as ResizeObserver,
+      this,
     )
   }
 }

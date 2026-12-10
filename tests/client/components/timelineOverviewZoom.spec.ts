@@ -22,7 +22,7 @@ import { probeScroll, propsOf, steps, wheelAt } from './timelineOverviewHarness'
 const TimelineOverview = makeTimelineOverview(kit)
 
 async function clickChip(m: Mounted): Promise<void> {
-  await act(async () => { query<HTMLElement>(m.container, '.lc-zoom-chip').click() })
+  await act(async () => { query(m.container, '.lc-zoom-chip').click() })
   await flush()
 }
 
@@ -36,7 +36,7 @@ describe('zoom gesture and fit chip', () => {
   test('the wheel magnifies around the pointer, caps at the readable pitch, and the chip fits it back', async () => {
     const m = await mount(h(TimelineOverview, propsOf(steps(TOTAL))))
     const wrap = query(m.container, '.lc-chart-wrap')
-    const scroller = query<HTMLElement>(m.container, '.lc-chart-scroll')
+    const scroller = query(m.container, '.lc-chart-scroll')
     const probe = probeScroll(scroller, PANE)
     assert.equal(queryAll(m.container, '.lc-zoom-chip').length, 0)
     assert.equal(query(m.container, '.lc-chart').style.width, '')
@@ -71,10 +71,10 @@ describe('zoom gesture and fit chip', () => {
     for (const vx of [50, 200, 380]) {
       const m = await mount(h(TimelineOverview, propsOf(steps(TOTAL))))
       const wrap = query(m.container, '.lc-chart-wrap')
-      const probe = probeScroll(query<HTMLElement>(m.container, '.lc-chart-scroll'), PANE)
+      const probe = probeScroll(query(m.container, '.lc-chart-scroll'), PANE)
       await wheelAt(wrap, 0, -300, { clientX: vx })
       await wheelAt(wrap, 0, -200, { clientX: vx })
-      assert.equal(query<HTMLElement>(m.container, '.lc-chart').style.width, '211.7%')
+      assert.equal(query(m.container, '.lc-chart').style.width, '211.7%')
       const content = Math.exp(0.75) * PANE
       assert.ok(Math.abs((probe.scrollLeft + vx) / content - vx / PANE) < 1e-9, `cursor ${vx} drifted`)
       await m.unmount()
@@ -84,7 +84,7 @@ describe('zoom gesture and fit chip', () => {
   test('a burst of notches inside one frame accumulates instead of collapsing', async () => {
     const m = await mount(h(TimelineOverview, propsOf(steps(TOTAL))))
     const wrap = query(m.container, '.lc-chart-wrap')
-    const probe = probeScroll(query<HTMLElement>(m.container, '.lc-chart-scroll'), PANE)
+    const probe = probeScroll(query(m.container, '.lc-chart-scroll'), PANE)
     let prevented = false
     await act(async () => {
       prevented = wheel(wrap, 0, -300, { clientX: 300 }) && wheel(wrap, 0, -300, { clientX: 300 })
@@ -102,7 +102,7 @@ describe('pan and pass-through', () => {
   test('shift pans without handing the page its edges, and gestures that are not the chart gesture stay native', async () => {
     const m = await mount(h(TimelineOverview, propsOf(steps(TOTAL))))
     const wrap = query(m.container, '.lc-chart-wrap')
-    const probe = probeScroll(query<HTMLElement>(m.container, '.lc-chart-scroll'), PANE)
+    const probe = probeScroll(query(m.container, '.lc-chart-scroll'), PANE)
     await wheelAt(wrap, 0, -300, { clientX: 200 })
     const start = probe.scrollLeft
     assert.ok(start > 0)
@@ -130,7 +130,7 @@ describe('pan and pass-through', () => {
   test('a sparse history still zooms up to the floor and then swallows the notch', async () => {
     const m = await mount(h(TimelineOverview, propsOf(steps(3))))
     const wrap = query(m.container, '.lc-chart-wrap')
-    probeScroll(query<HTMLElement>(m.container, '.lc-chart-scroll'), PANE)
+    probeScroll(query(m.container, '.lc-chart-scroll'), PANE)
     assert.equal(await wheelAt(wrap, 0, -300, { clientX: 100 }), true)
     assert.equal(query(m.container, '.lc-zoom-chip').textContent, '×1.6')
     assert.equal(await wheelAt(wrap, 0, -300, { clientX: 100 }), true)
@@ -147,7 +147,7 @@ describe('pan and pass-through', () => {
     try {
       const m = await mount(h(TimelineOverview, propsOf(steps(30))))
       const wrap = query(m.container, '.lc-chart-wrap')
-      const probe = probeScroll(query<HTMLElement>(m.container, '.lc-chart-scroll'), 0)
+      const probe = probeScroll(query(m.container, '.lc-chart-scroll'), 0)
       assert.equal(await wheelAt(wrap, 0, -300, { clientX: 10 }), true)
       assert.equal(query(m.container, '.lc-zoom-chip').textContent, '×1.6')
       assert.equal(probe.scrollLeft, 0)
@@ -163,7 +163,7 @@ describe('window stability', () => {
     const list = steps(40)
     const m = await mount(h(TimelineOverview, propsOf(list)))
     const wrap = query(m.container, '.lc-chart-wrap')
-    const scroller = query<HTMLElement>(m.container, '.lc-chart-scroll')
+    const scroller = query(m.container, '.lc-chart-scroll')
     const probe = probeScroll(scroller, PANE)
     await wheelAt(wrap, 0, -300, { clientX: 300 })
     const content = ONE_NOTCH * PANE
@@ -188,7 +188,7 @@ describe('window stability', () => {
     let width = PANE
     const m = await mount(h(TimelineOverview, propsOf(steps(100))))
     const wrap = query(m.container, '.lc-chart-wrap')
-    const scroller = query<HTMLElement>(m.container, '.lc-chart-scroll')
+    const scroller = query(m.container, '.lc-chart-scroll')
     const probe = probeScroll(scroller, () => width)
     await wheelAt(wrap, 0, -300, { clientX: 300 })
     assert.equal(query(m.container, '.lc-zoom-chip').textContent, '×1.6')
@@ -200,7 +200,7 @@ describe('window stability', () => {
     assert.ok(Math.abs(probe.scrollLeft - start * 1.5) < 0.01, String(probe.scrollLeft))
 
     for (let i = 0; i < 8; i++) {
-      const chip = query<HTMLElement>(m.container, '.lc-zoom-chip').textContent
+      const chip = query(m.container, '.lc-zoom-chip').textContent
       if (chip === '×4') break
       await wheelAt(wrap, 0, -3000, { clientX: 300 })
     }
@@ -218,7 +218,7 @@ describe('window stability', () => {
     const list = steps(TOTAL, 5)
     const m = await mount(h(TimelineOverview, propsOf(list)))
     const wrap = query(m.container, '.lc-chart-wrap')
-    const probe = probeScroll(query<HTMLElement>(m.container, '.lc-chart-scroll'), PANE)
+    const probe = probeScroll(query(m.container, '.lc-chart-scroll'), PANE)
     const zoom = async (): Promise<void> => {
       await wheelAt(wrap, 0, -300, { clientX: 200 })
       assert.equal(queryAll(m.container, '.lc-zoom-chip').length, 1)
@@ -239,7 +239,7 @@ describe('window stability', () => {
   test('a deep zoom resets to fit rather than to a lower cap when the axis changes', async () => {
     const m = await mount(h(TimelineOverview, propsOf(steps(TOTAL))))
     const wrap = query(m.container, '.lc-chart-wrap')
-    const probe = probeScroll(query<HTMLElement>(m.container, '.lc-chart-scroll'), PANE)
+    const probe = probeScroll(query(m.container, '.lc-chart-scroll'), PANE)
     await wheelAt(wrap, 0, -3000, { clientX: 300 })
     await wheelAt(wrap, 0, -3000, { clientX: 300 })
     assert.equal(query(m.container, '.lc-zoom-chip').textContent, '×2.9')
@@ -256,7 +256,7 @@ describe('zoomed overlays', () => {
     const m = await mount(h(TimelineOverview, propsOf(steps(TOTAL, 10))))
     assert.deepEqual(queryAll(m.container, '.lc-turn-label').map(l => l.textContent), ['2', '3', '4', '5'])
     const wrap = query(m.container, '.lc-chart-wrap')
-    probeScroll(query<HTMLElement>(m.container, '.lc-chart-scroll'), PANE)
+    probeScroll(query(m.container, '.lc-chart-scroll'), PANE)
     await wheelAt(wrap, 0, -300, { clientX: 300 })
     assert.deepEqual(queryAll(m.container, '.lc-turn-label').map(l => l.textContent), ['1', '2', '3', '4', '5'])
     await m.unmount()
@@ -265,7 +265,7 @@ describe('zoomed overlays', () => {
   test('the duration curve rides the widened plot without rescaling', async () => {
     const m = await mount(h(TimelineOverview, propsOf(steps(TOTAL), { metric: 'duration' })))
     const wrap = query(m.container, '.lc-chart-wrap')
-    probeScroll(query<HTMLElement>(m.container, '.lc-chart-scroll'), PANE)
+    probeScroll(query(m.container, '.lc-chart-scroll'), PANE)
     const svg = query(m.container, '.lc-fit-svg')
     assert.equal(svg.getAttribute('viewBox'), '0 0 49 112')
     await wheelAt(wrap, 0, -300, { clientX: 300 })
@@ -277,7 +277,7 @@ describe('zoomed overlays', () => {
   test('the tip tracks the record while the plot is scrolled by the gesture or the scrollbar', async () => {
     const m = await mount(h(TimelineOverview, propsOf(steps(40), { hoveredSeq: 21 })))
     const wrap = query(m.container, '.lc-chart-wrap')
-    const scroller = query<HTMLElement>(m.container, '.lc-chart-scroll')
+    const scroller = query(m.container, '.lc-chart-scroll')
     probeScroll(scroller, PANE)
     assert.equal(query(m.container, '.lc-chart-tip').style.transform, 'translate(205px, 0)')
 
@@ -290,8 +290,8 @@ describe('zoomed overlays', () => {
 
   test('the keyboard zooms and fits without a pointer', async () => {
     const m = await mount(h(TimelineOverview, propsOf(steps(TOTAL))))
-    probeScroll(query<HTMLElement>(m.container, '.lc-chart-scroll'), PANE)
-    const chart = query<HTMLElement>(m.container, '.lc-chart')
+    probeScroll(query(m.container, '.lc-chart-scroll'), PANE)
+    const chart = query(m.container, '.lc-chart')
     const press = async (key: string): Promise<void> => {
       await act(async () => { chart.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })) })
     }
@@ -314,10 +314,10 @@ describe('zoomed overlays', () => {
   test('arrow keys keep the cursor inside the zoomed window while focusing alone keeps the window put', async () => {
     const m = await mount(h(TimelineOverview, propsOf(steps(TOTAL))))
     const wrap = query(m.container, '.lc-chart-wrap')
-    const probe = probeScroll(query<HTMLElement>(m.container, '.lc-chart-scroll'), PANE)
+    const probe = probeScroll(query(m.container, '.lc-chart-scroll'), PANE)
     await wheelAt(wrap, 0, -300, { clientX: 300 })
     const content = ONE_NOTCH * PANE
-    const chart = query<HTMLElement>(m.container, '.lc-chart')
+    const chart = query(m.container, '.lc-chart')
     const before = probe.scrollLeft
     await act(async () => { chart.dispatchEvent(new FocusEvent('focusin', { bubbles: true })) })
     assert.ok(Math.abs(probe.scrollLeft - before) < 0.01, 'focusing the chart does not jump to the first record')

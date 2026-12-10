@@ -376,7 +376,7 @@ describe('ContextView — the stats board\'s lower-lane jumps', () => {
         .map((tool, i) => ({ seq: 30 + i, cat: 'tool' as const, tokens: 5, tool })),
     })
     const scroller = overflowingScroller(1400)
-    const rect = (w: number, top: number): DOMRect => ({ width: w, height: 0, top, left: 0, right: 0, bottom: 0, x: 0, y: 0, toJSON: () => ({}) } as DOMRect)
+    const rect = (w: number, top: number): DOMRect => ({ width: w, height: 0, top, left: 0, right: 0, bottom: 0, x: 0, y: 0, toJSON: () => ({}) })
     const gBCR = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
       if (this.hasAttribute('data-conversation-scroll')) return rect(0, 100)
       if (this.classList.contains('lc-ledger-chips')) return rect(260, 0)
@@ -511,7 +511,7 @@ describe('ContextView — the events card\'s boundary rows', () => {
 
       await click(compactionLink(m.container))
       assert.ok(query(m.container, '.lc-bar[data-seq="4"]').className.includes('lc-bar-selected'), 'the landed-on step is pinned')
-      assert.equal(query<HTMLElement>(m.container, '.lc-chart-scroll').scrollLeft, 1 * 16 + 7, 'the timeline scrolled to the landed bar')
+      assert.equal(query(m.container, '.lc-chart-scroll').scrollLeft, 1 * 16 + 7, 'the timeline scrolled to the landed bar')
       assert.equal(pickValue(m), '4', 'the browser aligns to the same step')
       assert.equal(scroller.scrollTop, 350, 'the timeline card scrolled to the scrollport top')
       await m.unmount()
@@ -590,10 +590,10 @@ describe('ContextView — the events card\'s boundary rows', () => {
       })),
       events: [{ seq: 15, time: T0 + 150, kind: 'compaction', count: 1, turn: 1, step: 2 }],
     })
-    const originalRect = Element.prototype.getBoundingClientRect
+    const originalRect = Reflect.get(Element.prototype, 'getBoundingClientRect')
     const rect = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
       if (this.classList.contains('lc-chart')) {
-        return { top: 0, left: 0, right: 400, bottom: 148, width: 400, height: 148, x: 0, y: 0, toJSON: () => null } as DOMRect
+        return { top: 0, left: 0, right: 400, bottom: 148, width: 400, height: 148, x: 0, y: 0, toJSON: () => null }
       }
       return originalRect.call(this)
     })

@@ -7,7 +7,6 @@ import { TestClientCtx, TestLocale, asClientCtx } from '../helpers/harness'
 import { click, flush, mount, pinRect, query, queryAll, text, until, silenceWindowErrors, makeKit } from '../helpers/kit'
 import { buttonByText, makeView, mountRich, projectionsFor, settingsWith, T0, timeline, richTimeline } from './contextViewHarness'
 import { createContextSettings } from '../../../src/client/settings'
-import { type UseChatLike } from '../../../src/client/services'
 import { makeAgentHeads } from '../../../src/client/agentHeads'
 import { makeContextView, browserCapOf } from '../../../src/client/components/contextView'
 import { pickValue } from './browserHarness'
@@ -417,7 +416,7 @@ describe('ContextView — locale and settings', () => {
         { kind: 'tool', seq: 7, call: { name: 'read', argsRaw: JSON.stringify({ file_path: '/z.ts' }) } },
         { kind: 'tool', seq: 8, call: { name: 'read', argsRaw: JSON.stringify({ file_path: '/a.ts' }) } },
         { kind: 'tool', seq: 9, call: { name: 'read', argsRaw: JSON.stringify({ file_path: '/z.ts' }) } },
-      ] } })) as UseChatLike,
+      ] } })),
     }))
     assert.ok(buttonByText(m.container, DICT_EN['gran.turn']).className.includes('lc-gran-on'))
     assert.ok(buttonByText(m.container, DICT_EN['gran.delta']).className.includes('lc-gran-on'))
@@ -584,7 +583,7 @@ function mountBig(sessionId: string) {
   return mount(h(View, {
     sessionId,
     useProjection: projectionsFor(bigTimeline()),
-    useChat: (selector => selector({ legacy: { nodes: [] } })) as UseChatLike,
+    useChat: (selector => selector({ legacy: { nodes: [] } })),
   }))
 }
 
@@ -641,7 +640,7 @@ describe('ContextView below-fold lazy mount', () => {
         events: [{ seq: 1, time: 1, kind: 'inject', tokens: 1 }],
         fileOps: [{ seq: 2, path: '/src/a.ts', kind: 'read', tool: 'read', err: false, added: 0, removed: 0 }],
       })),
-      useChat: (selector => selector({ legacy: { nodes: [] } })) as UseChatLike,
+      useChat: (selector => selector({ legacy: { nodes: [] } })),
     }))
     try {
       assert.equal(queryAll(m.container, '.lc-loading-lane').length, 3, 'the three cards reserve their bodies')
@@ -664,7 +663,7 @@ describe('ContextView below-fold lazy mount', () => {
         useProjection: projectionsFor(timeline({
           fileOps: [{ seq: 2, path: '/src/a.ts', kind: 'read', tool: 'read', err: false, added: 0, removed: 0 }],
         })),
-        useChat: (selector => selector({ legacy: { nodes: [] } })) as UseChatLike,
+        useChat: (selector => selector({ legacy: { nodes: [] } })),
       }))
       const pill = queryAll(second.container, '.lc-ledger-in-chips .lc-ledger-chip').find(el => text(el).startsWith(DICT_EN['files.kind.read']))
       assert.ok(pill !== undefined)

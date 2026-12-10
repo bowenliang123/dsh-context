@@ -5,7 +5,7 @@ import { assistantMessage, at, compaction, toolCall, toolResult, userMessage, he
 import { assertPlainJson, driveTimeline, fullDef, timelineDef } from './helpers/projection'
 import { buildTimelineDetail } from '../../src/host/foldWire'
 import { resolveBounds } from '../../src/host/config'
-import { type CostBucketTotals, type SessionCostUsage, type SurfaceNode } from '../../src/shared/types'
+import { type CostBucketTotals, type SessionCostUsage } from '../../src/shared/types'
 import { makeFoldCache, type FoldCacheOptions } from '../../src/host/foldCache'
 import { fakeCtx } from './helpers/ctx'
 import { makeFoldJournal } from '../../src/host/foldJournal'
@@ -567,7 +567,7 @@ describe('buildTimelineView serving window', () => {
       userMessage(4, [{ type: 'text', text: 'x3' }]),
       userMessage(5, [{ type: 'text', text: 'x4' }]),
     ], { maxNodes: 2 })
-    assert.deepEqual((view.nodes as SurfaceNode[]).map(n => n.seq), [1, 4, 5], 'the out-of-window inject is pinned ahead of the tail')
+    assert.deepEqual((view.nodes).map(n => n.seq), [1, 4, 5], 'the out-of-window inject is pinned ahead of the tail')
     assert.equal(view.droppedNodes, 2, 'pinned injects are not counted as dropped')
     assert.equal(view.surfaceFloor, 3, 'the floor is the newest unserved non-inject seq')
   })
@@ -577,7 +577,7 @@ describe('buildTimelineView serving window', () => {
       userMessage(1, [{ type: 'text', text: 'a' }]),
       userMessage(2, [{ type: 'text', text: 'b' }]),
     ], { maxNodes: 4 })
-    assert.deepEqual((view.nodes as SurfaceNode[]).map(n => n.seq), [1, 2])
+    assert.deepEqual((view.nodes).map(n => n.seq), [1, 2])
     assert.notEqual(view.nodes, state.surface, 'the served slice never aliases the surface')
     assert.equal(view.droppedNodes, 0)
     assert.equal('surfaceFloor' in view, false)
@@ -596,7 +596,7 @@ describe('buildTimelineView serving window', () => {
       userMessage(1, [{ type: 'text', text: 'i1' }], { kind: 'plugin', form: 'context', plugin: 'p1' }),
       userMessage(2, [{ type: 'text', text: 'i2' }], { kind: 'goal' }),
     ], { maxNodes: 1 })
-    assert.deepEqual((view.nodes as SurfaceNode[]).map(n => n.seq), [1, 2], 'every inject is pinned')
+    assert.deepEqual((view.nodes).map(n => n.seq), [1, 2], 'every inject is pinned')
     assert.equal(view.droppedNodes, 0)
     assert.equal('surfaceFloor' in view, false)
   })
@@ -609,7 +609,7 @@ describe('buildTimelineView serving window', () => {
       toolCall(4, { callId: 'c1', name: 'skill' }),
       toolResult(5, { callId: 'c1', content: [{ type: 'text', text: '<skill_content name="pdf">body</skill_content>' }] }),
     ], { maxNodes: 2 })
-    assert.deepEqual((view.nodes as SurfaceNode[]).map(n => n.seq), [1, 3, 5])
+    assert.deepEqual((view.nodes).map(n => n.seq), [1, 3, 5])
     assert.equal(view.droppedNodes, 1)
     assert.equal(view.surfaceFloor, 2, 'the floor is the newest unserved non-skill seq')
   })
@@ -822,10 +822,10 @@ function messageEvents(): SessionEvent[] {
 
 function referenceValues(config: Record<string, unknown>, events: readonly SessionEvent[]): Record<string, unknown> {
   const ctx = new Context()
-  const registry = new SessionProjectionRegistry(ctx as never)
+  const registry = new SessionProjectionRegistry(ctx)
   registry.register(createContextTimelineDefinition(config as never, () => true) as never)
   registry.register(createContextActivityDefinition() as never)
-  return registry.restore({}, events, 0 as never, META, 0 as never).snapshot.values as Record<string, unknown>
+  return registry.restore({}, events, 0 as never, META, 0 as never).snapshot.values
 }
 
 describe('dsh-context fold worker', () => {
@@ -853,7 +853,7 @@ describe('dsh-context fold worker', () => {
     const pool = inProcessPool()
     try {
       const hostile = { get maxEvents(): number { throw new Error('boom') } }
-      await assert.rejects(pool.fold(hostile as never, messageEvents()), /boom/)
+      await assert.rejects(pool.fold(hostile, messageEvents()), /boom/)
     } finally {
       pool.dispose()
     }

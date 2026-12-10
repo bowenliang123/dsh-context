@@ -172,8 +172,8 @@ describe('dsh-context host plugin', () => {
     await ctx.plugin(SessionProjectionRegistry)
     await ctx.plugin(plugin, noConfig)
     const backfill = await until(() => routes.get('/api/dsh-context/backfill'), 'backfill route mounted')
-    await backfill.fetch!(new Request('http://dsh.test/api/dsh-context/backfill', { method: 'POST', body: '{}' }))
-    await backfill.fetch!(new Request('http://dsh.test/api/dsh-context/backfill', { method: 'POST', body: '{}' }))
+    await backfill.fetch(new Request('http://dsh.test/api/dsh-context/backfill', { method: 'POST', body: '{}' }))
+    await backfill.fetch(new Request('http://dsh.test/api/dsh-context/backfill', { method: 'POST', body: '{}' }))
     await new Promise(resolve => setTimeout(resolve, 150))
     await ctx.fiber.dispose()
     const pending = new Context()
@@ -274,7 +274,7 @@ describe('dsh-context host plugin', () => {
     await ctx.plugin({
       name: 'my-agent-tools',
       apply(agentCtx) {
-        const toolsFace = (agentCtx as any).tools
+        const toolsFace = (agentCtx as unknown as { tools: { register(definition: unknown): () => void } }).tools
         toolsFace.register({ name: 'custom_dynamic_tool', description: 'd', parameters: { type: 'object' } })
       },
     })
@@ -384,7 +384,7 @@ describe('dsh-context host plugin', () => {
     await ctx.plugin(SessionStore)
     const fiber = ctx.plugin(plugin, noConfig)
     const session = ctx.sessions.create()
-    assert.doesNotThrow(() => appendRealEnvelopes(session), 'an absent registry leaves the plugin inert')
+    assert.doesNotThrow(() => { appendRealEnvelopes(session) }, 'an absent registry leaves the plugin inert')
     assert.equal(ctx.get('sessionProjections'), undefined)
     assert.notEqual((fiber as unknown as { state: number }).state, 2, 'the fiber is not ACTIVE without its inject')
 
@@ -662,7 +662,7 @@ function fullVal(): TimelineState {
 }
 
 interface SweepHarness extends FakeCtx {
-  ran(): Promise<void>
+  ran: () => Promise<void>
 }
 
 function ctxOf(table: TableHarness | undefined, onFirstUpdate?: () => void): SweepHarness {

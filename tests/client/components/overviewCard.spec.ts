@@ -225,9 +225,9 @@ describe('OverviewSkills', () => {
     assert.equal(rows.length, 2)
     assert.equal(text(query(rows[0], '.lc-ov-tally-name')), 'tdd')
     assert.equal(text(query(rows[0], '.lc-ov-tally-count')), '×12')
-    assert.ok(query<HTMLElement>(rows[0], '.lc-ov-tally-dot').getAttribute('style')?.includes(skillColorOf('tdd')))
-    assert.ok(query<HTMLElement>(rows[0], '.lc-ov-tally-bar').getAttribute('style')?.includes('calc(100% - 12px)'))
-    assert.ok(query<HTMLElement>(rows[1], '.lc-ov-tally-bar').getAttribute('style')?.includes('calc(25% - 3px)'), 'the share of the heaviest row')
+    assert.ok(query(rows[0], '.lc-ov-tally-dot').getAttribute('style')?.includes(skillColorOf('tdd')))
+    assert.ok(query(rows[0], '.lc-ov-tally-bar').getAttribute('style')?.includes('calc(100% - 12px)'))
+    assert.ok(query(rows[1], '.lc-ov-tally-bar').getAttribute('style')?.includes('calc(25% - 3px)'), 'the share of the heaviest row')
     assert.ok(text(query(m.container, '.lc-ov-tally-note')).includes('2 skills · 15 loads'))
     await m.unmount()
 
@@ -238,12 +238,12 @@ describe('OverviewSkills', () => {
 
   test('the share bar scales to the heaviest row wherever the ordering puts it — never past the content edge', async () => {
     const m = await mount(h(Skills, { stats: [statOf('light', 1, NOW), statOf('heavy', 2, NOW)] }))
-    const rows = queryAll<HTMLElement>(m.container, 'button.lc-ov-tally')
+    const rows = queryAll(m.container, 'button.lc-ov-tally')
     assert.ok(query(rows[0], '.lc-ov-tally-bar').getAttribute('style')?.includes('calc(50% - 6px)'))
     assert.ok(query(rows[1], '.lc-ov-tally-bar').getAttribute('style')?.includes('calc(100% - 12px)'))
     await m.unmount()
     const zero = await mount(h(Skills, { stats: [statOf('zero', 0, NOW)] }))
-    assert.ok(query<HTMLElement>(zero.container, '.lc-ov-tally-bar').getAttribute('style')?.includes('calc(0% - 0px)'))
+    assert.ok(query(zero.container, '.lc-ov-tally-bar').getAttribute('style')?.includes('calc(0% - 0px)'))
     await zero.unmount()
   })
 
@@ -277,12 +277,12 @@ describe('OverviewSkills', () => {
     const tip = bubble()
     assert.ok(tip, 'the card portals to <body>')
     assert.equal(row.getAttribute('aria-describedby'), 'lc-skilltip-bubble')
-    assert.equal(text(query(tip!, '.lc-skilld-name')), 'tdd')
-    assert.equal(text(query(tip!, '.lc-skilld-chip')), 'User')
-    assert.equal(text(query(tip!, '.lc-skilld-desc')), 'Test-driven development. Write the test first.', 'the description flattens to one flow')
-    assert.equal(text(query(tip!, '.lc-skilld-path')), '/home/u/.agents/skills/tdd/SKILL.md')
-    assert.ok(/2 loads · 1 sessions · \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}/.test(text(query(tip!, '.lc-skilld-foot'))))
-    assert.equal(text(query(tip!, '.lc-skilld-hint')), 'Click to filter the sessions that loaded it')
+    assert.equal(text(query(tip, '.lc-skilld-name')), 'tdd')
+    assert.equal(text(query(tip, '.lc-skilld-chip')), 'User')
+    assert.equal(text(query(tip, '.lc-skilld-desc')), 'Test-driven development. Write the test first.', 'the description flattens to one flow')
+    assert.equal(text(query(tip, '.lc-skilld-path')), '/home/u/.agents/skills/tdd/SKILL.md')
+    assert.ok(/2 loads · 1 sessions · \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}/.test(text(query(tip, '.lc-skilld-foot'))))
+    assert.equal(text(query(tip, '.lc-skilld-hint')), 'Click to filter the sessions that loaded it')
     await unhover(row)
     assert.equal(bubble(), null, 'leaving the row retracts the card')
     assert.equal(row.getAttribute('aria-describedby'), null)
@@ -292,11 +292,11 @@ describe('OverviewSkills', () => {
     await hover(query(bare.container, 'button.lc-ov-tally'))
     const bareTip = bubble()
     assert.ok(bareTip)
-    assert.equal(text(query(bareTip!, '.lc-skilld-name')), 'ghost')
-    assert.equal(queryAll(bareTip!, '.lc-skilld-chip').length, 0, 'no origin without a catalog entry')
-    assert.equal(queryAll(bareTip!, '.lc-skilld-desc').length, 0)
-    assert.equal(queryAll(bareTip!, '.lc-skilld-path').length, 0)
-    assert.ok(text(query(bareTip!, '.lc-skilld-foot')).includes('3 loads'))
+    assert.equal(text(query(bareTip, '.lc-skilld-name')), 'ghost')
+    assert.equal(queryAll(bareTip, '.lc-skilld-chip').length, 0, 'no origin without a catalog entry')
+    assert.equal(queryAll(bareTip, '.lc-skilld-desc').length, 0)
+    assert.equal(queryAll(bareTip, '.lc-skilld-path').length, 0)
+    assert.ok(text(query(bareTip, '.lc-skilld-foot')).includes('3 loads'))
     await bare.unmount()
   })
 
@@ -568,7 +568,7 @@ describe('OverviewUsage', () => {
     const cols = query(m.container, '.lc-ov-usage-cols')
     assert.equal(queryAll(cols, '.lc-ov-usage-line').length, 5)
     assert.equal(queryAll(m.container, '.lc-ov-usage-grid > .lc-ov-usage-line').length, 0)
-    const baseline = query(cols, '.lc-ov-usage-line-0') as HTMLElement
+    const baseline = query(cols, '.lc-ov-usage-line-0')
     assert.equal(baseline.style.bottom, '0%')
     const left = queryAll(m.container, '.lc-ov-usage-rail-l .lc-ov-usage-tick').map(el => el.textContent)
     const right = queryAll(m.container, '.lc-ov-usage-rail-r .lc-ov-usage-tick').map(el => el.textContent)
@@ -642,9 +642,9 @@ describe('OverviewTally', () => {
     assert.equal(rows.length, 2)
     assert.equal(text(query(rows[0], '.lc-ov-tally-name')), 'read')
     assert.equal(text(query(rows[0], '.lc-ov-tally-count')), '×8')
-    assert.ok(query<HTMLElement>(rows[0], '.lc-ov-tally-dot').getAttribute('style')?.includes(nameColorOf('read')))
-    assert.ok(query<HTMLElement>(rows[0], '.lc-ov-tally-bar').getAttribute('style')?.includes('calc(100% - 12px)'))
-    assert.ok(query<HTMLElement>(rows[1], '.lc-ov-tally-bar').getAttribute('style')?.includes('calc(25% - 3px)'))
+    assert.ok(query(rows[0], '.lc-ov-tally-dot').getAttribute('style')?.includes(nameColorOf('read')))
+    assert.ok(query(rows[0], '.lc-ov-tally-bar').getAttribute('style')?.includes('calc(100% - 12px)'))
+    assert.ok(query(rows[1], '.lc-ov-tally-bar').getAttribute('style')?.includes('calc(25% - 3px)'))
     assert.equal(rows[0].title, '8 calls · 3 sessions')
     assert.equal(rows[0].getAttribute('aria-pressed'), 'false')
     await m.unmount()
@@ -657,7 +657,7 @@ describe('OverviewTally', () => {
     }))
     assert.equal(text(query(m.container, '.lc-card-title-text')), 'Command Executions')
     assert.ok(text(query(m.container, '.lc-ov-tally-note')).includes('2 programs · 5 runs'))
-    assert.equal(query<HTMLElement>(m.container, 'button.lc-ov-tally').title, '4 runs · 1 sessions')
+    assert.equal(query(m.container, 'button.lc-ov-tally').title, '4 runs · 1 sessions')
     await m.unmount()
   })
 
@@ -734,7 +734,7 @@ describe('OverviewTokens', () => {
       { pct: '9.5%', label: 'Reasoning', count: '≈20' },
       { pct: '9.5%', label: 'Answers', count: '≈20' },
     ]
-    expected.forEach((row, i) => assert.deepEqual(rowOf(m.container, i), row))
+    expected.forEach((row, i) => { assert.deepEqual(rowOf(m.container, i), row) })
     await m.unmount()
 
     const sparse = {

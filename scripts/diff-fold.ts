@@ -15,6 +15,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { deriveEventMessage, isSurfaceEvent } from '@deepseek-ai/dsh-session'
 // Source, not the built bundle: the check must track the working tree.
 import { type TimelineEvent } from '../src/host/foldState'
+import { replaceRangeOf } from '../src/host/logShapes'
 import { createContextTimelineDefinition } from '../src/host/timeline'
 import { estimateImageTokens } from '../src/shared/imageTokens'
 
@@ -109,13 +110,13 @@ for (const file of files) {
     if (!isSurfaceEvent(ev as never)) { shadowedSeqs = null; continue }
     const msg = deriveEventMessage(ev as never)
     const delta = msg === null ? 0 : imageDeltaOf(msg.content)
-    if (ev.surfaceOp !== 'append') {
-      const op = ev.surfaceOp as { startSeq: number; endSeq: number }
+    const range = replaceRangeOf(ev.surfaceOp)
+    if (range !== null) {
       if (Array.isArray(shadowedSeqs) && shadowedSeqs.length > 0) {
         const shadowed = new Set(shadowedSeqs)
         live = live.filter(n => !shadowed.has(n.seq))
       } else {
-        live = live.filter(n => n.seq < op.startSeq || n.seq > op.endSeq)
+        live = live.filter(n => n.seq < range.start || n.seq > range.end)
       }
     }
     shadowedSeqs = null

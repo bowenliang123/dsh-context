@@ -62,7 +62,7 @@ function ownCacheStub(
 
 function activityReference(events: readonly SessionEvent[]): unknown {
   const ctx = new Context()
-  const registry = new SessionProjectionRegistry(ctx as never)
+  const registry = new SessionProjectionRegistry(ctx)
   registry.register(createContextTimelineDefinition({}, () => false) as never)
   registry.register(createContextActivityDefinition() as never)
   registry.register(createContextHeadersDefinition() as never)
@@ -85,7 +85,7 @@ interface SliceRig {
 
 function referenceRows(events: SessionEvent[], id: string): unknown {
   const ctx = new Context()
-  const registry = new SessionProjectionRegistry(ctx as never)
+  const registry = new SessionProjectionRegistry(ctx)
   registry.register(createContextTimelineDefinition({}, () => true) as never)
   registry.register(createContextActivityDefinition() as never)
   registry.register(createContextHeadersDefinition() as never)
@@ -114,7 +114,7 @@ function armSliced(ctx: Context, eventsById: Map<string, SessionEvent[]>, opts: 
     restoreCalls: [],
     viewed: 0,
   }
-  const registry = new SessionProjectionRegistry(ctx as never)
+  const registry = new SessionProjectionRegistry(ctx)
   registry.register(createContextTimelineDefinition({}, () => true) as never)
   registry.register(createContextActivityDefinition() as never)
   registry.register(createContextHeadersDefinition() as never)
@@ -129,7 +129,7 @@ function armSliced(ctx: Context, eventsById: Map<string, SessionEvent[]>, opts: 
     registry.viewCheckpoint = ((...args: Parameters<typeof realViewCheckpoint>) => {
       rig.viewed++
       return realViewCheckpoint(...args)
-    }) as typeof registry.viewCheckpoint
+    })
     if (opts.noViewCheckpoint === true) (registry as unknown as { viewCheckpoint?: unknown }).viewCheckpoint = undefined
   }
   ctx.provide('connection', connectionOf(route))
@@ -944,7 +944,7 @@ describe('Config validator (cordis Standard Schema face)', () => {
   })
 
   test('unknown keys merge through (schemastery objects are not key-strict)', () => {
-    assert.equal(deref(Config({ unknown: 1 } as unknown as Config).maxEvents), DEFAULT_BOUNDS.maxEvents)
+    assert.equal(deref(Config({ unknown: 1 }).maxEvents), DEFAULT_BOUNDS.maxEvents)
   })
 })
 

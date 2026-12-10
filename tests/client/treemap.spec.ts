@@ -236,7 +236,7 @@ function reply(value: unknown): Envelope {
 function stubVersion(handler: (call: number) => unknown): { calls: Call[] } {
   const calls: Call[] = []
   vi.stubGlobal('fetch', async (input: unknown, init: { body: string; method?: string }) => {
-    calls.push({ url: String(input), body: JSON.parse(String(init.body)) })
+    calls.push({ url: String(input), body: JSON.parse(init.body) })
     return reply(handler(calls.length - 1))
   })
   return { calls }
@@ -465,7 +465,7 @@ describe('the version route', () => {
     const calls: unknown[] = []
     let release: (res: Envelope) => void = () => {}
     vi.stubGlobal('fetch', (_input: unknown, init: { body: string; method?: string }) => {
-      calls.push({ body: JSON.parse(String(init.body)), method: init.method })
+      calls.push({ body: JSON.parse(init.body) as unknown, method: init.method })
       return new Promise<Envelope>((resolve) => { release = resolve })
     })
     const a = await probe(module)
@@ -518,7 +518,7 @@ describe('the version route', () => {
     const pendingCalls: unknown[] = []
     let release: (res: Envelope) => void = () => {}
     vi.stubGlobal('fetch', (_input: unknown, init: { body: string }) => {
-      pendingCalls.push(JSON.parse(String(init.body)))
+      pendingCalls.push(JSON.parse(init.body))
       return new Promise<Envelope>((resolve) => { release = resolve })
     })
     const late = await probe(module)

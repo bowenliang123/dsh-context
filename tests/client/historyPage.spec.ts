@@ -685,7 +685,7 @@ describe('scheduleSessionWarm', () => {
   test('the pending map stays bounded under a burst of sessions', async () => {
     vi.useFakeTimers()
     const { reads } = stubDetail()
-    for (let i = 0; i < 33; i++) scheduleSessionWarm('s' + i, 1)
+    for (let i = 0; i < 33; i++) scheduleSessionWarm(`s${i}`, 1)
     await vi.advanceTimersByTimeAsync(900)
     assert.equal(reads.length, 32, 'the oldest pending warm-up was evicted')
     assert.equal(reads.includes('s0'), false)
@@ -717,9 +717,7 @@ describe('useSessionDetailWarm — teardown', () => {
     for (const scenario of ['no projection seat', 'no session id', 'unmount before the window'] as const) {
       const { reads } = stubDetail()
       function Probe(): null {
-        if (scenario === 'no projection seat') useSessionDetailWarm('s1', undefined)
-        else if (scenario === 'no session id') useSessionDetailWarm(undefined, () => ({ detailRev: 2 }))
-        else useSessionDetailWarm('s1', () => ({ detailRev: 2 }))
+        useSessionDetailWarm(scenario === 'no session id' ? undefined : 's1', scenario === 'no projection seat' ? undefined : () => ({ detailRev: 2 }))
         return null
       }
       const m = await mount(h(Probe))
@@ -795,7 +793,7 @@ describe('readSkillCatalog', () => {
     const bodies: unknown[] = []
     vi.stubGlobal('fetch', async (url: string | URL, init?: RequestInit) => {
       urls.push(String(url))
-      bodies.push(init?.body === undefined ? undefined : JSON.parse(String(init.body)))
+      bodies.push(init?.body === undefined ? undefined : JSON.parse(init.body as string))
       if (mode === 'reject') throw new Error('down')
       if (mode === 'status') return { ok: false, json: async () => ({}) } as unknown as Response
       if (mode === 'badjson') return { ok: true, json: () => Promise.reject(new Error('not json')) } as unknown as Response

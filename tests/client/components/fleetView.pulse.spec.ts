@@ -87,7 +87,7 @@ describe('Multi-Agent Fleet', () => {
     assert.equal(query(m.container, '[data-pulse-stat="tasks"]').textContent, '3')
     await until(() => query(m.container, '[data-pulse-stat="messages"]').textContent === '6', 'message totals never landed')
     await settleEvents(m)
-    const events = queryAll<HTMLElement>(m.container, '.lc-pulse-event')
+    const events = queryAll(m.container, '.lc-pulse-event')
     assert.deepEqual(events.map(event => event.dataset.time).sort(), ['1000', '2000'])
     assert.equal(events.find(event => event.dataset.time === '1000')!.style.left, '24px')
     assert.equal(events.find(event => event.dataset.time === '2000')!.style.left, '56px')
@@ -206,7 +206,7 @@ describe('Multi-Agent Fleet', () => {
     const group = query(m.container, '[data-owner-group="id:w1"]')
     assert.ok(text(query(group, '.lc-pulse-work-group-head')).includes('worker-bee'))
     assert.ok(text(query(group, '.lc-pulse-work-group-head')).includes(DICT_EN['agents.running']))
-    const task = query<HTMLElement>(group, '[data-task="task-7"]')
+    const task = query(group, '[data-task="task-7"]')
     assert.equal(text(query(task, '.lc-pulse-work-id')), '7')
     assert.equal(text(query(task, '.lc-pulse-work-subject')), 'Modern task')
     assert.ok(text(query(task, '.lc-pulse-work-identity')).includes('worker-bee'))
@@ -224,11 +224,11 @@ describe('Multi-Agent Fleet', () => {
     const View = makeView(ctx)
     const m = await mount(h(View, { sessionId: 'root', useProjection: projectionsFor(richTimeline()) }))
     await settleEvents(m)
-    const chips = queryAll<HTMLElement>(m.container, '[data-task-chip="task-1"]')
+    const chips = queryAll(m.container, '[data-task-chip="task-1"]')
     const firstEvent = query(m.container, '[data-event-key="w1:1:1000:relay"]')
     const secondEvent = query(m.container, '[data-time="2000"]')
     const arrow = query(m.container, '[data-edge-key="w1:1:1000:relay"]')
-    const card = query<HTMLElement>(m.container, '[data-task="task-1"]')
+    const card = query(m.container, '[data-task="task-1"]')
     assert.deepEqual(chips.map(chip => text(chip)), ['1', '1'])
     assert.equal(chips[0].style.getPropertyValue('--lc-task-hue'), card.style.getPropertyValue('--lc-owner-hue'))
     const assertLinked = (linked: boolean): void => {
@@ -277,7 +277,7 @@ describe('Multi-Agent Fleet', () => {
     const View = makeView(ctx)
     const m = await mount(h(View, { sessionId: 'root', useProjection: projectionsFor(richTimeline()) }))
     await settleEvents(m)
-    assert.deepEqual(queryAll<HTMLElement>(m.container, '[data-task-chip]').map(chip => chip.dataset.taskChip), ['task-0', 'task-1'])
+    assert.deepEqual(queryAll(m.container, '[data-task-chip]').map(chip => chip.dataset.taskChip), ['task-0', 'task-1'])
     await click(query(m.container, '[data-task-chip="task-1"]'))
     assert.equal(queryAll(m.container, '.lc-pulse-event').length, 1)
     assert.equal(query(m.container, '.lc-pulse-event').getAttribute('data-to'), 'w1')
@@ -285,7 +285,7 @@ describe('Multi-Agent Fleet', () => {
     assert.equal(query(m.container, '[data-task-chip="task-1"]').getAttribute('aria-pressed'), 'true')
     assert.equal(query(m.container, '[data-task="task-1"] .lc-pulse-work-focus').getAttribute('aria-expanded'), 'true')
     assert.deepEqual(
-      queryAll<HTMLElement>(m.container, '.lc-pulse-lane-label[data-lane-label]').map(el => el.dataset.laneLabel),
+      queryAll(m.container, '.lc-pulse-lane-label[data-lane-label]').map(el => el.dataset.laneLabel),
       ['root', 'w1'],
     )
     assert.equal(queryAll(m.container, '[data-quiet-lane]').length, 0)
@@ -296,7 +296,7 @@ describe('Multi-Agent Fleet', () => {
     assert.equal(queryAll(m.container, '.lc-pulse-task-filter').length, 0)
     assert.equal(m.container.ownerDocument.activeElement, query(m.container, '[data-sequence-scroller]'))
     assert.deepEqual(
-      queryAll<HTMLElement>(m.container, '.lc-pulse-lane-label[data-lane-label]').map(el => el.dataset.laneLabel),
+      queryAll(m.container, '.lc-pulse-lane-label[data-lane-label]').map(el => el.dataset.laneLabel),
       ['root', 'w1', 'w2', 'w9'],
     )
     await click(query(m.container, '[data-task-chip="task-0"]'))
@@ -319,9 +319,9 @@ describe('Multi-Agent Fleet', () => {
     const label = query(m.container, '.lc-pulse-lane-label[data-lane-label="w1"]')
     const track = query(m.container, '.lc-pulse-lane-track[data-lane="w1"]')
     const otherLabel = query(m.container, '.lc-pulse-lane-label[data-lane-label="w2"]')
-    const task = query<HTMLElement>(m.container, '[data-task="task-1"]')
-    const otherTask = query<HTMLElement>(m.container, '[data-task="w2"]')
-    const leadTask = query<HTMLElement>(m.container, '[data-task="task-0"]')
+    const task = query(m.container, '[data-task="task-1"]')
+    const otherTask = query(m.container, '[data-task="w2"]')
+    const leadTask = query(m.container, '[data-task="task-0"]')
     await act(async () => { card.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })) })
     assert.ok(card.className.includes('lc-agent-hover'))
     assert.ok(label.className.includes('lc-pulse-lane-hover'))
@@ -353,23 +353,23 @@ describe('Multi-Agent Fleet', () => {
 
     await click(query(m.container, '[data-event-key="w1:1:1000:relay"]'))
     assert.ok(text(query(m.container, '.lc-pulse-inspector')).includes('Parse the schema'))
-    const worker = queryAll<HTMLElement>(m.container, '.lc-comms-person').find(person => text(person).includes('worker-bee'))!
+    const worker = queryAll(m.container, '.lc-comms-person').find(person => text(person).includes('worker-bee'))!
     await click(query(worker, '.lc-inspector-btn'))
-    const peerActions = queryAll<HTMLElement>(worker, '.lc-inspector-btn')
+    const peerActions = queryAll(worker, '.lc-inspector-btn')
     await click(peerActions[1])
     await click(peerActions[2])
     assert.deepEqual(opened, ['w1', 'w1'])
     assert.equal(query(m.container, '.lc-agent-card[data-agent="w1"]').getAttribute('aria-pressed'), 'true')
     assert.equal(query(m.container, '.lc-pulse-lane-agent[data-agent="w1"]').getAttribute('aria-pressed'), 'true')
     assert.deepEqual(
-      queryAll<HTMLElement>(m.container, '.lc-pulse-lane-label[data-lane-label]').map(el => el.dataset.laneLabel),
+      queryAll(m.container, '.lc-pulse-lane-label[data-lane-label]').map(el => el.dataset.laneLabel),
       ['root', 'w1'],
     )
     assert.ok(query(m.container, '[data-task="task-1"]').className.includes('lc-pulse-work-related'))
     assert.equal(queryAll(m.container, '.lc-pulse-work-item').length, 1)
     assert.equal(queryAll(m.container, '.lc-comms-event').length, 2)
     assert.deepEqual(
-      queryAll<HTMLElement>(m.container, '.lc-agent-card.lc-agent-on').map(el => el.dataset.agent).sort(),
+      queryAll(m.container, '.lc-agent-card.lc-agent-on').map(el => el.dataset.agent).sort(),
       ['root', 'w1'],
     )
     const selectionPill = text(query(m.container, '.lc-pulse-title-row .lc-pulse-selection'))
@@ -386,7 +386,7 @@ describe('Multi-Agent Fleet', () => {
     assert.equal(query(m.container, '.lc-agent-card[data-agent="w1"]').getAttribute('aria-pressed'), 'false')
     assert.equal(query(m.container, '.lc-pulse-lane-agent[data-agent="w1"]').getAttribute('aria-pressed'), 'false')
     assert.deepEqual(
-      queryAll<HTMLElement>(m.container, '.lc-pulse-lane-label[data-lane-label]').map(el => el.dataset.laneLabel),
+      queryAll(m.container, '.lc-pulse-lane-label[data-lane-label]').map(el => el.dataset.laneLabel),
       ['root', 'w1', 'w2', 'w9'],
     )
     assert.equal(queryAll(m.container, '.lc-pulse-work-item').length, 3)
@@ -396,7 +396,7 @@ describe('Multi-Agent Fleet', () => {
     assert.ok(subjectOf().endsWith('…'))
     assert.ok(text(query(m.container, '[data-task="w2"] .lc-pulse-work-owner')).includes('side-quest'))
     await typeText(query<HTMLInputElement>(m.container, '.lc-pulse-tasks .lc-pulse-search'), 'namespace')
-    assert.deepEqual(queryAll<HTMLElement>(m.container, '.lc-pulse-work-item').map(el => el.dataset.task), ['w2'])
+    assert.deepEqual(queryAll(m.container, '.lc-pulse-work-item').map(el => el.dataset.task), ['w2'])
     await typeText(query<HTMLInputElement>(m.container, '.lc-pulse-tasks .lc-pulse-search'), '')
     await click(query(m.container, '[data-owner="w1"]'))
     assert.equal(queryAll(m.container, '.lc-pulse-work-item').length, 1)
@@ -442,7 +442,7 @@ describe('Multi-Agent Fleet', () => {
     const m = await mount(h(View, { sessionId: 'root', useProjection: projectionsFor(richTimeline()) }))
     await settleEvents(m)
 
-    const reports = queryAll<HTMLElement>(m.container, '.lc-pulse-event-tools button').find(button => text(button).includes(DICT_EN['fleet.comms.kind.report']))!
+    const reports = queryAll(m.container, '.lc-pulse-event-tools button').find(button => text(button).includes(DICT_EN['fleet.comms.kind.report']))!
     await click(reports)
     assert.equal(queryAll(m.container, '.lc-pulse-event').length, 1)
     assert.equal(queryAll(m.container, '.lc-comms-event').length, 1)
@@ -452,7 +452,7 @@ describe('Multi-Agent Fleet', () => {
     assert.equal(queryAll(m.container, '.lc-pulse-event, .lc-comms-event').length, 0)
     assert.ok(text(query(m.container, '.lc-pulse-events')).includes(DICT_EN['fleet.comms.noMatch']))
     await typeText(search, '')
-    const messages = queryAll<HTMLElement>(m.container, '.lc-pulse-event-tools button').find(button => text(button).includes(DICT_EN['fleet.comms.kind.message']))!
+    const messages = queryAll(m.container, '.lc-pulse-event-tools button').find(button => text(button).includes(DICT_EN['fleet.comms.kind.message']))!
     await click(messages)
     await typeText(search, 'worker-bee')
     assert.equal(queryAll(m.container, '.lc-pulse-event').length, 1)
@@ -468,7 +468,7 @@ describe('Multi-Agent Fleet', () => {
     const View = makeView(ctx)
     const m = await mount(h(View, { sessionId: 'root', useProjection: projectionsFor(richTimeline()) }))
     await settleEvents(m)
-    const scroller = query<HTMLElement>(m.container, '[data-sequence-scroller]')
+    const scroller = query(m.container, '[data-sequence-scroller]')
     Object.defineProperties(scroller, {
       clientWidth: { configurable: true, value: 200 },
       scrollWidth: { configurable: true, value: 1000 },
@@ -519,14 +519,14 @@ describe('Multi-Agent Fleet', () => {
     assert.equal(queryAll(m.container, '.lc-pulse-lane-label[data-lane-label]').length, 3)
     assert.equal(queryAll(m.container, '[data-quiet-lane]').length, 1)
     await act(async () => { query(query(m.container, '[data-quiet-lane]'), 'button').dispatchEvent(new FocusEvent('focusin', { bubbles: true })) })
-    assert.ok(query<HTMLElement>(m.container, '[data-sequence-scroller]').scrollTop > 0)
+    assert.ok(query(m.container, '[data-sequence-scroller]').scrollTop > 0)
     await typeText(query<HTMLInputElement>(m.container, '.lc-pulse-timeline .lc-pulse-search'), 'Agent 8')
     assert.ok(query(m.container, '[data-lane-label="q8"]') !== null)
     assert.equal(query(m.container, '[data-pulse-stat="agents"]').textContent, '10')
     await typeText(query<HTMLInputElement>(m.container, '.lc-pulse-timeline .lc-pulse-search'), '')
     await click(query(m.container, '[data-task-chip="task-2"]'))
     assert.deepEqual(
-      queryAll<HTMLElement>(m.container, '.lc-pulse-lane-label[data-lane-label]').map(el => el.dataset.laneLabel),
+      queryAll(m.container, '.lc-pulse-lane-label[data-lane-label]').map(el => el.dataset.laneLabel),
       ['q2', 'q3'],
     )
     assert.ok(text(query(m.container, '.lc-pulse-timeline .lc-card-sub')).includes('1/1 records · 2 lanes'))
@@ -565,7 +565,7 @@ describe('Multi-Agent Fleet', () => {
     await click(query(m.container, '.lc-pulse-event'))
     assert.ok(text(query(m.container, '.lc-pulse-inspector')).includes('excerpt…'))
     assert.equal(fulls.length, 1)
-    fulls[0]!({
+    fulls[0]({
       ok: true,
       json: () => Promise.resolve({
         ok: true,
@@ -608,7 +608,7 @@ describe('Multi-Agent Fleet', () => {
     await click(query(m.container, '[data-task="task-w1"] .lc-pulse-work-focus'))
     assert.equal(fulls.length, 1)
     assert.ok(text(query(m.container, '[data-task="task-w1"]')).includes('Inspect the…'))
-    fulls[0]!({
+    fulls[0]({
       ok: true,
       json: () => Promise.resolve({
         ok: true,
@@ -619,7 +619,7 @@ describe('Multi-Agent Fleet', () => {
     assert.ok(text(query(m.container, '[data-task="task-w1"]')).includes('Inspect the complete schema.'))
     const detail = query(m.container, '[data-task="task-w1"] .lc-pulse-work-detail')
     assert.deepEqual(
-      queryAll<HTMLElement>(detail, '.lc-ts-card .lc-gran-btn').map(button => text(button)),
+      queryAll(detail, '.lc-ts-card .lc-gran-btn').map(button => text(button)),
       [DICT_EN['rich.raw'], DICT_EN['rich.md'], DICT_EN['rich.raw'], DICT_EN['rich.md']],
     )
     assert.equal(queryAll(detail, '.lc-rich-copy').length, 2)
@@ -644,7 +644,7 @@ describe('Multi-Agent Fleet', () => {
     assert.ok(query(m.container, '[data-task="w2"]') !== null)
     assert.ok(text(query(m.container, '[data-task="w2"]')).includes(DICT_EN['fleet.pulse.latestTurn']))
     assert.ok(!text(query(m.container, '[data-task="w2"]')).includes(DICT_EN['fleet.task.completed']))
-    const agentItem = query<HTMLElement>(m.container, '[data-task="w2"]')
+    const agentItem = query(m.container, '[data-task="w2"]')
     await act(async () => { agentItem.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })) })
     assert.ok(!agentItem.className.includes('lc-pulse-work-task-hover'))
     await act(async () => { agentItem.dispatchEvent(new MouseEvent('mouseout', { bubbles: true })) })
@@ -728,7 +728,7 @@ describe('Multi-Agent Fleet', () => {
     assert.ok(text(query(m.container, '.lc-pulse-timeline .lc-card-sub')).includes(`${total}/${total}`), 'the exact family record total reaches the summary chip')
     assert.ok(queryAll(m.container, '.lc-pulse-event').length < total, 'the timeline DOM stays windowed')
     vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => { callback(0); return 1 })
-    const sequence = query<HTMLElement>(m.container, '[data-sequence-scroller]')
+    const sequence = query(m.container, '[data-sequence-scroller]')
     Object.defineProperty(sequence, 'clientWidth', { configurable: true, value: 256 })
     sequence.scrollLeft = 640
     await act(async () => { sequence.dispatchEvent(new Event('scroll')) })
@@ -876,7 +876,7 @@ describe('Multi-Agent Fleet', () => {
     const View = makeView(ctx)
     const m = await mount(h(View, { sessionId: 'root', useProjection: projectionsFor(richTimeline()) }))
     await until(() => queryAll(m.container, '.lc-pulse-event').length === 147, 'moderate history never landed')
-    const scroller = query<HTMLElement>(m.container, '[data-sequence-scroller]')
+    const scroller = query(m.container, '[data-sequence-scroller]')
     Object.defineProperties(scroller, {
       clientHeight: { configurable: true, value: 200 },
       clientWidth: { configurable: true, value: 200 },
@@ -927,7 +927,7 @@ describe('Multi-Agent Fleet', () => {
     const SidebarView = makeView(sidebarCtx)
     const sidebarMount = await mount(h(SidebarView, { sessionId: 'root', useProjection: projectionsFor(richTimeline()) }))
     await click(query(query(sidebarMount.container, '[data-task="w2"]'), '.lc-pulse-work-focus'))
-    await click(queryAll(sidebarMount.container, '[data-task="w2"] .lc-pulse-work-actions button')[0]!)
+    await click(queryAll(sidebarMount.container, '[data-task="w2"] .lc-pulse-work-actions button')[0])
     assert.deepEqual(sidebar, [{
       address: 'dsh-resource://subagentchat/session/w2?parent=root&mode=one-shot',
       options: { kind: 'subagentchat', preferNewPane: true },
@@ -942,16 +942,16 @@ describe('Multi-Agent Fleet', () => {
     const View = makeView(ctx)
     const m = await mount(h(View, { sessionId: 'root', useProjection: projectionsFor(richTimeline()) }))
     await settleEvents(m)
-    const modes = (): Array<[string, boolean]> => queryAll<HTMLElement>(m.container, '.lc-pulse-inspector .lc-comms-detail-tools .lc-gran-btn')
+    const modes = (): Array<[string, boolean]> => queryAll(m.container, '.lc-pulse-inspector .lc-comms-detail-tools .lc-gran-btn')
       .map(button => [text(button), button.classList.contains('lc-gran-on')])
     assert.deepEqual(modes(), [[DICT_EN['rich.raw'], false], [DICT_EN['rich.md'], true]])
     await click(query(m.container, '.lc-pulse-inspector .lc-comms-detail-tools .lc-gran-btn'))
     assert.ok(query(m.container, '.lc-pulse-inspector .lc-ts-line'))
     await click(query(m.container, '.lc-pulse-inspector .lc-comms-detail-tools .lc-find-btn'))
     assert.equal(queryAll(m.container, '.lc-pulse-inspector .lc-find').length, 1)
-    const events = queryAll<HTMLElement>(m.container, '.lc-pulse-event-list .lc-comms-hit')
+    const events = queryAll(m.container, '.lc-pulse-event-list .lc-comms-hit')
     assert.ok(events.length >= 2)
-    await click(events[1]!)
+    await click(events[1])
     assert.deepEqual(modes(), [[DICT_EN['rich.raw'], false], [DICT_EN['rich.md'], true]])
     assert.equal(queryAll(m.container, '.lc-pulse-inspector .lc-ts-line').length, 0)
     assert.equal(queryAll(m.container, '.lc-pulse-inspector .lc-find').length, 0)

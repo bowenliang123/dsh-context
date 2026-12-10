@@ -142,7 +142,7 @@ describe('useFleetDetails — progressive family loading', () => {
     assert.ok((box.current?.landed.size ?? 0) < 20, 'the byte budget released the off-screen payloads')
     assert.equal(box.current?.facts.size, 21, 'the compact facts survive the payload release')
     assert.equal(box.current?.family.messages, 20)
-    const prompt = agentPromptOf(box.current as FleetDetailState, 'n19')
+    const prompt = agentPromptOf(box.current, 'n19')
     assert.ok(prompt === 'prompt-n19' || prompt === undefined)
     await act(async () => { (box.current as FleetDetailState).prioritize('n5') })
     await m.unmount()
@@ -241,7 +241,7 @@ describe('useFleetDetails — progressive family loading', () => {
     await eventually(() => box.current?.landed.get('n0')?.updatedAt === 101, 'the refreshed preview never landed')
     assert.equal(box.current?.landed.get('n0')?.detail?.messages[0]?.text, 'preview-2', 'the refreshed preview landed at its newer stamp')
     await eventually(() => box.current?.historyLanded.get('n0')?.updatedAt === 101, 'the refreshed history never landed')
-    assert.equal(mergedDetailOf(box.current as FleetDetailState, 'n0')?.messages.length, 5)
+    assert.equal(mergedDetailOf(box.current, 'n0')?.messages.length, 5)
     await m.unmount()
   })
 
@@ -390,7 +390,7 @@ describe('useFleetDetails — progressive family loading', () => {
     act(() => { (box.current as FleetDetailState).requestFull('n0') })
     assert.equal(fullReads, 1, 'an in-flight full read is shared')
     assert.equal(box.current?.fullPending.has('n0'), true, 'a pending full read keeps the preview prompt')
-    assert.equal(agentPromptOf(box.current as FleetDetailState, 'n0'), 'preview')
+    assert.equal(agentPromptOf(box.current, 'n0'), 'preview')
     await act(async () => {})
     assert.equal(fullReads, 1)
     assert.equal(box.current?.fullLanded.has('n0'), false, 'a null read does not land as a success')
@@ -400,12 +400,12 @@ describe('useFleetDetails — progressive family loading', () => {
     act(() => { (box.current as FleetDetailState).requestFull('n0') })
     await act(async () => {})
     assert.equal(fullReads, 2, 'a settled null is retried on the next open')
-    assert.equal(agentPromptOf(box.current as FleetDetailState, 'n0'), 'full')
-    assert.equal(agentReplyOf(box.current as FleetDetailState, 'n0')?.text, 'report')
+    assert.equal(agentPromptOf(box.current, 'n0'), 'full')
+    assert.equal(agentReplyOf(box.current, 'n0')?.text, 'report')
     act(() => { (box.current as FleetDetailState).requestFull('n0') })
     await act(async () => {})
     assert.equal(fullReads, 2, 'a landed full read replays')
-    assert.equal(agentReplyOf(box.current as FleetDetailState, 'absent'), undefined)
+    assert.equal(agentReplyOf(box.current, 'absent'), undefined)
     await m.unmount()
   })
 
@@ -660,7 +660,7 @@ describe('useFleetDetails — facts, ordering and edge states', () => {
     vi.spyOn(cache, 'fetchSummary').mockResolvedValue(rootSummary())
     const history = vi.fn(() => Promise.resolve(batchOf({}, ['n0'])))
     vi.spyOn(cache, 'fetchBatch').mockImplementation((ids, mode) => {
-      if (mode === 'history') return history() as Promise<FleetBatch>
+      if (mode === 'history') return history()
       const rows: Record<string, FleetDetail> = {}
       for (const id of ids) rows[id] = detailWith({ messagesTotal: 3, messages: [{ seq: 1, time: 1, kind: 'relay', text: 'p' }] })
       return Promise.resolve(batchOf(rows))

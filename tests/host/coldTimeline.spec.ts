@@ -185,7 +185,7 @@ describe('cold timeline states', () => {
   })
 
   test('disposes the observation lease once per read', async () => {
-    const observation = observing(EVENTS as never[], { revision: 'r1' })
+    const observation = observing(EVENTS, { revision: 'r1' })
     const fake = fakeCtx({
       connection: connectionOf(),
       sessionQuery: observation,

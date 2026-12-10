@@ -132,7 +132,7 @@ export class RegistryDriver {
         cells.set(session, cell)
       }
       this.advanceCell(def, cell, session.events, session.seq - 1)
-      rows[def.key] = { ver: def.stateVersion, seq: cell.observedSeq, val: structuredClone(cell.state) as unknown }
+      rows[def.key] = { ver: def.stateVersion, seq: cell.observedSeq, val: structuredClone(cell.state) }
     }
     return rows
   }

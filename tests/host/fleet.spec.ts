@@ -423,7 +423,7 @@ describe('the fleet fold cache', () => {
       },
       sessionPersistence: { id: 'p1' },
     })
-    for (let i = 0; i < 9; i++) await call(captured, { sessionId: 's' + i })
+    for (let i = 0; i < 9; i++) await call(captured, { sessionId: `s${i}` })
     assert.equal((await call(captured, { sessionId: 's0' }) as { value: { initialPrompt: string } }).value.initialPrompt, 's0')
     assert.equal((await call(captured, { sessionId: 's8' }) as { value: { initialPrompt: string } }).value.initialPrompt, 's8')
 

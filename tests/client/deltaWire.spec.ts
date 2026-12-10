@@ -53,7 +53,7 @@ describe('deltaOf', () => {
     const required = Object.keys(payload())
     for (const key of required) {
       const body = payload()
-      delete body[key]
+      Reflect.deleteProperty(body, key)
       assert.equal(deltaOf(body), null, `missing ${key} rejects the delta`)
     }
   })
@@ -76,7 +76,7 @@ describe('deltaOf', () => {
     assert.ok(value !== null && value !== undefined)
     assert.deepEqual(value.added, [])
     assert.equal(calls[0].url, 'api/dsh-context/delta')
-    assert.deepEqual(JSON.parse(String(calls[0].init.body)), { sessionId: 's1', seq: 20, baseSeq: 10 })
+    assert.deepEqual(JSON.parse(calls[0].init.body as string), { sessionId: 's1', seq: 20, baseSeq: 10 })
   })
 
   test('rejects malformed arrays, records, and nullable members', () => {

@@ -326,7 +326,7 @@ describe('the full-session head counters', () => {
       assistantMessage(2, { turn: 1, step: 1 }),
       compaction(3, 'prune', { shadowedTokenCount: 1 }),
     ])
-    const legacy = structuredClone(drive.state) as TimelineState
+    const legacy = structuredClone(drive.state)
     delete legacy.totals
     assert.deepEqual(buildTimelineHead(legacy).counts, buildTimelineHead(drive.state).counts)
   })
@@ -353,7 +353,7 @@ describe('the full-session head counters', () => {
 
   test('a counter-less state continuing forward restarts its counters at its own cut', () => {
     const def = timelineDef()
-    const legacy = structuredClone(createTimelineState()) as TimelineState
+    const legacy = structuredClone(createTimelineState())
     delete legacy.totals
     let state = def.apply(legacy, userMessage(1, [{ type: 'text', text: 'run' }], { kind: 'skill-invocation', name: 'tdd' }))
     state = def.apply(state, assistantMessage(2, { turn: 1, step: 1 }))
@@ -377,7 +377,7 @@ describe('the full-session head counters', () => {
     ])
     const parsed = drive.def.stateSchema.parse(structuredClone(drive.state))
     assert.deepEqual(parsed, structuredClone(drive.state))
-    assert.equal((parsed as TimelineState).totals?.turns, 1)
+    assert.equal((parsed).totals?.turns, 1)
   })
 })
 })

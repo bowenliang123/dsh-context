@@ -87,7 +87,7 @@ describe('timelineOf — head tallies on the safe path', () => {
     assert.deepEqual(out?.commandStats, { runs: 3, failed: 0, ms: 0, bg: 1 })
     const longKey = 'y'.repeat(130)
     const many: Record<string, number> = {}
-    for (let i = 0; i < 140; i++) many['k' + i] = i
+    for (let i = 0; i < 140; i++) many[`k${i}`] = i
     const clamped = timelineOf({ current: { system: 1 }, requests: 'nope', toolTally: { [longKey]: 2, ...many } })
     assert.equal(Object.keys(clamped?.toolTally ?? {}).length, 128)
     assert.equal(clamped?.toolTally?.['y'.repeat(120)], 2)
@@ -401,7 +401,7 @@ describe('timingOf', () => {
   })
 
   test('a hostile __proto__ row is skipped, not assigned as the prototype', () => {
-    const out = timingOf({ wallMs: 1, tools: JSON.parse('{"__proto__": {"calls": 1, "ms": 5}}') })
+    const out = timingOf({ wallMs: 1, tools: JSON.parse('{"__proto__": {"calls": 1, "ms": 5}}') as unknown })
     assert.deepEqual(out?.tools, {})
     assert.equal(Object.getPrototypeOf(out?.tools ?? {}), Object.prototype)
   })
@@ -827,13 +827,13 @@ describe('activityOf', () => {
   })
 
   test('the clean proof reads own keys only; an inherited key neither proves nor drops a record', () => {
-    const day = Object.assign(Object.create({ injected: { tokens: 1, requests: 1 } }), { tokens: 15, requests: 1 })
-    const wire = { days: Object.assign(Object.create({ '1999-01-01': { tokens: 1, requests: 1 } }), { '2026-09-16': day }) }
+    const day = Object.assign(Object.create({ injected: { tokens: 1, requests: 1 } }), { tokens: 15, requests: 1 }) as { tokens: number; requests: number }
+    const wire = { days: Object.assign(Object.create({ '1999-01-01': { tokens: 1, requests: 1 } }), { '2026-09-16': day }) as Record<string, unknown> }
     assert.ok(activityOf(wire) === (wire as never))
   })
 
   test('a malformed fee repairs deterministically: a bad level drops, a bad leaf zero-fills', () => {
-    const inheritedCost = Object.assign(Object.create({ 'injected-model': { peak: { uncached: 1, cacheRead: 1, cacheWrite: 1, output: 1 } } }), {})
+    const inheritedCost = Object.assign(Object.create({ 'injected-model': { peak: { uncached: 1, cacheRead: 1, cacheWrite: 1, output: 1 } } }), {}) as unknown
     const cases: [unknown, unknown][] = [
       [inheritedCost, undefined],
       [{ deepseek: [1] }, undefined],
@@ -850,7 +850,7 @@ describe('activityOf', () => {
   })
 
   test('a well-formed skill table rides the pass-through; malformed tallies and inherited-only tables fail the proof', () => {
-    const inheritedSkills = Object.assign(Object.create({ ghost: { n: 1, last: 1 } }), { tdd: { n: 2, last: 3 } })
+    const inheritedSkills = Object.assign(Object.create({ ghost: { n: 1, last: 1 } }), { tdd: { n: 2, last: 3 } }) as unknown
     const skillsOf = (out: unknown): unknown => dayOf(out).skills
     assert.deepEqual(skillsOf(activityOf({ days: { '2026-09-16': { tokens: 15, requests: 1, skills: inheritedSkills } } })), { tdd: { n: 2, last: 3 } })
     assert.deepEqual(skillsOf(activityOf({ days: { '2026-09-16': { tokens: 15, requests: 1, skills: { tdd: 7 } } } })), undefined)

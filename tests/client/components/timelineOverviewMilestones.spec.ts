@@ -10,7 +10,7 @@ import { propsOf } from './timelineOverviewHarness'
 const TimelineOverview = makeTimelineOverview(kit)
 
 let chartWidth = 400
-const originalRect = HTMLElement.prototype.getBoundingClientRect
+const originalRect = Reflect.get(HTMLElement.prototype, 'getBoundingClientRect')
 
 beforeAll(() => {
   HTMLElement.prototype.getBoundingClientRect = function (this: HTMLElement): DOMRect {
@@ -18,7 +18,7 @@ beforeAll(() => {
       return {
         top: 0, left: 0, right: chartWidth, bottom: 148,
         width: chartWidth, height: 148, x: 0, y: 0, toJSON: () => null,
-      } as DOMRect
+      }
     }
     return originalRect.call(this)
   }
@@ -41,7 +41,7 @@ function flat(count: number): RequestRecord[] {
 }
 
 function headOf(container: HTMLElement, targetIdx: number): HTMLElement {
-  return query<HTMLElement>(container, `.lc-ms[data-target-idx="${targetIdx}"] .lc-ms-head`)
+  return query(container, `.lc-ms[data-target-idx="${targetIdx}"] .lc-ms-head`)
 }
 
 function tipRows(container: HTMLElement): string[] {
@@ -96,7 +96,7 @@ describe('TimelineOverview milestone bands', () => {
       kit.t('timeline.ms.open'),
     ])
     assert.equal(spies.hover.at(-1), 2)
-    assert.equal(query<HTMLElement>(m.container, '.lc-fit-cursor').style.left, `${1 / 9 * 100}%`)
+    assert.equal(query(m.container, '.lc-fit-cursor').style.left, `${1 / 9 * 100}%`)
     await click(compaction)
     assert.deepEqual(spies.pick, [2])
     assert.deepEqual(spies.select, [], 'the flag consumes the chart click')
@@ -227,7 +227,7 @@ describe('TimelineOverview milestone bands', () => {
     })))
     await hover(headOf(m.container, 1))
     assert.equal(queryAll(m.container, '.lc-chart-tip').length, 1)
-    const surface = query<HTMLElement>(m.container, '.lc-chart')
+    const surface = query(m.container, '.lc-chart')
     await act(async () => { surface.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX: 300, clientY: 48 })) })
     assert.equal(queryAll(m.container, '.lc-chart-tip').length, 1)
     assert.equal(tipRows(m.container)[0], kit.t('tip.step', { t: 2, s: 2, n: 5 }))
@@ -247,7 +247,7 @@ describe('TimelineOverview milestone bands', () => {
     })))
     await hover(headOf(m.container, 1))
     assert.ok(tipRows(m.container).includes(kit.t('timeline.ms.open')))
-    const surface = query<HTMLElement>(m.container, '.lc-chart')
+    const surface = query(m.container, '.lc-chart')
     await act(async () => {
       surface.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: 200, clientY: 48 }))
     })

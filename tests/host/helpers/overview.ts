@@ -52,7 +52,7 @@ interface FakeOverviewCache extends OverviewCache {
 export interface Harness {
   ctx: Context
   routes: Map<string, RouteBox>
-  dispose: () => void
+  dispose: () => Promise<void>
   warm: () => Promise<void>
   cache: FakeOverviewCache
   calls: { list: number; snapshot: string[]; cached: string[] }
@@ -474,7 +474,7 @@ export function boot(options: BootOptions = {}): Promise<Harness> {
       ctx,
       routes,
       dispose,
-      warm: (dispose as unknown as { warm: () => Promise<void> }).warm,
+      warm: () => dispose.warm(),
       cache: cache as FakeOverviewCache,
       calls,
       cacheMode,
@@ -583,4 +583,3 @@ function usageTotalsOf(usage: SessionCostUsage): TokenUsage {
 export function sortedParts(parts: readonly { key: string; value: number }[]): { key: string; value: number }[] {
   return [...parts].sort((left, right) => RING_ORDER.indexOf(left.key) - RING_ORDER.indexOf(right.key))
 }
-

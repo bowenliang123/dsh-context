@@ -147,7 +147,7 @@ describe('overview cache shards and capacity', () => {
     const isolated = await cache.load(new Set([first, other]), known([first, other]))
     assert.deepEqual([...isolated.sessions.keys()], [other])
     assert.deepEqual([...isolated.rebuild], [])
-    cache.dispose()
+    void cache.dispose()
   })
 
   test('empty prune rewrites nothing and a later empty prune is also inert', async () => {
@@ -166,7 +166,7 @@ describe('overview cache shards and capacity', () => {
     assert.equal(await cache.save([], new Set()), true)
     await cache.flush()
     assert.equal(rig.writes.length, 0)
-    cache.dispose()
+    void cache.dispose()
   })
 
   test('record capacity waits, times out, and recovers after the active batch drains', async () => {
@@ -185,7 +185,7 @@ describe('overview cache shards and capacity', () => {
     await cache.flush()
     const loaded = await cache.load(new Set(['a', 'b', 'c', 'd']), known(['a', 'b', 'c', 'd']))
     assert.deepEqual([...loaded.sessions.keys()].sort(), ['a', 'b', 'c', 'd'])
-    cache.dispose()
+    void cache.dispose()
   })
 
   test('an oversized record is accepted alone and a disposed waiter is rejected', async () => {
@@ -196,7 +196,7 @@ describe('overview cache shards and capacity', () => {
     await gate.entered
     assert.equal(await cache.save([recordOf('pending')]), true)
     const waiting = cache.save([recordOf('waiting')])
-    cache.dispose()
+    void cache.dispose()
     assert.equal(await waiting, false)
     gate.release()
     await flushing
@@ -206,7 +206,7 @@ describe('overview cache shards and capacity', () => {
   test('a multi-record save stops accepting when disposed between records', async () => {
     const cache = createOverviewCache({ path: rig.path, fs: rig.fs, debounceMs: 60000 })
     const saving = cache.save([recordOf('a'), recordOf('b')])
-    cache.dispose()
+    void cache.dispose()
     assert.equal(await saving, false)
     await cache.flush()
   })
@@ -224,7 +224,7 @@ describe('overview cache shards and capacity', () => {
     assert.deepEqual([...loaded.sessions.keys()].sort(), ['a', 'b'])
     assert.ok(rig.writes.length > 0)
     await cache.flush()
-    cache.dispose()
+    void cache.dispose()
   })
 
   test('legacy files are never read and are removed only after a successful flush', async () => {
@@ -239,7 +239,7 @@ describe('overview cache shards and capacity', () => {
     assert.equal(await cache.save([recordOf('new')]), true)
     await cache.flush()
     for (const file of legacy) await assert.rejects(stat(file))
-    cache.dispose()
+    void cache.dispose()
 
     for (const file of legacy) await writeFile(file, 'legacy')
     const failingFs = { ...rig.fs, mkdir: async () => { throw new Error('mkdir failed') } }
@@ -247,13 +247,13 @@ describe('overview cache shards and capacity', () => {
     await failing.save([recordOf('new')])
     await failing.flush()
     for (const file of legacy) assert.equal((await stat(file)).isFile(), true)
-    failing.dispose()
+    void failing.dispose()
   })
 
   test('a save arriving during legacy cleanup schedules the following drain', async () => {
     const legacy = join(rig.root, 'overview-cache.v1.json')
     await writeFile(legacy, 'legacy')
-    const originalRm = rig.fs.rm
+    const originalRm = Reflect.get(rig.fs, 'rm')
     let entered!: () => void
     let release!: () => void
     const enteredPromise = new Promise<void>((resolve) => { entered = resolve })
@@ -276,7 +276,7 @@ describe('overview cache shards and capacity', () => {
     await flushing
     const loaded = await cache.load(new Set(['a', 'b']), known(['a', 'b']))
     assert.deepEqual([...loaded.sessions.keys()].sort(), ['a', 'b'])
-    cache.dispose()
+    void cache.dispose()
   })
 
   test('loads retry across a batch switch so accepted overlays cannot disappear', async () => {
@@ -288,7 +288,7 @@ describe('overview cache shards and capacity', () => {
     const flushing = cache.flush()
     await gate.entered
     assert.equal(await cache.save([recordOf('c')]), true)
-    const originalRead = rig.fs.readFile
+    const originalRead = Reflect.get(rig.fs, 'readFile')
     let releaseRead!: () => void
     let readStarted!: () => void
     const readGate = new Promise<void>((resolve) => { releaseRead = resolve })
@@ -311,6 +311,6 @@ describe('overview cache shards and capacity', () => {
     await Promise.all([flushing, loading])
     const loaded = await loading
     assert.deepEqual([...loaded.sessions.keys()].sort(), ['b', 'c'])
-    cache.dispose()
+    void cache.dispose()
   })
 })

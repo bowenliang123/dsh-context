@@ -539,7 +539,7 @@ test('without the connection face the route never registers, and the watcher dis
   watchSnapshotRoute(probe.ctx)
   assertNoRoute(probe)
   probe.dispose()
-  assert.doesNotThrow(() => probe.dispose())
+  assert.doesNotThrow(() => { probe.dispose() })
 })
   test('serves a live session from the registry, honors the ids filter, and drops unknown ids', async () => {
     const { routes, createSession } = await bootWithRoutes()
@@ -687,7 +687,7 @@ test('without the connection face the route never registers, and the watcher dis
     const junk = await callRoute(routes, {})
     assert.deepEqual(junk.value?.['cold-session-id'], undefined, 'a junk cache block reads as absence')
 
-    listing = [null, { header: null }, { nope: true }, ...listing as unknown as { header: unknown }[]]
+    listing = [null, { header: null }, { nope: true }, ...listing as { header: unknown }[]]
     cacheResult = { asOfSeq: 5, values: { contextActivity: { days: {} } } }
     const hostileRows = await callRoute(routes, {})
     assert.equal(hostileRows.ok, true, 'null entries and headerless rows skip whole')
@@ -745,7 +745,7 @@ test('without the connection face the route never registers, and the watcher dis
     await new Promise(resolve => setTimeout(resolve, 2))
     const first = await callRoute(routes, {}) as { ok: boolean; value: Record<string, unknown>; revision?: string }
     assert.ok(typeof first.revision === 'string', 'a full reply carries its revision')
-    const revision = first.revision as string
+    const revision = first.revision
     const unchanged = await callRoute(routes, { revision }) as { ok: boolean; value: unknown; revision?: string; unchanged?: boolean }
     assert.deepEqual(unchanged, { ok: true, value: {}, revision, unchanged: true })
     const subset = await callRoute(routes, { revision, ids: ['a'] }) as { value: Record<string, unknown>; revision?: string }
@@ -939,7 +939,7 @@ describe('version route', () => {
       mountableCtx({ throwOnRegister: true }),
     ]
     for (const mounted of inert) {
-      assert.doesNotThrow(() => watchVersionChannel(mounted.ctx, serviceOf()))
+      assert.doesNotThrow(() => { watchVersionChannel(mounted.ctx, serviceOf()) })
       assert.equal(mounted.route.path, undefined)
       assert.equal(mounted.route.fetch, undefined)
     }

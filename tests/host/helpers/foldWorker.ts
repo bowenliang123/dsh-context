@@ -22,7 +22,7 @@ function foldPortPair(): [FoldPort, FoldPort, (message: unknown) => void, Map<st
     return undefined
   }
   const deliver = (map: Map<string, ((message: unknown) => void)[]>, message: unknown): void => {
-    for (const handler of map.get('message') ?? []) queueMicrotask(() => handler(message))
+    for (const handler of map.get('message') ?? []) queueMicrotask(() => { handler(message) })
   }
   const client = {
     on: (event: string, handler: unknown) => register(clientEvents, event, handler),
@@ -47,7 +47,7 @@ export function inProcessPool(overrides: { terminate?: () => Promise<number> } =
     },
   }
   const pool = createFoldPool(() => fakeWorker as unknown as Worker) as FoldPool & { worker: FakeWorker; sendToWorker(message: unknown): void; dispose(): void }
-  pool.worker = fakeWorker as unknown as FakeWorker
+  pool.worker = fakeWorker
   pool.sendToWorker = (message: unknown) => { inject(message) }
   return pool
 }

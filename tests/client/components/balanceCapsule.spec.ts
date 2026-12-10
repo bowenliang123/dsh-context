@@ -295,7 +295,7 @@ describe('the dropdown', () => {
       const { m } = await open()
       const rect = { left: 800, right: 900, top: 680, bottom: 700 }
       pill(m).getBoundingClientRect = () =>
-        ({ ...rect, x: rect.left, y: rect.top, width: 100, height: 20, toJSON: () => '' }) as DOMRect
+        ({ ...rect, x: rect.left, y: rect.top, width: 100, height: 20, toJSON: () => '' })
 
       const shown = await openPanel(m)
       assert.notEqual(shown.style.visibility, 'hidden', 'measured before paint, so no hidden stage is left')

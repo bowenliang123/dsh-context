@@ -67,7 +67,7 @@ function configuredCtx(spec: CtxSpec = {}): CtxSpec {
 
 interface FetchLog { url?: string; auth?: string; accept?: string }
 
-function stubPlatform(body: unknown | undefined, mode: 'ok' | 'reject' | 'status' | 'badjson' = 'ok'): { log: FetchLog[]; calls: () => number } {
+function stubPlatform(body: unknown, mode: 'ok' | 'reject' | 'status' | 'badjson' = 'ok'): { log: FetchLog[]; calls: () => number } {
   const log: FetchLog[] = []
   setBalanceFetcher(async (url, init) => {
     const headers = (init.headers ?? {}) as Record<string, string>
@@ -142,7 +142,7 @@ describe('balance route registration', () => {
     const { ctx, captured } = fakeCtx(configuredCtx({
       connection: { fetch: { register: () => { throw new Error('hostile registry') } } },
     }))
-    assert.doesNotThrow(() => watchBalanceChannel(ctx))
+    assert.doesNotThrow(() => { watchBalanceChannel(ctx) })
     assert.equal(captured.fetch, undefined)
 
     const mounted = fakeCtx(configuredCtx())
@@ -232,7 +232,7 @@ describe('balance route outcomes', () => {
   })
 
   test('every platform failure serves a typed null', async () => {
-    const failures: [string, unknown | undefined, 'ok' | 'reject' | 'status' | 'badjson'][] = [
+    const failures: [string, unknown, 'ok' | 'reject' | 'status' | 'badjson'][] = [
       ['transport down', CNY_BALANCE, 'reject'],
       ['non-ok status', CNY_BALANCE, 'status'],
       ['non-JSON body', CNY_BALANCE, 'badjson'],

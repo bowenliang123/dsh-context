@@ -511,27 +511,27 @@ describe('TimelineChart scroll anchoring', () => {
       aggregateByTurn([req(1, { turn: 1 }), req(2, { turn: 2 }), req(3, { turn: 10 })]),
       { granularity: 'turn' },
     )))
-    assert.equal(query<HTMLElement>(single.container, '.lc-turns').style.fontSize, '')
+    assert.equal(query(single.container, '.lc-turns').style.fontSize, '')
     await single.unmount()
 
     const three = await mount(h(TimelineChart, propsOf(
       aggregateByTurn([req(1, { turn: 100 }), req(2, { turn: 101 })]),
       { granularity: 'turn' },
     )))
-    assert.equal(query<HTMLElement>(three.container, '.lc-turns').style.fontSize, '7px')
+    assert.equal(query(three.container, '.lc-turns').style.fontSize, '7px')
     await three.unmount()
 
     const four = await mount(h(TimelineChart, propsOf(
       aggregateByTurn([req(1, { turn: 1000 }), req(2, { turn: 1001 })]),
       { granularity: 'turn' },
     )))
-    assert.equal(query<HTMLElement>(four.container, '.lc-turns').style.fontSize, '6px')
+    assert.equal(query(four.container, '.lc-turns').style.fontSize, '6px')
     await four.unmount()
 
     const wide: RequestRecord[] = []
     for (let i = 0; i < 20; i++) wide.push(req(i + 1, { turn: 100 + Math.floor(i / 10), step: i % 10 }))
     const step = await mount(h(TimelineChart, propsOf(wide)))
-    assert.equal(query<HTMLElement>(step.container, '.lc-turns').style.fontSize, '')
+    assert.equal(query(step.container, '.lc-turns').style.fontSize, '')
     await step.unmount()
   })
 })
@@ -719,7 +719,7 @@ describe('TimelineChart category focus (the browser open category)', () => {
     assert.equal(queryAll(bs[2], '.lc-bar-down > div').length, 0)
 
     await m.update(h(TimelineChart, propsOf([base, grown, shrunk], { mode: 'delta', focusCat: 'system', hoveredSeq: 2 })))
-    assert.ok(query(m.container, '.lc-chart-tip').textContent!.includes(kit.t('tip.delta', { n: '+30' })))
+    assert.ok(query(m.container, '.lc-chart-tip').textContent.includes(kit.t('tip.delta', { n: '+30' })))
     await m.unmount()
   })
 

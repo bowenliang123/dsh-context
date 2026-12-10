@@ -35,7 +35,7 @@ describe('UpdatePill', () => {
     await flush()
     assert.equal(fetchMock.mock.calls.length, 1)
     assert.equal(String(fetchMock.mock.calls[0]?.[0]), 'api/dsh-context/version')
-    assert.deepEqual(JSON.parse(String((fetchMock.mock.calls[0]?.[1] as { body: string }).body)), {})
+    assert.deepEqual(JSON.parse((fetchMock.mock.calls[0]?.[1] as { body: string }).body), {})
     const pill = query(m.container, '.lc-ov-update')
     assert.equal(pill.getAttribute('href'), 'https://github.com/bowenliang123/dsh-context/releases/latest')
     assert.equal(pill.getAttribute('target'), '_blank')

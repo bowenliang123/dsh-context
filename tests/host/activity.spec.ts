@@ -830,7 +830,7 @@ describe('createContextTimelineDefinition', () => {
     assert.equal(def.wire.viewSchema.safeParse(extra).success, false, 'strict: unknown keys rejected')
 
     const badCat = structuredClone(drive.view)
-    ;(badCat.nodes[0] as SurfaceNode).cat = 'weird' as SurfaceNode['cat']
+    ;(badCat.nodes[0]).cat = 'weird' as SurfaceNode['cat']
     assert.equal(def.wire.viewSchema.safeParse(badCat).success, false, 'the cat enum rejects unknown categories')
 
     const badTokens = structuredClone(drive.view)

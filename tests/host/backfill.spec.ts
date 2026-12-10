@@ -83,7 +83,7 @@ function slicedRig(ctx: Context, eventsById: Map<string, SessionEvent[]>): Slice
   const route: RouteBox = {}
   const state = fakeState([...eventsById.keys()].map(id => ({ header: { id, cwd: `/repo/${id}` } })))
   const rig: SlicedRig = { route, writes: new Map(), hydrateCuts: [], prepareCuts: [] }
-  const registry = new SessionProjectionRegistry(ctx as never)
+  const registry = new SessionProjectionRegistry(ctx)
   registry.register(createContextTimelineDefinition({}, () => true) as never)
   registry.register(createContextActivityDefinition() as never)
   registry.register(createContextHeadersDefinition() as never)
@@ -91,14 +91,14 @@ function slicedRig(ctx: Context, eventsById: Map<string, SessionEvent[]>): Slice
   registry.hydrate = ((session: never, checkpoint: never, events: SessionEvent[], baseSeq: never) => {
     rig.hydrateCuts.push(events.at(-1)?.seq ?? -1)
     return hydrate(session, checkpoint, events, baseSeq)
-  }) as typeof registry.hydrate
+  })
   ctx.provide('connection', connectionOf(route))
   ctx.provide('sessionQuery', { listSessions: async () => state.listed })
   ctx.provide('sessionProjectionCache', {
     cachedSnapshot: () => undefined,
     coldSnapshot: () => { throw new Error('the sliced path never calls coldSnapshot') },
     write: async (session: { id: string }) => {
-      rig.writes.set(session.id, registry.checkpoint(session as never) as never)
+      rig.writes.set(session.id, registry.checkpoint(session as never))
     },
   })
   ctx.provide('sessionPersistence', {
@@ -603,7 +603,7 @@ describe('watchActivityBackfill', () => {
             opens++
             if (opens > 1) return { events: [] }
             return new Promise((resolve) => {
-              gate = () => resolve({ events: [] })
+              gate = () => { resolve({ events: [] }) }
             })
           },
           close: async () => {},

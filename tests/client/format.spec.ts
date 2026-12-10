@@ -887,7 +887,7 @@ describe('makeCommandPager', () => {
     const [route, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
     assert.equal(route, COMMANDS_ROUTE)
     assert.equal(init.method, 'POST')
-    assert.deepEqual(JSON.parse(String(init.body)), { sessionId: 's1', beforeSeq: 12, limit: 7 })
+    assert.deepEqual(JSON.parse(init.body as string), { sessionId: 's1', beforeSeq: 12, limit: 7 })
   })
 
   test('the page size stays a host policy unless one is given', async () => {
@@ -901,7 +901,7 @@ describe('makeCommandPager', () => {
     assert.ok(pager !== undefined)
     await pager(3)
     const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
-    assert.deepEqual(JSON.parse(String(init.body)), { sessionId: 's1', beforeSeq: 3 })
+    assert.deepEqual(JSON.parse(init.body as string), { sessionId: 's1', beforeSeq: 3 })
   })
 
   test('the route\'s null answer stays null', async () => {

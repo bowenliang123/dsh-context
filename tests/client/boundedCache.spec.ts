@@ -471,7 +471,7 @@ describe('pending consume guards', () => {
 
 describe('modal store retention', () => {
   test('the store map stays bounded and the least recently read store drops', () => {
-    for (let i = 0; i < 40; i++) modalStoreOf('modal-cap-' + i)
+    for (let i = 0; i < 40; i++) modalStoreOf(`modal-cap-${i}`)
     const survivor = modalStoreOf('modal-cap-39')
     assert.equal(modalStoreOf('modal-cap-39'), survivor)
     assert.notEqual(modalStoreOf('modal-cap-0'), undefined)
@@ -493,7 +493,7 @@ describe('modal store retention', () => {
   })
 
   test('pending consume guards stay bounded, dropping the oldest', () => {
-    for (let i = 0; i < 33; i++) setPendingConsume('guard-' + i, { kind: 'bare-token', token: 't' + i })
+    for (let i = 0; i < 33; i++) setPendingConsume(`guard-${i}`, { kind: 'bare-token', token: `t${i}` })
     assert.equal(takePendingConsume('guard-0'), undefined)
     assert.deepEqual(takePendingConsume('guard-32'), { kind: 'bare-token', token: 't32' })
   })
@@ -527,11 +527,11 @@ describe('reserveGeometry', () => {
   test('the deepseek defaults bind the pressure budget when it is smaller; a small output cap leaves the ratio binding', () => {
     const reserve = reserveGeometry(1_000_000, 256_000)
     assert.deepEqual(reserve, { threshold: 678_464, headroom: COMPACT_HEADROOM_TOKENS, output: 256_000 })
-    assert.ok(triggerAtOrLeftOfMasks(reserve!, 1_000_000))
+    assert.ok(triggerAtOrLeftOfMasks(reserve, 1_000_000))
     const ratio = reserveGeometry(1_000_000, 8_000)
     assert.deepEqual(ratio, { threshold: 800_000, headroom: COMPACT_HEADROOM_TOKENS, output: 8_000 })
-    assert.equal(ratio!.threshold, Math.floor(1_000_000 * COMPACT_THRESHOLD_RATIO))
-    assert.ok(triggerAtOrLeftOfMasks(ratio!, 1_000_000))
+    assert.equal(ratio.threshold, Math.floor(1_000_000 * COMPACT_THRESHOLD_RATIO))
+    assert.ok(triggerAtOrLeftOfMasks(ratio, 1_000_000))
   })
 
   test('an unknown, non-positive, or non-finite output cap reserves no output', () => {
@@ -550,7 +550,7 @@ describe('reserveGeometry', () => {
     assert.equal(reserveGeometry(1_000, 5_000), undefined)
     const tight = reserveGeometry(65_537, 0)
     assert.deepEqual(tight, { threshold: 1, headroom: COMPACT_HEADROOM_TOKENS, output: 0 })
-    assert.ok(triggerAtOrLeftOfMasks(tight!, 65_537))
+    assert.ok(triggerAtOrLeftOfMasks(tight, 65_537))
   })
 })
 })

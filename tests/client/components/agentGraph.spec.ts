@@ -200,7 +200,7 @@ describe('AgentGraph — the family tree', () => {
     const m = await mount(h(View, { sessionId: 'root', self: selfStats() }))
     assert.ok(text(m.container).includes('No subagents yet'))
     assert.equal(queryAll(m.container, '.lc-agent-card').length, 1)
-    assert.ok(!query<HTMLElement>(m.container, '.lc-agents-stage').className.includes('lc-agents-stage-tall'))
+    assert.ok(!query(m.container, '.lc-agents-stage').className.includes('lc-agents-stage-tall'))
 
     await act(async () => {
       face.setState({
@@ -218,21 +218,21 @@ describe('AgentGraph — the family tree', () => {
     const byId: Record<string, unknown> = { root: { displayTitle: 'Main', running: false, updatedAt: 1 } }
     let parent = 'root'
     for (let i = 0; i < 4; i++) {
-      byId['level' + i] = { parentId: parent, origin: 'subagent', updatedAt: 10 }
-      parent = 'level' + i
+      byId[`level${i}`] = { parentId: parent, origin: 'subagent', updatedAt: 10 }
+      parent = `level${i}`
     }
-    for (let i = 0; i < 45; i++) byId['kid' + i] = { parentId: parent, origin: 'subagent', updatedAt: i }
+    for (let i = 0; i < 45; i++) byId[`kid${i}`] = { parentId: parent, origin: 'subagent', updatedAt: i }
     const TallView = makeView(new FakeSessions(byId))
     const tall = await mount(h(TallView, { sessionId: 'root', self: selfStats() }))
     assert.equal(queryAll(tall.container, '.lc-agent-card').length, 50)
     assert.ok(text(tall.container).includes('50 agents'))
-    assert.ok(query<HTMLElement>(tall.container, '.lc-agents-stage').className.includes('lc-agents-stage-tall'))
+    assert.ok(query(tall.container, '.lc-agents-stage').className.includes('lc-agents-stage-tall'))
     assert.equal(text(query(tall.container, '.lc-agents-toggle')), 'Show all')
-    await click(query<HTMLElement>(tall.container, '.lc-agents-toggle'))
-    assert.ok(query<HTMLElement>(tall.container, '.lc-agents-stage').className.includes('lc-agents-stage-all'))
+    await click(query(tall.container, '.lc-agents-toggle'))
+    assert.ok(query(tall.container, '.lc-agents-stage').className.includes('lc-agents-stage-all'))
     assert.equal(text(query(tall.container, '.lc-agents-toggle')), 'Show less')
-    await click(query<HTMLElement>(tall.container, '.lc-agents-toggle'))
-    assert.ok(!query<HTMLElement>(tall.container, '.lc-agents-stage').className.includes('lc-agents-stage-all'))
+    await click(query(tall.container, '.lc-agents-toggle'))
+    assert.ok(!query(tall.container, '.lc-agents-stage').className.includes('lc-agents-stage-all'))
     assert.equal(text(query(tall.container, '.lc-agents-toggle')), 'Show all')
     await tall.update(h(TallView, { sessionId: 'other', self: selfStats() }))
     await flush()
@@ -577,7 +577,7 @@ describe('AgentGraph — cold-relative composition fetch', () => {
     const calls: string[] = []
     let release: ((value: unknown) => void) | undefined
     vi.stubGlobal('fetch', async (url: unknown, init: { body: string }) => {
-      const sessionId = (JSON.parse(String(init?.body)) as { sessionId?: unknown }).sessionId
+      const sessionId = (JSON.parse(init?.body) as { sessionId?: unknown }).sessionId
       calls.push(`${String(url)}:${String(sessionId)}`)
       if (options.reject) throw new Error('transport down')
       if (options.defer) {
@@ -741,7 +741,7 @@ describe('AgentGraph — viewport windowing', () => {
       const Graph = makeAgentGraph(asClientCtx(new TestClientCtx()), kit)
       const m = await mount(h(Graph, { forest: { nodes, edges, solo: false }, team: null }))
       assert.equal(queryAll(m.container, '.lc-agent-card').length, 70, 'an unmeasured stage keeps every card')
-      const stage = query<HTMLElement>(m.container, '.lc-agents-stage')
+      const stage = query(m.container, '.lc-agents-stage')
       Object.defineProperty(stage, 'clientHeight', { configurable: true, value: 560 })
       let scrollTop = 0
       Object.defineProperty(stage, 'scrollTop', { configurable: true, get: () => scrollTop, set: (next: number) => { scrollTop = next } })
@@ -779,7 +779,7 @@ describe('errorBoundary', () => {
 const kit = makeKit()
 const ErrorBoundary = makeErrorBoundary(kit.t)
 
-let consoleSpy: ReturnType<typeof vi.spyOn> | null = null
+let consoleSpy: { mockRestore: () => void } | null = null
 let silenceErrors: (() => void) | null = null
 
 afterEach(() => {

@@ -13,7 +13,7 @@ import {
   NOW, TODAY, YESTERDAY, panelDaysValue as daysValueFor, panelRows, panelRowsWithArchivedBeta,
   panelSessionsSnapshot as sessionsSnapshot, panelSummaryRaw as summaryRaw, panelSummaryValue as summaryValueFor, scopeOf,
   panelPageValue as pageValueFor, panelTallies as talliesValue,
-  panelTalliesZero as talliesZero, pinCurrentSession, stubPanelRoutes as stubRoutes, overviewBodies, useHookOf,
+  hookOf, panelTalliesZero as talliesZero, pinCurrentSession, stubPanelRoutes as stubRoutes, overviewBodies,
   calendarDay, cardsOf, cardWith, miniValues,
 } from '../overview.fixtures'
 import { dayRangeWindow } from '../../../src/client/overview'
@@ -508,11 +508,11 @@ describe('OverviewPanel', () => {
     assert.ok(todayCellClass()?.includes('lc-heat-4'), 'tokens mode (default): today holds the hosted token peak')
     const metricButtons = queryAll<HTMLButtonElement>(metric.m.container, '.lc-heat-ctl .lc-gran-btn')
     assert.deepEqual(metricButtons.map(b => b.textContent), ['Sessions', 'Tokens'])
-    assert.ok(metricButtons[1]!.className.includes('lc-gran-on'), 'tokens starts selected')
-    await click(metricButtons[0]!)
+    assert.ok(metricButtons[1].className.includes('lc-gran-on'), 'tokens starts selected')
+    await click(metricButtons[0])
     const after = queryAll<HTMLButtonElement>(metric.m.container, '.lc-heat-ctl .lc-gran-btn')
-    assert.ok(after[0]!.className.includes('lc-gran-on'), 'the click selects sessions')
-    assert.ok(!after[1]!.className.includes('lc-gran-on'))
+    assert.ok(after[0].className.includes('lc-gran-on'), 'the click selects sessions')
+    assert.ok(!after[1].className.includes('lc-gran-on'))
     assert.ok(todayCellClass()?.includes('lc-heat-2'), 'sessions mode re-prices today down its own scale')
     const cell = queryAll<HTMLButtonElement>(metric.m.container, 'button.lc-heat-cell')
       .find(c => c.getAttribute('aria-label')?.startsWith(TODAY))
@@ -522,7 +522,7 @@ describe('OverviewPanel', () => {
     })
     const bubble = document.body.querySelector('#lc-hovertip-bubble')
     assert.ok(bubble !== null, 'the portaled bubble mounted')
-    assert.ok(bubble.textContent!.startsWith(TODAY), 'the cell label rides the bubble')
+    assert.ok(bubble.textContent.startsWith(TODAY), 'the cell label rides the bubble')
     assert.equal(cell.getAttribute('aria-describedby'), 'lc-hovertip-bubble')
     await act(async () => {
       cell.dispatchEvent(new MouseEvent('mouseout', { bubbles: true, relatedTarget: metric.m.container }))
@@ -590,7 +590,7 @@ describe('OverviewPanel', () => {
     const noCwdCalls = stubRoutes()
     pinCurrentSession('b')
     const noCwd = await openPanel(makeCtx(), {
-      useSessions: useHookOf({ ids: ['b'], byId: { b: {} } }),
+      useSessions: hookOf({ ids: ['b'], byId: { b: {} } }),
     })
     assert.deepEqual(skillsBodyOf(noCwdCalls), { sessionId: 'b' }, 'a session without a cwd still anchors the catalog')
     assert.ok(query(cardWith(noCwd.m.container, 'beta session'), '.lc-ov-current') !== null)
@@ -654,7 +654,7 @@ describe('OverviewPanel', () => {
       activeDays: [TODAY],
     }))
     const pagedCalls = stubRoutes({ rows: pagedRows })
-    const paged = await openPanel(ctx, { useSessions: useHookOf({ ids, byId: {}, phase: 'ready' }) })
+    const paged = await openPanel(ctx, { useSessions: hookOf({ ids, byId: {}, phase: 'ready' }) })
     assert.equal(cardsOf(paged.m.container).length, 12, 'the first page caps at 12 cards')
     assert.ok(text(paged.m.container).includes('Page 1 of 3'))
     const btns = () => queryAll<HTMLButtonElement>(paged.m.container, '.lc-ov-pager-btn')
@@ -796,7 +796,7 @@ describe('OverviewPanel', () => {
       },
     })
     const { m } = await openPanel(ctx)
-    await click(cardsOf(m.container)[0]!)
+    await click(cardsOf(m.container)[0])
     assert.deepEqual(opened, ['a'])
 
     const chip = query<HTMLButtonElement>(m.container, '.lc-ov-settings')

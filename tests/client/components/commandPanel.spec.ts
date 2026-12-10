@@ -108,12 +108,12 @@ describe('CommandPanel — command coloring', () => {
       ],
     }))
     const rows = queryAll(plain.container, '.lc-cmd-cmd')
-    assert.ok(text(rows[0]!).endsWith('Get-ChildItem -Recurse'), 'the pwsh preview renders')
-    assert.equal(queryAll(rows[1]!, 'span').length, 0)
-    assert.equal(text(rows[1]!), long)
-    assert.equal(queryAll(rows[2]!, '.lc-cmd-tool').length, 1)
-    assert.ok(text(rows[2]!).endsWith('return 1 + 1'), 'the code program stays plain')
-    assert.equal(queryAll(rows[2]!, '.lc-cmd-tool + span').length, 0, 'no token runs follow the tool tag')
+    assert.ok(text(rows[0]).endsWith('Get-ChildItem -Recurse'), 'the pwsh preview renders')
+    assert.equal(queryAll(rows[1], 'span').length, 0)
+    assert.equal(text(rows[1]), long)
+    assert.equal(queryAll(rows[2], '.lc-cmd-tool').length, 1)
+    assert.ok(text(rows[2]).endsWith('return 1 + 1'), 'the code program stays plain')
+    assert.equal(queryAll(rows[2], '.lc-cmd-tool + span').length, 0, 'no token runs follow the tool tag')
     await plain.unmount()
   })
 })
@@ -183,7 +183,7 @@ describe('CommandPanel — filtering, search, sort', () => {
     assert.ok(slowest !== undefined)
     await click(slowest)
     const sorted = rowTexts(m.container)
-    assert.ok(sorted[0]!.includes('vitest'))
+    assert.ok(sorted[0].includes('vitest'))
     assert.ok(sorted.at(-1)?.includes('serve.mjs'), 'the running (duration-less) run lands last')
     await m.unmount()
   })
@@ -516,7 +516,10 @@ describe('CommandPanel — the result block', () => {
   test('a late answer after unmount writes nothing', async () => {
     let settle: (node: ConversationNodeLike | null, reject?: boolean) => void = () => {}
     const fetcher = (): Promise<ConversationNodeLike | null> => new Promise((res, rej) => {
-      settle = (node, reject) => (reject === true ? rej(new Error('down')) : res(node))
+      settle = (node, reject) => {
+        if (reject === true) rej(new Error('down'))
+        else res(node)
+      }
     })
     for (const [node, reject] of [[RESULT, false], [null, true]] as const) {
       const m = await mount(h(Panel, { commands: [cmd(1, { resultSeq: 2 })], fetchContent: fetcher }))
@@ -641,8 +644,8 @@ describe('CommandPanel — empty and channel states', () => {
     await act(async () => { vi.advanceTimersByTime(1300) })
     assert.equal(copyBtn.getAttribute('title'), 'Copy Raw Text')
     const rows = queryAll(m.container, '.lc-cmd-row')
-    await click(rows[0]!)
-    await click(queryAll(m.container, '.lc-cmd-row')[1]!)
+    await click(rows[0])
+    await click(queryAll(m.container, '.lc-cmd-row')[1])
     const secondCopy = query(m.container, '.lc-cmd-detail .lc-rich-copy')
     await click(secondCopy)
     await act(async () => {})

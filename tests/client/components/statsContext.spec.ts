@@ -68,8 +68,8 @@ function costTipOf(container: HTMLElement, scope: 'team' | 'own' | 'sub'): strin
 
 describe('StatsContext', () => {
   function stubWidths(chipWidth: number, moreWidth: number, rowWidth: number): () => void {
-    const real = Element.prototype.getBoundingClientRect
-    const rect = (w: number): DOMRect => ({ width: w, height: 0, top: 0, left: 0, right: w, bottom: 0, x: 0, y: 0, toJSON: () => ({}) } as DOMRect)
+    const real = Reflect.get(Element.prototype, 'getBoundingClientRect')
+    const rect = (w: number): DOMRect => ({ width: w, height: 0, top: 0, left: 0, right: w, bottom: 0, x: 0, y: 0, toJSON: () => ({}) })
     Element.prototype.getBoundingClientRect = function (this: Element): DOMRect {
       const isChip = this.classList.contains('lc-ledger-chip')
       const isRow = this.classList.contains('lc-ledger-chips')
@@ -700,7 +700,7 @@ describe('StatsContext — the real subagent-cost seat (makeSubagentCost)', () =
     const calls: string[] = []
     let release: ((value: unknown) => void) | undefined
     vi.stubGlobal('fetch', async (_url: unknown, init: { body: string }) => {
-      calls.push(String((JSON.parse(String(init?.body)) as { sessionId?: unknown }).sessionId))
+      calls.push(String((JSON.parse(init?.body) as { sessionId?: unknown }).sessionId))
       return await new Promise((resolve) => { release = resolve })
     })
     const SUB_WARM: SessionCostUsage = {
@@ -755,7 +755,7 @@ describe('StatsContext — the real subagent-cost seat (makeSubagentCost)', () =
     let round = 0
     const calls: unknown[] = []
     vi.stubGlobal('fetch', async (_url: unknown, init: { body: string }) => {
-      calls.push(JSON.parse(String(init.body)))
+      calls.push(JSON.parse(init.body))
       round++
       const read = round === 1 ? { usd: null, ready: false } : { usd: 0.2, ready: true }
       const value = {
@@ -803,7 +803,7 @@ describe('StatsContext — the real subagent-cost seat (makeSubagentCost)', () =
   test('a failing cold fetch degrades the card without crashing or retrying', async () => {
     const calls: string[] = []
     vi.stubGlobal('fetch', async (_url: unknown, init: { body: string }) => {
-      calls.push(String((JSON.parse(String(init?.body)) as { sessionId?: unknown }).sessionId))
+      calls.push(String((JSON.parse(init?.body) as { sessionId?: unknown }).sessionId))
       throw new Error('transport down')
     })
     const { seat, face } = makeSeat({
@@ -826,7 +826,7 @@ describe('StatsContext — the real subagent-cost seat (makeSubagentCost)', () =
   test('a headless detail answer (or a null value) lands nothing and never retries', async () => {
     const calls: unknown[] = []
     vi.stubGlobal('fetch', async (_url: unknown, init: { body: string }) => {
-      calls.push(JSON.parse(String(init?.body)))
+      calls.push(JSON.parse(init?.body))
       const headless = { rev: 1, requests: [], events: [], nodes: [], droppedNodes: 0, archive: [] }
       return {
         ok: true,
@@ -873,7 +873,7 @@ describe('StatsContext — the real subagent-cost seat (makeSubagentCost)', () =
   test('without a sessions face or a session id the seat prices nothing and fetches nothing', async () => {
     const calls: string[] = []
     vi.stubGlobal('fetch', async (_url: unknown, init: { body: string }) => {
-      calls.push(String((JSON.parse(String(init?.body)) as { sessionId?: unknown }).sessionId))
+      calls.push(String((JSON.parse(init?.body) as { sessionId?: unknown }).sessionId))
       throw new Error('must not fetch')
     })
     const face = new FakeSessions({ root: { running: false, updatedAt: 1 }, kid: { parentId: 'root', origin: 'subagent', updatedAt: 2 } })
@@ -941,7 +941,7 @@ describe('StatsContext chip width cache', () => {
     private readonly cb: ResizeObserverCallback
     constructor(cb: ResizeObserverCallback) { this.cb = cb }
     observe(el: Element): void {
-      PipeRO.all.push({ el: el as HTMLElement, fire: () => { this.cb([], this as unknown as ResizeObserver) } })
+      PipeRO.all.push({ el: el as HTMLElement, fire: () => { this.cb([], this) } })
     }
 
     unobserve(): void {}
@@ -949,8 +949,8 @@ describe('StatsContext chip width cache', () => {
   }
 
   function stubLane(chipWidth: number, moreWidth: number, rowWidth: number): () => void {
-    const real = Element.prototype.getBoundingClientRect
-    const rect = (w: number): DOMRect => ({ width: w, height: 0, top: 0, left: 0, right: w, bottom: 0, x: 0, y: 0, toJSON: () => ({}) } as DOMRect)
+    const real = Reflect.get(Element.prototype, 'getBoundingClientRect')
+    const rect = (w: number): DOMRect => ({ width: w, height: 0, top: 0, left: 0, right: w, bottom: 0, x: 0, y: 0, toJSON: () => ({}) })
     Element.prototype.getBoundingClientRect = function (this: Element): DOMRect {
       const isChip = this.classList.contains('lc-ledger-chip')
       const isRow = this.classList.contains('lc-ledger-chips')
@@ -966,7 +966,7 @@ describe('StatsContext chip width cache', () => {
     const restore = stubLane(100, 40, 260)
     try {
       const m = await mount(h(StatsContext, { counts: NO_COUNTS, files: NO_FILES, locale: 'en', tools: [['read', 8], ['bash', 3], ['grep', 2]] }))
-      const row = query(m.container, '.lc-ledger-out-chips') as HTMLElement
+      const row = query(m.container, '.lc-ledger-out-chips')
       const entry = PipeRO.all.find(e => e.el === row)
       assert.ok(entry !== undefined, 'the row width observer never attached')
       Object.defineProperty(row, 'clientWidth', { value: 260, configurable: true })

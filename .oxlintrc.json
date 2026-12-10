@@ -22,7 +22,9 @@
     {
       "files": [
         "src/**/*.{ts,tsx}",
-        "scripts/**/*.{ts,tsx}"
+        "tests/**/*.{ts,tsx}",
+        "scripts/**/*.{ts,tsx}",
+        "scripts/**/*.d.mts"
       ],
       "plugins": [
         "typescript"
@@ -156,8 +158,65 @@
       }
     },
     {
+      // Fixtures reject non-Errors on purpose; projection helpers take their result type from the caller's type argument.
       "files": [
-        "src/**/*.{ts,tsx}"
+        "tests/**/*.{ts,tsx}"
+      ],
+      "rules": {
+        "typescript/no-this-alias": [
+          "error",
+          {
+            "allowedNames": [
+              "receiver"
+            ]
+          }
+        ],
+        "typescript/no-unnecessary-type-parameters": "off",
+        "typescript/prefer-promise-reject-errors": "off"
+      },
+      "plugins": [
+        "typescript"
+      ]
+    },
+    {
+      // Legacy-log fixtures replay dsh sessions that still read the deprecated synchronous event snapshot.
+      "files": [
+        "tests/host/index.spec.ts",
+        "tests/host/fold-events.spec.ts"
+      ],
+      "rules": {
+        "typescript/no-deprecated": [
+          "error",
+          {
+            "allow": [
+              {
+                "from": "package",
+                "name": "snapshotEvents",
+                "package": "@deepseek-ai/dsh-session"
+              }
+            ]
+          }
+        ]
+      },
+      "plugins": [
+        "typescript"
+      ]
+    },
+    {
+      "files": [
+        "tests/**/*.{ts,tsx}"
+      ],
+      "rules": {
+        "sonarjs/no-duplicate-test-title": "error"
+      },
+      "jsPlugins": [
+        "eslint-plugin-sonarjs"
+      ]
+    },
+    {
+      "files": [
+        "src/**/*.{ts,tsx}",
+        "tests/**/*.{ts,tsx}"
       ],
       "plugins": [
         "react"
@@ -174,7 +233,6 @@
         "sonarjs/duplicates-in-character-class": "error",
         "sonarjs/no-all-duplicated-branches": "error",
         "sonarjs/no-duplicate-in-composite": "error",
-        "sonarjs/no-duplicate-test-title": "error",
         "sonarjs/no-identical-conditions": "error",
         "sonarjs/no-identical-expressions": "error",
         "sonarjs/no-identical-functions": "error",
@@ -255,29 +313,6 @@
       "jsPlugins": [
         "@stylistic/eslint-plugin"
       ]
-    },
-    {
-      "files": [
-        "tests/**/*.{ts,tsx}"
-      ],
-      "rules": {
-        "no-var": "error",
-        "prefer-const": "error",
-        "prefer-rest-params": "error",
-        "prefer-spread": "error",
-        "no-array-constructor": "error",
-        "no-unused-expressions": "error",
-        "no-unused-vars": [
-          "error",
-          {
-            "argsIgnorePattern": "^_",
-            "varsIgnorePattern": "^_",
-            "caughtErrorsIgnorePattern": "^_"
-          }
-        ],
-        "no-useless-constructor": "error",
-        "no-void": "off"
-      }
     }
   ]
 }

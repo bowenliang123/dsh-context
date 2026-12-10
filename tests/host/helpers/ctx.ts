@@ -41,7 +41,7 @@ interface ConnectionLike {
 
 const noop = (): void => {}
 
-export function connectionOf(register: (route: FakeRoute) => unknown = () => noop()): { fetch: { register: (route: FakeRoute) => unknown } } {
+export function connectionOf(register: (route: FakeRoute) => unknown = () => { noop() }): { fetch: { register: (route: FakeRoute) => unknown } } {
   return { fetch: { register } }
 }
 
@@ -196,7 +196,7 @@ export function connectionProbe(services: object = {}): ConnectionProbe {
     ...services,
     connection: { fetch },
   }, { captureRoutes: false })
-  return { ctx: fake.ctx, registerLookups: () => lookups, routes: fake.routes, dispose: fake.dispose }
+  return { ctx: fake.ctx, registerLookups: () => lookups, routes: fake.routes, dispose: () => { fake.dispose() } }
 }
 
 export function assertNoRoute(probe: ConnectionProbe): void {

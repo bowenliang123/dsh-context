@@ -5,14 +5,13 @@ import { DICT_EN } from '../../../src/client/i18n'
 import { TestClientCtx } from '../helpers/harness'
 import { click, flush, hover, mount, query, queryAll, settle, text, unhover } from '../helpers/kit'
 import { buttonByText, makeView, mountRich, projectionsFor, richTimeline, T0, timeline } from './contextViewHarness'
-import { type UseChatLike } from '../../../src/client/services'
 import { pickValue } from './browserHarness'
 
 describe('contextView.interactions', () => {
 
 describe('ContextView — interactions', () => {
   test('the browser column caps at the left cards\' full extent, flush with the column, live', async () => {
-    const orig = Element.prototype.getBoundingClientRect
+    const orig = Reflect.get(Element.prototype, 'getBoundingClientRect')
     let cardH = 100
     let offset = 0
     Element.prototype.getBoundingClientRect = function (this: Element) {
@@ -21,8 +20,12 @@ describe('ContextView — interactions', () => {
       if (!this.classList.contains('lc-card') || parent === null
         || !parent.classList.contains('lc-col') || parent.classList.contains('lc-col-browser')) return box
       const top = 100 + offset + [...parent.children].indexOf(this) * (cardH + 7)
-      return { ...box, top, bottom: top + cardH }
-    } as never
+      return {
+        x: box.x, y: box.y, width: box.width, height: box.height,
+        top, right: box.right, bottom: top + cardH, left: box.left,
+        toJSON: () => ({}),
+      }
+    }
     const observers: { callback: ResizeObserverCallback; targets: Element[] }[] = []
     vi.stubGlobal('ResizeObserver', class {
       readonly targets: Element[] = []
@@ -38,13 +41,13 @@ describe('ContextView — interactions', () => {
         useProjection: projectionsFor(richTimeline(), {
           contextHeaders: { headers: [{ seq: 1, time: T0, system: 'SYS', tools: [{ name: 'bash', tokens: 12, description: 'run' }] }] },
         }),
-        useChat: (sel => sel({ legacy: { nodes: [] } })) as UseChatLike,
+        useChat: (sel => sel({ legacy: { nodes: [] } })),
       })
       let commits = 0
       const tree = () => h(Profiler, { id: 'cap', onRender: () => { commits++ } }, el())
       const m = await mount(tree())
-      const col = query<HTMLElement>(m.container, '.lc-col-browser')
-      const left = query<HTMLElement>(m.container, '.lc-cols-main > .lc-col:not(.lc-col-browser)')
+      const col = query(m.container, '.lc-col-browser')
+      const left = query(m.container, '.lc-cols-main > .lc-col:not(.lc-col-browser)')
       assert.equal(col.style.maxHeight, '207px', 'two 100px cards and their 7px gap')
       assert.equal(col.style.overflowY, '')
       assert.ok(query(m.container, '.lc-br-scroll') !== null)
@@ -118,7 +121,7 @@ describe('ContextView — interactions', () => {
     await click(bar4)
     assert.ok(bar4.className.includes('lc-bar-selected'))
     assert.equal(pickValue(m), '4')
-    assert.ok(query(m.container, '.lc-detail').textContent?.includes('✂') === true)
+    assert.ok(query(m.container, '.lc-detail').textContent?.includes('✂'))
 
     await click(bar4)
     assert.ok(!bar4.className.includes('lc-bar-selected'))
@@ -365,7 +368,7 @@ describe('ContextView — interactions', () => {
   test('clicking a DNA band reveals that item in the Context browser', async () => {    const m = await mountRich('sv-dna-reveal')
     await click(buttonByText(m.container, DICT_EN['timeline.dna']))
     const dnaDiv = query(m.container, '.lc-bar[data-seq="4"] .lc-bar-dna')
-    dnaDiv.getBoundingClientRect = () => ({ top: 0, left: 0, right: 14, bottom: 112, width: 14, height: 112, x: 0, y: 0, toJSON: () => null }) as DOMRect
+    dnaDiv.getBoundingClientRect = () => ({ top: 0, left: 0, right: 14, bottom: 112, width: 14, height: 112, x: 0, y: 0, toJSON: () => null })
     await act(async () => { dnaDiv.dispatchEvent(new MouseEvent('click', { bubbles: true, clientY: 0 })) })
     await flush()
     assert.equal(pickValue(m), '4')
@@ -390,7 +393,7 @@ describe('ContextView — interactions', () => {
   test('the event-kind filter is a single choice with an all reset', async () => {
     const m = await mountRich('sv-kinds')
     const countEvents = () => queryAll(m.container, '.lc-event').length
-    const kindBtn = (k: string) => query(m.container, `.lc-kinds [data-kind="${k}"]`) as HTMLElement
+    const kindBtn = (k: string) => query(m.container, `.lc-kinds [data-kind="${k}"]`)
     const activeKinds = () => queryAll(m.container, '.lc-kinds .lc-gran-on').map(el => el.getAttribute('data-kind'))
     assert.equal(countEvents(), 2)
     assert.deepEqual(activeKinds(), ['all'])

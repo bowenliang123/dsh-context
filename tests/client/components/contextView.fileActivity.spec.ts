@@ -2,7 +2,6 @@ import { createElement as h, act } from 'react'
 import assert from 'node:assert/strict'
 import { describe, test, vi } from 'vitest'
 import { DICT_EN } from '../../../src/client/i18n'
-import { type UseChatLike } from '../../../src/client/services'
 import { type ContextTimeline, type CommandRecord } from '../../../src/shared/types'
 import { TestClientCtx, asClientCtx } from '../helpers/harness'
 import { click, flush, hover, mount, query, queryAll, settle, text, unhover, until } from '../helpers/kit'
@@ -55,7 +54,7 @@ describe('ContextView — file activity card', () => {
       useProjection: projectionsFor(fileTimeline()),
       useChat: (sel =>
         sel({
-          legacy: { nodes: fileConv } })) as UseChatLike,
+          legacy: { nodes: fileConv } })),
     }))
     const card = queryAll(m.container, '.lc-card').find(c => text(c).includes(DICT_EN['files.title']))
     assert.ok(card !== undefined)
@@ -146,7 +145,7 @@ describe('ContextView — file activity card', () => {
       useProjection: projectionsFor(ptcTimeline),
       useChat: (sel =>
         sel({
-          legacy: { nodes: ptcConv } })) as UseChatLike,
+          legacy: { nodes: ptcConv } })),
     }))
     const card = queryAll(m.container, '.lc-card').find(c => text(c).includes(DICT_EN['files.title']))
     assert.ok(card !== undefined)
@@ -192,7 +191,7 @@ describe('ContextView — file activity card', () => {
       useProjection: projectionsFor(fileTimeline()),
       useChat: (sel =>
         sel({
-          legacy: { nodes: conv } })) as UseChatLike,
+          legacy: { nodes: conv } })),
     }))
     await flush()
     const card = queryAll(m.container, '.lc-card').find(c => text(c).includes(DICT_EN['files.title']))
@@ -484,7 +483,7 @@ describe('ContextView — the split generation (slim head + detail channel)', ()
     await act(async () => { await new Promise(resolve => setTimeout(resolve, 20)) })
     await act(async () => { release() })
     await until(
-      () => queryAll(m.container, '.lc-bar[data-seq="4"]')[0]?.className.includes('lc-bar-selected') === true,
+      () =>  queryAll(m.container, '.lc-bar[data-seq="4"]')[0]?.className.includes('lc-bar-selected'),
       'the jump never resolved',
     )
     assert.equal(takeContextFocus('sv-slim-jump'), null)
@@ -563,7 +562,7 @@ describe('ContextView — targeted content fetch and image loading', () => {
       useProjection: projectionsFor(timeline({ nodes: [{ seq: 1, cat: 'user', tokens: 5, text: 'old msg' }] })),
       useChat: (sel =>
         sel({
-          legacy: { nodes: [] } })) as UseChatLike,
+          legacy: { nodes: [] } })),
     }))
     const catRow = queryAll(m.container, '.lc-br-cat-row').find(r => text(r).includes(DICT_EN['cat.user']))
     assert.ok(catRow !== undefined)
@@ -628,7 +627,7 @@ describe('ContextView — targeted content fetch and image loading', () => {
       useProjection: projectionsFor(timeline({ nodes: [{ seq: 1, cat: 'user', tokens: 5, text: 'old msg' }] })),
       useChat: (sel =>
         sel({
-          legacy: { nodes: [] } })) as UseChatLike,
+          legacy: { nodes: [] } })),
     }))
     const catRow = queryAll(m.container, '.lc-br-cat-row').find(r => text(r).includes(DICT_EN['cat.user']))
     assert.ok(catRow !== undefined)
@@ -663,7 +662,7 @@ describe('ContextView — targeted content fetch and image loading', () => {
             seq: 1,
             content: [{ type: 'image', attachment: { attachmentId: 'att-1', name: 'pic.png', bytes: 2048, width: 640, height: 480 } }],
           }] }
-        })) as UseChatLike,
+        })),
     }))
     const catRow = queryAll(m.container, '.lc-br-cat-row').find(r => text(r).includes(DICT_EN['cat.user']))
     assert.ok(catRow !== undefined)
@@ -755,7 +754,7 @@ async function mountCommands(sessionId: string, commands: CommandRecord[]) {
     useProjection: projectionsFor(commandTimeline(commands)),
     useChat: (sel =>
       sel({
-        legacy: { nodes: [] } })) as UseChatLike,
+        legacy: { nodes: [] } })),
   }))
   const card = queryAll(m.container, '.lc-card').find(c => c.className.includes('lc-cmd-card'))
   assert.ok(card !== undefined)
@@ -850,7 +849,7 @@ describe('ContextView — command panel', () => {
       useProjection: projectionsFor(goneTimeline),
       useChat: (sel =>
         sel({
-          legacy: { nodes: [] } })) as UseChatLike,
+          legacy: { nodes: [] } })),
     }))
     try {
       const card = queryAll(m.container, '.lc-card').find(c => c.className.includes('lc-cmd-card'))

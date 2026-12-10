@@ -203,7 +203,7 @@ describe('ContextSection', () => {
     await hover(flags[0])
     assert.equal(tip.classList.contains('lc-bar-tip-on'), true)
     assert.equal(text(query(tip, '.lc-bar-tip-head')), 'Turn 1 · Step 3')
-    assert.equal(query<HTMLElement>(tip, '.lc-bar-tip-head .lc-bar-tip-dot').style.background, 'var(--dsw-alias-state-error-primary)')
+    assert.equal(query(tip, '.lc-bar-tip-head .lc-bar-tip-dot').style.background, 'var(--dsw-alias-state-error-primary)')
     assert.equal(text(query(tip, '.lc-bar-tip-fig')), 'Compacted · −900')
     assert.equal(text(query(tip, '.lc-bar-tip-note')), 'Click to open this step')
     assert.deepEqual(queryAll(m.container, '.lc-psec-col-on').map(col => col.getAttribute('data-seq')), ['3'], 'the flag lights its own bar')
@@ -267,7 +267,7 @@ describe('ContextSection', () => {
     const rows = queryAll(tip, '.lc-bar-tip-row')
     assert.deepEqual(rows.map(row => text(query(row, '.lc-bar-tip-row-label'))), ['User Messages', 'Assistant Messages'])
     assert.deepEqual(rows.map(row => text(query(row, '.lc-bar-tip-row-value'))), ['+10', '+10'])
-    assert.deepEqual(rows.map(row => query<HTMLElement>(row, '.lc-bar-tip-dot').style.background), [
+    assert.deepEqual(rows.map(row => query(row, '.lc-bar-tip-dot').style.background), [
       'var(--color-green-500)',
       'var(--color-blue-500)',
     ])
@@ -738,7 +738,7 @@ describe('ContextSection', () => {
     await flush()
     const panel = query(m.container, 'aside')
     Object.defineProperty(panel, 'getBoundingClientRect', { configurable: true, value: () => domRect(800, 0, 360, 700) })
-    const tip = query<HTMLElement>(document.body, '.lc-psec-tip')
+    const tip = query(document.body, '.lc-psec-tip')
     Object.defineProperty(tip, 'offsetWidth', { configurable: true, get: () => 200 })
     Object.defineProperty(tip, 'offsetHeight', { configurable: true, get: () => 80 })
     const chart = query(m.container, '.lc-psec-chart')
@@ -765,7 +765,7 @@ describe('ContextSection', () => {
     await flush()
     const panel = query(m.container, 'aside')
     Object.defineProperty(panel, 'getBoundingClientRect', { configurable: true, value: () => domRect(100, 0, 280, 600) })
-    const tip = query<HTMLElement>(document.body, '.lc-psec-tip')
+    const tip = query(document.body, '.lc-psec-tip')
     Object.defineProperty(tip, 'offsetWidth', { configurable: true, get: () => 200 })
     Object.defineProperty(tip, 'offsetHeight', { configurable: true, get: () => 80 })
     const chart = query(m.container, '.lc-psec-chart')

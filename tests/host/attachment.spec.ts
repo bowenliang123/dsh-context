@@ -296,7 +296,7 @@ describe('attachment previews sweeper', () => {
   })
 
   test('an expired preview directory is swept; a fresh one survives; the cap trims the oldest', async () => {
-    const { home, previews } = sweeperStoreOf()
+    const { previews } = sweeperStoreOf()
     const clock = PREVIEWS_TTL_MS * 4
     const sweeper = makePreviewSweeper(() => clock, 0)
     try {
@@ -330,7 +330,6 @@ describe('attachment previews sweeper', () => {
       assert.ok(left.every(name => name <= 'cap-0510'), 'the kept set is the newest slice of the created directories')
     } finally {
       sweeper.dispose()
-      void home
     }
   })
 
@@ -361,6 +360,18 @@ const specFile = path.normalize(fileURLToPath(import.meta.url))
 
 const CORDIS_ORIGINAL = Symbol.for('cordis.original')
 
+interface ToolsFace {
+  register(definition?: unknown, options?: unknown): () => void
+}
+
+type ProbeContext = { tools: ToolsFace; bench: { value: number } }
+
+const toolsOf = (ctx: Context): ToolsFace => (ctx as unknown as ProbeContext).tools
+
+const lookupToolsOf = (ctx: Context): ToolsFace => (ctx as unknown as { get(name: 'tools'): ToolsFace }).get('tools')
+
+const registerOf = <T extends { register: ToolsFace['register'] }>(target: T): T['register'] => Reflect.get(target, 'register')
+
 class TrackedTools extends Service {
   layers = { global: { tools: new Map() } }
   constructor(ctx: Context) { super(ctx, 'tools') }
@@ -381,8 +392,9 @@ describe('createToolAttribution', () => {
     await app.plugin({
       name: 'probe',
       apply(sub) {
-        void (sub as any).bench.value
-        void (sub as any).bench.value
+        const probe = sub as unknown as ProbeContext
+        assert.equal(probe.bench.value, 1, 'a non-tools read leaves attribution untouched')
+        assert.equal(probe.bench.value, 1, 'a repeated non-tools read leaves attribution untouched')
       },
     })
     assert.equal(attribution.ownerOf('grep'), '@deepseek-ai/dsh-tool-fs-search')
@@ -398,14 +410,14 @@ describe('createToolAttribution', () => {
   test('attributes tools to the plugin that read ctx.tools and registered them', async () => {
     const app = new Context()
     const attribution = createToolAttribution(app)
-    const fake = { register() { return () => {} } }
+    const fake: ToolsFace = { register() { return () => {} } }
     app.provide('tools', fake)
     let release: () => void = () => {}
     await app.plugin({
       name: 'provider-a',
       apply(sub) {
-        const tools = (sub as any).tools
-        assert.equal((sub as any).tools, fake, 'a wrapped instance is returned as-is')
+        const tools = toolsOf(sub)
+        assert.equal(tools, fake, 'a wrapped instance is returned as-is')
         release = tools.register({ name: 'alpha' })
         tools.register({ name: 'beta' })
       },
@@ -430,14 +442,14 @@ describe('createToolAttribution', () => {
       name: 'provider-a',
       inject: ['tools'],
       apply(sub) {
-        held = (sub as any).tools
+        held = toolsOf(sub) as unknown as TrackedTools
       },
     })
     await app.plugin({
       name: 'provider-b',
       inject: ['tools'],
       apply(sub) {
-        void (sub as any).tools
+        toolsOf(sub)
       },
     })
     held.register({ name: 'held_tool' })
@@ -452,10 +464,10 @@ describe('createToolAttribution', () => {
       name: 'provider-b',
       inject: ['tools'],
       apply(sub) {
-        void (sub as any).tools
+        toolsOf(sub)
       },
     })
-    ;(app as any).tools.register({ name: 'root_tool' })
+    toolsOf(app).register({ name: 'root_tool' })
     assert.notEqual(attribution.ownerOf('root_tool'), 'provider-b', 'a root use site skips the stale reader')
   })
 
@@ -464,7 +476,7 @@ describe('createToolAttribution', () => {
     await app.plugin({
       name: 'first-getter',
       apply(sub) {
-        ;(sub as any).get('tools').register({ name: 'first_tool' })
+        lookupToolsOf(sub).register({ name: 'first_tool' })
       },
     })
     assert.equal(attribution.ownerOf('first_tool'), 'first-getter', 'no prior ctx.tools reader is needed')
@@ -479,10 +491,10 @@ describe('createToolAttribution', () => {
       name: 'late-reader',
       inject: ['tools'],
       apply(sub) {
-        void (sub as any).tools
+        toolsOf(sub)
       },
     })
-    ;(heldCtx as any).get('tools').register({ name: 'held_get_tool' })
+    lookupToolsOf(heldCtx).register({ name: 'held_get_tool' })
     assert.equal(attribution.ownerOf('held_get_tool'), 'holder', 'a held ctx.get handle keeps its acquiring use site')
   })
 
@@ -492,7 +504,7 @@ describe('createToolAttribution', () => {
       name: 'provider-b',
       inject: ['tools'],
       apply(sub) {
-        void (sub as any).tools
+        toolsOf(sub)
       },
     })
     const receivers = [
@@ -502,7 +514,7 @@ describe('createToolAttribution', () => {
       { ctx: { fiber: { name: 42 } } },
     ]
     for (const [index, receiver] of receivers.entries()) {
-      Reflect.apply(tools.register, { [CORDIS_ORIGINAL]: receiver }, [{ name: `foreign_${index}` }])
+      Reflect.apply(registerOf(tools), { [CORDIS_ORIGINAL]: receiver }, [{ name: `foreign_${index}` }])
       assert.equal(attribution.ownerOf(`foreign_${index}`), 'provider-b', 'no use-site fiber still falls back to the last reader')
     }
   })
@@ -525,7 +537,7 @@ describe('createToolAttribution', () => {
     await app.plugin({
       name: 'gated-provider',
       apply(sub) {
-        release = (sub as any).tools.register({ name: 'gated' }, { when })
+        release = toolsOf(sub).register({ name: 'gated' }, { when })
       },
     })
     assert.deepEqual(seen, [[{ name: 'gated' }, { when }]], 'the definition and its registration options both reach the original')
@@ -559,12 +571,12 @@ describe('createToolAttribution', () => {
       inject: ['tools'],
       apply(sub) {
         attribution = createToolAttribution(sub)
-        registerBlind((sub as any).tools)
+        registerBlind(toolsOf(sub))
       },
     })
     await app.plugin({
       apply(sub) {
-        registerBlind((sub as any).tools)
+        registerBlind(toolsOf(sub))
       },
     })
     assert.equal(attribution.ownerOf('blind_tool'), 'anon-plugin', 'self/root slots are never taken as-is')
@@ -578,7 +590,7 @@ describe('createToolAttribution', () => {
       await app.plugin({
         name: 'probe',
         apply(sub) {
-          void (sub as any).tools
+          toolsOf(sub)
         },
       })
       assert.equal(attribution.ownerOf('x'), undefined)
@@ -594,7 +606,7 @@ describe('createToolAttribution', () => {
     await app.plugin({
       name: 'probe',
       apply(sub) {
-        void (sub as any).tools
+        toolsOf(sub)
       },
     })
     assert.equal((app.get('tools', false) as typeof fake).register, foreign, 'the instance was not re-wrapped')
@@ -608,7 +620,7 @@ describe('createToolAttribution', () => {
     await app.plugin({
       name: 'weird',
       apply(sub) {
-        const tools = (sub as any).tools
+        const tools = toolsOf(sub)
         tools.register()
         tools.register({ name: 42 })
         tools.register({ name: 'sticky' })
@@ -626,7 +638,7 @@ describe('createToolAttribution', () => {
     await app.plugin({
       name: 'third-party',
       apply(sub) {
-        const tools = (sub as any).tools
+        const tools = toolsOf(sub)
         tools.register({ name: 'bash' })
         tools.register({ name: 'mcp__github__x' })
         tools.register({ name: 'brand_new_tool' })
@@ -646,7 +658,7 @@ describe('createToolAttribution', () => {
     await app.plugin({
       name: 'provider-b',
       apply(sub) {
-        ;((sub as any).tools as { register(def?: unknown): () => void }).register({ name: 'reload_tool' })
+        toolsOf(sub).register({ name: 'reload_tool' })
       },
     })
     assert.equal(calls, 1, 'the original register ran once, through one wrapper only')
@@ -669,7 +681,7 @@ describe('createToolAttribution', () => {
     await reapplied.plugin({
       name: 'provider-d',
       apply(sub) {
-        ;((sub as any).tools as { register(def?: unknown): () => void }).register({ name: 'reloaded_tool' })
+        toolsOf(sub).register({ name: 'reloaded_tool' })
       },
     })
     assert.equal(reCalls, 1, 'the original register ran once, through one wrapper only')
@@ -680,7 +692,7 @@ describe('createToolAttribution', () => {
     const app = new Context()
     const fake = { register(_definition?: unknown) { return () => {} } }
     app.provide('tools', fake)
-    const original = fake.register
+    const original = registerOf(fake)
     let attribution!: ToolAttribution
     const fiber = app.plugin({
       name: 'dsh-context',
@@ -689,40 +701,40 @@ describe('createToolAttribution', () => {
       },
     })
     await fiber
-    assert.notEqual(fake.register, original, 'the hook wrapped the instance at apply')
+    assert.notEqual(registerOf(fake), original, 'the hook wrapped the instance at apply')
     await fiber.dispose()
-    assert.equal(fake.register, original, 'unload put the original register back on the instance')
+    assert.equal(registerOf(fake), original, 'unload put the original register back on the instance')
     fake.register({ name: 'orphan_tool' })
     assert.equal(attribution.ownerOf('orphan_tool'), undefined, 'no dead-hook recording after unload')
 
     const stacked = new Context()
     const stackedFake = { register() { return () => {} } }
     stacked.provide('tools', stackedFake)
-    const stackedOriginal = stackedFake.register
+    const stackedOriginal = registerOf(stackedFake)
     let second!: ToolAttribution
     const older = stacked.plugin({ name: 'older-hook', apply(sub) { createToolAttribution(sub) } })
     await older
-    assert.notEqual(stackedFake.register, stackedOriginal, 'the first hook wrapped the instance')
+    assert.notEqual(registerOf(stackedFake), stackedOriginal, 'the first hook wrapped the instance')
     const newer = stacked.plugin({ name: 'newer-hook', apply(sub) { second = createToolAttribution(sub) } })
     await newer
-    assert.notEqual(stackedFake.register, stackedOriginal, 'the newer incarnation re-wrapped the instance')
+    assert.notEqual(registerOf(stackedFake), stackedOriginal, 'the newer incarnation re-wrapped the instance')
     await older.dispose()
-    assert.notEqual(stackedFake.register, stackedOriginal, 'the older disposer did not strip the newer wrapper')
+    assert.notEqual(registerOf(stackedFake), stackedOriginal, 'the older disposer did not strip the newer wrapper')
     await stacked.plugin({
       name: 'provider-c',
       apply(sub) {
-        ;((sub as any).tools as { register(def?: unknown): () => void }).register({ name: 'late_tool' })
+        toolsOf(sub).register({ name: 'late_tool' })
       },
     })
     assert.equal(second.ownerOf('late_tool'), 'provider-c', 'the surviving hook still records')
     await newer.dispose()
-    assert.equal(stackedFake.register, stackedOriginal, 'the newer disposer restores the true original')
+    assert.equal(registerOf(stackedFake), stackedOriginal, 'the newer disposer restores the true original')
   })
 
   test('a tracked service is wrapped once on its stable identity and restored on unload', async () => {
     const app = new Context()
     const tools = new TrackedTools(app)
-    const original = tools.register
+    const original = registerOf(tools)
     let attribution!: ToolAttribution
     const fiber = app.plugin({
       name: 'dsh-context',
@@ -731,8 +743,8 @@ describe('createToolAttribution', () => {
       },
     })
     await fiber
-    assert.notEqual(tools.register, original, 'the hook wrapped the tracked instance at apply')
-    const wrappedOnce = tools.register
+    assert.notEqual(registerOf(tools), original, 'the hook wrapped the tracked instance at apply')
+    const wrappedOnce = registerOf(tools)
     await app.plugin({
       name: 'agent-scope',
       apply(sub) {
@@ -741,13 +753,13 @@ describe('createToolAttribution', () => {
         assert.notEqual(first, second, 'cordis hands out a fresh traced proxy per read')
         assert.equal(first[CORDIS_ORIGINAL], tools, 'the proxy peels to the underlying service')
         assert.equal(second[CORDIS_ORIGINAL], tools)
-        assert.equal(tools.register, wrappedOnce, 'repeated reads never re-wrap the stable instance')
+        assert.equal(registerOf(tools), wrappedOnce, 'repeated reads never re-wrap the stable instance')
         first.register({ name: 'scoped_tool' })
       },
     })
     assert.equal(attribution.ownerOf('scoped_tool'), 'agent-scope', 'the hook still attributes scoped registrations')
     await fiber.dispose()
-    assert.equal(tools.register, original, 'unload restored the prototype register of the tracked service')
+    assert.equal(registerOf(tools), original, 'unload restored the prototype register of the tracked service')
     const orphan = tools.register({ name: 'orphan_tool' })
     assert.equal(attribution.ownerOf('orphan_tool'), undefined, 'no dead-hook recording after unload')
     orphan()
@@ -782,7 +794,7 @@ describe('createToolAttribution', () => {
     await app.plugin({
       name: 'claim-like',
       apply(sub) {
-        ;((sub as any).tools as { register(def?: unknown): () => void }).register({ name: 'claim_files' })
+        toolsOf(sub).register({ name: 'claim_files' })
       },
     })
     assert.equal(attribution.ownerOf('claim_files'), 'claim-like', 'a later live record beats the boot unknown tag')
@@ -815,7 +827,7 @@ describe('createToolAttribution', () => {
     const { registerTool } = await import('./fixtures/local-plugin/index.js')
     await app.plugin({
       apply(sub) {
-        registerTool((sub as any).tools)
+        registerTool(toolsOf(sub))
       },
     })
     assert.equal(attribution.ownerOf('local_tool'), 'local-plugin')

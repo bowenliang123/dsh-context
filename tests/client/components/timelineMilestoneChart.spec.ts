@@ -39,7 +39,7 @@ function allEvents(): ContextEventRecord[] {
 }
 
 function headAt(root: HTMLElement, idx: number, anchor: 'boundary' | 'bar'): HTMLElement {
-  return query<HTMLElement>(root, `.lc-ms[data-target-idx="${idx}"][data-anchor="${anchor}"] .lc-ms-head`)
+  return query(root, `.lc-ms[data-target-idx="${idx}"][data-anchor="${anchor}"] .lc-ms-head`)
 }
 
 function tipText(root: HTMLElement): string[] {
@@ -72,7 +72,7 @@ describe('TimelineChart milestone flags', () => {
     for (const [idx, anchor, kind, rows] of cases) {
       const head = headAt(m.container, idx, anchor)
       await hover(head)
-      const tip = query<HTMLElement>(m.container, '.lc-chart-tip')
+      const tip = query(m.container, '.lc-chart-tip')
       assert.equal(query(head, '.lc-ms-flag').getAttribute('data-kind'), kind)
       const text = tipText(m.container)
       assert.equal(text.at(-1), kit.t('timeline.ms.open'))

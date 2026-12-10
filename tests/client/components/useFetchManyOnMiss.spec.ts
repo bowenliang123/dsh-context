@@ -50,7 +50,7 @@ describe('useFetchManyOnMiss', () => {
     await click(query(m.container, 'button'))
     await until(() => current?.values.size === 2, 'missing value is retried')
     assert.equal(current?.state, 'idle')
-    assert.deepEqual(fetcher.mock.calls.map(call => call[0]), [1, 2, 1])
+    assert.deepEqual(fetcher.mock.calls.map(call => call[0] as number), [1, 2, 1])
     await m.unmount()
   })
 
@@ -63,7 +63,7 @@ describe('useFetchManyOnMiss', () => {
       .mockRejectedValueOnce(new Error('missing'))
       .mockRejectedValueOnce(new Error('missing again'))
       .mockResolvedValue('two')
-    const fetcher = vi.fn((key: number) => key === 1 ? Promise.resolve('one') : second())
+    const fetcher = vi.fn((key: number) => key === 1 ? Promise.resolve('one') : second() as Promise<string>)
     const m = await mount(h(Harness, { keys: [1, 2], fetcher, on }))
     await act(async () => { await vi.advanceTimersByTimeAsync(0) })
     await act(async () => { await vi.advanceTimersByTimeAsync(3000) })

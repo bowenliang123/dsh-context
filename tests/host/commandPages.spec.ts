@@ -75,7 +75,7 @@ describe('watchCommandPageChannel gating', () => {
       connection: { fetch: { register: () => { throw new Error('registration rejected') } } },
       sessionQuery: { observeSession: () => Promise.resolve(null) },
     })
-    assert.doesNotThrow(() => watchCommandPageChannel(rejecting.ctx, BOUNDS))
+    assert.doesNotThrow(() => { watchCommandPageChannel(rejecting.ctx, BOUNDS) })
     assert.equal(rejecting.captured.fetch, undefined)
   })
 
@@ -243,7 +243,7 @@ describe('the command page route', () => {
       get: (target, key) => {
         if (key === 'length') return target.length
         if (typeof key === 'string' && /^\d+$/.test(key)) throw new Error('the cold fold ran again')
-        return Reflect.get(target, key)
+        return Reflect.get(target, key) as unknown
       },
     })
     let calls = 0
@@ -397,7 +397,7 @@ describe('skills route registration', () => {
       connection: { fetch: { register: () => { throw new Error('hostile registry') } } },
       skills: registryOf(ROWS),
     })
-    assert.doesNotThrow(() => watchSkillCatalog(rejecting.ctx))
+    assert.doesNotThrow(() => { watchSkillCatalog(rejecting.ctx) })
     assert.equal(rejecting.captured.fetch, undefined)
     assert.equal(armed({ skills: registryOf(ROWS) }).path, SKILLS_ROUTE)
   })
@@ -643,7 +643,7 @@ function textOf(section: RegisteredSection | undefined): string {
 describe('watchPromptInjection', () => {
   test('registers both sections outside every allocated slot, with literal text', () => {
     const face = fakeSystemPrompt()
-    watchPromptInjection(ctxWith(face), { promptPrefix: 'FIRST', promptSuffix: 'LAST' } as never)
+    watchPromptInjection(ctxWith(face), { promptPrefix: 'FIRST', promptSuffix: 'LAST' })
     assert.deepEqual(face.registered.map(section => section.name), [
       'dsh-context:prompt-prefix',
       'dsh-context:prompt-suffix',
@@ -676,18 +676,18 @@ describe('watchPromptInjection', () => {
     assert.equal(textOf(refFace.registered[0]), '', 'a reference carrying a non-string reads as empty')
 
     const blankFace = fakeSystemPrompt()
-    watchPromptInjection(ctxWith(blankFace), { promptPrefix: '  \n\t ', promptSuffix: '\nline one\n\nline two\n' } as never)
+    watchPromptInjection(ctxWith(blankFace), { promptPrefix: '  \n\t ', promptSuffix: '\nline one\n\nline two\n' })
     const [blank, suffix] = blankFace.registered
     assert.equal(textOf(blank), '', 'a blank prompt contributes nothing')
     assert.equal(textOf(suffix), '\nline one\n\nline two\n', 'the configured bytes are preserved')
   })
 
   test('an absent or malformed prompt registry degrades to a no-op', () => {
-    assert.doesNotThrow(() => watchPromptInjection(ctxWith(undefined), {} as never))
-    assert.doesNotThrow(() => watchPromptInjection(ctxWith({}), {} as never))
-    assert.doesNotThrow(() => watchPromptInjection(ctxWith({ section: () => {} }), {} as never))
-    assert.doesNotThrow(() => watchPromptInjection(ctxWith({ getSectionOrder: () => 0 }), {} as never))
-    assert.doesNotThrow(() => watchPromptInjection(ctxWith(null), {} as never))
+    assert.doesNotThrow(() => { watchPromptInjection(ctxWith(undefined), {}) })
+    assert.doesNotThrow(() => { watchPromptInjection(ctxWith({}), {}) })
+    assert.doesNotThrow(() => { watchPromptInjection(ctxWith({ section: () => {} }), {}) })
+    assert.doesNotThrow(() => { watchPromptInjection(ctxWith({ getSectionOrder: () => 0 }), {}) })
+    assert.doesNotThrow(() => { watchPromptInjection(ctxWith(null), {}) })
   })
 
   test('the deferred inject rides the real cordis: early, late, and never-provided compositions', async () => {
@@ -696,12 +696,12 @@ describe('watchPromptInjection', () => {
     const early = new Context()
     early.provide('systemPrompt', fakeSystemPrompt())
     await new Promise(resolve => setTimeout(resolve, 10))
-    watchPromptInjection(early, { promptPrefix: 'P' } as never)
+    watchPromptInjection(early, { promptPrefix: 'P' })
     await new Promise(resolve => setTimeout(resolve, 10))
     assert.equal((early.reflect.get('systemPrompt') as unknown as { registered: RegisteredSection[] }).registered.length, 2, 'the service first: both sections register')
 
     const late = new Context()
-    watchPromptInjection(late, { promptPrefix: 'P' } as never)
+    watchPromptInjection(late, { promptPrefix: 'P' })
     await new Promise(resolve => setTimeout(resolve, 10))
     const lateFace = fakeSystemPrompt()
     late.provide('systemPrompt', lateFace)
@@ -709,7 +709,7 @@ describe('watchPromptInjection', () => {
     assert.equal(lateFace.registered.length, 2, 'the service later: the pending inject fires on the provide')
 
     const never = new Context()
-    assert.doesNotThrow(() => watchPromptInjection(never, {} as never))
+    assert.doesNotThrow(() => { watchPromptInjection(never, {}) })
     await new Promise(resolve => setTimeout(resolve, 10))
   })
 })

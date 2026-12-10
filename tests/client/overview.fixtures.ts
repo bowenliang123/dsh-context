@@ -134,7 +134,7 @@ export function pinCurrentSession(id: string | null): void {
   else localStorage.setItem('dsh.sessions.current', JSON.stringify({ sessionId: id }))
 }
 
-export const useHookOf = (snapshot: unknown) => (<T>(sel: (s: unknown) => T): T => sel(snapshot))
+export const hookOf = (snapshot: unknown) => (<T>(sel: (s: unknown) => T): T => sel(snapshot))
 
 export function panelSummaryRaw(over: Record<string, unknown> = {}): Record<string, unknown> {
   return {
@@ -164,7 +164,7 @@ export function panelSummaryRaw(over: Record<string, unknown> = {}): Record<stri
 
 export function scopeOf(body: Record<string, unknown>): OverviewScope {
   const scope = body.scope
-  return scope !== null && typeof scope === 'object' ? scope as OverviewScope : {}
+  return scope !== null && typeof scope === 'object' ? scope : {}
 }
 
 function dayInWindow(key: string, window: { start?: number | null; end?: number | null }): boolean {
@@ -361,7 +361,7 @@ export function stubPanelRoutes(routes: PanelRoutes = {}): RouteCall[] {
   const rows = routes.rows ?? panelRows()
   vi.stubGlobal('fetch', async (input: unknown, init?: { body?: string; method?: string }) => {
     const route = String(input)
-    const body = init?.body === undefined ? {} : JSON.parse(String(init.body)) as Record<string, unknown>
+    const body = init?.body === undefined ? {} : JSON.parse(init.body) as Record<string, unknown>
     calls.push({ route, body, method: init?.method })
     if (route.endsWith('/overview')) {
       const part = body.part
@@ -390,8 +390,7 @@ export function overviewBodies(calls: readonly RouteCall[], part: string): Recor
 }
 
 export function withoutRevision(body: Record<string, unknown>): Record<string, unknown> {
-  const { revision, ...rest } = body
-  void revision
+  const { revision: _revision, ...rest } = body
   return rest
 }
 

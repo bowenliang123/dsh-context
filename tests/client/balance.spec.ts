@@ -32,7 +32,7 @@ function wire(total: number): PlatformBalances {
   return { account: null, api: { isAvailable: true, balances: [{ currency: 'CNY', total, granted: 0, toppedUp: total }] } }
 }
 
-function stubRoute(body: unknown | undefined, mode: 'ok' | 'reject' | 'status' = 'ok'): { calls: () => number } {
+function stubRoute(body: unknown, mode: 'ok' | 'reject' | 'status' = 'ok'): { calls: () => number } {
   const calls = stubFetch(() => {
     if (mode === 'reject') throw new Error('down')
     if (mode === 'status') return failureReply(404, {})
@@ -343,7 +343,7 @@ describe('platform balance storage ttl', () => {
     readPlatformBalances(onRefresh)
     await drain()
     const raw = fresh.store.get(PLATFORM_BALANCES_STORAGE_KEY)
-    assert.ok(raw !== undefined && JSON.parse(raw).at !== undefined, 'the write carries a timestamp')
+    assert.ok(raw !== undefined && (JSON.parse(raw) as { at?: unknown }).at !== undefined, 'the write carries a timestamp')
 
     const parsed = JSON.parse(raw) as { at: number; balances: unknown }
     const replay = new FakeStorage({ [PLATFORM_BALANCES_STORAGE_KEY]: JSON.stringify(parsed) })

@@ -433,7 +433,7 @@ describe('dsh-context overview route', () => {
     const value = days.reply.value
     assert.ok(value !== undefined && 'days' in value)
     assert.equal(value.days[0].tokens, 17)
-    harness.dispose()
+    void harness.dispose()
   })
 
   test('calendar day keys override the legacy absolute range and resolve on the host', async () => {
@@ -468,7 +468,7 @@ describe('dsh-context overview route', () => {
       scope: { range: { start: 1, end: 2 }, calendar: { from: '2026-02-30', to: '2026-02-30' } },
     }))
     assert.equal(invalid.window?.start, 1)
-    harness.dispose()
+    void harness.dispose()
   })
 
   test('pricing not ready keeps money null and marks the reply', async () => {
@@ -585,7 +585,7 @@ describe('dsh-context overview route', () => {
 
   test('a short scan TTL shares one listSessions across parts and concurrent requests, and a backfill write invalidates it', async () => {
     let release!: () => void
-    const gate = new Promise<void>((resolve) => { release = () => resolve() })
+    const gate = new Promise<void>((resolve) => { release = () => { resolve() } })
     let listed = 0
     const gateAt = 2
     const harness = await boot({

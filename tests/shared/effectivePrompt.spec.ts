@@ -133,11 +133,11 @@ test('distinguishes reordered and unchanged sections and preserves prior notices
   const reordered = effectivePromptOf(systems.slice(0, 2), contents)
   assert.equal(reordered?.blocks[0].change, 'reordered')
   assert.equal(reordered?.blocks[0].previous?.notice, 'notice')
-  assert.deepEqual(changedPromptOf(reordered!, [systems[1]]).blocks.length, 1)
+  assert.deepEqual(changedPromptOf(reordered, [systems[1]]).blocks.length, 1)
   const unchanged = effectivePromptOf(systems, contents)
   assert.equal(unchanged?.blocks[0].change, 'unchanged')
-  assert.deepEqual(changedPromptOf(unchanged!, [systems[2]]).blocks, [])
-  assert.deepEqual(changedPromptOf(reordered!, systems.slice(0, 2)).blocks.map(block => block.change), ['reordered'])
+  assert.deepEqual(changedPromptOf(unchanged, [systems[2]]).blocks, [])
+  assert.deepEqual(changedPromptOf(reordered, systems.slice(0, 2)).blocks.map(block => block.change), ['reordered'])
 })
 
 test('folds removed opaque and structured systems and filters them by delta', () => {
@@ -203,7 +203,7 @@ test('keeps unattributed notices without inventing section ownership', () => {
   const system = node(10, [{ name: 'x', order: 1, state: 'active', contentIndex: 1 }], { reset: true })
   const prompt = effectivePromptOf([system], new Map([[10, content('RESET notice', 'x text', '')]]))
   assert.deepEqual(prompt?.notices, [{ seq: 10, text: 'RESET notice' }])
-  assert.deepEqual(changedPromptOf(prompt!, [system]).notices, [{ seq: 10, text: 'RESET notice' }])
+  assert.deepEqual(changedPromptOf(prompt, [system]).notices, [{ seq: 10, text: 'RESET notice' }])
 })
 
 test('uses archived systems as the previous baseline for a replacement', () => {
@@ -214,7 +214,7 @@ test('uses archived systems as the previous baseline for a replacement', () => {
   assert.equal(prompt?.blocks[0].previous?.text, 'old')
   assert.equal(prompt?.blocks[0].change, 'updated')
   assert.equal(prompt?.blocks[0].text, 'new')
-  const delta = changedPromptOf(prompt!, [rebuilt], [old])
+  const delta = changedPromptOf(prompt, [rebuilt], [old])
   assert.equal(delta.blocks.length, 1)
   assert.equal(delta.removed.length, 0)
   assert.deepEqual(delta.notices, [])
@@ -228,7 +228,7 @@ test('keeps the current head when removed baselines precede cleanup and reset', 
   const prompt = effectivePromptOf([a4], contents, [a0, a2])
   assert.equal(prompt?.blocks[0].text, 'A4')
   assert.equal(prompt?.blocks[0].previous?.text, 'A2')
-  const delta = changedPromptOf(prompt!, [a4], [a0, a2])
+  const delta = changedPromptOf(prompt, [a4], [a0, a2])
   assert.deepEqual(delta.blocks.map(block => block.text), ['A4'])
   assert.equal(delta.removed.length, 0)
 })

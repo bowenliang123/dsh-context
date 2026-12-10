@@ -185,7 +185,7 @@ describe('history route', () => {
   test('cold sessions serve the full history', async () => {
     const events = log()
     let calls = 0
-    const observation = observationOf(events as never[], { revision: 'rev-1' })
+    const observation = observationOf(events, { revision: 'rev-1' })
     const fake = fakeCtx({
       connection: connectionOf(),
       sessionQuery: { observeSession: () => { calls++; return Promise.resolve(observation) } },
@@ -201,7 +201,7 @@ describe('history route', () => {
   })
 
   test('cold sessions without a revision use the log cursor', async () => {
-    const observation = observationOf(log() as never[])
+    const observation = observationOf(log())
     const fake = fakeCtx({
       connection: connectionOf(),
       sessionQuery: { observeSession: () => Promise.resolve(observation) },
@@ -429,7 +429,7 @@ describe('history route', () => {
     let calls = 0
     let now = 1_000
     const spy = vi.spyOn(Date, 'now').mockImplementation(() => now)
-    const observation = observationOf(log() as never[], { revision: 'rev-1' })
+    const observation = observationOf(log(), { revision: 'rev-1' })
     const fake = fakeCtx({
       connection: connectionOf(),
       sessionQuery: { observeSession: () => { calls++; return Promise.resolve(observation) } },

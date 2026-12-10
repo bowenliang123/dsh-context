@@ -104,7 +104,7 @@ describe('makeDetailFetcher', () => {
     const seen: { url?: unknown; body?: unknown } = {}
     vi.stubGlobal('fetch', async (url: unknown, init: { body: string }) => {
       seen.url = url
-      seen.body = JSON.parse(String(init.body))
+      seen.body = JSON.parse(init.body)
       return { ok: true, status: 200, json: async () => ({ ok: true, value: detail(4) }) }
     })
     const d = await makeDetailFetcher('s1')!()
@@ -246,7 +246,7 @@ describe('DetailStore', () => {
 
   test('a rev bump during an in-flight read stacks nothing, then trails after settle', async () => {
     let gate!: () => void
-    const first = new Promise<ContextTimelineDetail | null>(resolve => { gate = () => resolve(detail(1)) })
+    const first = new Promise<ContextTimelineDetail | null>(resolve => { gate = () => { resolve(detail(1)) } })
     let call = 0
     const store = new DetailStore(() => {
       call++
@@ -344,7 +344,7 @@ describe('DetailStore', () => {
     const { fetcher, calls } = scriptedFetcher([new Error('offline'), detail(1)])
     const store = new DetailStore(fetcher, 20)
     store.request(1)
-    await until(() => store.getSnapshot().failed === true, 'the failure never surfaced')
+    await until(() =>  store.getSnapshot().failed, 'the failure never surfaced')
     assert.equal(store.getSnapshot().detail, null)
     await until(() => store.getSnapshot().detail?.rev === 1, 'the trailing recovery never landed')
     assert.equal(store.getSnapshot().failed, false)
@@ -379,7 +379,7 @@ describe('DetailStore', () => {
     const { fetcher, calls } = scriptedFetcher([null, detail(1)])
     const store = new DetailStore(fetcher, 0)
     store.request(1)
-    await until(() => store.getSnapshot().failed === true, 'the absent read never settled')
+    await until(() =>  store.getSnapshot().failed, 'the absent read never settled')
     assert.equal(calls.length, 1)
     store.retry()
     await until(() => store.getSnapshot().detail?.rev === 1, 'the timer-less retry never fired')
@@ -407,7 +407,7 @@ describe('DetailStore', () => {
     store.request(1)
     await settle()
     store.request(2)
-    await until(() => store.getSnapshot().pending === false, 'the absent read never settled')
+    await until(() => ! store.getSnapshot().pending, 'the absent read never settled')
     assert.equal(store.getSnapshot().detail?.rev, 1)
     assert.equal(store.getSnapshot().failed, false)
   })
@@ -707,7 +707,7 @@ describe('DetailStore — eager first read, warm-up, and the byte budget', () =>
     vi.useFakeTimers()
     const huge = detail(1, { nodes: Array.from({ length: 3_000 }, (_, i) => ({ seq: i, cat: 'user', tokens: 1 })) })
     vi.stubGlobal('fetch', async (_url: unknown, init?: { body?: string }) => {
-      const id = JSON.parse(init?.body ?? '{}').sessionId as string
+      const id = (JSON.parse(init?.body ?? '{}') as { sessionId: string }).sessionId
       return { ok: true, status: 200, json: async () => ({ ok: true, value: id.startsWith('huge') ? huge : detail(1, { nodes: [{ seq: 1, cat: 'user', tokens: 1 }] }) }) }
     })
     const small = detailStoreOf('small')
@@ -717,7 +717,7 @@ describe('DetailStore — eager first read, warm-up, and the byte budget', () =>
     assert.equal(small.hasPayload, true)
     const hugeStores: DetailStore[] = []
     for (let i = 0; i < 10; i++) {
-      const store = detailStoreOf('huge-' + i)
+      const store = detailStoreOf(`huge-${i}`)
       const off = store.subscribe(() => {})
       store.request(1)
       await vi.advanceTimersByTimeAsync(20)
@@ -873,7 +873,7 @@ describe('DetailStore — catch-up and store-map edges', () => {
     resetTimelineDetailStores()
     const offs: Array<() => void> = []
     for (let i = 0; i < 64; i++) {
-      const store = detailStoreOf('active-' + i)
+      const store = detailStoreOf(`active-${i}`)
       offs.push(store.subscribe(() => {}))
     }
     const current = detailStoreOf('returned')

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { runInThisContext } from 'node:vm'
 import { beforeAll, describe, test } from 'vitest'
 import { JSDOM } from 'jsdom'
 import React from 'react'
@@ -55,7 +56,7 @@ describe.skipIf(staging.artifactsMissing())('bundle smoke — the built lib/clie
     }
 
     ;(dom.window as unknown as { __ModuleLoader__: unknown }).__ModuleLoader__ = { load: (h: typeof handoff) => { handoff = h } }
-    new Function(readFileSync(join(staging.REPO, 'lib', 'client.js'), 'utf8'))()
+    runInThisContext(readFileSync(join(staging.REPO, 'lib', 'client.js'), 'utf8'))
     assert.ok(handoff !== null, 'bundle must register through __ModuleLoader__.load')
 
     const removeFrom = <T,>(list: T[]) => (item: T) => () => {

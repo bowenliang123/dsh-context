@@ -102,7 +102,7 @@ describe('imageCountOf', () => {
       { type: 'text', text: 'y' },
     ]), 2)
     assert.equal(imageCountOf(undefined), 0)
-    assert.equal(imageCountOf('x' as never), 0)
+    assert.equal(imageCountOf('x'), 0)
   })
 })
 
@@ -122,7 +122,7 @@ describe('firstText', () => {
       { type: 'text', text: '  real   text ' },
     ]), 'real text')
     assert.equal(firstText(undefined), '')
-    assert.equal(firstText(null as never), '')
+    assert.equal(firstText(null), '')
   })
 })
 
