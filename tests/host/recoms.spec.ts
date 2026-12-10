@@ -172,7 +172,6 @@ describe('recom route', () => {
 
 const CACHE_PATH = '/state/recoms.v1.json'
 
-
 function cachedRecoms(recoms: Recom[], fetchedAt: number, format: unknown = RECOM_CACHE_FORMAT): string {
   return JSON.stringify({ format, fetchedAt, recoms, sourceUrl: RECOM_CDN_URL })
 }

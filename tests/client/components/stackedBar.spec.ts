@@ -523,7 +523,6 @@ function req(over: Partial<RequestRecord>): RequestRecord {
   }
 }
 
-
 const FULL = { system: 100, tools: 200, user: 300, inject: 50, assistant: 400, tool: 250, total: 1300 }
 
 const CHIP_ANATOMY = ['', 'lc-chip-label', 'lc-chip-nums']

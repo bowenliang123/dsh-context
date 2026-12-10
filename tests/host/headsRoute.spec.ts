@@ -791,8 +791,6 @@ test('without the connection face the route never registers, and the watcher dis
   })
 })
 
-
-
 describe('snapshot ids cap', () => {
   test('an oversized ids list is refused rather than silently truncated', async () => {
     const h = await bootWithRoutes()

@@ -119,7 +119,6 @@ function liveFake(state: unknown = stateOf(), snapshot?: unknown, deps: Record<s
 
 describe('live sessions', () => {
 
-
   test('serves head, full series and kernel stats in one consistent value', async () => {
     const snapshot = () => ({
       asOfSeq: 3,

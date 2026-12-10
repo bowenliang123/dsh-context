@@ -28,8 +28,6 @@ export function capDnaRuns(
   return out
 }
 
-
-
 export const DNA_SNAP_PX = 2
 
 export function snapDnaRuns(
@@ -109,7 +107,6 @@ export const DnaBar = function DnaBar(props: DnaBarProps): ReactElement | null {
   )
 }
 
-
 interface DnaDeltaBarProps {
   bands: DeltaBand[]
   scale: number
@@ -165,7 +162,6 @@ export const DnaDeltaBar = function DnaDeltaBar(props: DnaDeltaBarProps): ReactE
   )
 }
 
-
 interface DnaHighlightsProps {
   slices: ({ bottom: number; height: number } | null)[] | null
   from: number
@@ -189,4 +185,3 @@ export const DnaHighlights = memo(function DnaHighlights(props: DnaHighlightsPro
     </div>
   )
 })
-

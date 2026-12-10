@@ -30,7 +30,6 @@ const PRICES = {
   },
 }
 
-
 interface FetchCall { url: string }
 
 function fetcherOf(

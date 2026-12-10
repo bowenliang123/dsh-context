@@ -280,7 +280,6 @@ describe('watchAttachmentChannel image aliases', () => {
   })
 })
 
-
 const sweepHomes: string[] = []
 
 function sweeperStoreOf(): { home: string; previews: string } {

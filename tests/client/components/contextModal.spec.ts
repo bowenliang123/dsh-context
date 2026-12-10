@@ -18,7 +18,6 @@ describe('contextModal', () => {
 const kit = makeKit()
 const settings = createContextSettings()
 
-
 function timeline(over: Record<string, unknown> = {}): ContextTimeline {
   return {
     ok: true,
@@ -721,7 +720,6 @@ describe('RecomCard', () => {
     await second.unmount()
   })
 })
-
 
 describe('RecomCard cache ttl', () => {
   test('a degraded read is not served from cache on the next mount', async () => {

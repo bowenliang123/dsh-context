@@ -224,7 +224,6 @@ describe('useRichFind', () => {
         h(RichText, { text: props.text, mode: props.mode ?? 'raw' })))
   }
 
-
   async function openFind(container: HTMLElement): Promise<HTMLInputElement> {
     await click(query(container, '.lc-find-btn'))
     return query<HTMLInputElement>(container, '.lc-find-input')

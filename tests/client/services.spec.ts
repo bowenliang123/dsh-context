@@ -751,7 +751,6 @@ describe('sessionAddressOf — the address a history read must carry', () => {
   })
 })
 
-
 describe('activityOf', () => {
   const dayOf = (out: unknown, key = '2026-09-16'): Record<string, unknown> =>
     (out as { days: Record<string, Record<string, unknown>> }).days[key]

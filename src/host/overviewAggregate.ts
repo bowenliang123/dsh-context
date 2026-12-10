@@ -49,7 +49,6 @@ export interface Filters {
   pick: OverviewPick | null
 }
 
-
 export function windowOf(
   range: OverviewRange,
   day: string | null,
@@ -446,4 +445,3 @@ export function tallyStatsOf(rows: readonly HostRow[], filters: Filters, field: 
     || (right.last - left.last)
     || (left.name < right.name ? -1 : 1))
 }
-

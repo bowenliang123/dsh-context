@@ -144,7 +144,6 @@ describe('makeAgentHeads', () => {
   })
 })
 
-
 describe('useSessionsSnapshot coalescing', () => {
   test('a missing face reads null and subscribes to nothing', async () => {
     const box: { current: unknown } = { current: {} }
@@ -218,7 +217,6 @@ describe('useSessionsSnapshot coalescing', () => {
     vi.useRealTimers()
   })
 })
-
 
 describe('headsOf and the batch heads channel', () => {
   afterEach(() => { vi.unstubAllGlobals() })
@@ -370,7 +368,6 @@ describe('headsOf and the batch heads channel', () => {
     assert.equal(again.size, 0)
   })
 })
-
 
 describe('readHeads — the batch-or-single seam', () => {
   const timeline = (): never => ({ ok: true, current: { system: 0, tools: 0, user: 1, inject: 0, skill: 0, assistant: 0, tool: 0, total: 1 }, requests: [], events: [], nodes: [], droppedNodes: 0, archive: [] }) as never

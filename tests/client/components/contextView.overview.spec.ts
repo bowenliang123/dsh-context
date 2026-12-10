@@ -13,7 +13,6 @@ import { pickValue } from './browserHarness'
 
 describe('contextView.overview', () => {
 
-
 function stepsTimeline(n: number) {
   return timeline({
     model: 'deepseek-v4-flash',

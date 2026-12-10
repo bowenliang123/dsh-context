@@ -12,7 +12,6 @@ import { BAR_GAP, BAR_W, initialBarWindow, nextBarWindow, WINDOW_HYSTERESIS_BARS
 
 describe('timelineOverview', () => {
 
-
 const TimelineOverview = makeTimelineOverview(kit)
 
 function stubSurfaceRect(el: HTMLElement, width = 400): void {

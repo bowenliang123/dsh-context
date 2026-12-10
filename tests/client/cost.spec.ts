@@ -651,7 +651,6 @@ describe('formatPriceRate', () => {
   })
 })
 
-
 describe('priceResolutionOf memoization', () => {
   test('repeated lookups on the same book return the same resolution; a fresh book re-resolves', () => {
     const first = priceResolutionOf(BOOK_B, 'deepseek', 'deepseek-v4-flash')

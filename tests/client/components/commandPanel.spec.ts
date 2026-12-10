@@ -388,7 +388,6 @@ describe('CommandPanel — the row detail and actions', () => {
 
 })
 
-
 describe('CommandPanel — the result block', () => {
   const RESULT: ConversationNodeLike = { kind: 'tool', seq: 52, content: [{ type: 'text', text: 'progress 21:40\nVERDICT: PASS' }] }
 

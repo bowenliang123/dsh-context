@@ -113,7 +113,6 @@ describe('detailStoreOf', () => {
   })
 })
 
-
 describe('detailStoreOf — pricing invalidation', () => {
   beforeEach(() => { vi.useFakeTimers() })
 

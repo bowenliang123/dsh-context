@@ -27,7 +27,6 @@ function tool(name: string, tokens: number): HeaderTool {
   return { name, tokens }
 }
 
-
 describe('dnaOf', () => {
   test('empty context yields no bands; an epoch without a system prompt yields tool bands only', () => {
     assert.deepEqual(dnaOf(asm({})), [])
@@ -165,7 +164,6 @@ describe('deltaBandsOf', () => {
   })
 })
 
-
 describe('deltaTotalsOf', () => {
   const band = (key: string, tokens: number): TimelineBand => ({ key, cat: 'assistant', tokens, off: 0, color: CAT_COLOR.assistant, node: { seq: 1, cat: 'assistant', tokens } })
 
@@ -180,7 +178,6 @@ describe('deltaTotalsOf', () => {
     assert.deepEqual(deltaTotalsOf([], [band('a', 0)]), { up: 0, down: 0 })
   })
 })
-
 
 describe('dnaDeltaMaximaOf', () => {
   const nodeOf = (seq: number, tokens: number, cat: SurfaceNode['cat'] = 'assistant'): SurfaceNode => surfaceNode({ seq, tokens, cat })
@@ -266,7 +263,6 @@ describe('dnaDeltaMaximaOf', () => {
     assert.deepEqual(dnaDeltaMaximaOf(data, headers, requests), reference(data, headers, requests))
   })
 })
-
 
 describe('dnaDeltaMaximaOf randomized parity', () => {
   const current = { system: 0, tools: 0, user: 0, inject: 0, skill: 0, assistant: 0, tool: 0, total: 0 }

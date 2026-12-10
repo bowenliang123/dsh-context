@@ -891,7 +891,6 @@ describe('StatsContext — the real subagent-cost seat (makeSubagentCost)', () =
   })
 })
 
-
 describe('makeSubagentCost — batch head channel', () => {
   class FakeSessions {
     private listeners = new Set<() => void>()
@@ -933,7 +932,6 @@ describe('makeSubagentCost — batch head channel', () => {
     await m.unmount()
   })
 })
-
 
 describe('StatsContext chip width cache', () => {
   class PipeRO {

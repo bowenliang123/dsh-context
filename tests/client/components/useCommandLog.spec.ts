@@ -325,7 +325,6 @@ describe('useCommandLog fill edges', () => {
   })
 })
 
-
 describe('useCommandLog fill budget and cap', () => {
   test('a burst stops at the page budget, reports paused, and resume() walks the rest', async () => {
     const calls: number[] = []
@@ -373,7 +372,6 @@ describe('useCommandLog fill budget and cap', () => {
     }
   })
 })
-
 
 describe('useCommandLog stale results after a lost pager', () => {
   test('a page landing after the pager was lost changes nothing and a rejection does neither', async () => {

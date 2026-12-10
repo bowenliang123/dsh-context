@@ -247,7 +247,6 @@ describe('CommandPanel — incremental history fill', () => {
   })
 })
 
-
 describe('CommandPanel — bounded bursts and auto-resume', () => {
   test('a budget-paused fill resumes automatically when the search needs the full history', async () => {
     const calls: number[] = []

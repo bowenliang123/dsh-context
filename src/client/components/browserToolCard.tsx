@@ -99,8 +99,6 @@ export function RowToolbar(props: {
   )
 }
 
-
-
 export function ToolSchema(props: {
   description: string | undefined
   schema: unknown
@@ -300,4 +298,3 @@ function CallArgRow(props: { name: string; value: unknown }): ReactElement {
     </div>
   )
 }
-

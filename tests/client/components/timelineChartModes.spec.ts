@@ -688,7 +688,6 @@ describe('TimelineChart lazy DNA bands', () => {
   })
 })
 
-
 describe('TimelineChart lazy DNA maxima with adaptive window', () => {
   test('an adaptive window skips the full-history maxima walk and scales from the visible window', async () => {
     const lazy = lazyBands()

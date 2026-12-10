@@ -578,7 +578,6 @@ describe('skills route outcomes', () => {
   })
 })
 
-
 describe('skills route cold-read gate', () => {
   test('a shed cold read answers with the preset-less registry view and never throws', async () => {
     const captured = armedWith(SKIP_GATE, {

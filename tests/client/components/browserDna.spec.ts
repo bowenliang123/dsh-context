@@ -829,8 +829,6 @@ describe('ContextBrowser open-category reporting', () => {
   })
 })
 
-
-
 describe('ContextBrowser step picker bounds', () => {
   test('a long session caps the option list to the newest steps and follows an older selection', async () => {
     const requests = Array.from({ length: 600 }, (_, i) => req({ seq: i + 1, turn: i + 1, step: 0 }))

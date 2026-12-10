@@ -333,7 +333,6 @@ describe('readPlatformBalances', () => {
   })
 })
 
-
 describe('platform balance storage ttl', () => {
   test('a fresh envelope paints; a stale envelope is dropped and removed', async () => {
     stubRoute({ ok: true, value: wire(5) })

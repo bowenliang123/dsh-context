@@ -69,7 +69,6 @@ function compactTimelineOf(value: unknown): Record<string, unknown> | undefined 
   return compact
 }
 
-
 function wantedIdsOf(body: Record<string, unknown>): Set<string> | null | undefined {
   const ids = body.ids
   if (!Array.isArray(ids)) return undefined
