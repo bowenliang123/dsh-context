@@ -184,6 +184,10 @@ describe('trimState archive pruning', () => {
     const bytes = stateBytesOf(rich)
     assert.ok(bytes > small)
     assert.equal(stateBytesOf(rich), bytes)
+    assert.ok(stateBytesOf({ ...base, systemArchive: [{ seq: 1, time: 1, tokens: 1, gone: 2 }] }) > small)
+    const plainSystem = [{ seq: 1, time: 1, tokens: 1 }]
+    const sectionedSystem = [{ ...plainSystem[0], sections: [{ name: 'harness:identity', order: -1000, state: 'active' as const, noticeIndex: [0, 1] }, { name: 'plain', order: 0, state: 'active' as const }] }]
+    assert.ok(stateBytesOf({ ...base, systems: sectionedSystem }) > stateBytesOf({ ...base, systems: plainSystem }))
     const noSkills = { ...base, totals: { turns: 0, steps: 0, events: 0, injects: 0, compactions: 0, prunes: 0, modelSwitches: 0 } as never }
     assert.ok(stateBytesOf(noSkills) >= small)
   })
@@ -711,9 +715,9 @@ describe('system/message — the system prompt as a surface node', () => {
     ])
     const price = estimateSystemContent(text(prompt))
     assert.equal(state.systemTokens, price)
-    assert.deepEqual(state.systems, [{ seq: 2, time: 2000, tokens: price }])
+    assert.deepEqual(state.systems, [{ seq: 2, time: 2000, tokens: price, position: 2 }])
     assert.equal(requestsOf(state)[0].system, price, 'the request record snapshots the prompt in force')
-    assert.deepEqual(view.systems, [{ seq: 2, time: 2000, tokens: price }], 'the wire carries the live prompt nodes')
+    assert.deepEqual(view.systems, [{ seq: 2, time: 2000, tokens: price, position: 2 }], 'the wire carries the live prompt nodes')
     assert.equal(view.current.total, price + state.sums.user + state.sums.assistant, 'the prompt joins the composition total')
     const headerOnly = driveTimeline([
       { type: 'system/message', seq: 1, time: 1000, data: { message: { content: text(prompt) } }, surfaceOp: 'append' },
@@ -749,13 +753,13 @@ describe('system/message — the system prompt as a surface node', () => {
       { type: 'system/message', seq: 1, time: 1000, data: { message: { content: text(first) } }, surfaceOp: 'append' },
       { type: 'system/message', seq: 2, time: 2000, data: { message: { content: text(second) } }, surfaceOp: { op: 'replace', startSeq: 1, endSeq: 1 } },
     ])
-    assert.deepEqual(existing.state.systems, [{ seq: 2, time: 2000, tokens: estimateSystemContent(text(second)) }])
+    assert.deepEqual(existing.state.systems, [{ seq: 2, time: 2000, tokens: estimateSystemContent(text(second)), position: 1 }])
     assert.equal(existing.state.systemTokens, estimateSystemContent(text(second)))
     assert.deepEqual(existing.view.systems, existing.state.systems)
     const fresh = driveTimeline([
       { type: 'system/message', seq: 4, time: 4000, data: { message: { content: text('q') } }, surfaceOp: { op: 'replace', startSeq: 1, endSeq: 1 } },
     ])
-    assert.deepEqual(fresh.state.systems, [{ seq: 4, time: 4000, tokens: estimateSystemContent(text('q')) }])
+    assert.deepEqual(fresh.state.systems, [{ seq: 4, time: 4000, tokens: estimateSystemContent(text('q')), position: 1 }])
     assert.equal(fresh.state.systemTokens, estimateSystemContent(text('q')))
   })
 
@@ -770,14 +774,14 @@ describe('system/message — the system prompt as a surface node', () => {
     assert.deepEqual(claimed.surface.map(n => n.seq), [9], 'the claimed nodes left the surface, the later one stayed')
     assert.equal(claimed.sums.user, claimed.surface.reduce((sum, n) => sum + n.tokens, 0))
     assert.deepEqual(claimed.archived.map(n => [n.seq, n.gone]), [[1, 10], [3, 10]])
-    assert.deepEqual(claimed.systems, [{ seq: 10, time: 3000, tokens: estimateSystemContent(text('q')) }])
+    assert.deepEqual(claimed.systems, [{ seq: 10, time: 3000, tokens: estimateSystemContent(text('q')), position: 1 }])
     const outside = driveTimeline([
       { type: 'system/message', seq: 1, time: 1000, data: { message: { content: text('earlier') } }, surfaceOp: 'append' },
       { type: 'system/message', seq: 2, time: 2000, data: { message: { content: text('p') } }, surfaceOp: 'append' },
       { type: 'system/message', seq: 5, time: 5000, data: { message: { content: text('later prompt') } }, surfaceOp: 'append' },
       { type: 'system/message', seq: 8, time: 8000, data: { message: { content: text('q') } }, surfaceOp: { op: 'replace', startSeq: 2, endSeq: 2 } },
     ]).state
-    assert.deepEqual(outside.systems?.map(n => n.seq), [1, 5, 8], 'only the claimed node left the list')
+    assert.deepEqual(outside.systems?.map(n => n.seq), [1, 8, 5], 'only the claimed node left the list, ordered by inherited surface position')
     assert.equal(
       outside.systemTokens,
       estimateSystemContent(text('earlier')) + estimateSystemContent(text('later prompt')) + estimateSystemContent(text('q')),

@@ -6,7 +6,7 @@ import { makeStackedBar } from '../../../src/client/components/stackedBar'
 import { CATS } from '../../../src/client/categories'
 import { type ContextHeaders, type RequestRecord, type HeaderEpochContent, type SurfaceNode } from '../../../src/shared/types'
 import { createContextSettings } from '../../../src/client/settings'
-import { click, flush, hover, mount, query, queryAll, surfaceNode, text, unhover, type Mounted } from '../helpers/kit'
+import { click, flush, hover, mount, query, queryAll, surfaceNode, text, typeText, unhover, type Mounted } from '../helpers/kit'
 import { Browser, ROW, catRow, elemRows, kit, pickStep, pickValue, pickLabels, props, req, tl, withEpochContent, silenceFetchWarn } from './browserHarness'
 import { headersOf, type ConversationNodeLike } from '../../../src/client/services'
 
@@ -302,7 +302,7 @@ describe('ContextBrowser live surface', () => {
     assert.ok(pendingMeta.className.includes('lc-br-time-pending'), 'the pending estimate wears the dotted underline')
     assert.equal(pendingMeta.title, 'Expected in the Turn 2 · Step 2 request (not yet sent)')
     assert.equal(queryAll(toolBody, '.lc-br-elem-row').length, 1, 'the row still renders with the pending stamp')
-    assert.deepEqual(await stampOfCat('system'), ['T1 S2'])
+    assert.deepEqual(await stampOfCat('system'), [], 'the continuous system document has no element-row stamps')
     assert.deepEqual(await stampOfCat('tools'), ['T1 S2'])
     const tip = query(queryAll(m.container, '.lc-br-cat')[ROW.tools], '.lc-br-time').title
     assert.equal(tip, 'First carried by the Turn 1 · Step 2 request')
@@ -389,23 +389,23 @@ describe('ContextBrowser header epochs', () => {
   }
   const lazy = withEpochContent(HEADERS, CONTENTS)
 
-  test('system category opens its prompt row directly; rich switch toggles raw/markdown', async () => {
+  test('system category opens the continuous prompt; rich switch toggles raw/markdown', async () => {
     const data = tl({ current: { system: 30, tools: 9, user: 0, inject: 0, skill: 0, assistant: 0, tool: 0, total: 39 } })
     const m = await mount(h(Browser, props({ data, ...lazy })))
     await click(catRow(m, 'system'))
     await flush()
     const body = query(m.container, '.lc-br-body')
     assert.ok(text(body).includes('SYS B'), 'the newest epoch’s prompt shows on the live surface')
-    assert.ok(text(body).includes('2 lines'), 'line count rides the section head')
+    assert.ok(text(body).includes('second line'), 'the complete prompt text stays visible')
     assert.ok(catRow(m, 'system').className.includes('lc-br-cat-open'))
-    assert.equal(queryAll(m.container, '.lc-br-content').length, 1)
+    assert.equal(queryAll(m.container, '.lc-sys-document').length, 1)
     assert.ok(queryAll(m.container, '.lc-ts-desc-md').length >= 1, 'markdown view by default')
-    const rawBtn = queryAll(body, '.lc-gran-btn')[0]
+    const rawBtn = queryAll(body, '.lc-gran-btn').find(button => text(button) === 'Raw')!
     assert.equal(text(rawBtn), 'Raw')
     await click(rawBtn)
-    const lines = queryAll(m.container, '.lc-ts-line').map(line => line.textContent)
-    assert.deepEqual(lines, ['SYS B', 'second line'])
-    await click(queryAll(body, '.lc-gran-btn')[1])
+    const lines = queryAll(m.container, '.lc-sys-text').map(line => line.textContent)
+    assert.deepEqual(lines, ['SYS B\nsecond line'])
+    await click(queryAll(body, '.lc-gran-btn').find(button => text(button) === 'Markdown')!)
     assert.ok(queryAll(m.container, '.lc-ts-desc-md').length >= 1, 'markdown restored')
     await click(catRow(m, 'system'))
     assert.equal(queryAll(m.container, '.lc-br-body').length, 0)
@@ -627,7 +627,7 @@ describe('ContextBrowser header epochs', () => {
     await m.unmount()
   })
 
-  test('every surviving system version is a row with its own price and text', async () => {
+  test('every surviving system version is an opaque block with its own text', async () => {
     const data = tl({
       current: { system: 60, tools: 0, user: 0, inject: 0, skill: 0, assistant: 0, tool: 0, total: 60 },
       systems: [
@@ -648,17 +648,18 @@ describe('ContextBrowser header epochs', () => {
     await click(catRow(m, 'system'))
     await flush()
     const body = query(m.container, '.lc-br-body')
-    const rows = queryAll(body, '.lc-br-elem')
-    assert.equal(rows.length, 3)
-    assert.deepEqual(rows.map(row => text(query(row, '.lc-br-tokens'))), ['≈10', '≈20', '≈30'])
-    assert.ok(text(body).includes(kit.t('browser.systemVersionsNote', { n: 3 })))
-    assert.ok(text(query(body, '[data-lc-key="sys"]')).includes(kit.t('browser.systemCurrent')))
-    assert.deepEqual(asked, [12], 'the newest version is fetched when the category opens')
+    const blocks = queryAll(body, '[data-search]')
+    assert.equal(blocks.length, 3)
+    assert.ok(text(body).includes('OLD'))
+    assert.ok(text(body).includes('MIDDLE'))
+    assert.ok(text(body).includes('LATEST'))
+    assert.ok(text(query(body, '.lc-br-filter-stat')).includes('×3'))
+    assert.deepEqual(asked, [3, 8, 12], 'all surviving system contents are fetched for the continuous prompt')
 
-    await click(query(body, '[data-lc-key="sys:3"] .lc-br-elem-row'))
-    await flush()
-    assert.deepEqual(asked, [12, 3])
-    assert.ok(text(query(m.container, '[data-lc-key="sys:3"]')).includes('OLD'))
+    await typeText(query<HTMLInputElement>(body, 'input'), 'OLD')
+    assert.equal(queryAll(body, '[data-search]:not([hidden])').length, 1)
+    assert.deepEqual(asked, [3, 8, 12], 'filtering an older block reuses the already fetched content')
+    assert.ok(text(body).includes('OLD'))
     await m.unmount()
   })
 })

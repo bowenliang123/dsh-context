@@ -12,6 +12,7 @@ export interface Increment {
   seqs: ReadonlySet<number>
   system: SystemPromptNode | null
   systems: SystemPromptNode[]
+  removedSystems: SystemPromptNode[]
   tools: HeaderTool[]
   toolNames: ReadonlySet<string>
   header: HeaderRecord | null
@@ -90,7 +91,8 @@ export function incrementOf(view: Assembled, base: Assembled | null): Increment 
     systems.push(node)
     add('system', node.tokens)
   }
-  for (const before of baseSystemBySeq.values()) remove('system', before.tokens)
+  const removedSystems = [...baseSystemBySeq.values()]
+  for (const before of removedSystems) remove('system', before.tokens)
   counts.system = systems.length
   const system = systemOf(systems)
   const baseTools = new Map<string, number>()
@@ -120,6 +122,7 @@ export function incrementOf(view: Assembled, base: Assembled | null): Increment 
     seqs,
     system,
     systems,
+    removedSystems,
     tools,
     toolNames,
     header,

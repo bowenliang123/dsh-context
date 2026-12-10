@@ -4,6 +4,7 @@ import { resolveBounds, type FoldBounds } from '../../src/host/config'
 import { applyTimeline, type TimelineEvent } from '../../src/host/fold'
 import { archiveWindowOf, createTimelineState, deriveHeadState, noteCommandCall, trimState, trimHeadState, type TimelineState } from '../../src/host/foldState'
 import { codeDispatchStart, jobRegistered, jobSettled, planMode, toolCall } from './helpers/events'
+import { buildTimelineHead } from '../../src/host/foldWire'
 
 const FULL: FoldBounds = resolveBounds({})
 const HEAD: FoldBounds = { ...FULL, headOnly: true }
@@ -21,6 +22,8 @@ describe('head state slimming', () => {
     st.fileOps.push({ seq: 1, path: 'a', kind: 'read', tool: 'read', err: false, added: 0, removed: 0 })
     st.spans.push({ kind: 'text', start: 1, end: 2 })
     st.archived.push({ seq: 1, cat: 'user', tokens: 1 })
+    st.systemArchive = [{ seq: 1, time: 1, tokens: 1, gone: 2 }]
+    assert.equal(buildTimelineHead(st).systemArchive, undefined)
     trimHeadState(st)
     assert.deepEqual(st.requests.map(r => r.seq), [3, 4])
     assert.deepEqual(st.events, [])
@@ -29,6 +32,7 @@ describe('head state slimming', () => {
     assert.deepEqual(st.fileOps, [])
     assert.deepEqual(st.spans, [])
     assert.deepEqual(st.archived, [])
+    assert.deepEqual(st.systemArchive, [])
   })
 
   test('noteCommandCall ignores empty ids, dedupes, and caps the ledger', () => {

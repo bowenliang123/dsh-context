@@ -34,6 +34,18 @@ const systemPromptNodeSchema = z.object({
   seq: z.number().int().nonnegative(),
   time: z.number(),
   tokens: z.number().int().nonnegative(),
+  position: z.number().int().nonnegative().optional(),
+  gone: z.number().int().nonnegative().optional(),
+  sections: z.array(z.object({
+    name: z.string(),
+    order: z.number().optional(),
+    state: z.enum(['active', 'retired']),
+    contentIndex: z.number().int().nonnegative().optional(),
+    noticeIndex: z.array(z.number().int().nonnegative()).optional(),
+  }).strict()).optional(),
+  reset: z.boolean().optional(),
+  complete: z.boolean().optional(),
+  rebuilt: z.boolean().optional(),
 }).strict()
 
 const requestRecordSchema = z.object({
@@ -289,6 +301,7 @@ export const contextTimelineSchema = z.object({
   costRead: sessionCostReadSchema.optional(),
   timing: timingTotalsSchema.optional(),
   systems: z.array(systemPromptNodeSchema).optional(),
+  systemArchive: z.array(systemPromptNodeSchema).optional(),
   nodes: z.array(surfaceNodeSchema).optional(),
   droppedNodes: z.number().int().nonnegative().optional(),
   archive: z.array(surfaceNodeSchema).optional(),
@@ -316,6 +329,7 @@ const timelineStateSchema = z.object({
   }).strict(),
   systemTokens: z.number().int().nonnegative(),
   systems: z.array(systemPromptNodeSchema).optional(),
+  systemArchive: z.array(systemPromptNodeSchema).optional(),
   toolsTokens: z.number().int().nonnegative(),
   model: z.string().optional(),
   provider: z.string().optional(),
@@ -388,7 +402,7 @@ const timelineStateSchema = z.object({
   commandCallsOverflow: z.boolean().optional(),
 }) as unknown as z.ZodType<TimelineState>
 
-export const TIMELINE_STATE_VERSION = 48
+export const TIMELINE_STATE_VERSION = 49
 
 export function createContextTimelineDefinition(
   config: Config,

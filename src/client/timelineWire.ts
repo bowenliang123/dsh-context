@@ -263,6 +263,7 @@ export function deltaOf(value: unknown): ContextDelta | null {
   const viewSystems = systemsArrayOf(data.viewSystems)
   const system = nullableOf(data.system)
   const systems = systemsArrayOf(data.systems)
+  const removedSystems = systemsArrayOf(data.removedSystems)
   const tools = rowsOf(data.tools) as HeaderTool[] | undefined
   const header = nullableOf(data.header)
   const counts = countRecordOf(data.counts)
@@ -287,6 +288,7 @@ export function deltaOf(value: unknown): ContextDelta | null {
     viewSystems,
     system: system as SystemPromptNode | null,
     systems,
+    removedSystems: removedSystems ?? [],
     tools,
     header: header as HeaderRecord | null,
     counts,

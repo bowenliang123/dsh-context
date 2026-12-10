@@ -64,7 +64,7 @@ function textNodesOf(root: HTMLElement): Text[] {
   return nodes
 }
 
-function markMatches(root: HTMLElement, query: string, active: number): FindMarks {
+export function markMatches(root: HTMLElement, query: string, active: number): FindMarks {
   const needle = query.toLowerCase()
   const nodes = textNodesOf(root)
   const starts: number[] = []

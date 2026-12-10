@@ -26,18 +26,17 @@ function textOf(blocks: unknown): string | null {
   return out.trim() === '' ? null : out
 }
 
-function systemTextOf(blocks: unknown): string | null {
+function systemContentOf(blocks: unknown): { system: string; systemBlocks: Array<{ text: string }> } | null {
   if (!Array.isArray(blocks)) return null
-  let out = ''
-  let seen = false
-  for (const b of blocks) {
-    const text = b !== null && typeof b === 'object' ? (b as { type?: unknown; text?: unknown }).text : undefined
-    if (typeof text === 'string') {
-      out += text
-      seen = true
-    }
+  let system = ''
+  const systemBlocks: Array<{ text: string }> = []
+  for (const block of blocks) {
+    const text = block !== null && typeof block === 'object' ? (block as { type?: unknown; text?: unknown }).text : undefined
+    if (typeof text !== 'string') continue
+    system += text
+    systemBlocks.push({ text })
   }
-  return seen ? out : null
+  return systemBlocks.length > 0 ? { system, systemBlocks } : null
 }
 
 function assistantBlockOf(block: unknown): Record<string, unknown> {
@@ -225,8 +224,11 @@ function headerContentOf(event: { type: string; data: Record<string, unknown> })
     const message = data.message !== null && typeof data.message === 'object'
       ? data.message as Record<string, unknown>
       : null
-    const system = systemTextOf(message?.content)
-    return system === null ? null : { system, tools: [] }
+    const content = systemContentOf(message?.content)
+    if (content !== null) return { ...content, tools: [] }
+    return message !== null && Array.isArray(message.content) && message.content.length === 0
+      ? { system: '', systemBlocks: [], tools: [] }
+      : null
   }
   const rawHeader = data.header !== null && typeof data.header === 'object'
     ? data.header as Record<string, unknown>

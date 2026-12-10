@@ -11,6 +11,7 @@ export interface ContextDelta {
   viewSystems: SystemPromptNode[]
   system: SystemPromptNode | null
   systems: SystemPromptNode[]
+  removedSystems?: SystemPromptNode[]
   tools: HeaderTool[]
   header: HeaderRecord | null
   counts: Record<IncrementCat, number>
@@ -31,6 +32,7 @@ export function contextDeltaOf(inc: Increment, view: Assembled): ContextDelta {
     viewSystems: view.systems,
     system: inc.system,
     systems: inc.systems,
+    removedSystems: inc.removedSystems,
     tools: inc.tools,
     header: inc.header,
     counts: inc.counts,
@@ -52,6 +54,7 @@ export function incrementOfDelta(delta: ContextDelta): Increment {
     seqs: new Set(delta.added.map(node => node.seq)),
     system: delta.system,
     systems: delta.systems,
+    removedSystems: delta.removedSystems ?? [],
     tools: delta.tools,
     toolNames: new Set(delta.tools.map(tool => tool.name)),
     header: delta.header,

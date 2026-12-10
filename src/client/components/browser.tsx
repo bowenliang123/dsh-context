@@ -14,6 +14,7 @@ import { turnStepsOf } from './timelineModel'
 import { useSurfaceWindow } from './useRowWindow'
 import type { SurfaceWindow } from './useRowWindow'
 import { fetchMissNote, useFetchOnMiss } from './fetchOnMiss'
+import { useFetchManyOnMiss } from './useFetchManyOnMiss'
 import { catNodesModelOf, catToolsModelOf, flatNodesModelOf, makeNodeRowOf } from './browserRows'
 import type { NodeRow } from './browserRows'
 import { makeAttachmentSection } from './attachments'
@@ -245,19 +246,18 @@ export function makeContextBrowser(
     const systemRows = systemRowsOf(shownView.systems, shownView.system)
     const systemKeyOf = (sys: SystemPromptNode): string =>
       sys.seq === systemRows[systemRows.length - 1]?.seq ? 'sys' : 'sys:' + String(sys.seq)
-    const systemSeq = shownView.system !== null ? shownView.system.seq : null
     const currentSystemSeq = view.system !== null ? view.system.seq : null
     const openSysSeq = openElem !== null && openElem.startsWith('sys:') ? Number(openElem.slice(4)) : null
-    const sysOpen = systemRows.length > 0
+    const sysOpen = (systemRows.length > 0 || (inc?.removedSystems.length ?? 0) > 0)
       && (openCat === 'system' || openElem === 'sys' || openSysSeq !== null)
     const toolsOpen = shownView.header !== null && (openCat === 'tools' || toolsElemOpen())
-    const contentSeq = sysOpen ? (openSysSeq ?? systemSeq) : toolsOpen ? headerSeq : null
-    const epoch = useFetchOnMiss(
-      contentSeq,
-      fetchHeader,
-      'dsh-context: header content fetch failed',
-      sessionScope,
-    )
+    const contentKeys = [...new Set([
+      ...(sysOpen ? systemRows.map(sys => sys.seq) : []),
+      ...(sysOpen && inc !== null ? view.systems.map(sys => sys.seq) : []),
+      ...(sysOpen && inc !== null ? inc.removedSystems.map(sys => sys.seq) : []),
+      ...(toolsOpen && headerSeq !== null ? [headerSeq] : []),
+    ])]
+    const epoch = useFetchManyOnMiss(contentKeys, fetchHeader, 'dsh-context: header content fetch failed', sessionScope)
     const headerContent = epoch.values
     const headerNote = fetchMissNote(t, fetchHeader, epoch.state, epoch.retry, 'browser.headerMetaOnly')
 
@@ -397,7 +397,7 @@ export function makeContextBrowser(
     }
 
     const toolCount = (c: string): number => inc !== null
-      ? inc.counts[c as IncrementCat]
+      ? inc.counts[c as IncrementCat] + (c === 'system' ? inc.removedSystems.length : 0)
       : countOf(view, byCat, c)
 
     const headerlessOpenable = (c: string): boolean => inc === null && (c === 'system' || c === 'tools') && view.header === null
@@ -554,15 +554,21 @@ export function makeContextBrowser(
 
     const catBody = (c: string): ReactNode => {
       if (c === 'system') {
-        if (systemRows.length === 0) {
+        if (systemRows.length === 0 && (inc?.removedSystems.length ?? 0) === 0) {
           return <div className="lc-br-note">{t(headers === null ? 'browser.noHeader' : 'browser.noEpoch')}</div>
         }
         return systemRowsElement({
           rows: systemRows,
+          promptRows: inc === null ? systemRows : view.systems,
           currentSeq: currentSystemSeq,
-          note: inc === null && systemRows.length > 1
-            ? <div className="lc-br-note">{t('browser.systemVersionsNote', { n: systemRows.length })}</div>
-            : null,
+          removedSystems: inc?.removedSystems ?? [],
+          delta: inc !== null,
+          contents: headerContent,
+          note: systemRows.length === 0 && inc !== null
+            ? headerNote
+            : inc === null && systemRows.length > 1
+              ? <div className="lc-br-note">{t('browser.systemVersionsNote', { n: systemRows.length })}</div>
+              : null,
           chip: catChip('system'),
           elemRow,
           keyOf: systemKeyOf,

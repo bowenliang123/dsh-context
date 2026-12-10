@@ -130,6 +130,17 @@ describe('delta route', () => {
     assert.equal(value.tokens.system, 5)
   })
 
+  test('an archived system version is removed between boundaries', async () => {
+    const state = archiveState(2, { systems: true })
+    state.systems = [{ seq: 1000, time: 1000, tokens: 5, position: 1000 }]
+    state.systemArchive = [{ seq: 500, time: 500, tokens: 3, position: 500, gone: 1000 }]
+    const fake = liveFake({ state })
+    const body = await postJson(fake.captured, DELTA_ROUTE, { sessionId: 's1', seq: 1001, baseSeq: 600 })
+    const value = body.value as ContextDelta
+    assert.deepEqual(value.removedSystems, state.systemArchive)
+    assert.deepEqual(value.viewSystems, state.systems)
+  })
+
   test('a live session without a state or header history still answers what it can', async () => {
     const empty = liveFake({ state: null })
     const missing = await postJson(empty.captured, DELTA_ROUTE, { sessionId: 's1', seq: 1001, baseSeq: 1000 })

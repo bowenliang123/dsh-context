@@ -473,6 +473,97 @@ describe('timelineOf — the live system-prompt nodes', () => {
     ])
   })
 
+  test('section metadata keeps retired entries without an order', () => {
+    const out = timelineOf({
+      ...base,
+      systems: [null, {
+        seq: 7,
+        time: 700,
+        tokens: 10,
+        sections: [
+          { name: 'retired', state: 'retired', noticeIndex: [0] },
+          { name: 'active', order: 1, state: 'active', contentIndex: 1 },
+        ],
+      }],
+    })
+    assert.deepEqual(out?.systems?.[0].sections, [
+      { name: 'retired', state: 'retired', noticeIndex: [0] },
+      { name: 'active', order: 1, state: 'active', contentIndex: 1 },
+    ])
+  })
+
+  test('sanitizes system lifecycle fields and malformed section entries', () => {
+    const out = timelineOf({
+      ...base,
+      systems: [null, {
+        seq: 7,
+        time: 700,
+        tokens: 10,
+        position: 7,
+        gone: 9,
+        reset: true,
+        complete: true,
+        rebuilt: true,
+        sections: [
+          null,
+          { name: '', state: 'active', order: 1 },
+          { name: 'bad-state', state: 'other', order: 1 },
+          { name: 'missing-order', state: 'active' },
+          { name: 'nan-order', state: 'active', order: Number.NaN },
+          { name: 'bad-retired-order', state: 'retired', order: 'old' },
+          { name: 'nan-retired-order', state: 'retired', order: Number.NaN },
+          { name: 'ordered-retired', state: 'retired', order: 2 },
+          { name: 'valid', state: 'active', order: 1, contentIndex: -1, noticeIndex: [0, 'x', 2, -1] },
+        ],
+      }, {
+        seq: 8,
+        time: 800,
+        tokens: 5,
+        position: Number.NaN,
+        gone: Number.NaN,
+      }],
+      systemArchive: [{ seq: 1, time: 100, tokens: 1, gone: 7 }],
+    })
+    assert.deepEqual(out?.systemArchive, [{ seq: 1, time: 100, tokens: 1, gone: 7 }])
+    assert.deepEqual(out?.systems, [{
+      seq: 7,
+      time: 700,
+      tokens: 10,
+      position: 7,
+      gone: 9,
+      reset: true,
+      complete: true,
+      rebuilt: true,
+      sections: [
+        { name: 'ordered-retired', order: 2, state: 'retired' },
+        { name: 'valid', order: 1, state: 'active', noticeIndex: [0, 2] },
+      ],
+    }, { seq: 8, time: 800, tokens: 5 }])
+  })
+
+  test('system sorting uses seq as the tie breaker for inherited positions', () => {
+    const out = timelineOf({
+      ...base,
+      systems: [null,
+        { seq: 9, time: 900, tokens: 5, position: 1 },
+        { seq: 2, time: 200, tokens: 3, position: 1 },
+      ],
+    })
+    assert.deepEqual(out?.systems?.map(node => node.seq), [2, 9])
+  })
+
+  test('new system fields and systemArchive always take the sanitizing path', () => {
+    const wire = {
+      ...base,
+      systems: [{ seq: 1, time: 100, tokens: 5, sections: {} }],
+      systemArchive: {},
+    }
+    const out = timelineOf(wire)
+    assert.notEqual(out, wire)
+    assert.deepEqual(out?.systems, [{ seq: 1, time: 100, tokens: 5 }])
+    assert.deepEqual(out?.systemArchive, [])
+  })
+
   test('an absent systems key stays absent; a non-list becomes empty', () => {
     assert.equal('systems' in (timelineOf(base) ?? {}), false)
     assert.deepEqual(timelineOf({ ...base, systems: 'nope' })?.systems, [])

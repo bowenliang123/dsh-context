@@ -14,6 +14,7 @@ export interface AssembleSource {
   nodes: SurfaceNode[]
   archive: SurfaceNode[]
   systems?: SystemPromptNode[]
+  systemArchive?: SystemPromptNode[]
   droppedNodes?: number
   surfaceFloor?: number
   archiveFloor?: number
@@ -29,12 +30,15 @@ export function headerAt(headers: ContextHeaders | null, seq: number | null): He
 }
 
 export function systemsAt(
-  data: Pick<AssembleSource, 'systems'>,
+  data: Pick<AssembleSource, 'systems' | 'systemArchive'>,
   seq: number | null,
 ): SystemPromptNode[] | null {
-  const systems = data.systems
-  if (systems === undefined || systems.length === 0) return null
-  return seq === null ? systems.slice() : systems.filter(node => node.seq < seq)
+  const current = data.systems ?? []
+  const archived = data.systemArchive ?? []
+  if (current.length === 0 && archived.length === 0) return null
+  const nodes = seq === null ? current.slice() : [...current, ...archived]
+    .filter(node => node.seq < seq && (node.gone === undefined || node.gone > seq))
+  return nodes.sort((a, b) => (a.position ?? a.seq) - (b.position ?? b.seq) || a.seq - b.seq)
 }
 
 export function systemOf(systems: readonly SystemPromptNode[]): SystemPromptNode | null {

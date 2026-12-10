@@ -19,10 +19,24 @@ declare module '@deepseek-ai/dsh-session-projection/types' {
 
 export type Category = 'user' | 'inject' | 'skill' | 'assistant' | 'tool'
 
+export interface SystemPromptSection {
+  name: string
+  order?: number
+  state: 'active' | 'retired'
+  contentIndex?: number
+  noticeIndex?: number[]
+}
+
 export interface SystemPromptNode {
   seq: number
   time: number
   tokens: number
+  position?: number
+  gone?: number
+  sections?: SystemPromptSection[]
+  reset?: boolean
+  complete?: boolean
+  rebuilt?: boolean
 }
 
 export interface TimelineCounts {
@@ -252,6 +266,7 @@ export interface Snapshot extends SurfaceNodeWindow {
   cost?: SessionCostUsage
   timing?: TimingTotals
   systems?: SystemPromptNode[]
+  systemArchive?: SystemPromptNode[]
   fileOps?: FileOpRecord[]
   fileOpsFloor?: number
   commands?: CommandRecord[]
@@ -535,6 +550,7 @@ export interface ContextHeaders {
 
 export interface HeaderEpochContent {
   system?: string
+  systemBlocks?: Array<{ text: string }>
   tools: Array<{
     name: string
     description?: string

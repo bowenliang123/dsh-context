@@ -5,7 +5,7 @@ import type { Assembled } from '../../../src/shared/assemble'
 import type { ContextDelta } from '../../../src/shared/delta'
 import { incrementHas, incrementOf } from '../../../src/shared/increment'
 import type { ContextHeaders, HeaderTool, SystemPromptNode } from '../../../src/shared/types'
-import { assembled, click, flush, hover, mount, query, queryAll, statRows, surfaceNode, text, unhover } from '../helpers/kit'
+import { assembled, click, flush, hover, mount, query, queryAll, statRows, surfaceNode, text, unhover, until } from '../helpers/kit'
 import type { Mounted } from '../helpers/kit'
 import { Browser, ROW, catRow, elemRows, kit, node, pickStep, props, req, tl, withEpochContent } from './browserHarness'
 
@@ -380,8 +380,8 @@ describe('ContextBrowser incremental mode', () => {
 
     await click(catRow(m, 'system'))
     await flush()
-    assert.equal(queryAll(m.container, '.lc-br-elem-on').length, 1)
-    assert.ok(text(query(m.container, '.lc-br-elem-on')).includes('System Prompt'))
+    assert.equal(queryAll(m.container, '.lc-sys-document').length, 1)
+    assert.ok(text(query(m.container, '.lc-sys-document')).includes('SYS'))
     await click(catRow(m, 'tools'))
     await flush()
     assert.equal(queryAll(m.container, '.lc-br-elem-on').length, 1)
@@ -601,6 +601,7 @@ describe('ContextBrowser host delta', () => {
       viewSystems: [older, systemNode],
       viewSystem: { seq: 5, time: 5, tokens: 30 },
       systems: [systemNode],
+      removedSystems: [older],
       system: systemNode,
       counts: { ...base.counts, system: 1 },
       tokens: { ...base.tokens, system: 20 },
@@ -617,14 +618,60 @@ describe('ContextBrowser host delta', () => {
     await pickStep(m, '10')
     await flush()
     const row = text(catRow(m, 'system'))
-    assert.ok(row.includes('1 Items'))
+    assert.ok(row.includes('2 Items'))
     assert.ok(row.includes('≈20'))
     await click(catRow(m, 'system'))
     await flush()
-    const openedRow = text(query(m.container, '[data-lc-key="sys"]'))
+    const openedRow = text(query(m.container, '.lc-sys-document'))
     assert.ok(openedRow.includes('DELTA'))
-    assert.ok(openedRow.includes('v2'))
+    assert.ok(openedRow.includes('Changes in this step'))
     await m.unmount()
+  })
+
+  test('a removal-only system delta opens the retired text', async () => {
+    const data = tl({
+      requests: [req({ seq: 5, turn: 0, step: 0 }), req({ seq: 10, turn: 1, step: 0 })],
+      nodes: [],
+    })
+    const current = { seq: 5, time: 5, tokens: 20 }
+    const older = { seq: 2, time: 2, tokens: 10 }
+    const base = deltaOf()
+    const host: ContextDelta = {
+      ...base,
+      viewSystems: [current],
+      viewSystem: current,
+      systems: [],
+      removedSystems: [older],
+      system: null,
+      counts: { ...base.counts, system: 0 },
+      tokens: { ...base.tokens, system: 0 },
+      items: 0,
+      total: 0,
+    }
+    const m = await mount(h(Browser, props({
+      data,
+      delta: true,
+      onDeltaChange: () => {},
+      fetchDelta: () => Promise.resolve(host),
+      fetchHeader: () => Promise.resolve({ system: 'DELTA', tools: [] }),
+    })))
+    await pickStep(m, '10')
+    await click(catRow(m, 'system'))
+    await until(() => queryAll(m.container, '.lc-sys-document').length > 0, 'retired-only document opens')
+    assert.ok(text(query(m.container, '.lc-sys-document')).includes('DELTA'))
+    await m.unmount()
+    const missing = await mount(h(Browser, props({
+      data,
+      delta: true,
+      onDeltaChange: () => {},
+      fetchDelta: () => Promise.resolve(host),
+      fetchHeader: () => Promise.resolve(null),
+    })))
+    await pickStep(missing, '10')
+    await click(catRow(missing, 'system'))
+    await flush()
+    assert.ok(text(missing.container).includes(kit.t('browser.notInLog')))
+    await missing.unmount()
   })
 
   test('the delta-pending marker holds a fixed slot instead of shifting the rows', async () => {

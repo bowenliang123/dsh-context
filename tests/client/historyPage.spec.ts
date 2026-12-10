@@ -293,20 +293,22 @@ describe('makeContentFetcher — the per-session targeted read', () => {
 
   test('a system/message event maps its prompt text; whitespace-only renders and no text block maps to null', async () => {
     const ctx = armHistoryFaces({ session: pageFace([
-      ev('system/message', 7, { message: { content: [{ type: 'text', text: 'the prompt' }, { type: 'text', text: ' line two' }] } }),
+      ev('system/message', 7, { message: { content: [{ type: 'text', text: 'the prompt' }, 7, null, { type: 'image', attachment: {} }, { type: 'text', text: ' line two' }] } }),
       ev('system/message', 8, { message: { content: [{ type: 'text', text: '   ' }] } }),
       ev('system/message', 9, { message: { content: [{ type: 'image', attachment: {} }] } }),
       ev('system/message', 10, { message: {} }),
       ev('system/message', 11, {}),
       ev('system/message', 12, { message: { content: [7, null] } }),
+      ev('system/message', 13, { message: { content: [] } }),
     ]) })
     const fetch = makeHeaderFetcher(plainOf('s'))!
-    assert.deepEqual(await fetch(7), { system: 'the prompt line two', tools: [] })
-    assert.deepEqual(await fetch(8), { system: '   ', tools: [] })
+    assert.deepEqual(await fetch(7), { system: 'the prompt line two', systemBlocks: [{ text: 'the prompt' }, { text: ' line two' }], tools: [] })
+    assert.deepEqual(await fetch(8), { system: '   ', systemBlocks: [{ text: '   ' }], tools: [] })
     assert.equal(await fetch(9), null, 'no text block: nothing to render')
     assert.equal(await fetch(10), null)
     assert.equal(await fetch(11), null)
     assert.equal(await fetch(12), null, 'primitive elements carry no text')
+    assert.deepEqual(await fetch(13), { system: '', systemBlocks: [], tools: [] }, 'an empty structured event is still readable')
     ctx.dispose()
   })
 
@@ -406,7 +408,7 @@ describe('subagent sessions — the read carries the durable parent address (iss
     ], calls) })
     ctx.setService('sessions', { subagentAddress: () => ({ parentSessionId: 'parent', childSessionId: 'child', mode: 'continuable' }) })
     const fetch = makeHeaderFetcher(resolverFor(ctx, 'child'))!
-    assert.deepEqual(await fetch(7), { system: 'child prompt', tools: [] })
+    assert.deepEqual(await fetch(7), { system: 'child prompt', systemBlocks: [{ text: 'child prompt' }], tools: [] })
     const tools = await fetch(8)
     assert.equal(tools?.tools[0]?.name, 'bash')
     assert.equal(tools?.tools[0]?.description, 'run a command')
@@ -460,7 +462,7 @@ describe('subagent sessions — the read carries the durable parent address (iss
     const fetch = makeHeaderFetcher(resolverFor(ctx, 'child'))!
     await assert.rejects(fetch(7))
     learned.address = { parentSessionId: 'parent', childSessionId: 'child', mode: 'continuable' }
-    assert.deepEqual(await fetch(7), { system: 'healed', tools: [] })
+    assert.deepEqual(await fetch(7), { system: 'healed', systemBlocks: [{ text: 'healed' }], tools: [] })
     assert.deepEqual(calls[1]?.address, {
       kind: 'subagent', parentSessionId: 'parent', childSessionId: 'child', mode: 'continuable',
     })

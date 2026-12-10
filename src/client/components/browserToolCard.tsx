@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactElement, type ReactNode } from 'react'
+import { useMemo, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactElement, type ReactNode } from 'react'
 import type { SurfaceNode } from '../../shared/types'
 import type { ConversationNodeLike } from '../services'
 import { parseCallArgs } from '../callSummary'
@@ -74,6 +74,9 @@ export function RowToolbar(props: {
   tokens: number
   tip?: string
   onChange: (v: string) => void
+  onKeyDown?: (ev: ReactKeyboardEvent<HTMLInputElement>) => void
+  inputTrailing?: ReactNode
+  trailing?: ReactNode
   children?: ReactNode
 }): ReactElement {
   return (
@@ -84,11 +87,14 @@ export function RowToolbar(props: {
         placeholder={props.placeholder}
         clearLabel={props.clearLabel}
         onChange={props.onChange}
+        onKeyDown={props.onKeyDown}
+        trailing={props.inputTrailing}
       />
       <span className="lc-br-filter-stat">{'×' + fmt(props.count) + ' ≈' + fmt(props.tokens)}</span>
       {props.children !== undefined
         ? <span className="lc-gran" role="group" title={props.tip}>{props.children}</span>
         : null}
+      {props.trailing}
     </div>
   )
 }

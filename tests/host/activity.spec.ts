@@ -802,7 +802,7 @@ describe('createContextTimelineDefinition', () => {
   test('carries the pinned projection contract; the wire and state schemas accept a real fold', () => {
     const def = createContextTimelineDefinition({}, () => false)
     assert.equal(def.key, 'contextTimeline')
-    assert.equal(def.stateVersion, 48, 'pinned: the cumulative event and model-switch totals cannot be backfilled from the retained window; 47 added agent-spawn and workflow milestones plus their todo/task transition maps, and 48 sums every surviving system prompt')
+    assert.equal(def.stateVersion, 49, 'pinned: the cumulative event and model-switch totals cannot be backfilled from the retained window; 47 added agent-spawn and workflow milestones plus their todo/task transition maps, 48 summed system prompts, and 49 adds section metadata and replacement archives')
     const drive = driveTimeline(realLog(), {}, true)
     assert.equal(def.wire.viewSchema.safeParse(drive.view).success, true, 'a real folded view validates')
     const view = drive.view
