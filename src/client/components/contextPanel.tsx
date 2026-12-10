@@ -86,7 +86,7 @@ function usePanelRecent(sessionId: string, series: PanelHeadRows): RecentFacts |
   const seq = series.seq
   const needs = series.rows === null && sessionId !== '' && seq !== null
   useEffect(() => {
-    if (!needs) return undefined
+    if (!needs) return
     const controller = new AbortController()
     const load = async (): Promise<void> => {
       for (let attempt = 0; attempt <= RETRIES; attempt += 1) {
@@ -146,7 +146,7 @@ export function makeContextSection(ctx: ClientCtx, kit: ViewKit): (props: Contex
     const [settling, setSettling] = useState(false)
     const convNodes = conversationNodesOf(props)
     useEffect(() => {
-      if (!settling) return undefined
+      if (!settling) return
       const timer = setTimeout(() => { setSettling(false) }, FOLD_SETTLE_MS)
       return () => { clearTimeout(timer) }
     }, [settling, folded])
@@ -168,7 +168,7 @@ export function makeContextSection(ctx: ClientCtx, kit: ViewKit): (props: Contex
     const toolCallTotal = data?.toolTally === undefined ? data?.toolCalls ?? 0 : tools.total
     const activeStat = hoveredStat ?? focusedStat
     useEffect(() => {
-      if (activeStat === null) return undefined
+      if (activeStat === null) return
       const composition = observeComposition(document)
       const onKeyDown = (event: KeyboardEvent): void => {
         if (event.key !== 'Escape' || event.defaultPrevented || composition.guards(event)

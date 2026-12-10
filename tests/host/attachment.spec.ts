@@ -172,7 +172,7 @@ describe('watchAttachmentChannel resolution', () => {
     const cases: { attachments: unknown; id: string }[] = [
       { attachments: undefined, id: 'sha256:f1' },
       { attachments: {}, id: 'sha256:f1' },
-      { attachments: { fileHostPath: () => undefined }, id: 'sha256:f1' },
+      { attachments: { fileHostPath: () => {} }, id: 'sha256:f1' },
       { attachments: { fileHostPath: () => '' }, id: 'sha256:f1' },
       { attachments: { fileHostPath: () => 42 }, id: 'sha256:f1' },
       {
@@ -615,7 +615,7 @@ describe('createToolAttribution', () => {
   test('ignores registrations without a string tool name or a disposer', async () => {
     const app = new Context()
     const attribution = createToolAttribution(app)
-    app.provide('tools', { register() { return undefined } })
+    app.provide('tools', { register() {} })
     await app.plugin({
       name: 'weird',
       apply(sub) {

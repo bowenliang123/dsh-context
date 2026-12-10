@@ -2,14 +2,12 @@ import { useMemo, useState, type KeyboardEvent as ReactKeyboardEvent, type React
 import type { SurfaceNode } from '../../shared/types'
 import type { ConversationNodeLike } from '../services'
 import { parseCallArgs } from '../callSummary'
-import { attachmentOf } from '../../shared/attachment'
-import type { AttachmentRef } from '../../shared/attachment'
+import { attachmentOf, type AttachmentRef } from '../../shared/attachment'
 import type { AttachmentKit } from './attachments'
 import type { RichKit } from './richText'
 import { ClearableInput } from './clearableInput'
 import { Section } from './section'
-import { typeOf, paramsOf } from './browserSchema'
-import type { ParamSchema } from './browserSchema'
+import { typeOf, paramsOf, type ParamSchema } from './browserSchema'
 import { fmt } from '../format'
 
 function ParamRow(props: {

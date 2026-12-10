@@ -1,8 +1,10 @@
 import { memo, Fragment, useCallback, useEffect, useId, useMemo, useRef, useState, type ComponentType, type ReactElement, type ReactNode } from 'react'
-import { useCodeHighlighter } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { HighlightSpan } from '@deepseek-ai/dsh-client-ui-primitives'
-import { attentionOf, byLatest, bySlowest, durationOf, matchesFilter, matchesQuery, previewTextOf, programsOf, resultTextOf, surfaceSeqOf, tallyOfCommands, viewsOf } from '../commands'
-import type { Command, CommandFilter, CommandSort, CommandView } from '../commands'
+import { useCodeHighlighter, type HighlightSpan } from '@deepseek-ai/dsh-client-ui-primitives'
+import {
+  attentionOf, byLatest, bySlowest, durationOf, matchesFilter, matchesQuery, previewTextOf, programsOf,
+  resultTextOf, surfaceSeqOf, tallyOfCommands, viewsOf,
+  type Command, type CommandFilter, type CommandSort, type CommandView,
+} from '../commands'
 import { grammarOfTool, highlightRuns } from '../commandHighlight'
 import type { ContentFetcher } from '../services'
 import { nameColorOf } from '../nameColor'

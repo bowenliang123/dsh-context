@@ -79,7 +79,7 @@ describe('ContextView — chat→Context jump', () => {
   test('no session id: the relay stays pending — the loading view never takes it', async () => {
     requestContextFocus('sv-jumpnone', 4)
     const View = makeView(new TestClientCtx())
-    const m = await mount(h(View, { sessionId: '', useProjection: () => undefined }))
+    const m = await mount(h(View, { sessionId: '', useProjection: () => {} }))
     assert.ok(query(m.container, '.lc-cols-main') !== null, 'a sessionless view keeps the zero layout')
     assert.equal(queryAll(m.container, '.lc-bar').length, 0)
     await m.unmount()
@@ -214,7 +214,7 @@ describe('ContextView — chat→Context jump', () => {
   test('a relay for another Session or a sessionless view stays pending', async () => {
     requestContextView('sv-viewother', 'current')
     const View = makeView(new TestClientCtx())
-    const m = await mount(h(View, { sessionId: '', useProjection: () => undefined }))
+    const m = await mount(h(View, { sessionId: '', useProjection: () => {} }))
     assert.equal(takeContextViewRequest('sv-viewother'), 'current')
     assert.equal(takeContextViewRequest('sv-viewmissing'), null)
     takeContextViewRequest('sv-viewother')

@@ -7,13 +7,14 @@ import {
   type DayRange, type DayTotals, type OverviewCoverage, type OverviewRange, type OverviewSort,
   type TallyField, type TallyStat,
 } from '../overview'
-import { foldStateOf, retryBackfill, useOverviewDays, useOverviewPage, useOverviewProjects, useOverviewSummary, useOverviewTally } from '../overviewSource'
-import type { PartState } from '../overviewSource'
-import type { OverviewRange as HostRange, OverviewScope, OverviewSummary, BackfillSessionIssue } from '../../shared/types'
+import {
+  foldStateOf, retryBackfill, useOverviewDays, useOverviewPage, useOverviewProjects, useOverviewSummary,
+  useOverviewTally, type PartState,
+} from '../overviewSource'
+import type { OverviewRange as HostRange, OverviewScope, OverviewSummary, BackfillSessionIssue, SkillInfo } from '../../shared/types'
 import { openPluginSettings, openSessionVia, seatKeyOf, type ClientCtx } from '../services'
 import { readSkillCatalog } from '../skills'
 import type { ContextSettings } from '../settings'
-import type { SkillInfo } from '../../shared/types'
 import { daysBackOf, shiftDayKey } from '../../shared/days'
 import type { ViewKit } from '../viewkit'
 import { makeBalanceCapsule } from './balanceCapsule'
@@ -30,8 +31,7 @@ import { makeStatsTiming } from './statsTiming'
 import { makeOverviewCard, type OverviewCardRow } from './overviewCard'
 import { makeOverviewProjects } from './overviewProjects'
 import { makeOverviewSkills } from './overviewSkills'
-import { makeOverviewTally } from './overviewTally'
-import type { TallyCardKind } from './overviewTally'
+import { makeOverviewTally, type TallyCardKind } from './overviewTally'
 import { makeUpdatePill } from './updatePill'
 import { useLazyMount } from './useLazyMount'
 import { IconGauge, IconSettings } from '../primitives'

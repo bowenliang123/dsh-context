@@ -1,8 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, test } from 'vitest'
 import { FLEET_ROUTE, fleetDetailOfEvents, watchFleetChannel } from '../../src/host/fleet'
-import { connectionOf, fakeCtx, observing as observingOf, OPEN_GATE, postJson, SKIP_GATE } from './helpers/ctx'
-import type { FakeCtx, FakeRoute } from './helpers/ctx'
+import { connectionOf, fakeCtx, observing as observingOf, OPEN_GATE, postJson, SKIP_GATE, type FakeCtx, type FakeRoute } from './helpers/ctx'
 
 const armed = (spec: Record<string, unknown> = {}): FakeCtx => {
   const fake = fakeCtx({ connection: connectionOf(), ...spec })

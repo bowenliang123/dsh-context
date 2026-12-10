@@ -38,7 +38,7 @@ export function useFetchOnMiss<T>(
   }
   const [attempt, setAttempt] = useState(0)
   useEffect(() => {
-    if (key === null || fetcher === undefined || store.values.has(key)) return undefined
+    if (key === null || fetcher === undefined || store.values.has(key)) return
     let live = true
     let timer: ReturnType<typeof setTimeout> | null = null
     let failures = 0

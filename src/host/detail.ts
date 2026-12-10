@@ -89,7 +89,7 @@ export function watchDetailChannel(
     handler: (c) => {
       const sessions = c.get('sessions') as SessionsHostFace | undefined
       const getSession = typeof sessions?.get === 'function' ? sessions.get.bind(sessions) : undefined
-      if (getSession === undefined) return undefined
+      if (getSession === undefined) return
 
       return async (request: Request): Promise<Response> => {
         payloads.touch()

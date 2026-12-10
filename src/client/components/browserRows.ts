@@ -5,9 +5,8 @@ import type { ViewKit } from '../viewkit'
 import type { ConversationNodeLike } from '../services'
 import { attachmentsIn } from '../../shared/attachment'
 import { blockSummaryOf, callNamesOf, callSummaryOf } from '../callSummary'
-import { ROW_KINDS, msgKindsOf, nodeNameOf } from './browserNodes'
+import { ROW_KINDS, msgKindsOf, nodeNameOf, type RowKind } from './browserNodes'
 import { reasoningTextOf } from '../conversationText'
-import type { RowKind } from './browserNodes'
 import { toolErrOf } from './browserToolCard'
 
 export interface NodeRow {

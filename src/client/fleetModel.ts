@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { readHeads, useSessionsSnapshot, type AgentHeads } from './agentHeads'
-import type { AgentForest, AgentSelfStats } from './agentTree'
-import { agentForestOf, sessionTitlesOf, sessionsFaceOf } from './agentTree'
+import { agentForestOf, sessionTitlesOf, sessionsFaceOf, type AgentForest, type AgentSelfStats } from './agentTree'
 import { detailBytes, FleetDetailCache, type FleetBatch } from './fleetDetail'
 import { lruTrim } from './boundedCache'
 import { teamOf, type FleetTeam } from './fleetTeam'

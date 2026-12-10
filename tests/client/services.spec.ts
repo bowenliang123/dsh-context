@@ -17,8 +17,10 @@ import {
   timingOf,
   tokenUsageOf,
   workspaceOf,
+  CONTEXT_VIEW_ID,
+  type ClientCtx,
+  type ConversationNodeLike,
 } from '../../src/client/services'
-import { CONTEXT_VIEW_ID, type ClientCtx, type ConversationNodeLike } from '../../src/client/services'
 import type { TimingTotals } from '../../src/shared/types'
 
 const useChatOf = (snapshot: unknown) => (<T>(sel: (s: unknown) => T) => sel(snapshot))
@@ -671,7 +673,7 @@ describe('sessionAddressOf — the address a history read must carry', () => {
 
   test('a plain session keeps the session address', () => {
     assert.deepEqual(sessionAddressOf(ctxWith({}), 's'), { kind: 'session', sessionId: 's' })
-    assert.deepEqual(sessionAddressOf(ctxWith({ sessions: { subagentAddress: () => undefined } }), 's'), { kind: 'session', sessionId: 's' })
+    assert.deepEqual(sessionAddressOf(ctxWith({ sessions: { subagentAddress: () => {} } }), 's'), { kind: 'session', sessionId: 's' })
     assert.deepEqual(sessionAddressOf(ctxWith({}), ''), { kind: 'session', sessionId: '' })
   })
 

@@ -364,7 +364,7 @@ class FleetFold {
     if (cut.cut) this.truncated = true
   }
 
-  private replyOf(seq: number, time: number, data: Record<string, unknown>): void {
+  private replyOf(_seq: number, time: number, data: Record<string, unknown>): void {
     const message = asRecord(data.message)
     const content = message?.content
     if (!Array.isArray(content)) return

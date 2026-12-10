@@ -2,8 +2,7 @@ import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useSta
 import { assembleCached } from './derivedCache'
 import { UNKNOWN_TOOL_SOURCE, type Category, type HeaderRecord, type HeaderTool, type RequestRecord, type SurfaceNode, type SystemPromptNode } from '../../shared/types'
 import { CATS, CAT_COLOR, partsOf } from '../categories'
-import { dnaBaseLabel, dnaOf } from '../dna'
-import type { DnaItem } from '../dna'
+import { dnaBaseLabel, dnaOf, type DnaItem } from '../dna'
 import { conversationBySeqOf } from '../services'
 import type { ContextSettings, DefaultDeltaBase, DefaultToolSort } from '../settings'
 import type { ViewKit } from '../viewkit'
@@ -11,12 +10,10 @@ import { IconBrowse } from '../primitives'
 import { makeDetailNote } from './detailNote'
 import { makeNodeText } from './nodes'
 import { turnStepsOf } from './timelineModel'
-import { useSurfaceWindow } from './useRowWindow'
-import type { SurfaceWindow } from './useRowWindow'
+import { useSurfaceWindow, type SurfaceWindow } from './useRowWindow'
 import { fetchMissNote, useFetchOnMiss } from './fetchOnMiss'
 import { useFetchManyOnMiss } from './useFetchManyOnMiss'
-import { catNodesModelOf, catToolsModelOf, flatNodesModelOf, makeNodeRowOf } from './browserRows'
-import type { NodeRow } from './browserRows'
+import { catNodesModelOf, catToolsModelOf, flatNodesModelOf, makeNodeRowOf, type NodeRow } from './browserRows'
 import { makeAttachmentSection } from './attachments'
 import { makeRichText } from './richText'
 import type { StackedBarProps } from './stackedBar'
@@ -24,17 +21,17 @@ import { schemaTextOf, RowToolbar, ToolSchema } from './browserToolCard'
 import { makeSystemText, systemRowsElement } from './browserSystem'
 import { rowsBlock } from './browserRowsBlock'
 import { revealRowInCard } from '../revealScroll'
-import { NodeContent, byCatOf, msgKindsOf } from './browserNodes'
-import type { RowKind } from './browserNodes'
-import { DNA_MIN_BAND, baseRequestOf, countOf, findRowByKey, nodeEstimateSize, safeIdPart, stepPickMatchesOf, stepPickOptionsOf, stepStampOf, systemOrdinalOf, systemRowsOf } from './browserHelpers'
+import { NodeContent, byCatOf, msgKindsOf, type RowKind } from './browserNodes'
+import {
+  DNA_MIN_BAND, baseRequestOf, countOf, findRowByKey, nodeEstimateSize, safeIdPart,
+  stepPickMatchesOf, stepPickOptionsOf, stepStampOf, systemOrdinalOf, systemRowsOf, type StepPickOption,
+} from './browserHelpers'
 export type { CatFocus } from './browserHelpers'
 export { stepStampOf } from './browserHelpers'
 import { useLinkedToggle } from './useLinkedToggle'
-import { incrementHas, incrementOf } from '../../shared/increment'
-import type { IncrementCat } from '../../shared/increment'
+import { incrementHas, incrementOf, type IncrementCat } from '../../shared/increment'
 import { MapIcon, makeBrowserTreemap } from './browserTreemap'
 import { StepPick } from './browserPick'
-import type { StepPickOption } from './browserHelpers'
 import type { MapBlock } from '../treemap'
 import type { ContextBrowserProps } from './browserProps'
 import { useBrowserDelta } from './useBrowserDelta'
@@ -138,7 +135,7 @@ export function makeContextBrowser(
       if (props.onCatFocusHandled !== undefined) props.onCatFocusHandled()
     }, [catFocus, props.onCatFocusHandled, onOpenCat, dna, delta])
     useEffect(() => {
-      if (focusRowKey === null) return undefined
+      if (focusRowKey === null) return
       let frame = 0
       let attempts = 8
       const tick = (): void => {

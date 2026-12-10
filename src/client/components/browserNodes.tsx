@@ -4,8 +4,7 @@ import type { Assembled } from '../../shared/assemble'
 import type { ConversationNodeLike } from '../services'
 import type { AttachmentKit } from './attachments'
 import type { RichKit } from './richText'
-import { TextSection, BlocksBody, toolErrOf, ToolCallCard } from './browserToolCard'
-import type { DetailLabels } from './browserToolCard'
+import { TextSection, BlocksBody, toolErrOf, ToolCallCard, type DetailLabels } from './browserToolCard'
 
 export function NodeContent(props: {
   node: SurfaceNode

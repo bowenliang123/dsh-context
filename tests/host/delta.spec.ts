@@ -48,7 +48,7 @@ function liveFake(options: LiveOptions = {}): ReturnType<typeof fakeCtx> {
   const fake = fakeCtx({
     connection: connectionOf(),
     sessions: { get: (id: string) => (id === 's1' ? { id } : undefined) },
-    sessionProjections: { stateOf: () => undefined },
+    sessionProjections: { stateOf: () => {} },
   })
   watchDeltaChannel(fake.ctx, BOUNDS, makeColdReadGate(), gate, shadow, options.resolve)
   return fake
@@ -57,14 +57,14 @@ function liveFake(options: LiveOptions = {}): ReturnType<typeof fakeCtx> {
 function coldFake(observation: unknown): ReturnType<typeof fakeCtx> {
   const fake = fakeCtx({
     connection: connectionOf(),
-    sessions: { get: () => undefined },
+    sessions: { get: () => {} },
     sessionQuery: { observeSession: () => Promise.resolve(observation) },
   })
   watchDeltaChannel(
     fake.ctx,
     BOUNDS,
     makeColdReadGate(),
-    { live: true, retain() {}, stateOf: () => undefined },
+    { live: true, retain() {}, stateOf: () => {} },
     { stateOf: async () => null } as unknown as DetailShadow,
   )
   return fake
@@ -82,7 +82,7 @@ function shadowedEvents(extra: unknown[] = []): TimelineEvent[] {
 describe('delta route', () => {
   test('mounts only with the required services', () => {
     const bare = fakeCtx({})
-    watchDeltaChannel(bare.ctx, BOUNDS, makeColdReadGate(), { live: true, retain() {}, stateOf: () => undefined }, { stateOf: async () => null } as unknown as DetailShadow)
+    watchDeltaChannel(bare.ctx, BOUNDS, makeColdReadGate(), { live: true, retain() {}, stateOf: () => {} }, { stateOf: async () => null } as unknown as DetailShadow)
     assert.equal(bare.captured.path, undefined)
   })
 
@@ -189,7 +189,7 @@ describe('delta route', () => {
       fake.ctx,
       BOUNDS,
       makeColdReadGate(),
-      { live: true, retain() {}, stateOf: () => undefined },
+      { live: true, retain() {}, stateOf: () => {} },
       { stateOf: async () => null } as unknown as DetailShadow,
     )
     const body = await postJson(fake.captured, DELTA_ROUTE, { sessionId: 's1', seq: 503, baseSeq: 501 })
@@ -201,7 +201,7 @@ describe('delta route', () => {
     let calls = 0
     const fake = fakeCtx({
       connection: connectionOf(),
-      sessions: { get: () => undefined },
+      sessions: { get: () => {} },
       sessionQuery: {
         observeSession: () => {
           calls += 1
@@ -213,7 +213,7 @@ describe('delta route', () => {
       fake.ctx,
       BOUNDS,
       makeColdReadGate(),
-      { live: true, retain() {}, stateOf: () => undefined },
+      { live: true, retain() {}, stateOf: () => {} },
       { stateOf: async () => null } as unknown as DetailShadow,
     )
     const first = await postJson(fake.captured, DELTA_ROUTE, { sessionId: 's1', seq: 503, baseSeq: 501 })
@@ -226,12 +226,12 @@ describe('delta route', () => {
   })
 
   test('a cold session without a readable observation returns null', async () => {
-    const noObserve = fakeCtx({ connection: connectionOf(), sessions: { get: () => undefined }, })
+    const noObserve = fakeCtx({ connection: connectionOf(), sessions: { get: () => {} }, })
     watchDeltaChannel(
       noObserve.ctx,
       BOUNDS,
       makeColdReadGate(),
-      { live: true, retain() {}, stateOf: () => undefined },
+      { live: true, retain() {}, stateOf: () => {} },
       { stateOf: async () => null } as unknown as DetailShadow,
     )
     const none = await postJson(noObserve.captured, DELTA_ROUTE, { sessionId: 's1', seq: 503, baseSeq: 501 })

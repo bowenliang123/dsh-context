@@ -12,7 +12,7 @@ export interface ClearableInputProps {
   onKeyDown?: (ev: KeyboardEvent<HTMLInputElement>) => void
   inputRef?: RefObject<HTMLInputElement>
   trailing?: ReactNode
-  combobox?: { controls: string; active?: string | undefined }
+  combobox?: { controls: string; active?: string }
 }
 
 export function isClearableField(target: EventTarget | null): target is HTMLInputElement | HTMLTextAreaElement {

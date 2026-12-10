@@ -37,18 +37,18 @@ export function useElementSize(
   useLayoutEffect(() => {
     if (!enabled) {
       setSize(prev => (prev.width === 0 && prev.height === 0 ? prev : EMPTY_SIZE))
-      return undefined
+      return
     }
     const el = ref.current
     /* v8 ignore next 1 */
-    if (el === null) return undefined
+    if (el === null) return
     const sync = (): void => {
       const next = mode === 'content' ? contentSizeOf(el) : { width: el.clientWidth, height: el.clientHeight }
       setSize(prev => (prev.width === next.width && prev.height === next.height ? prev : next))
     }
     sync()
     /* v8 ignore start */
-    if (typeof ResizeObserver !== 'function') return undefined
+    if (typeof ResizeObserver !== 'function') return
     const observer = new ResizeObserver(sync)
     observer.observe(el)
     return () => { observer.disconnect() }
@@ -66,11 +66,11 @@ export function useScrollMetrics(
   useLayoutEffect(() => {
     if (!enabled) {
       setMetrics(prev => (prev === EMPTY_METRICS ? prev : EMPTY_METRICS))
-      return undefined
+      return
     }
     const el = ref.current
     /* v8 ignore next 1 */
-    if (el === null) return undefined
+    if (el === null) return
     const sync = (): void => {
       frame.current = 0
       setMetrics(prev => (

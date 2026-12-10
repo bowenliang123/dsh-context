@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactElement, type RefObject } from 'react'
-import { JsonTree, MarkdownText, writeClipboard } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { JsonTreeLabels } from '@deepseek-ai/dsh-client-ui-primitives'
+import { JsonTree, MarkdownText, writeClipboard, type JsonTreeLabels } from '@deepseek-ai/dsh-client-ui-primitives'
 import { IconCheck, IconChevronDown, IconChevronUp, IconClose, IconCopy, IconSearch } from '../primitives'
 import type { ViewKit } from '../viewkit'
 import { ClearableInput, isBareEscape } from './clearableInput'
@@ -17,7 +16,7 @@ const Markdown = MarkdownText as (props: { text: string; labels?: MarkdownChrome
 
 export function jsonOf(text: string): object | unknown[] | null {
   const s = text.trim()
-  if (s[0] !== '{' && s[0] !== '[') return null
+  if (!s.startsWith('{') && !s.startsWith('[')) return null
   try {
     return JSON.parse(s) as object
   } catch {

@@ -284,9 +284,9 @@ function sessionOf(
   cache: CachedSnapshotFace,
   projections: SnapshotProjectionsFace,
 ): { session: HostSession; cacheable: boolean } {
-  let values: Record<string, unknown> | null = null
+  let values: Record<string, unknown> | null
   let block: { values?: unknown; asOfSeq?: unknown } | undefined
-  let cacheable = true
+  let cacheable: boolean
   try {
     block = entry.live
       ? projections.snapshot(entry.session, OVERVIEW_KEYS)

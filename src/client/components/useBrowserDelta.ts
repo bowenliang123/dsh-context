@@ -30,7 +30,7 @@ export function useBrowserDelta(input: BrowserDeltaInput): BrowserDelta {
   useEffect(() => {
     if (fetchDelta === undefined || (seq === null && baseSeq === null)) {
       setDeltaRead(null)
-      return undefined
+      return
     }
     let cancelled = false
     setDeltaRead(null)

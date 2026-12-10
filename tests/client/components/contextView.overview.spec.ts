@@ -158,8 +158,8 @@ describe('ContextView — projection guards', () => {
 
     for (const props of [
       { sessionId: 'sv-none' },
-      { sessionId: '', useProjection: () => undefined },
-      { useProjection: () => undefined },
+      { sessionId: '', useProjection: () => {} },
+      { useProjection: () => {} },
     ]) {
       const m = await mount(h(View, props))
       assert.equal(queryAll(m.container, '.lc-empty').length, 0, 'no text mask covers the cold layout')
@@ -190,7 +190,7 @@ describe('ContextView — projection guards', () => {
   test('a cold read that settles without data surfaces the retryable failure, not a stall', async () => {
     vi.stubGlobal('fetch', () => Promise.resolve({ ok: false, status: 500, json: async () => null } as Response))
     const View = makeView(new TestClientCtx())
-    const m = await mount(h(View, { sessionId: 'sv-cold-fail', useProjection: () => undefined }))
+    const m = await mount(h(View, { sessionId: 'sv-cold-fail', useProjection: () => {} }))
     await until(() => text(m.container).includes(DICT_EN['detail.loadFailed']), 'the failure note never surfaced')
     assert.equal(queryAll(m.container, '.lc-loading-lane, .lc-skel-plot').length, 0, 'the failure notes replace the placeholders')
     await act(async () => {

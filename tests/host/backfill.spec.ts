@@ -2,14 +2,12 @@ import assert from 'node:assert/strict'
 import { describe, test } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
 import { SessionProjectionRegistry } from '@deepseek-ai/dsh-session-projection'
-import { interruptedTurnClosers } from '@deepseek-ai/dsh-session'
-import type { SessionEvent } from '@deepseek-ai/dsh-session'
+import { interruptedTurnClosers, type SessionEvent } from '@deepseek-ai/dsh-session'
 import { BACKFILL_ROUTE, watchActivityBackfill } from '../../src/host/backfill'
 import { createContextTimelineDefinition } from '../../src/host/timeline'
 import { createContextActivityDefinition } from '../../src/host/activity'
 import { createContextHeadersDefinition } from '../../src/host/headers'
-import { arm, captureLogs, coldFaces, connectionOf, FAST_PACING, fakeState, trigger, unsupportedFormatError, until } from './helpers/backfill'
-import type { RouteBox } from './helpers/backfill'
+import { arm, captureLogs, coldFaces, connectionOf, FAST_PACING, fakeState, trigger, unsupportedFormatError, until, type RouteBox } from './helpers/backfill'
 import type { ColdReadGate } from '../../src/host/coldRead'
 
 const settle = (ms = 30): Promise<void> => new Promise(resolve => setTimeout(resolve, ms))
@@ -95,7 +93,7 @@ function slicedRig(ctx: Context, eventsById: Map<string, SessionEvent[]>): Slice
   ctx.provide('connection', connectionOf(route))
   ctx.provide('sessionQuery', { listSessions: async () => state.listed })
   ctx.provide('sessionProjectionCache', {
-    cachedSnapshot: () => undefined,
+    cachedSnapshot: () => {},
     coldSnapshot: () => { throw new Error('the sliced path never calls coldSnapshot') },
     write: async (session: { id: string }) => {
       rig.writes.set(session.id, registry.checkpoint(session as never))
@@ -111,7 +109,7 @@ function slicedRig(ctx: Context, eventsById: Map<string, SessionEvent[]>): Slice
     stat: async () => ({ eventCount: 0 }),
   })
   ctx.provide('sessions', {
-    get: () => undefined,
+    get: () => {},
     prepare: (id: string, o: { seed: SessionEvent[]; meta: unknown; inheritedEventCount: number }) => {
       rig.prepareCuts.push(o.seed.at(-1)?.seq ?? -1)
       const marker = { type: 'session/end-seed', seq: o.seed.length, time: Date.now(), data: {} } as SessionEvent
@@ -279,7 +277,7 @@ describe('watchActivityBackfill', () => {
     for (const [label, overrides] of [
       ['query without listSessions', { sessionQuery: { notListSessions: true } }],
       ['cache without cachedSnapshot', { sessionProjectionCache: { coldSnapshot: () => ({}) } }],
-      ['cache without coldSnapshot', { sessionProjectionCache: { cachedSnapshot: () => undefined } }],
+      ['cache without coldSnapshot', { sessionProjectionCache: { cachedSnapshot: () => {} } }],
       ['persistence without open', { sessionPersistence: { notOpen: true } }],
       ['non-record faces', { sessionQuery: 7, sessionProjectionCache: 7, sessionPersistence: 7 }],
     ] as const) {
@@ -308,7 +306,6 @@ describe('watchActivityBackfill', () => {
           assert.ok(Array.isArray(keys), 'the probe passes the keys as the second argument')
           if (header.id === 'b') return { asOfSeq: 0, values: { contextActivity: { days: {} }, contextTimeline: { ok: true } } }
           if (header.id === 'stale') return { asOfSeq: 0, values: { contextActivity: { days: {} } } }
-          return undefined
         },
         coldSnapshot: (header: { id: string }) => {
           state.coldSnapshots.push(header.id)
@@ -459,9 +456,9 @@ describe('watchActivityBackfill', () => {
     assert.deepEqual(state.coldSnapshots, ['good'])
     const warns = lines.filter(l => l.level === 'warn')
     assert.equal(warns.length, 2, 'the generic and the hostile failure each keep their own warn')
-    assert.ok(warns.some(w => /"bad"/.test(w.text)))
-    assert.ok(warns.some(w => /unprintable error/.test(w.text)))
-    assert.deepEqual(lines.filter(l => l.level === 'warn').filter(l => /legacy/.test(l.text)), [], 'a migration refusal never warns')
+    assert.ok(warns.some(w => w.text.includes('"bad"')))
+    assert.ok(warns.some(w => w.text.includes('unprintable error')))
+    assert.deepEqual(lines.filter(l => l.level === 'warn').filter(l => l.text.includes('legacy')), [], 'a migration refusal never warns')
     const debugs = lines.filter(l => l.level === 'debug')
     assert.equal(debugs.length, 2, 'each refused session keeps a debug detail')
     const infos = lines.filter(l => l.level === 'info')
@@ -689,7 +686,7 @@ describe('watchActivityBackfill', () => {
     await until(() => (listed > 0 ? true : undefined), 'the corpus was queried')
     await settle()
     disposeLive()
-    assert.ok(liveLines.some(l => l.level === 'warn' && /stopped early/.test(l.text)), 'an unarmed rejection warns')
+    assert.ok(liveLines.some(l => l.level === 'warn' && l.text.includes('stopped early')), 'an unarmed rejection warns')
 
     const abortCtx = new Context()
     const abortRoute: RouteBox = {}
@@ -751,7 +748,7 @@ describe('watchActivityBackfill', () => {
     let coldCalls = 0
     const route = arm(ctx, state, {
       sessionProjectionCache: {
-        cachedSnapshot: () => undefined,
+        cachedSnapshot: () => {},
         coldSnapshot: (_header: unknown, _inheritedEventCount: unknown, events: SessionEvent[]) => {
           coldCalls++
           written.push(...events)

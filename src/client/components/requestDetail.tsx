@@ -94,7 +94,7 @@ export function makeRequestDetail(
     onLocate?: (node: SurfaceNode, isResponse: boolean) => void
   }): ReactElement {
     const { opener, inputs, response } = props.brief ?? { inputs: [] }
-    const convOf = props.convOf ?? (() => undefined)
+    const convOf = props.convOf ?? (() => {})
     const hint = props.onLocate !== undefined ? ` — ${t('brief.locate')}` : ''
     const locateChip = props.onLocate === undefined ? undefined : (n: SurfaceNode) =>
       (e?: MouseEvent) => { e?.stopPropagation(); props.onLocate?.(n, false) }

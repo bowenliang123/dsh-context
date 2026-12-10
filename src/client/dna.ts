@@ -1,7 +1,6 @@
 import type { Category, ContextHeaders, ContextTimeline, RequestRecord, SurfaceNode } from '../shared/types'
 import { assembleCached } from './components/derivedCache'
-import { headerAt, systemAt } from '../shared/assemble'
-import type { Assembled } from '../shared/assemble'
+import { headerAt, systemAt, type Assembled } from '../shared/assemble'
 import { CAT_COLOR } from './categories'
 import type { Translate } from './i18n'
 import { formLabelOf } from './labels'

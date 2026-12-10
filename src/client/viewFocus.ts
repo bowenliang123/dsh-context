@@ -94,7 +94,7 @@ function subscribeFleetMemberFocus(listener: () => void): () => void {
 export function useFleetMemberFocus(sessionId: string | undefined): string | null {
   const [id, setId] = useState<string | null>(null)
   useEffect(() => {
-    if (sessionId === undefined || sessionId === '') return undefined
+    if (sessionId === undefined || sessionId === '') return
     const sync = (): void => { setId(currentFleetMemberFocus(sessionId)) }
     sync()
     return subscribeFleetMemberFocus(sync)

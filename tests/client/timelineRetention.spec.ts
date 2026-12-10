@@ -682,7 +682,7 @@ describe('watchSidebarContextTab — the optional registration', () => {
     ctx.setService('sidebarRightTabs', registry())
     wire(ctx, view)
     const component = ctx.slots.of('sidebar.right.pane.tab')[0].component
-    const props = { sessionId: 's-1', useProjection: () => undefined }
+    const props = { sessionId: 's-1', useProjection: () => {} }
     assert.equal(component(props), 'context-view')
     assert.equal(seen.length, 1)
     assert.notEqual(seen[0], props, 'the marker rides a copy, never the seat object')
@@ -762,7 +762,7 @@ describe('watchSidebarContextTab — the optional registration', () => {
     const ctx = new TestClientCtx()
     ctx.setService('sidebarRightTabs', registry())
     ;(ctx as unknown as { slots: unknown }).slots = {
-      inject: () => undefined,
+      inject: () => {},
       register: () => () => {},
     }
     wire(ctx)

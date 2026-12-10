@@ -542,7 +542,8 @@ describe('useTimelineSource', () => {
   test('a pushed head arriving after the cold read takes the channel back', async () => {
     let servedRev = 1
     vi.stubGlobal('fetch', async () => ({ ok: true, status: 200, json: async () => ({ ok: true, value: detail(servedRev, { head: slimHead(servedRev, { model: servedRev === 1 ? 'cold-m' : 'pushed-m' }) }) }) }))
-    let pushed: unknown = undefined
+    // oxlint-disable-next-line eslint/prefer-const -- assigned after the cold render; const cannot be reassigned later
+    let pushed: unknown
     function PushProbe(): ReactElement {
       return h(DetailProbe, { sessionId: 's1', useProjection: (key: string) => (key === 'contextTimeline' ? pushed : undefined), })
     }

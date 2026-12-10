@@ -99,12 +99,12 @@ describe('dsh-context host plugin', () => {
       listSessions: async () => [...ctx.sessions.list()].map(session => ({ header: session.header, live: true, persisted: true })),
     })
     ctx.provide('sessionProjectionCache', {
-      cachedSnapshot: () => undefined,
+      cachedSnapshot: () => {},
       coldSnapshot: () => ({ asOfSeq: -1, values: {} }),
       write: async () => {},
     })
     ctx.provide('sessionPersistence', {
-      stat: async () => undefined,
+      stat: async () => {},
       open: async (id: string) => ({
         header: { id, version: 4, createdAt: 1, cwd: '/tmp', isSeeded: false },
         inheritedEventCount: 0,
@@ -155,12 +155,12 @@ describe('dsh-context host plugin', () => {
       listSessions: async () => [{ header: { id: 'cold', version: 4, createdAt: 1, cwd: '/tmp', isSeeded: false } }],
     })
     ctx.provide('sessionProjectionCache', {
-      cachedSnapshot: () => undefined,
+      cachedSnapshot: () => {},
       coldSnapshot: () => ({ asOfSeq: -1, values: {} }),
       write: async () => {},
     })
     ctx.provide('sessionPersistence', {
-      stat: async () => undefined,
+      stat: async () => {},
       open: async (id: string) => ({
         header: { id, version: 4, createdAt: 1, cwd: '/tmp', isSeeded: false },
         inheritedEventCount: 0,
@@ -180,12 +180,12 @@ describe('dsh-context host plugin', () => {
     pending.provide('connection', { fetch: { register: () => () => {} } })
     pending.provide('sessionQuery', { listSessions: async () => [] })
     pending.provide('sessionProjectionCache', {
-      cachedSnapshot: () => undefined,
+      cachedSnapshot: () => {},
       coldSnapshot: () => ({ asOfSeq: -1, values: {} }),
       write: async () => {},
     })
     pending.provide('sessionPersistence', {
-      stat: async () => undefined,
+      stat: async () => {},
       open: async (id: string) => ({
         header: { id, version: 4, createdAt: 1, cwd: '/tmp', isSeeded: false },
         inheritedEventCount: 0,
@@ -782,7 +782,7 @@ describe('the timeline row sweep (issue #217)', () => {
   })
 
   test('a missing domain or table arms nothing', async () => {
-    for (const storageDomain of [undefined, 42, {}, { get: () => undefined }]) {
+    for (const storageDomain of [undefined, 42, {}, { get: () => {} }]) {
       const fake = fakeCtx(storageDomain === undefined ? {} : { storageDomain }, {
         injectAll: true,
         logger: { info: () => {}, warn: () => {} },

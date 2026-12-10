@@ -51,7 +51,7 @@ describe('TimingStrip', () => {
     assert.ok(wrapper[0].className.includes('animate-lc-stacked-in'))
     assert.ok(wrapper[0].className.includes('motion-reduce:animate-none'))
     assert.equal(wrapper[0].querySelectorAll('.lc-tstrip-seg').length, 300)
-    assert.deepEqual(queryAll(m.container, '.lc-tstrip-seg').filter(s => /animate-/.test(s.className)), [])
+    assert.deepEqual(queryAll(m.container, '.lc-tstrip-seg').filter(s => s.className.includes('animate-')), [])
     await m.unmount()
   })
 

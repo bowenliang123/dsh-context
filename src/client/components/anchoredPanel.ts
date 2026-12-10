@@ -19,7 +19,7 @@ export function useAnchoredPanel(
   const dismiss = useCallback((): void => { close.current() }, [])
   useDismissOnOutsidePointer(anchorRef, open, dismiss, panelRef)
   useEffect(() => {
-    if (!open) return undefined
+    if (!open) return
     const onScroll = (ev: Event): void => {
       const target = ev.target
       if (target instanceof Node && panelRef.current?.contains(target) === true) return

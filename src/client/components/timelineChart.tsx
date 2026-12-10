@@ -1,9 +1,8 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactElement, type UIEvent } from 'react'
 import type { Category, ContextEventRecord, RequestRecord } from '../../shared/types'
 import { CATS } from '../categories'
-import { bandsMaximaOf, deltaBandsOf, deltaTotalsOf, dnaBaseLabel } from '../dna'
+import { bandsMaximaOf, deltaBandsOf, deltaTotalsOf, dnaBaseLabel, type DeltaMaxima, type DnaDelta, type TimelineBand } from '../dna'
 import { lruTouch, lruTrim } from '../boundedCache'
-import type { DeltaMaxima, DnaDelta, TimelineBand } from '../dna'
 import { clampSpacerScroll, containHorizontalOverscroll, wheelScrollHorizontally } from '../overscroll'
 import { scrollToPos } from '../revealScroll'
 import type { ViewKit } from '../viewkit'
@@ -14,8 +13,10 @@ import { metricCeilingOf, metricMaxOf, metricValueOf, type TimelineMetric } from
 import { TimelineMilestoneBand } from './timelineMilestoneBand'
 import { bandItemsOf, milestonesOf, type MilestoneBandItem } from './timelineMilestones'
 import { milestoneLabel, milestoneTipRows } from './timelineMilestoneText'
-import { BAR_GAP, BAR_W, TIMELINE_WINDOW_MIN, WINDOW_HYSTERESIS_BARS, WINDOW_OVERSCAN_BARS, initialBarWindow, nextBarWindow, windowPads, windowRangeFor } from './timelineWindow'
-import type { BarWindow } from './timelineWindow'
+import {
+  BAR_GAP, BAR_W, TIMELINE_WINDOW_MIN, WINDOW_HYSTERESIS_BARS, WINDOW_OVERSCAN_BARS,
+  initialBarWindow, nextBarWindow, windowPads, windowRangeFor, type BarWindow,
+} from './timelineWindow'
 import { preprocessTimeline, riseKeyOf, TURN_FILLS, timelineMaxima, timelineTipRows, turnStepsOf } from './timelineModel'
 import { placeTip } from './tip'
 import { useElementSize } from './useElementMetrics'
@@ -294,7 +295,7 @@ export function makeTimelineChart(kit: ViewKit): (props: TimelineChartProps) => 
       return up
     }, [requests, dnaDeltaOn, dnaAt, dnaArray, adaptive, visMax, props.deltaMaxima])
     let maxTotal = 1
-    let maxUp = 0
+    let maxUp: number
     if (dnaDeltaOn) {
       maxUp = dnaMaxUp
     } else {

@@ -54,7 +54,7 @@ export function makeFoldCache<V>(ctx: Context, options: FoldCacheOptions<V>): Fo
   return {
     get(key, accept) {
       const value = store.get(key)
-      if (value === undefined || !accept(value)) return undefined
+      if (value === undefined || !accept(value)) return
       store.delete(key)
       store.set(key, value)
       return value

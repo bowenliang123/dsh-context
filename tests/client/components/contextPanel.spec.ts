@@ -539,7 +539,7 @@ describe('ContextSection', () => {
 
   test('hides without a projection, an unsupported harness, or an empty untouched context', async () => {
     const Section = section()
-    const none = await mount(h(Section, { sessionId: 's1', useProjection: () => undefined }))
+    const none = await mount(h(Section, { sessionId: 's1', useProjection: () => {} }))
     await flush()
     assert.equal(queryAll(none.container, '.lc-psec').length, 0)
     await none.unmount()

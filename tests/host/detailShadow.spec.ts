@@ -48,7 +48,7 @@ async function shadowSeed(
 }
 
 function observeOf(events: TimelineEvent[] | Error, reads: { count: number } = { count: 0 }, disposed?: { count: number }) {
-  return (id: string, options: unknown): Promise<unknown> => {
+  return (_id: string, options: unknown): Promise<unknown> => {
     reads.count++
     if (events instanceof Error) return Promise.reject(events)
     return Promise.resolve({
@@ -340,7 +340,7 @@ describe('DetailShadow', () => {
 
   test('an entry without the observe face resolves to null', async () => {
     const harness = ctxOf()
-    const shadow = new DetailShadow(harness.ctx, BOUNDS, gate(), () => undefined)
+    const shadow = new DetailShadow(harness.ctx, BOUNDS, gate(), () => {})
     assert.equal(await shadow.stateOf('s1'), null)
   })
 
@@ -391,7 +391,7 @@ describe('DetailShadow', () => {
 describe('detail shadow idle sweep', () => {
   test('an idle shadow drops its entries and keeps serving a reseeded state', async () => {
     const harness = ctxOf()
-    const shadow = new DetailShadow(harness.ctx, BOUNDS, gate(), () => undefined, 5)
+    const shadow = new DetailShadow(harness.ctx, BOUNDS, gate(), () => {}, 5)
     assert.equal(await shadow.stateOf('s1'), null)
     await new Promise(resolve => setTimeout(resolve, 20))
     assert.equal(await shadow.stateOf('s1'), null)

@@ -90,10 +90,8 @@ export function assemble(data: AssembleSource, headers: ContextHeaders | null, s
 
   const droppedNodes = data.droppedNodes ?? 0
   let missingLive = 0
-  if (droppedNodes > 0) {
-    if (live || (data.surfaceFloor !== undefined && seq > data.surfaceFloor)) {
-      missingLive = droppedNodes
-    }
+  if (droppedNodes > 0 && (live || (data.surfaceFloor !== undefined && seq > data.surfaceFloor))) {
+    missingLive = droppedNodes
   }
   const approximate = !live
     && data.archiveFloor !== undefined

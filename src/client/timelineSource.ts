@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useSyncExternalStore } from 'react'
 import type { ContextTimeline } from '../shared/types'
 import { noteCostPending } from './costRefresh'
-import type { SessionStandardProps } from './services'
-import { projectionOf, timelineOf } from './services'
+import { projectionOf, timelineOf, type SessionStandardProps } from './services'
 import { detailStoreOf, EMPTY_SNAP, type DetailState, type FactPart, type FactWindow } from './detailStore'
 
 export { DetailStore, detailBytesOf, detailStoreOf, resetTimelineDetailStores, EMPTY_SNAP } from './detailStore'

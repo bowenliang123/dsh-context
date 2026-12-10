@@ -205,7 +205,7 @@ describe('briefTipRowsOf', () => {
 
   test('falls back to the facts reply and calls without a node and reads a blockless node body', () => {
     const facts = { seq: 3, cat: 'assistant' as const, text: 'Done', tag: 'read › edit' }
-    const absent = briefTipRowsOf(rowOf(facts), () => undefined, kit.t)
+    const absent = briefTipRowsOf(rowOf(facts), () => {}, kit.t)
     assert.deepEqual(absent.map(line => line.tag), [kit.t('brief.reply'), kit.t('brief.call')])
     assert.deepEqual(absent.map(line => line.text), ['Done', 'read › edit'])
     const blockless: ConversationNodeLike = { kind: 'assistant', seq: 3, content: [{ type: 'text', text: 'legacy' }] }
@@ -232,9 +232,9 @@ describe('briefTipRowsOf', () => {
   test('drops empty opener, input, and reply parts', () => {
     const lines = briefTipRowsOf(rowOf({ seq: 3, cat: 'assistant' }, [{ seq: 2, cat: 'tool', tag: '' }], {
       opener: { seq: 1, cat: 'user', text: '' },
-    }), () => undefined, kit.t)
+    }), () => {}, kit.t)
     assert.deepEqual(lines, [])
-    const empty = briefTipRowsOf({ seq: 4, inputs: [] }, () => undefined, kit.t)
+    const empty = briefTipRowsOf({ seq: 4, inputs: [] }, () => {}, kit.t)
     assert.deepEqual(empty, [])
   })
 })

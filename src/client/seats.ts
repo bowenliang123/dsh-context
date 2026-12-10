@@ -17,7 +17,7 @@ export function seatOf<T>(value: unknown, fallback: T): T {
   return typeof value === 'function' ? value as T : fallback
 }
 
-const NO_CHAT = (() => undefined) as UseChatLike
+const NO_CHAT = (() => {}) as UseChatLike
 
 const SEAT_PROP = /^use[A-Z]/
 

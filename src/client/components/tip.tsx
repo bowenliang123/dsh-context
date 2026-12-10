@@ -148,7 +148,7 @@ export function PanelTip(props: PanelTipProps): ReactElement {
     place()
   })
   useEffect(() => {
-    if (!props.shown) return undefined
+    if (!props.shown) return
     window.addEventListener('scroll', place, true)
     window.addEventListener('resize', place)
     return () => {

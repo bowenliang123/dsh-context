@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactElement } from 'react'
 import { IconAgentPresetOutlineRegular, StateDot } from '@deepseek-ai/dsh-client-ui-primitives'
 import { CATS } from '../categories'
-import type { AgentHeads } from '../agentHeads'
-import { makeAgentHeads } from '../agentHeads'
+import { makeAgentHeads, type AgentHeads } from '../agentHeads'
 import { billedTokensOf, displayCurrencyOf, formatCost, toCurrency, type CostCurrency } from '../cost'
 import { avatarLabelsOf, avatarNameOf, type CommsAgent, type CommsRole } from '../commsModel'
 import { containHorizontalOverscroll } from '../overscroll'
@@ -12,7 +11,6 @@ import type { ViewKit } from '../viewkit'
 import type { FleetDetail } from '../../shared/types'
 import { useFleetModel } from '../fleetModel'
 import { teammateNameOf, teamMemberOf, type FleetTeam, type FleetTeamMember } from '../fleetTeam'
-import type { AgentForest, AgentNode, AgentSelfStats } from '../agentTree'
 import {
   AGENT_CARD_COMPACT_H,
   AGENT_CARD_H,
@@ -24,6 +22,9 @@ import {
   neighborhoodOf,
   pressureColorOf,
   runningOnlyForestOf,
+  type AgentForest,
+  type AgentNode,
+  type AgentSelfStats,
 } from '../agentTree'
 import { AgentInspector } from './agentInspector'
 import { AgentAvatar } from './commsAgent'

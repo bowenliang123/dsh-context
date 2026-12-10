@@ -302,7 +302,7 @@ export function watchOverviewRoute(
   }
   const withMaterializeLock = <T>(task: () => Promise<T>): Promise<T> => {
     const run = materializeTail.then(task, task)
-    materializeTail = run.then(() => undefined, () => undefined)
+    materializeTail = run.then(() => {}, () => {})
     return run
   }
   ctx.effect(() => dispose)
@@ -429,6 +429,7 @@ export function watchOverviewRoute(
         const waitForBackfill = (): void => {
           const coverage = backfill.coverage()
           if (disposed) return
+          // oxlint-disable-next-line sonarjs/no-collapsible-if -- v8 ignore directive must stay between the two ifs
           if (coverage.running || !coverage.complete) {
             /* v8 ignore next 1 */
             if (Date.now() - startedAt < CAPTURE_MAX_WAIT_MS) {

@@ -109,7 +109,6 @@ export function pageNodesOf(entries: readonly unknown[]): Map<number, Conversati
         content: Array.isArray(message?.content) ? message.content as readonly unknown[] : [],
         isError: message?.isError === true,
       })
-      continue
     }
   }
   return nodes

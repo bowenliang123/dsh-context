@@ -13,7 +13,7 @@ interface SettingsCardProps {
 
 type SettingsSeat = (selector: (state: SettingsState) => SettingsState | undefined) => SettingsState | undefined
 
-const NO_SETTINGS: SettingsSeat = () => undefined
+const NO_SETTINGS: SettingsSeat = () => {}
 
 interface PrefRowProps {
   label: string

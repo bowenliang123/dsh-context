@@ -1,5 +1,4 @@
-import { BoundedCache, lruTrim } from './boundedCache'
-import type { BoundedCacheOptions } from './boundedCache'
+import { BoundedCache, lruTrim, type BoundedCacheOptions } from './boundedCache'
 
 export type RetentionScope = 'global' | 'session' | 'address' | 'owner'
 

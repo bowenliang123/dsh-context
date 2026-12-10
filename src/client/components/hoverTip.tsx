@@ -81,7 +81,7 @@ function HoverTipBubble(props: { store: TipStore }): ReactElement | null {
   const [measured, setMeasured] = useState<Measured | null>(null)
 
   useEffect(() => {
-    if (tip === null) return undefined
+    if (tip === null) return
     window.addEventListener('resize', props.store.hide)
     return () => { window.removeEventListener('resize', props.store.hide) }
   }, [tip, props.store])

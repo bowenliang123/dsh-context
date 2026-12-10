@@ -49,7 +49,7 @@ export function resetSessionWarm(): void {
 
 type ProjectionSeat = (key: string) => unknown
 
-const NO_PROJECTION: ProjectionSeat = () => undefined
+const NO_PROJECTION: ProjectionSeat = () => {}
 
 export function useSessionDetailWarm(sessionId: unknown, useProjection: unknown): void {
   const read = seatOf(useProjection, NO_PROJECTION)

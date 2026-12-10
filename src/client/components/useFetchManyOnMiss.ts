@@ -49,10 +49,10 @@ export function useFetchManyOnMiss<T>(
     return () => { clearTimeout(timer) }
   }, [scopeKey, signature, attempt])
   useEffect(() => {
-    if (fetcher === undefined || keys.length === 0) return undefined
+    if (fetcher === undefined || keys.length === 0) return
     const missing = keys.filter(key => !store.values.has(key))
 
-    if (missing.length === 0) return undefined
+    if (missing.length === 0) return
     let live = true
     let failures = 0
     let timer: ReturnType<typeof setTimeout> | null = null

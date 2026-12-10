@@ -458,7 +458,7 @@ describe('StackedBar minBand floor', () => {
     const m = await mount(h(StackedBar, { parts: many }))
     const segs = queryAll(m.container, '.lc-stacked-seg')
     assert.equal(segs.length, many.length)
-    assert.deepEqual(segs.filter(s => /animate-/.test(s.className)), [])
+    assert.deepEqual(segs.filter(s => s.className.includes('animate-')), [])
     assert.equal(segs[0].getAttribute('style')?.includes('--lc-i'), false, 'no stagger delay left behind')
     await m.unmount()
   })

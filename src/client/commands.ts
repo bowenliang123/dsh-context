@@ -1,6 +1,7 @@
 import type { CommandRecord, CommandStats, SurfaceNode } from '../shared/types'
-import { commandProgramsOf, commandTool, programOfCommand, firstLineOf, hideableCdPrefix, shapeOfCmd } from '../shared/commands'
-import type { CommandShape } from '../shared/commands'
+import {
+  commandProgramsOf, commandTool, programOfCommand, firstLineOf, hideableCdPrefix, shapeOfCmd, type CommandShape,
+} from '../shared/commands'
 
 export type Command = CommandRecord
 export type CommandFilter = 'all' | 'failed' | 'slow' | 'background'

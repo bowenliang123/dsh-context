@@ -114,7 +114,7 @@ function armSliced(ctx: Context, eventsById: Map<string, SessionEvent[]>, opts: 
   const realRestore = registry.restore.bind(registry)
   registry.restore = ((...args: Parameters<typeof realRestore>) => {
     rig.restoreCalls.push((args[1] as SessionEvent[]).length)
-    if (opts.hostileRestoreAt !== undefined && rig.restoreCalls.length === opts.hostileRestoreAt) return undefined
+    if (opts.hostileRestoreAt !== undefined && rig.restoreCalls.length === opts.hostileRestoreAt) return
     return realRestore(...args)
   }) as typeof registry.restore
   if (opts.dataBacked === true) {
@@ -128,7 +128,7 @@ function armSliced(ctx: Context, eventsById: Map<string, SessionEvent[]>, opts: 
   ctx.provide('connection', connectionOf(route))
   ctx.provide('sessionQuery', { listSessions: async () => state.listed })
   ctx.provide('sessionProjectionCache', {
-    cachedSnapshot: () => undefined,
+    cachedSnapshot: () => {},
     coldSnapshot: (header: { id: string }) => {
       state.coldSnapshots.push(header.id)
       return { asOfSeq: 0, values: opts.coldValues ?? {} }

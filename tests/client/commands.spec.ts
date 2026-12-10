@@ -402,7 +402,7 @@ describe('highlightRuns', () => {
 
   test('re-attempts a text the loading grammar could not tokenize, and refuses an over-long line', () => {
     let calls = 0
-    const highlight: CodeHighlighter = () => { calls += 1; return undefined }
+    const highlight: CodeHighlighter = () => { calls += 1 }
     assert.equal(highlightRuns(highlight, 'powershell', 'Get-ChildItem -Recurse'), undefined)
     assert.equal(highlightRuns(highlight, 'powershell', 'Get-ChildItem -Recurse'), undefined)
     assert.equal(calls, 2)

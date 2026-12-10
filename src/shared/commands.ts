@@ -426,7 +426,7 @@ function readPwshAssignment(text: string): { name: string; value: string | null;
   const i = head[0].length
   const first = text[i]
   let value: string | null = null
-  let end = i
+  let end: number
   if (first === '"' || first === "'") {
     let j = i + 1
     let raw = ''

@@ -16,7 +16,7 @@ export function useConversationSurface(ref: RefObject<HTMLElement | null>, kind:
   const surface = SURFACES[kind]
   useLayoutEffect(() => {
     const scroller = ref.current?.closest<HTMLElement>('[data-conversation-scroll]')
-    if (scroller === null || scroller === undefined) return undefined
+    if (scroller === null || scroller === undefined) return
     let mark = surface.marks.get(scroller)
     if (mark === undefined) {
       mark = { count: 0 }

@@ -3,8 +3,7 @@ import type { AttachmentRef } from '../shared/attachment'
 import { ATTACHMENT_ROUTE } from './apiRoutes'
 import { trimRetentionMap } from './retention'
 import { postRouteQuietly } from './route'
-import { asRecord, openResourceVia } from './services'
-import type { AttachmentLocator, AttachmentOpener, ClientCtx } from './services'
+import { asRecord, openResourceVia, type AttachmentLocator, type AttachmentOpener, type ClientCtx } from './services'
 
 const paths = new Map<string, string>()
 

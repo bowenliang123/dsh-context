@@ -27,7 +27,7 @@ interface OwnerSpec {
 function ownerCtx(spec: OwnerSpec = {}): ReturnType<typeof fakeCtx> {
   return fakeCtx({
     connection: connectionOf(),
-    sessions: { get: () => undefined },
+    sessions: { get: () => {} },
     sessionQuery: { observeSession: () => Promise.resolve(observationOf((spec.events ?? EVENTS) as never[], {
       ...(spec.revision === undefined ? {} : { revision: spec.revision }),
       ...(spec.header === undefined ? {} : { header: spec.header }),
@@ -61,7 +61,7 @@ describe('cold timeline states', () => {
       fake.ctx,
       BOUNDS,
       OPEN_GATE,
-      { live: true, retain() {}, stateOf: () => undefined },
+      { live: true, retain() {}, stateOf: () => {} },
       { stateOf: async () => null } as unknown as DetailShadow,
       undefined,
       shared,
@@ -84,7 +84,7 @@ describe('cold timeline states', () => {
       fake.ctx,
       BOUNDS,
       OPEN_GATE,
-      { live: true, retain() {}, stateOf: () => undefined },
+      { live: true, retain() {}, stateOf: () => {} },
       { stateOf: async () => null } as unknown as DetailShadow,
       undefined,
       shared,
@@ -107,7 +107,7 @@ describe('cold timeline states', () => {
       fake.ctx,
       BOUNDS,
       OPEN_GATE,
-      { live: true, retain() {}, stateOf: () => undefined },
+      { live: true, retain() {}, stateOf: () => {} },
       { stateOf: async () => null } as unknown as DetailShadow,
       undefined,
       shared,

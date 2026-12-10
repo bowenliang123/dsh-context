@@ -8,7 +8,7 @@ export function useEscapeClose(active: boolean, onClose: () => void, restoreFocu
   close.current = onClose
   const layer = useRef(Symbol())
   useEffect(() => {
-    if (!active) return undefined
+    if (!active) return
     const id = layer.current
     layers.push(id)
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null

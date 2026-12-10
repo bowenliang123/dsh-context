@@ -1,5 +1,4 @@
-import { exitOfJobDetail, markersOfText, signalOfJobDetail } from '../shared/commands'
-import type { CommandArgs } from '../shared/commands'
+import { exitOfJobDetail, markersOfText, signalOfJobDetail, type CommandArgs } from '../shared/commands'
 import type { CommandStateRecord, TimelineState } from './foldState'
 
 export function findCommandIndex(commands: readonly CommandStateRecord[], callId: string): number {

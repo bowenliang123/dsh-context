@@ -893,7 +893,7 @@ describe('OverviewPanel', () => {
         register: () => () => {},
         bind: () => makeKit().t,
       },
-      get: () => undefined,
+      get: () => {},
     }
     const fallback = makeOverviewPanel(bare as never, makeKit(), settingsWith())
     const mf = await mount(h(fallback, propsOf()))

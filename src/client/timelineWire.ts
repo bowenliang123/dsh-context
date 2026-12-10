@@ -1,18 +1,18 @@
-import type {
-  ContextTimeline,
-  ContextTimelineDetail,
-  HeaderRecord,
-  HeaderTool,
-  HistoryPage,
-  HistoryPart,
-  HistoryRow,
-  RecentFacts,
-  RequestRecord,
-  SurfaceNode,
-  SurfaceNodeWindow,
-  SystemPromptNode,
+import {
+  HISTORY_PARTS,
+  type ContextTimeline,
+  type ContextTimelineDetail,
+  type HeaderRecord,
+  type HeaderTool,
+  type HistoryPage,
+  type HistoryPart,
+  type HistoryRow,
+  type RecentFacts,
+  type RequestRecord,
+  type SurfaceNode,
+  type SurfaceNodeWindow,
+  type SystemPromptNode,
 } from '../shared/types'
-import { HISTORY_PARTS } from '../shared/types'
 import { CATS } from '../shared/categories'
 import type { ContextDelta } from '../shared/delta'
 import type { IncrementCat } from '../shared/increment'

@@ -9,8 +9,7 @@ import {
   type FleetDetailState,
   type FleetFact,
 } from '../../src/client/fleetModel'
-import { FleetDetailCache } from '../../src/client/fleetDetail'
-import type { FleetBatch } from '../../src/client/fleetDetail'
+import { FleetDetailCache, type FleetBatch } from '../../src/client/fleetDetail'
 import { invalidate, resetInvalidations } from '../../src/client/invalidation'
 import type { FleetDetail, FleetSummary } from '../../src/shared/types'
 import { flush, mount, until } from './helpers/kit'

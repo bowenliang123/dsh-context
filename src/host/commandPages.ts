@@ -5,8 +5,7 @@ import { failure, leaseOf, mountPostRoute, observeOf, readBody, reply, revisionO
 import { makeFoldCache, type FoldCache } from './foldCache'
 import type { FoldBounds } from './config'
 import { applyTimeline } from './fold'
-import { createTimelineState } from './foldState'
-import type { CommandStateRecord, TimelineState } from './foldState'
+import { createTimelineState, type CommandStateRecord, type TimelineState } from './foldState'
 import { serveCommand } from './foldWire'
 import { serviceIdentityOf } from './serviceIdentity'
 
@@ -105,7 +104,7 @@ export function watchCommandPageChannel(
     label: 'dsh-context: command page route',
     handler: (c) => {
       const observe = observeOf(c)
-      if (observe === undefined) return undefined
+      if (observe === undefined) return
       return async (request: Request): Promise<Response> => {
         cache.touch()
         const read = await readBody(request)

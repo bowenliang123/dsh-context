@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from 'react'
-import { attachmentExtension } from '../../shared/attachment'
-import type { AttachmentRef } from '../../shared/attachment'
+import { attachmentExtension, type AttachmentRef } from '../../shared/attachment'
 import { estimateFileTokens } from '../../shared/fileTokens'
 import { MAX_IMAGE_TOKENS, estimateImageTokens } from '../../shared/imageTokens'
 import { fmtBytes } from '../format'
@@ -57,7 +56,7 @@ function useImageSrc(attachment: AttachmentRef, load: ImageLoader | undefined): 
   useEffect(() => {
     if (load === undefined) {
       setState({ src: null, failed: false })
-      return undefined
+      return
     }
     let live = true
     setState({ src: null, failed: false })

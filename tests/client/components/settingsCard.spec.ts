@@ -386,7 +386,7 @@ function trigger(m: Mounted): HTMLElement {
   return query(m.container, '.lc-dp-trigger')
 }
 
-function cell(m: Mounted, key: string): HTMLElement {
+function cell(_m: Mounted, key: string): HTMLElement {
   const found = queryAll(document.body, '.lc-dp-cell').find(el => el.getAttribute('aria-label') === key)
   if (found === undefined) throw new Error(`no day cell: ${key}`)
   return found

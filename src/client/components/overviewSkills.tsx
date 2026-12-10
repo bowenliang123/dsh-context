@@ -85,7 +85,7 @@ export function makeOverviewSkills(kit: ViewKit): (props: OverviewSkillsProps) =
     const hoverStat = hoverRow === null ? undefined : stats.find(s => s.name === hoverRow.name)
 
     useEffect(() => {
-      if (hoverRow === null) return undefined
+      if (hoverRow === null) return
       const retract = (): void => { setHoverRow(null) }
       window.addEventListener('resize', retract)
       window.addEventListener('scroll', retract, true)

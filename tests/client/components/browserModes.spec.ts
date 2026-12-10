@@ -5,8 +5,7 @@ import type { Assembled } from '../../../src/shared/assemble'
 import type { ContextDelta } from '../../../src/shared/delta'
 import { incrementHas, incrementOf } from '../../../src/shared/increment'
 import type { ContextHeaders, HeaderTool, SystemPromptNode } from '../../../src/shared/types'
-import { assembled, click, flush, hover, mount, query, queryAll, statRows, surfaceNode, text, unhover, until } from '../helpers/kit'
-import type { Mounted } from '../helpers/kit'
+import { assembled, click, flush, hover, mount, query, queryAll, statRows, surfaceNode, text, unhover, until, type Mounted } from '../helpers/kit'
 import { Browser, ROW, catRow, elemRows, kit, node, pickStep, props, req, tl, withEpochContent } from './browserHarness'
 
 const asm = (over: Partial<Assembled> = {}): Assembled => assembled(over, false)

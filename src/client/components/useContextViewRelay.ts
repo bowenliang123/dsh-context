@@ -8,7 +8,7 @@ export function useContextViewRelay(
   const latest = useRef(onTarget)
   latest.current = onTarget
   useEffect(() => {
-    if (typeof sessionId !== 'string' || sessionId === '') return undefined
+    if (typeof sessionId !== 'string' || sessionId === '') return
     const take = (): void => {
       const target = takeContextViewRequest(sessionId)
       if (target !== null) latest.current(target)

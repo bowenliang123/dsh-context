@@ -66,8 +66,7 @@ describe.skipIf(staging.artifactsMissing())('bundle smoke — the built lib/clie
     const ctx: Record<string, unknown> = {
       get(name: string) {
         if (name === 'inputTriggers') return { registerSource: (s: { trigger: string }) => { state.sources.push(s); return removeFrom(state.sources)(s) } }
-        if (name === 'sessions') return { scope: () => undefined }
-        return undefined
+        if (name === 'sessions') return { scope: () => {} }
       },
       inject(_deps: string[], cb: (c: unknown) => void) {
         cb(ctx)

@@ -487,7 +487,7 @@ describe('watchPlacement', () => {
 
   test('a disposerless mount is tolerated and still counted as mounted — later publishes never register a second copy', () => {
     const settings = createContextSettings()
-    const dispose = watchPlacement(settings, { tab: () => undefined, sidebar: () => undefined, })
+    const dispose = watchPlacement(settings, { tab: () => {}, sidebar: () => {}, })
     assert.doesNotThrow(() => { settings.set('defaultPlacement', 'tab') })
     assert.doesNotThrow(() => { dispose() })
 
@@ -495,8 +495,8 @@ describe('watchPlacement', () => {
     let tabs = 0
     let sidebars = 0
     watchPlacement(counted, {
-      tab: () => { tabs += 1; return undefined },
-      sidebar: () => { sidebars += 1; return undefined },
+      tab: () => { tabs += 1 },
+      sidebar: () => { sidebars += 1 },
     })
     assert.equal(tabs, 1)
     assert.equal(sidebars, 1)
@@ -619,7 +619,7 @@ const ctxWith = (services: Record<string, unknown>): ClientCtx =>
 describe('canOpenPathsOf / openPathVia', () => {
   const rpcConn = (routes: Record<string, () => unknown>, over: Record<string, unknown> = {}): Record<string, unknown> => ({
     isLoopback: true,
-    rpc: { call: (channel: string, endpoint: string) => Promise.resolve(routes[endpoint]?.()) },
+    rpc: { call: (_channel: string, endpoint: string) => Promise.resolve(routes[endpoint]?.()) },
     ...over,
   })
   const openable = (): Record<string, unknown> =>

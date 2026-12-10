@@ -1,5 +1,4 @@
-import type { Category, CommandRecord, CommandStats, ContextEventRecord, FileOpRecord, SessionCostUsage, SurfaceNode, SurfaceNodeWindow, SystemPromptNode, TimingSpan, TimingTotals } from '../shared/types'
-import type { SlimRequestRecord } from '../shared/types'
+import type { Category, CommandRecord, CommandStats, ContextEventRecord, FileOpRecord, SessionCostUsage, SlimRequestRecord, SurfaceNode, SurfaceNodeWindow, SystemPromptNode, TimingSpan, TimingTotals } from '../shared/types'
 import { textBytes, WIRE_BYTES } from '../shared/bytes'
 import { HISTORY_LIMIT, type FoldBounds } from './config'
 import { trimSystemArchive } from './foldSystems'

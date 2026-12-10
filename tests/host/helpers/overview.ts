@@ -1,10 +1,9 @@
 import assert from 'node:assert/strict'
 import { Context } from '@deepseek-ai/cordis'
 import { watchOverviewRoute, OVERVIEW_ROUTE } from '../../../src/host/overview'
-import { buildRows as buildRowsOf } from '../../../src/host/overviewCorpus'
+import { buildRows as buildRowsOf, type HostSession } from '../../../src/host/overviewCorpus'
 import type { BackfillHandle } from '../../../src/host/backfill'
 import type { CachedSession, DurableIdentity, OverviewCache, StatHost } from '../../../src/host/overviewCache'
-import type { HostSession } from '../../../src/host/overviewCorpus'
 import type { CostSource } from '../../../src/host/cost'
 import { asRecord } from '../../../src/shared/decode'
 import { billedParts, RING_ORDER } from '../../../src/shared/categories'
@@ -417,7 +416,7 @@ export function boot(options: BootOptions = {}): Promise<Harness> {
       if (cacheMode.throwCached) throw new Error('cache read failed')
       const id = typeof header?.id === 'string' ? header.id : ''
       calls.cached.push(id)
-      if (options.cacheUndefined === true) return undefined
+      if (options.cacheUndefined === true) return
       return { asOfSeq: 5, values: cacheMode.values[id] ?? {} }
     },
   })
@@ -436,7 +435,7 @@ export function boot(options: BootOptions = {}): Promise<Harness> {
     snapshot: (session: unknown) => {
       if (cacheMode.throwSnapshot) throw new Error('snapshot read failed')
       const id = asRecord(session)?.id
-      if (typeof id !== 'string') return undefined
+      if (typeof id !== 'string') return
       calls.snapshot.push(id)
       return { asOfSeq: 1, values: cacheMode.liveValues[id] ?? {} }
     },

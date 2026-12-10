@@ -40,8 +40,8 @@ function boot(cache: OverviewCache, cost?: unknown): Map<string, RouteBox> {
   ctx.provide('sessionQuery', {
     listSessions: async () => [{ header: { id: 'cold-a', version: 4, createdAt: 1, cwd: '/tmp', isSeeded: false } }],
   })
-  ctx.provide('sessions', { get: () => undefined })
-  ctx.provide('sessionProjections', { snapshot: () => undefined })
+  ctx.provide('sessions', { get: () => {} })
+  ctx.provide('sessionProjections', { snapshot: () => {} })
   ctx.provide('sessionProjectionCache', { cachedSnapshot: () => { throw new Error('projection cache should not be read') } })
   watchSnapshotRoute(ctx, undefined, cache, cost as never)
   return routes

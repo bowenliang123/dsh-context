@@ -27,7 +27,8 @@
         "scripts/**/*.d.mts"
       ],
       "plugins": [
-        "typescript"
+        "typescript",
+        "unicorn"
       ],
       "rules": {
         "no-var": "error",
@@ -162,6 +163,16 @@
         "typescript/unbound-method": "error",
         "typescript/unified-signatures": "error",
         "typescript/use-unknown-in-catch-callback-variable": "error",
+        "no-duplicate-imports": "error",
+        "no-useless-assignment": "error",
+        "unicorn/no-useless-undefined": [
+          "error",
+          {
+            "checkArguments": false
+          }
+        ],
+        "typescript/prefer-includes": "error",
+        "typescript/prefer-string-starts-ends-with": "error",
         "no-void": "off"
       }
     },
@@ -398,6 +409,24 @@
       },
       "jsPlugins": [
         "@stylistic/eslint-plugin"
+      ]
+    },
+    {
+      "files": [
+        "src/**/*.{ts,tsx}",
+        "tests/**/*.{ts,tsx}",
+        "scripts/**/*.{ts,tsx}",
+        "scripts/**/*.d.mts"
+      ],
+      "rules": {
+        "sonarjs/no-unused-function-argument": "error",
+        "sonarjs/no-collapsible-if": "error",
+        "sonarjs/no-dead-store": "error",
+        "sonarjs/no-redundant-jump": "error",
+        "sonarjs/no-redundant-optional": "error"
+      },
+      "jsPlugins": [
+        "eslint-plugin-sonarjs"
       ]
     }
   ]

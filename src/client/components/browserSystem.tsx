@@ -1,5 +1,7 @@
-import type { KeyboardEvent as ReactKeyboardEvent, ReactElement, ReactNode } from 'react'
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import {
+  useEffect, useLayoutEffect, useMemo, useRef, useState,
+  type KeyboardEvent as ReactKeyboardEvent, type ReactElement, type ReactNode,
+} from 'react'
 import { MarkdownText, writeClipboard } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { HeaderEpochContent, SystemPromptNode } from '../../shared/types'
 import { changedPromptOf, effectivePromptOf, effectiveTextOf, type EffectiveSection, type PromptChange } from '../../shared/effectivePrompt'
@@ -7,8 +9,7 @@ import { charParts, textDiff } from '../../shared/promptDiff'
 import { estimateSystemContent } from '../../shared/estimate'
 import type { Translate } from '../i18n'
 import { markMatches, type RichKit } from './richText'
-import { TextSection } from './browserToolCard'
-import { RowToolbar } from './browserToolCard'
+import { TextSection, RowToolbar } from './browserToolCard'
 import { IconCheck, IconChevronDown, IconChevronUp, IconCopy } from '../primitives'
 
 interface SystemStamp {

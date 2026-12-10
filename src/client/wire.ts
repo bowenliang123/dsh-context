@@ -172,12 +172,8 @@ function costReadFastOk(value: unknown): boolean {
   if (data === null || Array.isArray(data)) return false
   if (data.usd !== null && (typeof data.usd !== 'number' || !Number.isFinite(data.usd))) return false
   if (typeof data.ready !== 'boolean') return false
-  if (data.faces !== undefined) {
-    if (!Array.isArray(data.faces) || data.faces.length === 0 || !data.faces.every(costFaceOk)) return false
-  }
-  if (data.misses !== undefined) {
-    if (!Array.isArray(data.misses) || data.misses.length === 0 || !data.misses.every(costMissOk)) return false
-  }
+  if (data.faces !== undefined && (!Array.isArray(data.faces) || data.faces.length === 0 || !data.faces.every(costFaceOk))) return false
+  if (data.misses !== undefined && (!Array.isArray(data.misses) || data.misses.length === 0 || !data.misses.every(costMissOk))) return false
   return true
 }
 

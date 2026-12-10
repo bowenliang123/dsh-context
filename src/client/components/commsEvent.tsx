@@ -1,6 +1,5 @@
 import { type ReactElement, type ReactNode } from 'react'
-import { StateDot } from '@deepseek-ai/dsh-client-ui-primitives'
-import { IconPanelLeftOutlineRegular, IconRightUpOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives'
+import { StateDot, IconPanelLeftOutlineRegular, IconRightUpOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives'
 import { fromPartyOf, previewOf, settledToneOf, type CommsAgent } from '../commsModel'
 import { settledVariantOf, type CommsRow, type FleetDelegationRow } from '../fleetDetail'
 import { fmtDateTime, fmtTime } from '../format'

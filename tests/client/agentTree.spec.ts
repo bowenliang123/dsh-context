@@ -622,7 +622,7 @@ describe('subagentListOf', () => {
 
 describe('small derivations', () => {
   test('the sessions face needs its list feed and compact durations round down', () => {
-    assert.equal(sessionsFaceOf({ get: () => undefined }), null)
+    assert.equal(sessionsFaceOf({ get: () => {} }), null)
     assert.equal(sessionsFaceOf({ get: () => 'sessions' }), null)
     assert.equal(sessionsFaceOf({ get: () => ({}) }), null)
     assert.equal(sessionsFaceOf({ get: () => ({ list: {} }) }), null)

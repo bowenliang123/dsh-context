@@ -51,7 +51,7 @@ describe('watchActivityBackfill host-refused logs', () => {
     assert.equal(warns.length, 1, 'one warn names the refused log')
     assert.match(warns[0].text, /cannot read "corrupt"/)
     assert.match(warns[0].text, /SessionPersistenceCorruptionError/)
-    assert.ok(lines.some(line => line.level === 'info' && /left 1 session\(s\) unreadable/.test(line.text)))
+    assert.ok(lines.some(line => line.level === 'info' && line.text.includes('left 1 session(s) unreadable')))
     refuse = false
     await trigger(route)
     await until(

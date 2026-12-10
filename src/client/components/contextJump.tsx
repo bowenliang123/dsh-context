@@ -1,7 +1,6 @@
 import { useSyncExternalStore, type ReactElement } from 'react'
 import { Tooltip } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { ClientCtx, ConversationNodeLike, UseChatLike } from '../services'
-import { conversationNodesOf, seatKeyOf } from '../services'
+import { conversationNodesOf, seatKeyOf, type ClientCtx, type ConversationNodeLike, type UseChatLike } from '../services'
 import { activateViewTab, openContextSidebar, requestContextFocus } from '../viewFocus'
 import { placementSurfaces } from '../placement'
 import type { ContextSettings } from '../settings'

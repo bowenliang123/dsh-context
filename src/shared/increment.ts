@@ -1,8 +1,6 @@
 import type { Category, HeaderRecord, HeaderTool, SurfaceNode, SystemPromptNode } from './types'
-import type { Assembled } from './assemble'
-import { pricedSystemsOf, systemOf } from './assemble'
-import { CATS } from './categories'
-import type { PartsPart } from './categories'
+import { pricedSystemsOf, systemOf, type Assembled } from './assemble'
+import { CATS, type PartsPart } from './categories'
 
 export type IncrementCat = Category | 'system' | 'tools'
 

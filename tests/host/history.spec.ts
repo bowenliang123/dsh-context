@@ -20,7 +20,7 @@ function log(): TimelineEvent[] {
     events.push(assistantMessage(seq++, { turn: 1 + Math.floor(i / 2), step: i % 2, usage: { inputTokens: 10, outputTokens: 5 } }))
     if (i % 2 === 0) events.push(compaction(seq++, 'summary', { shadowedTokenCount: 1, shadowedSeqs: [] }))
   }
-  events.push(planMode(seq++, { active: true }))
+  events.push(planMode(seq, { active: true }))
   return events
 }
 

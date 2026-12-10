@@ -412,7 +412,7 @@ describe('skills route: the session-addressed resolution', () => {
         { header: { cwd: '/repo/cold', agentPreset: 'preset-x' } },
         { log: observed },
       ),
-      agents: { get: () => undefined },
+      agents: { get: () => {} },
       agentPresets: { acquireScope: async (id?: string) => ({ key: 'scope-key', ...(id === undefined ? {} : {}) }), },
     })
     const reply = await serve(captured, { sessionId: 'cold-1' })
@@ -430,7 +430,7 @@ describe('skills route: the session-addressed resolution', () => {
         { header: { cwd: '/repo/from-session', agentPreset: 'deep' } },
         { disposed },
       ),
-      agents: { get: () => undefined },
+      agents: { get: () => {} },
       agentPresets: {
         acquireScope: async (id?: string) => {
           leases.push(id)
@@ -484,7 +484,7 @@ describe('skills route: the session-addressed resolution', () => {
     const unkeyed: unknown[] = []
     const unkeyedRoute = armed({
       skills: registryOf(ROWS, unkeyed),
-      agents: { get: () => undefined },
+      agents: { get: () => {} },
       agentPresets: { acquireScope: async () => ({}) },
     })
     await serve(unkeyedRoute, { sessionId: 's1' })
@@ -581,7 +581,7 @@ describe('skills route cold-read gate', () => {
     const captured = armedWith(SKIP_GATE, {
       skills: registryOf(ROWS),
       sessionQuery: queryOf({ header: { cwd: '/repo/cold', agentPreset: 'preset-x' } }),
-      agents: { get: () => undefined },
+      agents: { get: () => {} },
       agentPresets: { acquireScope: async () => ({ key: 'scope-key' }) },
     })
     const reply = await serve(captured, { sessionId: 'cold-1' })
@@ -591,7 +591,7 @@ describe('skills route cold-read gate', () => {
     const scoped = armedWith(SKIP_GATE, {
       skills: registryOf(ROWS, listLog),
       sessionQuery: queryOf({ header: { cwd: '/repo/cold' } }),
-      agents: { get: () => undefined },
+      agents: { get: () => {} },
     })
     await serve(scoped, { sessionId: 'cold-2' })
     assert.deepEqual(listLog, [{}], 'no preset and no observation leaves the default scope')

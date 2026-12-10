@@ -2,9 +2,8 @@ import type { Context } from '@deepseek-ai/cordis'
 import type { FoldBounds } from './config'
 import { type ColdReadGate } from './coldRead'
 import { applyTimeline } from './fold'
-import { createTimelineState, stateBytesOf } from './foldState'
+import { createTimelineState, stateBytesOf, type TimelineEvent, type TimelineState } from './foldState'
 import { asRecord } from './record'
-import type { TimelineEvent, TimelineState } from './foldState'
 
 const FOLD_LOG_YIELD_EVENTS = 1_000
 

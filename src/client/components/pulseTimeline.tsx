@@ -205,7 +205,7 @@ export const PulseTimeline = memo((props: PulseTimelineProps): ReactElement => {
   const shownRecords = laneItems.length
   useEffect(() => {
     const el = scrollerRef.current
-    if (el === null) return undefined
+    if (el === null) return
     return containHorizontalOverscroll(el)
   }, [])
   const followLabels = (ev: UIEvent<HTMLDivElement>): void => {

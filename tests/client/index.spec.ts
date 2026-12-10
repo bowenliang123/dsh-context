@@ -98,7 +98,7 @@ describe('client entry: conversation.view slot', () => {
     assert.equal(contextTab.registration.order, 20)
     assert.equal(contextTab.registration.locale, 'dsh-context')
     assert.equal(contextTab.registration.label?.(), 'Context')
-    const contextEl = contextTab.component({ sessionId: 's1', useProjection: () => undefined }) as ReactElement
+    const contextEl = contextTab.component({ sessionId: 's1', useProjection: () => {} }) as ReactElement
     assert.equal(typeof contextEl.type, 'function')
     assert.equal((contextEl.type as { name: string }).name, 'ContextView')
 
@@ -107,7 +107,7 @@ describe('client entry: conversation.view slot', () => {
     assert.equal(fleetTab.registration.order, 30)
     assert.equal(fleetTab.registration.locale, 'dsh-context')
     assert.equal(fleetTab.registration.label?.(), 'Fleet')
-    const fleetEl = fleetTab.component({ sessionId: 's1', useProjection: () => undefined }) as ReactElement
+    const fleetEl = fleetTab.component({ sessionId: 's1', useProjection: () => {} }) as ReactElement
     assert.equal(typeof fleetEl.type, 'function')
     assert.equal((fleetEl.type as { name: string }).name, 'FleetView')
 
@@ -150,7 +150,7 @@ describe('client entry: Session panel section', () => {
     assert.equal(registration.order, 10, 'directly below the built-in Environment section')
     assert.equal(registration.locale, 'dsh-context')
     assert.equal(registration.label?.(), 'Context')
-    const el = component({ sessionId: 's1', useProjection: () => undefined }) as ReactElement
+    const el = component({ sessionId: 's1', useProjection: () => {} }) as ReactElement
     assert.equal(typeof el.type, 'function')
     const noSession = component({}) as ReactElement
     assert.equal(typeof noSession.type, 'function')
@@ -397,7 +397,7 @@ describe('client entry: placement gating', () => {
 
   test('a registry that hands back no disposer unwinds the tab mount without a throw', () => {
     const ctx = new TestClientCtx()
-    ;(ctx.slots as unknown as { register: () => unknown }).register = () => undefined
+    ;(ctx.slots as unknown as { register: () => unknown }).register = () => {}
     applyTo(ctx)
     ctx.dispose()
     assert.deepEqual(ctx.slots.of('conversation.view'), [])

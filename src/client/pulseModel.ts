@@ -1,5 +1,4 @@
-import type { AgentForest, AgentNode } from './agentTree'
-import { modelLabelOf } from './agentTree'
+import { modelLabelOf, type AgentForest, type AgentNode } from './agentTree'
 import { fromPartyOf, kindGroupOf, type CommsAgent, type CommsKindFilter } from './commsModel'
 import type { CommsRow, FleetDelegationRow } from './fleetDetail'
 import { familyOthersOf, taskOwnerIdOf, type FleetTeam, type FleetTeamTask } from './fleetTeam'

@@ -161,7 +161,7 @@ describe('activityOf', () => {
         { seq: 3, cat: 'tool', tokens: 5 },
         { seq: 4, cat: 'tool', tokens: 5, tool: 'todo_write' },
       ],
-      () => undefined,
+      () => {},
       null,
     )
     assert.equal(a.entries.length, 0)
@@ -188,7 +188,7 @@ describe('activityOf', () => {
         { seq: 3, cat: 'tool', tokens: 5, tool: 'read', time: T0 },
         { seq: 5, cat: 'tool', tokens: 5, tool: 'run_code', time: T0 },
       ],
-      () => undefined,
+      () => {},
       null,
     )
     assert.deepEqual(lost.entries, [])

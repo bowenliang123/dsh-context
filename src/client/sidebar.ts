@@ -45,7 +45,7 @@ export function watchSidebarContextTab(
       )))
     } catch {
       for (const dispose of disposers) dispose()
-      return undefined
+      return
     }
     return () => {
       for (const dispose of disposers) dispose()

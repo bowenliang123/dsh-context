@@ -2,8 +2,7 @@ import type { CommandRecord, ContextTimelineDetail, RequestRecord, SlimRequestRe
 import { attachTurnSpans } from '../shared/turnSpans'
 import { copyCostUsage } from './foldMetering'
 import type { FoldBounds } from './config'
-import type { CommandStateRecord, TimelineState } from './foldState'
-import { surfaceWindowOf } from './foldState'
+import { surfaceWindowOf, type CommandStateRecord, type TimelineState } from './foldState'
 
 export function serveCommand(rec: CommandStateRecord): CommandRecord {
   const copy: CommandStateRecord = { ...rec }

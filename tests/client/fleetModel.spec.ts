@@ -412,7 +412,7 @@ describe('watchFleetTab — the Fleet tab\'s own gate', () => {
     ctx.dispose()
 
     const bare = new TestClientCtx()
-    ;(bare.slots as unknown as { register: () => unknown }).register = () => undefined
+    ;(bare.slots as unknown as { register: () => unknown }).register = () => {}
     const guarded = wire(bare)
     guarded.settings.set('fleetTab', 'hide')
     guarded.settings.set('fleetTab', 'show')

@@ -4,8 +4,7 @@ import type { ViewKit } from '../viewkit'
 import { activeMsOf } from '../services'
 import { IconClock } from '../primitives'
 
-import { SliceList } from './sliceList'
-import type { SliceRow } from './sliceList'
+import { SliceList, type SliceRow } from './sliceList'
 import { makeTimingStrip, TIMING_COLOR } from './timingStrip'
 import type { DonutProps, DonutSegment } from './donut'
 
@@ -53,7 +52,9 @@ export function makeStatsTiming(kit: ViewKit, Donut: (props: DonutProps) => Reac
       && typeof timing.speedTokens === 'number' && Number.isFinite(timing.speedTokens) && timing.speedTokens >= 0
       ? formatTokensPerSecond(timing.speedTokens / (timing.speedMs / 1_000))
       : null
+    // oxlint-disable-next-line eslint/no-useless-assignment
     let segments: DonutSegment[] = []
+    // oxlint-disable-next-line eslint/no-useless-assignment
     let rows: SliceRow[] = []
     const callTimes = t('timing.callTimes', { n: fmt(timing.calls) })
     const modelSlices: Slice[] = [

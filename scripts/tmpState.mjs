@@ -9,7 +9,7 @@ export const statePid = name => {
     const match = /^pid:\s*([1-9]\d*)\s*$/u.exec(readFileSync(statePath(name), 'utf8').split('\n')[0])
     return match === null ? undefined : Number(match[1])
   } catch {
-    return undefined
+    return
   }
 }
 

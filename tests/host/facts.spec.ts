@@ -289,7 +289,7 @@ describe('live sessions', () => {
 
   test('returns null when the gate reports no state for an attached session', async () => {
     const fake = fakeCtx({ connection: connectionOf(), sessions: { get: () => ({ id: 's1' }) } })
-    watchFactsChannel(fake.ctx, BOUNDS, { gates: { live: true, retain() {}, stateOf: () => undefined } })
+    watchFactsChannel(fake.ctx, BOUNDS, { gates: { live: true, retain() {}, stateOf: () => {} } })
     assert.equal((await call(fake.captured, { sessionId: 's1' })).value, null)
   })
 

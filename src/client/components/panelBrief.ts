@@ -35,17 +35,17 @@ export function usePanelBrief(sessionId: string, headSeq: number | null, wantedS
   useEffect(() => {
     if (!active || sessionId === '' || headSeq === null) {
       setLoading(false)
-      return undefined
+      return
     }
     if (state?.sessionId === sessionId && wantedRef.current !== null
       && state.rows.some(row => row.seq === wantedRef.current)) {
       setLoading(false)
-      return undefined
+      return
     }
     const key = `${sessionId}:${String(headSeq)}`
     if (loadedKey.current === key) {
       setLoading(false)
-      return undefined
+      return
     }
     const controller = new AbortController()
     setLoading(true)

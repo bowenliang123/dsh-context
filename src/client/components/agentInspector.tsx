@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type ReactElement } from 'react'
 import { StateDot } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { AgentNode } from '../agentTree'
-import { fmtDurationCompact, modelLabelOf } from '../agentTree'
+import { fmtDurationCompact, modelLabelOf, type AgentNode } from '../agentTree'
 import { type CommsRow } from '../fleetDetail'
 import { CommsParties, commsTextOf } from './commsRow'
 import { SkeletonRows } from './skeleton'

@@ -334,7 +334,7 @@ export class DetailStore {
     this.collectionStates.set(part, 'loading')
     const generation = this.generation
     const options = { rev, cancelled: () => this.parked || generation !== this.generation }
-    let rows: HistoryRows<HistoryRow> = null
+    let rows: HistoryRows<HistoryRow>
     try {
       if (old !== null && state === 'ready') {
         const tail = await this.refreshCollection(history, part, old, options)

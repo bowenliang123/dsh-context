@@ -432,7 +432,7 @@ describe('subagent sessions — the read carries the durable parent address (iss
   test('a plain session keeps the plain address under the same resolver', async () => {
     const calls: unknown[] = []
     const ctx = armHistoryFaces({ session: pageFace([ev('user/message', 3, { content: [] })], calls) })
-    ctx.setService('sessions', { subagentAddress: () => undefined })
+    ctx.setService('sessions', { subagentAddress: () => {} })
     await makeContentFetcher(resolverFor(ctx, 's'))!(3)
     assert.deepEqual((calls[0] as { address: unknown }).address, { kind: 'session', sessionId: 's' })
     ctx.dispose()
@@ -592,8 +592,8 @@ describe('watchInsightPage', () => {
   test('a slots face returning no disposer is tolerated across flips and dispose', () => {
     const bare = {
       slots: {
-        inject: (_name: string, cb: () => unknown) => { cb(); return undefined },
-        register: () => undefined,
+        inject: (_name: string, cb: () => unknown) => { cb() },
+        register: () => {},
       },
     }
     const settings = createContextSettings()

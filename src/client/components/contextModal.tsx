@@ -5,9 +5,12 @@ import { makeAttachmentOpener } from '../attachmentSource'
 import { measureDock } from '../dockMeasure'
 import { headlineOf } from '../headline'
 import { modalStoreOf, takePendingConsume } from '../modalStore'
-import type { ClientCtx, SessionStandardProps, SessionsFace } from '../services'
+import {
+  contextBreakdownOf, contextPressureOf, conversationNodesOf, headersOf, imageLoaderOf,
+  projectionOf, seatKeyOf, seatOf, sessionAddressOf, workspaceOf,
+  type ClientCtx, type SessionStandardProps, type SessionsFace,
+} from '../services'
 import type { ContextSettings } from '../settings'
-import { contextBreakdownOf, contextPressureOf, conversationNodesOf, headersOf, imageLoaderOf, projectionOf, seatKeyOf, seatOf, sessionAddressOf, workspaceOf } from '../services'
 import { makeContentFetcher, makeHeaderFetcher, useHistoryFace } from '../historyPage'
 import { useSessionDetailWarm } from '../prefetch'
 import { COLD_TIMELINE } from '../coldTimeline'
@@ -116,7 +119,7 @@ export function makeContextModal(
     useLayoutEffect(() => {
       const dock = measureDock(surfaceRef.current)
       setDock({ left: dock.left, right: dock.right })
-      if (dock.frame === null) return undefined
+      if (dock.frame === null) return
       const observer = new MutationObserver(() => {
         const next = measureDock(surfaceRef.current)
         setDock({ left: next.left, right: next.right })

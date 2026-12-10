@@ -1,7 +1,9 @@
 import { pathPartsOf } from '@deepseek-ai/dsh-util-workspace-path'
 import { memo, useCallback, useEffect, useId, useMemo, useRef, useState, type ComponentType, type ReactElement } from 'react'
-import { absPathOf, baseNameOf, displayPathOf, displayStyleOf, glyphOf, mergeByDisplay, surfaceSeqOf, totalsOf } from '../fileActivity'
-import type { FileActivity, FileEntry, FileOp, FileOpKind } from '../fileActivity'
+import {
+  absPathOf, baseNameOf, displayPathOf, displayStyleOf, glyphOf, mergeByDisplay,
+  surfaceSeqOf, totalsOf, type FileActivity, type FileEntry, type FileOp, type FileOpKind,
+} from '../fileActivity'
 import type { ContextSettings, DefaultFileSort } from '../settings'
 import type { DetailState } from '../timelineSource'
 import type { ViewKit } from '../viewkit'
