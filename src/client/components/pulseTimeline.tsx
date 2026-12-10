@@ -33,7 +33,7 @@ import {
   type PulseLaneStats,
   type PulseTimelineItem,
 } from '../pulseModel'
-import { containHorizontalOverscroll } from '../overscroll'
+import { containHorizontalOverscroll, wheelScrollVertically } from '../overscroll'
 import { scrollToPos, settleReveal } from '../revealScroll'
 import type { ViewKit } from '../viewkit'
 import { rowWindowFor, useColumnWindow, type RowRange } from './useRowWindow'
@@ -99,6 +99,7 @@ export const PulseTimeline = memo((props: PulseTimelineProps): ReactElement => {
   const laneHovered = (id: string): boolean => props.hoveredAgent === id || hoveredLane === id
   const scrollerRef = useRef<HTMLDivElement | null>(null)
   const labelRowsRef = useRef<HTMLDivElement | null>(null)
+  const labelsRef = useRef<HTMLDivElement | null>(null)
   const timelineItems = useMemo(
     () => pulseTimelineItemsOf(props.rows, props.delegations),
     [props.rows, props.delegations],
@@ -203,11 +204,20 @@ export const PulseTimeline = memo((props: PulseTimelineProps): ReactElement => {
   const hidden = searching || agentSelected || taskFiltered ? 0 : props.lanes.length - visibleIds.length
   const recordTotal = props.totalRecords ?? (props.scopedRows.length + props.scopedDelegations.length)
   const shownRecords = laneItems.length
+  const hasWaterfall = visibleIds.length > 0 || hidden > 0
   useEffect(() => {
+    if (!hasWaterfall) return
     const el = scrollerRef.current
-    if (el === null) return
-    return containHorizontalOverscroll(el)
-  }, [])
+    const labels = labelsRef.current
+    /* v8 ignore next 1 */
+    if (el === null || labels === null) return
+    const stopOverscroll = containHorizontalOverscroll(el)
+    const stopLabels = wheelScrollVertically(el, labels)
+    return () => {
+      stopOverscroll()
+      stopLabels()
+    }
+  }, [hasWaterfall])
   const followLabels = (ev: UIEvent<HTMLDivElement>): void => {
     const rows = labelRowsRef.current
     /* v8 ignore next */
@@ -342,9 +352,9 @@ export const PulseTimeline = memo((props: PulseTimelineProps): ReactElement => {
           </span>
         </span>
       </div>
-      {visibleIds.length > 0 || hidden > 0 ? (
+      {hasWaterfall ? (
         <div className="lc-pulse-waterfall">
-          <div className="lc-pulse-lane-labels">
+          <div className="lc-pulse-lane-labels" ref={labelsRef}>
             <div className="lc-pulse-lane-labels-rows" ref={labelRowsRef}>
               {hasTaskLane ? (
                 <div className="lc-pulse-task-lane-label" title={t('fleet.pulse.taskLaneTip')}>
@@ -496,7 +506,7 @@ export const PulseTimeline = memo((props: PulseTimelineProps): ReactElement => {
                       return (
                         <g
                           key={point.key}
-                          className={`lc-pulse-arrow lc-pulse-record-${item.kind}${hoveredKey === item.key ? ' lc-pulse-arrow-hover' : ''}`}
+                          className={`lc-pulse-arrow lc-pulse-record-${item.kind}`}
                           data-edge-key={item.key}
                           role="button"
                           tabIndex={0}
@@ -522,7 +532,7 @@ export const PulseTimeline = memo((props: PulseTimelineProps): ReactElement => {
                     return (
                       <i
                         key={`source-${point.key}`}
-                        className={`lc-pulse-source lc-pulse-record-${item.kind}${hoveredKey === item.key ? ' lc-pulse-source-hover' : ''}`}
+                        className={`lc-pulse-source lc-pulse-record-${item.kind}`}
                         style={{ left: point.x, top: source.center, background: props.agentOf(item.from).hue }}
                         aria-hidden="true"
                       />
@@ -534,6 +544,7 @@ export const PulseTimeline = memo((props: PulseTimelineProps): ReactElement => {
                       className={`lc-pulse-lane-track${laneHovered(lane.id) ? ' lc-pulse-lane-hover' : ''}${matchedIds.has(lane.id) ? ' lc-pulse-lane-track-match' : ''}`}
                       style={{ height: lane.height, '--lc-lane-hue': hueOf(lane.id) } as CSSProperties}
                       data-lane={lane.id}
+                      onClick={(ev) => { if (ev.target === ev.currentTarget) props.onSelectAgent(lane.id) }}
                       onMouseEnter={() => { setHoveredLane(lane.id) }}
                       onMouseLeave={() => { setHoveredLane(current => current === lane.id ? null : current) }}
                     >
@@ -553,7 +564,7 @@ export const PulseTimeline = memo((props: PulseTimelineProps): ReactElement => {
                           <button
                             key={point.key}
                             type="button"
-                            className={`lc-pulse-event lc-pulse-kind-${kind} lc-pulse-tone-${tone}${point.x > layout.width * 0.65 ? ' lc-pulse-event-late' : ''}${selected ? ' lc-pulse-event-selected' : ''}${hoveredKey === item.key ? ' lc-pulse-event-hover' : ''}`}
+                            className={`lc-pulse-event lc-pulse-kind-${kind} lc-pulse-tone-${tone}${point.x > layout.width * 0.65 ? ' lc-pulse-event-late' : ''}${selected ? ' lc-pulse-event-selected' : ''}`}
                             style={{ ...channelStyle(from.hue, to.hue), left: point.x, top: point.y - lane.top }}
                             data-event-key={item.key}
                             data-record={item.kind}

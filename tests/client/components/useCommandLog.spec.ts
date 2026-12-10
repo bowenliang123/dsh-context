@@ -5,7 +5,7 @@ import { type Command } from '../../../src/client/commands'
 import { type CommandPageFetcher } from '../../../src/client/commandPages'
 import { useCommandLog, type CommandLog } from '../../../src/client/components/useCommandLog'
 import { type CommandPage } from '../../../src/shared/types'
-import { mount, until, click, makeKit, query, queryAll, text, typeText } from '../helpers/kit'
+import { mount, until, click, makeKit, query, queryAll, text, typeText, wheel } from '../helpers/kit'
 import { MissionPulse } from '../../../src/client/components/missionPulse'
 import { makeRichText } from '../../../src/client/components/richText'
 import { type CommsRow, type FleetDelegationRow } from '../../../src/client/fleetDetail'
@@ -472,30 +472,24 @@ describe('MissionPulse delegation records', () => {
       assert.equal(line.getAttribute('stroke'), 'red')
       assert.equal(line.getAttribute('stroke-dasharray'), null)
     }
-    const edge = query(mounted.container, '[data-edge-key="child:1:1000:relay"]')
-    await act(async () => { edge.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })) })
-    assert.ok(events[1].className.includes('lc-pulse-event-hover'))
-    assert.ok(edge.getAttribute('class')!.includes('lc-pulse-arrow-hover'))
-    await act(async () => { edge.dispatchEvent(new MouseEvent('mouseout', { bubbles: true })) })
-    assert.ok(!events[1].className.includes('lc-pulse-event-hover'))
-    assert.ok(!edge.getAttribute('class')!.includes('lc-pulse-arrow-hover'))
     const otherEdge = query(mounted.container, '[data-edge-key="child:2:2000:relay"]')
+    const edge = query(mounted.container, '[data-edge-key="child:1:1000:relay"]')
     await act(async () => {
       edge.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }))
       otherEdge.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }))
       edge.dispatchEvent(new MouseEvent('mouseout', { bubbles: true }))
     })
-    assert.ok(events[2].className.includes('lc-pulse-event-hover'))
-    assert.ok(!events[1].className.includes('lc-pulse-event-hover'))
+    assert.ok(!events[1].className.includes('lc-pulse-event-hover'), 'hovering keeps the record glyph as-is')
+    assert.ok(!otherEdge.getAttribute('class')!.includes('lc-pulse-arrow-hover'), 'hovering keeps the arrow as-is')
+    assert.ok(!events[2].className.includes('lc-pulse-event-hover'))
     await act(async () => { otherEdge.dispatchEvent(new MouseEvent('mouseout', { bubbles: true })) })
     await act(async () => {
       edge.dispatchEvent(new FocusEvent('focusin', { bubbles: true }))
       otherEdge.dispatchEvent(new FocusEvent('focusin', { bubbles: true }))
       edge.dispatchEvent(new FocusEvent('focusout', { bubbles: true }))
+      otherEdge.dispatchEvent(new FocusEvent('focusout', { bubbles: true }))
     })
-    assert.ok(events[2].className.includes('lc-pulse-event-hover'))
     assert.ok(!events[1].className.includes('lc-pulse-event-hover'))
-    await act(async () => { otherEdge.dispatchEvent(new FocusEvent('focusout', { bubbles: true })) })
     assert.ok(!events[2].className.includes('lc-pulse-event-hover'))
     await act(async () => { edge.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', bubbles: true })) })
     assert.ok(text(query(mounted.container, '.lc-pulse-inspector')).includes('second'))
@@ -532,6 +526,28 @@ describe('MissionPulse delegation records', () => {
     assert.ok(text(inspector).includes(kit.t('fleet.pulse.mode.continuable')))
     await click(query(inspector, '.lc-comms-detail-close'))
     assert.ok(text(query(mounted.container, '.lc-pulse-inspector')).includes('second'))
+    const childLabel = query(mounted.container, '[data-lane-label="child"]')
+    const childTrack = query(mounted.container, '[data-lane="child"]')
+    await act(async () => { query(childTrack, '.lc-pulse-event').dispatchEvent(new MouseEvent('click', { bubbles: true })) })
+    assert.ok(!childLabel.className.includes('lc-pulse-lane-selected'), 'a record pick never toggles the lane filter')
+    await act(async () => { childTrack.dispatchEvent(new MouseEvent('click', { bubbles: true })) })
+    assert.ok(childLabel.className.includes('lc-pulse-lane-selected'), 'clicking the lane band filters by its agent')
+    await act(async () => { childTrack.dispatchEvent(new MouseEvent('click', { bubbles: true })) })
+    assert.ok(!childLabel.className.includes('lc-pulse-lane-selected'), 'clicking the band again clears the filter')
+    const labels = query(mounted.container, '.lc-pulse-lane-labels')
+    Object.defineProperties(scroller, {
+      scrollHeight: { configurable: true, value: 400 },
+      clientHeight: { configurable: true, value: 100 },
+    })
+    scroller.scrollTop = 0
+    assert.equal(wheel(labels, 0, 120), true, 'wheeling the labels column rolls the timeline with it')
+    assert.equal(scroller.scrollTop, 120)
+    scroller.scrollTop = 400
+    assert.equal(wheel(labels, 0, 120), false, 'the bottom edge hands the wheel to the page')
+    assert.equal(wheel(labels, 0, -120), true)
+    assert.equal(scroller.scrollTop, 280)
+    scroller.scrollTop = 0
+    assert.equal(wheel(labels, 0, -120), false, 'the top edge hands the wheel to the page')
     await mounted.unmount()
   })
 

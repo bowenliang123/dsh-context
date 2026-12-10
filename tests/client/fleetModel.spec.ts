@@ -11,7 +11,7 @@ import { makeAgentHeads } from '../../src/client/agentHeads'
 import { watchFleetTab } from '../../src/client/fleetTab'
 import { createContextSettings } from '../../src/client/settings'
 import { measureDock } from '../../src/client/dockMeasure'
-import { clampSpacerScroll, containHorizontalOverscroll, wheelScrollHorizontally } from '../../src/client/overscroll'
+import { clampSpacerScroll, containHorizontalOverscroll, wheelScrollHorizontally, wheelScrollVertically } from '../../src/client/overscroll'
 import { activateViewTab, currentFleetMemberFocus, openContextSidebar, requestContextFocus, requestContextView, requestFleetMemberFocus, subscribeContextFocus, subscribeContextView, takeContextFocus, takeContextViewRequest, useFleetMemberFocus } from '../../src/client/viewFocus'
 import { disposeRetention } from '../../src/client/retention'
 import { DICT_EN } from '../../src/client/i18n'
@@ -566,6 +566,12 @@ function scroller(scrollLeft: number, clientWidth: number, scrollWidth: number):
   return el
 }
 
+function columnScroller(top: number, clientHeight: number, scrollHeight: number): HTMLDivElement {
+  const el = document.createElement('div')
+  Object.defineProperties(el, { scrollTop: { configurable: true, value: top, writable: true }, clientHeight: { configurable: true, value: clientHeight }, scrollHeight: { configurable: true, value: scrollHeight } })
+  return el
+}
+
 describe('containHorizontalOverscroll', () => {
   test('cancels only the horizontal gestures the scroller cannot consume', () => {
     const el = scroller(100, 100, 300)
@@ -619,6 +625,24 @@ describe('wheelScrollHorizontally', () => {
     release()
   })
 })
+
+describe('wheelScrollVertically', () => {
+  test('clamps inside the overflow and hands rails and sideways gestures to the page', () => {
+    const el = columnScroller(250, 100, 400)
+    const release = wheelScrollVertically(el, el)
+    assert.equal(wheel(el, 0, 120), true, 'the tail clamps at the max scroll')
+    assert.equal(el.scrollTop, 300)
+    assert.equal(wheel(el, 0, -120), true, 'the head clamps at the top')
+    assert.equal(el.scrollTop, 180)
+    assert.equal(wheel(el, 30, 0), false, 'horizontal gestures stay with the page')
+    release()
+    const rail = columnScroller(0, 300, 300)
+    const stopRail = wheelScrollVertically(rail, rail)
+    assert.equal(wheel(rail, 0, 120), false, 'a rail without overflow stays with the page')
+    stopRail()
+  })
+})
+
 })
 
 describe('viewFocus', () => {
