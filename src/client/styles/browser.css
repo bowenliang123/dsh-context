@@ -121,7 +121,8 @@
 .lc-sys-markdown div :is(h1, h2, h3, h4, h5, h6) { margin: 6px 0 2px; color: var(--dsw-alias-label-primary); }
 .lc-sys-text { margin: 0; padding: 0; max-height: none; overflow: visible; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--dsw-alias-label-primary); font: 11px/1.5 ui-monospace, monospace; }
 .lc-sys-diff-label { margin-bottom: 2px; color: var(--dsw-alias-label-secondary); font: 8.5px/1.35 ui-monospace, monospace; }
-.lc-sys-line { display: flex; gap: 5px; white-space: pre-wrap; overflow-wrap: anywhere; font: 10.5px/1.45 ui-monospace, monospace; }
+.lc-sys-line { display: flex; gap: 5px; white-space: pre-wrap; overflow-wrap: anywhere; font: 11px/1.5 ui-monospace, monospace; }
+.lc-sys-md :is(.lc-sys-text, .lc-sys-line) { font-family: inherit; font-size: 13px; line-height: 1.6; }
 .lc-sys-line-sign { flex: none; width: 9px; }
 .lc-sys-line-text { min-width: 0; overflow-wrap: anywhere; }
 .lc-sys-del { background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 8%, transparent); color: var(--dsw-alias-state-error-primary); }

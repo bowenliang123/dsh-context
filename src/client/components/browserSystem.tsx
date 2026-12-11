@@ -289,7 +289,7 @@ function SystemDocument(props: {
           </span>
         </RowToolbar>
       </div>
-      <div className="lc-sys-document-body" ref={bodyRef}>
+      <div className={`lc-sys-document-body${format === 'md' ? ' lc-sys-md' : ''}`} ref={bodyRef}>
         <ResetBanner block={layout === 'blocks' ? visibleBlocks[0] ?? visibleRemoved[0] : undefined} t={t} />
         {visibleNotices.map(notice => <div className="lc-sys-notice" key={`${notice.seq}:${notice.text}`}>{notice.text}</div>)}
         {visibleBlocks.length === 0 && visibleRemoved.length === 0 && visibleNotices.length === 0

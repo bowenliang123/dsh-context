@@ -87,6 +87,14 @@ describe('continuous system prompt document', () => {
     await m.unmount()
   })
 
+  test('the document body marks the markdown format so diff text follows it', async () => {
+    const m = await mountPrompt()
+    assert.ok(query(m.container, '.lc-sys-document-body').className.includes('lc-sys-md'))
+    await click(queryAll(m.container, '.lc-gran-btn').find(button => text(button) === 'Raw')!)
+    assert.equal(queryAll(m.container, '.lc-sys-document-body.lc-sys-md').length, 0)
+    await m.unmount()
+  })
+
   test('flat layout shows only effective prompt text and searches without splitting it', async () => {
     const m = await mountPrompt()
     assert.equal(query(m.container, 'button[aria-label="Blocks"]').getAttribute('aria-pressed'), 'true')
