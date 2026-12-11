@@ -589,20 +589,21 @@ export function makeContextBrowser(
             clearLabel={t('field.clear')}
             count={model?.shown.length ?? 0}
             tokens={model?.shownTokens ?? 0}
-            tip={t('tool.sortTip')}
             onChange={setRowQuery}
           >
-            {(['size', 'count', 'name'] as const).map(k => (
-              <button
-                key={k}
-                type="button"
-                className={`lc-gran-btn${toolSort === k ? ' lc-gran-on' : ''}`}
-                aria-pressed={toolSort === k}
-                onClick={() => { setToolSort(k) }}
-              >
-                {t(`tool.sort.${k}`)}
-              </button>
-            ))}
+            <span className="lc-gran" role="group" title={t('tool.sortTip')}>
+              {(['size', 'count', 'name'] as const).map(k => (
+                <button
+                  key={k}
+                  type="button"
+                  className={`lc-gran-btn${toolSort === k ? ' lc-gran-on' : ''}`}
+                  aria-pressed={toolSort === k}
+                  onClick={() => { setToolSort(k) }}
+                >
+                  {t(`tool.sort.${k}`)}
+                </button>
+              ))}
+            </span>
           </RowToolbar>
         )
         if (model === null || model.shown.length === 0) {
@@ -675,21 +676,22 @@ export function makeContextBrowser(
             clearLabel={t('field.clear')}
             count={shown.length}
             tokens={model.shownTokens}
-            tip={t('browser.kindTip')}
             onChange={setRowQuery}
           >
-            {model.kindCounts.map(({ k, n }) => (
-              <button
-                key={k}
-                type="button"
-                className={`lc-gran-btn${rowKind === k ? ' lc-gran-on' : ''}`}
-                aria-pressed={rowKind === k}
-                onClick={() => { setRowKind(rowKind === k ? null : k) }}
-              >
-                {t(`browser.kind.${k}`)}
-                <span className="lc-kind-n">{fmt(n)}</span>
-              </button>
-            ))}
+            <span className="lc-gran" role="group" title={t('browser.kindTip')}>
+              {model.kindCounts.map(({ k, n }) => (
+                <button
+                  key={k}
+                  type="button"
+                  className={`lc-gran-btn${rowKind === k ? ' lc-gran-on' : ''}`}
+                  aria-pressed={rowKind === k}
+                  onClick={() => { setRowKind(rowKind === k ? null : k) }}
+                >
+                  {t(`browser.kind.${k}`)}
+                  <span className="lc-kind-n">{fmt(n)}</span>
+                </button>
+              ))}
+            </span>
           </RowToolbar>
         )
       if (shown.length === 0) {

@@ -283,9 +283,9 @@ function SystemDocument(props: {
             <button type="button" aria-label={t('browser.systemBlocks')} aria-pressed={layout === 'blocks'} className={`lc-gran-btn${layout === 'blocks' ? ' lc-gran-on' : ''}`} onClick={() => { setLayout('blocks') }}>{t('browser.systemBlocks')}</button>
             <button type="button" aria-label={t('browser.systemFlat')} aria-pressed={layout === 'flat'} className={`lc-gran-btn${layout === 'flat' ? ' lc-gran-on' : ''}`} onClick={() => { setLayout('flat') }}>{t('browser.systemFlat')}</button>
           </span>
-          <span className="lc-gran">
-            <button type="button" className={`lc-gran-btn${format === 'raw' ? ' lc-gran-on' : ''}`} onClick={() => { setFormat('raw') }}>{t('browser.systemRaw')}</button>
-            <button type="button" className={`lc-gran-btn${format === 'md' ? ' lc-gran-on' : ''}`} onClick={() => { setFormat('md') }}>{t('browser.systemMarkdown')}</button>
+          <span className="lc-gran" role="group">
+            <button type="button" aria-pressed={format === 'raw'} className={`lc-gran-btn${format === 'raw' ? ' lc-gran-on' : ''}`} onClick={() => { setFormat('raw') }}>{t('browser.systemRaw')}</button>
+            <button type="button" aria-pressed={format === 'md'} className={`lc-gran-btn${format === 'md' ? ' lc-gran-on' : ''}`} onClick={() => { setFormat('md') }}>{t('browser.systemMarkdown')}</button>
           </span>
         </RowToolbar>
       </div>

@@ -70,7 +70,6 @@ export function RowToolbar(props: {
   clearLabel: string
   count: number
   tokens: number
-  tip?: string
   onChange: (v: string) => void
   onKeyDown?: (ev: ReactKeyboardEvent<HTMLInputElement>) => void
   inputTrailing?: ReactNode
@@ -89,9 +88,7 @@ export function RowToolbar(props: {
         trailing={props.inputTrailing}
       />
       <span className="lc-br-filter-stat">{`×${fmt(props.count)} ≈${fmt(props.tokens)}`}</span>
-      {props.children !== undefined
-        ? <span className="lc-gran" role="group" title={props.tip}>{props.children}</span>
-        : null}
+      {props.children}
       {props.trailing}
     </div>
   )
