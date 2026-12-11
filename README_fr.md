@@ -159,6 +159,10 @@ Une barre empilée par requête au modèle, plus précise qu’une barre par mes
 
 Choisissez **En direct** ou toute étape conservée, puis parcourez les éléments à partir desquels cette requête a été assemblée : sept catégories réductibles se développent en une ligne par élément avec son coût en tokens, et chaque élément se développe à son tour pour révéler son **contenu réel** : invite système, schéma JSON de chaque outil, texte des messages, raisonnement, arguments des outils et sorties des outils. Le contenu des compétences, catalogue des compétences disponibles, invocations `/skill` et chargements de l’outil `skill`, possède sa propre catégorie **Injections de compétences**, afin que l’empreinte contextuelle d’une compétence discrète ne puisse pas se cacher dans les catégories du contexte injecté et des résultats d’outils.
 
+- **Invite système en blocs** — dépliez la catégorie System Prompt pour lire l’invite en vigueur comme un document : chaque bloc porte un badge ordinal en haut à droite, le corps est rendu en Markdown et les blocs mis à jour affichent un diff par ligne à gauche (l’ancienne ligne − adjacente à la nouvelle +, les lignes inchangées en place). Brut et Markdown partagent les mêmes rails et la copie correspond à ce que vous voyez :
+
+![Invite système en blocs avec numéros par bloc et diff par ligne](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/context-browser-system-prompt.png)
+
 - **Qui fournit chaque outil** — chaque ligne de schéma d’outil comporte une puce de source établie au mieux : packages propriétaires `tool-*`, packages de fonctionnalités `dsh-*`, proxys `mcp:<server>` ou plugin exact suivi en direct depuis `tools.register()`. Triez par **taille / nom** et filtrez chaque catégorie selon ses propres champs de recherche :
 
 ![Schémas d’outils avec puces de source, filtre et tri](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/context-browser-tools.png)

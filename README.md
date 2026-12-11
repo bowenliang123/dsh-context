@@ -157,6 +157,10 @@ dsh plugin --profile web update dsh-context@latest
 
 选择 **当前** 或任一保留的步骤，即可浏览该请求由哪些内容组成：七个可折叠类别可展开为逐项列表，每项都显示 Token 开销；每项还可再次展开，查看其**实际内容**——系统提示词、每个工具的 JSON schema、消息文本、推理内容、工具参数和工具输出。技能内容（可用技能目录、`/skill` 调用和 `skill` 工具加载）有独立的 **Skill Injections** 类别，因此隐蔽技能的上下文占用不会藏在注入上下文或工具结果类别中。
 
+- **系统提示词分块视图** — 展开系统提示词类别，当前生效的完整提示词即以文档形式呈现：每个段落右上角有序号角标，正文按 Markdown 渲染；发生更新的段落左侧显示逐行增删（旧行 − 与新行 + 相邻，未改行保持原位），原始与 Markdown 共用同一行轨，复制内容与所见一致：
+
+![系统提示词分块视图：段落序号角标与逐行增删](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/context-browser-system-prompt.png)
+
 - **每种工具由谁提供** — 每行工具定义都带有尽力识别的来源标签：`tool-*` 表示一方软件包，`dsh-*` 表示功能软件包，`mcp:<server>` 表示代理，或显示由 `tools.register()` 实时监控的确切插件。可按**大小 / 名称**排序，并通过每个类别各自的可搜索字段进行筛选：
 
 ![Tool schemas with source chips, filter, and sort](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/context-browser-tools.png)

@@ -158,6 +158,10 @@ Ein gestapelter Balken pro Modellanfrage — feiner als pro Nachricht —, sodas
 
 Wähle **Live** oder einen beliebigen aufbewahrten Schritt und durchstöbere, woraus diese Anfrage zusammengesetzt wurde: sieben einklappbare Kategorien entfalten sich zu einer Zeile pro Element mit seinem Token-Preis, und jedes Element entfaltet sich erneut zu seinem **tatsächlichen Inhalt** — dem System-Prompt, dem JSON-Schema jedes Tools, Nachrichtentext, Schlussfolgern, Tool-Argumenten und Tool-Ausgaben. Skill-Inhalte (der Katalog verfügbarer Skills, `/skill`-Aufrufe und `skill`-Tool-Ladungen) haben ihre eigene Kategorie **Skill-Injektionen**, sodass sich der Kontext-Fußabdruck eines heimlichen Skills nicht in den Töpfen für injizierten Kontext und Tool-Ergebnisse verstecken kann.
 
+- **System-Prompt in Blöcken** — klappe die Kategorie System Prompt auf, um den geltenden Prompt als Dokument zu lesen: jeder Block trägt oben rechts eine Ordnungsnummer, die Textkörper rendern als Markdown, und aktualisierte Blöcke zeigen links einen zeilenweisen Diff (alte Zeile − neben neuer Zeile +, unveränderte Zeilen an Ort und Stelle). Original und Markdown teilen sich dieselben Schienen, und der Kopiertext entspricht genau der Ansicht:
+
+![System-Prompt in Blöcken mit Block-Nummern und Zeilen-Diff](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/context-browser-system-prompt.png)
+
 - **Wer welches Tool bereitstellt** — jede Tool-Schema-Zeile trägt einen Best-Effort-Quellen-Chip: `tool-*`-First-Party-Pakete, `dsh-*`-Fähigkeitspakete, `mcp:<server>`-Proxys oder das exakte Plugin, das live aus `tools.register()` beobachtet wird. Sortiere nach **Größe / Name** und filtere jede Kategorie nach ihren eigenen durchsuchbaren Feldern:
 
 ![Tool-Schemas mit Quellen-Chips, Filter und Sortierung](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/context-browser-tools.png)

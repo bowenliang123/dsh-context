@@ -159,6 +159,10 @@ One stacked bar per model request — finer than per-message — so you watch th
 
 Pick **Live** or any retained step, and browse what that request was assembled from: seven collapsible categories expand into one row per element with its token price, and every element expands again into its **actual content** — the system prompt, each tool's JSON schema, message text, reasoning, tool arguments, and tool outputs. Skill content (the available-skills catalog, `/skill` invocations, and `skill`-tool loads) has its own **Skill Injections** category, so a stealthy skill's context footprint can't hide inside the injected-context and tool-result buckets.
 
+- **Chunked system prompt view** — expand the System Prompt category to read the full prompt in force as a document: every block carries an ordinal badge at its top-right, bodies render as Markdown, and updated blocks show a per-line blame rail on the left (old − and new + lines adjacent, unchanged lines in place). Raw and Markdown share the same rails, and copy matches exactly what you see:
+
+![Chunked system prompt with per-block ordinals and inline line blame](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/context-browser-system-prompt.png)
+
 - **Who provides each tool** — every tool-schema row carries a best-effort source chip: `tool-*` first-party packages, `dsh-*` capability packages, `mcp:<server>` proxies, or the exact plugin watched live from `tools.register()`. Sort by **size / name**, and filter every category by its own searchable fields:
 
 ![Tool schemas with source chips, filter, and sort](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/context-browser-tools.png)

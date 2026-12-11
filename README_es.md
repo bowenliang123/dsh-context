@@ -159,6 +159,10 @@ Una barra apilada por solicitud al modelo, más detallada que por mensaje, para 
 
 Elige **En vivo** o cualquier paso conservado, y explora con qué se ensambló esa solicitud: siete categorías plegables se expanden en una fila por elemento con su coste en tokens, y cada elemento vuelve a expandirse en su **contenido real**: el prompt del sistema, el esquema JSON de cada herramienta, el texto de los mensajes, el razonamiento, los argumentos de herramientas y sus salidas. El contenido de habilidades, incluidos el catálogo de habilidades disponibles, las invocaciones de `/skill` y las cargas de la herramienta `skill`, tiene su propia categoría **Inyecciones de habilidades**, para que la huella de contexto de una habilidad sigilosa no pueda ocultarse entre el contexto inyectado y los resultados de herramientas.
 
+- **Prompt del sistema en bloques**: expande la categoría System Prompt para leer el prompt vigente como un documento: cada bloque lleva una insignia ordinal arriba a la derecha, el cuerpo se muestra como Markdown y los bloques actualizados muestran un diff por línea a la izquierda (la línea antigua − junto a la nueva +, las sin cambios en su sitio). Original y Markdown comparten los mismos rieles y la copia coincide con lo que ves:
+
+![Prompt del sistema en bloques con ordinales por bloque y diff por línea](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/context-browser-system-prompt.png)
+
 - **Quién proporciona cada herramienta**: cada fila de esquema de herramienta incluye una etiqueta de origen obtenida con la mayor precisión posible: paquetes propios `tool-*`, paquetes de capacidades `dsh-*`, proxies `mcp:<server>` o el plugin exacto observado en vivo desde `tools.register()`. Ordena por **tamaño / nombre** y filtra cada categoría por sus propios campos de búsqueda:
 
 ![Esquemas de herramientas con etiquetas de origen, filtro y orden](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/context-browser-tools.png)
