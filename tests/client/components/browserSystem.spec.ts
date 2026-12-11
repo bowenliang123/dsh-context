@@ -115,7 +115,7 @@ describe('continuous system prompt document', () => {
       value: { writeText: vi.fn().mockImplementation((value: string) => { copied = value; return Promise.resolve(true) }) },
     })
     await click(query(m.container, '.lc-rich-copy'))
-    assert.equal(copied, 'You are an AI agent powered by DeepSeek Harness.\n\nUse the `read` tool.\n\nPrompt notice\n\nThe following replaces the earlier instructions from deployment:persona-prefix.\n\nnew model')
+    assert.equal(copied, 'Prompt notice\n\nYou are an AI agent powered by DeepSeek Harness.\n\nThe following replaces the earlier instructions from deployment:persona-prefix.\n\nnew model\n\nUse the `read` tool.')
     await typeText(query<HTMLInputElement>(m.container, '.lc-sys-document input'), 'not-present')
     assert.equal(text(query(m.container, '.lc-find-count')), '0/0')
     assert.ok(text(m.container).includes('You are an AI agent powered by DeepSeek Harness.'))

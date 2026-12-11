@@ -30,6 +30,7 @@ test('folds effective sections in canonical order and retains previous values fo
   assert.equal(prompt.blocks[0].previous?.text, 'old model')
   assert.equal(prompt.blocks[0].change, 'updated')
   assert.equal(prompt.blocks[0].notice, 'The following replaces the earlier instructions from deployment:persona-prefix.')
+  assert.equal(effectiveTextOf(prompt), 'The following replaces the earlier instructions from deployment:persona-prefix.\n\nnew model\n\nZ instruction')
   assert.deepEqual(changedPromptOf(prompt, [systems[1]]).blocks.map(block => block.name), ['deployment:persona-prefix'])
 })
 
@@ -272,26 +273,39 @@ test('sorts same-order structured sections by name', () => {
   assert.deepEqual(reversed?.blocks.map(block => block.name), ['B', 'a'])
 })
 
-test('effective text preserves current block order and excludes earlier reset content', () => {
+test('effective text follows section order and excludes earlier reset content', () => {
   const first = node(1, [{ name: 'x', order: 1, state: 'active', contentIndex: 1 }])
   const second = node(2, [{ name: 'x', order: 1, state: 'active', contentIndex: 1 }], { reset: true, position: 1 })
   const contents = new Map([[1, content('old notice', 'old x')], [2, content('new notice', 'new x')]])
   const prompt = effectivePromptOf([first, second], contents)
-  assert.equal(effectiveTextOf([first, second], prompt!, contents), 'new notice\n\nnew x')
+  assert.equal(effectiveTextOf(prompt!), 'new notice\n\nnew x')
   const update = node(3, [{ name: 'x', order: 1, state: 'active', contentIndex: 1, noticeIndex: [0] }])
   const all = [first, update]
   const withUpdate = new Map([[1, content('', 'old x')], [3, content('update notice', 'new x')]])
   const updatedPrompt = effectivePromptOf(all, withUpdate)
-  assert.equal(effectiveTextOf(all, updatedPrompt!, withUpdate), 'update notice\n\nnew x')
+  assert.equal(effectiveTextOf(updatedPrompt!), 'update notice\n\nnew x')
   const superseded = node(4, [{ name: 'x', order: 1, state: 'active', contentIndex: 1, noticeIndex: [0] }])
   const replacement = node(5, [{ name: 'x', order: 1, state: 'active', contentIndex: 0 }])
   const replacementContents = new Map([[4, content('old notice', 'old x')], [5, content('new x')]])
   const replacementPrompt = effectivePromptOf([superseded, replacement], replacementContents)
-  assert.equal(effectiveTextOf([superseded, replacement], replacementPrompt!, replacementContents), 'new x')
+  assert.equal(effectiveTextOf(replacementPrompt!), 'new x')
   const retired = node(6, [{ name: 'x', state: 'retired', noticeIndex: [0] }])
   const retiredContents = new Map([[6, content('retire x')]])
   const retiredPrompt = effectivePromptOf([retired], retiredContents)
-  assert.equal(effectiveTextOf([retired], retiredPrompt!, retiredContents), 'retire x')
+  assert.equal(effectiveTextOf(retiredPrompt!), 'retire x')
+})
+
+test('drops pre-reset retirements from the effective text', () => {
+  const retired = node(10, [{ name: 'x', state: 'retired', noticeIndex: [0] }])
+  const reset = node(20, [{ name: 'y', order: 1, state: 'active', contentIndex: 0 }], { reset: true })
+  const contents = new Map([
+    [10, content('The earlier instructions from x no longer apply.')],
+    [20, content('Fresh instructions.')],
+  ])
+  const prompt = effectivePromptOf([retired, reset], contents)
+  assert.ok(prompt)
+  assert.equal(prompt.removed.length, 0)
+  assert.equal(effectiveTextOf(prompt), 'Fresh instructions.')
 })
 
 test('systemsAt reconstructs archived positions and excludes shadowed nodes', () => {

@@ -332,7 +332,7 @@ export function systemRowsElement(props: {
   const ready = required.every(system => contents.has(system.seq))
   const prompt = ready ? effectivePromptOf(promptRows, contents, removedSystems) : null
   if (prompt !== null) {
-    const flatText = effectiveTextOf(promptRows, prompt, contents)
+    const flatText = effectiveTextOf(prompt)
     return <SystemDocument
       prompt={prompt}
       deltaPrompt={changedPromptOf(prompt, rows, removedSystems)}

@@ -32,6 +32,12 @@ function compareSystems(a: SystemPromptNode, b: SystemPromptNode): number {
   return (a.position ?? a.seq) - (b.position ?? b.seq) || a.seq - b.seq
 }
 
+function compareSections(a: EffectiveSection, b: EffectiveSection): number {
+  const order = a.order - b.order
+  if (order !== 0) return order
+  return a.opaque === true && b.opaque === true ? a.seq - b.seq : a.name < b.name ? -1 : Number(a.name > b.name)
+}
+
 function textAt(content: HeaderEpochContent, index: number | undefined): string | undefined {
   if (index === undefined) return undefined
   return content.systemBlocks?.[index]?.text
@@ -81,6 +87,7 @@ function applySystem(
   const baseline = new Map(active)
   if (system.reset === true) {
     active.clear()
+    removed.length = 0
     if (notices !== undefined) notices.length = 0
   }
   if (system.sections === undefined) {
@@ -180,11 +187,7 @@ export function effectivePromptOf(
       })
     }
   }
-  const blocks = [...active.values()].sort((a, b) => {
-    const order = a.order - b.order
-    if (order !== 0) return order
-    return a.opaque === true && b.opaque === true ? a.seq - b.seq : a.name < b.name ? -1 : Number(a.name > b.name)
-  })
+  const blocks = [...active.values()].sort(compareSections)
   return { blocks, removed, notices, total: blocks.length }
 }
 
@@ -205,44 +208,13 @@ export function changedPromptOf(
 }
 
 export function effectiveTextOf(
-  systems: readonly SystemPromptNode[],
   prompt: EffectivePrompt,
-  contents: ReadonlyMap<number, HeaderEpochContent>,
 ): string {
-  const ordered = [...systems].sort(compareSystems)
-  let resetAt = -1
-  for (const [index, system] of ordered.entries()) {
-    if (system.reset === true) resetAt = index
-  }
-  const current = resetAt >= 0 ? ordered.slice(resetAt) : ordered
-  const active = new Map(prompt.blocks.map(block => [block.name, block]))
   const texts: string[] = []
-  for (const system of current) {
-    const content = contents.get(system.seq) as HeaderEpochContent
-    if (system.sections === undefined) {
-      texts.push(content.system as string)
-      continue
-    }
-    const blocks = content.systemBlocks as { text: string }[]
-    const byContent = new Map(
-      system.sections.filter(section => section.contentIndex !== undefined).map(section => [section.contentIndex, section]),
-    )
-    const byNotice = new Map(system.sections.flatMap(section => (section.noticeIndex ?? []).map(index => [index, section] as const)))
-    for (const [index, block] of blocks.entries()) {
-      const text = block.text.trim()
-      if (text === '') continue
-      const section = byContent.get(index)
-      if (section !== undefined) {
-        if (active.get(section.name)?.seq === system.seq) texts.push(text)
-        continue
-      }
-      const noticed = byNotice.get(index)
-      if (noticed !== undefined) {
-        if (noticed.state === 'retired' || active.get(noticed.name)?.seq === system.seq) texts.push(text)
-        continue
-      }
-      texts.push(text)
-    }
+  for (const notice of prompt.notices) texts.push(notice.text)
+  for (const block of [...prompt.blocks, ...prompt.removed].sort(compareSections)) {
+    if (block.notice !== undefined) texts.push(block.notice)
+    if (block.text !== '') texts.push(block.text)
   }
-  return texts.filter(text => text !== '').join('\n\n')
+  return texts.filter(text => text.trim() !== '').join('\n\n')
 }
