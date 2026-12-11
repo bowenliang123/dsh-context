@@ -42,6 +42,8 @@ const STAT_TIP_CLOSE_MS = 120
 
 const EMPTY_RECENT: RecentFacts = { requests: [], events: [] }
 
+const PANEL_BAR_EXPONENT = 0.5
+
 const FOLD_KEY = 'dsh-context:section-folded'
 
 const LANE_STYLE: CSSProperties = {
@@ -403,10 +405,10 @@ export function makeContextSection(ctx: ClientCtx, kit: ViewKit): (props: Contex
                             ? (
                               <span
                                 className="lc-psec-stack animate-lc-bar-in motion-reduce:animate-none"
-                                style={{ height: `${step.gross / max * 100}%`, transformOrigin: '50% 100%' }}
+                                style={{ height: `${Math.pow(step.gross / max, PANEL_BAR_EXPONENT) * 100}%`, transformOrigin: '50% 100%' }}
                               >
                                 {step.up.map(part => (
-                                  <span key={part.key} className="lc-psec-seg" style={{ flexGrow: part.value, background: part.color }} />
+                                  <span key={part.key} className="lc-psec-seg" style={{ flexGrow: Math.pow(part.value, PANEL_BAR_EXPONENT), background: part.color }} />
                                 ))}
                               </span>
                             )

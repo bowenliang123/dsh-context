@@ -145,6 +145,8 @@ describe('ContextSection', () => {
     assert.equal(queryAll(m.container, '.lc-psec-down').length, 1)
     assert.equal(queryAll(m.container, '.lc-psec-flags').length, 0, 'a session without milestones keeps the bare plot')
     assert.ok(query(cols[0], '.lc-psec-stack').className.includes('animate-lc-bar-in'))
+    assert.equal(query(cols[0], '.lc-psec-stack').style.height, '100%')
+    assert.deepEqual(queryAll(cols[0], '.lc-psec-seg').map(seg => seg.style.flexGrow), [String(Math.sqrt(10)), String(Math.sqrt(10))])
 
     await click(cols[0])
     assert.equal(tab.clicks(), 1)
@@ -175,6 +177,31 @@ describe('ContextSection', () => {
     await click(stats[3])
     assert.equal(tab.clicks(), beforeCta + 5, 'an absent Fleet tab falls back to Context')
     assert.equal(takeContextViewRequest('s1'), null)
+    await m.unmount()
+  })
+
+  test('panel bar heights and segment grows scale through the power exponent', async () => {
+    const data = head({
+      requests: [
+        request(1),
+        request(3, { assistant: 420, total: 1220 }),
+        request(5, { turn: undefined, step: undefined, assistant: 800, tool: 700, total: 1900 }),
+      ],
+      last: { seq: 5, total: 1900 },
+    })
+    const Section = section()
+    const m = await mount(h(Section, { sessionId: 's1', useProjection: projectionsOf(data) }))
+    await flush()
+    const cols = queryAll(m.container, '.lc-psec-col')
+    assert.equal(cols.length, 2)
+    const stacks = cols.map(col => query(col, '.lc-psec-stack'))
+    assert.equal(stacks[0].style.height, `${Math.sqrt(20 / 930) * 100}%`)
+    assert.equal(stacks[1].style.height, '100%')
+    assert.deepEqual(cols.flatMap(col => queryAll(col, '.lc-psec-seg').map(seg => seg.style.flexGrow)), [
+      String(Math.sqrt(20)),
+      String(Math.sqrt(380)),
+      String(Math.sqrt(550)),
+    ])
     await m.unmount()
   })
 
