@@ -56,16 +56,20 @@ interface FindMarks {
   restore: () => void
 }
 
-function textNodesOf(root: HTMLElement): Text[] {
+function textNodesOf(root: HTMLElement, skip?: string): Text[] {
   const nodes: Text[] = []
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
-  for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) nodes.push(node as Text)
+  for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+    const text = node as Text
+    if (skip !== undefined && text.parentElement?.closest(skip) !== null) continue
+    nodes.push(text)
+  }
   return nodes
 }
 
-export function markMatches(root: HTMLElement, query: string, active: number): FindMarks {
+export function markMatches(root: HTMLElement, query: string, active: number, skip?: string): FindMarks {
   const needle = query.toLowerCase()
-  const nodes = textNodesOf(root)
+  const nodes = textNodesOf(root, skip)
   const starts: number[] = []
   const ends: number[] = []
   let text = ''

@@ -94,6 +94,8 @@ const CHANGE_LABELS: Record<PromptChange, string> = {
   unchanged: 'browser.change.unchanged',
 }
 
+const SEARCH_SKIP = '.lc-sys-block-head, .lc-sys-reset, .lc-sys-diff-label, .lc-sys-line-sign, .lc-br-note'
+
 function changeLabel(t: Translate, block: EffectiveSection): string {
   return t(CHANGE_LABELS[block.change])
 }
@@ -163,7 +165,7 @@ function DocumentBlock({ block, format, t, flat = false }: {
   flat?: boolean
 }): ReactElement {
   return (
-    <section className={`lc-sys-block${flat ? ' lc-sys-flat' : ''}`} data-search={`${block.name}\n${block.text}`}>
+    <section className={`lc-sys-block${flat ? ' lc-sys-flat' : ''}`} data-search={block.text}>
       {flat ? null : <SectionTitle block={block} t={t} />}
       <BlockBody block={block} format={format} t={t} />
       {block.notice === undefined ? null : <div className="lc-sys-notice">{block.notice}</div>}
@@ -200,23 +202,21 @@ function SystemDocument(props: {
       setMatchCapped(false)
       return
     }
-    const found = markMatches(root, needle, active)
+    const found = markMatches(root, needle, active, SEARCH_SKIP)
     setMatchCount(found.count)
     setMatchCapped(found.capped)
     return () => { found.restore() }
   }, [query, format, prompt, deltaPrompt, active, layout])
-  const blocks = useMemo(() => {
-    const q = query.trim().toLowerCase()
-    return blockPrompt.blocks.filter(block => `${block.name}\n${block.text}`.toLowerCase().includes(q))
-  }, [blockPrompt.blocks, query])
-  const removed = useMemo(() => {
-    const q = query.trim().toLowerCase()
-    return blockPrompt.removed.filter(block => `${block.name}\n${block.previous?.text ?? ''}`.toLowerCase().includes(q))
-  }, [blockPrompt.removed, query])
+  const q = query.trim().toLowerCase()
+  const blocks = useMemo(() => blockPrompt.blocks.filter(block => block.text.toLowerCase().includes(q)
+    || (block.notice ?? '').toLowerCase().includes(q)
+    || (block.previous?.text ?? '').toLowerCase().includes(q)), [blockPrompt.blocks, q])
+  const removed = useMemo(() => blockPrompt.removed.filter(block => (block.previous?.text ?? '').toLowerCase().includes(q)
+    || (block.notice ?? '').toLowerCase().includes(q)), [blockPrompt.removed, q])
   const flatBlock: EffectiveSection = { name: 'system', order: 0, text: flatText, seq: prompt.blocks.at(-1)?.seq ?? 0, change: 'unchanged' }
   const visibleBlocks = layout === 'flat' ? [flatBlock] : blocks
   const visibleRemoved = layout === 'flat' || !delta ? [] : removed
-  const visibleNotices = layout === 'flat' ? [] : blockPrompt.notices.filter(notice => notice.text.toLowerCase().includes(query.trim().toLowerCase()))
+  const visibleNotices = layout === 'flat' ? [] : blockPrompt.notices.filter(notice => notice.text.toLowerCase().includes(q))
   const changedCount = blockPrompt.blocks.length + blockPrompt.removed.length
   const visibleTexts = [
     ...visibleNotices.map(notice => notice.text),
@@ -297,7 +297,7 @@ function SystemDocument(props: {
           : null}
         {visibleBlocks.map(block => <DocumentBlock key={`${block.name}:${block.seq}`} block={block} format={format} t={t} flat={layout === 'flat'} />)}
         {visibleRemoved.map(block => (
-          <section className="lc-sys-block lc-sys-removed" key={`${block.name}:${block.seq}`} data-search={`${block.name}\n${block.previous?.text ?? ''}`}>
+          <section className="lc-sys-block lc-sys-removed" key={`${block.name}:${block.seq}`} data-search={block.previous?.text ?? ''}>
             <SectionTitle block={block} t={t} />
             {block.notice === undefined ? null : <div className="lc-sys-notice">{block.notice}</div>}
             {block.previous?.text ? <pre className="lc-ts-desc-body lc-sys-text">{block.previous.text}</pre> : null}

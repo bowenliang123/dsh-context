@@ -255,6 +255,23 @@ describe('continuous system prompt document', () => {
     await m.unmount()
   })
 
+  test('search matches prompt text only, never block names or header metadata', async () => {
+    const m = await mountPrompt()
+    const search = query<HTMLInputElement>(m.container, '.lc-sys-document input')
+    await typeText(search, 'identity')
+    assert.ok(text(m.container).includes('No matching sections'), 'a name-only query keeps no blocks')
+    assert.equal(queryAll(m.container, '[data-search]').length, 0)
+    await typeText(search, 'Harness')
+    await until(() => queryAll(m.container, 'mark.lc-find-mark').length > 0, 'body match is highlighted')
+    const marks = queryAll(m.container, 'mark.lc-find-mark')
+    assert.equal(marks.length, 1, 'the block name chip is not marked')
+    assert.equal(text(marks[0]), 'Harness')
+    assert.equal(text(query(m.container, '.lc-sys-find-nav .lc-find-count')), '1/1')
+    await typeText(search, 'old')
+    assert.equal(queryAll(m.container, '[data-search]').length, 1, 'old diff text keeps its block visible')
+    await m.unmount()
+  })
+
   test('caps search navigation at the shared match limit', async () => {
     const systems = [node(10, undefined)]
     const epochs = new Map<number, HeaderEpochContent>([[10, { system: 'model '.repeat(501), tools: [] }]])
