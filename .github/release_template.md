@@ -1,16 +1,12 @@
 ## Install / Update
 
-Install the `dsh-context` plugin on [DeepSeek Harness](https://www.deepseek.com/harness/) with released [NPM package](https://www.npmjs.com/package/dsh-context):
+Install or update the `dsh-context` plugin on [DeepSeek Harness](https://www.deepseek.com/harness/) with the released [NPM package](https://www.npmjs.com/package/dsh-context):
 
-```sh
-dsh plugin --profile web add dsh-context@latest
-```
+在 [DeepSeek Harness](https://www.deepseek.com/harness/) 中通过已发布的 [NPM 包](https://www.npmjs.com/package/dsh-context) 安装或更新 `dsh-context` 插件：
 
-Update the `dsh-context` plugin:
-
-```sh
-dsh plugin --profile web update dsh-context@latest
-```
+| Install | Update |
+| --- | --- |
+| Open **Plugins** → Click **Add plugin** → Type `dsh-context` → Click **Install**.<br><img src="https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/add-plugin-wizard.png" alt="Add plugin wizard" width="100%"> | Open **Plugins** → Open the `dsh-context` detail page → Click **Update**.<br><img src="https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/update-plugin-wizard.png" alt="Update button on the plugin detail page" width="100%"> |
 
 ## What's New
 
