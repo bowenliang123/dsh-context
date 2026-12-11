@@ -133,6 +133,7 @@ export const DICT_PT = {
   'showHide.hide': 'Ocultar',
   'settings.gran': 'Linha do tempo · Granularidade',
   'settings.mode': 'Linha do tempo · Exibição',
+  'settings.metric': 'Linha do tempo · Métrica',
   'settings.overviewAuto': 'Linha do tempo · Visão geral automática',
   'settings.overviewRange': 'Insights de contexto · Intervalo padrão',
   'settings.overviewAutoSteps': '{n} etapas',

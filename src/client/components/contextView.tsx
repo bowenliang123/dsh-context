@@ -159,7 +159,7 @@ export function makeContextView(
       setTimelineMode(mode)
       if (mode === 'delta' && !overview) setAdaptive(true)
     }
-    const [metric, setMetric] = useState<TimelineMetric | null>('duration')
+    const [metric, setMetric] = useState<TimelineMetric | null>(() => metricOfChoice(settings.defaultTimelineMetric()))
     const [focusTurn, setFocusTurn] = useState<number | null>(null)
     const [focusSeq, setFocusSeq] = useState<number | null>(null)
     const [jump, setJump] = useState<ContextFocusRequest | null>(null)

@@ -1,4 +1,4 @@
-import type { BalanceSource, DefaultDeltaBase, DefaultFileSort, DefaultGranularity, DefaultOverviewRange, DefaultPlacement, DefaultToolSort, DefaultTimelineMode, FleetTab, InsightsEntry, OverviewAutoSteps, SessionPanelCard, SettingsField } from '../shared/types'
+import type { BalanceSource, DefaultDeltaBase, DefaultFileSort, DefaultGranularity, DefaultOverviewRange, DefaultPlacement, DefaultTimelineMetric, DefaultToolSort, DefaultTimelineMode, FleetTab, InsightsEntry, OverviewAutoSteps, SessionPanelCard, SettingsField } from '../shared/types'
 
 export type { DefaultDeltaBase, DefaultFileSort, DefaultToolSort, SettingsField } from '../shared/types'
 
@@ -22,6 +22,7 @@ export interface SettingsState {
   placement: DefaultPlacement
   granularity: DefaultGranularity
   mode: DefaultTimelineMode
+  metric: DefaultTimelineMetric
   deltaBase: DefaultDeltaBase
   toolSort: DefaultToolSort
   fileSort: DefaultFileSort
@@ -41,6 +42,7 @@ export interface ContextSettings {
   defaultPlacement(): DefaultPlacement
   defaultGranularity(): DefaultGranularity
   defaultTimelineMode(): DefaultTimelineMode
+  defaultTimelineMetric(): DefaultTimelineMetric
   defaultDeltaBase(): DefaultDeltaBase
   defaultToolSort(): DefaultToolSort
   defaultFileSort(): DefaultFileSort
@@ -58,6 +60,7 @@ type Prefs = {
   placement?: DefaultPlacement
   granularity?: DefaultGranularity
   mode?: DefaultTimelineMode
+  metric?: DefaultTimelineMetric
   deltaBase?: DefaultDeltaBase
   toolSort?: DefaultToolSort
   fileSort?: DefaultFileSort
@@ -80,6 +83,7 @@ function prefsOf(value: unknown): Prefs {
     ...(v.defaultPlacement === 'all' || v.defaultPlacement === 'tab' || v.defaultPlacement === 'sidebar' || v.defaultPlacement === 'hide' ? { placement: v.defaultPlacement } : {}),
     ...(v.defaultGranularity === 'step' || v.defaultGranularity === 'turn' ? { granularity: v.defaultGranularity } : {}),
     ...(v.defaultTimelineMode === 'total' || v.defaultTimelineMode === 'delta' ? { mode: v.defaultTimelineMode } : {}),
+    ...(v.defaultTimelineMetric === 'duration' || v.defaultTimelineMetric === 'tps' || v.defaultTimelineMetric === 'cache' || v.defaultTimelineMetric === 'none' ? { metric: v.defaultTimelineMetric } : {}),
     ...(v.defaultDeltaBase === 'step' || v.defaultDeltaBase === 'turn' ? { deltaBase: v.defaultDeltaBase } : {}),
     ...(v.defaultToolSort === 'size' || v.defaultToolSort === 'count' || v.defaultToolSort === 'name' ? { toolSort: v.defaultToolSort } : {}),
     ...(v.defaultFileSort === 'count' || v.defaultFileSort === 'lines' || v.defaultFileSort === 'latest' || v.defaultFileSort === 'path' || v.defaultFileSort === 'name' ? { fileSort: v.defaultFileSort } : {}),
@@ -95,7 +99,7 @@ function prefsOf(value: unknown): Prefs {
 }
 
 export function createContextSettings(): ContextSettings {
-  let state: SettingsState = { status: 'loading', placement: 'all', granularity: 'step', mode: 'total', deltaBase: 'step', toolSort: 'count', fileSort: 'lines', insightsEntry: 'show', overviewAutoSteps: '100', overviewRange: '30d', fleetTab: 'show', sessionPanelCard: 'show', balanceSource: 'account', promptPrefix: '', promptSuffix: '', writable: false }
+  let state: SettingsState = { status: 'loading', placement: 'all', granularity: 'step', mode: 'total', metric: 'duration', deltaBase: 'step', toolSort: 'count', fileSort: 'lines', insightsEntry: 'show', overviewAutoSteps: '100', overviewRange: '30d', fleetTab: 'show', sessionPanelCard: 'show', balanceSource: 'account', promptPrefix: '', promptSuffix: '', writable: false }
   let scope: SettingsScopeLike | undefined
   const listeners = new Set<() => void>()
   const unchanged = (a: SettingsState, b: SettingsState): boolean =>
@@ -118,6 +122,7 @@ export function createContextSettings(): ContextSettings {
       placement: prefs.placement ?? (raw?.defaultPlacement === undefined ? state.placement : 'all'),
       granularity: prefs.granularity ?? state.granularity,
       mode: prefs.mode ?? state.mode,
+      metric: prefs.metric ?? state.metric,
       deltaBase: prefs.deltaBase ?? state.deltaBase,
       toolSort: prefs.toolSort ?? state.toolSort,
       fileSort: prefs.fileSort ?? state.fileSort,
@@ -149,6 +154,7 @@ export function createContextSettings(): ContextSettings {
     defaultPlacement: () => state.placement,
     defaultGranularity: () => state.granularity,
     defaultTimelineMode: () => state.mode,
+    defaultTimelineMetric: () => state.metric,
     defaultDeltaBase: () => state.deltaBase,
     defaultToolSort: () => state.toolSort,
     defaultFileSort: () => state.fileSort,

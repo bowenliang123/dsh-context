@@ -133,6 +133,7 @@ export const DICT_EN = {
   'showHide.hide': 'Hide',
   'settings.gran': 'Context Timeline · Granularity',
   'settings.mode': 'Context Timeline · Display',
+  'settings.metric': 'Context Timeline · Metric',
   'settings.overviewAuto': 'Context Timeline · Auto Overview',
   'settings.overviewRange': 'Context Insights · Default range',
   'settings.overviewAutoSteps': '{n} steps',

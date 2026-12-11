@@ -133,6 +133,7 @@ export const DICT_RU = {
   'showHide.hide': 'Скрыть',
   'settings.gran': 'Хронология · Гранулярность',
   'settings.mode': 'Хронология · Отображение',
+  'settings.metric': 'Хронология · Метрика',
   'settings.overviewAuto': 'Хронология · Автообзор',
   'settings.overviewRange': 'Обзор контекста · Диапазон по умолчанию',
   'settings.overviewAutoSteps': '{n} шагов',

@@ -176,6 +176,8 @@ export type DefaultGranularity = 'step' | 'turn'
 
 export type DefaultTimelineMode = 'total' | 'delta'
 
+export type DefaultTimelineMetric = 'duration' | 'tps' | 'cache' | 'none'
+
 export type DefaultDeltaBase = 'step' | 'turn'
 
 export type DefaultFileSort = 'count' | 'lines' | 'latest' | 'path' | 'name'
@@ -200,6 +202,7 @@ export interface PluginSettings {
   defaultPlacement: DefaultPlacement
   defaultGranularity: DefaultGranularity
   defaultTimelineMode: DefaultTimelineMode
+  defaultTimelineMetric: DefaultTimelineMetric
   defaultDeltaBase: DefaultDeltaBase
   defaultToolSort: DefaultToolSort
   defaultFileSort: DefaultFileSort

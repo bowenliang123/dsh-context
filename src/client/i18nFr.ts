@@ -133,6 +133,7 @@ export const DICT_FR = {
   'showHide.hide': 'Masquer',
   'settings.gran': 'Chronologie · Granularité',
   'settings.mode': 'Chronologie · Affichage',
+  'settings.metric': 'Chronologie · Métrique',
   'settings.overviewAuto': 'Chronologie · Vue d’ensemble automatique',
   'settings.overviewRange': 'Analyse du contexte · Plage par défaut',
   'settings.overviewAutoSteps': '{n} étapes',

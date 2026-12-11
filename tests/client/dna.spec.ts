@@ -380,6 +380,7 @@ describe('createContextSettings defaults', () => {
       placement: 'all',
       granularity: 'step',
       mode: 'total',
+      metric: 'duration',
       deltaBase: 'step',
       toolSort: 'count',
       fileSort: 'lines',
@@ -434,6 +435,8 @@ describe('set', () => {
     assert.equal(s.overviewAutoSteps(), 'off')
     s.set('defaultOverviewRange', 'today')
     assert.equal(s.defaultOverviewRange(), 'today')
+    s.set('defaultTimelineMetric', 'none')
+    assert.equal(s.defaultTimelineMetric(), 'none')
     s.attach(new TestSettingsScope({ status: 'ready', value: { defaultPlacement: 'hide' }, writable: true }))
     assert.equal(s.defaultPlacement(), 'hide')
     s.set('defaultPlacement', 'all')
@@ -523,6 +526,7 @@ describe('attach', () => {
         defaultPlacement: 'sidebar',
         defaultGranularity: 'turn',
         defaultTimelineMode: 'delta',
+        defaultTimelineMetric: 'tps',
         defaultDeltaBase: 'turn',
         defaultToolSort: 'name',
         defaultFileSort: 'path',
@@ -543,6 +547,7 @@ describe('attach', () => {
       placement: 'sidebar',
       granularity: 'turn',
       mode: 'delta',
+      metric: 'tps',
       deltaBase: 'turn',
       toolSort: 'name',
       fileSort: 'path',
@@ -559,12 +564,13 @@ describe('attach', () => {
     const defaults = createContextSettings()
     defaults.attach(new TestSettingsScope({
       status: 'ready',
-      value: { defaultPlacement: 'all', defaultGranularity: 'step', defaultTimelineMode: 'total', defaultDeltaBase: 'step', defaultToolSort: 'count', defaultFileSort: 'lines', insightsEntry: 'show', overviewAutoSteps: '200', defaultOverviewRange: '7d', sessionPanelCard: 'show' },
+      value: { defaultPlacement: 'all', defaultGranularity: 'step', defaultTimelineMode: 'total', defaultTimelineMetric: 'cache', defaultDeltaBase: 'step', defaultToolSort: 'count', defaultFileSort: 'lines', insightsEntry: 'show', overviewAutoSteps: '200', defaultOverviewRange: '7d', sessionPanelCard: 'show' },
       writable: false,
     }))
     assert.equal(defaults.defaultPlacement(), 'all')
     assert.equal(defaults.defaultGranularity(), 'step')
     assert.equal(defaults.defaultTimelineMode(), 'total')
+    assert.equal(defaults.defaultTimelineMetric(), 'cache')
     assert.equal(defaults.defaultDeltaBase(), 'step')
     assert.equal(defaults.defaultToolSort(), 'count')
     assert.equal(defaults.defaultFileSort(), 'lines')
@@ -593,6 +599,7 @@ describe('attach', () => {
         placement: 'all',
         granularity: 'step',
         mode: 'total',
+        metric: 'duration',
         deltaBase: 'step',
         toolSort: 'count',
         fileSort: 'lines',
@@ -613,12 +620,13 @@ describe('attach', () => {
     const s = createContextSettings()
     s.attach(new TestSettingsScope({
       status: 'ready',
-      value: { defaultPlacement: 'window', defaultGranularity: 'bogus', defaultTimelineMode: 7, defaultDeltaBase: 'bogus', defaultToolSort: 'alpha', defaultFileSort: 'alpha', insightsEntry: 42, overviewAutoSteps: 200, defaultOverviewRange: 'week', fleetTab: 7, sessionPanelCard: 'visible', balanceSource: 'credit', promptPrefix: 9, promptSuffix: {} },
+      value: { defaultPlacement: 'window', defaultGranularity: 'bogus', defaultTimelineMode: 7, defaultTimelineMetric: 'speed', defaultDeltaBase: 'bogus', defaultToolSort: 'alpha', defaultFileSort: 'alpha', insightsEntry: 42, overviewAutoSteps: 200, defaultOverviewRange: 'week', fleetTab: 7, sessionPanelCard: 'visible', balanceSource: 'credit', promptPrefix: 9, promptSuffix: {} },
       writable: false,
     }))
     assert.equal(s.defaultPlacement(), 'all')
     assert.equal(s.defaultGranularity(), 'step')
     assert.equal(s.defaultTimelineMode(), 'total')
+    assert.equal(s.defaultTimelineMetric(), 'duration', 'an unknown metric degrades to the duration default')
     assert.equal(s.defaultDeltaBase(), 'step')
     assert.equal(s.defaultToolSort(), 'count')
     assert.equal(s.defaultFileSort(), 'lines')
@@ -655,6 +663,7 @@ describe('attach', () => {
     const s = createContextSettings()
     s.set('defaultPlacement', 'tab')
     s.set('defaultToolSort', 'size')
+    s.set('defaultTimelineMetric', 'cache')
     s.set('insightsEntry', 'hide')
     s.set('sessionPanelCard', 'hide')
     s.set('overviewAutoSteps', '100')
@@ -665,6 +674,7 @@ describe('attach', () => {
     assert.equal(s.defaultPlacement(), 'tab', 'the in-session choice survives a section without the field')
     assert.equal(s.defaultGranularity(), 'step')
     assert.equal(s.defaultTimelineMode(), 'total')
+    assert.equal(s.defaultTimelineMetric(), 'cache', 'the in-session metric choice survives a section without the field')
     assert.equal(s.defaultToolSort(), 'size', 'the in-session tool sort survives a section without the field')
     assert.equal(s.defaultFileSort(), 'latest')
     assert.equal(s.insightsEntry(), 'hide', 'the in-session entry choice survives a section without the field')
@@ -741,6 +751,7 @@ describe('attach', () => {
       placement: 'all',
       granularity: 'step',
       mode: 'total',
+      metric: 'duration',
       deltaBase: 'step',
       toolSort: 'count',
       fileSort: 'lines',

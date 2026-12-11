@@ -131,6 +131,7 @@ export const DICT_ZH = {
   'showHide.hide': '隐藏',
   'settings.gran': '上下文时间线 · 粒度',
   'settings.mode': '上下文时间线 · 展示方式',
+  'settings.metric': '上下文时间线 · 右轴指标',
   'settings.overviewAuto': '上下文时间线 · 自动总览',
   'settings.overviewRange': '上下文洞察 · 默认时间范围',
   'settings.overviewAutoSteps': '{n} 步',

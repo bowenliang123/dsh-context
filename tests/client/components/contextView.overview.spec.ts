@@ -393,8 +393,8 @@ describe('ContextView — locale and settings', () => {
     }
   })
 
-  test('mount-time granularity/timeline/file-sort defaults come from the bound settings scope', async () => {
-    const settings = settingsWith({ defaultGranularity: 'turn', defaultTimelineMode: 'delta', defaultFileSort: 'path' })
+  test('mount-time granularity/timeline/metric/file-sort defaults come from the bound settings scope', async () => {
+    const settings = settingsWith({ defaultGranularity: 'turn', defaultTimelineMode: 'delta', defaultTimelineMetric: 'tps', defaultFileSort: 'path' })
     const View = makeView(new TestClientCtx(), settings)
     const m = await mount(h(View, {
       sessionId: 'sv-settings',
@@ -417,7 +417,7 @@ describe('ContextView — locale and settings', () => {
     assert.ok(buttonByText(m.container, DICT_EN['gran.turn']).className.includes('lc-gran-on'))
     assert.ok(buttonByText(m.container, DICT_EN['gran.delta']).className.includes('lc-gran-on'))
     assert.ok(buttonByText(m.container, DICT_EN['timeline.adaptive']).className.includes('lc-gran-on'), 'Adaptive follows the Delta default')
-    assert.equal(query(m.container, '.lc-timeline-metric .lc-br-pick').dataset.value, 'duration', 'the metric picker defaults to duration')
+    assert.equal(query(m.container, '.lc-timeline-metric .lc-br-pick').dataset.value, 'tps', 'the metric picker rides the configured default')
     assert.equal(queryAll(m.container, '.lc-bar').length, 2)
     assert.deepEqual(queryAll(m.container, '.lc-fa-row').map(r => r.title), ['/a.ts', '/z.ts'])
     await m.unmount()

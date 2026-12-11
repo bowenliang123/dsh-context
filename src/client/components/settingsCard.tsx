@@ -220,6 +220,18 @@ function PreferenceRows(props: { t: Translate; state: SettingsState; set?: Setti
           onPick={(id) => { set?.('defaultTimelineMode', id) }}
         />
         <PrefRow
+          label={t('settings.metric')}
+          value={state.metric}
+          disabled={disabled}
+          options={[
+            { id: 'duration', label: t('timeline.duration') },
+            { id: 'tps', label: t('timeline.tps') },
+            { id: 'cache', label: t('timeline.cacheAxis') },
+            { id: 'none', label: t('timeline.none') },
+          ]}
+          onPick={(id) => { set?.('defaultTimelineMetric', id) }}
+        />
+        <PrefRow
           label={t('settings.overviewAuto')}
           value={state.overviewAutoSteps}
           disabled={disabled}

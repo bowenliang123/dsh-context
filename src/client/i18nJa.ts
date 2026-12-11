@@ -133,6 +133,7 @@ export const DICT_JA = {
   'showHide.hide': '非表示',
   'settings.gran': 'タイムライン · 粒度',
   'settings.mode': 'タイムライン · 表示方式',
+  'settings.metric': 'タイムライン · 指標',
   'settings.overviewAuto': 'タイムライン · 自動概要',
   'settings.overviewRange': 'コンテキストインサイト · デフォルト期間',
   'settings.overviewAutoSteps': '{n} ステップ',

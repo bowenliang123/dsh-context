@@ -76,6 +76,7 @@ export const Config = z.object({
   defaultPlacement: volatileField(z.union(['all', 'tab', 'sidebar', 'hide']).default('all').loose()),
   defaultGranularity: volatileField(z.union(['step', 'turn']).default('step').loose()),
   defaultTimelineMode: volatileField(z.union(['total', 'delta']).default('total').loose()),
+  defaultTimelineMetric: volatileField(z.union(['duration', 'tps', 'cache', 'none']).default('duration').loose()),
   defaultDeltaBase: volatileField(z.union(['step', 'turn']).default('step').loose()),
   defaultToolSort: volatileField(z.union(['size', 'count', 'name']).default('count').loose()),
   defaultFileSort: volatileField(z.union(['count', 'lines', 'latest', 'path', 'name']).default('lines').loose()),
