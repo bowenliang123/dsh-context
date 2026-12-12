@@ -5,14 +5,13 @@ import { makeBalanceCapsule } from '../../../src/client/components/balanceCapsul
 import { PLATFORM_BALANCES_STORAGE_KEY, resetPlatformBalances } from '../../../src/client/balance'
 import { createContextSettings, type ContextSettings } from '../../../src/client/settings'
 import type { BalanceSource } from '../../../src/shared/types'
-import { asClientCtx, TestClientCtx } from '../helpers/harness'
 import { click, flush, keydown, makeKit, mount, query, queryAll, text, type Mounted } from '../helpers/kit'
 
 const ACCOUNT = {
   isAvailable: true,
   balances: [
-    { currency: 'CNY', total: 110, granted: 10, toppedUp: 100 },
     { currency: 'USD', total: 12.5, granted: 2.5, toppedUp: 10 },
+    { currency: 'CNY', total: 110, granted: 10, toppedUp: 100 },
   ],
 }
 
@@ -60,7 +59,7 @@ async function open(options: OpenOptions = {}): Promise<{ m: Mounted; sets: { fi
   stubRoute('value' in options ? options.value : REPORT, options.ok ?? true)
   const { settings, sets } = settingsWith(options.source ?? 'account', options)
   const locale = options.locale ?? 'en'
-  const Capsule = makeBalanceCapsule(asClientCtx(new TestClientCtx({ locale })), makeKit(locale), settings)
+  const Capsule = makeBalanceCapsule(makeKit(locale), settings)
   const m = await mount(h(Capsule, {}))
   await flush()
   return { m, sets }
@@ -104,7 +103,7 @@ describe('availability and labels', () => {
       await gate
       return { ok: true, json: async () => ({ ok: true, value: REPORT }) }
     })
-    const pending = makeBalanceCapsule(asClientCtx(new TestClientCtx({ locale: 'en' })), makeKit(), settingsWith().settings)
+    const pending = makeBalanceCapsule(makeKit(), settingsWith().settings)
     const m = await mount(h(pending, {}))
     assert.equal(text(m.container), '', 'nothing while the first read is pending')
     release()
@@ -134,14 +133,14 @@ describe('availability and labels', () => {
     assert.equal(button.getAttribute('aria-haspopup'), 'dialog')
     assert.equal(button.getAttribute('aria-expanded'), 'false')
     assert.equal(query(m.container, '.lc-ov-balance-label').textContent, 'DeepSeek account balance')
-    assert.equal(query(m.container, '.lc-ov-balance-value').textContent, '$12.50')
+    assert.equal(query(m.container, '.lc-ov-balance-value').textContent, '¥110.00 + $12.50')
     assert.ok(query(m.container, '.lc-ov-balance-caret'), 'a two-source pill carries the dropdown caret')
     assert.ok(!(query(m.container, '.lc-ov-balance-caret').getAttribute('class') ?? '').includes('lc-ov-balance-caret-open'))
     await m.unmount()
 
     const api = await open({ source: 'api' })
     assert.equal(query(api.m.container, '.lc-ov-balance-label').textContent, 'DeepSeek API balance')
-    assert.equal(query(api.m.container, '.lc-ov-balance-value').textContent, '$20.00')
+    assert.equal(query(api.m.container, '.lc-ov-balance-value').textContent, '¥90.00 + $20.00')
     await api.m.unmount()
   })
 
@@ -156,18 +155,18 @@ describe('availability and labels', () => {
     await apiOff.m.unmount()
   })
 
-  test('the zh locale shows CNY with localized arm labels and figures', async () => {
+  test('the zh locale keeps localized labels; figures stay per-currency regardless of locale', async () => {
     const { m } = await open({ locale: 'zh' })
     assert.equal(query(m.container, '.lc-ov-balance-label').textContent, 'DeepSeek账号余额')
-    assert.equal(query(m.container, '.lc-ov-balance-value').textContent, '¥110.00')
+    assert.equal(query(m.container, '.lc-ov-balance-value').textContent, '¥110.00 + $12.50')
     const shown = await openPanel(m)
     assert.deepEqual(queryAll(options()[0], '.lc-bal-row-label').map(el => el.textContent), ['总额', '充值金额', '赠金'])
-    assert.deepEqual(rowValues(options()[0]), ['¥110.00', '¥100.00', '¥10.00'])
+    assert.deepEqual(rowValues(options()[0]), ['¥110.00 + $12.50', '¥100.00 + $10.00', '¥10.00 + $2.50'])
     assert.equal(shown.getAttribute('aria-label'), 'DeepSeek 余额')
     await m.unmount()
   })
 
-  test('an arm without the display currency falls back to its first entry, code-prefixed', async () => {
+  test('an arm with an unknown currency shows the code-prefixed figure', async () => {
     const { m } = await open({
       value: { account: { isAvailable: true, balances: [{ currency: 'EUR', total: 5, granted: 0, toppedUp: 5 }] }, api: null },
     })
@@ -193,8 +192,8 @@ describe('the dropdown', () => {
       'DeepSeek API balance',
     ])
     assert.deepEqual(cards.map(card => card.getAttribute('aria-pressed')), ['true', 'false'])
-    assert.deepEqual(rowValues(cards[0]), ['$12.50', '$10.00', '$2.50'])
-    assert.deepEqual(rowValues(cards[1]), ['$20.00', '$15.00', '$5.00'])
+    assert.deepEqual(rowValues(cards[0]), ['¥110.00 + $12.50', '¥100.00 + $10.00', '¥10.00 + $2.50'])
+    assert.deepEqual(rowValues(cards[1]), ['¥90.00 + $20.00', '¥70.00 + $15.00', '¥20.00 + $5.00'])
     assert.equal(queryAll(cards[0], '.lc-bal-option-check').length, 1, 'the shown arm carries the check')
     assert.equal(queryAll(cards[1], '.lc-bal-option-check').length, 0)
     const usage = query<HTMLAnchorElement>(shown, '.lc-bal-usage')
@@ -211,7 +210,7 @@ describe('the dropdown', () => {
     await click(options()[1])
     assert.deepEqual(sets, [{ field: 'balanceSource', value: 'api' }])
     assert.equal(query(m.container, '.lc-ov-balance-label').textContent, 'DeepSeek API balance')
-    assert.equal(query(m.container, '.lc-ov-balance-value').textContent, '$20.00')
+    assert.equal(query(m.container, '.lc-ov-balance-value').textContent, '¥90.00 + $20.00')
     assert.equal(panel(), null, 'the pick closes the panel')
     assert.equal(pill(m).getAttribute('aria-expanded'), 'false')
     assert.equal(document.activeElement, pill(m), 'focus returns to the trigger')
@@ -228,7 +227,7 @@ describe('the dropdown', () => {
       await openPanel(m)
       await click(options()[1])
       assert.equal(query(m.container, '.lc-ov-balance-label').textContent, 'DeepSeek API balance', label)
-      assert.equal(query(m.container, '.lc-ov-balance-value').textContent, '$20.00', label)
+      assert.equal(query(m.container, '.lc-ov-balance-value').textContent, '¥90.00 + $20.00', label)
       assert.deepEqual(sets, [], `${label}: no settings write is attempted`)
       await m.unmount()
     }
@@ -327,9 +326,9 @@ describe('data freshness', () => {
       await gate
       return { ok: true, json: async () => ({ ok: true, value: fresh }) }
     })
-    const Capsule = makeBalanceCapsule(asClientCtx(new TestClientCtx({ locale: 'en' })), makeKit(), settingsWith().settings)
+    const Capsule = makeBalanceCapsule(makeKit(), settingsWith().settings)
     const m = await mount(h(Capsule, {}))
-    assert.equal(query(m.container, '.lc-ov-balance-value').textContent, '$12.50', 'the remembered figure shows at once')
+    assert.equal(query(m.container, '.lc-ov-balance-value').textContent, '¥110.00 + $12.50', 'the remembered figure shows at once')
     release()
     await flush()
     assert.equal(query(m.container, '.lc-ov-balance-value').textContent, '$9.99', 'the live figure takes over')
@@ -344,16 +343,16 @@ describe('data freshness', () => {
       await gate
       return { ok: true, json: async () => ({ ok: true, value: REPORT }) }
     })
-    const first = makeBalanceCapsule(asClientCtx(new TestClientCtx({ locale: 'en' })), makeKit(), settingsWith().settings)
+    const first = makeBalanceCapsule(makeKit(), settingsWith().settings)
     const m1 = await mount(h(first, {}))
     assert.equal(text(m1.container), '', 'nothing remembered yet')
     await m1.unmount()
-    const second = makeBalanceCapsule(asClientCtx(new TestClientCtx({ locale: 'en' })), makeKit(), settingsWith().settings)
+    const second = makeBalanceCapsule(makeKit(), settingsWith().settings)
     const m2 = await mount(h(second, {}))
     assert.equal(text(m2.container), '', 'the joined read has not landed yet')
     release()
     await flush()
-    assert.equal(query(m2.container, '.lc-ov-balance-value').textContent, '$12.50', 'the landing reaches the reopen')
+    assert.equal(query(m2.container, '.lc-ov-balance-value').textContent, '¥110.00 + $12.50', 'the landing reaches the reopen')
     await m2.unmount()
   })
 
@@ -365,7 +364,7 @@ describe('data freshness', () => {
       await gate
       return { ok: true, json: async () => ({ ok: true, value: { account: null, api: null } }) }
     })
-    const Capsule = makeBalanceCapsule(asClientCtx(new TestClientCtx({ locale: 'en' })), makeKit(), settingsWith().settings)
+    const Capsule = makeBalanceCapsule(makeKit(), settingsWith().settings)
     const m = await mount(h(Capsule, {}))
     await openPanel(m)
     release()

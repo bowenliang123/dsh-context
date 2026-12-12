@@ -34,6 +34,8 @@
 .lc-ov-folding-action:disabled { cursor: progress; }
 .lc-ov-balance-label, .lc-ov-update-label { color: var(--dsw-alias-label-secondary); }
 .lc-ov-balance-value, .lc-ov-update-version { font-variant-numeric: tabular-nums; font-weight: 600; }
+.lc-ov-balance-label { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.lc-ov-balance-value { flex: none; }
 .lc-ov-update:hover { border-color: var(--dsw-alias-state-warn-primary); }
 .lc-ov-update-version { color: var(--dsw-alias-state-warn-primary); }
 .lc-hovertip { position: fixed; z-index: 300; max-width: min(320px, 50vw); white-space: pre-line; }

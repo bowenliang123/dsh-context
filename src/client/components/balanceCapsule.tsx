@@ -1,10 +1,9 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactElement } from 'react'
 import { createPortal } from 'react-dom'
-import { balanceEntryOf, readPlatformBalances } from '../balance'
+import { balanceEntriesOf, readPlatformBalances } from '../balance'
 import { IconCheck, IconChevronDown } from '../primitives'
 import type { BalanceSource, PlatformBalanceEntry, PlatformBalances } from '../../shared/types'
 import type { ContextSettings } from '../settings'
-import type { ClientCtx } from '../services'
 import type { ViewKit } from '../viewkit'
 import { HIDDEN_PANEL, useAnchoredPanel } from './anchoredPanel'
 import { useEscapeClose } from './escapeClose'
@@ -23,6 +22,8 @@ const ROWS = [
   ['balance.granted', 'granted'],
 ] as const
 
+type BalanceField = (typeof ROWS)[number][1]
+
 function symbolOf(currency: string): string {
   if (currency === 'CNY') return '¥'
   if (currency === 'USD') return '$'
@@ -33,12 +34,16 @@ function money(amount: number, currency: string): string {
   return symbolOf(currency) + amount.toFixed(2)
 }
 
-interface SourceRow {
-  source: BalanceSource
-  entry: PlatformBalanceEntry
+function joinedMoney(entries: PlatformBalanceEntry[], field: BalanceField): string {
+  return entries.map(entry => money(entry[field], entry.currency)).join(' + ')
 }
 
-export function makeBalanceCapsule(ctx: ClientCtx, kit: ViewKit, settings: ContextSettings): () => ReactElement | null {
+interface SourceRow {
+  source: BalanceSource
+  entries: PlatformBalanceEntry[]
+}
+
+export function makeBalanceCapsule(kit: ViewKit, settings: ContextSettings): () => ReactElement | null {
   const { t } = kit
   const subscribeSettings = settings.store.subscribe.bind(settings.store)
   return function BalanceCapsule(): ReactElement | null {
@@ -57,13 +62,10 @@ export function makeBalanceCapsule(ctx: ClientCtx, kit: ViewKit, settings: Conte
       panelRef.current?.focus()
     }, [open, measured])
 
-    const locale = ctx.locale
-    const active = typeof locale.getLocale === 'function' ? locale.getLocale().active : 'en'
-    const currency = active === 'zh' ? 'cny' : 'usd'
     const rows: SourceRow[] = []
     for (const source of SOURCES) {
-      const entry = balanceEntryOf(balances?.[source] ?? null, currency)
-      if (entry !== null) rows.push({ source, entry })
+      const entries = balanceEntriesOf(balances?.[source] ?? null)
+      if (entries.length > 0) rows.push({ source, entries })
     }
 
     if (rows.length === 0) return null
@@ -101,7 +103,7 @@ export function makeBalanceCapsule(ctx: ClientCtx, kit: ViewKit, settings: Conte
             ? <IconChevronDown className={`lc-ov-balance-caret${open ? ' lc-ov-balance-caret-open' : ''}`} size={12} />
             : null}
           <span className="lc-ov-balance-label">{t(LABELS[current.source])}</span>
-          <span className="lc-ov-balance-value">{money(current.entry.total, current.entry.currency)}</span>
+          <span className="lc-ov-balance-value">{joinedMoney(current.entries, 'total')}</span>
         </button>
         {open ? createPortal(
           <div
@@ -113,7 +115,7 @@ export function makeBalanceCapsule(ctx: ClientCtx, kit: ViewKit, settings: Conte
             aria-label={t('balance.title')}
             style={spot ?? HIDDEN_PANEL}
           >
-            {rows.map(({ source, entry }) => (
+            {rows.map(({ source, entries }) => (
               <button
                 key={source}
                 type="button"
@@ -129,7 +131,7 @@ export function makeBalanceCapsule(ctx: ClientCtx, kit: ViewKit, settings: Conte
                   {ROWS.map(([label, field]) => (
                     <span key={label} className="lc-bal-row">
                       <span className="lc-bal-row-label">{t(label)}</span>
-                      <span className="lc-bal-row-value">{money(entry[field], entry.currency)}</span>
+                      <span className="lc-bal-row-value">{joinedMoney(entries, field)}</span>
                     </span>
                   ))}
                 </span>

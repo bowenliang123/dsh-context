@@ -60,13 +60,16 @@ export function platformBalancesOf(value: unknown): PlatformBalances | null {
   return { account: armOf(data.account), api: armOf(data.api) }
 }
 
-export function balanceEntryOf(
-  balance: PlatformBalance | null | undefined,
-  currency: 'cny' | 'usd',
-): PlatformBalanceEntry | null {
-  if (balance === null || balance === undefined || balance.balances.length === 0) return null
-  const want = currency === 'cny' ? 'CNY' : 'USD'
-  return balance.balances.find(entry => entry.currency === want) ?? balance.balances[0]
+const CURRENCY_RANKS: Record<string, number> = { CNY: 0, USD: 1 }
+const OTHER_RANK = 2
+
+function rankOf(entry: PlatformBalanceEntry): number {
+  return CURRENCY_RANKS[entry.currency] ?? OTHER_RANK
+}
+
+export function balanceEntriesOf(balance: PlatformBalance | null | undefined): PlatformBalanceEntry[] {
+  if (balance === null || balance === undefined) return []
+  return balance.balances.slice().sort((left, right) => rankOf(left) - rankOf(right))
 }
 
 let cached: PlatformBalances | null = null

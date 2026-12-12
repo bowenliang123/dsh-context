@@ -2,7 +2,7 @@
 
 import assert from 'node:assert/strict'
 import { afterEach, beforeEach, describe, test, vi } from 'vitest'
-import { balanceEntryOf, PLATFORM_BALANCES_STORAGE_KEY, platformBalanceOf, platformBalancesOf, readPlatformBalances, resetPlatformBalances, setPlatformBalanceStorage, type StorageFace } from '../../src/client/balance'
+import { balanceEntriesOf, PLATFORM_BALANCES_STORAGE_KEY, platformBalanceOf, platformBalancesOf, readPlatformBalances, resetPlatformBalances, setPlatformBalanceStorage, type StorageFace } from '../../src/client/balance'
 import { type PlatformBalances } from '../../src/shared/types'
 import { overviewValueOf } from '../../src/client/overviewSource'
 import { BASE_COVERAGE, daysValue, pageValue, summaryRaw, summaryValue, tallyValue } from './helpers/overviewWire'
@@ -163,15 +163,27 @@ describe('platformBalancesOf', () => {
   })
 })
 
-describe('balanceEntryOf', () => {
-  test('absent or empty balances pick nothing; otherwise the display currency wins and the first entry falls back', () => {
-    assert.equal(balanceEntryOf(null, 'cny'), null)
-    assert.equal(balanceEntryOf(undefined, 'usd'), null)
-    assert.equal(balanceEntryOf({ isAvailable: true, balances: [] }, 'cny'), null)
-    assert.deepEqual(balanceEntryOf(ACCOUNT_BALANCE, 'cny'), ACCOUNT_BALANCE.balances[0])
-    assert.deepEqual(balanceEntryOf(ACCOUNT_BALANCE, 'usd'), ACCOUNT_BALANCE.balances[1])
-    const eurOnly = platformBalanceOf({ balances: [{ currency: 'EUR', total: 2, granted: 0, toppedUp: 2 }] })
-    assert.deepEqual(balanceEntryOf(eurOnly, 'usd'), eurOnly?.balances[0] ?? null)
+describe('balanceEntriesOf', () => {
+  test('absent balances list nothing; entries sort CNY, USD, then payload order without mutating the report', () => {
+    assert.deepEqual(balanceEntriesOf(null), [])
+    assert.deepEqual(balanceEntriesOf(undefined), [])
+    assert.deepEqual(balanceEntriesOf({ isAvailable: true, balances: [] }), [])
+    const mixed = {
+      isAvailable: true,
+      balances: [
+        { currency: 'EUR', total: 3, granted: 1, toppedUp: 2 },
+        { currency: 'USD', total: 2, granted: 0.5, toppedUp: 1.5 },
+        { currency: 'GBP', total: 4, granted: 4, toppedUp: 0 },
+        { currency: 'CNY', total: 1, granted: 0, toppedUp: 1 },
+      ],
+    }
+    assert.deepEqual(balanceEntriesOf(mixed), [
+      { currency: 'CNY', total: 1, granted: 0, toppedUp: 1 },
+      { currency: 'USD', total: 2, granted: 0.5, toppedUp: 1.5 },
+      { currency: 'EUR', total: 3, granted: 1, toppedUp: 2 },
+      { currency: 'GBP', total: 4, granted: 4, toppedUp: 0 },
+    ])
+    assert.equal(mixed.balances[0].currency, 'EUR', 'the report itself keeps payload order')
   })
 })
 
