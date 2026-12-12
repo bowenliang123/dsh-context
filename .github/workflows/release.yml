@@ -56,7 +56,7 @@ jobs:
             refs/tags/dsh-v0.2.0-rc.2:refs/tags/dsh-v0.2.0-rc.2 \
             refs/tags/dsh-v0.2.1-rc.2:refs/tags/dsh-v0.2.1-rc.2 \
             refs/tags/dsh-v0.2.2-rc.1:refs/tags/dsh-v0.2.2-rc.1 \
-            refs/tags/dsh-v0.2.3-alpha.4:refs/tags/dsh-v0.2.3-alpha.4
+            refs/tags/dsh-v0.3.0-rc.1:refs/tags/dsh-v0.3.0-rc.1
 
       - name: Test
         run: DSH_REPO="$PWD/.tmp/dsh-repo" pnpm test

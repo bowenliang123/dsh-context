@@ -16,6 +16,12 @@ export interface FoldedOverview {
   title?: string
 }
 
+export function foldOverview(config: Config, events: readonly SessionEvent[]): FoldedOverview {
+  const folder = new OverviewFolder(config)
+  folder.apply(events)
+  return folder.end()
+}
+
 export interface FoldPool {
   fold(config: Config, events: readonly SessionEvent[]): Promise<FoldedOverview>
   dispose(): void

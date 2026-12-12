@@ -213,6 +213,8 @@ interface DirectOptions {
   persistence?: unknown
   sessions?: unknown
   snapshot?: (session: unknown, keys: Set<string>) => unknown
+  fromCache?: (header: unknown, keys: Set<string>) => unknown
+  noCachedSnapshot?: boolean
   cached?: (header: unknown, keys: Set<string>) => unknown
   observeSession?: (id: string, options: unknown) => Promise<unknown>
   coldReads?: { admit<T>(read: () => Promise<T>): Promise<T | undefined> }
@@ -247,17 +249,22 @@ async function bootDirect(options: DirectOptions = {}): Promise<{
   ctx.provide('sessions', options.sessions ?? { get: () => {} })
   ctx.provide('sessionProjections', {
     snapshot: (session: unknown, keys: Set<string>) => (options.snapshot === undefined ? undefined : options.snapshot(session, keys)),
+    ...(options.fromCache === undefined ? {} : { getProjectionsFromCache: options.fromCache }),
   })
-  ctx.provide('sessionProjectionCache', {
-    cachedSnapshot: (header: unknown, keys: Set<string>) => {
-      calls.cachedHeaders.push(header)
-      if (options.cached === undefined) {
-        const id = (header as { id?: string } | undefined)?.id
-        return { asOfSeq: 7, values: { contextTimeline: { ok: true, model: id } } }
-      }
-      return options.cached(header, keys)
-    },
-  })
+  if (options.noCachedSnapshot === true) {
+    ctx.provide('sessionProjectionCache', {})
+  } else {
+    ctx.provide('sessionProjectionCache', {
+      cachedSnapshot: (header: unknown, keys: Set<string>) => {
+        calls.cachedHeaders.push(header)
+        if (options.cached === undefined) {
+          const id = (header as { id?: string } | undefined)?.id
+          return { asOfSeq: 7, values: { contextTimeline: { ok: true, model: id } } }
+        }
+        return options.cached(header, keys)
+      },
+    })
+  }
   if (options.persistence !== undefined) ctx.provide('sessionPersistence', options.persistence as never)
   watchHeadsChannel(ctx, {
     ...(options.coldReads === undefined ? {} : { coldReads: options.coldReads }),
@@ -375,6 +382,30 @@ describe('dsh-context heads route per-id resolution', () => {
     assert.equal(read.value?.['cold-a']?.asOfSeq, undefined)
     assert.equal(read.value?.['cold-a']?.head.ok, true)
   })
+
+  test('the rc.1 zero-I/O face serves the cold row when the cache face is absent', async () => {
+    const harness = await bootDirect({
+      persistence: statOf({ stat: [] }, { 'cold-a': { id: 'cold-a', ...STAT_HEADER } }),
+      noCachedSnapshot: true,
+      fromCache: (header, keys) => {
+        assert.ok(keys.has('contextTimeline'))
+        assert.equal((header as { id?: string }).id, 'cold-a')
+        return { asOfSeq: 9, values: { contextTimeline: { ok: true, model: 'fromcache' } } }
+      },
+    })
+    const read = await callRoute(harness.routes, { ids: ['cold-a'] })
+    assert.equal(read.value?.['cold-a']?.asOfSeq, 9)
+    assert.equal(read.value?.['cold-a']?.head.model, 'fromcache')
+  })
+
+  test('without any cold face the row arm is skipped and the id serves nothing', async () => {
+    const harness = await bootDirect({
+      persistence: statOf({ stat: [] }, { 'cold-a': { id: 'cold-a', ...STAT_HEADER } }),
+      noCachedSnapshot: true,
+    })
+    const read = await callRoute(harness.routes, { ids: ['cold-a'] })
+    assert.deepEqual(read.value, {})
+  })
 })
 
 describe('dsh-context heads route cold fallback', () => {
@@ -463,7 +494,7 @@ interface RouteBox {
   fetch?: (request: Request) => Promise<Response>
 }
 
-async function bootWithRoutes(): Promise<{
+async function bootWithRoutes(options: { noColdFaces?: boolean } = {}): Promise<{
   ctx: Context
   routes: Map<string, RouteBox>
   listed: { header: unknown }[]
@@ -484,16 +515,20 @@ async function bootWithRoutes(): Promise<{
   const listed: { header: unknown }[] = []
   ctx.provide('sessionQuery', { listSessions: () => Promise.resolve(listed) })
   const cacheMode: { throws: boolean; empty: boolean; requested: string[]; values?: Record<string, unknown> } = { throws: false, empty: false, requested: [] }
-  ctx.provide('sessionProjectionCache', {
-    cachedSnapshot: (_header: unknown, keys: unknown) => {
-      if (cacheMode.throws) throw new Error('cache read failed')
-      assert.ok((keys as Set<string>).has('contextActivity'))
-      assert.ok((keys as Set<string>).has('contextTimeline'))
-      if (cacheMode.empty) return { values: {} }
-      if (cacheMode.values !== undefined) return { asOfSeq: 5, values: cacheMode.values }
-      return { asOfSeq: 5, values: { contextActivity: { days: {} } } }
-    },
-  })
+  if (options.noColdFaces === true) {
+    ctx.provide('sessionProjectionCache', {})
+  } else {
+    ctx.provide('sessionProjectionCache', {
+      cachedSnapshot: (_header: unknown, keys: unknown) => {
+        if (cacheMode.throws) throw new Error('cache read failed')
+        assert.ok((keys as Set<string>).has('contextActivity'))
+        assert.ok((keys as Set<string>).has('contextTimeline'))
+        if (cacheMode.empty) return { values: {} }
+        if (cacheMode.values !== undefined) return { asOfSeq: 5, values: cacheMode.values }
+        return { asOfSeq: 5, values: { contextActivity: { days: {} } } }
+      },
+    })
+  }
   await ctx.plugin(SessionStore)
   await ctx.plugin(SessionProjectionRegistry)
   await ctx.plugin(plugin, noConfig)
@@ -564,6 +599,14 @@ test('without the connection face the route never registers, and the watcher dis
     const degraded = await callRoute(routes, {})
     assert.equal(degraded.ok, true, 'a failed cache row skips whole and the route still serves')
     assert.equal(degraded.value?.['cold-session-id'], undefined)
+  })
+
+  test('a non-live session without any cold face serves nothing', async () => {
+    const { routes, listed } = await bootWithRoutes({ noColdFaces: true })
+    listed.push({ header: { id: 'cold-session-id', version: 4, createdAt: 1, cwd: '/tmp', isSeeded: false } })
+    const ok = await callRoute(routes, {})
+    assert.equal(ok.ok, true)
+    assert.deepEqual(ok.value, {})
   })
 
   test('compacts the served timeline to the overview fields and drops hostile members', async () => {

@@ -49,7 +49,7 @@ describe.skipIf(reasons.length > 0)('compat matrix — real dsh sources per base
       assert.equal(report.gateOk, true)
     })
 
-    test('host: sliced restore rows view without installing cells (the viewCheckpoint face)', () => {
+    test('host: the cached-row cold read of this generation replays to the live values', () => {
       assert.equal(report.viewCheckpointOk, true)
     })
 
@@ -76,7 +76,8 @@ describe.skipIf(reasons.length > 0)('compat matrix — real dsh sources per base
     })
 
     test('host: a poisoned upstream unit starves downstream units and throws the whole snapshot (dsh containment gap)', () => {
-      assert.ok(report.poisonedEscapedDrive >= 1)
+      if (baseline.driver === 'legacy') assert.ok(report.poisonedEscapedDrive >= 1)
+      else assert.equal(report.poisonedEscapedDrive, 0, 'the store contains the poisoned session/event listener')
       assert.equal(report.poisonedStarves, true)
       assert.equal(report.poisonedSnapshotThrows, true)
     })
@@ -125,20 +126,21 @@ describe.skipIf(reasons.length > 0)('compat matrix — real dsh sources per base
       }
     })
 
-    test('host: the sliced cold fold faces exist (else the backfill falls back to whole-log blocks)', async () => {
+    test('host: the cold-fold faces of this generation exist', async () => {
       const fold = baseline.backfillFold
-      const needles = [
-        [fold.registryFile, '  restore('],
-        [fold.registryFile, '  hydrate('],
-        [fold.cacheFile, '  coldSnapshot('],
-        ...(fold.sliced === 'prepare'
-          ? [[fold.storeFile, '  prepare('], [fold.cacheFile, '  async write(']] as const
-          : [
-            [fold.storeFile, '  announce('],
-            [fold.storeFile, '  prepare(data: SessionData'],
-            [fold.registryFile, '  viewCheckpoint('],
-          ] as const),
-      ] as const
+      const needles = fold.sliced === 'viewCheckpoint'
+        ? [
+          [fold.registryFile, '  restore('],
+          [fold.registryFile, '  viewCheckpoint('],
+          [fold.cacheFile, '  cachedSnapshot('],
+          [fold.cacheFile, '  coldSnapshot('],
+        ]
+        : [
+          [fold.registryFile, '  getProjections('],
+          [fold.registryFile, '  getProjectionsFromCache('],
+          [fold.cacheFile, '  checkpointRowsForHeader('],
+          [fold.cacheFile, '  async write('],
+        ]
       const hits = await Promise.all(needles.map(([file, needle]) =>
         staging.dshHasString(baseline.tag, needle, file),
       ))

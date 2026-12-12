@@ -281,7 +281,7 @@ function titleOf(value: unknown, cwd: string | undefined, id: string): string {
 
 function sessionOf(
   entry: ScanEntry,
-  cache: CachedSnapshotFace,
+  cache: CachedSnapshotFace | undefined,
   projections: SnapshotProjectionsFace,
 ): { session: HostSession; cacheable: boolean } {
   let values: Record<string, unknown> | null
@@ -290,7 +290,7 @@ function sessionOf(
   try {
     block = entry.live
       ? projections.snapshot(entry.session, OVERVIEW_KEYS)
-      : cache.cachedSnapshot(entry.header, OVERVIEW_KEYS)
+      : cache === undefined ? undefined : cache.cachedSnapshot(entry.header, OVERVIEW_KEYS)
     const served = asRecord(block?.values)
     values = served ?? {}
     cacheable = served?.contextTimeline !== undefined
@@ -596,7 +596,7 @@ export async function buildRows(
   sessions: Map<string, HostSession>,
   scan: CorpusScan | { entries: readonly ScanEntry[] },
   workspace: WorkspaceState,
-  cache: CachedSnapshotFace,
+  cache: CachedSnapshotFace | undefined,
   projections: SnapshotProjectionsFace,
   ctx: Context,
   options: BuildRowsOptions = {},

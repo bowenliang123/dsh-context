@@ -102,7 +102,12 @@ function stageFileIfPresent(baseline: Baseline, tagPath: string, localName: stri
 }
 
 function hostDepsOf(baseline: Baseline): Record<string, string> {
-  return { '@deepseek-ai/cordis': baseline.cordis, '@deepseek-ai/dsh-session': baseline.session, semver: '^7.8.5' }
+  return {
+    '@deepseek-ai/cordis': baseline.cordis,
+    '@deepseek-ai/dsh-session': baseline.session,
+    semver: '^7.8.5',
+    ...baseline.driverDeps,
+  }
 }
 
 export function ensureHostDeps(baseline: Baseline): void {
@@ -189,7 +194,8 @@ export interface DriverReport {
   poisonedSnapshotThrows: boolean
 }
 
-function driverSource(pluginUrl: string): string {
+function driverSource(pluginUrl: string, driver: Baseline['driver']): string {
+  if (driver === 'data') return dataDriverSource(pluginUrl)
   return `
 import { Context } from '@deepseek-ai/cordis'
 import { SessionProjectionRegistry } from './registry/index.ts'
@@ -258,7 +264,7 @@ plugin.apply(ctxC, {})
 const sessionC = makeSession('registry-change-session')
 ctxC.emit('session/created', sessionC)
 const registryLog = [
-  ev(0, 'request/header', { header: { tools: [{ name: 'read_file', description: 'read a file', parameters: { type: 'object' } }] }, reason: 'change' }),
+  ev(0, 'request/header', { header: { tools: [{ name: 'read_file', description: 'read a file', parameters: { type: 'object' } }], config: { model: 'deepseek-v4-flash', provider: 'deepseek' } }, reason: 'change' }),
   ev(1, 'user/message', { content: [{ type: 'text', text: 'hello' }] }),
   ev(2, 'developer/message', { turn: 1, step: 1, headerSeq: 0, message: { role: 'developer', source: { kind: 'tool-registry' }, content: [{ type: 'tool-addition', toolName: 'read_file' }, { type: 'tool-removal', toolName: 'shell' }] } }),
   ev(3, 'assistant/message', { turn: 1, step: 1, message: { content: [{ type: 'text', text: 'reply' }] } }),
@@ -360,6 +366,158 @@ process.stdout.write('DRIVER-JSON ' + JSON.stringify({
 `
 }
 
+function dataDriverSource(pluginUrl: string): string {
+  return `
+import { Context } from '@deepseek-ai/cordis'
+import { SessionId } from '@deepseek-ai/dsh-session'
+import SessionStore, { Session } from '@deepseek-ai/dsh-session-store'
+import { snapshotJsonValue } from './dsh/index.ts'
+import { MemorySessionDataService } from './testkit/session-data.ts'
+import { createLiveSession } from './testkit/session-fixtures.ts'
+import SessionProjectionRegistry from './registry/index.ts'
+const plugin = await import(${JSON.stringify(pluginUrl)})
+const ev = (seq, type, data = {}, surfaceOp = undefined) => ({ type, seq, time: 1700000000000 + seq * 1000, data, ...surfaceOp === undefined ? {} : { surfaceOp } })
+const mount = async (id, seed) => {
+  const ctx = new Context()
+  await ctx.plugin(SessionStore)
+  await ctx.plugin(MemorySessionDataService)
+  const registry = new SessionProjectionRegistry(ctx)
+  ctx.sessionProjections = registry
+  plugin.apply(ctx, {})
+  const session = await createLiveSession(ctx, { id: SessionId(id), meta: { cwd: '/tmp' }, ...(seed === undefined ? {} : { seed }) })
+  return { ctx, registry, session }
+}
+const rowsOf = (session) => {
+  const states = session.readonlyView().getStates()
+  const rows = {}
+  for (const [key, meta] of Object.entries(states.meta)) {
+    if (meta.stateVersion === undefined) continue
+    rows[key] = { ver: meta.stateVersion, seq: meta.seq, val: structuredClone(states.states[key]) }
+  }
+  return rows
+}
+const replayOf = (ctx, registry, session) => {
+  const provider = ctx.get('sessionData')
+  const view = session.readonlyView()
+  const rows = rowsOf(session)
+  const replayed = provider.replayDecodedLog(
+    { header: session.header, events: view.snapshotEvents(), inheritedEventCount: session.inheritedEventCount, eventState: 'snapshot' },
+    { checkpoint: rows },
+  )
+  return { rows, values: registry.getProjections(Session.fromData(replayed, { mode: 'restore' })).values }
+}
+const HEAD_VIEW_FIELDS = ['current', 'counts', 'cost', 'last', 'model', 'provider', 'reasoningEffort', 'contextWindow', 'maxOutputTokens', 'images', 'toolCalls', 'toolTally', 'programTally', 'commandStats', 'humanInputs', 'answers', 'lastUser', 'generatedReasoning', 'generatedAnswerTokens', 'generatedCallTokens', 'detailRev', 'timing', 'systems']
+const headViewOf = (view) => JSON.stringify(Object.fromEntries(HEAD_VIEW_FIELDS.filter(field => view?.[field] !== undefined).map(field => [field, view[field]])))
+const log = [
+  ev(0, 'request/header', { header: { tools: [{ name: 'bash', description: 'run' }], config: { model: 'deepseek-v4-flash', provider: 'deepseek' } }, reason: 'initial' }),
+  ev(1, 'system/message', { turn: 0, step: 0, message: { id: 'sys-0', role: 'system', source: { kind: 'system-prompt' }, content: [{ type: 'text', text: 'You are an agent.' }] } }, 'append'),
+  ev(2, 'request/context', { contextWindow: 128000 }),
+  ev(3, 'step/start'),
+  ev(4, 'user/message', { id: 'u-0', role: 'user', source: { kind: 'user' }, content: [{ type: 'text', text: 'hello' }] }, 'append'),
+  ev(5, 'assistant/message', { turn: 0, step: 0, stream: [], message: { id: 'a-0', role: 'assistant', source: { kind: 'model', provider: 'deepseek', model: 'deepseek-v4-flash' }, content: [{ type: 'text', text: 'hi' }] } }, 'append'),
+  ev(6, 'tool/call', { callId: 'c1', name: 'bash', arguments: '{}' }),
+  ev(7, 'tool/result', { message: { id: 't-0', role: 'tool', toolCallId: 'c1', source: { kind: 'tool', callId: 'c1' }, content: [{ type: 'text', text: 'ok' }] } }, 'append'),
+  ev(8, 'step/end'),
+  ev(9, 'plan/mode', { active: true }),
+  ev(10, 'compaction/summary', { summary: [{ type: 'text', text: 'so far' }], shadowedSeqs: [4] }),
+]
+const { ctx, registry, session } = await mount('compat-session', log)
+const snapshotValues = registry.snapshot(session).values
+const gate = snapshotJsonValue(rowsOf(session))
+const replay = replayOf(ctx, registry, session)
+const fromCacheOk = typeof registry.getProjectionsFromCache === 'function'
+  && registry.getProjectionsFromCache(session.header, ['contextTimeline'], { acceptLowerFormatVersion: true }) === undefined
+const viewCheckpointOk = fromCacheOk && JSON.stringify(replay.values) === JSON.stringify(snapshotValues)
+const coldMatches = JSON.stringify(registry.getProjections(session).values) === JSON.stringify(snapshotValues)
+session.append('assistant/message', { turn: 1, step: 2, stream: [], message: { id: 'a-h1', role: 'assistant', source: { kind: 'model', provider: 'deepseek', model: 'deepseek-v4-flash' }, content: [{ type: 'text', text: 'h1' }] }, usage: { inputTokens: -80, cacheReadTokens: 150.7, cacheWriteTokens: '10', outputTokens: 22.4 } }, { surfaceOp: 'append' })
+session.append('assistant/message', { turn: 1, step: 3, stream: [], message: { id: 'a-h2', role: 'assistant', source: { kind: 'model', provider: 'deepseek', model: 'deepseek-v4-flash' }, content: [] }, usage: { inputTokens: null, cacheReadTokens: -1.5, cacheWriteTokens: 'many', outputTokens: null } }, { surfaceOp: 'append' })
+let hostileSnapshotOk = true
+let hostileSteps = null
+try {
+  const hostileView = registry.snapshot(session).values.contextTimeline
+  const hostileState = session.readonlyView().getStates(['contextTimeline']).states.contextTimeline
+  hostileSteps = typeof hostileView?.counts?.steps === 'number'
+    ? hostileView.counts.steps
+    : typeof hostileState?.totals?.steps === 'number'
+      ? hostileState.totals.steps
+      : Array.isArray(hostileState?.requests) ? hostileState.requests.length : null
+} catch {
+  hostileSnapshotOk = false
+}
+const registryLog = [
+  ev(0, 'request/header', { header: { tools: [{ name: 'read_file', description: 'read a file', parameters: { type: 'object' } }], config: { model: 'deepseek-v4-flash', provider: 'deepseek' } }, reason: 'change' }),
+  ev(1, 'user/message', { id: 'u-1', role: 'user', source: { kind: 'user' }, content: [{ type: 'text', text: 'hello' }] }, 'append'),
+  ev(2, 'developer/message', { turn: 1, step: 1, headerSeq: 0, message: { id: 'd-0', role: 'developer', source: { kind: 'tool-registry' }, content: [{ type: 'tool-addition', toolName: 'read_file' }, { type: 'tool-removal', toolName: 'shell' }] } }, 'append'),
+  ev(3, 'assistant/message', { turn: 1, step: 1, stream: [], message: { id: 'a-1', role: 'assistant', source: { kind: 'model', provider: 'deepseek', model: 'deepseek-v4-flash' }, content: [{ type: 'text', text: 'reply' }] } }, 'append'),
+]
+const { ctx: ctxC, registry: registryC, session: sessionC } = await mount('registry-change-session', registryLog)
+const values = registryC.snapshot(sessionC).values
+const node = values.contextTimeline.nodes.find(n => n.seq === 2)
+let developerTokens = node ? node.tokens : null
+const developerState = sessionC.readonlyView().getStates(['contextTimeline']).states.contextTimeline
+const developerInjectCount = typeof developerState?.totals?.injects === 'number'
+  ? developerState.totals.injects
+  : Array.isArray(developerState?.events) ? developerState.events.filter(e => e.kind === 'inject').length : null
+const replayC = replayOf(ctxC, registryC, sessionC)
+const staleRows = structuredClone(replayC.rows)
+staleRows.contextTimeline.ver = 24
+const staleReplayed = ctxC.get('sessionData').replayDecodedLog(
+  { header: sessionC.header, events: sessionC.readonlyView().snapshotEvents(), inheritedEventCount: sessionC.inheritedEventCount, eventState: 'snapshot' },
+  { checkpoint: staleRows },
+)
+const rebuilt = registryC.getProjections(Session.fromData(staleReplayed, { mode: 'restore' })).values
+const developerRestoreMatches = headViewOf(replayC.values.contextTimeline) === headViewOf(values.contextTimeline)
+  && headViewOf(rebuilt.contextTimeline) === headViewOf(values.contextTimeline)
+const ctxB = new Context()
+await ctxB.plugin(SessionStore)
+await ctxB.plugin(MemorySessionDataService)
+const registryB = new SessionProjectionRegistry(ctxB)
+ctxB.sessionProjections = registryB
+registryB.register({
+  key: 'gatewayPoison',
+  stateVersion: 1,
+  stateSchema: { parse: (v) => v },
+  init: () => ({ uncached: 0 }),
+  apply: (state, event) => {
+    if (event.type !== 'assistant/message' || !event.data || event.data.usage === undefined) return state
+    return { uncached: event.data.usage.inputTokens }
+  },
+  wire: {
+    viewSchema: { parse: (v) => { if (typeof v.uncached !== 'number' || !Number.isInteger(v.uncached) || v.uncached < 0) throw new Error('nonconforming gateway figure fails the integer/nonnegative gate'); return v } },
+    view: (state) => ({ uncached: state.uncached }),
+  },
+})
+plugin.apply(ctxB, {})
+const sessionB = await createLiveSession(ctxB, { id: SessionId('poison-session'), meta: { cwd: '/tmp' } })
+const notified = []
+registryB.onChanged((s, key) => { if (s === sessionB && key === 'contextTimeline') notified.push(key) })
+sessionB.append('request/header', { header: { config: { model: 'deepseek-v4-flash', provider: 'p' } }, reason: 'initial' })
+sessionB.append('assistant/message', { turn: 1, step: 1, stream: [], message: { id: 'a-p0', role: 'assistant', source: { kind: 'model', provider: 'p', model: 'deepseek-v4-flash' }, content: [{ type: 'text', text: 'ok' }] }, usage: { inputTokens: 10, cacheReadTokens: 20, outputTokens: 5 } }, { surfaceOp: 'append' })
+const beforePoison = notified.length
+let poisonedEscapedDrive = 0
+try {
+  sessionB.append('assistant/message', { turn: 1, step: 2, stream: [], message: { id: 'a-p1', role: 'assistant', source: { kind: 'model', provider: 'p', model: 'deepseek-v4-flash' }, content: [{ type: 'text', text: 'bad gateway step' }] }, usage: { inputTokens: -80, cacheReadTokens: 150, outputTokens: 22 } }, { surfaceOp: 'append' })
+} catch {
+  poisonedEscapedDrive += 1
+}
+let poisonedSnapshotThrows = false
+try { registryB.snapshot(sessionB) } catch { poisonedSnapshotThrows = true }
+process.stdout.write('DRIVER-JSON ' + JSON.stringify({
+  keys: Object.keys(snapshotValues).sort(),
+  gateOk: gate !== undefined,
+  viewCheckpointOk,
+  coldMatches,
+  developerTokens,
+  developerInjectCount,
+  developerRestoreMatches,
+  hostileSnapshotOk,
+  hostileSteps,
+  poisonedEscapedDrive,
+  poisonedStarves: beforePoison > 0 && notified.length === beforePoison,
+  poisonedSnapshotThrows,
+}) + '\\n')
+`
+}
 const driverCache = new Map<string, Promise<DriverReport>>()
 
 export function runDriver(baseline: Baseline): Promise<DriverReport> {
@@ -378,8 +536,18 @@ export function runDriver(baseline: Baseline): Promise<DriverReport> {
       stageFile(baseline, 'packages/session/session-projection/src/types.ts', join('registry', 'types.ts'))
       stageFile(baseline, 'packages/util/values/src/index.ts', join('dsh', 'index.ts'))
       stageFileIfPresent(baseline, 'packages/util/values/src/partial-json.ts', join('dsh', 'partial-json.ts'))
+      stageFileIfPresent(baseline, 'packages/util/values/src/browser-user-agent.ts', join('dsh', 'browser-user-agent.ts'))
+      if (baseline.driver === 'data') {
+        stageFile(baseline, 'packages/test-support/agent-loop-testkit/src/session-data.ts', join('testkit', 'session-data.ts'))
+        const fixtures = dshShow(baseline.tag, 'packages/test-support/agent-loop-testkit/src/session-fixtures.ts')
+        stageSource(
+          baseline,
+          join('testkit', 'session-fixtures.ts'),
+          fiberState === undefined ? fixtures : inlineConstEnum(fixtures, 'FiberState', fiberState),
+        )
+      }
       const driver = join(STAGE, baseline.id, 'driver.mjs')
-      writeFileSync(driver, driverSource(`file://${join(REPO, 'lib', 'index.js')}`))
+      writeFileSync(driver, driverSource(`file://${join(REPO, 'lib', 'index.js')}`, baseline.driver))
       const stdout = await runNode(driver, 'driver failed')
       return parseDriverOutput<DriverReport>(stdout, 'DRIVER-JSON ', 'driver failed')
     })()

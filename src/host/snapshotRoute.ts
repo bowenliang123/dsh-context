@@ -1,6 +1,6 @@
 import type { Context } from '@deepseek-ai/cordis'
 import type { BackfillHandle } from './backfill'
-import type { CachedSnapshotFace, ListRecordLike, SessionQueryFace, SnapshotProjectionsFace } from './faces'
+import { cachedFaceOf, type ListRecordLike, type SessionQueryFace, type SnapshotProjectionsFace } from './faces'
 import { corpusRevisionOf, revisionOf, type HostSession } from './overviewCorpus'
 import { identityKey, type OverviewCache } from './overviewCache'
 import { withCost, type CostSource } from './cost'
@@ -94,12 +94,12 @@ export function watchSnapshotRoute(
     label: 'dsh-context: snapshot route',
     handler: (c) => {
       const query = c.get('sessionQuery') as SessionQueryFace
-      const cache = c.get('sessionProjectionCache') as CachedSnapshotFace
+      const cache = cachedFaceOf(c.get('sessionProjectionCache'), c.get('sessionProjections'))
       const projections = c.get('sessionProjections') as SnapshotProjectionsFace
       const sessions = c.get('sessions') as { get(id: string): unknown }
       const listSessions = query.listSessions.bind(query)
       const snapshotOf = projections.snapshot.bind(projections)
-      const cachedOf = cache.cachedSnapshot.bind(cache)
+      const cachedOf = cache === undefined ? undefined : cache.cachedSnapshot.bind(cache)
       const getSession = sessions.get.bind(sessions)
 
       return async (request: Request): Promise<Response> => {
@@ -157,7 +157,7 @@ export function watchSnapshotRoute(
                 if (materialization !== undefined) {
                   const timeline = asRecord(materialization.values.contextTimeline)
                   served = { ...materialization.values, ...(timeline === null ? {} : { contextTimeline: withCost(cost, timeline) }) }
-                } else if (!stale.has(id)) {
+                } else if (!stale.has(id) && cachedOf !== undefined) {
                   served = asRecord(cachedOf(header, SNAPSHOT_KEYS)?.values)
                 }
               }

@@ -1,4 +1,4 @@
-type BaselineId = 'v0.2.0-rc.2' | 'v0.2.1-rc.2' | 'v0.2.2-rc.1' | 'v0.2.3-alpha.4'
+type BaselineId = 'v0.2.0-rc.2' | 'v0.2.1-rc.2' | 'v0.2.2-rc.1' | 'v0.3.0-rc.1'
 
 interface ClientSeam {
   imageFaceMethod: string
@@ -119,10 +119,11 @@ export interface Baseline {
   }
   backfillFold: {
     registryFile: string
-    storeFile: string
     cacheFile: string
-    sliced: 'prepare' | 'viewCheckpoint'
+    sliced: 'viewCheckpoint' | 'data'
   }
+  driver: 'legacy' | 'data'
+  driverDeps?: Record<string, string>
 }
 
 const DEFAULT_PLATFORM_MODULES = [
@@ -143,6 +144,8 @@ function baseline(id: BaselineId, tag: string, session: string, line: {
   fallbackStateOfNeedle?: string
   awaitableRegister?: boolean
   backfillFold?: Baseline['backfillFold']
+  driver?: Baseline['driver']
+  driverDeps?: Baseline['driverDeps']
   account?: Partial<Pick<Baseline['balance']['account'], 'serviceFile' | 'serviceNeedle' | 'providerFile' | 'providerNeedle' | 'bundleNeedle'>>
 } = {}): Baseline {
   const primitives = line.primitivesRoot ?? 'packages/client/ui-primitives/src'
@@ -281,10 +284,11 @@ function baseline(id: BaselineId, tag: string, session: string, line: {
     },
     backfillFold: line.backfillFold ?? {
       registryFile: 'packages/session/session-projection/src/index.ts',
-      storeFile: 'packages/core/session/src/index.ts',
       cacheFile: 'packages/session/session-projection-cache/src/index.ts',
-      sliced: 'prepare',
+      sliced: 'viewCheckpoint',
     },
+    driver: line.driver ?? 'legacy',
+    ...(line.driverDeps === undefined ? {} : { driverDeps: line.driverDeps }),
   }
 }
 
@@ -306,15 +310,20 @@ export const BASELINES: readonly Baseline[] = [
   baseline('v0.2.0-rc.2', 'dsh-v0.2.0-rc.2', '0.2.0-rc.2'),
   baseline('v0.2.1-rc.2', 'dsh-v0.2.1-rc.2', '0.2.1-rc.2', { cordis: '4.0.5', ...line021Seams }),
   baseline('v0.2.2-rc.1', 'dsh-v0.2.2-rc.1', '0.2.2-rc.1', { ...line022Seams }),
-  baseline('v0.2.3-alpha.4', 'dsh-v0.2.3-alpha.4', '0.2.3-alpha.4', {
+  baseline('v0.3.0-rc.1', 'dsh-v0.3.0-rc.1', '0.3.0-rc.1', {
     ...line022Seams,
-    cordis: '4.2.0-alpha.3',
+    cordis: '4.2.0',
+    driver: 'data',
+    driverDeps: {
+      '@deepseek-ai/dsh-session-store': '0.3.0-rc.1',
+      '@deepseek-ai/dsh-session-data': '0.3.0-rc.1',
+      '@deepseek-ai/dsh-session-persistence': '0.3.0-rc.1',
+    },
     primitivesRoot: 'packages/client/ui-primitives/src/client',
     backfillFold: {
       registryFile: 'packages/session/session-projection/src/index.ts',
-      storeFile: 'packages/core/session-store/src/index.ts',
       cacheFile: 'packages/session/session-projection-cache/src/index.ts',
-      sliced: 'viewCheckpoint',
+      sliced: 'data',
     },
     account: {
       serviceFile: 'packages/account/deepseek-account/src/index.ts',

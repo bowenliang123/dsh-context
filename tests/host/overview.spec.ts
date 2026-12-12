@@ -572,6 +572,15 @@ describe('dsh-context overview route', () => {
     assert.equal(summary.sessionsTotal, 2)
   })
 
+  test('a cold session with neither cold face serves its fallback identity and no tokens', async () => {
+    const harness = await boot({ records: [recordOf('cold')], noColdFaces: true })
+    const summary = summaryOf(await call(harness, { part: 'summary' }))
+    assert.equal(summary.sessions, 1)
+    assert.equal(summary.sessionsTotal, 1)
+    assert.equal(summary.tokens, 0, 'no cold face folds nothing')
+    assert.deepEqual(harness.calls.cached, [], 'the absent cache face is never called')
+  })
+
   test('a short scan TTL shares one listSessions across parts and concurrent requests, and a backfill write invalidates it', async () => {
     let release!: () => void
     const gate = new Promise<void>((resolve) => { release = () => { resolve() } })

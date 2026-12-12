@@ -79,8 +79,8 @@ export function apply(ctx: Context, config: Config): void {
   const cache = createOverviewCache({ config })
   watchHeadsChannel(ctx, { bounds, coldReads, cost: pricing, cache })
   gate.retain('contextTimeline', ctx.sessionProjections.register(createContextTimelineDefinition(config, () => gate.live, pricing)))
-  ctx.sessionProjections.register(createContextHeadersDefinition(name => attribution.ownerOf(name)))
-  ctx.sessionProjections.register(createContextActivityDefinition())
+  gate.retain('contextHeaders', ctx.sessionProjections.register(createContextHeadersDefinition(name => attribution.ownerOf(name))))
+  gate.retain('contextActivity', ctx.sessionProjections.register(createContextActivityDefinition()))
   watchTimelineRowSweep(ctx)
   let overview: ReturnType<typeof watchOverviewRoute> | null = null
   let warmTimer: ReturnType<typeof setTimeout> | null = null

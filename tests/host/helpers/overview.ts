@@ -115,6 +115,7 @@ export interface BootOptions {
   cachePath?: string
   foldedAvailable?: boolean
   noCache?: boolean
+  noColdFaces?: boolean
 }
 
 const OPEN_COVERAGE: BackfillCoverage = {
@@ -411,15 +412,19 @@ export function boot(options: BootOptions = {}): Promise<Harness> {
       return options.listSessions === undefined ? state.records : options.listSessions()
     },
   })
-  ctx.provide('sessionProjectionCache', {
-    cachedSnapshot: (header: { id?: string }) => {
-      if (cacheMode.throwCached) throw new Error('cache read failed')
-      const id = typeof header?.id === 'string' ? header.id : ''
-      calls.cached.push(id)
-      if (options.cacheUndefined === true) return
-      return { asOfSeq: 5, values: cacheMode.values[id] ?? {} }
-    },
-  })
+  if (options.noColdFaces === true) {
+    ctx.provide('sessionProjectionCache', {})
+  } else {
+    ctx.provide('sessionProjectionCache', {
+      cachedSnapshot: (header: { id?: string }) => {
+        if (cacheMode.throwCached) throw new Error('cache read failed')
+        const id = typeof header?.id === 'string' ? header.id : ''
+        calls.cached.push(id)
+        if (options.cacheUndefined === true) return
+        return { asOfSeq: 5, values: cacheMode.values[id] ?? {} }
+      },
+    })
+  }
   if (options.sessionsWithoutGet === true) {
     ctx.provide('sessions', {})
   } else if (options.sessionsGetThrows === true) {

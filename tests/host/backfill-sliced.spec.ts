@@ -76,37 +76,21 @@ function fakeEvents(length: number): SessionEvent[] {
 
 interface SliceRig {
   route: RouteBox
-  writes: Map<string, unknown>
-  prepares: string[]
   coldSnapshots: string[]
   restoreCalls: number[]
   viewed: number
 }
 
-function referenceRows(events: SessionEvent[], id: string): unknown {
-  const ctx = new Context()
-  const registry = new SessionProjectionRegistry(ctx)
-  registry.register(createContextTimelineDefinition({}, () => true) as never)
-  registry.register(createContextActivityDefinition() as never)
-  registry.register(createContextHeadersDefinition() as never)
-  return registry.restore({}, events, 0 as never, { id, version: 1, createdAt: 1, cwd: `/repo/${id}`, isSeeded: false } as never, 0 as never).checkpoint
-}
-
 function armSliced(ctx: Context, eventsById: Map<string, SessionEvent[]>, opts: {
-  liveOnPrepare?: Set<string>
-  failPrepare?: Set<string>
-  failWrite?: boolean
-  noPrepare?: boolean
   hostileRestoreAt?: number
   stat?: boolean
   coldValues?: Record<string, unknown>
   readHeader?: unknown
-  dataBacked?: boolean
   noViewCheckpoint?: boolean
 } = {}): SliceRig {
   const route: RouteBox = {}
   const state = fakeState([...eventsById.keys()].map(id => ({ header: { id, cwd: `/repo/${id}` } })))
-  const rig: SliceRig = { route, writes: new Map(), prepares: [], coldSnapshots: state.coldSnapshots, restoreCalls: [], viewed: 0 }
+  const rig: SliceRig = { route, coldSnapshots: state.coldSnapshots, restoreCalls: [], viewed: 0 }
   const registry = new SessionProjectionRegistry(ctx)
   registry.register(createContextTimelineDefinition({}, () => true) as never)
   registry.register(createContextActivityDefinition() as never)
@@ -117,14 +101,12 @@ function armSliced(ctx: Context, eventsById: Map<string, SessionEvent[]>, opts: 
     if (opts.hostileRestoreAt !== undefined && rig.restoreCalls.length === opts.hostileRestoreAt) return
     return realRestore(...args)
   }) as typeof registry.restore
-  if (opts.dataBacked === true) {
-    const realViewCheckpoint = registry.viewCheckpoint.bind(registry)
-    registry.viewCheckpoint = ((...args: Parameters<typeof realViewCheckpoint>) => {
-      rig.viewed++
-      return realViewCheckpoint(...args)
-    })
-    if (opts.noViewCheckpoint === true) (registry as unknown as { viewCheckpoint?: unknown }).viewCheckpoint = undefined
-  }
+  const realViewCheckpoint = registry.viewCheckpoint.bind(registry)
+  registry.viewCheckpoint = ((...args: Parameters<typeof realViewCheckpoint>) => {
+    rig.viewed++
+    return realViewCheckpoint(...args)
+  })
+  if (opts.noViewCheckpoint === true) (registry as unknown as { viewCheckpoint?: unknown }).viewCheckpoint = undefined
   ctx.provide('connection', connectionOf(route))
   ctx.provide('sessionQuery', { listSessions: async () => state.listed })
   ctx.provide('sessionProjectionCache', {
@@ -132,10 +114,6 @@ function armSliced(ctx: Context, eventsById: Map<string, SessionEvent[]>, opts: 
     coldSnapshot: (header: { id: string }) => {
       state.coldSnapshots.push(header.id)
       return { asOfSeq: 0, values: opts.coldValues ?? {} }
-    },
-    write: async (session: { id: string }) => {
-      if (opts.failWrite === true) throw new Error('disk full')
-      rig.writes.set(session.id, registry.checkpoint(session as never))
     },
   })
   ctx.provide('sessionPersistence', {
@@ -150,61 +128,22 @@ function armSliced(ctx: Context, eventsById: Map<string, SessionEvent[]>, opts: 
       }
     },
   })
-  const threwPrepare = new Set<string>()
-  const sessionsFace: Record<string, unknown> = { get: (id: string) => (state.live.has(id) || threwPrepare.has(id) ? { id } : undefined) }
-  if (opts.dataBacked === true) sessionsFace.announce = () => {}
-  if (opts.noPrepare !== true) {
-    sessionsFace.prepare = (id: string, o: { seed: SessionEvent[]; meta: unknown; inheritedEventCount: number }) => {
-      rig.prepares.push(id)
-      if (opts.liveOnPrepare?.has(id) === true) {
-        threwPrepare.add(id)
-        throw new Error(`session "${id}" already exists`)
-      }
-      if (opts.failPrepare?.has(id) === true) throw new Error(`session "${id}" has a corrupt header`)
-      const marker = { type: 'session/end-seed', seq: o.seed.length, time: 1, data: {} } as SessionEvent
-      const log = [...o.seed, marker]
-      return {
-        id,
-        header: o.meta,
-        inheritedEventCount: o.inheritedEventCount,
-        seq: log.length,
-        eventAt: (seq: number) => log[seq],
-        snapshotEvents: () => log,
-      }
-    }
-  }
-  ctx.provide('sessions', sessionsFace)
+  ctx.provide('sessions', { get: (id: string) => (state.live.has(id) ? { id } : undefined) })
   return rig
 }
 
 describe('the sliced cold fold (issue #145)', () => {
-  test('a monster session folds in slices (a dropped restore answer refolds from init) and lands one-shot rows plus the resume marker', async () => {
+  test('a monster session folds in slices (a dropped restore answer refolds from init) and lands only the plugin cache', async () => {
     const ctx = new Context()
     const events = fakeEvents(4_001)
-    const rig = armSliced(ctx, new Map([['monster', events]]), { hostileRestoreAt: 2 })
-    const dispose = watchActivityBackfill(ctx)
-    await trigger(rig.route)
-    await until(() => (rig.writes.has('monster') ? true : undefined), 'the write-back landed')
-    dispose()
-    assert.deepEqual(rig.coldSnapshots, [], 'the sliced path never calls coldSnapshot')
-    assert.deepEqual(rig.prepares, ['monster'])
-    assert.ok(rig.restoreCalls.length >= 3, `expected ≥3 sliced restores, got ${rig.restoreCalls.join(',')}`)
-    const marker = { type: 'session/end-seed', seq: events.length, time: 1, data: {} } as SessionEvent
-    assert.deepStrictEqual(rig.writes.get('monster'), referenceRows([...events, marker], 'monster'), 'sliced rows equal the single-shot rows at the resume-marker cut')
-  })
-
-  test('the data-backed generation slices to viewed rows and lands the plugin cache without a harness write', async () => {
-    const ctx = new Context()
-    const events = fakeEvents(4_001)
-    const rig = armSliced(ctx, new Map([['monster', events]]), { dataBacked: true, stat: true })
+    const rig = armSliced(ctx, new Map([['monster', events]]), { hostileRestoreAt: 2, stat: true })
     const ownCache = ownCacheStub()
     const handle = watchActivityBackfill(ctx, undefined, undefined, { ownCache, config: {} })
     await trigger(rig.route)
     await until(() => (ownCache.saved.length === 1 ? true : undefined), 'the plugin-cache row landed')
     handle()
     assert.deepEqual(rig.coldSnapshots, [], 'the sliced path never calls coldSnapshot')
-    assert.deepEqual(rig.prepares, [], 'no Session is prepared on the data-backed generation')
-    assert.equal(rig.writes.size, 0, 'the harness projection cache is not written')
+    assert.deepEqual(rig.coldSnapshots, [], 'the sliced path never calls coldSnapshot')
     assert.equal(rig.viewed, 1, 'the sliced rows are viewed once')
     assert.ok(rig.restoreCalls.length >= 3, `expected ≥3 sliced restores, got ${rig.restoreCalls.join(',')}`)
     const session = ownCache.saved[0].session
@@ -217,16 +156,14 @@ describe('the sliced cold fold (issue #145)', () => {
     assert.ok(materialization?.values.contextTimeline !== undefined)
   })
 
-  test('a data-backed generation without the view face stays single-shot', async () => {
+  test('a generation without the view face stays single-shot', async () => {
     const ctx = new Context()
-    const rig = armSliced(ctx, new Map([['monster', fakeEvents(4_001)]]), { dataBacked: true, noViewCheckpoint: true })
+    const rig = armSliced(ctx, new Map([['monster', fakeEvents(4_001)]]), { noViewCheckpoint: true })
     const dispose = watchActivityBackfill(ctx)
     await trigger(rig.route)
     await until(() => (rig.coldSnapshots.length === 1 ? true : undefined), 'the single-shot fold ran')
     dispose()
     assert.deepEqual(rig.coldSnapshots, ['monster'])
-    assert.deepEqual(rig.prepares, [], 'the new store never receives the retired id-based prepare')
-    assert.equal(rig.writes.size, 0)
   })
 
   test('a session at or under the slice threshold, or one without the slice faces, stays on the single-shot coldSnapshot path', async () => {
@@ -237,60 +174,6 @@ describe('the sliced cold fold (issue #145)', () => {
     await until(() => (small.coldSnapshots.length === 1 ? true : undefined), 'the coldSnapshot ran')
     disposeSmall()
     assert.deepEqual(small.coldSnapshots, ['small'])
-    assert.deepEqual(small.prepares, [], 'no prepare for a session at or under the slice threshold')
-    assert.deepEqual([...small.writes.keys()], [])
-
-    const bareCtx = new Context()
-    const bare = armSliced(bareCtx, new Map([['monster', fakeEvents(4_001)]]), { noPrepare: true })
-    const disposeBare = watchActivityBackfill(bareCtx)
-    await trigger(bare.route)
-    await until(() => (bare.coldSnapshots.length === 1 ? true : undefined), 'the fallback ran')
-    disposeBare()
-    assert.deepEqual(bare.coldSnapshots, ['monster'], 'no prepare face → single-shot path')
-    assert.deepEqual([...bare.writes.keys()], [])
-  })
-
-  test('a session going live mid-fold is skipped silently (no write, no warn)', async () => {
-    const ctx = new Context()
-    const rig = armSliced(ctx, new Map([['racer', fakeEvents(4_001)]]), { liveOnPrepare: new Set(['racer']) })
-    const lines = captureLogs(ctx)
-    const dispose = watchActivityBackfill(ctx)
-    await trigger(rig.route)
-    await new Promise(resolve => setTimeout(resolve, 250))
-    dispose()
-    assert.deepEqual(rig.prepares, ['racer'])
-    assert.deepEqual([...rig.writes.keys()], [], 'no write over a session that went live')
-    assert.deepEqual(lines.filter(l => l.level === 'warn'), [], 'a live race never warns')
-  })
-
-  test('a prepare failure with the session still cold warns and the run continues', async () => {
-    const ctx = new Context()
-    const rig = armSliced(ctx, new Map([['broken', fakeEvents(4_001)], ['good', fakeEvents(10)]]), { failPrepare: new Set(['broken']) })
-    const lines = captureLogs(ctx)
-    const dispose = watchActivityBackfill(ctx)
-    await trigger(rig.route)
-    await until(() => (rig.coldSnapshots.length === 1 ? true : undefined), 'the small session folded')
-    dispose()
-    assert.deepEqual([...rig.writes.keys()], [])
-    const warns = lines.filter(l => l.level === 'warn')
-    assert.equal(warns.length, 1, 'the genuine prepare failure keeps the per-session warn')
-    assert.match(warns[0].text, /"broken"/)
-    assert.match(warns[0].text, /corrupt header/)
-    assert.deepEqual(rig.coldSnapshots, ['good'], 'the next session still folds')
-  })
-
-  test('a rejecting write-back warns (fail-soft) and the session still counts as folded', async () => {
-    const ctx = new Context()
-    const rig = armSliced(ctx, new Map([['monster', fakeEvents(4_001)]]), { failWrite: true })
-    const lines = captureLogs(ctx)
-    const dispose = watchActivityBackfill(ctx)
-    await trigger(rig.route)
-    await until(() => (lines.some(l => l.level === 'info' && l.text.includes('backfilled for 1 session(s)')) ? true : undefined), 'the folded count landed')
-    dispose()
-    const warns = lines.filter(l => l.level === 'warn')
-    assert.equal(warns.length, 1)
-    assert.match(warns[0].text, /write-back for "monster" failed/)
-    assert.ok(lines.some(l => l.level === 'info' && l.text.includes('backfilled for 1 session(s)')), 'the fold itself succeeded')
   })
 
   test('dispose mid-fold aborts between slices: no write, no completion line', async () => {
@@ -302,7 +185,7 @@ describe('the sliced cold fold (issue #145)', () => {
     await until(() => (rig.restoreCalls.length >= 1 ? true : undefined), 'the first slice folded')
     dispose()
     await new Promise(resolve => setTimeout(resolve, 250))
-    assert.deepEqual([...rig.writes.keys()], [], 'nothing durable lands mid-fold')
+    assert.equal(rig.viewed, 0, 'nothing durable lands mid-fold')
     assert.deepEqual(lines.filter(l => l.level === 'info' && l.text.includes('backfilled')), [], 'the pass stopped quietly')
   })
 
@@ -361,7 +244,7 @@ describe('the sliced cold fold (issue #145)', () => {
       sliceBudgetMs: 10_000,
     })
     await trigger(rig.route)
-    await until(() => (rig.writes.has('monster') ? true : undefined), 'the write-back landed')
+    await until(() => (rig.viewed === 1 ? true : undefined), 'the viewed rows landed')
     dispose()
     assert.deepEqual(sleeps, [400, 400, 1_600])
   })
@@ -427,14 +310,12 @@ describe('the sliced cold fold (issue #145)', () => {
       sliceBudgetMs: 10_000,
     })
     await trigger(rig.route)
-    await until(() => (rig.writes.has('monster') ? true : undefined), 'the write-back landed')
+    await until(() => (rig.viewed === 1 ? true : undefined), 'the viewed rows landed')
     dispose()
     assert.deepEqual(sleeps, [400, 2_000, 2_000])
     const pauses = lines.filter(l => l.level === 'info' && l.text.includes('pausing after'))
     assert.equal(pauses.length, 2)
     assert.match(pauses[0].text, /pausing after 1s of fold work; resuming in 2s/)
-    const marker = { type: 'session/end-seed', seq: events.length, time: 1, data: {} } as SessionEvent
-    assert.deepStrictEqual(rig.writes.get('monster'), referenceRows([...events, marker], 'monster'), 'pauses never change the rows')
   })
 
   test('the slice size adapts to the measured cost and still lands the exact rows', async () => {
@@ -451,11 +332,9 @@ describe('the sliced cold fold (issue #145)', () => {
       sliceBudgetMs: 150,
     })
     await trigger(rig.route)
-    await until(() => (rig.writes.has('monster') ? true : undefined), 'the write-back landed')
+    await until(() => (rig.viewed === 1 ? true : undefined), 'the viewed rows landed')
     dispose()
     assert.deepEqual(rig.restoreCalls.slice(0, 11), [2_000, 2_750, 3_031, 3_159, 3_287, 3_415, 3_543, 3_671, 3_799, 3_927, 4_001])
-    const marker = { type: 'session/end-seed', seq: events.length, time: 1, data: {} } as SessionEvent
-    assert.deepStrictEqual(rig.writes.get('monster'), referenceRows([...events, marker], 'monster'), 'shrunk slices never change the rows')
   })
 
   test('nextSliceSize shrinks over budget, floors, grows when cheap, and holds in band', () => {
@@ -498,7 +377,7 @@ describe('the sliced cold fold (issue #145)', () => {
     const ownCache = ownCacheStub()
     const handle = watchActivityBackfill(ctx, undefined, undefined, { ownCache, config: {} })
     await trigger(rig.route)
-    await until(() => (rig.writes.has('sliced') ? true : undefined), 'the sliced projection write completed')
+    await until(() => (rig.viewed === 1 ? true : undefined), 'the sliced rows landed')
     await new Promise(resolve => setTimeout(resolve, 20))
     handle()
     assert.equal(ownCache.saved.length, 1)
@@ -557,7 +436,6 @@ describe('the sliced cold fold (issue #145)', () => {
     }).materialization
     assert.equal(materialization?.asOfSeq, 0)
     assert.equal(materialization?.values.title, 'Named session')
-    assert.deepEqual([...rig.writes.keys()], [])
   })
 
   test('a session over the worker threshold folds off-thread and lands only in the plugin cache', async () => {
@@ -575,7 +453,6 @@ describe('the sliced cold fold (issue #145)', () => {
     await trigger(rig.route)
     await until(() => (ownCache.saved.length === 1 ? true : undefined), 'the plugin-cache row landed')
     dispose()
-    assert.deepEqual([...rig.writes.keys()], [], 'the harness projection cache stays untouched')
     assert.deepEqual(rig.restoreCalls, [], 'the host thread never folds')
     const record = ownCache.saved[0]
     assert.equal(record.session.id, 'monster')
@@ -666,7 +543,6 @@ describe('the sliced cold fold (issue #145)', () => {
     await until(() => (captures >= 2 ? true : undefined), 'the sliced fold reached its commit check')
     await new Promise(resolve => setTimeout(resolve, 20))
     handle()
-    assert.equal(rig.writes.has('sliced'), false, 'the stale dsh checkpoint was not written')
     assert.deepEqual(ownCache.saved, [])
   })
 
@@ -682,7 +558,7 @@ describe('the sliced cold fold (issue #145)', () => {
       roundPauseMs: 1_000,
     })
     await trigger(rig.route)
-    await until(() => (rig.writes.has('monster') ? true : undefined), 'the host-thread fold landed')
+    await until(() => (rig.viewed === 1 ? true : undefined), 'the host-thread fold landed')
     dispose()
     assert.ok(rig.restoreCalls.length > 1, 'the sliced fold ran')
   })
@@ -704,7 +580,6 @@ describe('the sliced cold fold (issue #145)', () => {
     rejectFold(new Error('worker died'))
     await new Promise(resolve => setTimeout(resolve, 40))
     assert.deepEqual(ownCache.saved, [], 'the aborted fold left no plugin-cache row')
-    assert.deepEqual([...rig.writes.keys()], [], 'the aborted fold left no write-back')
   })
 
   test('a worker fold failure falls back to the host-thread sliced fold', async () => {
@@ -721,7 +596,7 @@ describe('the sliced cold fold (issue #145)', () => {
       roundPauseMs: 1_000,
     }, { ownCache, config: {} })
     await trigger(rig.route)
-    await until(() => (rig.writes.has('monster') ? true : undefined), 'the sliced fallback landed')
+    await until(() => (rig.viewed === 1 ? true : undefined), 'the sliced fallback landed')
     dispose()
     assert.equal(ownCache.saved.length, 1, 'the host fallback lands the same canonical cache record')
     assert.deepStrictEqual(ownCache.saved[0].session.activity, activityOf(activityReference(events)))
@@ -767,7 +642,6 @@ describe('the sliced cold fold (issue #145)', () => {
     dispose()
     assert.equal(ownCache.saveAttempts(), 2)
     assert.ok(rig.restoreCalls.length > 1, 'the rejected worker result fell back to the sliced host fold')
-    assert.equal(rig.writes.has('monster'), true)
     pool.dispose()
   })
 

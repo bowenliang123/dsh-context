@@ -1,12 +1,8 @@
 import assert from 'node:assert/strict'
 import { describe, test } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
-import { SessionProjectionRegistry } from '@deepseek-ai/dsh-session-projection'
 import { interruptedTurnClosers, type SessionEvent } from '@deepseek-ai/dsh-session'
 import { BACKFILL_ROUTE, watchActivityBackfill } from '../../src/host/backfill'
-import { createContextTimelineDefinition } from '../../src/host/timeline'
-import { createContextActivityDefinition } from '../../src/host/activity'
-import { createContextHeadersDefinition } from '../../src/host/headers'
 import { arm, captureLogs, coldFaces, connectionOf, FAST_PACING, fakeState, trigger, unsupportedFormatError, until, type RouteBox } from './helpers/backfill'
 import type { ColdReadGate } from '../../src/host/coldRead'
 
@@ -68,63 +64,6 @@ function fakePersistence(events: SessionEvent[], stat?: (id: string) => Promise<
     },
     ...(stat === undefined ? {} : { stat }),
   }
-}
-
-interface SlicedRig {
-  route: RouteBox
-  writes: Map<string, Record<string, { seq: number }>>
-  hydrateCuts: number[]
-  prepareCuts: number[]
-}
-
-function slicedRig(ctx: Context, eventsById: Map<string, SessionEvent[]>): SlicedRig {
-  const route: RouteBox = {}
-  const state = fakeState([...eventsById.keys()].map(id => ({ header: { id, cwd: `/repo/${id}` } })))
-  const rig: SlicedRig = { route, writes: new Map(), hydrateCuts: [], prepareCuts: [] }
-  const registry = new SessionProjectionRegistry(ctx)
-  registry.register(createContextTimelineDefinition({}, () => true) as never)
-  registry.register(createContextActivityDefinition() as never)
-  registry.register(createContextHeadersDefinition() as never)
-  const hydrate = registry.hydrate.bind(registry)
-  registry.hydrate = ((session: never, checkpoint: never, events: SessionEvent[], baseSeq: never) => {
-    rig.hydrateCuts.push(events.at(-1)?.seq ?? -1)
-    return hydrate(session, checkpoint, events, baseSeq)
-  })
-  ctx.provide('connection', connectionOf(route))
-  ctx.provide('sessionQuery', { listSessions: async () => state.listed })
-  ctx.provide('sessionProjectionCache', {
-    cachedSnapshot: () => {},
-    coldSnapshot: () => { throw new Error('the sliced path never calls coldSnapshot') },
-    write: async (session: { id: string }) => {
-      rig.writes.set(session.id, registry.checkpoint(session as never))
-    },
-  })
-  ctx.provide('sessionPersistence', {
-    open: async (id: string) => ({
-      header: { id, version: 1, createdAt: 1, cwd: `/repo/${id}`, isSeeded: false },
-      inheritedEventCount: 0,
-      read: async () => ({ events: eventsById.get(id) ?? [] }),
-      close: async () => {},
-    }),
-    stat: async () => ({ eventCount: 0 }),
-  })
-  ctx.provide('sessions', {
-    get: () => {},
-    prepare: (id: string, o: { seed: SessionEvent[]; meta: unknown; inheritedEventCount: number }) => {
-      rig.prepareCuts.push(o.seed.at(-1)?.seq ?? -1)
-      const marker = { type: 'session/end-seed', seq: o.seed.length, time: Date.now(), data: {} } as SessionEvent
-      const log = [...o.seed, marker]
-      return {
-        id,
-        header: o.meta,
-        inheritedEventCount: o.inheritedEventCount,
-        seq: log.length,
-        eventAt: (seq: number) => log[seq],
-        snapshotEvents: () => log,
-      }
-    },
-  })
-  return rig
 }
 
 describe('watchActivityBackfill', () => {
@@ -763,24 +702,6 @@ describe('watchActivityBackfill', () => {
     dispose()
     assert.deepEqual(written.map(event => event.seq), durable.map(event => event.seq), 'the write-back sees the durable log verbatim')
     assert.equal(written.at(-1)?.seq, durableLast)
-  })
-
-  test('the sliced write-back folds the durable seed and lands only the deterministic resume marker above it', async () => {
-    const ctx = new Context()
-    const durable = crashTailEvents(4_000)
-    const durableLast = durable.at(-1)?.seq ?? -1
-    assert.ok(interruptedTurnClosers(durable).length > 0, 'the fixture ends in an open turn with an unanswered call')
-    const rig = slicedRig(ctx, new Map([['monster', durable]]))
-    const dispose = watchActivityBackfill(ctx)
-    await trigger(rig.route)
-    await until(() => (rig.writes.has('monster') ? true : undefined), 'the write-back landed')
-    dispose()
-    assert.deepEqual(rig.prepareCuts, [durableLast], 'the prepared seed ends at the durable cut')
-    assert.deepEqual(rig.hydrateCuts, [durableLast], 'hydrate folds only the durable cut')
-    const rows = Object.values(rig.writes.get('monster') ?? {})
-    assert.ok(rows.length > 0, 'the write-back carries at least one projection row')
-    for (const row of rows) assert.ok(row.seq <= durableLast + 1, `row seq ${row.seq} exceeds the durable end plus its resume marker`)
-    assert.ok(rows.some(row => row.seq === durableLast + 1), 'the prepared session cursor carries the constructor resume marker')
   })
 
   test('a row at the durable end stays served while rows behind or ahead of it refold', async () => {

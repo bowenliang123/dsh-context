@@ -15,7 +15,7 @@ import type {
 import type { BackfillHandle } from './backfill'
 import { optionalNumOf } from './overviewDecode'
 import type { CostSource } from './cost'
-import type { CachedSnapshotFace, SessionQueryFace, SnapshotProjectionsFace } from './faces'
+import { cachedFaceOf, type SessionQueryFace, type SnapshotProjectionsFace } from './faces'
 import { createOverviewCache, identityKey, type CachedSession, type DurableIdentity, type OverviewCache } from './overviewCache'
 import {
   buildRows,
@@ -313,7 +313,7 @@ export function watchOverviewRoute(
     label: 'dsh-context: overview route',
     handler: (c) => {
       const query = c.get('sessionQuery') as SessionQueryFace
-      const cacheFace = c.get('sessionProjectionCache') as CachedSnapshotFace
+      const cacheFace = cachedFaceOf(c.get('sessionProjectionCache'), c.get('sessionProjections'))
       const projections = c.get('sessionProjections') as SnapshotProjectionsFace
       const sessions = c.get('sessions') as { get?(id: string): unknown }
       const listSessions = query.listSessions.bind(query)

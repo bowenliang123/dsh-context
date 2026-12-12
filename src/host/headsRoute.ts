@@ -1,5 +1,5 @@
 import type { Context } from '@deepseek-ai/cordis'
-import type { CachedSnapshotFace, ListRecordLike, SessionQueryFace, SnapshotProjectionsFace } from './faces'
+import { cachedFaceOf, type CachedSnapshotFace, type ListRecordLike, type SessionQueryFace, type SnapshotProjectionsFace } from './faces'
 import { resolveBounds, type FoldBounds } from './config'
 import { type ColdReadGate, makeColdReadGate } from './coldRead'
 import { foldLog } from './detailShadow'
@@ -106,7 +106,7 @@ export function watchHeadsChannel(ctx: Context, options: HeadsRouteOptions = {})
     handler: (c) => {
       const observe = observeOf(c)
       const query = c.get('sessionQuery') as SessionQueryFace
-      const cache = c.get('sessionProjectionCache') as CachedSnapshotFace
+      const cache = cachedFaceOf(c.get('sessionProjectionCache'), c.get('sessionProjections'))
       const projections = c.get('sessionProjections') as SnapshotProjectionsFace
       const sessions = c.get('sessions') as { get(id: string): unknown }
       const persistence = asRecord(c.get('sessionPersistence')) as PersistenceStatFace | null
@@ -115,7 +115,7 @@ export function watchHeadsChannel(ctx: Context, options: HeadsRouteOptions = {})
         : undefined
       const listSessions = query.listSessions.bind(query)
       const snapshotOf = projections.snapshot.bind(projections)
-      const cachedOf = cache.cachedSnapshot.bind(cache)
+      const cachedOf = cache === undefined ? undefined : cache.cachedSnapshot.bind(cache)
       const getSession = sessions.get.bind(sessions)
 
       return async (request: Request): Promise<Response> => {
@@ -163,7 +163,7 @@ export function watchHeadsChannel(ctx: Context, options: HeadsRouteOptions = {})
               }
             }
             picked ??= materializedHeadOf(materialized.get(id), cost)
-            if (picked === null && !materializedStale.has(id)) {
+            if (picked === null && !materializedStale.has(id) && cachedOf !== undefined) {
               const header = await headerOf(id)
               if (header !== undefined) {
                 try {
