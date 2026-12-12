@@ -1,4 +1,4 @@
-import { useRef, useState, type CSSProperties, type ReactElement } from 'react'
+import { useRef, useState, type CSSProperties, type HTMLAttributes, type ReactElement } from 'react'
 import type { PartsPart } from '../categories'
 import type { ContextReserve } from '../reserve'
 import type { ViewKit } from '../viewkit'
@@ -27,6 +27,7 @@ export interface StackedBarProps {
   hoverKey?: string | null
   onHoverKey?: (key: string | null) => void
   onPickKey?: (key: string) => void
+  onPickRest?: () => void
   minBand?: number
   tip?: boolean
   floatTip?: boolean
@@ -48,6 +49,7 @@ export function makeStackedBar(kit: ViewKit): (props: StackedBarProps) => ReactE
     const hovering = props.hoverKey !== null && props.hoverKey !== undefined
     const showBox = free > 0 && hovering
     const pickKey = props.onPickKey
+    const pickRest = props.onPickRest
     const minBand = props.minBand !== undefined && props.minBand > 0 ? props.minBand : 0
 
     const visible = total > 0 ? props.parts.filter(p => p.value > 0) : []
@@ -92,6 +94,18 @@ export function makeStackedBar(kit: ViewKit): (props: StackedBarProps) => ReactE
       if (props.onHoverKey !== undefined) props.onHoverKey(null)
     }
     const leaveReserve = (): void => { setReserveOn(null) }
+
+    const pickAttrs = (label: string, pick: (() => void) | undefined): HTMLAttributes<HTMLDivElement> => (pick === undefined ? {} : {
+      role: 'button',
+      tabIndex: 0,
+      'aria-label': label,
+      onKeyDown: (ev) => {
+        if (ev.key !== 'Enter' && ev.key !== ' ') return
+        ev.preventDefault()
+        pick()
+      },
+      onClick: pick,
+    })
 
     let tip: BarTip | null = null
     const hoveredMask = reserveOn === null ? undefined : masks.find(m => m.key === reserveOn)
@@ -171,44 +185,35 @@ export function makeStackedBar(kit: ViewKit): (props: StackedBarProps) => ReactE
                 key={p.key}
                 className={`lc-stacked-seg${animate ? ' animate-lc-stacked-in motion-reduce:animate-none' : ''}${on ? ' lc-stacked-seg-on' : ''}${pickKey !== undefined ? ' lc-stacked-seg-pick' : ''}`}
                 style={{ width: `${widths[i]}%`, backgroundColor: p.color, ...(animate ? { '--lc-i': Math.min(i, STAGGER_CAP) } : {}) }}
-                {...(pickKey !== undefined
-                  ? {
-                    role: 'button',
-                    tabIndex: 0,
-                    'aria-label': `${p.label ?? catLabel(p.key)} ${fmt(p.raw ?? p.value)}`,
-                    onKeyDown: (ev: { key: string; preventDefault: () => void }) => {
-                      if (ev.key !== 'Enter' && ev.key !== ' ') return
-                      ev.preventDefault()
-                      pickKey(p.key)
-                    },
-                  }
-                  : {})}
+                {...pickAttrs(`${p.label ?? catLabel(p.key)} ${fmt(p.raw ?? p.value)}`, pickKey === undefined ? undefined : () => { pickKey(p.key) })}
                 onMouseEnter={() => { if (props.onHoverKey !== undefined) props.onHoverKey(p.key) }}
-                onClick={pickKey !== undefined ? () => { pickKey(p.key) } : undefined}
               />
             )
           })}
           {free > 0 ? (
             <div
               key="free"
-              className={`lc-stacked-free animate-lc-stacked-in motion-reduce:animate-none${props.hoverKey === 'free' ? ' lc-stacked-free-on' : ''}`}
+              className={`lc-stacked-free animate-lc-stacked-in motion-reduce:animate-none${props.hoverKey === 'free' ? ' lc-stacked-free-on' : ''}${pickRest !== undefined ? ' lc-stacked-rest-pick' : ''}`}
               style={{ width: `${free / scale * 100}%`, '--lc-i': Math.min(visible.length, STAGGER_CAP + 1) } as CSSProperties}
+              {...pickAttrs(`${t('overview.free')} ${fmt(free)}`, pickRest)}
               onMouseEnter={() => { if (props.onHoverKey !== undefined) props.onHoverKey('free') }}
             />
           ) : null}
           {masks.map(m => (
             <div
               key={m.key}
-              className={`lc-reserve lc-reserve-${m.key}`}
+              className={`lc-reserve lc-reserve-${m.key}${pickRest !== undefined ? ' lc-stacked-rest-pick' : ''}`}
               style={{ left: `${m.left}%`, width: `${m.width}%` }}
+              {...pickAttrs(`${m.label} ${fmt(m.tokens)}`, pickRest)}
               onMouseEnter={enterReserve(m.key)}
               onMouseLeave={leaveReserve}
             />
           ))}
           {triggerDetached ? (
             <div
-              className="lc-trigger"
+              className={`lc-trigger${pickRest !== undefined ? ' lc-stacked-rest-pick' : ''}`}
               style={{ left: `${triggerPct}%` }}
+              {...pickAttrs(t('overview.reserveTrigger'), pickRest)}
               onMouseEnter={enterReserve('trigger')}
               onMouseLeave={leaveReserve}
             />

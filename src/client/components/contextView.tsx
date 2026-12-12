@@ -455,8 +455,9 @@ export function makeContextView(
         setCommandReveal(n => n + 1)
         return
       }
-      if (target === 'tools' || target === 'skills') {
-        setCatFocus({ cat: target === 'tools' ? 'tool' : 'skill' })
+      const cat = typeof target === 'object' ? target.cat : target === 'tools' ? 'tool' : target === 'skills' ? 'skill' : null
+      if (cat !== null) {
+        setCatFocus({ cat })
         revealCard(rootRef.current, '.lc-col-browser')
         return
       }

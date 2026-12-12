@@ -48,7 +48,7 @@ export function takeContextFocus(sessionId: string): number | null {
   return takeContextFocusRequest(sessionId)?.seq ?? null
 }
 
-export type ContextViewTarget = 'current' | 'timeline' | 'tools' | 'commands' | 'skills'
+export type ContextViewTarget = 'current' | 'timeline' | 'tools' | 'commands' | 'skills' | { cat: string }
 
 const pendingView = new Map<string, ContextViewTarget>()
 

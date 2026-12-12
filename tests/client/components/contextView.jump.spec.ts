@@ -164,7 +164,7 @@ describe('ContextView — chat→Context jump', () => {
     }
   })
 
-  test('the panel relays open the tool and skill categories in the browser', async () => {
+  test('the panel relays open the tool, skill and bar categories in the browser', async () => {
     const base = richTimeline()
     const skill = { seq: 7, cat: 'skill' as const, tool: 'skill', skill: 'code-review', tokens: 30, text: 'Skill instructions' }
     const data = richTimeline({ nodes: [...base.nodes, skill] })
@@ -184,6 +184,11 @@ describe('ContextView — chat→Context jump', () => {
       open = queryAll(m.container, '.lc-br-cat-row.lc-br-cat-open')
       assert.equal(open.length, 1)
       assert.ok(text(open[0]).includes(DICT_EN['cat.skill']))
+      await act(async () => { requestContextView('sv-viewcats', { cat: 'user' }) })
+      await flush()
+      open = queryAll(m.container, '.lc-br-cat-row.lc-br-cat-open')
+      assert.equal(open.length, 1)
+      assert.ok(text(open[0]).includes(DICT_EN['cat.user']))
       await m.unmount()
     } finally {
       gBCR.mockRestore()

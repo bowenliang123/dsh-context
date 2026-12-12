@@ -180,6 +180,46 @@ describe('ContextSection', () => {
     await m.unmount()
   })
 
+  test('every composition bar part is a button: a segment opens its browser category, the rest opens the current composition', async () => {
+    const tab = tabOf()
+    const Section = section()
+    const data = head({ contextWindow: 1_000_000, maxOutputTokens: 64_000 })
+    const m = await mount(h(Section, { sessionId: 's1', useProjection: projectionsOf(data) }))
+    await flush()
+    const segs = queryAll(m.container, '.lc-stacked-seg')
+    const keys = ['system', 'tools', 'user', 'inject', 'assistant', 'tool']
+    assert.deepEqual(segs.map(seg => seg.getAttribute('aria-label')), [
+      'System Prompt 100',
+      'Tool Schemas 200',
+      'User Messages 300',
+      'Injected Context 50',
+      'Assistant Messages 400',
+      'Tool Results 150',
+    ])
+    for (const [i, key] of keys.entries()) {
+      await click(segs[i])
+      assert.deepEqual(takeContextViewRequest('s1'), { cat: key })
+    }
+    const rest = [
+      query(m.container, '.lc-stacked-free'),
+      query(m.container, '.lc-reserve-headroom'),
+      query(m.container, '.lc-reserve-output'),
+      query(m.container, '.lc-trigger'),
+    ]
+    assert.deepEqual(rest.map(el => el.getAttribute('aria-label')), [
+      'Free Window 998.8k',
+      'Compaction Headroom 65.5k',
+      'LLM Output Reservation 64.0k',
+      'Auto-compaction trigger',
+    ])
+    for (const el of rest) {
+      await click(el)
+      assert.equal(takeContextViewRequest('s1'), 'current')
+    }
+    assert.equal(tab.clicks(), keys.length + rest.length)
+    await m.unmount()
+  })
+
   test('panel bar heights and segment grows scale through the power exponent', async () => {
     const data = head({
       requests: [

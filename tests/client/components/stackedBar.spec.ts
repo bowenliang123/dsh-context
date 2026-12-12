@@ -407,6 +407,47 @@ describe('StackedBar DNA bands', () => {
     assert.deepEqual(picks, ['b'])
     await m.unmount()
   })
+
+  test('onPickRest: the free track, both reserve masks and the trigger line act as buttons; inert without the handler', async () => {
+    let picks = 0
+    const reserve = { threshold: 800, headroom: 60, output: 100 }
+    const m = await mount(h(StackedBar, { parts: [part('user', 100)], max: 1000, reserve, onPickRest: () => { picks += 1 } }))
+    const rest = [
+      query(m.container, '.lc-stacked-free'),
+      query(m.container, '.lc-reserve-headroom'),
+      query(m.container, '.lc-reserve-output'),
+      query(m.container, '.lc-trigger'),
+    ]
+    for (const el of rest) {
+      assert.equal(el.getAttribute('role'), 'button')
+      assert.equal(el.getAttribute('tabindex'), '0')
+      assert.ok(el.className.includes('lc-stacked-rest-pick'))
+    }
+    assert.deepEqual(rest.map(el => el.getAttribute('aria-label')), [
+      'Free Window 900',
+      'Compaction Headroom 60',
+      'LLM Output Reservation 100',
+      'Auto-compaction trigger',
+    ])
+    for (const el of rest) await click(el)
+    assert.equal(picks, 4)
+    await act(async () => { rest[3].dispatchEvent(new KeyboardEvent('keydown', { key: 'a', bubbles: true })) })
+    assert.equal(picks, 4, 'only Enter and Space pick')
+    await act(async () => { rest[3].dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true })) })
+    await act(async () => { rest[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })) })
+    assert.equal(picks, 6)
+    await m.unmount()
+
+    const inert = await mount(h(StackedBar, { parts: [part('user', 100)], max: 1000, reserve }))
+    const plain = queryAll(inert.container, '.lc-stacked-free, .lc-reserve, .lc-trigger')
+    assert.equal(plain.length, 4)
+    for (const el of plain) {
+      assert.equal(el.getAttribute('role'), null)
+      assert.equal(el.getAttribute('tabindex'), null)
+      assert.ok(!el.className.includes('lc-stacked-rest-pick'))
+    }
+    await inert.unmount()
+  })
 })
 describe('StackedBar minBand floor', () => {
   test('a sub-pixel band pins to the floor and the rest rescale; the tooltip keeps the true share', async () => {

@@ -329,6 +329,8 @@ export function makeContextSection(ctx: ClientCtx, kit: ViewKit): (props: Contex
               onHoverKey={setHoverKey}
               reserve={line.reserve}
               floatTip
+              onPickKey={(cat) => { openView({ cat })() }}
+              onPickRest={openView('current')}
             />
             <button type="button" className="lc-psec-steps" title={t('timeline.title')} onClick={openView('timeline')}>
               <span className="lc-psec-steps-label">{t('gran.delta')}</span>
