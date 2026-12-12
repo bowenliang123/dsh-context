@@ -3,6 +3,7 @@ import type { ContextTimeline } from '../shared/types'
 import { noteCostPending } from './costRefresh'
 import { projectionOf, timelineOf, type SessionStandardProps } from './services'
 import { detailStoreOf, EMPTY_SNAP, type DetailState, type FactPart, type FactWindow } from './detailStore'
+import { zeroUnreportedCacheReads } from './timelineMetric'
 
 export { DetailStore, detailBytesOf, detailStoreOf, resetTimelineDetailStores, EMPTY_SNAP } from './detailStore'
 export type { DetailState, FactPart, FactWindow } from './detailStore'
@@ -22,6 +23,11 @@ const noopSubscribe = (): (() => void) => () => {}
 const noopRetry = (): void => {}
 const noopEnsurePart = (): void => {}
 const noopEnsureHistory = noopEnsurePart
+
+function withZeroedCacheReads(data: ContextTimeline): ContextTimeline {
+  const zeroed = zeroUnreportedCacheReads(data.requests)
+  return zeroed === data.requests ? data : { ...data, requests: zeroed }
+}
 
 export function useTimelineSource(props: SessionStandardProps): TimelineSource {
   const head = projectionOf(props, 'contextTimeline', timelineOf)
@@ -52,7 +58,7 @@ export function useTimelineSource(props: SessionStandardProps): TimelineSource {
     const ensureHistory = store !== null ? store.ensureHistory : noopEnsureHistory
     if (head !== null && !slim) {
       noteCostPending(head.costRead)
-      return { data: head, detailState: 'legacy', retryDetail: noopRetry, ensurePart: noopEnsurePart, ensureHistory: noopEnsureHistory }
+      return { data: withZeroedCacheReads(head), detailState: 'legacy', retryDetail: noopRetry, ensurePart: noopEnsurePart, ensureHistory: noopEnsureHistory }
     }
     const base = head ?? detail?.head ?? null
     if (base === null) {
@@ -81,6 +87,6 @@ export function useTimelineSource(props: SessionStandardProps): TimelineSource {
       ...(detail.commandStats !== undefined ? { commandStats: detail.commandStats } : {}),
       ...(detail.spans !== undefined ? { spans: detail.spans } : {}),
     }
-    return { data, detailState: 'ready', retryDetail: retry, ensurePart, ensureHistory }
+    return { data: withZeroedCacheReads(data), detailState: 'ready', retryDetail: retry, ensurePart, ensureHistory }
   }, [head, slim, store, snap])
 }

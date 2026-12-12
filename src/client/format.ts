@@ -15,8 +15,12 @@ export function fmtBytes(n: number | null | undefined): string {
   return `${String(Math.round(n))} B`
 }
 
+export function isBilledInput(billed: number): boolean {
+  return billed > 0
+}
+
 export function cacheHitRate(reads: number, billed: number): number | null {
-  if (!(billed > 0)) return null
+  if (!isBilledInput(billed)) return null
   return (reads / billed) * 100
 }
 

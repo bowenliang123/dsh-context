@@ -495,7 +495,7 @@ describe('useTimelineSource', () => {
     }
   })
 
-  test('the inline generation passes through untouched and never fetches', async () => {
+  test('the inline generation serves its own series, zeroing an omitted read, and never fetches', async () => {
     let calls = 0
     stubDetailFetch(() => {
       calls++
@@ -505,7 +505,10 @@ describe('useTimelineSource', () => {
       ok: true,
       model: 'inline-m',
       current: { system: 1, tools: 2, user: 3, inject: 0, skill: 0, assistant: 4, tool: 5, total: 15 },
-      requests: [{ seq: 1, time: 0, system: 1, tools: 2, user: 3, inject: 0, assistant: 4, tool: 5, total: 15 }],
+      requests: [
+        { seq: 1, time: 0, system: 1, tools: 2, user: 3, inject: 0, assistant: 4, tool: 5, total: 15, prompt: 100 },
+        { seq: 2, time: 0, system: 1, tools: 2, user: 3, inject: 0, assistant: 4, tool: 5, total: 15, prompt: 100, cacheRead: 40 },
+      ],
       events: [],
       nodes: [],
       droppedNodes: 0,
@@ -514,7 +517,8 @@ describe('useTimelineSource', () => {
     const m = await mount(h(DetailProbe, { sessionId: 's1', value: inline }))
     await new Promise(resolve => setTimeout(resolve, 350))
     assert.equal(probeRead(m.container, 'state'), 'legacy')
-    assert.equal(probeRead(m.container, 'steps'), '1')
+    assert.equal(probeRead(m.container, 'steps'), '2')
+    assert.equal(probeRead(m.container, 'cache'), '0,40')
     assert.equal(probeRead(m.container, 'model'), 'inline-m')
     assert.equal(calls, 0, 'the inline generation never opens the detail channel')
     await act(async () => {
@@ -652,6 +656,33 @@ describe('useTimelineSource', () => {
       assert.ok(calls >= 2)
       await m.unmount()
     }
+  })
+
+  test('an omitted cache read serves as an explicit zero once the route reports reads', async () => {
+    stubDetailFetch(() => ({
+      body: {
+        ok: true,
+        value: detail(1, {
+          requests: [
+            { seq: 1, time: 0, total: 10, prompt: 100 },
+            { seq: 2, time: 0, total: 10, prompt: 100, cacheRead: 40 },
+          ],
+        }),
+      },
+    }))
+    const reported = await mount(h(DetailProbe, { sessionId: 's1', value: slimHead(1) }))
+    await until(() => probeRead(reported.container, 'state') === 'ready', 'the reporting detail never landed')
+    assert.equal(probeRead(reported.container, 'cache'), '0,40')
+    await reported.unmount()
+
+    resetTimelineDetailStores()
+    stubDetailFetch(() => ({
+      body: { ok: true, value: detail(1, { requests: [{ seq: 1, time: 0, total: 10, prompt: 100 }] }) },
+    }))
+    const silent = await mount(h(DetailProbe, { sessionId: 's2', value: slimHead(1) }))
+    await until(() => probeRead(silent.container, 'state') === 'ready', 'the silent detail never landed')
+    assert.equal(probeRead(silent.container, 'cache'), 'x', 'a route that never reports reads keeps its gaps')
+    await silent.unmount()
   })
 
 })

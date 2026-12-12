@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, test } from 'vitest'
 import type { RequestRecord } from '../../src/shared/types'
-import { metricCeilingOf, metricMaxOf, metricOfChoice, metricPercentLabel, metricValueOf } from '../../src/client/timelineMetric'
+import { metricCeilingOf, metricMaxOf, metricOfChoice, metricPercentLabel, metricValueOf, zeroUnreportedCacheReads } from '../../src/client/timelineMetric'
 
 function req(over: Partial<RequestRecord> = {}): RequestRecord {
   return { time: 1, seq: 1, total: 10, system: 0, tools: 0, user: 0, inject: 0, assistant: 0, tool: 0, ...over }
@@ -56,5 +56,25 @@ describe('timelineMetric', () => {
   test('metricPercentLabel rounds to a whole percent', () => {
     assert.equal(metricPercentLabel(99.6), '100%')
     assert.equal(metricPercentLabel(0), '0%')
+  })
+
+  test('an omitted cache read reads as zero once the same series reports reads', () => {
+    const reported = [req({ seq: 1, prompt: 100 }), req({ seq: 2, prompt: 100, cacheRead: 40 }), req({ seq: 3, prompt: 20 })]
+    const zeroed = zeroUnreportedCacheReads(reported)
+    assert.equal(zeroed[0]?.cacheRead, 0)
+    assert.equal(zeroed[0]?.prompt, 100)
+    assert.equal(zeroed[2]?.cacheRead, 0, 'every omitted read in the series fills')
+    assert.equal(reported[0]?.cacheRead, undefined, 'the served record is never mutated')
+    assert.notEqual(zeroed, reported)
+    assert.equal(zeroed[1], reported[1], 'a reported step keeps its identity')
+    assert.equal(zeroUnreportedCacheReads([]).length, 0)
+
+    const silent = [req({ seq: 1, prompt: 100 }), req({ seq: 2 })]
+    assert.equal(zeroUnreportedCacheReads(silent), silent, 'a route that reports nothing keeps its gaps')
+
+    const idle = [req({ seq: 1, prompt: 100, cacheRead: 10 }), req({ seq: 2 }), req({ seq: 3, prompt: 0 })]
+    const untouched = zeroUnreportedCacheReads(idle)
+    assert.equal(untouched, idle, 'no billed prompt leaves nothing to divide')
+    assert.equal(untouched[1]?.cacheRead, undefined)
   })
 })
