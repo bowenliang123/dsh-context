@@ -9,7 +9,7 @@ import { anchoredParts, billedParts, officialParts, partsOf, type PartsPart } fr
 import { createContextSettings } from '../../src/client/settings'
 import { watchPlacement } from '../../src/client/placement'
 import { bareModelOf, familyVendorOf, isSubscriptionPlanProvider, labOf, lowerModelId, normalizeModelId, orgOf, suffixKeys } from '../../src/shared/priceIdentity'
-import { canOpenPathsOf, openChildAsideVia, openPathVia, openPluginSettings, openResourceVia, openSessionVia, subagentChatAddressOf, type ClientCtx } from '../../src/client/services'
+import { openChildAsideVia, openPluginSettings, openResourceVia, openSessionVia, subagentChatAddressOf, type ClientCtx } from '../../src/client/services'
 import { COMMANDS_ROUTE } from '../../src/client/apiRoutes'
 import { commandPageOf, makeCommandPager } from '../../src/client/commandPages'
 import { readFileSync } from 'node:fs'
@@ -615,53 +615,6 @@ describe('servicesNavigation', () => {
 
 const ctxWith = (services: Record<string, unknown>): ClientCtx =>
   ({ get: (name: string) => services[name] }) as unknown as ClientCtx
-
-describe('canOpenPathsOf / openPathVia', () => {
-  const rpcConn = (routes: Record<string, () => unknown>, over: Record<string, unknown> = {}): Record<string, unknown> => ({
-    isLoopback: true,
-    rpc: { call: (_channel: string, endpoint: string) => Promise.resolve(routes[endpoint]?.()) },
-    ...over,
-  })
-  const openable = (): Record<string, unknown> =>
-    rpcConn({ 'session/canOpenWorkspacePath': () => ({ ok: true, value: true }) })
-
-  test('the capability remote gates the opener behind the loopback fact; hostile connections and failed transports resolve false', async () => {
-    assert.equal(await canOpenPathsOf(ctxWith({ connection: openable() })), true)
-    assert.equal(await canOpenPathsOf(ctxWith({ connection: rpcConn({ 'session/canOpenWorkspacePath': () => ({ ok: true, value: false }) }) })), false)
-    assert.equal(await canOpenPathsOf(ctxWith({ connection: rpcConn({ 'session/canOpenWorkspacePath': () => ({ ok: false }) }) })), false)
-    assert.equal(await canOpenPathsOf(ctxWith({ connection: rpcConn({ 'session/canOpenWorkspacePath': () => 'garbage' }) })), false)
-    assert.equal(await canOpenPathsOf(ctxWith({ connection: { isLoopback: false, rpc: openable().rpc } })), false)
-    assert.equal(await canOpenPathsOf(ctxWith({})), false)
-    const throwProp = (): never => { throw new Error('boom') }
-    assert.equal(await canOpenPathsOf({ get: throwProp } as unknown as ClientCtx), false)
-    assert.equal(await canOpenPathsOf(ctxWith({ connection: { isLoopback: true, rpc: { get call(): unknown { return throwProp() } } } })), false)
-    assert.equal(await canOpenPathsOf(ctxWith({ connection: { get isLoopback(): boolean { return throwProp() }, rpc: openable().rpc } })), false)
-    assert.equal(await canOpenPathsOf(ctxWith({ connection: { isLoopback: true, rpc: { call: 7 } } })), false)
-    assert.equal(await canOpenPathsOf(ctxWith({ connection: { isLoopback: true, rpc: { call: () => Promise.reject(new Error('offline')) } } })), false)
-  })
-
-  test('openPathVia returns a fire-and-forget caller that forwards the path and swallows failures', () => {
-    const open = openPathVia(ctxWith({ connection: { rpc: { call: () => Promise.reject(new Error('no desktop')) } } }))
-    assert.ok(open !== undefined)
-    open('/repo/a.ts')
-    const syncThrow = openPathVia(ctxWith({ connection: { rpc: { call: () => { throw new Error('sync') } } } }))
-    syncThrow!('/repo/a.ts')
-    assert.equal(openPathVia(ctxWith({})), undefined)
-    const calls: { channel: string; endpoint: string; payload: unknown }[] = []
-    const forwarding = openPathVia(ctxWith({
-      connection: {
-        rpc: {
-          call: (channel: string, endpoint: string, payload: unknown) => {
-            calls.push({ channel, endpoint, payload })
-            return Promise.resolve({ ok: true, value: { opened: true } })
-          },
-        },
-      },
-    }))
-    forwarding!('/repo/a.ts')
-    assert.deepEqual(calls, [{ channel: '/api', endpoint: 'session/openWorkspacePath', payload: { args: { request: { path: '/repo/a.ts' } } } }])
-  })
-})
 
 describe('openResourceVia', () => {
 

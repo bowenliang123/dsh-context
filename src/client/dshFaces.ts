@@ -198,6 +198,35 @@ const OPEN_CHANNEL = '/api'
 const CAN_OPEN_ENDPOINT = 'session/canOpenWorkspacePath'
 const OPEN_ENDPOINT = 'session/openWorkspacePath'
 
+interface DesktopFilesRemote {
+  canOpen(): unknown
+  open(request: { path: string }): unknown
+}
+
+let declaredDesktopFiles: DesktopFilesRemote | undefined
+
+function desktopFilesFaceOf(face: unknown): DesktopFilesRemote | undefined {
+  const record = asRecord(face)
+  if (record === null) return undefined
+  const { canOpen, open } = record
+  if (typeof canOpen !== 'function' || typeof open !== 'function') return undefined
+  return {
+    canOpen: (canOpen as () => unknown).bind(record),
+    open: (open as (request: { path: string }) => unknown).bind(record),
+  }
+}
+
+export function watchDesktopFiles(ctx: ClientCtx): void {
+  ctx.inject(['remote', 'remote.desktopFiles'], (c) => {
+    try {
+      declaredDesktopFiles = desktopFilesFaceOf((c as ClientCtx & { remote?: { desktopFiles?: unknown } }).remote?.desktopFiles)
+    } catch {
+      declaredDesktopFiles = undefined
+    }
+    return () => { declaredDesktopFiles = undefined }
+  })
+}
+
 function rpcCallOf(ctx: ClientCtx): ((channel: string, endpoint: string, payload: unknown) => Promise<unknown>) | undefined {
   try {
     const rpc = asRecord((ctx.get('connection') as ConnectionFace | undefined)?.rpc)
@@ -254,11 +283,25 @@ export function sessionAddressOf(ctx: ClientCtx, sessionId: string): SessionAddr
 }
 
 export async function canOpenPathsOf(ctx: ClientCtx): Promise<boolean> {
-  const call = rpcCallOf(ctx)
-  if (call === undefined) return false
   try {
     const connection = ctx.get('connection') as ConnectionFace | undefined
     if (connection?.isLoopback !== true) return false
+  } catch {
+    return false
+  }
+  const remote = declaredDesktopFiles
+  if (remote !== undefined) {
+    try {
+      const raw = await remote.canOpen()
+      const r = asRecord(raw)
+      return r?.ok === true && r.value === true
+    } catch {
+      return false
+    }
+  }
+  const call = rpcCallOf(ctx)
+  if (call === undefined) return false
+  try {
     const result = await call(OPEN_CHANNEL, CAN_OPEN_ENDPOINT, { args: {} })
     const r = asRecord(result)
     return r?.ok === true && r.value === true
@@ -268,6 +311,17 @@ export async function canOpenPathsOf(ctx: ClientCtx): Promise<boolean> {
 }
 
 export function openPathVia(ctx: ClientCtx): ((path: string) => void) | undefined {
+  const remote = declaredDesktopFiles
+  if (remote !== undefined) {
+    return (path: string): void => {
+      try {
+        const out = remote.open({ path })
+        if (out !== null && typeof out === 'object' && typeof (out as { then?: unknown }).then === 'function') {
+          void (out as Promise<unknown>).catch(() => {})
+        }
+      } catch {}
+    }
+  }
   const call = rpcCallOf(ctx)
   if (call === undefined) return undefined
   return (path: string): void => {

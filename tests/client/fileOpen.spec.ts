@@ -1,0 +1,138 @@
+import assert from 'node:assert/strict'
+import { describe, test } from 'vitest'
+import { canOpenPathsOf, openPathVia, watchDesktopFiles, type ClientCtx } from '../../src/client/services'
+import { asClientCtx, TestClientCtx } from './helpers/harness'
+
+describe('canOpenPathsOf / openPathVia', () => {
+  const OK = (): Promise<unknown> => Promise.resolve({ ok: true, value: true })
+  const GUARD = 'cannot get property "remote.desktopFiles" without inject'
+  const withConn = (connection: unknown): TestClientCtx => {
+    const ctx = new TestClientCtx()
+    ctx.setService('connection', connection)
+    return ctx
+  }
+  const legacyConn = (routes: Record<string, () => unknown>): Record<string, unknown> => ({
+    isLoopback: true,
+    rpc: { call: (_channel: string, endpoint: string) => Promise.resolve(routes[endpoint]?.()) },
+  })
+  const setFace = (ctx: TestClientCtx, face: unknown): void => {
+    ctx.setService('remote', face === undefined ? {} : { desktopFiles: face })
+    ctx.setService('remote.desktopFiles', face ?? {})
+  }
+  const captured = (face: unknown, connection: unknown = { isLoopback: true }): TestClientCtx => {
+    const ctx = new TestClientCtx()
+    ctx.setService('connection', connection)
+    setFace(ctx, face)
+    watchDesktopFiles(asClientCtx(ctx))
+    return ctx
+  }
+
+  test('the legacy capability RPC stays loopback-gated and resolves false on hostile transports', async () => {
+    const okConn = legacyConn({ 'session/canOpenWorkspacePath': () => ({ ok: true, value: true }) })
+    assert.equal(await canOpenPathsOf(asClientCtx(withConn(okConn))), true)
+    assert.equal(await canOpenPathsOf(asClientCtx(withConn(legacyConn({ 'session/canOpenWorkspacePath': () => ({ ok: true, value: false }) })))), false)
+    assert.equal(await canOpenPathsOf(asClientCtx(withConn(legacyConn({ 'session/canOpenWorkspacePath': () => ({ ok: false }) })))), false)
+    assert.equal(await canOpenPathsOf(asClientCtx(withConn(legacyConn({ 'session/canOpenWorkspacePath': () => 'garbage' })))), false)
+    assert.equal(await canOpenPathsOf(asClientCtx(withConn({ isLoopback: false, rpc: okConn.rpc }))), false)
+    assert.equal(await canOpenPathsOf(asClientCtx(new TestClientCtx())), false)
+    const throwProp = (): never => { throw new Error('boom') }
+    assert.equal(await canOpenPathsOf({ get: throwProp } as unknown as ClientCtx), false)
+    assert.equal(await canOpenPathsOf(asClientCtx(withConn({ isLoopback: true, rpc: { get call(): unknown { return throwProp() } } }))), false)
+    assert.equal(await canOpenPathsOf(asClientCtx(withConn({ get isLoopback(): boolean { return throwProp() }, rpc: okConn.rpc }))), false)
+    assert.equal(await canOpenPathsOf(asClientCtx(withConn({ isLoopback: true, rpc: { call: 7 } }))), false)
+    assert.equal(await canOpenPathsOf(asClientCtx(withConn({ isLoopback: true, rpc: { call: () => Promise.reject(new Error('offline')) } }))), false)
+  })
+
+  test('the legacy opener is fire-and-forget: it forwards the path and swallows failures', () => {
+    const open = openPathVia(asClientCtx(withConn({ rpc: { call: () => Promise.reject(new Error('no desktop')) } })))
+    assert.ok(open !== undefined)
+    open('/repo/a.ts')
+    const syncThrow = openPathVia(asClientCtx(withConn({ rpc: { call: () => { throw new Error('sync') } } })))
+    syncThrow!('/repo/a.ts')
+    const calls: { channel: string; endpoint: string; payload: unknown }[] = []
+    const forwarding = openPathVia(asClientCtx(withConn({
+      rpc: {
+        call: (channel: string, endpoint: string, payload: unknown) => {
+          calls.push({ channel, endpoint, payload })
+          return Promise.resolve({ ok: true, value: { opened: true } })
+        },
+      },
+    })))
+    forwarding!('/repo/a.ts')
+    assert.deepEqual(calls, [{ channel: '/api', endpoint: 'session/openWorkspacePath', payload: { args: { request: { path: '/repo/a.ts' } } } }])
+    assert.equal(openPathVia(asClientCtx(new TestClientCtx())), undefined, 'no connection = no opener')
+  })
+
+  test('the captured desktopFiles remote answers on the staged line without touching the retired session RPC', async () => {
+    const answers: [unknown, boolean][] = [
+      [() => Promise.resolve({ ok: true, value: true }), true],
+      [() => Promise.resolve({ ok: true, value: false }), false],
+      [() => Promise.resolve({ ok: false }), false],
+      [() => Promise.resolve('garbage'), false],
+      [() => Promise.reject(new Error('offline')), false],
+      [() => { throw new Error('sync') }, false],
+    ]
+    for (const [canOpen, expected] of answers) {
+      const ctx = captured({ canOpen, open: () => Promise.resolve({ ok: true, value: { opened: true } }) })
+      assert.equal(await canOpenPathsOf(asClientCtx(ctx)), expected)
+      ctx.dispose()
+    }
+    const gated = captured({ canOpen: OK, open: () => Promise.resolve({ ok: true }) }, { isLoopback: false })
+    assert.equal(await canOpenPathsOf(asClientCtx(gated)), false, 'the loopback fact gates the remote too')
+    gated.dispose()
+    for (const face of [undefined, { open: () => Promise.resolve({ ok: true }) }, { canOpen: OK }] as const) {
+      const ctx = withConn(legacyConn({ 'session/canOpenWorkspacePath': () => ({ ok: true, value: true }) }))
+      setFace(ctx, face)
+      watchDesktopFiles(asClientCtx(ctx))
+      assert.equal(await canOpenPathsOf(asClientCtx(ctx)), true, 'a partial or absent face falls back to the legacy RPC')
+      ctx.dispose()
+    }
+    const hostile = new TestClientCtx()
+    hostile.setService('connection', legacyConn({ 'session/canOpenWorkspacePath': () => ({ ok: true, value: true }) }))
+    hostile.setService('remote', { get desktopFiles(): never { throw new Error(GUARD) } })
+    hostile.setService('remote.desktopFiles', { get canOpen(): never { throw new Error(GUARD) } })
+    watchDesktopFiles(asClientCtx(hostile))
+    assert.equal(await canOpenPathsOf(asClientCtx(hostile)), true, 'a hostile face leaves the capture unset, so the legacy RPC answers')
+    hostile.dispose()
+    const seated = new TestClientCtx()
+    let legacyCalls = 0
+    seated.setService('connection', {
+      isLoopback: true,
+      rpc: { call: () => { legacyCalls += 1; return Promise.resolve({ ok: true, value: true }) } },
+    })
+    setFace(seated, { canOpen: OK, open: () => Promise.resolve({ ok: true }) })
+    watchDesktopFiles(asClientCtx(seated))
+    assert.equal(await canOpenPathsOf(asClientCtx(seated)), true)
+    assert.equal(legacyCalls, 0, 'the remote answers, so the retired endpoint is never requested')
+    seated.dispose()
+    assert.equal(await canOpenPathsOf(asClientCtx(seated)), true, 'the disposed capture falls back to the legacy RPC')
+    assert.equal(legacyCalls, 1)
+  })
+
+  test('openPathVia hands the path to the captured desktopFiles remote and keeps the legacy RPC for older lines', () => {
+    const opens: unknown[] = []
+    const forwarding = captured({ canOpen: OK, open: (request: { path: string }) => { opens.push(request); return Promise.reject(new Error('no desktop')) } })
+    openPathVia(asClientCtx(forwarding))!('/repo/a.ts')
+    assert.deepEqual(opens, [{ path: '/repo/a.ts' }])
+    forwarding.dispose()
+    for (const open of [() => null, () => ({ opened: false }), () => true, () => { throw new Error('sync') }]) {
+      const ctx = captured({ canOpen: OK, open })
+      openPathVia(asClientCtx(ctx))!('/repo/a.ts')
+      ctx.dispose()
+    }
+    const openless = captured({ canOpen: OK })
+    assert.equal(openPathVia(asClientCtx(openless)), undefined, 'a face without open offers no opener')
+    openless.dispose()
+    const calls: { channel: string; endpoint: string; payload: unknown }[] = []
+    const legacy = withConn({
+      rpc: {
+        call: (channel: string, endpoint: string, payload: unknown) => {
+          calls.push({ channel, endpoint, payload })
+          return Promise.resolve({ ok: true, value: { opened: true } })
+        },
+      },
+    })
+    openPathVia(asClientCtx(legacy))!('/repo/a.ts')
+    assert.deepEqual(calls, [{ channel: '/api', endpoint: 'session/openWorkspacePath', payload: { args: { request: { path: '/repo/a.ts' } } } }])
+  })
+})

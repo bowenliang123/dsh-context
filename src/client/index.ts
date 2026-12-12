@@ -24,6 +24,7 @@ import { registerCostRefresh, resetCostRefresh } from './costRefresh'
 import { watchPlacement } from './placement'
 import { watchGate } from './toggleGate'
 import { watchSidebarContextTab } from './sidebar'
+import { watchDesktopFiles } from './dshFaces'
 import { makeViewKit } from './viewkit'
 
 import './styles/tailwind.css'
@@ -87,6 +88,7 @@ function apply(ctx: ClientCtx): void {
     disposeRetention()
   }, 'dsh-context: warm-up timers')
   ctx.effect(() => registerCostRefresh(() => { refreshCostDependents(ctx) }), 'dsh-context: cost refresh')
+  watchDesktopFiles(ctx)
   watchHistoryFaces(ctx)
   const settings = createContextSettings()
   const heads = makeAgentHeads()
