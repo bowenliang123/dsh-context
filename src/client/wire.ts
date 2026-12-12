@@ -393,7 +393,7 @@ function timingFastOk(value: unknown): boolean {
   for (const k of ['wallMs', 'ttftMs', 'genMs', 'calls', 'toolsMs', 'toolCalls']) {
     if (typeof t[k] !== 'number') return false
   }
-  for (const k of ['reasoningMs', 'textMs', 'toolArgMs', 'reasoningBlocks', 'textBlocks', 'toolArgBlocks', 'toolBusyMs', 'idleMs']) {
+  for (const k of ['reasoningMs', 'textMs', 'toolArgMs', 'reasoningBlocks', 'textBlocks', 'toolArgBlocks', 'toolBusyMs', 'idleMs', 'speedTokens', 'speedMs']) {
     const v = t[k]
     if (v !== undefined && (typeof v !== 'number' || !Number.isFinite(v) || v < 0)) return false
   }
@@ -449,6 +449,10 @@ export function timingOf(value: unknown): TimingTotals | null {
   if (toolBusyMs !== undefined) totals.toolBusyMs = toolBusyMs
   const idleMs = optNumOf(data.idleMs)
   if (idleMs !== undefined) totals.idleMs = idleMs
+  const speedTokens = optNumOf(data.speedTokens)
+  if (speedTokens !== undefined) totals.speedTokens = speedTokens
+  const speedMs = optNumOf(data.speedMs)
+  if (speedMs !== undefined) totals.speedMs = speedMs
   return totals
 }
 

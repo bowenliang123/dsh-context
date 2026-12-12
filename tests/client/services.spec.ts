@@ -549,6 +549,14 @@ describe('timelineOf — timing integration', () => {
     assert.equal(timelineOf({ ...base, timing: busy })?.timing, busy, 'the optional busy union tolerates the fast path')
   })
 
+  test('the throughput seat survives the system-metadata sanitizing path', () => {
+    const paired = { ...timing, speedTokens: 12_345, speedMs: 42_720 }
+    const wire = { ...base, timing: paired, systems: [{ seq: 1, time: 100, tokens: 5, position: 1 }] }
+    const out = timelineOf(wire)
+    assert.notEqual(out, wire)
+    assert.deepEqual(out?.timing, paired)
+  })
+
   test('a non-record timing is omitted entirely (no null-valued key)', () => {
     const out = timelineOf({ ...base, timing: 'corrupt' })
     assert.ok(out !== null)
@@ -573,6 +581,10 @@ describe('timelineOf — timing integration', () => {
     assert.deepEqual(sanitized({ ...timing, textMs: Number.NaN }), timing)
     assert.deepEqual(sanitized({ ...timing, toolArgMs: -1 }), timing)
     for (const bad of ['x', -1, Number.NaN]) assert.deepEqual(sanitized({ ...timing, toolBusyMs: bad }), timing)
+    for (const bad of ['x', -1, Number.NaN]) {
+      assert.deepEqual(sanitized({ ...timing, speedTokens: bad }), timing)
+      assert.deepEqual(sanitized({ ...timing, speedMs: bad }), timing)
+    }
     assert.deepEqual(sanitized({ ...timing, toolBusyMs: 25_000 }), { ...timing, toolBusyMs: 25_000 })
     assert.deepEqual(sanitized({ ...timing, wallMs: 'x', toolBusyMs: 25_000 }), { ...timing, wallMs: 0, toolBusyMs: 25_000 })
   })
