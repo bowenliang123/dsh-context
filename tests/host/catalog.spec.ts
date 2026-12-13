@@ -400,10 +400,7 @@ describe('catalog price cache', () => {
   })
 
   test('the price book path follows DSH_HOME and falls back to the home directory', () => {
-    assert.equal(
-      priceBookPath({ DSH_HOME: join('custom', 'dsh') }, join('home', 'u')),
-      join('custom', 'dsh', 'storages', 'dsh-context', PRICE_BOOK_FILE),
-    )
+    assert.equal(priceBookPath({ DSH_HOME: join('custom', 'dsh') }, join('home', 'u')), join('custom', 'dsh', 'storages', 'dsh-context', PRICE_BOOK_FILE))
     assert.equal(priceBookPath({}, join('home', 'u')), join('home', 'u', '.dsh', 'storages', 'dsh-context', PRICE_BOOK_FILE))
     assert.equal(priceBookPath({ DSH_HOME: '   ' }, join('home', 'u')), join('home', 'u', '.dsh', 'storages', 'dsh-context', PRICE_BOOK_FILE))
   })

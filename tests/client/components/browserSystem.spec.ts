@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { afterEach, describe, test, vi } from 'vitest'
 import { Browser, catRow, kit, props, req, tl } from './browserHarness'
 import { systemRowsElement } from '../../../src/client/components/browserSystem'
-import { click, keydown, mount, query, queryAll, text, until, typeText } from '../helpers/kit'
+import { click, keydown, mount, query, queryAll, text, until, typeText, assertElementCount, assertElementText, assertElementTexts, textOfElement, assertTextIncludesAll, assertElementHasClasses, assertElementAttribute } from '../helpers/kit'
 import type { HeaderEpochContent, SystemPromptNode } from '../../../src/shared/types'
 
 function node(seq: number, sections: SystemPromptNode['sections'], tokens = 40): SystemPromptNode {
@@ -65,19 +65,19 @@ describe('continuous system prompt document', () => {
     assert.deepEqual(granGroups.map(group => group.getAttribute('aria-label')), ['Layout', 'Format'])
     assert.equal(query(body, '.lc-sys-changed').firstElementChild?.className, 'lc-sys-badge')
     assert.ok(text(body).includes('#7 → #1053'))
-    assert.equal(queryAll(body, '[data-search]').length, 3)
-    assert.deepEqual(queryAll(body, '.lc-sys-badge').map(el => text(el)), ['01', '02', '03'])
+    assertElementCount(body, '[data-search]', 3)
+    assertElementTexts(body, '.lc-sys-badge', ['01', '02', '03'])
     assert.ok(queryAll(body, '.lc-sys-badge').every(el => el.getAttribute('aria-hidden') === 'true'))
-    assert.equal(queryAll(body, 'del').length, 1)
-    assert.equal(queryAll(body, 'ins').length, 1)
-    assert.ok(text(query(body, 'del')).includes('old'))
+    assertElementCount(body, 'del', 1)
+    assertElementCount(body, 'ins', 1)
+    assert.ok(textOfElement(body, 'del').includes('old'))
 
-    assert.ok(text(query(body, 'ins')).includes('new'))
+    assert.ok(textOfElement(body, 'ins').includes('new'))
 
     const search = query<HTMLInputElement>(body, 'input.lc-br-tool-search')
     await typeText(search, 'persona-prefix')
-    assert.equal(queryAll(body, '[data-search]:not([hidden])').length, 1)
-    assert.equal(text(query(body, '.lc-sys-block:not([hidden]) .lc-sys-badge')), '02')
+    assertElementCount(body, '[data-search]:not([hidden])', 1)
+    assertElementText(body, '.lc-sys-block:not([hidden]) .lc-sys-badge', '02')
     await until(() => queryAll(body, 'mark.lc-find-mark').length > 0, 'search matches are highlighted')
     assert.ok(queryAll(body, 'mark.lc-find-mark').some(mark => text(mark) === 'persona-prefix'))
 
@@ -98,21 +98,21 @@ describe('continuous system prompt document', () => {
 
   test('the document body marks the markdown format so diff text follows it', async () => {
     const m = await mountPrompt()
-    assert.ok(query(m.container, '.lc-sys-document-body').className.includes('lc-sys-md'))
+    assertElementHasClasses(m.container, '.lc-sys-document-body', ['lc-sys-md'])
     await click(queryAll(m.container, '.lc-gran-btn').find(button => text(button) === 'Raw')!)
-    assert.equal(queryAll(m.container, '.lc-sys-document-body.lc-sys-md').length, 0)
+    assertElementCount(m.container, '.lc-sys-document-body.lc-sys-md', 0)
     await m.unmount()
   })
 
   test('flat layout shows only effective prompt text and searches without splitting it', async () => {
     const m = await mountPrompt()
-    assert.equal(query(m.container, 'button[aria-label="Blocks"]').getAttribute('aria-pressed'), 'true')
+    assertElementAttribute(m.container, 'button[aria-label="Blocks"]', 'aria-pressed', 'true')
     await click(query(m.container, 'button[aria-label="Flat"]'))
-    assert.equal(queryAll(m.container, '.lc-sys-badge').length, 0)
-    assert.equal(queryAll(m.container, '.lc-sys-block').length, 1)
-    assert.equal(queryAll(m.container, '.lc-sys-block-head').length, 0)
-    assert.equal(queryAll(m.container, 'del').length, 0)
-    assert.ok(['You are an AI agent powered by DeepSeek Harness.', 'new model', 'Use the read tool.'].every(part => text(m.container).includes(part)), 'flat layout renders every effective section')
+    assertElementCount(m.container, '.lc-sys-badge', 0)
+    assertElementCount(m.container, '.lc-sys-block', 1)
+    assertElementCount(m.container, '.lc-sys-block-head', 0)
+    assertElementCount(m.container, 'del', 0)
+    assertTextIncludesAll(text(m.container), ['You are an AI agent powered by DeepSeek Harness.', 'new model', 'Use the read tool.'], 'flat layout renders every effective section')
     assert.equal(text(m.container).includes('old model'), false)
     await typeText(query<HTMLInputElement>(m.container, '.lc-sys-document input'), 'model')
     assert.ok(text(m.container).includes('You are an AI agent powered by DeepSeek Harness.'))
@@ -125,11 +125,11 @@ describe('continuous system prompt document', () => {
     await click(query(m.container, '.lc-rich-copy'))
     assert.equal(copied, 'Prompt notice\n\nYou are an AI agent powered by DeepSeek Harness.\n\nThe following replaces the earlier instructions from deployment:persona-prefix.\n\nnew model\n\nUse the `read` tool.')
     await typeText(query<HTMLInputElement>(m.container, '.lc-sys-document input'), 'not-present')
-    assert.equal(text(query(m.container, '.lc-find-count')), '0/0')
+    assertElementText(m.container, '.lc-find-count', '0/0')
     assert.ok(text(m.container).includes('You are an AI agent powered by DeepSeek Harness.'))
     await click(query(m.container, '.lc-searchbox-x'))
     await click(query(m.container, 'button[aria-label="Blocks"]'))
-    assert.equal(queryAll(m.container, '.lc-sys-block-head').length, 3)
+    assertElementCount(m.container, '.lc-sys-block-head', 3)
     await m.unmount()
   })
 
@@ -138,15 +138,15 @@ describe('continuous system prompt document', () => {
     await click(queryAll(m.container, '.lc-br-mode-ctl .lc-gran-btn').find(button => text(button) === 'Delta')!)
     await until(() => queryAll(m.container, '.lc-sys-document').length > 0, 'delta document is rendered')
     const body = query(m.container, '.lc-sys-document')
-    assert.equal(queryAll(body, '[data-search]').length, 1)
-    assert.ok(['#7 → #1053', 'old model', 'new model'].every(part => text(body).includes(part)), 'the delta section keeps the seq transition and both values')
+    assertElementCount(body, '[data-search]', 1)
+    assertTextIncludesAll(text(body), ['#7 → #1053', 'old model', 'new model'], 'the delta section keeps the seq transition and both values')
     await m.unmount()
   })
 
   test('falls back to the original message list when section blocks are unavailable', async () => {
     const m = await mountPrompt({ systemBlocks: undefined })
-    assert.equal(queryAll(m.container, '.lc-sys-document').length, 0)
-    assert.ok(text(m.container).includes('v1') && text(m.container).includes('v2'), 'the fallback lists every original message')
+    assertElementCount(m.container, '.lc-sys-document', 0)
+    assertTextIncludesAll(text(m.container), ['v1', 'v2'], 'the fallback lists every original message')
     await click(query(m.container, '[data-lc-key="sys:7"] .lc-br-elem-row'))
     assert.ok(text(m.container).includes('old model'))
     await m.unmount()
@@ -156,7 +156,7 @@ describe('continuous system prompt document', () => {
     const systems = [node(10, [])]
     const epochs = new Map<number, HeaderEpochContent>([[10, { system: '', systemBlocks: [], tools: [] }]])
     const m = await mountPrompt({}, { systems, epochs })
-    assert.equal(queryAll(m.container, '.lc-sys-document').length, 1)
+    assertElementCount(m.container, '.lc-sys-document', 1)
     await click(queryAll(m.container, '.lc-gran-btn').find(button => text(button) === 'Raw')!)
     assert.ok(text(m.container).includes('Empty text'))
     await m.unmount()
@@ -169,13 +169,13 @@ describe('continuous system prompt document', () => {
     ]
     const epochs = new Map([[7, content('before\nold\nafter')], [8, content('before\nnew\nafter')]])
     const m = await mountPrompt({}, { systems, epochs })
-    assert.equal(queryAll(m.container, '.lc-sys-same').length, 2)
-    assert.ok(text(m.container).includes('before') && text(m.container).includes('after'), 'the unchanged context lines stay around the diff')
+    assertElementCount(m.container, '.lc-sys-same', 2)
+    assertTextIncludesAll(text(m.container), ['before', 'after'], 'the unchanged context lines stay around the diff')
     const changed = query(m.container, '.lc-sys-changed')
     assert.ok(text(changed).includes('+1 −1'))
     assert.equal(changed.lastElementChild?.className, 'lc-sys-block-head')
-    assert.equal(queryAll(changed, '.lc-sys-ring').length, 0)
-    assert.deepEqual(queryAll(changed, '.lc-sys-sr-only').map(el => text(el)), ['unchanged: ', 'deleted: ', 'added: ', 'unchanged: '])
+    assertElementCount(changed, '.lc-sys-ring', 0)
+    assertElementTexts(changed, '.lc-sys-sr-only', ['unchanged: ', 'deleted: ', 'added: ', 'unchanged: '])
     await m.unmount()
   })
 
@@ -191,8 +191,8 @@ describe('continuous system prompt document', () => {
     const m = await mountPrompt({}, { systems, epochs })
     const changed = query(m.container, '.lc-sys-changed')
     assert.ok(queryAll(changed, 'code').some(code => text(code) === 'subagent'))
-    assert.equal(text(query(changed, 'ins')), ' Limit 8.')
-    assert.equal(queryAll(changed, '.lc-sys-line').length, 4)
+    assertElementText(changed, 'ins', ' Limit 8.')
+    assertElementCount(changed, '.lc-sys-line', 4)
     let copied = ''
     Object.defineProperty(navigator, 'clipboard', {
       configurable: true,
@@ -201,10 +201,10 @@ describe('continuous system prompt document', () => {
     await click(query(m.container, '.lc-rich-copy'))
     assert.equal(copied, 'Start with `subagent` now.\nStart with `subagent` now. Limit 8.\n\nSame')
     await click(queryAll(m.container, '.lc-gran-btn').find(button => text(button) === 'Raw')!)
-    assert.equal(queryAll(changed, '.lc-sys-line').length, 4)
-    assert.equal(queryAll(changed, 'code').length, 0)
+    assertElementCount(changed, '.lc-sys-line', 4)
+    assertElementCount(changed, 'code', 0)
     assert.ok(text(changed).includes('`subagent`'))
-    assert.equal(queryAll(changed, '.lc-sys-line-sign').length, 4)
+    assertElementCount(changed, '.lc-sys-line-sign', 4)
     await m.unmount()
   })
 
@@ -219,11 +219,11 @@ describe('continuous system prompt document', () => {
     ])
     const m = await mountPrompt({}, { systems, epochs })
     const changed = query(m.container, '.lc-sys-changed')
-    assert.equal(queryAll(changed, 'h2').length, 1)
-    assert.equal(queryAll(changed, 'ul').length, 2)
-    assert.equal(queryAll(changed, 'li').length, 2)
+    assertElementCount(changed, 'h2', 1)
+    assertElementCount(changed, 'ul', 2)
+    assertElementCount(changed, 'li', 2)
     assert.ok(queryAll(changed, 'strong').some(strong => text(strong) === 'bold' && strong.parentElement?.className === 'lc-sys-line-text'))
-    assert.equal(queryAll(changed, 'script').length, 0)
+    assertElementCount(changed, 'script', 0)
     await m.unmount()
   })
 
@@ -238,20 +238,20 @@ describe('continuous system prompt document', () => {
       [8, content('## New', 'inserted', 'new one', 'new one\nnew two', 'plain', '## New', 'Use `new` now', 'plain', '- new', 'x', '| N |\n| - |\n| x |', 'plain', 'plain')],
     ])
     const m = await mountPrompt({}, { systems, epochs })
-    assert.equal(queryAll(m.container, '.lc-sys-changed').length, 13)
+    assertElementCount(m.container, '.lc-sys-changed', 13)
     assert.equal(text(queryAll(m.container, '.lc-sys-badge').at(-1)!), '13')
-    assert.equal(queryAll(m.container, '.lc-sys-changed h2').length, 4)
-    assert.equal(queryAll(m.container, '.lc-sys-changed ul').length, 3)
-    assert.equal(queryAll(m.container, '.lc-sys-changed table').length, 1)
-    assert.ok(['inserted', 'new two', 'Use `old` now', 'Use `new` now'].every(part => text(m.container).includes(part)), 'the paired headings keep their insertions and inline markers')
+    assertElementCount(m.container, '.lc-sys-changed h2', 4)
+    assertElementCount(m.container, '.lc-sys-changed ul', 3)
+    assertElementCount(m.container, '.lc-sys-changed table', 1)
+    assertTextIncludesAll(text(m.container), ['inserted', 'new two', 'Use `old` now', 'Use `new` now'], 'the paired headings keep their insertions and inline markers')
     let copied = ''
     Object.defineProperty(navigator, 'clipboard', {
       configurable: true,
       value: { writeText: vi.fn().mockImplementation((value: string) => { copied = value; return Promise.resolve(true) }) },
     })
     await click(query(m.container, '.lc-rich-copy'))
-    assert.ok(copied.includes('| N |\n| - |\n| x |') && copied.includes('- gone'), 'the copy keeps the table and the removed list row')
-    assert.equal(queryAll(m.container, '.lc-sys-changed a').length, 1)
+    assertTextIncludesAll(copied, ['| N |\n| - |\n| x |', '- gone'], 'the copy keeps the table and the removed list row')
+    assertElementCount(m.container, '.lc-sys-changed a', 1)
     await m.unmount()
   })
 
@@ -265,12 +265,12 @@ describe('continuous system prompt document', () => {
     const epochs = new Map([[7, content(before)], [8, content(after)]])
     const m = await mountPrompt({}, { systems, epochs })
     const changed = query(m.container, '.lc-sys-changed')
-    assert.equal(queryAll(changed, 'pre').length, 2)
-    assert.ok(text(changed).includes('const n = 1') && text(changed).includes('const n = 2'), 'both fenced code versions render')
+    assertElementCount(changed, 'pre', 2)
+    assertTextIncludesAll(text(changed), ['const n = 1', 'const n = 2'], 'both fenced code versions render')
     assert.equal(text(changed).includes('```ts'), false)
-    assert.equal(queryAll(changed, 'table').length, 2)
-    assert.equal(queryAll(changed, 'blockquote').length, 3)
-    assert.equal(queryAll(changed, 'a').length, 2)
+    assertElementCount(changed, 'table', 2)
+    assertElementCount(changed, 'blockquote', 3)
+    assertElementCount(changed, 'a', 2)
     let copied = ''
     Object.defineProperty(navigator, 'clipboard', {
       configurable: true,
@@ -331,7 +331,7 @@ describe('continuous system prompt document', () => {
     assert.ok(text(head).includes('#20'))
     assert.equal(text(head).includes('→'), false)
     assert.ok(text(m.container).includes('legacy prompt'))
-    assert.equal(text(query(m.container, '.lc-sys-removed .lc-sys-badge')), '02')
+    assertElementText(m.container, '.lc-sys-removed .lc-sys-badge', '02')
     await m.unmount()
   })
   test('shows reset, complete and rebuild banners', async () => {
@@ -371,7 +371,7 @@ describe('continuous system prompt document', () => {
     assert.equal(text(m.container).includes('old x'), false)
     await click(queryAll(m.container, '.lc-br-mode-ctl .lc-gran-btn').find(button => text(button) === 'Delta')!)
     await until(() => text(m.container).includes('old x'), 'retired text is visible in delta')
-    assert.ok(text(m.container).includes('retired notice') && text(m.container).includes('never-seen'), 'both retirement notices render in delta')
+    assertTextIncludesAll(text(m.container), ['retired notice', 'never-seen'], 'both retirement notices render in delta')
     let copied = ''
     Object.defineProperty(navigator, 'clipboard', {
       configurable: true,
@@ -402,9 +402,9 @@ describe('continuous system prompt document', () => {
     const search = query<HTMLInputElement>(m.container, '.lc-sys-document input')
     await typeText(search, 'model')
     const count = query(m.container, '.lc-sys-find-nav .lc-find-count')
-    assert.equal(queryAll(m.container, '.lc-searchbox-tools .lc-sys-find-nav').length, 1)
-    assert.equal(queryAll(m.container, '.lc-br-toolctl > .lc-rich-copy').length, 1)
-    assert.equal(queryAll(m.container, '.lc-gran > .lc-rich-copy').length, 0)
+    assertElementCount(m.container, '.lc-searchbox-tools .lc-sys-find-nav', 1)
+    assertElementCount(m.container, '.lc-br-toolctl > .lc-rich-copy', 1)
+    assertElementCount(m.container, '.lc-gran > .lc-rich-copy', 0)
     await until(() => text(count) === '1/2', 'first match is active')
     await click(query(m.container, 'button[aria-label="Next Match"]'))
     assert.equal(text(count), '2/2')
@@ -431,15 +431,15 @@ describe('continuous system prompt document', () => {
     const search = query<HTMLInputElement>(m.container, '.lc-sys-document input')
     await typeText(search, 'identity')
     assert.ok(text(m.container).includes('No matching sections'), 'a name-only query keeps no blocks')
-    assert.equal(queryAll(m.container, '[data-search]').length, 0)
+    assertElementCount(m.container, '[data-search]', 0)
     await typeText(search, 'Harness')
     await until(() => queryAll(m.container, 'mark.lc-find-mark').length > 0, 'body match is highlighted')
     const marks = queryAll(m.container, 'mark.lc-find-mark')
     assert.equal(marks.length, 1, 'the block name chip is not marked')
     assert.equal(text(marks[0]), 'Harness')
-    assert.equal(text(query(m.container, '.lc-sys-find-nav .lc-find-count')), '1/1')
+    assertElementText(m.container, '.lc-sys-find-nav .lc-find-count', '1/1')
     await typeText(search, 'old')
-    assert.equal(queryAll(m.container, '[data-search]').length, 1, 'old diff text keeps its block visible')
+    assertElementCount(m.container, '[data-search]', 1, 'old diff text keeps its block visible')
     await m.unmount()
   })
 

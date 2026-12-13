@@ -13,20 +13,13 @@ describe('compat matrix — the per-baseline fold vocabularies', () => {
   test('every event family the fold switches on is declared by the baselines', () => {
     const folded = staging.foldEventTypesFromSource()
     const declared = new Set(BASELINES.flatMap(b => b.foldEventTypes))
-    assert.deepEqual(
-      folded.filter(type => !declared.has(type)),
-      [],
-      'a fold case no baseline declares',
-    )
+    assert.deepEqual(folded.filter(type => !declared.has(type)), [], 'a fold case no baseline declares')
   })
 })
 
 describe.skipIf(staging.artifactsMissing())('compat matrix — bundle requires vs the declared module tables', () => {
   test.each(BASELINES)('$id: the declared table answers every bundle require', (baseline) => {
-    assert.deepEqual(
-      staging.bundleRequires().filter(spec => !baseline.client.platformModules.includes(spec)),
-      [],
-    )
+    assert.deepEqual(staging.bundleRequires().filter(spec => !baseline.client.platformModules.includes(spec)), [])
   })
 })
 
@@ -83,11 +76,7 @@ describe.skipIf(reasons.length > 0)('compat matrix — real dsh sources per base
     })
 
     test('settings: the retired register face stays gone (the plugin never calls it)', async () => {
-      assert.equal(
-        await staging.dshHasString(baseline.tag, 'register(', baseline.settings.serviceFile),
-        baseline.settings.register,
-        'the settings service register face',
-      )
+      assert.equal(await staging.dshHasString(baseline.tag, 'register(', baseline.settings.serviceFile), baseline.settings.register, 'the settings service register face')
     })
 
     test('balance: the settings face, the DeepSeek provider row, and the signed-in account wallet service', async () => {
@@ -163,19 +152,12 @@ describe.skipIf(reasons.length > 0)('compat matrix — real dsh sources per base
         )),
         staging.dshHasString(baseline.tag, `'${settings.transport}'`, settings.transportFile),
       ])
-      assert.equal(
-        cardSlot.some(present => present),
-        true,
-        `the card slot "${settings.cardSlot}" is declared on this generation`,
-      )
+      assert.equal(cardSlot.some(present => present), true, `the card slot "${settings.cardSlot}" is declared on this generation`)
       assert.equal(transport, settings.transportPresent, `the settings transport "${settings.transport}"`)
     })
 
     test('client: the app frame carries the inline sidebar-leading grid track (modal dock seam, dockMeasure.ts)', async () => {
-      assert.equal(
-        await staging.dshHasString(baseline.tag, 'px minmax(', 'packages/client/ui-layout/src/client/AppFrame.tsx'),
-        true,
-      )
+      assert.equal(await staging.dshHasString(baseline.tag, 'px minmax(', 'packages/client/ui-layout/src/client/AppFrame.tsx'), true)
     })
 
     test('client: finalized-nodes seat (useChat ChatSnapshot)', async () => {
@@ -279,11 +261,7 @@ describe.skipIf(reasons.length > 0)('compat matrix — real dsh sources per base
 
     test('client: the slot-ledger read of the second-mount guard (dsh-context#137)', async () => {
       const ledger = baseline.client.ledger
-      assert.equal(
-        await staging.dshHasString(baseline.tag, ledger.needle, ledger.file),
-        true,
-        'the raw SlotCore.entries view',
-      )
+      assert.equal(await staging.dshHasString(baseline.tag, ledger.needle, ledger.file), true, 'the raw SlotCore.entries view')
     })
 
     test('client: MarkdownText chrome prop', async () => {

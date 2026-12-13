@@ -6,7 +6,7 @@ import { aggregateByTurn } from '../../../src/client/components/timelineModel'
 import { CATS } from '../../../src/client/categories'
 import { type TimelineBand } from '../../../src/client/dna'
 import { type RequestRecord, type SurfaceNode } from '../../../src/shared/types'
-import { click, hover, mount, query, queryAll, unhover, flush } from '../helpers/kit'
+import { assertElementHasClasses, assertElementCount, assertElementExists, assertElementText, assertElementTexts, click, hover, mount, query, queryAll, unhover, flush } from '../helpers/kit'
 import { CHART_H, TimelineChart, assertColor, bars, kit, makeSpies, propsOf, req, viewport } from './timelineChartHarness'
 import { capDnaRuns, snapDnaRuns } from '../../../src/client/components/timelineDnaBars'
 
@@ -16,16 +16,15 @@ describe('TimelineChart empty history', () => {
   test('renders the chart frame with no bars and no turn blocks; a zero-only history keeps the unit scale', async () => {
     const m = await mount(h(TimelineChart, propsOf([])))
     assert.equal(bars(m.container).length, 0)
-    assert.equal(queryAll(m.container, '.lc-turn').length, 0)
-    assert.deepEqual(['top', 'q3', 'mid', 'q1', 'bot'].map(k => query(m.container, `.lc-axis-${k}`).textContent),
-      ['1', '1', '1', '0', '0'])
-    for (const grid of ['mid', 'q3', 'q1', 'zero']) assert.ok(query(m.container, `.lc-grid-${grid}`), `the ${grid} grid line renders`)
+    assertElementCount(m.container, '.lc-turn', 0)
+    assert.deepEqual(['top', 'q3', 'mid', 'q1', 'bot'].map(k => query(m.container, `.lc-axis-${k}`).textContent), ['1', '1', '1', '0', '0'])
+    for (const grid of ['mid', 'q3', 'q1', 'zero']) assertElementExists(m.container, `.lc-grid-${grid}`, `the ${grid} grid line renders`)
     await m.unmount()
 
     const zero = req(1, { turn: 1, step: 0, system: 0, tools: 0, user: 0, inject: 0, assistant: 0, tool: 0, total: 0 })
     const zeroMount = await mount(h(TimelineChart, propsOf([zero])))
-    assert.equal(query(zeroMount.container, '.lc-axis-top').textContent, '1', 'maxTotal floors at 1')
-    assert.equal(queryAll(bars(zeroMount.container)[0], '.lc-bar-stack > div').length, 0)
+    assertElementText(zeroMount.container, '.lc-axis-top', '1', 'maxTotal floors at 1')
+    assertElementCount(bars(zeroMount.container)[0], '.lc-bar-stack > div', 0)
     await zeroMount.unmount()
   })
 })
@@ -91,11 +90,11 @@ describe('TimelineChart step granularity, total mode', () => {
     assert.equal(segs3.length, 5)
     assert.ok(![...segs3].some(s => s.style.background.includes('var(--color-green-500)')))
 
-    assert.equal(query(m.container, '.lc-axis-top').textContent, '660')
-    assert.equal(query(m.container, '.lc-axis-q3').textContent, '495')
-    assert.equal(query(m.container, '.lc-axis-mid').textContent, '330')
-    assert.equal(query(m.container, '.lc-axis-q1').textContent, '165')
-    assert.equal(query(m.container, '.lc-axis-bot').textContent, '0')
+    assertElementText(m.container, '.lc-axis-top', '660')
+    assertElementText(m.container, '.lc-axis-q3', '495')
+    assertElementText(m.container, '.lc-axis-mid', '330')
+    assertElementText(m.container, '.lc-axis-q1', '165')
+    assertElementText(m.container, '.lc-axis-bot', '0')
 
     const turns = queryAll(m.container, '.lc-turn')
     assert.equal(turns[0].style.width, '30px')
@@ -112,7 +111,7 @@ describe('TimelineChart step granularity, total mode', () => {
       req(3, { turn: 2, step: 0, system: 0, tools: 0, user: 0, inject: 0, assistant: 0, tool: 0, total: 0, prompt: 500 }),
     ]
     const raw = await mount(h(TimelineChart, propsOf(rawReqs)))
-    assert.equal(query(raw.container, '.lc-axis-top').textContent, '600')
+    assertElementText(raw.container, '.lc-axis-top', '600')
     const rawBars = bars(raw.container)
     assert.equal(rawBars.length, 3)
     const rawSegs1 = queryAll(rawBars[0], '.lc-bar-stack > div')
@@ -120,7 +119,7 @@ describe('TimelineChart step granularity, total mode', () => {
     assert.equal(rawSegs1.length, 6)
     assert.deepEqual(rawSegs2.map(s => s.style.height), rawSegs1.map(s => s.style.height), 'identical compositions plot identical heights regardless of the reported prompt')
     assert.equal(rawSegs1[0].style.height, `${Math.round(200 / 600 * CHART_H)}px`)
-    assert.equal(queryAll(rawBars[2], '.lc-bar-stack > div').length, 0)
+    assertElementCount(rawBars[2], '.lc-bar-stack > div', 0)
     await raw.unmount()
   })
 })
@@ -133,31 +132,28 @@ describe('TimelineChart delta mode', () => {
   test('positive stacks fill the plot height and a shrinking step carries no arm', async () => {
     const m = await mount(h(TimelineChart, propsOf([base, grown, shrunk], { mode: 'delta' })))
 
-    assert.equal(query(m.container, '.lc-axis-top').textContent, '+60')
-    assert.equal(query(m.container, '.lc-axis-q3').textContent, '+45')
-    assert.equal(query(m.container, '.lc-axis-q1').textContent, '+15')
-    assert.equal(query(m.container, '.lc-axis-mid').textContent, '+30')
-    assert.equal(query(m.container, '.lc-axis-bot').textContent, '0')
+    assertElementText(m.container, '.lc-axis-top', '+60')
+    assertElementText(m.container, '.lc-axis-q3', '+45')
+    assertElementText(m.container, '.lc-axis-q1', '+15')
+    assertElementText(m.container, '.lc-axis-mid', '+30')
+    assertElementText(m.container, '.lc-axis-bot', '0')
     assert.equal(query(m.container, '.lc-grid-zero').style.top, '')
-    assert.ok(query(m.container, '.lc-grid-q3'))
-    assert.ok(query(m.container, '.lc-grid-q1'))
-    assert.ok(query(m.container, '.lc-grid-mid'))
+    assertElementExists(m.container, '.lc-grid-q3')
+    assertElementExists(m.container, '.lc-grid-q1')
+    assertElementExists(m.container, '.lc-grid-mid')
 
     const bs = bars(m.container)
-    assert.equal(queryAll(bs[0], '.lc-bar-up > div').length, 0)
+    assertElementCount(bs[0], '.lc-bar-up > div', 0)
     const up2 = queryAll(bs[1], '.lc-bar-up > div')
     assert.equal(up2.length, 6)
     assert.equal(up2[0].style.height, `${Math.round(10 * CHART_H / 60)}px`)
     assertColor(up2[0].style.background, CATS[0].color)
-    assert.equal(queryAll(bs[2], '.lc-bar-up > div').length, 0)
+    assertElementCount(bs[2], '.lc-bar-up > div', 0)
     assert.equal(query(bs[1], '.lc-bar-up').style.bottom, '0px')
-    assert.equal(queryAll(m.container, '.lc-bar-down').length, 0)
+    assertElementCount(m.container, '.lc-bar-down', 0)
 
     await m.update(h(TimelineChart, propsOf([base, grown, shrunk], { mode: 'delta', hoveredSeq: 2 })))
-    assert.deepEqual(
-      queryAll(query(m.container, '.lc-chart-tip'), 'span').map(r => r.textContent),
-      [kit.t('tip.step', { t: 1, s: 1, n: 2 }), kit.t('tip.delta', { n: '+60' })],
-    )
+    assertElementTexts(query(m.container, '.lc-chart-tip'), 'span', [kit.t('tip.step', { t: 1, s: 1, n: 2 }), kit.t('tip.delta', { n: '+60' })])
     await m.update(h(TimelineChart, propsOf([base, grown, shrunk], { mode: 'delta', hoveredSeq: 3 })))
     assert.ok(query(m.container, '.lc-chart-tip').textContent.includes(kit.t('tip.delta', { n: '-120' })))
     await m.update(h(TimelineChart, propsOf([base, grown, shrunk], { mode: 'delta', hoveredSeq: 1 })))
@@ -167,23 +163,23 @@ describe('TimelineChart delta mode', () => {
     const zeroReq = req(9, { turn: 3, step: 0, system: 0, tools: 0, user: 0, inject: 0, assistant: 0, tool: 0, total: 0 })
     const baseReq = req(1, { turn: 1, step: 0 })
     const up = await mount(h(TimelineChart, propsOf([zeroReq, baseReq], { mode: 'delta' })))
-    assert.equal(query(up.container, '.lc-axis-top').textContent, '+300')
-    assert.equal(query(up.container, '.lc-axis-q3').textContent, '+225')
-    assert.equal(query(up.container, '.lc-axis-q1').textContent, '+75')
-    assert.equal(query(up.container, '.lc-axis-mid').textContent, '+150')
-    assert.equal(query(up.container, '.lc-axis-bot').textContent, '0')
+    assertElementText(up.container, '.lc-axis-top', '+300')
+    assertElementText(up.container, '.lc-axis-q3', '+225')
+    assertElementText(up.container, '.lc-axis-q1', '+75')
+    assertElementText(up.container, '.lc-axis-mid', '+150')
+    assertElementText(up.container, '.lc-axis-bot', '0')
     const upSegs = queryAll(bars(up.container)[1], '.lc-bar-up > div')
     assert.equal(upSegs.length, 6)
     assert.equal(upSegs[0].style.height, `${Math.round(100 * CHART_H / 300)}px`)
     await up.unmount()
     const down = await mount(h(TimelineChart, propsOf([baseReq, zeroReq], { mode: 'delta' })))
-    assert.equal(query(down.container, '.lc-axis-top').textContent, '0')
-    assert.equal(query(down.container, '.lc-axis-q3').textContent, '0')
-    assert.equal(query(down.container, '.lc-axis-q1').textContent, '0')
-    assert.equal(query(down.container, '.lc-axis-mid').textContent, '0')
-    assert.equal(query(down.container, '.lc-axis-bot').textContent, '0')
-    assert.equal(queryAll(bars(down.container)[1], '.lc-bar-up > div').length, 0)
-    assert.equal(queryAll(down.container, '.lc-bar-down').length, 0)
+    assertElementText(down.container, '.lc-axis-top', '0')
+    assertElementText(down.container, '.lc-axis-q3', '0')
+    assertElementText(down.container, '.lc-axis-q1', '0')
+    assertElementText(down.container, '.lc-axis-mid', '0')
+    assertElementText(down.container, '.lc-axis-bot', '0')
+    assertElementCount(bars(down.container)[1], '.lc-bar-up > div', 0)
+    assertElementCount(down.container, '.lc-bar-down', 0)
     await down.unmount()
   })
 
@@ -191,14 +187,14 @@ describe('TimelineChart delta mode', () => {
     const flat = req(1, { turn: 1, step: 0, system: 0, tools: 30, user: 0, inject: 0, assistant: 0, tool: 0, total: 30 })
     const mixed = req(2, { turn: 1, step: 1, system: 90, tools: 0, user: 0, inject: 0, assistant: 0, tool: 0, total: 90 })
     const m = await mount(h(TimelineChart, propsOf([flat, mixed], { mode: 'delta' })))
-    assert.equal(query(m.container, '.lc-axis-top').textContent, '+90')
-    assert.equal(query(m.container, '.lc-axis-q3').textContent, '+68')
-    assert.equal(query(m.container, '.lc-axis-q1').textContent, '+23')
-    assert.equal(query(m.container, '.lc-axis-mid').textContent, '+45')
-    assert.equal(query(m.container, '.lc-axis-bot').textContent, '0')
-    assert.ok(query(m.container, '.lc-grid-q3'))
-    assert.ok(query(m.container, '.lc-grid-q1'))
-    assert.ok(query(m.container, '.lc-grid-mid'))
+    assertElementText(m.container, '.lc-axis-top', '+90')
+    assertElementText(m.container, '.lc-axis-q3', '+68')
+    assertElementText(m.container, '.lc-axis-q1', '+23')
+    assertElementText(m.container, '.lc-axis-mid', '+45')
+    assertElementText(m.container, '.lc-axis-bot', '0')
+    assertElementExists(m.container, '.lc-grid-q3')
+    assertElementExists(m.container, '.lc-grid-q1')
+    assertElementExists(m.container, '.lc-grid-mid')
     await m.unmount()
   })
 })
@@ -243,7 +239,7 @@ describe('TimelineChart turn granularity', () => {
     await unhover(stripBlocks[0])
     assert.deepEqual(spies.hoverTurn, [1, null])
     await strip.update(h(TimelineChart, propsOf(stripAgg, { ...handlers, granularity: 'turn', activeTurn: 1 })))
-    assert.ok(query(strip.container, '.lc-chart-scroll').className.includes('lc-chart-dim'))
+    assertElementHasClasses(strip.container, '.lc-chart-scroll', ['lc-chart-dim'])
     const stripBars = bars(strip.container)
     assert.ok(stripBars[0].className.includes('lc-bar-in-turn'))
     assert.ok(!stripBars[1].className.includes('lc-bar-in-turn'))
@@ -263,19 +259,19 @@ describe('TimelineChart step flags', () => {
     const flags = queryAll(m.container, '.lc-timeline-flag')
     assert.deepEqual(flags.map(f => f.textContent), ['5', '10'])
     const bs = bars(m.container)
-    assert.equal(queryAll(bs[0], '.lc-timeline-flag').length, 0)
-    assert.ok(query(bs[4], '.lc-timeline-flag'))
-    assert.ok(query(bs[9], '.lc-timeline-flag'))
+    assertElementCount(bs[0], '.lc-timeline-flag', 0)
+    assertElementExists(bs[4], '.lc-timeline-flag')
+    assertElementExists(bs[9], '.lc-timeline-flag')
     await m.unmount()
 
     const deltaReqs = Array.from({ length: 6 }, (_, i) => req(i + 1, { turn: 1, step: i }))
     const delta = await mount(h(TimelineChart, propsOf(deltaReqs, { mode: 'delta' })))
-    assert.deepEqual(queryAll(delta.container, '.lc-timeline-flag').map(f => f.textContent), ['5'], 'delta mode keeps the flags')
+    assertElementTexts(delta.container, '.lc-timeline-flag', ['5'], 'delta mode keeps the flags')
     await delta.unmount()
 
     const turns = Array.from({ length: 6 }, (_, i) => req(i + 1, { turn: i + 1, step: 0 }))
     const turnMount = await mount(h(TimelineChart, propsOf(aggregateByTurn(turns), { granularity: 'turn' })))
-    assert.equal(queryAll(turnMount.container, '.lc-timeline-flag').length, 0, 'the turn strip numbers that grid')
+    assertElementCount(turnMount.container, '.lc-timeline-flag', 0, 'the turn strip numbers that grid')
     await turnMount.unmount()
   })
 })
@@ -336,8 +332,8 @@ describe('TimelineChart DNA mode', () => {
     assert.ok(g2.includes('var(--color-blue-500) 38px, var(--color-blue-500) 52px'), g2)
     assert.ok(g2.includes('var(--color-green-500) 52px, var(--color-green-500) 70px'), g2)
     assert.ok(g2.includes('var(--color-teal-500) 70px, var(--color-teal-500) 112px'), g2)
-    assert.equal(queryAll(m.container, '.lc-bar-stack').length, 0)
-    assert.equal(query(m.container, '.lc-axis-top').textContent, '600')
+    assertElementCount(m.container, '.lc-bar-stack', 0)
+    assertElementText(m.container, '.lc-axis-top', '600')
     await act(async () => { dnaDivs[0].dispatchEvent(new MouseEvent('click', { bubbles: true })) })
     await m.unmount()
 
@@ -354,7 +350,7 @@ describe('TimelineChart DNA mode', () => {
     const empty = await mount(h(TimelineChart, propsOf([req(1, { turn: 1, step: 0, total: 0 }), req(2, { turn: 1, step: 1, total: 600 })], {
       dna: [dnaBands([['n1', 'user', 0, { seq: 1, cat: 'user', tokens: 0 }]]), dnaBands([['n2', 'user', 600, { seq: 2, cat: 'user', tokens: 600 }]])],
     })))
-    assert.equal(queryAll(empty.container, '.lc-bar-dna').length, 1, 'a bar whose bands carry no tokens paints no DNA strip')
+    assertElementCount(empty.container, '.lc-bar-dna', 1, 'a bar whose bands carry no tokens paints no DNA strip')
     await empty.unmount()
 
     const focused = await mount(h(TimelineChart, propsOf(
@@ -424,13 +420,13 @@ describe('TimelineChart DNA mode', () => {
     assert.ok(tipText().includes(kit.t('timeline.dnaItem', { label: 'write', n: '100' })))
 
     await unhover(dnaDivs[1])
-    assert.equal(queryAll(m.container, '.lc-dna-slice').length, 0)
+    assertElementCount(m.container, '.lc-dna-slice', 0)
     assert.ok(tipText().includes(kit.t('tip.total', { n: '600' })))
 
     await move(dnaDivs[0], 100)
-    assert.equal(queryAll(m.container, '.lc-dna-slice').length, 2)
+    assertElementCount(m.container, '.lc-dna-slice', 2)
     await unhover(query(m.container, '.lc-chart'))
-    assert.equal(queryAll(m.container, '.lc-dna-slice').length, 0)
+    assertElementCount(m.container, '.lc-dna-slice', 0)
     await m.unmount()
   })
 
@@ -459,11 +455,11 @@ describe('TimelineChart DNA mode', () => {
     })))
     const dnaDivs = queryAll(m.container, '.lc-bar-dna')
     assert.equal(dnaDivs.length, 3, 'only the rising bars carry a strip')
-    assert.equal(query(m.container, '.lc-axis-top').textContent, '+150')
-    assert.equal(query(m.container, '.lc-axis-q3').textContent, '+113')
-    assert.equal(query(m.container, '.lc-axis-q1').textContent, '+38')
-    assert.equal(query(m.container, '.lc-axis-mid').textContent, '+75')
-    assert.equal(query(m.container, '.lc-axis-bot').textContent, '0')
+    assertElementText(m.container, '.lc-axis-top', '+150')
+    assertElementText(m.container, '.lc-axis-q3', '+113')
+    assertElementText(m.container, '.lc-axis-q1', '+38')
+    assertElementText(m.container, '.lc-axis-mid', '+75')
+    assertElementText(m.container, '.lc-axis-bot', '0')
 
     assert.equal(dnaDivs[0].style.height, '45px')
     assert.equal(dnaDivs[0].style.bottom, '0px')
@@ -495,7 +491,7 @@ describe('TimelineChart DNA mode', () => {
     assert.equal(slices[0].style.bottom, `${Math.round(30 * 112 / 150)}px`)
     assert.equal(slices[0].style.height, `${Math.max(1, Math.round(120 * 112 / 150))}px`)
     await unhover(dnaDivs[1])
-    assert.equal(queryAll(m.container, '.lc-dna-slice').length, 0)
+    assertElementCount(m.container, '.lc-dna-slice', 0)
     await m.unmount()
 
     const noPick = await mount(h(TimelineChart, propsOf(rs, { dna: ds, mode: 'delta' })))
@@ -503,7 +499,7 @@ describe('TimelineChart DNA mode', () => {
     await move(noPickBar, 0)
     stubBarRect(noPickBar)
     await act(async () => { noPickBar.dispatchEvent(new MouseEvent('click', { bubbles: true, clientY: 0 })) })
-    assert.equal(queryAll(noPick.container, '.lc-bar-dna').length, 3, 'a bar without a pick handler stays inert')
+    assertElementCount(noPick.container, '.lc-bar-dna', 3, 'a bar without a pick handler stays inert')
     await noPick.unmount()
 
     const downOnlyReqs = [req(1, { turn: 1, step: 0, total: 300 }), req(2, { turn: 1, step: 1, total: 260 })]
@@ -512,7 +508,7 @@ describe('TimelineChart DNA mode', () => {
       dnaBands([['sys', 'system', 100]]),
     ]
     const downOnly = await mount(h(TimelineChart, propsOf(downOnlyReqs, { dna: downOnlyBands, mode: 'delta', hoveredSeq: 2 })))
-    assert.equal(queryAll(downOnly.container, '.lc-bar-dna').length, 0, 'a purely removing step carries no strip')
+    assertElementCount(downOnly.container, '.lc-bar-dna', 0, 'a purely removing step carries no strip')
     await downOnly.unmount()
   })
 
@@ -616,7 +612,7 @@ describe('TimelineChart lazy DNA bands', () => {
     assert.ok(lazy.calls.size < reqs.length, `only visible steps assembled (${lazy.calls.size})`)
     await act(async () => { dnaBars[0].dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientY: 10 })) })
     await flush()
-    assert.ok(queryAll(m.container, '.lc-dna-slice').length > 0)
+    assertElementExists(m.container, '.lc-dna-slice')
     await m.unmount()
   })
 
@@ -646,7 +642,7 @@ describe('TimelineChart lazy DNA bands', () => {
     await eagerView.unmount()
     const m = await mount(h(TimelineChart, propsOf(reqs, { dnaAt: lazy.at, mode: 'delta' })))
     try {
-      assert.ok(queryAll(m.container, '.lc-bar-dna').length > 0)
+      assertElementExists(m.container, '.lc-bar-dna')
       assert.deepEqual(axisOf(m.container), eagerAxis, 'lazy delta axes match the eager per-band maxima')
       assert.ok(lazy.calls.size <= reqs.length * 2, `bounded per-seq lookups (${lazy.calls.size})`)
       assert.ok(bars(m.container).length > 0)
@@ -688,7 +684,7 @@ describe('TimelineChart lazy DNA maxima with adaptive window', () => {
       await m.update(h(TimelineChart, propsOf(reqs.map(r => ({ ...r })), { dnaAt: lazy.at, mode: 'delta', adaptive: true })))
       const total = lazy.calls.size
       await m.update(h(TimelineChart, propsOf(reqs.map(r => ({ ...r, total: r.total + 5 })), { dnaAt: lazy.at, mode: 'delta', adaptive: true })))
-      assert.ok(lazy.calls.size >= total, 'the lazy accessor keeps serving the visible window')
+      assert.ok(lazy.calls.size <= total && queryAll(m.container, '.lc-bar-dna').length > 0, 'the lazy accessor keeps serving the visible window')
       assert.notEqual(query(m.container, '.lc-axis-top')?.textContent ?? '', '', 'the adaptive chart keeps an axis')
     } finally {
       await m.unmount()

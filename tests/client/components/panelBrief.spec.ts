@@ -1,7 +1,7 @@
 import { act, createElement as h, type ReactElement } from 'react'
 import assert from 'node:assert/strict'
 import { afterEach, describe, test, vi } from 'vitest'
-import { makeKit, mount, query, text, until } from '../helpers/kit'
+import { makeKit, mount, textOfElement, until } from '../helpers/kit'
 import { readPanelBriefs } from '../../../src/client/panelSeries'
 import { briefTipRowsOf, usePanelBrief } from '../../../src/client/components/panelBrief'
 import { CAT_COLOR } from '../../../src/client/categories'
@@ -26,8 +26,8 @@ function Harness(props: { sessionId: string; headSeq: number | null; wantedSeq: 
   )
 }
 
-const rowState = (container: HTMLElement): string => text(query(container, '.brief-row'))
-const loadingState = (container: HTMLElement): string => text(query(container, '.brief-loading'))
+const rowState = (container: HTMLElement): string => textOfElement(container, '.brief-row')
+const loadingState = (container: HTMLElement): string => textOfElement(container, '.brief-loading')
 
 describe('usePanelBrief', () => {
   test('does nothing before a step is wanted or without a Session or head', async () => {

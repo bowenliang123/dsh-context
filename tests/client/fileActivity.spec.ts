@@ -111,14 +111,7 @@ describe('activityOf', () => {
     assert.equal(a.entries[0].form, 'text')
     assert.equal(a.entries[0].ops[0].detail, undefined)
 
-    assert.deepEqual(a.totals, {
-      read: { files: 1, ops: 2 },
-      write: { files: 2, ops: 2 },
-      search: { files: 2, ops: 2 },
-      image: { files: 0, ops: 0 },
-      added: 4,
-      removed: 3,
-    })
+    assert.deepEqual(a.totals, { read: { files: 1, ops: 2 }, write: { files: 2, ops: 2 }, search: { files: 2, ops: 2 }, image: { files: 0, ops: 0 }, added: 4, removed: 3 })
   })
 
   test('flags multimodal reads and directory targets, and totals image ops', () => {
@@ -317,7 +310,7 @@ describe('activityOf — str_replace_editor', () => {
       op(13, 'str_replace_editor', { command: 'str_replace', path: '/a.py' }),
       op(15, 'str_replace_editor', { path: '/b.py' }),
     ])
-    assert.ok(stringless.entries.every(e => e.writes === 1 && e.added === 0 && e.removed === 0), 'a stringless call rows as a zero-delta write')
+    assert.deepEqual(stringless.entries.map(e => [e.writes, e.added, e.removed]), [[1, 0, 0], [1, 0, 0]], 'a stringless call rows as a zero-delta write')
   })
 })
 
@@ -346,14 +339,7 @@ describe('activityOf — nested Code-Mode (PTC) calls', () => {
     const minimal = file.ops.find(o => o.seq === 27)
     assert.equal(minimal?.time, undefined)
     assert.equal(minimal?.err, false)
-    assert.deepEqual(a.totals, {
-      read: { files: 1, ops: 2 },
-      write: { files: 2, ops: 2 },
-      search: { files: 1, ops: 1 },
-      image: { files: 0, ops: 0 },
-      added: 3,
-      removed: 2,
-    })
+    assert.deepEqual(a.totals, { read: { files: 1, ops: 2 }, write: { files: 2, ops: 2 }, search: { files: 1, ops: 1 }, image: { files: 0, ops: 0 }, added: 3, removed: 2 })
 
     const b = run([op(30, 'run_code', null, {}, { subCalls: [
       sub(20, 'grep', { pattern: 'needle', path: '/src' }),
@@ -724,26 +710,11 @@ describe('absPathOf', () => {
 describe('previewAddressOf', () => {
   test('a real file becomes its session-scoped resource address, workspace-relative inside the root', () => {
     const ws = '/repo'
-    assert.equal(
-      previewAddressOf('src/a.ts', 'text', undefined, 's1', ws),
-      'dsh-resource://file/session/s1/src/a.ts',
-    )
-    assert.equal(
-      previewAddressOf('/repo/src/a.ts', 'text', undefined, 's1', ws),
-      'dsh-resource://file/session/s1/src/a.ts',
-    )
-    assert.equal(
-      previewAddressOf('/etc/hosts', 'text', undefined, 's1', ws),
-      'dsh-resource://file/session/s1//etc/hosts',
-    )
-    assert.equal(
-      previewAddressOf('rel/b.md', 'text', undefined, 's1', undefined),
-      'dsh-resource://file/session/s1/rel/b.md',
-    )
-    assert.equal(
-      previewAddressOf('/shots/ui.png', 'image', undefined, 's1', ws),
-      'dsh-resource://file/session/s1//shots/ui.png',
-    )
+    assert.equal(previewAddressOf('src/a.ts', 'text', undefined, 's1', ws), 'dsh-resource://file/session/s1/src/a.ts')
+    assert.equal(previewAddressOf('/repo/src/a.ts', 'text', undefined, 's1', ws), 'dsh-resource://file/session/s1/src/a.ts')
+    assert.equal(previewAddressOf('/etc/hosts', 'text', undefined, 's1', ws), 'dsh-resource://file/session/s1//etc/hosts')
+    assert.equal(previewAddressOf('rel/b.md', 'text', undefined, 's1', undefined), 'dsh-resource://file/session/s1/rel/b.md')
+    assert.equal(previewAddressOf('/shots/ui.png', 'image', undefined, 's1', ws), 'dsh-resource://file/session/s1//shots/ui.png')
   })
 
   test('pattern rows, directory targets, and a missing session have no address', () => {
@@ -771,11 +742,7 @@ describe('activityOfOps — the fold-derived op log', () => {
       op({ seq: 4, path: 'c.ts', kind: 'search', tool: 'grep', hits: 7 }),
     ]
     const all = activityOfOps(ops, [], null)
-    assert.deepEqual(all.entries.map(e => [e.path, e.reads, e.writes, e.searches]), [
-      ['c.ts', 0, 0, 1],
-      ['a.ts', 1, 1, 0],
-      ['b.ts', 0, 1, 0],
-    ])
+    assert.deepEqual(all.entries.map(e => [e.path, e.reads, e.writes, e.searches]), [['c.ts', 0, 0, 1], ['a.ts', 1, 1, 0], ['b.ts', 0, 1, 0]])
     assert.deepEqual([all.totals.read.ops, all.totals.write.ops, all.totals.search.ops], [1, 2, 1])
     const a = all.entries[1]
     assert.deepEqual(a.ops.map(o => o.seq), [3, 1], 'ops newest first within the file')

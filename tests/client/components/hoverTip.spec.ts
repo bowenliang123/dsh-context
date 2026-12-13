@@ -2,7 +2,7 @@ import { act, createElement as h, type ReactElement } from 'react'
 import assert from 'node:assert/strict'
 import { afterEach, describe, test, vi } from 'vitest'
 import { useHoverTip } from '../../../src/client/components/hoverTip'
-import { flush, mount, query, type Mounted, until, click, makeKit, queryAll, text } from '../helpers/kit'
+import { assertElementCount, assertElementExists, assertElementTexts, assertTextIncludesAll, flush, mount, query, type Mounted, until, click, makeKit, queryAll, text, textOfElement, textsOfElements, assertElementHasClasses } from '../helpers/kit'
 import { fetchMissNote, useFetchOnMiss, type FetchOnMiss } from '../../../src/client/components/fetchOnMiss'
 import { CommsEvent, CommsEventDetail, DelegationEvent } from '../../../src/client/components/commsEvent'
 import { makeRichText } from '../../../src/client/components/richText'
@@ -70,7 +70,7 @@ describe('useHoverTip', () => {
     assert.ok(el !== null, 'the bubble portaled to <body>')
     assert.equal(el.getAttribute('role'), 'tooltip')
     assert.equal(el.textContent, 'tip A')
-    assert.ok(el.className.includes('lc-tip') && el.className.includes('lc-hovertip'))
+    assertTextIncludesAll(el.className, ['lc-tip', 'lc-hovertip'])
     assert.equal(el.style.opacity, '1', 'the measured pass revealed the bubble')
     assert.equal(el.style.left, '8px')
     assert.equal(el.style.top, '8px')
@@ -495,16 +495,16 @@ describe('CommsEvent and detail', () => {
       diagnostic: 'provider warning',
     }
     const mounted = await mountEvent(row)
-    assert.ok([kit.t('fleet.settledShort.finished'), 'All gates green.'].every(part => text(query(mounted.container, '.lc-comms-preview')).includes(part)))
+    assertTextIncludesAll(textOfElement(mounted.container, '.lc-comms-preview'), [kit.t('fleet.settledShort.finished'), 'All gates green.'])
     const detail = query(mounted.container, '.lc-comms-detail')
-    assert.ok([kit.t('fleet.comms.detail.settledNote'), kit.t('fleet.settled.finished'), 'check passed'].every(part => text(detail).includes(part)))
-    assert.ok([kit.t('fleet.comms.detail.structured'), 'provider warning'].every(part => text(detail).includes(part)))
+    assertTextIncludesAll(text(detail), [kit.t('fleet.comms.detail.settledNote'), kit.t('fleet.settled.finished'), 'check passed'])
+    assertTextIncludesAll(text(detail), [kit.t('fleet.comms.detail.structured'), 'provider warning'])
     const participants = query(detail, '.lc-comms-participants')
     const body = query(detail, '.lc-comms-detail-body')
     assert.ok((participants.compareDocumentPosition(body) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0)
-    assert.ok(['worker-bee', kit.t('fleet.comms.detail.sender')].every(part => text(query(detail, '[data-party="from"]')).includes(part)))
-    assert.ok(['Lead', kit.t('fleet.comms.detail.recipient')].every(part => text(query(detail, '[data-party="to"]')).includes(part)))
-    assert.equal(queryAll(detail, '.lc-comms-person').length, 2)
+    assertTextIncludesAll(textOfElement(detail, '[data-party="from"]'), ['worker-bee', kit.t('fleet.comms.detail.sender')])
+    assertTextIncludesAll(textOfElement(detail, '[data-party="to"]'), ['Lead', kit.t('fleet.comms.detail.recipient')])
+    assertElementCount(detail, '.lc-comms-person', 2)
     await mounted.unmount()
   })
 
@@ -514,22 +514,22 @@ describe('CommsEvent and detail', () => {
       text: 'a future summary', summary: 'a future summary', structured: 'not-json',
     }
     const mounted = await mountEvent(future)
-    assert.ok(text(query(mounted.container, '.lc-comms-preview')).includes('a future summary'))
+    assert.ok(textOfElement(mounted.container, '.lc-comms-preview').includes('a future summary'))
     const detail = query(mounted.container, '.lc-comms-detail')
-    assert.ok(['a future summary', 'not-json', kit.t('fleet.comms.detail.noReport')].every(part => text(detail).includes(part)))
+    assertTextIncludesAll(text(detail), ['a future summary', 'not-json', kit.t('fleet.comms.detail.noReport')])
     assert.ok(!text(detail).includes(kit.t('fleet.settled.finished')))
     await mounted.unmount()
 
     const raw: CommsRow = { key: 'root:21:9100:settled', to: 'root', seq: 21, time: 9100, kind: 'settled', from: 'w1', text: 'a brand-new phrasing' }
     const rawMount = await mountEvent(raw)
-    assert.equal(queryAll(rawMount.container, '.lc-comms-preview-text').length, 0)
-    assert.ok(text(query(rawMount.container, '.lc-comms-detail-body')).includes('a brand-new phrasing'))
+    assertElementCount(rawMount.container, '.lc-comms-preview-text', 0)
+    assert.ok(textOfElement(rawMount.container, '.lc-comms-detail-body').includes('a brand-new phrasing'))
     assert.ok(!text(rawMount.container).includes(kit.t('fleet.comms.detail.noReport')))
     await rawMount.unmount()
 
     const empty: CommsRow = { key: 'root:22:9200:relay', to: 'root', seq: 22, time: 9200, kind: 'relay', from: 'w1', text: '' }
     const emptyMount = await mountEvent(empty)
-    assert.ok(text(query(emptyMount.container, '.lc-comms-detail-body')).includes(kit.t('fleet.comms.detail.noBody')))
+    assert.ok(textOfElement(emptyMount.container, '.lc-comms-detail-body').includes(kit.t('fleet.comms.detail.noBody')))
     await emptyMount.unmount()
   })
 
@@ -538,8 +538,8 @@ describe('CommsEvent and detail', () => {
       key: 'root:23:9300:settled', to: 'root', seq: 23, time: 9300, kind: 'settled', from: 'w1', text: SUMMARY, summary: SUMMARY,
     }
     const mounted = await mountEvent(row)
-    assert.ok(text(query(mounted.container, '.lc-comms-detail-body')).includes(kit.t('fleet.comms.detail.noReport')))
-    assert.ok(text(query(mounted.container, '.lc-comms-detail')).includes(kit.t('fleet.settled.finished')))
+    assert.ok(textOfElement(mounted.container, '.lc-comms-detail-body').includes(kit.t('fleet.comms.detail.noReport')))
+    assert.ok(textOfElement(mounted.container, '.lc-comms-detail').includes(kit.t('fleet.settled.finished')))
     await mounted.unmount()
   })
 
@@ -548,10 +548,10 @@ describe('CommsEvent and detail', () => {
       key: 'root:4:2000:relay', to: 'root', seq: 4, time: 2000, kind: 'relay', from: 'root', text: 'note to self', clipped: true,
     }
     const mounted = await mountEvent(row)
-    assert.equal(queryAll(mounted.container, '.lc-comms-person').length, 1)
-    assert.ok(query(mounted.container, '.lc-comms-people').className.includes('lc-comms-people-self'))
-    assert.equal(queryAll(mounted.container, '.lc-comms-role').length, 0)
-    assert.ok(text(query(mounted.container, '.lc-comms-detail')).includes(kit.t('fleet.comms.detail.excerptOnly')))
+    assertElementCount(mounted.container, '.lc-comms-person', 1)
+    assertElementHasClasses(mounted.container, '.lc-comms-people', ['lc-comms-people-self'])
+    assertElementCount(mounted.container, '.lc-comms-role', 0)
+    assert.ok(textOfElement(mounted.container, '.lc-comms-detail').includes(kit.t('fleet.comms.detail.excerptOnly')))
     await mounted.unmount()
   })
 
@@ -560,14 +560,14 @@ describe('CommsEvent and detail', () => {
     const mounted = await mountEvent(row)
     const avatar = query(mounted.container, '.lc-comms-avatar')
     assert.ok(avatar.className.includes('lc-comms-avatar-stack'))
-    assert.deepEqual(queryAll(avatar, '.lc-comms-avatar-text').map(node => text(node)), ['DS', '45'])
+    assertElementTexts(avatar, '.lc-comms-avatar-text', ['DS', '45'])
     assert.equal(text(avatar), 'DS45')
     await mounted.unmount()
 
     const short = await mountEvent({ ...row, from: 'w3' })
     const three = query(short.container, '.lc-comms-avatar')
     assert.ok(three.className.includes('lc-comms-avatar-condensed'))
-    assert.deepEqual(queryAll(three, '.lc-comms-avatar-text').map(node => text(node)), ['DS1'])
+    assertElementTexts(three, '.lc-comms-avatar-text', ['DS1'])
     await short.unmount()
   })
 
@@ -577,11 +577,11 @@ describe('CommsEvent and detail', () => {
     }
     const full: FleetMessage = { seq: 5, time: 2500, kind: 'relay', from: 'w1', text: 'complete body' }
     const mounted = await mountEvent(row, { full })
-    assert.ok(text(query(mounted.container, '.lc-comms-detail-body')).includes('complete body'))
-    assert.ok(!text(query(mounted.container, '.lc-comms-detail')).includes(kit.t('fleet.comms.detail.excerptOnly')))
+    assert.ok(textOfElement(mounted.container, '.lc-comms-detail-body').includes('complete body'))
+    assert.ok(!textOfElement(mounted.container, '.lc-comms-detail').includes(kit.t('fleet.comms.detail.excerptOnly')))
     await mounted.unmount()
     const pending = await mountEvent(row, { fullPending: true })
-    assert.ok(text(query(pending.container, '.lc-comms-detail')).includes(kit.t('fleet.comms.detail.loading')))
+    assert.ok(textOfElement(pending.container, '.lc-comms-detail').includes(kit.t('fleet.comms.detail.loading')))
     await pending.unmount()
   })
 
@@ -593,24 +593,18 @@ describe('CommsEvent and detail', () => {
     const mounted = await mountEvent(row)
     const detail = query(mounted.container, '.lc-comms-detail')
     const tools = query(detail, '.lc-comms-detail-tools')
-    assert.deepEqual(
-      queryAll(tools, '.lc-gran-btn').map(button => text(button)),
-      [kit.t('rich.raw'), kit.t('rich.md')],
-    )
-    assert.ok(query(tools, '.lc-rich-copy'))
-    assert.ok(query(detail, '.lc-comms-detail-body .lc-ts-desc-md'))
+    assertElementTexts(tools, '.lc-gran-btn', [kit.t('rich.raw'), kit.t('rich.md')])
+    assertElementExists(tools, '.lc-rich-copy')
+    assertElementExists(detail, '.lc-comms-detail-body .lc-ts-desc-md')
     await click(queryAll(tools, '.lc-gran-btn')[0])
-    assert.deepEqual(
-      queryAll(detail, '.lc-comms-detail-body .lc-ts-line').map(line => text(line)),
-      ['# Report', '', 'some **bold** body'],
-    )
-    assert.equal(queryAll(detail, '.lc-comms-detail-body .lc-ts-desc-md').length, 0)
+    assertElementTexts(detail, '.lc-comms-detail-body .lc-ts-line', ['# Report', '', 'some **bold** body'])
+    assertElementCount(detail, '.lc-comms-detail-body .lc-ts-desc-md', 0)
     await click(queryAll(tools, '.lc-gran-btn')[1])
-    assert.ok(query(detail, '.lc-comms-detail-body .lc-ts-desc-md'))
+    assertElementExists(detail, '.lc-comms-detail-body .lc-ts-desc-md')
     await click(query(tools, '.lc-find-btn'))
-    assert.ok(query(detail, '.lc-comms-detail-body .lc-find'))
+    assertElementExists(detail, '.lc-comms-detail-body .lc-find')
     await click(queryAll(query(detail, '.lc-find'), '.lc-find-btn')[2])
-    assert.equal(queryAll(detail, '.lc-find').length, 0)
+    assertElementCount(detail, '.lc-find', 0)
     await mounted.unmount()
   })
 
@@ -618,12 +612,9 @@ describe('CommsEvent and detail', () => {
     const row: CommsRow = { key: 'root:41:11100:relay', to: 'root', seq: 41, time: 11100, kind: 'relay', from: 'w1', text: '{"ok":true}' }
     const mounted = await mountEvent(row)
     const body = query(mounted.container, '.lc-comms-detail-body')
-    assert.ok(query(body, '.lc-ts-desc-md'))
-    assert.equal(queryAll(body, '.lc-ts-desc-json').length, 0)
-    assert.deepEqual(
-      queryAll(body, '.lc-gran-btn').map(button => text(button)),
-      [kit.t('rich.raw'), kit.t('rich.md')],
-    )
+    assertElementExists(body, '.lc-ts-desc-md')
+    assertElementCount(body, '.lc-ts-desc-json', 0)
+    assertElementTexts(body, '.lc-gran-btn', [kit.t('rich.raw'), kit.t('rich.md')])
     await mounted.unmount()
   })
 
@@ -640,10 +631,10 @@ describe('CommsEvent and detail', () => {
       t: kit.t,
     }))
     assert.equal(query(mounted.container, '.lc-comms-event').dataset.commsKey, 'root:9:w2')
-    assert.ok(query(mounted.container, '.lc-comms-kind-delegation'))
-    assert.ok(text(query(mounted.container, '.lc-comms-kind')).includes(kit.t('fleet.pulse.delegation')))
-    assert.ok(['Lead', 'dsh-source-map child 45'].every(part => text(query(mounted.container, '.lc-comms-flow')).includes(part)))
-    assert.ok(text(query(mounted.container, '.lc-comms-preview')).includes('Scan the host package tree.'))
+    assertElementExists(mounted.container, '.lc-comms-kind-delegation')
+    assert.ok(textOfElement(mounted.container, '.lc-comms-kind').includes(kit.t('fleet.pulse.delegation')))
+    assertTextIncludesAll(textOfElement(mounted.container, '.lc-comms-flow'), ['Lead', 'dsh-source-map child 45'])
+    assert.ok(textOfElement(mounted.container, '.lc-comms-preview').includes('Scan the host package tree.'))
     assert.equal(query(mounted.container, '.lc-comms-event').children.length, 1)
     await mounted.unmount()
     const namedMounted = await mount(h(DelegationEvent, {
@@ -655,10 +646,10 @@ describe('CommsEvent and detail', () => {
       children: h('div', { className: 'lc-comms-detail' }, 'detail body'),
       t: kit.t,
     }))
-    const roles = queryAll(namedMounted.container, '.lc-comms-role').map(role => text(role))
+    const roles = textsOfElements(namedMounted.container, '.lc-comms-role')
     assert.deepEqual(roles, [kit.t('fleet.role.teammate')])
-    assert.ok(text(query(namedMounted.container, '.lc-comms-event')).includes('detail body'))
-    assert.equal(text(query(namedMounted.container, '.lc-comms-preview')).trim(), '')
+    assert.ok(textOfElement(namedMounted.container, '.lc-comms-event').includes('detail body'))
+    assert.equal(textOfElement(namedMounted.container, '.lc-comms-preview').trim(), '')
     await namedMounted.unmount()
   })
 })

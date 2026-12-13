@@ -99,7 +99,6 @@ describe('client entry: conversation.view slot', () => {
     assert.equal(contextTab.registration.locale, 'dsh-context')
     assert.equal(contextTab.registration.label?.(), 'Context')
     const contextEl = contextTab.component({ sessionId: 's1', useProjection: () => {} }) as ReactElement
-    assert.equal(typeof contextEl.type, 'function')
     assert.equal((contextEl.type as { name: string }).name, 'ContextView')
 
     assert.equal(fleetTab.registration.name, 'conversation.view')
@@ -108,7 +107,6 @@ describe('client entry: conversation.view slot', () => {
     assert.equal(fleetTab.registration.locale, 'dsh-context')
     assert.equal(fleetTab.registration.label?.(), 'Fleet')
     const fleetEl = fleetTab.component({ sessionId: 's1', useProjection: () => {} }) as ReactElement
-    assert.equal(typeof fleetEl.type, 'function')
     assert.equal((fleetEl.type as { name: string }).name, 'FleetView')
 
     const zh = new TestClientCtx({ locale: 'zh' })
@@ -256,7 +254,6 @@ describe('client entry: conversation.input.overlay slot', () => {
       sessionId: 'sess-1',
       useContextModal: (sel: (open: boolean) => boolean) => sel(modalStoreOf('sess-1').getSnapshot()),
     }) as ReactElement
-    assert.equal(typeof el.type, 'function')
     assert.equal((el.type as { name: string }).name, 'ContextModal')
     ctx.dispose()
   })

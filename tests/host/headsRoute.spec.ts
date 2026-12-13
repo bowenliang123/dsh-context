@@ -429,7 +429,7 @@ describe('dsh-context heads route cold fallback', () => {
     })
     const read = await callRoute(harness.routes, { ids: ['cold-fold'] })
     const picked = read.value?.['cold-fold']
-    assert.ok(picked !== undefined)
+    assert.ok(picked !== undefined, 'the cold fold entry is served')
     assert.equal(picked.head.ok, true)
     assert.equal(picked.asOfSeq, 1)
     assert.deepEqual(picked.head.costRead, { usd: 0.5, ready: true })
@@ -908,10 +908,7 @@ describe('version route', () => {
     assert.deepEqual(mounted.labels, ['dsh-context: version route'], 'the route carries its effect label')
     const response = await mounted.route.fetch!(new Request(`http://dsh.test${VERSION_ROUTE}`, { method: 'POST' }))
     assert.equal(response.headers.get('cache-control'), 'no-store')
-    assert.deepEqual(await response.json(), {
-      ok: true,
-      value: { ready: true, failed: false, checkedAt: 7, current: '0.82.2', updateAvailable: true, latest: '0.84.0' },
-    })
+    assert.deepEqual(await response.json(), { ok: true, value: { ready: true, failed: false, checkedAt: 7, current: '0.82.2', updateAvailable: true, latest: '0.84.0' } })
   })
 
   test('the host-side compare marks a same-version registry read as no update', async () => {

@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, describe, test, vi } from 'vitest'
 import { makeContextSection } from '../../../src/client/components/contextPanel'
-import { makeKit, click, domRect, flush, focus, hover, mount, query, queryAll, text, unhover, until } from '../helpers/kit'
+import { makeKit, click, domRect, flush, focus, hover, mount, query, queryAll, text, unhover, until, assertArrayIncludesAll, assertElementCount, assertElementMissing, assertElementText, assertElementTexts, textOfElement, textsOfElements, assertElementHasClasses, assertElementAttribute } from '../helpers/kit'
 import { TestClientCtx, asClientCtx } from '../helpers/harness'
 import { FakeSessions } from '../helpers/agentGraphFixtures'
 import { takeContextFocus, takeContextFocusRequest, takeContextViewRequest } from '../../../src/client/viewFocus'
@@ -118,21 +118,21 @@ describe('ContextSection', () => {
     const Section = section()
     const m = await mount(h(Section, { sessionId: 's1', useProjection: projectionsOf(fullHead()), dismissOverlay: dismiss }))
     await flush()
-    assert.equal(text(query(m.container, '.lc-psec-figure')), '1.2k / 128.0k tokens')
+    assertElementText(m.container, '.lc-psec-figure', '1.2k / 128.0k tokens')
     const pct = query(m.container, '.lc-psec-pct')
     assert.equal(text(pct), '0.9%')
     assert.equal(pct.style.fontSize, '13px')
     assert.equal(pct.style.fontWeight, '600')
     assert.equal(pct.style.color, 'var(--dsw-alias-label-primary)')
-    assert.deepEqual(queryAll(m.container, '.lc-psec-stat').map(text), ['7 Tools', '1 Commands', '2 Skills', '— Subagents'])
+    assertElementTexts(m.container, '.lc-psec-stat', ['7 Tools', '1 Commands', '2 Skills', '— Subagents'])
     assert.ok(queryAll(m.container, '.lc-psec-stat').every(stat => stat.className.includes('lc-psec-link')))
-    assert.equal(queryAll(m.container, '.lc-psec-stat .lc-psec-sep').length, 0, 'separators stay outside the hover target')
-    assert.equal(queryAll(m.container, '.lc-psec-unit').length, 4, 'each stat stays in one atomic unit')
-    assert.equal(queryAll(m.container, '.lc-psec-unit .lc-psec-sep').length, 3, 'each separator trails the stat it divides')
-    assert.equal(text(query(m.container, '.lc-psec-steps-label')), 'Delta')
-    assert.equal(text(query(m.container, '.lc-psec-view')), 'Timeline')
+    assertElementCount(m.container, '.lc-psec-stat .lc-psec-sep', 0, 'separators stay outside the hover target')
+    assertElementCount(m.container, '.lc-psec-unit', 4, 'each stat stays in one atomic unit')
+    assertElementCount(m.container, '.lc-psec-unit .lc-psec-sep', 3, 'each separator trails the stat it divides')
+    assertElementText(m.container, '.lc-psec-steps-label', 'Delta')
+    assertElementText(m.container, '.lc-psec-view', 'Timeline')
     assert.equal(query(m.container, '.lc-psec-steps').tagName, 'BUTTON', 'the whole row is the target, not the link inside it')
-    assert.equal(queryAll(m.container, '.lc-psec-steps button').length, 0, 'a button never nests a button')
+    assertElementCount(m.container, '.lc-psec-steps button', 0, 'a button never nests a button')
     const cols = queryAll(m.container, '.lc-psec-col')
     assert.equal(cols.length, 2, 'the first request is the baseline, not a delta bar')
     assert.equal(cols[0].getAttribute('data-seq'), '3')
@@ -142,9 +142,9 @@ describe('ContextSection', () => {
     assert.equal(lanes[19].style.gridColumn, '20')
     assert.equal(query(m.container, '.lc-psec-plot').style.display, 'grid', 'fixed slots do not depend on a fresh stylesheet')
     assert.equal(query(m.container, '.lc-psec-plot').style.gridTemplateColumns, 'repeat(20, minmax(0, 1fr))', 'few bars keep the twenty-step track width')
-    assert.equal(queryAll(m.container, '.lc-psec-down').length, 1)
-    assert.equal(queryAll(m.container, '.lc-psec-flags').length, 0, 'a session without milestones keeps the bare plot')
-    assert.ok(query(cols[0], '.lc-psec-stack').className.includes('animate-lc-bar-in'))
+    assertElementCount(m.container, '.lc-psec-down', 1)
+    assertElementCount(m.container, '.lc-psec-flags', 0, 'a session without milestones keeps the bare plot')
+    assertElementHasClasses(cols[0], '.lc-psec-stack', ['animate-lc-bar-in'])
     assert.equal(query(cols[0], '.lc-psec-stack').style.height, '100%')
     assert.deepEqual(queryAll(cols[0], '.lc-psec-seg').map(seg => seg.style.flexGrow), [String(Math.sqrt(10)), String(Math.sqrt(10))])
 
@@ -188,14 +188,7 @@ describe('ContextSection', () => {
     await flush()
     const segs = queryAll(m.container, '.lc-stacked-seg')
     const keys = ['system', 'tools', 'user', 'inject', 'assistant', 'tool']
-    assert.deepEqual(segs.map(seg => seg.getAttribute('aria-label')), [
-      'System Prompt 100',
-      'Tool Schemas 200',
-      'User Messages 300',
-      'Injected Context 50',
-      'Assistant Messages 400',
-      'Tool Results 150',
-    ])
+    assert.deepEqual(segs.map(seg => seg.getAttribute('aria-label')), ['System Prompt 100', 'Tool Schemas 200', 'User Messages 300', 'Injected Context 50', 'Assistant Messages 400', 'Tool Results 150'])
     for (const [i, key] of keys.entries()) {
       await click(segs[i])
       assert.deepEqual(takeContextViewRequest('s1'), { cat: key })
@@ -206,12 +199,7 @@ describe('ContextSection', () => {
       query(m.container, '.lc-reserve-output'),
       query(m.container, '.lc-trigger'),
     ]
-    assert.deepEqual(rest.map(el => el.getAttribute('aria-label')), [
-      'Free Window 998.8k',
-      'Compaction Headroom 65.5k',
-      'LLM Output Reservation 64.0k',
-      'Auto-compaction trigger',
-    ])
+    assert.deepEqual(rest.map(el => el.getAttribute('aria-label')), ['Free Window 998.8k', 'Compaction Headroom 65.5k', 'LLM Output Reservation 64.0k', 'Auto-compaction trigger'])
     for (const el of rest) {
       await click(el)
       assert.equal(takeContextViewRequest('s1'), 'current')
@@ -237,11 +225,7 @@ describe('ContextSection', () => {
     const stacks = cols.map(col => query(col, '.lc-psec-stack'))
     assert.equal(stacks[0].style.height, `${Math.sqrt(20 / 930) * 100}%`)
     assert.equal(stacks[1].style.height, '100%')
-    assert.deepEqual(cols.flatMap(col => queryAll(col, '.lc-psec-seg').map(seg => seg.style.flexGrow)), [
-      String(Math.sqrt(20)),
-      String(Math.sqrt(380)),
-      String(Math.sqrt(550)),
-    ])
+    assert.deepEqual(cols.flatMap(col => queryAll(col, '.lc-psec-seg').map(seg => seg.style.flexGrow)), [String(Math.sqrt(20)), String(Math.sqrt(380)), String(Math.sqrt(550))])
     await m.unmount()
   })
 
@@ -263,21 +247,21 @@ describe('ContextSection', () => {
     const labels = flags.map(flag => flag.getAttribute('aria-label') ?? '')
     assert.equal(labels[0], 'T1 S3. Compacted · −900. Click to open this step')
     assert.equal(labels[1], 'T0 S0. Todo added · ×2. Skill · tdd. Click to open this step')
-    assert.equal(queryAll(flags[0], '.lc-ms-flag').length, 1)
-    assert.equal(queryAll(m.container, '.lc-ms-count').length, 0, 'the one-icon band carries no badge')
+    assertElementCount(flags[0], '.lc-ms-flag', 1)
+    assertElementCount(m.container, '.lc-ms-count', 0, 'the one-icon band carries no badge')
 
     const tip = query(document.body, '.lc-psec-tip')
     await hover(flags[0])
     assert.equal(tip.classList.contains('lc-bar-tip-on'), true)
-    assert.equal(text(query(tip, '.lc-bar-tip-head')), 'Turn 1 · Step 3')
+    assertElementText(tip, '.lc-bar-tip-head', 'Turn 1 · Step 3')
     assert.equal(query(tip, '.lc-bar-tip-head .lc-bar-tip-dot').style.background, 'var(--dsw-alias-state-error-primary)')
-    assert.equal(text(query(tip, '.lc-bar-tip-fig')), 'Compacted · −900')
-    assert.equal(text(query(tip, '.lc-bar-tip-note')), 'Click to open this step')
+    assertElementText(tip, '.lc-bar-tip-fig', 'Compacted · −900')
+    assertElementText(tip, '.lc-bar-tip-note', 'Click to open this step')
     assert.deepEqual(queryAll(m.container, '.lc-psec-col-on').map(col => col.getAttribute('data-seq')), ['3'], 'the flag lights its own bar')
     assert.equal(flags[0].className.includes('lc-psec-flag-on'), true)
     await unhover(flags[0])
     assert.equal(tip.classList.contains('lc-bar-tip-on'), false)
-    assert.equal(queryAll(m.container, '.lc-psec-col-on').length, 0)
+    assertElementCount(m.container, '.lc-psec-col-on', 0)
 
     const cols = queryAll(m.container, '.lc-psec-col')
     await hover(cols[1])
@@ -287,9 +271,9 @@ describe('ContextSection', () => {
     assert.equal(flags[1].className.includes('lc-psec-flag-on'), false)
 
     await hover(flags[1])
-    assert.equal(text(query(tip, '.lc-bar-tip-head')), 'Turn 0 · Step 0', 'a step without a turn or step number stays honest')
-    assert.equal(text(query(tip, '.lc-bar-tip-fig')), 'Todo added · ×2')
-    assert.equal(text(query(tip, '.lc-bar-tip-note')), 'Skill · tdd\nClick to open this step')
+    assertElementText(tip, '.lc-bar-tip-head', 'Turn 0 · Step 0', 'a step without a turn or step number stays honest')
+    assertElementText(tip, '.lc-bar-tip-fig', 'Todo added · ×2')
+    assertElementText(tip, '.lc-bar-tip-note', 'Skill · tdd\nClick to open this step')
     await m.update(h(Section, { sessionId: 's1', useProjection: projectionsOf(flaggedHead()), dismissOverlay: dismiss }))
     await flush()
     assert.equal(tip.classList.contains('lc-bar-tip-on'), true, 'the same flag keeps the bubble on a re-render')
@@ -317,7 +301,7 @@ describe('ContextSection', () => {
       dismissOverlay: dismiss,
     }))
     await flush()
-    assert.equal(queryAll(m.container, '.lc-psec-flag').length, 0)
+    assertElementCount(m.container, '.lc-psec-flag', 0)
     assert.equal(tip.classList.contains('lc-bar-tip-on'), false, 'a vanished flag leaves no bubble behind')
     await m.unmount()
   })
@@ -329,15 +313,12 @@ describe('ContextSection', () => {
     const first = queryAll(m.container, '.lc-psec-col')[0]
     await hover(first)
     const tip = query(document.body, '.lc-psec-tip')
-    assert.equal(text(query(tip, '.lc-bar-tip-head')), 'Turn 1 · Step 3')
-    assert.equal(text(query(tip, '.lc-bar-tip-fig')), 'Δ +20')
+    assertElementText(tip, '.lc-bar-tip-head', 'Turn 1 · Step 3')
+    assertElementText(tip, '.lc-bar-tip-fig', 'Δ +20')
     const rows = queryAll(tip, '.lc-bar-tip-row')
-    assert.deepEqual(rows.map(row => text(query(row, '.lc-bar-tip-row-label'))), ['User Messages', 'Assistant Messages'])
-    assert.deepEqual(rows.map(row => text(query(row, '.lc-bar-tip-row-value'))), ['+10', '+10'])
-    assert.deepEqual(rows.map(row => query(row, '.lc-bar-tip-dot').style.background), [
-      'var(--color-green-500)',
-      'var(--color-blue-500)',
-    ])
+    assert.deepEqual(rows.map(row => textOfElement(row, '.lc-bar-tip-row-label')), ['User Messages', 'Assistant Messages'])
+    assert.deepEqual(rows.map(row => textOfElement(row, '.lc-bar-tip-row-value')), ['+10', '+10'])
+    assert.deepEqual(rows.map(row => query(row, '.lc-bar-tip-dot').style.background), ['var(--color-green-500)', 'var(--color-blue-500)'])
     assert.ok(text(tip).includes('User Messages +10'), 'the accessible text keeps word separators')
     assert.ok(query(tip, '.lc-bar-tip-fig').classList.contains('lc-bar-tip-fig-up'))
     assert.ok(queryAll(tip, '.lc-bar-tip-divider').length >= 1)
@@ -349,9 +330,9 @@ describe('ContextSection', () => {
 
     const second = queryAll(m.container, '.lc-psec-col')[1]
     await hover(second)
-    assert.equal(text(query(tip, '.lc-bar-tip-head')), 'Turn 0 · Step 0')
-    assert.equal(text(query(tip, '.lc-bar-tip-fig')), 'Δ -50')
-    assert.equal(queryAll(tip, '.lc-bar-tip-row').length, 0)
+    assertElementText(tip, '.lc-bar-tip-head', 'Turn 0 · Step 0')
+    assertElementText(tip, '.lc-bar-tip-fig', 'Δ -50')
+    assertElementCount(tip, '.lc-bar-tip-row', 0)
     assert.ok(query(tip, '.lc-bar-tip-fig').classList.contains('lc-bar-tip-fig-down'))
     await m.update(h(Section, {
       sessionId: 's1',
@@ -382,9 +363,9 @@ describe('ContextSection', () => {
     await flush()
     await hover(queryAll(m.container, '.lc-psec-col')[0])
     const tip = query(document.body, '.lc-psec-tip')
-    assert.equal(text(query(tip, '.lc-bar-tip-fig')), 'Δ 0')
-    assert.equal(query(tip, '.lc-bar-tip-fig').className, 'lc-bar-tip-fig', 'zero net stays neutral')
-    assert.equal(text(query(tip, '.lc-bar-tip-row-value')), '+10')
+    assertElementText(tip, '.lc-bar-tip-fig', 'Δ 0')
+    assertElementAttribute(tip, '.lc-bar-tip-fig', 'class', 'lc-bar-tip-fig', 'zero net stays neutral')
+    assertElementText(tip, '.lc-bar-tip-row-value', '+10')
     await m.unmount()
   })
 
@@ -415,10 +396,10 @@ describe('ContextSection', () => {
     await hover(queryAll(m.container, '.lc-psec-col')[0])
     const tip = query(document.body, '.lc-psec-tip')
     await until(() => queryAll(tip, '.lc-bar-tip-brief-line').length === 4, 'the brief never landed')
-    assert.deepEqual(queryAll(tip, '.lc-bar-tip-brief-tag').map(tag => text(tag)), ['User', 'read', 'Thinking', 'Response'])
-    const texts = queryAll(tip, '.lc-bar-tip-brief-text').map(entry => text(entry))
-    assert.deepEqual(['Open the turn', 'src/conv.ts', 'Think it through', 'Done'].filter(entry => !texts.includes(entry)), [], 'the brief preview renders the opener, the input, the thinking, and the reply')
-    assert.equal(queryAll(tip, '.lc-bar-tip-brief-line-wrap').length, 2, 'thinking and reply wrap, inputs do not')
+    assertElementTexts(tip, '.lc-bar-tip-brief-tag', ['User', 'read', 'Thinking', 'Response'])
+    const texts = textsOfElements(tip, '.lc-bar-tip-brief-text')
+    assertArrayIncludesAll(texts, ['Open the turn', 'src/conv.ts', 'Think it through', 'Done'], 'the brief preview renders the opener, the input, the thinking, and the reply')
+    assertElementCount(tip, '.lc-bar-tip-brief-line-wrap', 2, 'thinking and reply wrap, inputs do not')
     await m.unmount()
   })
 
@@ -443,8 +424,8 @@ describe('ContextSection', () => {
     const Section = section()
     const m = await mount(h(Section, { sessionId: 's1', useProjection: projectionsOf(slimHead(rows[20].seq)) }))
     await until(() => release !== undefined, 'the series read never started')
-    assert.equal(queryAll(m.container, '.lc-psec-skel').length, 1)
-    assert.equal(queryAll(m.container, '.lc-psec-col').length, 0)
+    assertElementCount(m.container, '.lc-psec-skel', 1)
+    assertElementCount(m.container, '.lc-psec-col', 0)
     release?.(fetchOk({
       rev: 2,
       live: true,
@@ -453,8 +434,8 @@ describe('ContextSection', () => {
     await until(() => queryAll(m.container, '.lc-psec-col').length === 20, 'the fetched bars never rendered')
     assert.deepEqual(bodies[0], { sessionId: 's1', parts: ['recent'], window: { requestsTail: 21 } })
     assert.equal(queryAll(m.container, '.lc-psec-col')[19].getAttribute('data-seq'), String(rows[20].seq))
-    assert.equal(query(m.container, '.lc-psec-flag').getAttribute('data-target-seq'), String(rows[20].seq), 'the fetched flag lands on its step')
-    assert.equal(text(query(m.container, '.lc-psec-steps-label')), 'Delta')
+    assertElementAttribute(m.container, '.lc-psec-flag', 'data-target-seq', String(rows[20].seq), 'the fetched flag lands on its step')
+    assertElementText(m.container, '.lc-psec-steps-label', 'Delta')
     const chart = query(m.container, '.lc-psec-chart')
     await click(queryAll(m.container, '.lc-psec-col')[19])
     assert.equal(tab.clicks(), 1)
@@ -462,15 +443,15 @@ describe('ContextSection', () => {
     const nextSeq = rows[20].seq + 2
     await m.update(h(Section, { sessionId: 's1', useProjection: projectionsOf(slimHead(nextSeq)) }))
     await flush()
-    assert.equal(queryAll(m.container, '.lc-psec-skel').length, 0, 'the painted chart stays while the next step is read')
-    assert.equal(queryAll(m.container, '.lc-psec-col').length, 20)
+    assertElementCount(m.container, '.lc-psec-skel', 0, 'the painted chart stays while the next step is read')
+    assertElementCount(m.container, '.lc-psec-col', 20)
     assert.equal(queryAll(m.container, '.lc-psec-col')[19].getAttribute('data-seq'), String(rows[20].seq))
     assert.equal(query(m.container, '.lc-psec-chart'), chart, 'the same chart node survives the step change')
     assert.equal(releaseNext !== undefined, true)
     const nextRows = [...rows.slice(1), request(nextSeq, { step: 21, user: 500, assistant: 800, total: 1800 })]
     releaseNext?.(fetchOk({ rev: 3, live: true, parts: { recent: { requests: nextRows, events: [] } } }))
     await until(() => queryAll(m.container, '.lc-psec-col')[19]?.getAttribute('data-seq') === String(nextSeq), 'the next bars never landed')
-    assert.equal(queryAll(m.container, '.lc-psec-skel').length, 0)
+    assertElementCount(m.container, '.lc-psec-skel', 0)
     assert.equal(query(m.container, '.lc-psec-chart'), chart)
     await m.unmount()
   })
@@ -516,8 +497,8 @@ describe('ContextSection', () => {
     const m = await mount(h(Section, { sessionId: 's1', useProjection: projectionsOf(slimHead(3)) }))
     await until(() => queryAll(m.container, '.lc-psec-skel').length === 0, 'the skeleton never cleared')
     assert.equal(calls, 3)
-    assert.equal(queryAll(m.container, '.lc-psec-col').length, 0)
-    assert.equal(text(query(m.container, '.lc-psec-stat')), '7 Tools')
+    assertElementCount(m.container, '.lc-psec-col', 0)
+    assertElementText(m.container, '.lc-psec-stat', '7 Tools')
     await m.unmount()
   })
 
@@ -540,8 +521,8 @@ describe('ContextSection', () => {
     await m.update(h(Section, { sessionId: 's1', useProjection: projectionsOf(slimHead(rows[20].seq + 2)) }))
     await until(() => calls === 4, 'the newer read never exhausted its retries')
     await flush()
-    assert.equal(queryAll(m.container, '.lc-psec-skel').length, 0)
-    assert.equal(queryAll(m.container, '.lc-psec-col').length, 20)
+    assertElementCount(m.container, '.lc-psec-skel', 0)
+    assertElementCount(m.container, '.lc-psec-col', 20)
     assert.equal(queryAll(m.container, '.lc-psec-col')[19].getAttribute('data-seq'), String(rows[20].seq))
     await m.unmount()
   })
@@ -562,15 +543,15 @@ describe('ContextSection', () => {
 
     await m.update(h(Section, { sessionId: 's2', useProjection: projectionsOf(slimHead(3)) }))
     await until(() => calls === 2, 'the switched read never started')
-    assert.equal(queryAll(m.container, '.lc-psec-col').length, 0, 'another Session\'s rows never leak')
-    assert.equal(queryAll(m.container, '.lc-psec-skel').length, 1)
+    assertElementCount(m.container, '.lc-psec-col', 0, 'another Session\'s rows never leak')
+    assertElementCount(m.container, '.lc-psec-skel', 1)
     release?.(fetchOk({ rev: 1, live: true, parts: { recent: { requests: rows, events: [] } } }))
     await until(() => queryAll(m.container, '.lc-psec-col').length === 1, 'the switched bars never rendered')
 
     await m.update(h(Section, { sessionId: 's2', useProjection: projectionsOf(slimHead(1)) }))
     await until(() => calls === 3, 'the rewound read never started')
-    assert.equal(queryAll(m.container, '.lc-psec-col').length, 0, 'a later tail never paints under a rewound head')
-    assert.equal(queryAll(m.container, '.lc-psec-skel').length, 1)
+    assertElementCount(m.container, '.lc-psec-col', 0, 'a later tail never paints under a rewound head')
+    assertElementCount(m.container, '.lc-psec-skel', 1)
     await m.unmount()
   })
 
@@ -605,7 +586,7 @@ describe('ContextSection', () => {
     const Section = section()
     const none = await mount(h(Section, { sessionId: 's1', useProjection: () => {} }))
     await flush()
-    assert.equal(queryAll(none.container, '.lc-psec').length, 0)
+    assertElementCount(none.container, '.lc-psec', 0)
     await none.unmount()
 
     const unsupported = await mount(h(Section, {
@@ -613,20 +594,20 @@ describe('ContextSection', () => {
       useProjection: projectionsOf(head({ unsupported: { current: '0.1.0', minimum: '0.2.0' } })),
     }))
     await flush()
-    assert.equal(queryAll(unsupported.container, '.lc-psec').length, 0)
+    assertElementCount(unsupported.container, '.lc-psec', 0)
     await unsupported.unmount()
 
     const empty: ContextTimeline['current'] = { system: 0, tools: 0, user: 0, inject: 0, skill: 0, assistant: 0, tool: 0, total: 0 }
     const untouched = await mount(h(Section, { sessionId: 's1', useProjection: projectionsOf(head({ current: empty })) }))
     await flush()
-    assert.equal(queryAll(untouched.container, '.lc-psec').length, 0)
+    assertElementCount(untouched.container, '.lc-psec', 0)
     await untouched.unmount()
 
     const noSteps = await mount(h(Section, { sessionId: 's1', useProjection: projectionsOf(head({ last: undefined })) }))
     await flush()
-    assert.equal(queryAll(noSteps.container, '.lc-psec').length, 1)
-    assert.equal(queryAll(noSteps.container, '.lc-psec-col').length, 0)
-    assert.equal(queryAll(noSteps.container, '.lc-psec-skel').length, 0)
+    assertElementCount(noSteps.container, '.lc-psec', 1)
+    assertElementCount(noSteps.container, '.lc-psec-col', 0)
+    assertElementCount(noSteps.container, '.lc-psec-skel', 0)
     await noSteps.unmount()
   })
 
@@ -644,11 +625,11 @@ describe('ContextSection', () => {
       })),
     }))
     await flush()
-    assert.equal(text(query(m.container, '.lc-psec-figure')), '0 tokens (estimated)')
-    assert.equal(queryAll(m.container, '.lc-psec-pct').length, 0)
-    assert.equal(text(query(m.container, '.lc-psec-stat')), '0 Tools')
-    assert.deepEqual(queryAll(m.container, '.lc-psec-stat').map(text), ['0 Tools', '0 Commands', '0 Skills', '— Subagents'])
-    assert.equal(queryAll(m.container, '.lc-psec-col').length, 0)
+    assertElementText(m.container, '.lc-psec-figure', '0 tokens (estimated)')
+    assertElementCount(m.container, '.lc-psec-pct', 0)
+    assertElementText(m.container, '.lc-psec-stat', '0 Tools')
+    assertElementTexts(m.container, '.lc-psec-stat', ['0 Tools', '0 Commands', '0 Skills', '— Subagents'])
+    assertElementCount(m.container, '.lc-psec-col', 0)
     await click(query(m.container, '.lc-psec-current'))
     await click(query(m.container, '.lc-psec-steps'))
     for (const stat of queryAll(m.container, '.lc-psec-stat')) await click(stat)
@@ -663,11 +644,11 @@ describe('ContextSection', () => {
     const Section = section(ctx, 'zh')
     const m = await mount(h(Section, { sessionId: 's1', useProjection: projectionsOf(fullHead()), dismissOverlay: () => {} }))
     await flush()
-    assert.equal(text(query(m.container, '.lc-psec-steps-label')), '增量')
-    assert.deepEqual(queryAll(m.container, '.lc-psec-stat').map(text), ['7 工具', '1 命令', '2 技能', '— 子 Agent'])
-    assert.equal(text(query(m.container, '.lc-psec-view')), '时间线')
+    assertElementText(m.container, '.lc-psec-steps-label', '增量')
+    assertElementTexts(m.container, '.lc-psec-stat', ['7 工具', '1 命令', '2 技能', '— 子 Agent'])
+    assertElementText(m.container, '.lc-psec-view', '时间线')
     await hover(queryAll(m.container, '.lc-psec-col')[0])
-    assert.equal(text(query(document.body, '.lc-psec-tip .lc-bar-tip-head')), '第 1 轮 · 第 3 步')
+    assertElementText(document.body, '.lc-psec-tip .lc-bar-tip-head', '第 1 轮 · 第 3 步')
     await click(query(m.container, '.lc-psec-steps'))
     assert.deepEqual(openTab.mock.calls, [['dsh-context']])
     assert.equal(takeContextFocus('s1'), null)
@@ -733,7 +714,7 @@ describe('ContextSection', () => {
     await flush()
     const foldOf = (container: HTMLElement): HTMLElement => query(container, '.lc-psec-fold')
     const foldedOf = (container: HTMLElement): boolean => query(container, '.lc-psec').classList.contains('lc-psec-folded')
-    assert.equal(queryAll(m.container, '.lc-psec-col').length, 2)
+    assertElementCount(m.container, '.lc-psec-col', 2)
     assert.equal(foldedOf(m.container), false)
     assert.equal(clippedOf(m.container), false, 'an expanded section never clips its chart tooltip')
     assert.equal(foldOf(m.container).getAttribute('aria-expanded'), 'true')
@@ -741,8 +722,8 @@ describe('ContextSection', () => {
     await click(foldOf(m.container))
     assert.equal(foldedOf(m.container), true, 'the stylesheet collapses the bar, the composition row, and the chart')
     assert.equal(clippedOf(m.container), true, 'the moving row clips its content to the shrinking box')
-    assert.equal(queryAll(m.container, '.lc-psec-current').length, 1, 'the headline stays')
-    assert.equal(queryAll(m.container, '.lc-psec-stat').length, 4, 'the buttons stay mounted; only the stylesheet folds their text away')
+    assertElementCount(m.container, '.lc-psec-current', 1, 'the headline stays')
+    assertElementCount(m.container, '.lc-psec-stat', 4, 'the buttons stay mounted; only the stylesheet folds their text away')
     assert.equal(foldOf(m.container).getAttribute('aria-expanded'), 'false')
     assert.equal(foldOf(m.container).getAttribute('title'), 'Expand')
     await m.unmount()
@@ -817,7 +798,7 @@ describe('ContextSection', () => {
     await act(async () => { window.dispatchEvent(new Event('scroll')) })
     assert.equal(tip.style.left, '692px', 'a scrolled panel keeps the bubble beside its edge')
     await m.unmount()
-    assert.equal(document.body.querySelector('.lc-psec-tip'), null, 'unmounting drops the portal')
+    assertElementMissing(document.body, '.lc-psec-tip', 'unmounting drops the portal')
   })
 
   test('keeps the tip above, then below, the hovered bar when the panel leaves no side room', async () => {
@@ -845,52 +826,17 @@ describe('ContextSection', () => {
   test('placePanelTip prefers the panel side and degrades through above, below, then the margin', () => {
     const panel = { left: 800, top: 0, width: 360, height: 700, bottom: 700 }
     const box = { width: 200, height: 80 }
-    assert.deepEqual(
-      placePanelTip(panel, { left: 820, top: 300, width: 14, height: 52, bottom: 352 }, box, { width: 1200, height: 800 }),
-      { left: 592, top: 286 },
-    )
-    assert.deepEqual(
-      placePanelTip(panel, { left: 820, top: 300, width: 14, height: 52, bottom: 352 }, box, { width: 1200, height: 800 }, 'start'),
-      { left: 592, top: 300 },
-    )
-    assert.deepEqual(
-      placePanelTip(panel, { left: 820, top: 2, width: 14, height: 4, bottom: 6 }, box, { width: 1200, height: 800 }),
-      { left: 592, top: 8 },
-      'the top edge stays off the viewport margin',
-    )
-    assert.deepEqual(
-      placePanelTip(panel, { left: 820, top: 790, width: 14, height: 4, bottom: 794 }, box, { width: 1200, height: 800 }),
-      { left: 592, top: 712 },
-      'the bottom edge stays off the viewport margin',
-    )
+    assert.deepEqual(placePanelTip(panel, { left: 820, top: 300, width: 14, height: 52, bottom: 352 }, box, { width: 1200, height: 800 }), { left: 592, top: 286 })
+    assert.deepEqual(placePanelTip(panel, { left: 820, top: 300, width: 14, height: 52, bottom: 352 }, box, { width: 1200, height: 800 }, 'start'), { left: 592, top: 300 })
+    assert.deepEqual(placePanelTip(panel, { left: 820, top: 2, width: 14, height: 4, bottom: 6 }, box, { width: 1200, height: 800 }), { left: 592, top: 8 }, 'the top edge stays off the viewport margin')
+    assert.deepEqual(placePanelTip(panel, { left: 820, top: 790, width: 14, height: 4, bottom: 794 }, box, { width: 1200, height: 800 }), { left: 592, top: 712 }, 'the bottom edge stays off the viewport margin')
     const narrow = { left: 100, top: 0, width: 280, height: 700, bottom: 700 }
-    assert.deepEqual(
-      placePanelTip(narrow, { left: 120, top: 300, width: 14, height: 52, bottom: 352 }, box, { width: 390, height: 800 }),
-      { left: 27, top: 212 },
-    )
-    assert.deepEqual(
-      placePanelTip(narrow, { left: 120, top: 10, width: 14, height: 40, bottom: 50 }, box, { width: 390, height: 800 }),
-      { left: 27, top: 58 },
-    )
-    assert.deepEqual(
-      placePanelTip(narrow, { left: 120, top: 10, width: 14, height: 40, bottom: 50 }, box, { width: 390, height: 100 }),
-      { left: 27, top: 8 },
-    )
-    assert.deepEqual(
-      placePanelTip(narrow, { left: 120, top: -200, width: 14, height: 40, bottom: -160 }, box, { width: 390, height: 800 }),
-      { left: 27, top: 8 },
-      'a chart scrolled above the viewport keeps the bubble on screen',
-    )
-    assert.deepEqual(
-      placePanelTip(narrow, { left: 120, top: 2000, width: 14, height: 40, bottom: 2040 }, box, { width: 390, height: 800 }),
-      { left: 27, top: 712 },
-      'a chart scrolled below the viewport keeps the bubble on screen',
-    )
-    assert.deepEqual(
-      placePanelTip(narrow, { left: 120, top: 300, width: 14, height: 52, bottom: 352 }, { width: 400, height: 80 }, { width: 390, height: 800 }),
-      { left: 8, top: 212 },
-      'an oversized bubble holds the start margin',
-    )
+    assert.deepEqual(placePanelTip(narrow, { left: 120, top: 300, width: 14, height: 52, bottom: 352 }, box, { width: 390, height: 800 }), { left: 27, top: 212 })
+    assert.deepEqual(placePanelTip(narrow, { left: 120, top: 10, width: 14, height: 40, bottom: 50 }, box, { width: 390, height: 800 }), { left: 27, top: 58 })
+    assert.deepEqual(placePanelTip(narrow, { left: 120, top: 10, width: 14, height: 40, bottom: 50 }, box, { width: 390, height: 100 }), { left: 27, top: 8 })
+    assert.deepEqual(placePanelTip(narrow, { left: 120, top: -200, width: 14, height: 40, bottom: -160 }, box, { width: 390, height: 800 }), { left: 27, top: 8 }, 'a chart scrolled above the viewport keeps the bubble on screen')
+    assert.deepEqual(placePanelTip(narrow, { left: 120, top: 2000, width: 14, height: 40, bottom: 2040 }, box, { width: 390, height: 800 }), { left: 27, top: 712 }, 'a chart scrolled below the viewport keeps the bubble on screen')
+    assert.deepEqual(placePanelTip(narrow, { left: 120, top: 300, width: 14, height: 52, bottom: 352 }, { width: 400, height: 80 }, { width: 390, height: 800 }), { left: 8, top: 212 }, 'an oversized bubble holds the start margin')
   })
 
   test('reduced motion unfolds without a clipping window', async () => {

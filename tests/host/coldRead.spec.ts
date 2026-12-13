@@ -63,11 +63,7 @@ describe('makeColdReadGate', () => {
     assert.deepEqual(order, ['background-a:start'])
     blocker.resolve('a')
     assert.deepEqual(await Promise.all([active, queued, foreground]), ['a', 'background-b', 'foreground'])
-    assert.deepEqual(order, [
-      'background-a:start', 'background-a:end',
-      'foreground:start', 'foreground:end',
-      'background-b:start', 'background-b:end',
-    ])
+    assert.deepEqual(order, ['background-a:start', 'background-a:end', 'foreground:start', 'foreground:end', 'background-b:start', 'background-b:end'])
   })
 
   test('the waiting queue rejects overflow without running the read', async () => {

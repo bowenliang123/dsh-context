@@ -8,7 +8,7 @@ import type { AgentForest, AgentNode } from '../../../src/client/agentTree'
 import type { CommsRow } from '../../../src/client/fleetDetail'
 import type { CommsAgent } from '../../../src/client/commsModel'
 import type { FleetTeam } from '../../../src/client/fleetTeam'
-import { click, makeKit, mount, pinScroll, query, queryAll, text, typeText, until } from '../helpers/kit'
+import { assertElementAttribute, assertElementHasClasses, assertElementCount, assertElementExists, assertElementText, assertTextIncludesAll, textOfElement, click, makeKit, mount, pinScroll, query, queryAll, text, typeText, until } from '../helpers/kit'
 import { restoreLayout, stubRowRects } from '../helpers/layout'
 import { makeDetails } from './missionPulseFixtures'
 
@@ -85,10 +85,10 @@ describe('MissionPulse boundary parties', () => {
       rich: makeRichText(kit),
       t: kit.t,
     }))
-    assert.equal(queryAll(mounted.container, '.lc-pulse-lane-label').length, 3)
-    assert.equal(query(mounted.container, '[data-pulse-stat="agents"]').textContent, '3')
+    assertElementCount(mounted.container, '.lc-pulse-lane-label', 3)
+    assertElementText(mounted.container, '[data-pulse-stat="agents"]', '3')
     await click(query(mounted.container, '.lc-pulse-event'))
-    assert.ok(text(query(mounted.container, '.lc-pulse-inspector')).includes('outside excerpt…') && text(query(mounted.container, '.lc-pulse-inspector')).includes(kit.t('fleet.comms.detail.excerptOnly')), 'the excerpt and its note survive the missing full log')
+    assertTextIncludesAll(textOfElement(mounted.container, '.lc-pulse-inspector'), ['outside excerpt…', kit.t('fleet.comms.detail.excerptOnly')], 'the excerpt and its note survive the missing full log')
     await mounted.unmount()
   })
 
@@ -129,14 +129,14 @@ describe('MissionPulse boundary parties', () => {
       rich: makeRichText(kit),
       t: kit.t,
     }))
-    assert.ok(text(query(mounted.container, '.lc-pulse-task-lane-label')).includes(kit.t('fleet.pulse.taskLane')))
+    assert.ok(textOfElement(mounted.container, '.lc-pulse-task-lane-label').includes(kit.t('fleet.pulse.taskLane')))
     const chips = queryAll(mounted.container, '[data-task-chip]')
     assert.deepEqual(chips.map(chip => chip.dataset.taskChip), ['task-1', 'task-1'])
     assert.deepEqual(chips.map(chip => chip.style.left), ['24px', '56px'])
     assert.equal(text(chips[0]), '1')
     assert.ok(chips[0].title.includes('task-1 · Parse it'))
     const workItem = query(mounted.container, '[data-task="task-1"]')
-    assert.equal(text(query(workItem, '.lc-pulse-work-id')), '1')
+    assertElementText(workItem, '.lc-pulse-work-id', '1')
     const otherLabel = query(mounted.container, '[data-lane-label="child"]')
     const otherTrack = query(mounted.container, '[data-lane="child"]')
     const laneLabel = query(mounted.container, '[data-lane-label="root"]')
@@ -171,11 +171,11 @@ describe('MissionPulse boundary parties', () => {
     await act(async () => { otherTrack.dispatchEvent(new MouseEvent('mouseout', { bubbles: true })) })
     await click(chips[0])
     assert.ok(workItem.className.includes('lc-pulse-work-focused'))
-    assert.equal(query(workItem, '.lc-pulse-work-focus').getAttribute('aria-expanded'), 'true')
+    assertElementAttribute(workItem, '.lc-pulse-work-focus', 'aria-expanded', 'true')
     const status = query(workItem, '.lc-pulse-work-status')
     await click(status)
     assert.ok(!workItem.className.includes('lc-pulse-work-focused'))
-    assert.equal(query(workItem, '.lc-pulse-work-focus').getAttribute('aria-expanded'), 'false')
+    assertElementAttribute(workItem, '.lc-pulse-work-focus', 'aria-expanded', 'false')
     await click(status)
     assert.ok(workItem.className.includes('lc-pulse-work-focused'))
     const owner = query(workItem, '.lc-pulse-work-owner')
@@ -185,7 +185,7 @@ describe('MissionPulse boundary parties', () => {
     await click(query(workItem, '.lc-pulse-work-detail-kind'))
     assert.ok(workItem.className.includes('lc-pulse-work-focused'), 'a detail pick never collapses the card')
     await click(query(mounted.container, '[data-agent="root"]'))
-    assert.ok(text(query(mounted.container, '.lc-pulse-tasks')).includes(kit.t('fleet.tasks.noMatch')))
+    assert.ok(textOfElement(mounted.container, '.lc-pulse-tasks').includes(kit.t('fleet.tasks.noMatch')))
     await mounted.unmount()
   })
 
@@ -256,11 +256,11 @@ describe('MissionPulse boundary parties', () => {
       t: kit.t,
     }))
     const group = query(mounted.container, '[data-owner-group="id:child"]')
-    assert.deepEqual(['worker-bee', kit.t('agents.running'), '3'].filter(token => !text(query(group, '.lc-pulse-work-group-head')).includes(token)), [], 'the group head names the owner, its running state, and the count')
+    assertTextIncludesAll(textOfElement(group, '.lc-pulse-work-group-head'), ['worker-bee', kit.t('agents.running'), '3'], 'the group head names the owner, its running state, and the count')
     const workItem = query(group, '[data-task="task-3"]')
-    assert.equal(text(query(workItem, '.lc-pulse-work-id')), '3')
-    assert.equal(text(query(workItem, '.lc-pulse-work-subject')), 'Build the board')
-    assert.ok(text(query(workItem, '.lc-pulse-work-identity')).includes('worker-bee') && text(query(workItem, '.lc-pulse-work-identity')).includes(kit.t('agents.running')), 'the work identity names the owner and its running state')
+    assertElementText(workItem, '.lc-pulse-work-id', '3')
+    assertElementText(workItem, '.lc-pulse-work-subject', 'Build the board')
+    assertTextIncludesAll(textOfElement(workItem, '.lc-pulse-work-identity'), ['worker-bee', kit.t('agents.running')], 'the work identity names the owner and its running state')
     assert.deepEqual(
       queryAll(mounted.container, '[data-work-phase]').map(button => [button.dataset.workPhase, text(button)]),
       [
@@ -272,20 +272,20 @@ describe('MissionPulse boundary parties', () => {
     )
     await click(query(workItem, '.lc-pulse-work-focus'))
     assert.ok(workItem.className.includes('lc-pulse-work-focused'))
-    assert.ok(query(group, '[data-task="task-4"]').className.includes('lc-pulse-work-chain'))
-    assert.ok(query(group, '[data-task="task-9"]').className.includes('lc-pulse-work-chain'))
-    assert.ok(text(query(workItem, '.lc-pulse-work-deps')).includes('4'))
+    assertElementHasClasses(group, '[data-task="task-4"]', ['lc-pulse-work-chain'])
+    assertElementHasClasses(group, '[data-task="task-9"]', ['lc-pulse-work-chain'])
+    assert.ok(textOfElement(workItem, '.lc-pulse-work-deps').includes('4'))
     const detail = query(workItem, '.lc-pulse-work-detail')
-    assert.deepEqual([kit.t('fleet.tasks.brief'), kit.t('fleet.tasks.agentBox'), kit.t('fleet.tasks.reply'), 'Restore the old board.', 'Board restored.', 'deepseek-flash (low)'].filter(token => !text(detail).includes(token)), [], 'the boxed detail carries the brief, the agent box, and the reply')
+    assertTextIncludesAll(text(detail), [kit.t('fleet.tasks.brief'), kit.t('fleet.tasks.agentBox'), kit.t('fleet.tasks.reply'), 'Restore the old board.', 'Board restored.', 'deepseek-flash (low)'], 'the boxed detail carries the brief, the agent box, and the reply')
     await click(query(mounted.container, '[data-work-phase="completed"]'))
-    assert.equal(queryAll(mounted.container, '.lc-pulse-work-item').length, 1)
+    assertElementCount(mounted.container, '.lc-pulse-work-item', 1)
     await click(query(mounted.container, '[data-task-chip]'))
-    assert.equal(query(mounted.container, '[data-work-phase="all"]').getAttribute('aria-pressed'), 'true')
-    assert.ok(query(mounted.container, '[data-task="task-3"]').className.includes('lc-pulse-work-focused'))
+    assertElementAttribute(mounted.container, '[data-work-phase="all"]', 'aria-pressed', 'true')
+    assertElementHasClasses(mounted.container, '[data-task="task-3"]', ['lc-pulse-work-focused'])
     await click(query(mounted.container, '[data-task="task-3"] .lc-pulse-work-owner'))
-    assert.equal(query(mounted.container, '[data-task="task-3"] .lc-pulse-work-owner').getAttribute('aria-pressed'), 'true')
+    assertElementAttribute(mounted.container, '[data-task="task-3"] .lc-pulse-work-owner', 'aria-pressed', 'true')
     await click(query(mounted.container, '[data-work-phase="all"]'))
-    assert.equal(queryAll(mounted.container, '.lc-pulse-work-item').length, 3)
+    assertElementCount(mounted.container, '.lc-pulse-work-item', 3)
     await mounted.unmount()
   })
 
@@ -312,14 +312,14 @@ describe('MissionPulse boundary parties', () => {
       rich: makeRichText(kit),
       t: kit.t,
     }))
-    assert.equal(text(query(mounted.container, '.lc-pulse-work-group-name')), 'ghost')
+    assertElementText(mounted.container, '.lc-pulse-work-group-name', 'ghost')
     const task = query(mounted.container, '[data-task="task-5"]')
-    assert.equal(text(query(task, '.lc-pulse-work-owner-name')), 'ghost')
-    assert.equal(queryAll(task, '.lc-pulse-work-owner').length, 0)
-    assert.ok(text(query(task, '.lc-pulse-work-agent-state')).includes(kit.t('fleet.pulse.statusUnknown')))
+    assertElementText(task, '.lc-pulse-work-owner-name', 'ghost')
+    assertElementCount(task, '.lc-pulse-work-owner', 0)
+    assert.ok(textOfElement(task, '.lc-pulse-work-agent-state').includes(kit.t('fleet.pulse.statusUnknown')))
     await click(query(task, '.lc-pulse-work-focus'))
-    assert.ok(text(query(task, '.lc-pulse-work-agentbox')).includes('ghost'))
-    assert.equal(queryAll(task, '.lc-pulse-work-agentbox .lc-comms-avatar').length, 0)
+    assert.ok(textOfElement(task, '.lc-pulse-work-agentbox').includes('ghost'))
+    assertElementCount(task, '.lc-pulse-work-agentbox .lc-comms-avatar', 0)
     await mounted.unmount()
   })
 
@@ -349,11 +349,11 @@ describe('MissionPulse boundary parties', () => {
       t: kit.t,
     }))
     const task = query(mounted.container, '[data-task="task-6"]')
-    assert.ok(text(query(mounted.container, '.lc-pulse-work-group-owner')).includes('worker-bee'))
-    assert.ok(text(query(task, '.lc-pulse-work-owner')).includes('worker-bee'))
-    assert.ok(text(query(task, '.lc-pulse-work-identity')).includes(kit.t('fleet.pulse.statusUnknown')))
+    assert.ok(textOfElement(mounted.container, '.lc-pulse-work-group-owner').includes('worker-bee'))
+    assert.ok(textOfElement(task, '.lc-pulse-work-owner').includes('worker-bee'))
+    assert.ok(textOfElement(task, '.lc-pulse-work-identity').includes(kit.t('fleet.pulse.statusUnknown')))
     await click(query(task, '.lc-pulse-work-focus'))
-    assert.ok(text(query(task, '.lc-pulse-work-reply')).includes(kit.t('fleet.tasks.replyFull')))
+    assert.ok(textOfElement(task, '.lc-pulse-work-reply').includes(kit.t('fleet.tasks.replyFull')))
     await mounted.unmount()
   })
 
@@ -403,9 +403,9 @@ describe('MissionPulse boundary parties', () => {
     }
     const mounted = await mount(h(MissionPulse, { ...props, forest: { nodes: [child], edges: [], solo: false } }))
     await act(async () => { query(mounted.container, '[data-hover-node="child"]').dispatchEvent(new MouseEvent('mouseover', { bubbles: true })) })
-    assert.equal(queryAll(mounted.container, '.lc-pulse-work-linked').length, 1)
+    assertElementCount(mounted.container, '.lc-pulse-work-linked', 1)
     await mounted.update(h(MissionPulse, { ...props, forest: { nodes: [], edges: [], solo: false } }))
-    assert.equal(queryAll(mounted.container, '.lc-pulse-work-linked').length, 0)
+    assertElementCount(mounted.container, '.lc-pulse-work-linked', 0)
     await mounted.unmount()
   })
 
@@ -449,48 +449,37 @@ describe('MissionPulse boundary parties', () => {
       t: kit.t,
     }))
     const laneSearch = query<HTMLInputElement>(mounted.container, '.lc-pulse-timeline .lc-pulse-search')
-    assert.deepEqual(
-      queryAll(mounted.container, '.lc-pulse-event').map(el => [el.dataset.to, el.style.left]),
-      [['root', '88px'], ['child', '24px'], ['delta', '56px']],
-    )
+    assert.deepEqual(queryAll(mounted.container, '.lc-pulse-event').map(el => [el.dataset.to, el.style.left]), [['root', '88px'], ['child', '24px'], ['delta', '56px']])
     await typeText(laneSearch, 'child')
-    assert.deepEqual(
-      queryAll(mounted.container, '.lc-pulse-lane-label').map(el => el.dataset.laneLabel),
-      ['root', 'child'],
-    )
-    assert.deepEqual(
-      queryAll(mounted.container, '.lc-pulse-event').map(el => [el.dataset.to, el.style.left]),
-      [['root', '56px'], ['child', '24px']],
-    )
+    assert.deepEqual(queryAll(mounted.container, '.lc-pulse-lane-label').map(el => el.dataset.laneLabel), ['root', 'child'])
+    assert.deepEqual(queryAll(mounted.container, '.lc-pulse-event').map(el => [el.dataset.to, el.style.left]), [['root', '56px'], ['child', '24px']])
     const matchedLane = query(mounted.container, '[data-lane-label="child"]')
     assert.ok(matchedLane.className.includes('lc-pulse-lane-match'))
     assert.ok(!text(matchedLane).includes(kit.t('fleet.pulse.linked')))
-    assert.ok(query(mounted.container, '[data-lane="child"]').className.includes('lc-pulse-lane-track-match'))
+    assertElementHasClasses(mounted.container, '[data-lane="child"]', ['lc-pulse-lane-track-match'])
     const linkedLane = query(mounted.container, '[data-lane-label="root"]')
     assert.ok(!linkedLane.className.includes('lc-pulse-lane-match'))
     assert.ok(text(linkedLane).includes(kit.t('fleet.pulse.linked')))
     assert.ok(!query(mounted.container, '[data-lane="root"]').className.includes('lc-pulse-lane-track-match'))
-    assert.ok(text(query(mounted.container, '.lc-pulse-timeline')).includes(
-      kit.t('fleet.pulse.timelineSub', { shown: 2, total: 3, lanes: 2 }),
-    ))
-    assert.equal(queryAll(mounted.container, '.lc-pulse-work-item').length, 2)
+    assert.ok(textOfElement(mounted.container, '.lc-pulse-timeline').includes(kit.t('fleet.pulse.timelineSub', { shown: 2, total: 3, lanes: 2 })))
+    assertElementCount(mounted.container, '.lc-pulse-work-item', 2)
     await typeText(laneSearch, 'no such agent')
-    assert.equal(queryAll(mounted.container, '.lc-pulse-lane-label').length, 0)
-    assert.ok(text(query(mounted.container, '.lc-pulse-timeline')).includes(kit.t('fleet.pulse.noLaneMatch')))
+    assertElementCount(mounted.container, '.lc-pulse-lane-label', 0)
+    assert.ok(textOfElement(mounted.container, '.lc-pulse-timeline').includes(kit.t('fleet.pulse.noLaneMatch')))
     await typeText(laneSearch, '')
-    assert.equal(queryAll(mounted.container, '.lc-pulse-lane-label').length, 3)
+    assertElementCount(mounted.container, '.lc-pulse-lane-label', 3)
     const workSearch = query<HTMLInputElement>(mounted.container, '.lc-pulse-tasks .lc-pulse-search')
     await typeText(workSearch, 'ship')
-    assert.equal(queryAll(mounted.container, '.lc-pulse-work-item').length, 1)
-    assert.ok(text(query(mounted.container, '.lc-pulse-work-item')).includes('Ship docs'))
+    assertElementCount(mounted.container, '.lc-pulse-work-item', 1)
+    assert.ok(textOfElement(mounted.container, '.lc-pulse-work-item').includes('Ship docs'))
     await typeText(workSearch, 'no such task')
-    assert.equal(queryAll(mounted.container, '.lc-pulse-work-item').length, 0)
-    assert.ok(text(query(mounted.container, '.lc-pulse-tasks')).includes(kit.t('fleet.tasks.noMatch')))
+    assertElementCount(mounted.container, '.lc-pulse-work-item', 0)
+    assert.ok(textOfElement(mounted.container, '.lc-pulse-tasks').includes(kit.t('fleet.tasks.noMatch')))
     await click(query(mounted.container, '[data-task-chip="task-1"]'))
-    assert.equal(queryAll(mounted.container, '.lc-pulse-work-item').length, 2)
-    assert.ok(query(mounted.container, '.lc-pulse-work-item').className.includes('lc-pulse-work-focused'))
+    assertElementCount(mounted.container, '.lc-pulse-work-item', 2)
+    assertElementHasClasses(mounted.container, '.lc-pulse-work-item', ['lc-pulse-work-focused'])
     await typeText(workSearch, '')
-    assert.equal(queryAll(mounted.container, '.lc-pulse-work-item').length, 2)
+    assertElementCount(mounted.container, '.lc-pulse-work-item', 2)
     await mounted.unmount()
 
     const quiet = await mount(h(MissionPulse, {
@@ -512,7 +501,7 @@ describe('MissionPulse boundary parties', () => {
       t: kit.t,
     }))
     await typeText(query<HTMLInputElement>(quiet.container, '.lc-pulse-timeline .lc-pulse-search'), 'child')
-    const quietTimeline = text(query(quiet.container, '.lc-pulse-timeline'))
+    const quietTimeline = textOfElement(quiet.container, '.lc-pulse-timeline')
     assert.ok(quietTimeline.includes(kit.t('fleet.comms.empty')))
     assert.ok(!quietTimeline.includes(kit.t('fleet.pulse.noLaneMatch')))
     await quiet.unmount()
@@ -615,7 +604,7 @@ describe('MissionPulse boundary parties', () => {
     pinBox(list, 0, 640)
     await act(async () => { list.dispatchEvent(new Event('scroll')) })
     await until(() => queryAll(mounted.container, '[data-comms-key]').length < 70, 'event list never windowed')
-    assert.equal(queryAll(mounted.container, '[data-comms-key="child:41:41000:relay"]').length, 0, 'the target row starts outside the window')
+    assertElementCount(mounted.container, '[data-comms-key="child:41:41000:relay"]', 0, 'the target row starts outside the window')
     await click(query(mounted.container, '[data-event-key="child:41:41000:relay"]'))
     await until(() => list.scrollTop > 0, 'the window never scrolled to the selected record')
     await until(() => queryAll(mounted.container, '[data-comms-key="child:41:41000:relay"]').length === 1, 'the selected record never entered the window')
@@ -660,11 +649,11 @@ describe('MissionPulse boundary parties', () => {
       { key: 'defaulted:2:1500:relay', to: 'defaulted', seq: 2, time: 1500, kind: 'relay', from: 'root', text: 'note' },
       { key: 'plain:2:2000:relay', to: 'plain', seq: 2, time: 2000, kind: 'relay', from: 'root', text: 'note' },
     ], forest))
-    await until(() => text(query(mounted.container, '[data-lane-label="child"]')).includes('$0.15'), 'lane cost never priced')
-    const child = text(query(mounted.container, '[data-lane-label="child"]'))
-    assert.deepEqual(['deepseek-flash (high)', '12.3k tokens', '0 tasks · 1 events'].filter(token => !child.includes(token)), [], 'the lane label stacks the model, the usage, and the work counts')
-    assert.ok(text(query(mounted.container, '[data-lane-label="defaulted"]')).includes('deepseek-flash (default)'))
-    const plain = text(query(mounted.container, '[data-lane-label="plain"]'))
+    await until(() => textOfElement(mounted.container, '[data-lane-label="child"]').includes('$0.15'), 'lane cost never priced')
+    const child = textOfElement(mounted.container, '[data-lane-label="child"]')
+    assertTextIncludesAll(child, ['deepseek-flash (high)', '12.3k tokens', '0 tasks · 1 events'], 'the lane label stacks the model, the usage, and the work counts')
+    assert.ok(textOfElement(mounted.container, '[data-lane-label="defaulted"]').includes('deepseek-flash (default)'))
+    const plain = textOfElement(mounted.container, '[data-lane-label="plain"]')
     assert.ok(!plain.includes('default') && !plain.includes('tokens'), 'a model-less lane shows no default label or token figure')
     assert.ok(plain.includes('0 tasks · 1 events'))
     await mounted.unmount()
@@ -701,7 +690,7 @@ describe('Fleet pane virtualization', () => {
     await until(() => queryAll(mounted.container, '[data-lane-label]').length < 100, 'lane window never applied')
     const grown = manyAgents(242)
     await mounted.update(h(MissionPulse, { graph, forest: null, team: null, details: makeDetails(), landedDetails: new Map(), comms: grown.comms, delegations: [], agents: grown.agents, titles: new Map(), attested: new Map(), focusMember: null, currency: 'usd', onOpen: () => {}, onEnter: () => {}, rich: makeRichText(kit), t: kit.t }))
-    assert.ok(query(mounted.container, '[data-lane-label="agent-30"]') !== null)
+    assertElementExists(mounted.container, '[data-lane-label="agent-30"]')
     await mounted.unmount()
   })
 
@@ -736,7 +725,7 @@ describe('Fleet pane virtualization', () => {
       await act(async () => { body.dispatchEvent(new Event('scroll')) })
       await flushFrames(frames)
       assert.ok(queryAll(mounted.container, '.lc-pulse-work-item').length < 40, 'the measured board bounds its rows')
-      assert.equal(queryAll(mounted.container, '[data-task="task-39"]').length, 0, 'the trailing task starts outside the window')
+      assertElementCount(mounted.container, '[data-task="task-39"]', 0, 'the trailing task starts outside the window')
       const scroller = query(mounted.container, '[data-sequence-scroller]')
       pinViewport(scroller, 200)
       scroller.scrollTop = 2500
@@ -746,7 +735,7 @@ describe('Fleet pane virtualization', () => {
       await act(async () => { chip.click() })
       await act(async () => { body.dispatchEvent(new Event('scroll')) })
       await flushFrames(frames)
-      assert.ok(query(mounted.container, '[data-task="task-39"]') !== null, 'the revealed task renders')
+      assertElementExists(mounted.container, '[data-task="task-39"]', 'the revealed task renders')
       assert.ok(body.scrollTop > 0, 'the board scrolls itself to the revealed task')
       const scrolled = body.scrollTop
       const owner = queryAll(mounted.container, '.lc-pulse-work-item [data-owner]')[0]
@@ -801,7 +790,7 @@ describe('Fleet work board — large owner groups', () => {
       body.scrollTop = 4000
       await act(async () => { body.dispatchEvent(new Event('scroll')) })
       await act(async () => { for (const frame of frames.splice(0)) frame(0) })
-      assert.ok(queryAll(mounted.container, '[data-task="task-39"]').length > 0, 'the last task is reachable by scrolling')
+      assertElementExists(mounted.container, '[data-task="task-39"]', 'the last task is reachable by scrolling')
       body.scrollTop = 0
       await act(async () => { body.dispatchEvent(new Event('scroll')) })
       await act(async () => { for (const frame of frames.splice(0)) frame(0) })
@@ -809,7 +798,7 @@ describe('Fleet work board — large owner groups', () => {
       await act(async () => { query(mounted.container, '[data-task-chip="task-0"]').click() })
       await act(async () => { body.dispatchEvent(new Event('scroll')) })
       await act(async () => { for (const frame of frames.splice(0)) frame(0) })
-      assert.ok(queryAll(mounted.container, '[data-task="task-0"]').length > 0, 'a phase reset restores the focused task')
+      assertElementExists(mounted.container, '[data-task="task-0"]', 'a phase reset restores the focused task')
       await mounted.unmount()
     } finally {
       vi.unstubAllGlobals()
@@ -845,8 +834,8 @@ describe('MissionPulse family progress', () => {
       rich: makeRichText(kit),
       t: kit.t,
     }))
-    assert.equal(query(mounted.container, '[data-pulse-stat="messages"]').textContent, '—')
-    assert.ok(text(query(mounted.container, '.lc-pulse-work-warning')).includes(kit.t('fleet.phase.failed')))
+    assertElementText(mounted.container, '[data-pulse-stat="messages"]', '—')
+    assert.ok(textOfElement(mounted.container, '.lc-pulse-work-warning').includes(kit.t('fleet.phase.failed')))
     await click(query(mounted.container, '.lc-pulse-work-warning button'))
     assert.equal(retry.mock.calls.length, 1)
     await mounted.unmount()
@@ -873,8 +862,8 @@ describe('MissionPulse family progress', () => {
       rich: makeRichText(kit),
       t: kit.t,
     }))
-    assert.equal(query(mounted.container, '[data-pulse-stat="messages"]').textContent, '12')
-    assert.ok(query(mounted.container, '.lc-pulse-timeline-loading .lc-skel-rows') !== null, 'the timeline reserves its rows while reading')
+    assertElementText(mounted.container, '[data-pulse-stat="messages"]', '12')
+    assertElementExists(mounted.container, '.lc-pulse-timeline-loading .lc-skel-rows', 'the timeline reserves its rows while reading')
     await mounted.unmount()
   })
 })

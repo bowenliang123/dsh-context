@@ -71,28 +71,23 @@ describe('host cost source', () => {
   test('computes USD with the DeepSeek peak factor and resolves price faces', () => {
     const cost = createCostSource(catalogOf(bookOf()))
     assert.equal(cost.ready(), true)
-    const read = cost.read(USING)
-    assert.ok(read !== undefined)
+    const read = cost.read(USING)!
     assert.equal(read.ready, true)
     const peak = (0.15 + 0.003 + 0.6) * 2
     const off = 0.15 + 0.6
     assert.ok(Math.abs((read.usd ?? 0) - (peak + off)) < 1e-9)
-    assert.deepEqual(read.faces?.map(face => [face.provider, face.model, face.via, face.confidence]), [
-      ['deepseek', 'deepseek-v4-flash', 'direct', 'high'],
-    ])
+    assert.deepEqual(read.faces?.map(face => [face.provider, face.model, face.via, face.confidence]), [['deepseek', 'deepseek-v4-flash', 'direct', 'high']])
     assert.equal(read.misses, undefined)
     assert.ok(Math.abs((cost.usd(USING) ?? 0) - (peak + off)) < 1e-9)
   })
 
   test('reports unpriced models as misses and an empty usage without money', () => {
     const cost = createCostSource(catalogOf(bookOf()))
-    const read = cost.read({ ghost: { phantom: { peak: { uncached: 10, cacheRead: 0, cacheWrite: 0, output: 0 } } } })
-    assert.ok(read !== undefined)
+    const read = cost.read({ ghost: { phantom: { peak: { uncached: 10, cacheRead: 0, cacheWrite: 0, output: 0 } } } })!
     assert.equal(read.usd, null)
     assert.equal(read.faces, undefined)
     assert.deepEqual(read.misses?.map(miss => miss.provider), ['ghost'])
-    const empty = cost.read({})
-    assert.ok(empty !== undefined)
+    const empty = cost.read({})!
     assert.equal(empty.usd, null)
     assert.equal(empty.ready, true)
     assert.equal(empty.faces, undefined)
@@ -101,8 +96,7 @@ describe('host cost source', () => {
 
   test('resolves a face without a canonical id and reports ambiguous candidates', () => {
     const plain = createCostSource(catalogOf(bookOf()))
-    const read = plain.read({ mystery: { unknown: { peak: { uncached: 2, cacheRead: 0, cacheWrite: 0, output: 0 } } } })
-    assert.ok(read !== undefined)
+    const read = plain.read({ mystery: { unknown: { peak: { uncached: 2, cacheRead: 0, cacheWrite: 0, output: 0 } } } })!
     assert.equal(read.faces?.[0].canonical, undefined)
     assert.ok((read.usd ?? 0) > 0)
     const ambiguousBook = pricesBookOf({
@@ -112,8 +106,7 @@ describe('host cost source', () => {
     assert.ok(ambiguousBook !== null)
     const ambiguous = createCostSource(catalogOf(ambiguousBook)).read({
       zzz: { shared: { peak: { uncached: 1, cacheRead: 0, cacheWrite: 0, output: 0 } } },
-    })
-    assert.ok(ambiguous !== undefined)
+    })!
     assert.equal(ambiguous.usd, null)
     assert.deepEqual(ambiguous.misses?.map(miss => [miss.reason, miss.candidates]), [['ambiguous', 2]])
   })

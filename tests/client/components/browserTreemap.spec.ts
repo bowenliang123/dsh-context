@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { describe, test } from 'vitest'
 import { type ContextBrowserProps } from '../../../src/client/components/browser'
 import { type ContextHeaders } from '../../../src/shared/types'
-import { click, focus, hover, mount, pinRect, query, queryAll, surfaceNode, text, tipRows, unhover, type Mounted, flush, makeKit } from '../helpers/kit'
+import { assertElementCount, assertElementExists, assertElementText, assertElementTexts, assertTextIncludesAll, click, focus, hover, mount, pinRect, query, queryAll, surfaceNode, text, textOfElement, tipRows, unhover, type Mounted, flush, makeKit, assertElementHasClasses } from '../helpers/kit'
 import { restoreLayout, stubListRect } from '../helpers/layout'
 import { Browser, catRow, elemRows, props, tl } from './browserHarness'
 import { makeAttachmentSection } from '../../../src/client/components/attachments'
@@ -56,22 +56,20 @@ function regionByHead(m: Mounted, label: string): HTMLElement {
 describe('ContextBrowser block map', () => {
   test('the bar-right toggle opens the treemap below the bar and closes it again', async () => {
     const m = await mount(h(Browser, props({ data: mapData(), headers: mapHeaders })))
-    assert.equal(queryAll(m.container, '.lc-map').length, 0)
+    assertElementCount(m.container, '.lc-map', 0)
     const btn = mapBtn(m)
     assert.equal(btn.getAttribute('aria-label'), 'Toggle the block map')
     assert.equal(btn.getAttribute('aria-pressed'), 'false')
-    assert.ok(btn.querySelector('svg') !== null)
+    assertElementExists(btn, 'svg')
 
     await click(btn)
     assert.equal(btn.getAttribute('aria-pressed'), 'true')
     assert.ok(btn.className.includes('lc-br-map-btn-on'))
-    assert.ok(query(m.container, '.lc-map') !== null)
-    assert.deepEqual(regions(m).map(r => queryAll(r, '.lc-map-cat-label')[0]?.textContent ?? '(no head)'), [
-      'Tool Results', 'System Prompt', 'Tool Schemas', 'Assistant Messages', 'User Messages', '(no head)',
-    ])
+    assertElementExists(m.container, '.lc-map')
+    assert.deepEqual(regions(m).map(r => queryAll(r, '.lc-map-cat-label')[0]?.textContent ?? '(no head)'), ['Tool Results', 'System Prompt', 'Tool Schemas', 'Assistant Messages', 'User Messages', '(no head)'])
 
     await click(btn)
-    assert.equal(queryAll(m.container, '.lc-map').length, 0)
+    assertElementCount(m.container, '.lc-map', 0)
     assert.equal(btn.getAttribute('aria-pressed'), 'false')
     await m.unmount()
   })
@@ -80,10 +78,10 @@ describe('ContextBrowser block map', () => {
     const m = await mount(h(Browser, props({ data: mapData(), headers: mapHeaders })))
     await click(mapBtn(m))
     const bash = blockByText(m, 'bash')
-    assert.equal(query(bash, '.lc-map-label').textContent, 'bash×2')
-    assert.equal(query(bash, '.lc-map-num').textContent, '≈300')
+    assertElementText(bash, '.lc-map-label', 'bash×2')
+    assertElementText(bash, '.lc-map-num', '≈300')
     const notice = blockByText(m, 'Notice')
-    assert.equal(queryAll(notice, '.lc-map-num').length, 0)
+    assertElementCount(notice, '.lc-map-num', 0)
     assert.equal(text(blockByText(m, 'System Prompt')).includes('≈100'), true)
 
     await click(bash)
@@ -111,7 +109,7 @@ describe('ContextBrowser block map', () => {
     const head = query(regionByHead(m, 'System Prompt'), '.lc-map-cat-head')
     await click(head)
     assert.ok(catRow(m, 'system').className.includes('lc-br-cat-open'))
-    assert.equal(queryAll(m.container, '.lc-br-body').length, 1)
+    assertElementCount(m.container, '.lc-br-body', 1)
     await click(head)
     assert.ok(!catRow(m, 'system').className.includes('lc-br-cat-open'))
     await m.unmount()
@@ -141,7 +139,7 @@ describe('ContextBrowser block map', () => {
     const bash = blockByText(m, 'bash')
     await hover(bash)
     assert.deepEqual(tipRows(query(m.container, '.lc-map-tip')), ['bash ×2', '≈300 · 55% of used context', null])
-    assert.ok(query(m.container, '.lc-map').className.includes('lc-map-dim'))
+    assertElementHasClasses(m.container, '.lc-map', ['lc-map-dim'])
     assert.ok(bash.className.includes('lc-map-block-on'))
     assert.deepEqual(hovers, ['tool'])
 
@@ -162,14 +160,14 @@ describe('ContextBrowser block map', () => {
     await click(mapBtn(standalone))
     const bash = blockByText(standalone, 'bash')
     await hover(bash)
-    assert.ok(query(standalone.container, '.lc-map-tip').className.includes('lc-map-tip-on'))
+    assertElementHasClasses(standalone.container, '.lc-map-tip', ['lc-map-tip-on'])
     await unhover(query(standalone.container, '.lc-map'))
     assert.ok(!query(standalone.container, '.lc-map-tip').className.includes('lc-map-tip-on'))
     await hover(query(regionByHead(standalone, 'System Prompt'), '.lc-map-cat-head'))
     assert.deepEqual(tipRows(query(standalone.container, '.lc-map-tip'))[0], 'System Prompt')
     await unhover(query(standalone.container, '.lc-map'))
     await focus(bash)
-    assert.ok(query(standalone.container, '.lc-map-tip').className.includes('lc-map-tip-on'))
+    assertElementHasClasses(standalone.container, '.lc-map-tip', ['lc-map-tip-on'])
     await standalone.unmount()
 
     const hovers: (string | null)[] = []
@@ -182,7 +180,7 @@ describe('ContextBrowser block map', () => {
     await click(mapBtn(dna))
     await hover(blockByText(dna, 'bash'))
     assert.deepEqual(hovers, [], 'the map reports nothing upward in DNA mode')
-    assert.ok(query(dna.container, '.lc-map-tip').className.includes('lc-map-tip-on'), 'the local bubble still works')
+    assertElementHasClasses(dna.container, '.lc-map-tip', ['lc-map-tip-on'], 'the local bubble still works')
     await hover(blockByText(dna, '#2'))
     assert.deepEqual(hovers, [])
     await dna.update(wired({ hoverKey: 'tool' }))
@@ -192,7 +190,7 @@ describe('ContextBrowser block map', () => {
     const pushedMount = await mount(h(Browser, props({ data: mapData(), headers: mapHeaders })))
     await click(mapBtn(pushedMount))
     await hover(blockByText(pushedMount, 'bash'))
-    assert.ok(query(pushedMount.container, '.lc-map-tip').className.includes('lc-map-tip-on'))
+    assertElementHasClasses(pushedMount.container, '.lc-map-tip', ['lc-map-tip-on'])
     const pushed = mapData()
     pushed.nodes = pushed.nodes.filter(n => n.seq !== 3 && n.seq !== 4)
     pushed.current = { ...pushed.current, tool: 0, total: 245 }
@@ -238,8 +236,8 @@ describe('ContextBrowser block map', () => {
     await click(mapBtn(m))
     assert.equal(regions(m).length, 2)
     const sliver = regions(m)[1]
-    assert.equal(queryAll(sliver, '.lc-map-cat-head').length, 0)
-    assert.equal(queryAll(sliver, '.lc-map-block').length, 0)
+    assertElementCount(sliver, '.lc-map-cat-head', 0)
+    assertElementCount(sliver, '.lc-map-block', 0)
 
     const gone = tl({
       current: { system: 100000, tools: 0, user: 10, inject: 0, skill: 0, assistant: 0, tool: 0, total: 100010 },
@@ -268,7 +266,7 @@ describe('ContextBrowser block map', () => {
   test('an empty step maps to the empty note', async () => {
     const m = await mount(h(Browser, props({ data: tl({}), headers: null })))
     await click(mapBtn(m))
-    assert.equal(text(query(m.container, '.lc-map-empty')), 'Nothing to map — this step’s context is empty')
+    assertElementText(m.container, '.lc-map-empty', 'Nothing to map — this step’s context is empty')
     await m.unmount()
   })
 })
@@ -309,31 +307,22 @@ describe('the attachment block', () => {
     await flush()
     const cards = queryAll(m.container, '.lc-att-item')
     assert.equal(cards.length, 4)
-    assert.deepEqual(
-      cards.map(c => text(query(c, '.lc-att-name'))),
-      ['dsh-context-标题.svg', '调研报告.docx', 'REPORT.md', 'result-image-1.jpg'],
-    )
-    assert.deepEqual(text(query(m.container, '.lc-ts-card-head')), 'Attachments4')
-    assert.deepEqual(queryAll(m.container, '.lc-att-ext').map(e => text(e)), ['SVG', 'DOCX', 'MD'])
-    assert.equal(queryAll<HTMLImageElement>(m.container, '.lc-att-thumb img').length, 1)
+    assert.deepEqual(cards.map(c => textOfElement(c, '.lc-att-name')), ['dsh-context-标题.svg', '调研报告.docx', 'REPORT.md', 'result-image-1.jpg'])
+    assertElementText(m.container, '.lc-ts-card-head', 'Attachments4')
+    assertElementTexts(m.container, '.lc-att-ext', ['SVG', 'DOCX', 'MD'])
+    assertElementCount(m.container, '.lc-att-thumb img', 1)
     assert.ok(query<HTMLImageElement>(m.container, '.lc-att-thumb img').src.includes('blob:image-1'))
     const imageCard = cards[3]
     assert.ok(text(imageCard).includes('3462×1211'), 'raw dimensions')
     assert.ok(text(imageCard).includes('1568×1350 · 146.2 kB'), 'sent dimensions and size')
-    assert.ok(text(imageCard).includes('Token') && text(imageCard).includes('≈988'))
+    assertTextIncludesAll(text(imageCard), ['Token', '≈988'])
     assert.ok(!text(cards[0]).includes('Type'))
-    assert.ok(text(cards[0]).includes('Size') && text(cards[0]).includes('2.6 kB'))
-    assert.ok(text(cards[0]).includes('Token') && text(cards[0]).includes('≈58'), 'the handle price')
-    assert.ok(
-      text(cards[1]).includes('≈56') && text(cards[2]).includes('≈56'),
-      'a 778 kB docx costs no more than a 47 kB markdown: only the handle travels',
-    )
+    assertTextIncludesAll(text(cards[0]), ['Size', '2.6 kB'])
+    assertTextIncludesAll(text(cards[0]), ['Token', '≈58'], 'the handle price')
+    assert.ok(text(cards[1]).includes('≈56') && text(cards[2]).includes('≈56'), 'a 778 kB docx costs no more than a 47 kB markdown: only the handle travels')
     const fileTip = queryAll(cards[0], '.lc-att-row').pop()?.getAttribute('title') ?? ''
-    assert.ok(fileTip.includes('Estimated') && fileTip.includes('never its contents'), fileTip)
-    assert.ok(
-      (queryAll(cards[3], '.lc-att-row').pop()?.getAttribute('title') ?? '').includes('image-size conversion'),
-      'the image row keeps the vision calculator as its explanation',
-    )
+    assertTextIncludesAll(fileTip, ['Estimated', 'never its contents'], fileTip)
+    assert.ok((queryAll(cards[3], '.lc-att-row').pop()?.getAttribute('title') ?? '').includes('image-size conversion'), 'the image row keeps the vision calculator as its explanation')
     assert.ok(text(cards[3]).includes('Type'), 'an image has no badge, so its type keeps the row')
     assert.ok(queryAll(m.container, '.lc-att-hint').every(hint => text(hint).includes('Click to preview')))
     await m.unmount()
@@ -342,26 +331,26 @@ describe('the attachment block', () => {
   test('a rejected or absent image loader degrades the thumbnail, never the block', async () => {
     const m = await mountSection({ load: loadImage, attachments: [{ kind: 'image', attachmentId: 'sha256:x', name: 'x.png' }] })
     await flush()
-    assert.ok(text(query(m.container, '.lc-att-err')).includes('⚠'))
+    assert.ok(textOfElement(m.container, '.lc-att-err').includes('⚠'))
     await m.unmount()
 
     const bare = await mountSection({ attachments: [{ kind: 'image', attachmentId: 'sha256:x' }] })
     await flush()
-    assert.equal(text(query(bare.container, '.lc-att-ph')), '🖼')
-    assert.ok(text(query(bare.container, '.lc-att-name')).includes('Image'))
+    assertElementText(bare.container, '.lc-att-ph', '🖼')
+    assert.ok(textOfElement(bare.container, '.lc-att-name').includes('Image'))
     await bare.unmount()
   })
 
   test('an unnamed file names its kind on the badge with no size or token row; an image without sent bytes still shows dimensions', async () => {
     const m = await mountSection({ attachments: [{ kind: 'file', attachmentId: 'sha256:u' }] })
     const card = query(m.container, '.lc-att-item')
-    assert.ok(text(query(card, '.lc-att-name')).includes('File'))
-    assert.equal(text(query(card, '.lc-att-ext')), 'File', 'the kind stands in for a missing extension')
+    assert.ok(textOfElement(card, '.lc-att-name').includes('File'))
+    assertElementText(card, '.lc-att-ext', 'File', 'the kind stands in for a missing extension')
     assert.ok(!text(card).includes('Size') && !text(card).includes('Token'), 'no size or token row without a named file')
     await m.unmount()
 
     const image = await mountSection({ attachments: [{ kind: 'image', attachmentId: 'sha256:i2', name: 'x.png', width: 10, height: 20 }] })
-    assert.ok(text(query(image.container, '.lc-att-item')).includes('10×20'))
+    assert.ok(textOfElement(image.container, '.lc-att-item').includes('10×20'))
     await image.unmount()
   })
 
@@ -400,8 +389,8 @@ describe('the card click', () => {
     for (const card of queryAll(m.container, '.lc-att-item')) await click(card)
     await flush()
     assert.deepEqual(opened, ['sha256:f1', 'sha256:f2', 'sha256:f3', 'sha256:i1'])
-    assert.equal(queryAll(m.container, '.lc-att-fail').length, 0)
-    assert.equal(queryAll(m.container, '[role=dialog]').length, 0)
+    assertElementCount(m.container, '.lc-att-fail', 0)
+    assertElementCount(m.container, '[role=dialog]', 0)
     await m.unmount()
   })
 
@@ -412,16 +401,16 @@ describe('the card click', () => {
     await click(queryAll(m.container, '.lc-att-item')[2])
     const opening = queryAll(m.container, '.lc-att-item')[2]
     assert.equal(opening.dataset.state, 'opening')
-    assert.ok(text(query(opening, '.lc-att-hint')).includes('…'))
+    assert.ok(textOfElement(opening, '.lc-att-hint').includes('…'))
     settle?.(false)
     await flush()
     assert.equal(queryAll(m.container, '.lc-att-item')[2].dataset.state, 'failed')
-    assert.ok(text(query(queryAll(m.container, '.lc-att-item')[2], '.lc-att-fail')).includes('Preview unavailable'))
+    assert.ok(textOfElement(queryAll(m.container, '.lc-att-item')[2], '.lc-att-fail').includes('Preview unavailable'))
     await click(queryAll(m.container, '.lc-att-item')[2])
     settle?.(true)
     await flush()
     assert.equal(queryAll(m.container, '.lc-att-item')[2].dataset.state, 'idle')
-    assert.equal(queryAll(m.container, '.lc-att-fail').length, 0)
+    assertElementCount(m.container, '.lc-att-fail', 0)
     await m.unmount()
   })
 
@@ -429,9 +418,9 @@ describe('the card click', () => {
     const m = await mountSection({})
     const cards = queryAll(m.container, '.lc-att-item')
     await click(cards[0])
-    assert.equal(text(query(cards[0], '.lc-att-fail')), 'Preview unavailable')
+    assertElementText(cards[0], '.lc-att-fail', 'Preview unavailable')
     await click(cards[3])
-    assert.equal(queryAll(m.container, '.lc-att-fail').length, 1)
+    assertElementCount(m.container, '.lc-att-fail', 1)
     assert.equal(queryAll(m.container, '.lc-att-item')[3].dataset.state, 'failed')
     await m.unmount()
   })
@@ -442,14 +431,14 @@ describe('the card click', () => {
     await click(queryAll(m.container, '.lc-att-item')[0])
     settle?.(false)
     await flush()
-    assert.equal(queryAll(m.container, '.lc-att-fail').length, 1)
+    assertElementCount(m.container, '.lc-att-fail', 1)
     await m.update(h(Attachments, { attachments: [{ kind: 'file', attachmentId: 'sha256:new', name: 'new.md', bytes: 1 }] }))
-    assert.equal(queryAll(m.container, '.lc-att-fail').length, 0)
+    assertElementCount(m.container, '.lc-att-fail', 0)
     await click(queryAll(m.container, '.lc-att-item')[0])
     await m.update(h(Attachments, { attachments: [{ kind: 'file', attachmentId: 'sha256:other', name: 'other.md', bytes: 2 }] }))
     settle?.(false)
     await flush()
-    assert.equal(queryAll(m.container, '.lc-att-fail').length, 0)
+    assertElementCount(m.container, '.lc-att-fail', 0)
     await m.unmount()
   })
 

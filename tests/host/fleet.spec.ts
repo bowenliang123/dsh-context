@@ -114,9 +114,7 @@ describe('fleetDetailOfEvents — the descriptor', () => {
         data: { version: 3, mode: 'continuable', provider: 'fork', label: 'worker', agentProvider: 'deepseek', agentModel: 'v4', agentReasoningEffort: 'max', persona: 'reviewer' },
       },
     ])
-    assert.deepEqual(detail.descriptor, {
-      mode: 'continuable', provider: 'fork', label: 'worker', agentProvider: 'deepseek', agentModel: 'v4', agentReasoningEffort: 'max', persona: 'reviewer',
-    })
+    assert.deepEqual(detail.descriptor, { mode: 'continuable', provider: 'fork', label: 'worker', agentProvider: 'deepseek', agentModel: 'v4', agentReasoningEffort: 'max', persona: 'reviewer' })
   })
 
   test('malformed descriptors drop alone', () => {
@@ -190,9 +188,7 @@ describe('fleetDetailOfEvents — durable delegations', () => {
       ], 3),
     })
     const r = await call(captured, { sessionId: 's1' })
-    assert.deepEqual((r.value as { delegations?: unknown[] }).delegations, [
-      { seq: 3, time: 300, to: 'own', mode: 'continuable', label: 'Own' },
-    ])
+    assert.deepEqual((r.value as { delegations?: unknown[] }).delegations, [{ seq: 3, time: 300, to: 'own', mode: 'continuable', label: 'Own' }])
   })
 })
 
@@ -237,10 +233,7 @@ describe('fleetDetailOfEvents — roster facts and latest reply', () => {
       { type: 'team/member', seq: 4, time: 4, data: { member: { name: '' } } },
       { type: 'team/member', seq: 5, time: 5, data: { member: { name: 'bare', description: 7, provider: 9, context: 'sideways' } } },
     ])
-    assert.deepEqual(detail.roster, [
-      { name: 'worker', description: 'duty', provider: 'spawn', context: 'fresh' },
-      { name: 'bare', description: '' },
-    ])
+    assert.deepEqual(detail.roster, [{ name: 'worker', description: 'duty', provider: 'spawn', context: 'fresh' }, { name: 'bare', description: '' }])
   })
 
   test('the latest assistant text is the reply; a timeless reply zeros the clock', () => {
@@ -288,9 +281,7 @@ describe('fleetDetailOfEvents — inter-agent messages', () => {
     const framed = fleetDetailOfEvents([
       { type: 'user/message', seq: 1, time: 10, data: { source: { kind: 'agent-message', form: 'relay', senderSessionId: 'w-1' }, content: [{ type: 'text', text: 'Team message from host-cleaner:task-2 is done' }] } },
     ])
-    assert.deepEqual(framed.messages, [
-      { seq: 1, time: 10, kind: 'relay', from: 'w-1', fromName: 'host-cleaner', text: 'task-2 is done' },
-    ], 'a Team relay framing line attests the sender name the source id alone cannot')
+    assert.deepEqual(framed.messages, [{ seq: 1, time: 10, kind: 'relay', from: 'w-1', fromName: 'host-cleaner', text: 'task-2 is done' }], 'a Team relay framing line attests the sender name the source id alone cannot')
   })
 
   test('a settled notice splits its summary, closing report, structured result, and diagnostic', () => {
@@ -350,10 +341,7 @@ describe('fleetDetailOfEvents — inter-agent messages', () => {
       { type: 'user/message', seq: 3, time: 30, data: { source: { kind: 'agent-message', senderSessionId: 'x' }, content: [{ type: 'text', text: '' }] } },
       { type: 'user/message', seq: 4, time: 40, data: { source: { kind: 'team-message', senderId: '', senderName: 9 }, content: [{ type: 'text', text: 'hi' }] } },
     ])
-    assert.deepEqual(detail.messages, [
-      { seq: 4, time: 40, kind: 'mailbox', text: 'hi' },
-      { seq: 2, time: 20, kind: 'settled', text: 'content account' },
-    ])
+    assert.deepEqual(detail.messages, [{ seq: 4, time: 40, kind: 'mailbox', text: 'hi' }, { seq: 2, time: 20, kind: 'settled', text: 'content account' }])
   })
 
   test('the message list caps at the newest 80 on an excerpt and lifts on a full read, keeping the total', () => {
@@ -536,9 +524,7 @@ describe('fleet summary', () => {
     ]
     const { captured } = armed({ sessionQuery: observingMap({ root: events }) })
     const r = await call(captured, { sessionId: 'root', summary: true }) as { value: { members: unknown[] } }
-    assert.deepEqual(r.value.members, [
-      { id: 'kid', createdAt: 2, name: 'agent-x', mode: 'continuable', label: 'from-catalog', description: 'duty', phase: 'active' },
-    ])
+    assert.deepEqual(r.value.members, [{ id: 'kid', createdAt: 2, name: 'agent-x', mode: 'continuable', label: 'from-catalog', description: 'duty', phase: 'active' }])
   })
 
   test('orders same-creation members by id without depending on the fold order', async () => {

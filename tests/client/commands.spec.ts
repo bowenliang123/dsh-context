@@ -176,12 +176,7 @@ describe('the rail derivations', () => {
       cmd(5, { tool: 'run_code', cmd: 'await 1' }),
       cmd(6, { cmd: 'git log' }),
     ]
-    assert.deepEqual(programsOf(viewsOf(records, undefined)), [
-      { name: 'git', n: 3, runs: 3 },
-      { name: 'grep', n: 1, runs: 1 },
-      { name: 'pnpm', n: 1, runs: 1 },
-      { name: 'run_code', n: 1, runs: 1 },
-    ])
+    assert.deepEqual(programsOf(viewsOf(records, undefined)), [{ name: 'git', n: 3, runs: 3 }, { name: 'grep', n: 1, runs: 1 }, { name: 'pnpm', n: 1, runs: 1 }, { name: 'run_code', n: 1, runs: 1 }])
   })
 
   test('programsOf counts every invocation and each containing run once', () => {
@@ -191,17 +186,8 @@ describe('the rail derivations', () => {
       cmd(3, { cmd: 'cat README.md' }),
     ], undefined)
     assert.deepEqual(views.map(v => v.program), ['grep', 'echo', 'cat'])
-    assert.deepEqual(programsOf(views), [
-      { name: 'grep', n: 3, runs: 1 },
-      { name: 'cat', n: 2, runs: 2 },
-      { name: 'echo', n: 1, runs: 1 },
-    ])
-    assert.deepEqual(programsOf(viewsOf([
-      cmd(1, { cmd: 'git status && git diff' }),
-      cmd(2, { cmd: 'git log' }),
-      cmd(3, { cmd: 'git status' }),
-      cmd(4, { cmd: 'git branch' }),
-    ], undefined)), [{ name: 'git', n: 5, runs: 4 }])
+    assert.deepEqual(programsOf(views), [{ name: 'grep', n: 3, runs: 1 }, { name: 'cat', n: 2, runs: 2 }, { name: 'echo', n: 1, runs: 1 }])
+    assert.deepEqual(programsOf(viewsOf([cmd(1, { cmd: 'git status && git diff' }), cmd(2, { cmd: 'git log' }), cmd(3, { cmd: 'git status' }), cmd(4, { cmd: 'git branch' })], undefined)), [{ name: 'git', n: 5, runs: 4 }])
   })
 
   test('attentionOf counts each failed run once per contained program', () => {
@@ -318,13 +304,7 @@ describe('candidates', () => {
   test('an empty query yields the context candidate', async () => {
     const { source } = setup()
     const candidates = await source.candidates({ sessionId: 'cmd-empty' }, { query: '', position: 'leading', signal: SIGNAL })
-    assert.deepEqual(candidates, [{
-      name: 'context',
-      label: DICT_EN['cmd.label'],
-      icon: ContextIcon,
-      section: DICT_EN['cmd.section'],
-      description: DICT_EN['cmd.desc'],
-    }])
+    assert.deepEqual(candidates, [{ name: 'context', label: DICT_EN['cmd.label'], icon: ContextIcon, section: DICT_EN['cmd.section'], description: DICT_EN['cmd.desc'] }])
   })
 
   test('a matching prefix yields the candidate; a mismatch or case/whitespace-normalized mismatch yields none', async () => {
@@ -403,8 +383,7 @@ describe('highlightRuns', () => {
   test('re-attempts a text the loading grammar could not tokenize, and refuses an over-long line', () => {
     let calls = 0
     const highlight: CodeHighlighter = () => { calls += 1 }
-    assert.equal(highlightRuns(highlight, 'powershell', 'Get-ChildItem -Recurse'), undefined)
-    assert.equal(highlightRuns(highlight, 'powershell', 'Get-ChildItem -Recurse'), undefined)
+    assert.deepEqual([highlightRuns(highlight, 'powershell', 'Get-ChildItem -Recurse'), highlightRuns(highlight, 'powershell', 'Get-ChildItem -Recurse')], [undefined, undefined])
     assert.equal(calls, 2)
     const long = 'x'.repeat(1001)
     assert.equal(highlightRuns(highlight, 'bash', long), undefined)

@@ -15,7 +15,7 @@ import {
   zoomLabelOf,
 } from '../../../src/client/components/timelineZoom'
 import { WHEEL_LINE_PX, wheelDeltaPx } from '../../../src/client/wheel'
-import { flush, mount, query, queryAll, wheel, stubResizeObserverCallbacks, type Mounted } from '../helpers/kit'
+import { assertElementAttribute, assertElementCount, assertElementText, assertElementTexts, flush, mount, query, wheel, stubResizeObserverCallbacks, type Mounted } from '../helpers/kit'
 import { kit, req, viewport } from './timelineChartHarness'
 import { probeScroll, propsOf, steps, wheelAt } from './timelineOverviewHarness'
 
@@ -38,30 +38,30 @@ describe('zoom gesture and fit chip', () => {
     const wrap = query(m.container, '.lc-chart-wrap')
     const scroller = query(m.container, '.lc-chart-scroll')
     const probe = probeScroll(scroller, PANE)
-    assert.equal(queryAll(m.container, '.lc-zoom-chip').length, 0)
+    assertElementCount(m.container, '.lc-zoom-chip', 0)
     assert.equal(query(m.container, '.lc-chart').style.width, '')
 
     assert.equal(await wheelAt(wrap, 0, 120, { clientX: 300 }), true, 'a wheel-out at fit still belongs to the chart')
-    assert.equal(queryAll(m.container, '.lc-zoom-chip').length, 0)
+    assertElementCount(m.container, '.lc-zoom-chip', 0)
 
     assert.equal(await wheelAt(wrap, 0, -300, { clientX: 300 }), true)
-    assert.equal(query(m.container, '.lc-zoom-chip').textContent, '×1.6')
+    assertElementText(m.container, '.lc-zoom-chip', '×1.6')
     assert.equal(query(m.container, '.lc-chart').style.width, '156.8%')
     assert.equal(query(m.container, '.lc-turns').style.width, '156.8%')
     const content = ONE_NOTCH * PANE
     assert.ok(Math.abs(probe.scrollLeft - (0.75 * content - 300)) < 0.01, String(probe.scrollLeft))
 
     assert.equal(await wheelAt(wrap, 0, -3000, { clientX: 300 }), true)
-    assert.equal(query(m.container, '.lc-zoom-chip').textContent, '×2.9')
+    assertElementText(m.container, '.lc-zoom-chip', '×2.9')
     assert.equal(query(m.container, '.lc-chart').style.width, '294%')
     assert.ok(Math.abs(probe.scrollLeft - (0.75 * 2.94 * PANE - 300)) < 0.01)
 
     assert.equal(await wheelAt(wrap, 0, -300, { clientX: 300 }), true, 'a further notch is swallowed at the cap')
-    assert.equal(query(m.container, '.lc-zoom-chip').textContent, '×2.9')
+    assertElementText(m.container, '.lc-zoom-chip', '×2.9')
     assert.ok(Math.abs(probe.scrollLeft - (0.75 * 2.94 * PANE - 300)) < 0.01)
 
     await clickChip(m)
-    assert.equal(queryAll(m.container, '.lc-zoom-chip').length, 0)
+    assertElementCount(m.container, '.lc-zoom-chip', 0)
     assert.equal(query(m.container, '.lc-chart').style.width, '')
     assert.equal(probe.scrollLeft, 0)
     await m.unmount()
@@ -90,7 +90,7 @@ describe('zoom gesture and fit chip', () => {
       prevented = wheel(wrap, 0, -300, { clientX: 300 }) && wheel(wrap, 0, -300, { clientX: 300 })
     })
     assert.equal(prevented, true)
-    assert.equal(query(m.container, '.lc-zoom-chip').textContent, '×2.5')
+    assertElementText(m.container, '.lc-zoom-chip', '×2.5')
     assert.equal(query(m.container, '.lc-chart').style.width, '246%')
     const content = Math.exp(0.9) * PANE
     assert.ok(Math.abs(probe.scrollLeft - (0.75 * content - 300)) < 0.01)
@@ -132,12 +132,12 @@ describe('pan and pass-through', () => {
     const wrap = query(m.container, '.lc-chart-wrap')
     probeScroll(query(m.container, '.lc-chart-scroll'), PANE)
     assert.equal(await wheelAt(wrap, 0, -300, { clientX: 100 }), true)
-    assert.equal(query(m.container, '.lc-zoom-chip').textContent, '×1.6')
+    assertElementText(m.container, '.lc-zoom-chip', '×1.6')
     assert.equal(await wheelAt(wrap, 0, -300, { clientX: 100 }), true)
-    assert.equal(query(m.container, '.lc-zoom-chip').textContent, '×2')
+    assertElementText(m.container, '.lc-zoom-chip', '×2')
     assert.equal(query(m.container, '.lc-chart').style.width, '200%')
     assert.equal(await wheelAt(wrap, 0, -300, { clientX: 100 }), true)
-    assert.equal(query(m.container, '.lc-zoom-chip').textContent, '×2')
+    assertElementText(m.container, '.lc-zoom-chip', '×2')
     await m.unmount()
   })
 
@@ -149,7 +149,7 @@ describe('pan and pass-through', () => {
       const wrap = query(m.container, '.lc-chart-wrap')
       const probe = probeScroll(query(m.container, '.lc-chart-scroll'), 0)
       assert.equal(await wheelAt(wrap, 0, -300, { clientX: 10 }), true)
-      assert.equal(query(m.container, '.lc-zoom-chip').textContent, '×1.6')
+      assertElementText(m.container, '.lc-zoom-chip', '×1.6')
       assert.equal(probe.scrollLeft, 0)
       await m.unmount()
     } finally {
@@ -171,7 +171,7 @@ describe('window stability', () => {
 
     await m.update(h(TimelineOverview, propsOf([...list, req(41, { turn: 41, step: 0 })])))
     assert.ok(Math.abs(probe.scrollLeft - (0.75 * content - 300) * 39 / 40) < 0.01, String(probe.scrollLeft))
-    assert.equal(query(m.container, '.lc-zoom-chip').textContent, '×1.6', 'an append keeps the zoom')
+    assertElementText(m.container, '.lc-zoom-chip', '×1.6', 'an append keeps the zoom')
 
     scroller.scrollLeft = content - 400
     await m.update(h(TimelineOverview, propsOf([...list, req(41, { turn: 41, step: 0 }), req(42, { turn: 42, step: 0 })])))
@@ -191,12 +191,12 @@ describe('window stability', () => {
     const scroller = query(m.container, '.lc-chart-scroll')
     const probe = probeScroll(scroller, () => width)
     await wheelAt(wrap, 0, -300, { clientX: 300 })
-    assert.equal(query(m.container, '.lc-zoom-chip').textContent, '×1.6')
+    assertElementText(m.container, '.lc-zoom-chip', '×1.6')
     const start = probe.scrollLeft
 
     width = 600
     await act(async () => { for (const cb of callbacks) cb() })
-    assert.equal(query(m.container, '.lc-zoom-chip').textContent, '×1.6', 'the pane resize keeps the factor under the cap')
+    assertElementText(m.container, '.lc-zoom-chip', '×1.6', 'the pane resize keeps the factor under the cap')
     assert.ok(Math.abs(probe.scrollLeft - start * 1.5) < 0.01, String(probe.scrollLeft))
 
     for (let i = 0; i < 8; i++) {
@@ -204,12 +204,12 @@ describe('window stability', () => {
       if (chip === '×4') break
       await wheelAt(wrap, 0, -3000, { clientX: 300 })
     }
-    assert.equal(query(m.container, '.lc-zoom-chip').textContent, '×4')
+    assertElementText(m.container, '.lc-zoom-chip', '×4')
     scroller.scrollLeft = 1000
 
     width = 800
     await act(async () => { for (const cb of callbacks) cb() })
-    assert.equal(query(m.container, '.lc-zoom-chip').textContent, '×3', 'a wider pane lowers the pitch cap and re-caps the zoom')
+    assertElementText(m.container, '.lc-zoom-chip', '×3', 'a wider pane lowers the pitch cap and re-caps the zoom')
     assert.ok(Math.abs(probe.scrollLeft - 1000) < 0.01, 'the visible records survive the re-cap')
     await m.unmount()
   })
@@ -221,18 +221,18 @@ describe('window stability', () => {
     const probe = probeScroll(query(m.container, '.lc-chart-scroll'), PANE)
     const zoom = async (): Promise<void> => {
       await wheelAt(wrap, 0, -300, { clientX: 200 })
-      assert.equal(queryAll(m.container, '.lc-zoom-chip').length, 1)
+      assertElementCount(m.container, '.lc-zoom-chip', 1)
     }
     await zoom()
     await m.update(h(TimelineOverview, propsOf(list, { mode: 'delta' })))
-    assert.equal(queryAll(m.container, '.lc-zoom-chip').length, 0)
+    assertElementCount(m.container, '.lc-zoom-chip', 0)
     assert.equal(probe.scrollLeft, 0)
     await zoom()
     await m.update(h(TimelineOverview, propsOf(list, { mode: 'delta', granularity: 'turn' })))
-    assert.equal(queryAll(m.container, '.lc-zoom-chip').length, 0)
+    assertElementCount(m.container, '.lc-zoom-chip', 0)
     await zoom()
     await m.update(h(TimelineOverview, propsOf(list, { mode: 'delta', granularity: 'turn', focusCat: 'tool' })))
-    assert.equal(queryAll(m.container, '.lc-zoom-chip').length, 0)
+    assertElementCount(m.container, '.lc-zoom-chip', 0)
     await m.unmount()
   })
 
@@ -242,9 +242,9 @@ describe('window stability', () => {
     const probe = probeScroll(query(m.container, '.lc-chart-scroll'), PANE)
     await wheelAt(wrap, 0, -3000, { clientX: 300 })
     await wheelAt(wrap, 0, -3000, { clientX: 300 })
-    assert.equal(query(m.container, '.lc-zoom-chip').textContent, '×2.9')
+    assertElementText(m.container, '.lc-zoom-chip', '×2.9')
     await m.update(h(TimelineOverview, propsOf(steps(10), { granularity: 'turn' })))
-    assert.equal(queryAll(m.container, '.lc-zoom-chip').length, 0, 'the switch fits the chart instead of clamping it')
+    assertElementCount(m.container, '.lc-zoom-chip', 0, 'the switch fits the chart instead of clamping it')
     assert.equal(query(m.container, '.lc-chart').style.width, '')
     assert.equal(probe.scrollLeft, 0)
     await m.unmount()
@@ -254,11 +254,11 @@ describe('window stability', () => {
 describe('zoomed overlays', () => {
   test('the turn strip grows a label for every block that now reads', async () => {
     const m = await mount(h(TimelineOverview, propsOf(steps(TOTAL, 10))))
-    assert.deepEqual(queryAll(m.container, '.lc-turn-label').map(l => l.textContent), ['2', '3', '4', '5'])
+    assertElementTexts(m.container, '.lc-turn-label', ['2', '3', '4', '5'])
     const wrap = query(m.container, '.lc-chart-wrap')
     probeScroll(query(m.container, '.lc-chart-scroll'), PANE)
     await wheelAt(wrap, 0, -300, { clientX: 300 })
-    assert.deepEqual(queryAll(m.container, '.lc-turn-label').map(l => l.textContent), ['1', '2', '3', '4', '5'])
+    assertElementTexts(m.container, '.lc-turn-label', ['1', '2', '3', '4', '5'])
     await m.unmount()
   })
 
@@ -269,8 +269,8 @@ describe('zoomed overlays', () => {
     const svg = query(m.container, '.lc-fit-svg')
     assert.equal(svg.getAttribute('viewBox'), '0 0 49 112')
     await wheelAt(wrap, 0, -300, { clientX: 300 })
-    assert.equal(query(m.container, '.lc-zoom-chip').textContent, '×1.6')
-    assert.equal(query(m.container, '.lc-fit-svg').getAttribute('viewBox'), '0 0 49 112')
+    assertElementText(m.container, '.lc-zoom-chip', '×1.6')
+    assertElementAttribute(m.container, '.lc-fit-svg', 'viewBox', '0 0 49 112')
     await m.unmount()
   })
 
@@ -296,17 +296,17 @@ describe('zoomed overlays', () => {
       await act(async () => { chart.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })) })
     }
     await act(async () => { chart.dispatchEvent(new KeyboardEvent('keydown', { key: '+', ctrlKey: true, bubbles: true, cancelable: true })) })
-    assert.equal(queryAll(m.container, '.lc-zoom-chip').length, 0, 'a modified shortcut stays with the browser')
+    assertElementCount(m.container, '.lc-zoom-chip', 0, 'a modified shortcut stays with the browser')
     await press('+')
-    assert.equal(query(m.container, '.lc-zoom-chip').textContent, '×1.3')
+    assertElementText(m.container, '.lc-zoom-chip', '×1.3')
     await press('=')
-    assert.equal(query(m.container, '.lc-zoom-chip').textContent, '×1.6')
+    assertElementText(m.container, '.lc-zoom-chip', '×1.6')
     await press('-')
-    assert.equal(query(m.container, '.lc-zoom-chip').textContent, '×1.3')
+    assertElementText(m.container, '.lc-zoom-chip', '×1.3')
     for (let i = 0; i < 5; i++) await press('+')
-    assert.equal(query(m.container, '.lc-zoom-chip').textContent, '×2.9', 'the cap swallows further zoom keys')
+    assertElementText(m.container, '.lc-zoom-chip', '×2.9', 'the cap swallows further zoom keys')
     await press('0')
-    assert.equal(queryAll(m.container, '.lc-zoom-chip').length, 0)
+    assertElementCount(m.container, '.lc-zoom-chip', 0)
     assert.equal(query(m.container, '.lc-chart').style.width, '')
     await m.unmount()
   })

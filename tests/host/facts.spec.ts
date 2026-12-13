@@ -186,18 +186,11 @@ describe('live sessions', () => {
     assert.deepEqual(rows[0].inputs, [])
     assert.equal(rows[0].response, undefined)
     assert.equal(rows[1].opener, undefined)
-    assert.equal((rows[1].inputs as unknown[]).length, 3)
-    assert.deepEqual(rows[1].inputs, [
-      { seq: 3, cat: 'tool', tag: 'read' },
-      { seq: 4, cat: 'skill', tag: 'skill', text: 'tdd' },
-      { seq: 5, cat: 'inject', tag: 'notice', form: 'notice', err: true, text: LONG_NOTICE.slice(0, 80) },
-    ])
+    assert.deepEqual(rows[1].inputs, [{ seq: 3, cat: 'tool', tag: 'read' }, { seq: 4, cat: 'skill', tag: 'skill', text: 'tdd' }, { seq: 5, cat: 'inject', tag: 'notice', form: 'notice', err: true, text: LONG_NOTICE.slice(0, 80) }])
     assert.equal(rows[1].hiddenInputs, 2)
     assert.deepEqual(rows[1].response, { seq: 10, cat: 'assistant', tag: 'read › edit' })
     assert.deepEqual(rows[2].opener, { seq: 11, cat: 'user', text: 'later turn' })
-    assert.deepEqual(rows[2].inputs, [
-      { seq: 12, cat: 'skill', tag: 'skill', text: 'ponytail-gain', form: 'instructions' },
-    ])
+    assert.deepEqual(rows[2].inputs, [{ seq: 12, cat: 'skill', tag: 'skill', text: 'ponytail-gain', form: 'instructions' }])
     assert.equal(rows[2].response, undefined)
     const cached = await call(fake.captured, { sessionId: 's1', parts: ['brief'], window: { requestsTail: 21 } })
     assert.deepEqual((cached.value as { parts: Record<string, unknown> }).parts.brief, rows)
@@ -836,7 +829,7 @@ describe('createContextHeadersDefinition', () => {
     assert.equal(tools[2].name, 'b')
     assert.equal(tools[3].name, 'c')
     for (const tool of tools) {
-      assert.ok(Number.isInteger(tool.tokens) && tool.tokens >= 0, 'tool tokens priced')
+      assert.ok(Number.isInteger(tool.tokens) && tool.tokens > 0, 'tool tokens priced')
       assert.ok(!('description' in tool), 'descriptions stay in the durable log')
       assert.ok(!('schema' in tool), 'schemas stay in the durable log')
       assert.ok(!('plugin' in tool), 'without a resolver no plugin is ever added')
@@ -914,7 +907,7 @@ describe('hostile tool entries', () => {
     })])
     assert.deepEqual(state.headers[0].tools.map(t => t.name), ['?', '?', '?', '?', '?', 'read'])
     for (const tool of state.headers[0].tools) {
-      assert.ok(Number.isInteger(tool.tokens) && tool.tokens >= 0, 'tool tokens priced')
+      assert.ok(Number.isInteger(tool.tokens) && tool.tokens > 0, 'tool tokens priced')
       assert.deepEqual(Object.keys(tool).filter(k => k !== 'name' && k !== 'tokens' && k !== 'plugin'), [])
     }
   })
@@ -944,10 +937,7 @@ describe('read-compat over v1 rows', () => {
     assert.equal(def.wire.viewSchema.safeParse(view).success, true, 'normalized view passes the strict wire schema')
     assert.equal(view.headers[0].systemTokens, estimateSystemTokens('You are an agent.'), 'legacy system text priced at view time')
     assert.ok(!('system' in view.headers[0]), 'system text stripped from the wire')
-    assert.deepEqual(view.headers[0].tools, [
-      { name: 'bash', tokens: 12 },
-      { name: 'mcp__gh__issue', tokens: 8, plugin: 'mcp:github' },
-    ], 'descriptions and schemas stripped; attribution kept')
+    assert.deepEqual(view.headers[0].tools, [{ name: 'bash', tokens: 12 }, { name: 'mcp__gh__issue', tokens: 8, plugin: 'mcp:github' }], 'descriptions and schemas stripped; attribution kept')
     assert.ok(!('systemTokens' in view.headers[1]), 'a v1 epoch without system text stays absent')
     assert.deepEqual(view.headers[1].tools, [{ name: 'read', tokens: 5 }])
   })

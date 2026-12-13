@@ -385,8 +385,7 @@ describe('the sliced cold fold (issue #145)', () => {
     assert.deepStrictEqual(session.activity, activityOf(activityReference(events)))
     const materialization = (session as unknown as {
       materialization?: { asOfSeq: number; values: Record<string, unknown> }
-    }).materialization
-    assert.ok(materialization !== undefined)
+    }).materialization!
     assert.ok(Number.isSafeInteger(materialization.asOfSeq))
     assert.ok(materialization.values.contextTimeline !== undefined)
   })

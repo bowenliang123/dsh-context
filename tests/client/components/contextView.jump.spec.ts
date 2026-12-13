@@ -4,7 +4,7 @@ import { describe, test, vi, afterEach } from 'vitest'
 import { requestContextFocus, requestContextView, takeContextFocus, takeContextViewRequest } from '../../../src/client/viewFocus'
 import { DICT_EN } from '../../../src/client/i18n'
 import { TestClientCtx } from '../helpers/harness'
-import { click, flush, hover, mount, query, queryAll, settle, text } from '../helpers/kit'
+import { assertElementCount, assertElementExists, assertElementMissing, click, flush, hover, mount, query, queryAll, settle, text, assertElementHasClasses } from '../helpers/kit'
 import { buttonByText, eventLink, makeView, mountInScroller, mountRich, overflowingScroller, projectionsFor, richTimeline, settingsWith, stubRevealRects, T0, timeline } from './contextViewHarness'
 import { resetTimelineDetailStores } from '../../../src/client/timelineSource'
 import { type ContextTimeline } from '../../../src/shared/types'
@@ -17,8 +17,8 @@ describe('ContextView — chat→Context jump', () => {
     requestContextFocus('sv-jump', 4)
     const m = await mountRich('sv-jump')
     assert.ok(buttonByText(m.container, DICT_EN['gran.turn']).className.includes('lc-gran-on'), 'granularity flips to turn')
-    assert.equal(queryAll(m.container, '.lc-bar').length, 2, 'the chart renders turn aggregates')
-    assert.ok(query(m.container, '.lc-bar[data-seq="4"]').className.includes('lc-bar-selected'), 'the reply\'s turn bar is pinned')
+    assertElementCount(m.container, '.lc-bar', 2, 'the chart renders turn aggregates')
+    assertElementHasClasses(m.container, '.lc-bar[data-seq="4"]', ['lc-bar-selected'], 'the reply\'s turn bar is pinned')
     assert.equal(pickValue(m), '4')
     assert.equal(takeContextFocus('sv-jump'), null, 'the relay is one-shot')
     await m.unmount()
@@ -35,8 +35,8 @@ describe('ContextView — chat→Context jump', () => {
     assert.ok(!buttonByText(m.container, DICT_EN['timeline.overview']).className.includes('lc-gran-on'), 'overview turns off')
     assert.ok(buttonByText(m.container, DICT_EN['gran.delta']).className.includes('lc-gran-on'), 'delta mode turns on')
     assert.ok(buttonByText(m.container, DICT_EN['gran.step']).className.includes('lc-gran-on'), 'granularity stays on steps')
-    assert.equal(queryAll(m.container, '.lc-bar').length, 3, 'the chart keeps one bar per request')
-    assert.ok(query(m.container, '.lc-bar[data-seq="4"]').className.includes('lc-bar-selected'), 'the exact step is pinned')
+    assertElementCount(m.container, '.lc-bar', 3, 'the chart keeps one bar per request')
+    assertElementHasClasses(m.container, '.lc-bar[data-seq="4"]', ['lc-bar-selected'], 'the exact step is pinned')
     assert.equal(pickValue(m), '4')
 
     await click(buttonByText(m.container, DICT_EN['timeline.dna']))
@@ -69,7 +69,7 @@ describe('ContextView — chat→Context jump', () => {
       })
       await flush()
       assert.equal(scroller.scrollTop, 350, 'the step lands on the timeline card')
-      assert.ok(query(m.container, '.lc-bar[data-seq="4"]').className.includes('lc-bar-selected'))
+      assertElementHasClasses(m.container, '.lc-bar[data-seq="4"]', ['lc-bar-selected'])
       await m.unmount()
     } finally {
       gBCR.mockRestore()
@@ -80,8 +80,8 @@ describe('ContextView — chat→Context jump', () => {
     requestContextFocus('sv-jumpnone', 4)
     const View = makeView(new TestClientCtx())
     const m = await mount(h(View, { sessionId: '', useProjection: () => {} }))
-    assert.ok(query(m.container, '.lc-cols-main') !== null, 'a sessionless view keeps the zero layout')
-    assert.equal(queryAll(m.container, '.lc-bar').length, 0)
+    assertElementExists(m.container, '.lc-cols-main', 'a sessionless view keeps the zero layout')
+    assertElementCount(m.container, '.lc-bar', 0)
     await m.unmount()
     assert.equal(takeContextFocus('sv-jumpnone'), 4, 'an absent session id skips leg 1')
     takeContextFocus('sv-jumpnone')
@@ -91,7 +91,7 @@ describe('ContextView — chat→Context jump', () => {
     requestContextFocus('sv-jumpempty', 4)
     const View = makeView(new TestClientCtx())
     const m = await mount(h(View, { sessionId: 'sv-jumpempty', useProjection: projectionsFor(timeline()) }))
-    assert.equal(queryAll(m.container, '.lc-bar').length, 0)
+    assertElementCount(m.container, '.lc-bar', 0)
     assert.equal(takeContextFocus('sv-jumpempty'), null)
     await m.unmount()
   })
@@ -99,7 +99,7 @@ describe('ContextView — chat→Context jump', () => {
   test('a turn-less reply routes to the turn-0 bar', async () => {
     requestContextFocus('sv-jump0', 6)
     const m = await mountRich('sv-jump0')
-    assert.ok(query(m.container, '.lc-bar[data-seq="6"]').className.includes('lc-bar-selected'))
+    assertElementHasClasses(m.container, '.lc-bar[data-seq="6"]', ['lc-bar-selected'])
     assert.equal(takeContextFocus('sv-jump0'), null)
     await m.unmount()
   })
@@ -108,7 +108,7 @@ describe('ContextView — chat→Context jump', () => {
     const m = await mountRich('sv-rejump')
     assert.ok(!query(m.container, '.lc-bar[data-seq="4"]').className.includes('lc-bar-selected'), 'nothing pinned at mount')
     await act(async () => { requestContextFocus('sv-rejump', 4) })
-    assert.ok(query(m.container, '.lc-bar[data-seq="4"]').className.includes('lc-bar-selected'), 'the later record re-pins')
+    assertElementHasClasses(m.container, '.lc-bar[data-seq="4"]', ['lc-bar-selected'], 'the later record re-pins')
     assert.equal(pickValue(m), '4')
     assert.equal(takeContextFocus('sv-rejump'), null, 'the record was consumed')
     await m.unmount()
@@ -138,7 +138,7 @@ describe('ContextView — chat→Context jump', () => {
     Object.defineProperty(scroller2, 'clientHeight', { value: 300 })
     const m2 = await mountInScroller(h(View, props), scroller2)
     assert.equal(scroller2.scrollTop, 392, 'restore(42) overridden by the card reveal delta(350)')
-    assert.ok(query(m2.container, '.lc-bar[data-seq="4"]').className.includes('lc-bar-selected'))
+    assertElementHasClasses(m2.container, '.lc-bar[data-seq="4"]', ['lc-bar-selected'])
     await m2.unmount()
     gBCR.mockRestore()
   })
@@ -208,7 +208,7 @@ describe('ContextView — chat→Context jump', () => {
       const m = await mountInScroller(h(View, { sessionId: 'sv-viewcmd', useProjection: projectionsFor(data) }), scroller)
       await act(async () => { requestContextView('sv-viewcmd', 'commands') })
       await flush()
-      assert.ok(query(m.container, '.lc-cmd-card') !== null)
+      assertElementExists(m.container, '.lc-cmd-card')
       assert.equal(scroller.scrollTop, 600)
       await m.unmount()
     } finally {
@@ -272,16 +272,16 @@ describe('ContextView — the stats board\'s pill jumps', () => {
       const turn = query(m.container, '.lc-turn')
       now.mockReturnValue(1_100)
       await hover(turn)
-      assert.equal(queryAll(m.container, '.lc-chart-dim').length, 0, 'the landing turn hover is swallowed')
+      assertElementCount(m.container, '.lc-chart-dim', 0, 'the landing turn hover is swallowed')
       now.mockReturnValue(1_200)
       await hover(bar)
-      assert.equal(queryAll(m.container, '.lc-chart-tip').length, 0, 'the landing bar hover is swallowed')
+      assertElementCount(m.container, '.lc-chart-tip', 0, 'the landing bar hover is swallowed')
       now.mockReturnValue(1_400)
       await hover(turn)
-      assert.equal(queryAll(m.container, '.lc-chart-dim').length, 1, 'a later turn hover dims as usual')
+      assertElementCount(m.container, '.lc-chart-dim', 1, 'a later turn hover dims as usual')
       now.mockReturnValue(1_500)
       await hover(bar)
-      assert.equal(queryAll(m.container, '.lc-chart-tip').length, 1, 'a later bar hover shows the tip')
+      assertElementCount(m.container, '.lc-chart-tip', 1, 'a later bar hover shows the tip')
       await m.unmount()
     } finally {
       now.mockRestore()
@@ -324,7 +324,7 @@ describe('ContextView — the stats board\'s pill jumps', () => {
       await click(pill(DICT_EN['files.kind.read']))
       await flush()
       assert.ok(chip(DICT_EN['files.kind.read']).className.includes('lc-gran-on'))
-      assert.equal(queryAll(fileCard, '.lc-fa-row').length, 1, 'the read filter narrows the list')
+      assertElementCount(fileCard, '.lc-fa-row', 1, 'the read filter narrows the list')
       assert.equal(scroller.scrollTop, 600, 'the File Activity card scrolled to the scrollport top')
 
       await click(pill(DICT_EN['stats.fileWrite']))
@@ -365,7 +365,7 @@ describe('ContextView — the stats board\'s lower-lane jumps', () => {
       await flush()
       const card = query(m.container, '.lc-cmd-card')
       assert.equal(query<HTMLInputElement>(card, 'input.lc-fa-search').value, 'python3', 'the seeded lens shows in the box')
-      assert.equal(queryAll(card, '.lc-cmd-row').length, 2, 'the lens narrows to the records running the program')
+      assertElementCount(card, '.lc-cmd-row', 2, 'the lens narrows to the records running the program')
       assert.equal(scroller.scrollTop, 600, 'the command card scrolled to the scrollport top')
       await m.unmount()
     } finally {
@@ -447,7 +447,7 @@ describe('ContextView — the stats board\'s lower-lane jumps', () => {
         const lens = open[0].parentElement?.querySelector<HTMLInputElement>('.lc-br-tool-search')
         assert.ok(lens !== null && lens !== undefined)
         assert.equal(lens.value, c.lens)
-        assert.equal(queryAll(m.container, '.lc-br-elem-row').length, 1, 'the tool result is listed, never an empty lens')
+        assertElementCount(m.container, '.lc-br-elem-row', 1, 'the tool result is listed, never an empty lens')
         assert.equal(scroller.scrollTop, 350, 'the browser card scrolled to the scrollport top')
         await m.unmount()
       } finally {
@@ -466,25 +466,17 @@ describe('ContextView — the stats board\'s lower-lane jumps', () => {
       await click(query(m.container, '.lc-core-kv-events'))
       await flush()
       const card = query(m.container, '.lc-events-card')
-      assert.deepEqual(
-        queryAll(card, '.lc-kinds .lc-gran-on').map(el => el.getAttribute('data-kind')),
-        ['all'],
-        'the whole log is the default lens',
-      )
-      assert.equal(queryAll(card, '.lc-kinds [data-kind="mode"]').length, 0, 'the plan-mode filter is gone')
-      assert.equal(queryAll(card, '.lc-event').length, 3, 'the unfiltered list keeps every row')
+      assert.deepEqual(queryAll(card, '.lc-kinds .lc-gran-on').map(el => el.getAttribute('data-kind')), ['all'], 'the whole log is the default lens')
+      assertElementCount(card, '.lc-kinds [data-kind="mode"]', 0, 'the plan-mode filter is gone')
+      assertElementCount(card, '.lc-event', 3, 'the unfiltered list keeps every row')
       assert.equal(scroller.scrollTop, 600, 'the events card scrolled to the scrollport top')
 
       const entry = query(m.container, '.lc-core-kv-event[data-kind="compaction"]')
       assert.equal(entry.getAttribute('role'), 'button')
       await click(entry)
       await flush()
-      assert.deepEqual(
-        queryAll(card, '.lc-gran-on').map(el => el.getAttribute('data-kind')),
-        ['compaction'],
-        'the picked kind is the only active lens',
-      )
-      assert.equal(queryAll(card, '.lc-event').length, 1, 'only the compaction row survives')
+      assert.deepEqual(queryAll(card, '.lc-gran-on').map(el => el.getAttribute('data-kind')), ['compaction'], 'the picked kind is the only active lens')
+      assertElementCount(card, '.lc-event', 1, 'only the compaction row survives')
       assert.ok(text(card).includes(DICT_EN['kind.compaction']))
       await m.unmount()
     } finally {
@@ -504,10 +496,10 @@ describe('ContextView — the events card\'s boundary rows', () => {
     try {
       const View = makeView(new TestClientCtx())
       const m = await mountInScroller(h(View, { sessionId: 'sv-compactjump', useProjection: projectionsFor(richTimeline()) }), scroller)
-      assert.equal(queryAll(m.container, '.lc-bar-selected').length, 0, 'nothing is pinned before the click')
+      assertElementCount(m.container, '.lc-bar-selected', 0, 'nothing is pinned before the click')
 
       await click(compactionLink(m.container))
-      assert.ok(query(m.container, '.lc-bar[data-seq="4"]').className.includes('lc-bar-selected'), 'the landed-on step is pinned')
+      assertElementHasClasses(m.container, '.lc-bar[data-seq="4"]', ['lc-bar-selected'], 'the landed-on step is pinned')
       assert.equal(query(m.container, '.lc-chart-scroll').scrollLeft, 1 * 16 + 7, 'the timeline scrolled to the landed bar')
       assert.equal(pickValue(m), '4', 'the browser aligns to the same step')
       assert.equal(scroller.scrollTop, 350, 'the timeline card scrolled to the scrollport top')
@@ -522,7 +514,7 @@ describe('ContextView — the events card\'s boundary rows', () => {
     const pruneView = makeView(new TestClientCtx())
     const prune = await mount(h(pruneView, { sessionId: 'sv-prunejump', useProjection: projectionsFor(pruneData) }))
     await click(eventLink(prune.container, DICT_EN['ev.prune']))
-    assert.ok(query(prune.container, '.lc-bar[data-seq="4"]').className.includes('lc-bar-selected'), 'the pruned step is pinned')
+    assertElementHasClasses(prune.container, '.lc-bar[data-seq="4"]', ['lc-bar-selected'], 'the pruned step is pinned')
     assert.equal(pickValue(prune), '4')
     await prune.unmount()
 
@@ -532,7 +524,7 @@ describe('ContextView — the events card\'s boundary rows', () => {
     const spawnView = makeView(new TestClientCtx())
     const spawn = await mount(h(spawnView, { sessionId: 'sv-spawnjump', useProjection: projectionsFor(spawnData) }))
     await click(eventLink(spawn.container, `${DICT_EN['ev.agentSpawn']} · spec-review`))
-    assert.ok(query(spawn.container, '.lc-bar[data-seq="2"]').className.includes('lc-bar-selected'), 'the spawned step is pinned')
+    assertElementHasClasses(spawn.container, '.lc-bar[data-seq="2"]', ['lc-bar-selected'], 'the spawned step is pinned')
     assert.equal(pickValue(spawn), '2')
     await spawn.unmount()
   })
@@ -559,23 +551,23 @@ describe('ContextView — the events card\'s boundary rows', () => {
     const past = await mount(h(View, { sessionId: 'sv-goalpast', useProjection: projectionsFor(data) }))
     const row = queryAll(past.container, '.lc-event').find(r => text(r).includes('Goal created · Ship it'))
     assert.ok(row !== undefined)
-    assert.equal(row.querySelector('.lc-event-jump'), null)
-    assert.equal(queryAll(past.container, '.lc-bar-selected').length, 0)
+    assertElementMissing(row, '.lc-event-jump')
+    assertElementCount(past.container, '.lc-bar-selected', 0)
     await past.unmount()
   })
 
   test('a click leaves the overview face and flips turn granularity to the exact step', async () => {
     const View = makeView(new TestClientCtx(), settingsWith({ defaultGranularity: 'turn' }))
     const m = await mount(h(View, { sessionId: 'sv-compactoverview', useProjection: projectionsFor(richTimeline()) }))
-    assert.equal(queryAll(m.container, '.lc-bar').length, 2, 'one aggregate bar per turn at mount')
+    assertElementCount(m.container, '.lc-bar', 2, 'one aggregate bar per turn at mount')
     await click(buttonByText(m.container, DICT_EN['timeline.overview']))
     assert.ok(buttonByText(m.container, DICT_EN['timeline.overview']).className.includes('lc-gran-on'))
 
     await click(compactionLink(m.container))
     assert.ok(!buttonByText(m.container, DICT_EN['timeline.overview']).className.includes('lc-gran-on'), 'the overview yields to the bar face')
     assert.ok(buttonByText(m.container, DICT_EN['gran.step']).className.includes('lc-gran-on'), 'step granularity is on')
-    assert.equal(queryAll(m.container, '.lc-bar').length, 3)
-    assert.ok(query(m.container, '.lc-bar[data-seq="4"]').className.includes('lc-bar-selected'))
+    assertElementCount(m.container, '.lc-bar', 3)
+    assertElementHasClasses(m.container, '.lc-bar[data-seq="4"]', ['lc-bar-selected'])
     await m.unmount()
   })
 
@@ -605,7 +597,7 @@ describe('ContextView — the events card\'s boundary rows', () => {
       assert.equal(head.length, 1)
       await click(head[0])
       assert.equal(pickValue(m), '20')
-      assert.ok(query(m.container, '.lc-bar[data-seq="20"]').className.includes('lc-bar-selected'))
+      assertElementHasClasses(m.container, '.lc-bar[data-seq="20"]', ['lc-bar-selected'])
       await m.unmount()
     } finally {
       if (ownClientWidth === undefined) delete (HTMLElement.prototype as unknown as Record<string, unknown>).clientWidth
@@ -620,9 +612,9 @@ describe('ContextView — the events card\'s boundary rows', () => {
     const m = await mount(h(View, { sessionId: 'sv-compactpast', useProjection: projectionsFor(data) }))
     const row = queryAll(m.container, '.lc-event').find(r => text(r).includes(DICT_EN['ev.compaction'].replace('{n}', '2')))
     assert.ok(row !== undefined, 'the compaction row is listed')
-    assert.equal(row.querySelector('.lc-event-jump'), null, 'a jump it cannot make is not offered as a link')
+    assertElementMissing(row, '.lc-event-jump', 'a jump it cannot make is not offered as a link')
     assert.equal(query(row, '.lc-event-label').tagName, 'SPAN')
-    assert.equal(queryAll(m.container, '.lc-bar-selected').length, 0)
+    assertElementCount(m.container, '.lc-bar-selected', 0)
     assert.equal(pickValue(m), 'live')
     await m.unmount()
   })
@@ -669,7 +661,7 @@ describe('ContextView — injection rows reveal their item', () => {
     try {
       const View = makeView(new TestClientCtx())
       const m = await mountInScroller(h(View, { sessionId: 'sv-injectfocus', useProjection: projectionsFor(injectTimeline()) }), scroller)
-      assert.equal(queryAll(m.container, '.lc-br-elem-on').length, 0, 'nothing is open before the click')
+      assertElementCount(m.container, '.lc-br-elem-on', 0, 'nothing is open before the click')
 
       await click(eventLink(m.container, `${DICT_EN['form.notice']} · hook`))
 
@@ -699,7 +691,7 @@ describe('ContextView — injection rows reveal their item', () => {
     const m = await mountInject('sv-injectdropped', injectTimeline())
     await click(eventLink(m.container, `${DICT_EN['form.context']} · dropped`))
     assert.equal(pickValue(m), '8')
-    assert.equal(queryAll(m.container, '.lc-br-elem-on').length, 0, 'the item is not served, so no row can open')
+    assertElementCount(m.container, '.lc-br-elem-on', 0, 'the item is not served, so no row can open')
     assert.ok(queryAll(m.container, '.lc-br-cat-row')[3].className.includes('lc-br-cat-open'))
     await m.unmount()
   })
@@ -721,7 +713,7 @@ describe('ContextView — injection rows reveal their item', () => {
     const gone = await mountInject('sv-injectgone', archived(4))
     await click(eventLink(gone.container, `${DICT_EN['form.notice']} · hook`))
     assert.equal(pickValue(gone), 'live')
-    assert.equal(queryAll(gone.container, '.lc-br-elem-on').length, 0)
+    assertElementCount(gone.container, '.lc-br-elem-on', 0)
     assert.ok(!queryAll(gone.container, '.lc-br-cat-row')[3].className.includes('lc-br-cat-open'))
     await gone.unmount()
   })

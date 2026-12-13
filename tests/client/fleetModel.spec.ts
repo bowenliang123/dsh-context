@@ -6,7 +6,7 @@ import { invalidate, resetInvalidations } from '../../src/client/invalidation'
 import { type AgentNode } from '../../src/client/agentTree'
 import { type ContextTimeline, type ContextEventRecord } from '../../src/shared/types'
 import { TestClientCtx, asClientCtx } from './helpers/harness'
-import { flush, mount, until, query, text, wheel, makeKit, makeTranslate, queryAll } from './helpers/kit'
+import { assertElementAttribute, assertElementCount, assertElementText, flush, mount, until, query, text, wheel, makeKit, makeTranslate, queryAll } from './helpers/kit'
 import { makeAgentHeads } from '../../src/client/agentHeads'
 import { watchFleetTab } from '../../src/client/fleetTab'
 import { createContextSettings } from '../../src/client/settings'
@@ -89,10 +89,7 @@ describe('teamOfSnapshot', () => {
         },
       },
     }
-    assert.deepEqual(teamOfSnapshot(snapshot, forest)?.members, [
-      { id: 'root', name: 'lead', role: 'lead', phase: 'active' },
-      { id: 'kid', name: 'agent-1', role: 'teammate', phase: 'active' },
-    ])
+    assert.deepEqual(teamOfSnapshot(snapshot, forest)?.members, [{ id: 'root', name: 'lead', role: 'lead', phase: 'active' }, { id: 'kid', name: 'agent-1', role: 'teammate', phase: 'active' }])
     assert.equal(teamOfSnapshot({ byId: { root: { projectionValues: { agentTeam: { enabled: false, tasks: [] } } } } }, forest), null, 'Team mode off keeps the plain fleet')
   })
 })
@@ -405,7 +402,7 @@ describe('watchFleetTab — the Fleet tab\'s own gate', () => {
     assert.equal(registration.locale, NS)
     assert.equal(registration.label?.(), 'Fleet')
     const m = await mount(component({ sessionId: 's-1' }) as ReactElement)
-    assert.equal(text(query(m.container, '.fleet-view')), 'fleet')
+    assertElementText(m.container, '.fleet-view', 'fleet')
     await m.unmount()
     dispose()
     assert.deepEqual(ctx.slots.of('conversation.view'), [], 'the watcher dispose unwinds the tab')
@@ -899,13 +896,9 @@ describe('ContextIcon', () => {
   test('draws the colourful sheet at the requested edge', async () => {
     const m = await mount(h(ContextIcon, { size: 16, className: 'lc-title-icon' }))
     const svg = query<SVGSVGElement>(m.container, 'svg')
-    assert.equal(svg.getAttribute('width'), '16')
-    assert.equal(svg.getAttribute('height'), '16')
-    assert.equal(svg.getAttribute('viewBox'), '0 0 1024 1024')
-    assert.equal(svg.getAttribute('class'), 'lc-title-icon')
-    assert.equal(svg.getAttribute('aria-hidden'), 'true')
+    assert.deepEqual(['width', 'height', 'viewBox', 'class', 'aria-hidden'].map(name => svg.getAttribute(name)), ['16', '16', '0 0 1024 1024', 'lc-title-icon', 'true'])
     const paths = queryAll<SVGPathElement>(m.container, 'path')
-    assert.equal(paths.length, 10)
+    assertElementCount(m.container, 'path', 10)
     const fills = paths.map(p => p.getAttribute('fill'))
     assert.ok(fills.every(f => typeof f === 'string' && f.startsWith('#')))
     assert.equal(new Set(fills).size, 6, 'the six palette colours all appear')
@@ -915,16 +908,14 @@ describe('ContextIcon', () => {
   test('defaults to a size and can drop the class', async () => {
     const m = await mount(h(ContextIcon, {}))
     const svg = query<SVGSVGElement>(m.container, 'svg')
-    assert.equal(svg.getAttribute('width'), '20')
-    assert.equal(svg.getAttribute('height'), '20')
-    assert.equal(svg.getAttribute('class'), null)
+    assert.deepEqual(['width', 'height', 'class'].map(name => svg.getAttribute(name)), ['20', '20', null])
     await m.unmount()
   })
 
   test('the panel-list glyph defaults to the mono seat at 18px', async () => {
     const m = await mount(h(InsightPanelIcon))
     const svg = query<SVGSVGElement>(m.container, 'svg')
-    assert.equal(svg.getAttribute('width'), '18')
+    assertElementAttribute(m.container, 'svg', 'width', '18')
     assert.ok(svg.innerHTML.includes('currentColor'), 'the mono mask inks the sheet')
     await m.unmount()
   })
@@ -934,19 +925,13 @@ describe('ContextIcon', () => {
     const svg = query<SVGSVGElement>(m.container, 'svg')
     assert.equal(svg.innerHTML.match(/fill="#[0-9A-Fa-f]{6}"/g), null, 'no palette fill survives')
     const rects = queryAll<SVGRectElement>(m.container, 'rect')
-    assert.equal(
-      rects.filter(r => r.getAttribute('fill') === 'currentColor').length,
-      1,
-      'one current-colour shape carries the whole glyph',
-    )
-    assert.equal(queryAll<SVGPathElement>(m.container, 'path').length, 10)
+    assert.equal(rects.filter(r => r.getAttribute('fill') === 'currentColor').length, 1, 'one current-colour shape carries the whole glyph')
+    assertElementCount(m.container, 'path', 10)
     const [hole, thin] = queryAll<SVGMaskElement>(m.container, 'mask')
     assert.match(hole.id, /-hole$/)
     assert.match(thin.id, /-thin$/)
     const shifts = queryAll<SVGRectElement>(thin, 'rect').filter(r => r.getAttribute('fill') === '#000')
-    assert.deepEqual(shifts.map(r => r.getAttribute('transform')), [
-      'translate(17 0)', 'translate(-17 0)', 'translate(0 17)', 'translate(0 -17)',
-    ])
+    assert.deepEqual(shifts.map(r => r.getAttribute('transform')), ['translate(17 0)', 'translate(-17 0)', 'translate(0 17)', 'translate(0 -17)'])
     assert.ok(shifts.every(r => r.getAttribute('mask') === `url(#${hole.id})`))
     await m.unmount()
   })
@@ -982,9 +967,8 @@ describe('makeContextTabTitle — the chip-title seat', () => {
     const { t } = makeKit()
     const Title = makeContextTabTitle(t)
     const m = await mount(h(Title))
-    assert.equal(query<SVGSVGElement>(m.container, 'svg').getAttribute('width'), '16')
-    const label = query<HTMLSpanElement>(m.container, '.lc-title-label')
-    assert.equal(text(label), 'Context')
+    assertElementAttribute(m.container, 'svg', 'width', '16')
+    assertElementText(m.container, '.lc-title-label', 'Context')
     await m.unmount()
   })
 

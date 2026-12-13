@@ -4,7 +4,7 @@ import { describe, test } from 'vitest'
 import { makeLegend, makeStackedBar, SEGMENT_ANIMATION_MAX } from '../../../src/client/components/stackedBar'
 import { type PartsPart } from '../../../src/client/categories'
 import { type ContextReserve } from '../../../src/client/reserve'
-import { click, domRect, hover, makeKit, mount, query, queryAll, statRows, tipRows, unhover, surfaceNode, text } from '../helpers/kit'
+import { assertElementAttribute, assertElementHasClasses, assertElementCount, assertElementText, assertTextIncludesAll, textOfElement, textsOfElements, click, domRect, hover, makeKit, mount, query, queryAll, statRows, tipRows, unhover, surfaceNode, text } from '../helpers/kit'
 import { makeRequestDetail } from '../../../src/client/components/requestDetail'
 import { type RequestRecord, type ContextEventRecord, type SurfaceNode } from '../../../src/shared/types'
 import { type ConversationNodeLike } from '../../../src/client/services'
@@ -30,9 +30,9 @@ describe('StackedBar layout', () => {
     const m = await mount(h(StackedBar, { parts: [] }))
     const stack = query(m.container, '.lc-stacked')
     assert.equal(stack.style.height, '14px')
-    assert.equal(queryAll(m.container, '.lc-stacked-seg').length, 0)
-    assert.equal(queryAll(m.container, '.lc-stacked-free').length, 0)
-    assert.equal(queryAll(m.container, '.lc-reserve').length, 0)
+    assertElementCount(m.container, '.lc-stacked-seg', 0)
+    assertElementCount(m.container, '.lc-stacked-free', 0)
+    assertElementCount(m.container, '.lc-reserve', 0)
     const box = query(m.container, '.lc-occupied-box')
     assert.equal(box.className, 'lc-occupied-box')
     assert.equal(box.style.width, '0%')
@@ -46,7 +46,7 @@ describe('StackedBar layout', () => {
   test('segment widths split the used total or the window; zero-value parts are skipped and a custom height applies', async () => {
     const full = await mount(h(StackedBar, { parts: [part('system', 700), part('user', 300)] }))
     assert.deepEqual(queryAll(full.container, '.lc-stacked-seg').map(s => s.style.width), ['70%', '30%'])
-    assert.equal(queryAll(full.container, '.lc-stacked-free').length, 0)
+    assertElementCount(full.container, '.lc-stacked-free', 0)
     await full.unmount()
 
     const windowed = await mount(h(StackedBar, { parts: [part('user', 1000)], max: 2000 }))
@@ -56,18 +56,18 @@ describe('StackedBar layout', () => {
 
     const over = await mount(h(StackedBar, { parts: [part('user', 1000)], max: 500 }))
     assert.equal(query(over.container, '.lc-stacked-seg').style.width, '100%')
-    assert.equal(queryAll(over.container, '.lc-stacked-free').length, 0)
+    assertElementCount(over.container, '.lc-stacked-free', 0)
     await over.unmount()
 
     const custom = await mount(h(StackedBar, { parts: [part('user', 0), part('system', 100)], height: 22 }))
-    assert.equal(queryAll(custom.container, '.lc-stacked-seg').length, 1)
+    assertElementCount(custom.container, '.lc-stacked-seg', 1)
     assert.equal(query(custom.container, '.lc-stacked').style.height, '22px')
     await custom.unmount()
   })
 
   test('tip={false} drops the tooltip slot entirely', async () => {
     const m = await mount(h(StackedBar, { parts: [part('user', 100)], tip: false, hoverKey: 'user' }))
-    assert.equal(queryAll(m.container, '.lc-bar-tip').length, 0)
+    assertElementCount(m.container, '.lc-bar-tip', 0)
     await m.unmount()
   })
 })
@@ -103,7 +103,7 @@ describe('StackedBar hover link', () => {
     const m = await mount(h(HoverHarness, { parts: [part('system', 100, 120), part('user', 900)], max: 2000 }))
     const segs = queryAll(m.container, '.lc-stacked-seg')
     await hover(segs[1])
-    assert.ok(query(m.container, '.lc-stacked').className.includes('lc-stacked-dim'))
+    assertElementHasClasses(m.container, '.lc-stacked', ['lc-stacked-dim'])
     assert.ok(segs[1].className.includes('lc-stacked-seg-on'))
     assert.ok(!segs[0].className.includes('lc-stacked-seg-on'))
     const box = query(m.container, '.lc-occupied-box')
@@ -116,9 +116,9 @@ describe('StackedBar hover link', () => {
     assert.equal(tip.style.left, '27.5%')
     assert.equal(tip.style.transform, '')
     await unhover(query(m.container, '.lc-stacked'))
-    assert.equal(query(m.container, '.lc-stacked').className, 'lc-stacked')
-    assert.equal(query(m.container, '.lc-bar-tip').className, 'lc-tip lc-bar-tip')
-    assert.equal(query(m.container, '.lc-occupied-box').className, 'lc-occupied-box')
+    assertElementAttribute(m.container, '.lc-stacked', 'class', 'lc-stacked')
+    assertElementAttribute(m.container, '.lc-bar-tip', 'class', 'lc-tip lc-bar-tip')
+    assertElementAttribute(m.container, '.lc-occupied-box', 'class', 'lc-occupied-box')
     await hover(segs[0])
     assert.deepEqual(statRows(tip), ['System Prompt', '≈120', '12% of used context'])
     assert.equal(tip.style.left, '2.5%')
@@ -128,26 +128,26 @@ describe('StackedBar hover link', () => {
   test('hovering the free track shows the free-window tooltip', async () => {
     const m = await mount(h(HoverHarness, { parts: [part('user', 1000)], max: 2000 }))
     await hover(query(m.container, '.lc-stacked-free'))
-    assert.ok(query(m.container, '.lc-stacked-free').className.includes('lc-stacked-free-on'))
+    assertElementHasClasses(m.container, '.lc-stacked-free', ['lc-stacked-free-on'])
     const tip = query(m.container, '.lc-bar-tip')
     assert.ok(tip.className.includes('lc-bar-tip-on'))
     assert.deepEqual(statRows(tip), ['Free Window', '1.0k', '50% of window'])
-    assert.equal(queryAll(tip, '.lc-bar-tip-dot').length, 0, 'a window slice has no category colour')
+    assertElementCount(tip, '.lc-bar-tip-dot', 0, 'a window slice has no category colour')
     assert.equal(tip.style.left, '75%')
     await unhover(query(m.container, '.lc-stacked'))
-    assert.equal(query(m.container, '.lc-bar-tip').className, 'lc-tip lc-bar-tip')
+    assertElementAttribute(m.container, '.lc-bar-tip', 'class', 'lc-tip lc-bar-tip')
     await m.unmount()
   })
 
   test('an unresolvable hover key: no free track dims without a tooltip; a zero-value part floats none', async () => {
     const m = await mount(h(StackedBar, { parts: [part('user', 1000)], hoverKey: 'free' }))
-    assert.ok(query(m.container, '.lc-stacked').className.includes('lc-stacked-dim'))
-    assert.equal(queryAll(m.container, '.lc-stacked-free').length, 0)
-    assert.equal(query(m.container, '.lc-bar-tip').className, 'lc-tip lc-bar-tip')
+    assertElementHasClasses(m.container, '.lc-stacked', ['lc-stacked-dim'])
+    assertElementCount(m.container, '.lc-stacked-free', 0)
+    assertElementAttribute(m.container, '.lc-bar-tip', 'class', 'lc-tip lc-bar-tip')
     await m.unmount()
 
     const zero = await mount(h(StackedBar, { parts: [part('zero', 0)], hoverKey: 'zero' }))
-    assert.equal(query(zero.container, '.lc-bar-tip').className, 'lc-tip lc-bar-tip')
+    assertElementAttribute(zero.container, '.lc-bar-tip', 'class', 'lc-tip lc-bar-tip')
     await zero.unmount()
   })
 
@@ -215,7 +215,7 @@ describe('StackedBar hover link', () => {
     await hover(query(m.container, '.lc-stacked-seg'))
     await hover(query(m.container, '.lc-stacked-free'))
     await unhover(query(m.container, '.lc-stacked'))
-    assert.equal(query(m.container, '.lc-stacked').className, 'lc-stacked')
+    assertElementAttribute(m.container, '.lc-stacked', 'class', 'lc-stacked')
     await m.unmount()
   })
 
@@ -257,20 +257,20 @@ describe('StackedBar reserve masks', () => {
     const output = query(m.container, '.lc-reserve-output')
     assert.equal(output.style.left, '90%')
     assert.equal(output.style.width, '10%')
-    assert.equal(queryAll(m.container, '.lc-trigger').length, 0)
+    assertElementCount(m.container, '.lc-trigger', 0)
     await hover(headroom)
     const tip = query(m.container, '.lc-bar-tip')
     assert.ok(tip.className.includes('lc-bar-tip-on'))
     assert.deepEqual(statRows(tip), ['Compaction Headroom', '100', 'Auto-compaction is expected to fire at 80% of the window'])
     assert.equal(tip.style.left, '85%')
-    assert.equal(query(m.container, '.lc-stacked').className, 'lc-stacked')
+    assertElementAttribute(m.container, '.lc-stacked', 'class', 'lc-stacked')
     await unhover(headroom)
-    assert.equal(query(m.container, '.lc-bar-tip').className, 'lc-tip lc-bar-tip')
+    assertElementAttribute(m.container, '.lc-bar-tip', 'class', 'lc-tip lc-bar-tip')
     await hover(output)
     assert.deepEqual(statRows(query(m.container, '.lc-bar-tip')), ['LLM Output Reservation', '100', 'The model\'s maximum output tokens'])
     assert.equal(query(m.container, '.lc-bar-tip').style.left, '95%')
     await unhover(query(m.container, '.lc-stacked'))
-    assert.equal(query(m.container, '.lc-bar-tip').className, 'lc-tip lc-bar-tip')
+    assertElementAttribute(m.container, '.lc-bar-tip', 'class', 'lc-tip lc-bar-tip')
 
     const over = await mount(h(HoverHarness, { parts: [part('user', 2000)], max: 1000, reserve: RESERVE }))
     assert.equal(query(over.container, '.lc-reserve-headroom').style.left, '40%')
@@ -297,19 +297,19 @@ describe('StackedBar reserve masks', () => {
     const tip = query(m.container, '.lc-bar-tip')
     assert.deepEqual(tipRows(tip), ['Auto-compaction trigger', '800 · 80% of window', 'Compaction fires when the used tokens reach this line'])
     assert.equal(tip.style.left, '80%')
-    assert.equal(query(m.container, '.lc-stacked').className, 'lc-stacked')
+    assertElementAttribute(m.container, '.lc-stacked', 'class', 'lc-stacked')
     await unhover(line)
-    assert.equal(query(m.container, '.lc-bar-tip').className, 'lc-tip lc-bar-tip')
+    assertElementAttribute(m.container, '.lc-bar-tip', 'class', 'lc-tip lc-bar-tip')
     await m.unmount()
   })
 
   test('a zero-extent mask is dropped; an output-only reserve renders the rightmost mask alone', async () => {
     const m = await mount(h(HoverHarness, { parts: [part('user', 100)], max: 1000, reserve: { threshold: 1000, headroom: 0, output: 0 } }))
-    assert.equal(queryAll(m.container, '.lc-reserve').length, 0)
-    assert.equal(queryAll(m.container, '.lc-trigger').length, 0)
+    assertElementCount(m.container, '.lc-reserve', 0)
+    assertElementCount(m.container, '.lc-trigger', 0)
     await m.update(h(HoverHarness, { parts: [part('user', 100)], max: 1000, reserve: { threshold: 900, headroom: 0, output: 100 } }))
-    assert.equal(queryAll(m.container, '.lc-reserve-headroom').length, 0)
-    assert.equal(queryAll(m.container, '.lc-trigger').length, 0)
+    assertElementCount(m.container, '.lc-reserve-headroom', 0)
+    assertElementCount(m.container, '.lc-trigger', 0)
     const output = query(m.container, '.lc-reserve-output')
     assert.equal(output.style.left, '90%')
     assert.equal(output.style.width, '10%')
@@ -319,11 +319,11 @@ describe('StackedBar reserve masks', () => {
   test('not rendered without a positive window, even when configured', async () => {
     const reserve = RESERVE
     const m = await mount(h(StackedBar, { parts: [part('user', 100)], reserve }))
-    assert.equal(queryAll(m.container, '.lc-reserve').length, 0)
-    assert.equal(queryAll(m.container, '.lc-trigger').length, 0)
+    assertElementCount(m.container, '.lc-reserve', 0)
+    assertElementCount(m.container, '.lc-trigger', 0)
     await m.update(h(StackedBar, { parts: [part('user', 100)], max: 0, reserve }))
-    assert.equal(queryAll(m.container, '.lc-reserve').length, 0)
-    assert.equal(queryAll(m.container, '.lc-trigger').length, 0)
+    assertElementCount(m.container, '.lc-reserve', 0)
+    assertElementCount(m.container, '.lc-trigger', 0)
     await m.unmount()
   })
 })
@@ -334,14 +334,14 @@ describe('Legend', () => {
     const chips = queryAll(m.container, '.lc-chip')
     assert.equal(chips.length, 2)
     assert.equal(chips[0].getAttribute('title'), 'of used context')
-    assert.equal(query(chips[0], '.lc-chip-label').textContent, 'System Prompt')
-    assert.equal(query(chips[0], '.lc-chip-nums').textContent, '≈12012%')
-    assert.equal(query(chips[1], '.lc-chip-nums').textContent, '≈90088%')
+    assertElementText(chips[0], '.lc-chip-label', 'System Prompt')
+    assertElementText(chips[0], '.lc-chip-nums', '≈12012%')
+    assertElementText(chips[1], '.lc-chip-nums', '≈90088%')
     await m.unmount()
 
     const zero = await mount(h(Legend, { parts: [part('user', 0)] }))
-    assert.equal(query(zero.container, '.lc-chip-nums').textContent, '≈0')
-    assert.equal(queryAll(zero.container, 'em').length, 0)
+    assertElementText(zero.container, '.lc-chip-nums', '≈0')
+    assertElementCount(zero.container, 'em', 0)
     await zero.unmount()
   })
 
@@ -387,8 +387,8 @@ describe('StackedBar DNA bands', () => {
     assert.ok(segs[0].className.includes('lc-stacked-seg-on'))
     assert.ok(segs[1].className.includes('lc-stacked-seg-on'))
     assert.ok(!segs[2].className.includes('lc-stacked-seg-on'))
-    assert.ok(query(m.container, '.lc-stacked').className.includes('lc-stacked-dim'))
-    assert.equal(query(m.container, '.lc-bar-tip').className, 'lc-tip lc-bar-tip', 'no exact key — no tooltip')
+    assertElementHasClasses(m.container, '.lc-stacked', ['lc-stacked-dim'])
+    assertElementAttribute(m.container, '.lc-bar-tip', 'class', 'lc-tip lc-bar-tip', 'no exact key — no tooltip')
     await m.update(h(StackedBar, { parts, hoverKey: 'n3' }))
     const segs2 = queryAll(m.container, '.lc-stacked-seg')
     assert.ok(!segs2[0].className.includes('lc-stacked-seg-on'))
@@ -423,12 +423,7 @@ describe('StackedBar DNA bands', () => {
       assert.equal(el.getAttribute('tabindex'), '0')
       assert.ok(el.className.includes('lc-stacked-rest-pick'))
     }
-    assert.deepEqual(rest.map(el => el.getAttribute('aria-label')), [
-      'Free Window 900',
-      'Compaction Headroom 60',
-      'LLM Output Reservation 100',
-      'Auto-compaction trigger',
-    ])
+    assert.deepEqual(rest.map(el => el.getAttribute('aria-label')), ['Free Window 900', 'Compaction Headroom 60', 'LLM Output Reservation 100', 'Auto-compaction trigger'])
     for (const el of rest) await click(el)
     assert.equal(picks, 4)
     await act(async () => { rest[3].dispatchEvent(new KeyboardEvent('keydown', { key: 'a', bubbles: true })) })
@@ -485,6 +480,7 @@ describe('StackedBar minBand floor', () => {
 
   test('past the segment cap the entrance animation is dropped, band for band', async () => {
     const few = await mount(h(StackedBar, { parts: [part('user', 4), part('system', 3), part('assistant', 2), part('inject', 1)] }))
+    assertElementCount(few.container, '.lc-stacked-seg', 4)
     assert.ok(queryAll(few.container, '.lc-stacked-seg').every(s => s.className.includes('animate-lc-stacked-in')))
     await few.unmount()
 
@@ -521,7 +517,7 @@ describe('StackedBar keyboard picks', () => {
     await m.unmount()
 
     const inert = await mount(h(StackedBar, { parts: [part('user', 4)] }))
-    assert.equal(query(inert.container, '.lc-stacked-seg').getAttribute('role'), null)
+    assertElementAttribute(inert.container, '.lc-stacked-seg', 'role', null)
     await inert.unmount()
 
     const hovers: (string | null)[] = []
@@ -568,22 +564,22 @@ describe('RequestDetail header', () => {
 
   test('step detail: title, time, usage chips, per-category chips', async () => {
     const m = await mount(h(RequestDetail, { request: req({ prompt: 1000, output: 120, cacheRead: 500, tps: 60.5, activeMs: 45_200 }) }))
-    const head = text(query(m.container, '.lc-detail-head'))
+    const head = textOfElement(m.container, '.lc-detail-head')
     assert.ok(head.includes('Turn 1 · Step 1 of 1'), 'no stepsOf getter degrades to a 1-step turn')
     assert.ok(!head.includes('Last Step') && !head.includes('Delta'), 'a cumulative single-step request carries no last-step or delta tag')
-    assert.deepEqual(['Actual 1.0k', 'Output 120', 'Cache 50.00%', 'Throughput 60.5 tok/s'].filter(token => !head.includes(token)), [], 'the usage chips price the prompt, the output, the cache share truncated to two decimals, and the rate to one')
+    assertTextIncludesAll(head, ['Actual 1.0k', 'Output 120', 'Cache 50.00%', 'Throughput 60.5 tok/s'], 'the usage chips price the prompt, the output, the cache share truncated to two decimals, and the rate to one')
     const rate = queryAll(m.container, '.lc-detail-head .lc-detail-metric').find(el => text(el).startsWith('Throughput'))
     assert.ok(rate?.getAttribute('title')?.includes('Output tokens ÷ generation time'), 'the chip explains its figure')
     assert.ok(head.includes('Duration 45.2s'), 'the step duration in the shared formatter')
     const duration = queryAll(m.container, '.lc-detail-head .lc-detail-metric').find(el => text(el).startsWith('Duration'))
     assert.ok(duration?.getAttribute('title')?.includes('Step start to end'), 'the duration chip names its step window')
     const ms = await mount(h(RequestDetail, { request: req({}), stepsOf: (turn) => (turn === 1 ? 7 : 1) }))
-    assert.ok(text(query(ms.container, '.lc-detail-head')).includes('Turn 1 · Step 1 of 7'))
+    assert.ok(textOfElement(ms.container, '.lc-detail-head').includes('Turn 1 · Step 1 of 7'))
     await ms.unmount()
     const chips = queryAll(m.container, '.lc-legend .lc-chip')
     assert.equal(chips.length, 7)
-    assert.ok(text(chips[0]).includes('System Prompt') && text(chips[0]).includes('≈100'), 'the chip names the category and its raw count')
-    const pcts = queryAll(m.container, '.lc-chip-nums em').map(el => text(el))
+    assertTextIncludesAll(text(chips[0]), ['System Prompt', '≈100'], 'the chip names the category and its raw count')
+    const pcts = textsOfElements(m.container, '.lc-chip-nums em')
     assert.equal(pcts[0], '8%', 'the share rides the used total: 100 of 1300')
     assert.deepEqual(anatomy(m.container), Array.from({ length: 7 }, () => CHIP_ANATOMY))
     await m.unmount()
@@ -591,39 +587,39 @@ describe('RequestDetail header', () => {
 
   test('usage chips drop out when the figures are absent; cache falls back to a dash when nothing was billed', async () => {
     const m = await mount(h(RequestDetail, { request: req({}) }))
-    const head = text(query(m.container, '.lc-detail-head'))
+    const head = textOfElement(m.container, '.lc-detail-head')
     assert.deepEqual(['Actual', 'Output', 'Cache', 'Throughput'].filter(token => head.includes(token)), [], 'no usage → no usage chip')
     await m.unmount()
 
     const m2 = await mount(h(RequestDetail, { request: req({ prompt: 0, cacheRead: 0 }) }))
-    const head2 = text(query(m2.container, '.lc-detail-head'))
+    const head2 = textOfElement(m2.container, '.lc-detail-head')
     assert.ok(head2.includes('Cache —%'), 'prompt 0 → cacheHitPercent null → dash')
     assert.deepEqual(['Output', 'Throughput'].filter(token => head2.includes(token)), [], 'no output or throughput chip without a generated count or rate')
     await m2.unmount()
 
     const m3 = await mount(h(RequestDetail, { request: req({ output: 120, tps: Number.NaN }) }))
-    assert.ok(!text(query(m3.container, '.lc-detail-head')).includes('Throughput'), 'a non-finite rate degrades to no chip')
+    assert.ok(!textOfElement(m3.container, '.lc-detail-head').includes('Throughput'), 'a non-finite rate degrades to no chip')
     await m3.unmount()
 
     const m5 = await mount(h(RequestDetail, { request: req({ output: 120, tps: 2_000 }) }))
-    assert.ok(!text(query(m5.container, '.lc-detail-head')).includes('Throughput'), 'an implausible rate degrades to no chip')
+    assert.ok(!textOfElement(m5.container, '.lc-detail-head').includes('Throughput'), 'an implausible rate degrades to no chip')
     await m5.unmount()
 
     const m4 = await mount(h(RequestDetail, { request: req({ activeMs: 0 }) }))
-    assert.ok(!text(query(m4.container, '.lc-detail-head')).includes('Duration'), 'a zero-length step shows no duration')
+    assert.ok(!textOfElement(m4.container, '.lc-detail-head').includes('Duration'), 'a zero-length step shows no duration')
     await m4.unmount()
   })
 
   test('turn aggregate shows the step count and the last-step tag; stepCount 1 stays a step', async () => {
     const m = await mount(h(RequestDetail, { request: req({ turn: 2, stepCount: 3, output: 120, tps: 60.5, activeMs: 90_000 }) }))
-    const head = text(query(m.container, '.lc-detail-head'))
-    assert.ok(head.includes('Turn 2 · 3 steps') && head.includes('Last Step'), 'the aggregate row counts the steps and tags the last one')
+    const head = textOfElement(m.container, '.lc-detail-head')
+    assertTextIncludesAll(head, ['Turn 2 · 3 steps', 'Last Step'], 'the aggregate row counts the steps and tags the last one')
     assert.ok(head.includes('Throughput 60.5 tok/s'), 'the aggregate row keeps the last step\'s rate')
     assert.ok(!head.includes('Duration'), 'the aggregate row mixes last-step figures only, so no step duration')
     await m.unmount()
 
     const m2 = await mount(h(RequestDetail, { request: req({ turn: 2, step: 4, stepCount: 1 }) }))
-    const head2 = text(query(m2.container, '.lc-detail-head'))
+    const head2 = textOfElement(m2.container, '.lc-detail-head')
     assert.ok(head2.includes('Turn 2 · Step 4'))
     assert.ok(!head2.includes('Last Step'))
     await m2.unmount()
@@ -633,10 +629,10 @@ describe('RequestDetail header', () => {
       system: 1, tools: 1, user: 1, inject: 0, assistant: 1, tool: 0, total: 4,
     }
     const m3 = await mount(h(RequestDetail, { request: bare }))
-    assert.ok(text(query(m3.container, '.lc-detail-head')).includes('Turn 0 · Step 0'))
+    assert.ok(textOfElement(m3.container, '.lc-detail-head').includes('Turn 0 · Step 0'))
     await m3.unmount()
     const m4 = await mount(h(RequestDetail, { request: { ...bare, stepCount: 2 } }))
-    assert.ok(text(query(m4.container, '.lc-detail-head')).includes('Turn 0 · 2 steps'))
+    assert.ok(textOfElement(m4.container, '.lc-detail-head').includes('Turn 0 · 2 steps'))
     await m4.unmount()
   })
 
@@ -652,11 +648,11 @@ describe('RequestDetail header', () => {
     await m.unmount()
 
     const m4 = await mount(h(RequestDetail, { request: req({}), marker: { seq: 9, time: 1, kind: 'prune' } }))
-    assert.equal(queryAll(m4.container, '.lc-detail-marker').length, 0)
+    assertElementCount(m4.container, '.lc-detail-marker', 0)
     await m4.unmount()
 
     const m5 = await mount(h(RequestDetail, { request: req({}), marker: null }))
-    assert.equal(queryAll(m5.container, '.lc-detail-marker').length, 0)
+    assertElementCount(m5.container, '.lc-detail-marker', 0)
     await m5.unmount()
   })
 })
@@ -666,7 +662,7 @@ describe('RequestDetail delta mode', () => {
     const request = req({ system: 150, tools: 200, user: 250, inject: 0, assistant: 300, tool: 350, total: 1250, prompt: 900, tps: 60.5, activeMs: 45_200 })
     const prev = req({ ...FULL, inject: 0 })
     const m = await mount(h(RequestDetail, { request, prev }))
-    const head = text(query(m.container, '.lc-detail-head'))
+    const head = textOfElement(m.container, '.lc-detail-head')
     assert.ok(head.includes('Delta'), 'delta tag shown')
     assert.deepEqual(['Actual', 'Throughput', 'Duration'].filter(token => head.includes(token)), [], 'delta mode drops the usage chips')
     const metric = query(m.container, '.lc-detail-metric')
@@ -678,7 +674,7 @@ describe('RequestDetail delta mode', () => {
     assert.ok(text(figs[2]).includes('-50'))
     assert.ok(figs[2].className.includes('lc-chip-nums-down'))
     assert.ok(!figs[1].className.includes('lc-chip-nums-up'), 'zero delta is neutral')
-    assert.equal(queryAll(m.container, '.lc-chip-nums em').length, 0, 'a signed change carries no share')
+    assertElementCount(m.container, '.lc-chip-nums em', 0, 'a signed change carries no share')
     assert.deepEqual(anatomy(m.container), Array.from({ length: 7 }, () => CHIP_ANATOMY), 'delta chips carry no diverging bar')
     await m.unmount()
   })
@@ -688,8 +684,8 @@ describe('RequestDetail delta mode', () => {
     const metric = query(m.container, '.lc-detail-metric')
     assert.ok(metric.className.includes('lc-detail-metric-up'))
     assert.ok(text(metric).includes('Δ +1.3k'))
-    assert.equal(queryAll(m.container, '.lc-chip-nums-down').length, 0)
-    assert.equal(queryAll(m.container, '.lc-chip-nums-up').length, 6, 'every non-zero category reads up')
+    assertElementCount(m.container, '.lc-chip-nums-down', 0)
+    assertElementCount(m.container, '.lc-chip-nums-up', 6, 'every non-zero category reads up')
     await m.unmount()
 
     const m2 = await mount(h(RequestDetail, {
@@ -699,17 +695,17 @@ describe('RequestDetail delta mode', () => {
     const metric2 = query(m2.container, '.lc-detail-metric')
     assert.ok(metric2.className.includes('lc-detail-metric-down'))
     assert.ok(text(metric2).includes('Δ -1.3k'))
-    assert.equal(queryAll(m2.container, '.lc-chip-nums-up').length, 0)
-    assert.equal(queryAll(m2.container, '.lc-chip-nums-down').length, 6)
+    assertElementCount(m2.container, '.lc-chip-nums-up', 0)
+    assertElementCount(m2.container, '.lc-chip-nums-down', 6)
     await m2.unmount()
 
     const zero = await mount(h(RequestDetail, {
       request: req({ system: 0, tools: 0, user: 0, inject: 0, assistant: 0, tool: 0, total: 0 }),
     }))
-    const zeroFigs = queryAll(zero.container, '.lc-chip-nums').map(el => text(el))
+    const zeroFigs = textsOfElements(zero.container, '.lc-chip-nums')
     assert.equal(zeroFigs.length, 7)
     assert.ok(zeroFigs.every(f => f === '≈0'))
-    assert.equal(queryAll(zero.container, '.lc-chip-nums em').length, 0)
+    assertElementCount(zero.container, '.lc-chip-nums em', 0)
     await zero.unmount()
   })
 })
@@ -726,12 +722,12 @@ describe('RequestDetail composition bar hover-link', () => {
     const chips = queryAll(m.container, '.lc-legend .lc-chip')
     assert.ok(chips[1].className.includes('lc-chip-on'), 'the tools chip lights too')
     assert.ok(chips.filter(c => c.className.includes('lc-chip-on')).length === 1)
-    assert.equal(queryAll(m.container, '.lc-bar-tip').length, 0, 'a mirrored hover floats no tooltip')
+    assertElementCount(m.container, '.lc-bar-tip', 0, 'a mirrored hover floats no tooltip')
 
     const m2 = await mount(h(RequestDetail, { request: req({}) }))
-    assert.equal(query(m2.container, '.lc-stacked').className, 'lc-stacked')
-    assert.equal(queryAll(m2.container, '.lc-chip-on').length, 0)
-    assert.equal(queryAll(m2.container, '.lc-bar-tip').length, 0)
+    assertElementAttribute(m2.container, '.lc-stacked', 'class', 'lc-stacked')
+    assertElementCount(m2.container, '.lc-chip-on', 0)
+    assertElementCount(m2.container, '.lc-bar-tip', 0)
     await m2.unmount()
     await m.unmount()
 
@@ -752,8 +748,8 @@ describe('RequestDetail brief section', () => {
 
   test('the brief lane is constant: an absent brief reserves its height, not collapse', async () => {
     const m = await mount(h(RequestDetail, { request: req({}), brief: null }))
-    assert.equal(queryAll(m.container, '.lc-brief').length, 1, 'the lane always renders')
-    assert.equal(queryAll(m.container, '.lc-brief-row').length, 1, 'only the always-present In row placeholder')
+    assertElementCount(m.container, '.lc-brief', 1, 'the lane always renders')
+    assertElementCount(m.container, '.lc-brief-row', 1, 'only the always-present In row placeholder')
     await m.unmount()
   })
 
@@ -771,19 +767,19 @@ describe('RequestDetail brief section', () => {
     const m = await mount(h(RequestDetail, { request: req({}), brief, convOf: (seq) => seq === 21 ? convOk : undefined }))
     const rows = queryAll(m.container, '.lc-brief-row')
     assert.equal(rows.length, 3)
-    assert.ok(text(rows[0]).includes('please refactor this') && text(rows[0]).includes('User'), 'the opener row carries the user text under its tag')
+    assertTextIncludesAll(text(rows[0]), ['please refactor this', 'User'], 'the opener row carries the user text under its tag')
     const chips = queryAll(rows[1], '.lc-brief-chip')
     assert.equal(chips.length, 3, 'inputs capped at MAX_CHIPS')
     assert.ok(text(rows[1]).includes('+1'), 'overflow pill counts the hidden inputs')
-    assert.ok(text(chips[0]).includes('bash') && text(chips[0]).includes('list files'), 'tool chip: name tag + call summary')
-    assert.ok(text(chips[1]).includes('State Snapshot') && text(chips[1]).includes('Snapshot: state v2'))
+    assertTextIncludesAll(text(chips[0]), ['bash', 'list files'], 'tool chip: name tag + call summary')
+    assertTextIncludesAll(text(chips[1]), ['State Snapshot', 'Snapshot: state v2'])
     assert.ok(text(chips[2]).includes('Image ×3'), 'user chip counts attachments')
     assert.equal(rows[0].tagName, 'DIV')
     assert.ok(!chips[0].className.includes('lc-brief-chip-link'))
     const replyChip = query(rows[2], '.lc-brief-chip')
     assert.ok(replyChip.className.includes('lc-brief-chip-grow'))
-    assert.ok(text(replyChip).includes('bash › write') && text(replyChip).includes('done'), 'the reply chip carries the join and its text')
-    assert.equal(queryAll(m.container, '.lc-brief-tip').length, 3)
+    assertTextIncludesAll(text(replyChip), ['bash › write', 'done'], 'the reply chip carries the join and its text')
+    assertElementCount(m.container, '.lc-brief-tip', 3)
     assert.equal(chips[0].getAttribute('title'), 'bash · list files')
     await m.unmount()
   })
@@ -804,7 +800,7 @@ describe('RequestDetail brief section', () => {
     const m = await mount(h(RequestDetail, { request: req({}), brief, onLocate, convOf: (seq) => seq === 21 ? convOk : undefined }))
     const rows = queryAll(m.container, '.lc-brief-row')
     assert.equal(rows[0].tagName, 'BUTTON', 'rows become buttons when locate is wired')
-    assert.equal(queryAll(rows[1], '.lc-br-err-dot').length, 1)
+    assertElementCount(rows[1], '.lc-br-err-dot', 1)
     const chip = queryAll(rows[1], '.lc-brief-chip')[1]
     assert.ok(chip.className.includes('lc-brief-chip-link'))
     await click(chip)
@@ -848,21 +844,21 @@ describe('RequestDetail brief section', () => {
       text(queryAll(m.container, '.lc-brief-chip')[i])
 
     const m1 = await render(inputs.slice(0, 3))
-    assert.ok(chipText(m1, 0).includes('Skill · code-review') && chipText(m1, 0).includes('load skill'))
+    assertTextIncludesAll(chipText(m1, 0), ['Skill · code-review', 'load skill'])
     assert.equal(chipText(m1, 1), 'read', 'tool name tag without a join leaves no text')
     assert.equal(chipText(m1, 2), 'Tool Result', 'untagged tool falls back to the placeholder text')
     await m1.unmount()
 
     const m2 = await render(inputs.slice(3, 6))
-    assert.ok(chipText(m2, 0).includes('bash') && chipText(m2, 0).includes('looking'))
-    assert.ok(chipText(m2, 1).includes('write') && chipText(m2, 1).includes('a.ts'), 'block summary through the join')
+    assertTextIncludesAll(chipText(m2, 0), ['bash', 'looking'])
+    assertTextIncludesAll(chipText(m2, 1), ['write', 'a.ts'], 'block summary through the join')
     assert.equal(chipText(m2, 2), 'read', 'breadcrumb from the join, no preview text')
     await m2.unmount()
 
     const m3 = await render(inputs.slice(6, 9))
     assert.equal(chipText(m3, 0), '(empty reply)')
-    assert.ok(chipText(m3, 1).includes('Agent Relay') && chipText(m3, 1).includes('from agent'))
-    assert.ok(chipText(m3, 2).includes('Context Injection') && chipText(m3, 2).includes('plain'))
+    assertTextIncludesAll(chipText(m3, 1), ['Agent Relay', 'from agent'])
+    assertTextIncludesAll(chipText(m3, 2), ['Context Injection', 'plain'])
     await m3.unmount()
 
     const m4 = await render(inputs.slice(9))
@@ -874,7 +870,7 @@ describe('RequestDetail brief section', () => {
     assert.equal(chipText(m5, 0), 'Skill · ponytail', 'a text-less skill row tags the name')
     await m5.unmount()
     const m6 = await render([surfaceNode({ seq: 42, cat: 'skill', skill: 'ponytail', text: 'notes inside' })])
-    assert.ok(chipText(m6, 0).includes('Skill · ponytail') && chipText(m6, 0).includes('notes inside'))
+    assertTextIncludesAll(chipText(m6, 0), ['Skill · ponytail', 'notes inside'])
     await m6.unmount()
 
     const m7 = await render([surfaceNode({ seq: 43, cat: 'mystery' as never, text: 'survivor' })])
@@ -908,10 +904,10 @@ describe('RequestDetail brief section', () => {
     const m = await mount(h(RequestDetail, { request: req({}), brief, onLocate }))
     const rows = queryAll(m.container, '.lc-brief-row')
     assert.equal(rows.length, 2, 'the opener row plus the ALWAYS-present In row')
-    assert.equal(queryAll(rows[0], '.lc-brief-fact').length, 0, 'no fact tag on a plain user opener')
-    assert.equal(queryAll(rows[0], '.lc-brief-text').length, 0, 'no text span without preview')
+    assertElementCount(rows[0], '.lc-brief-fact', 0, 'no fact tag on a plain user opener')
+    assertElementCount(rows[0], '.lc-brief-text', 0, 'no text span without preview')
     assert.ok(text(rows[1]).includes('(nothing new)'), 'the empty In row carries the placeholder')
-    assert.equal(queryAll(rows[1], '.lc-brief-chip').length, 0, 'empty state carries no chips')
+    assertElementCount(rows[1], '.lc-brief-chip', 0, 'empty state carries no chips')
     await click(rows[1])
     assert.deepEqual(calls, [], 'a row without a node stays inert even with locate wired')
     await m.unmount()
@@ -923,16 +919,15 @@ describe('RequestDetail brief section', () => {
     const rows2 = queryAll(m2.container, '.lc-brief-row')
     assert.equal(rows2.length, 1)
     assert.ok(text(rows2[0]).includes('In'), 'the single row is the inputs row')
-    assert.equal(queryAll(m2.container, '.lc-brief-more').length, 0, 'no overflow pill at the cap')
+    assertElementCount(m2.container, '.lc-brief-more', 0, 'no overflow pill at the cap')
     await m2.unmount()
 
     const m3 = await mount(h(RequestDetail, {
       request: req({}),
       brief: { opener: surfaceNode({ seq: 7, cat: 'user', text: 'see attached', imgs: 2 }), inputs: [] },
     }))
-    const fact = query(m3.container, '.lc-brief-fact')
-    assert.equal(text(fact), 'Image ×2')
-    assert.ok(text(query(m3.container, '.lc-brief-text')).includes('see attached'))
+    assertElementText(m3.container, '.lc-brief-fact', 'Image ×2')
+    assert.ok(textOfElement(m3.container, '.lc-brief-text').includes('see attached'))
     await m3.unmount()
   })
 })

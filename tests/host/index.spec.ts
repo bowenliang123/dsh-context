@@ -127,7 +127,8 @@ describe('dsh-context host plugin', () => {
     const body = await response.json() as { ok: boolean; value: { summary?: { sessions: number; tokens: number; coverage: { complete: boolean } }; revision?: string } }
     assert.equal(body.ok, true)
     assert.equal(body.value.summary?.sessions, 1, 'the live session enters the hosted summary')
-    assert.equal(body.value.summary?.tokens !== undefined && body.value.summary.tokens >= 0, true)
+    const tokens = body.value.summary?.tokens
+    assert.ok(typeof tokens === 'number' && tokens >= 0, 'the hosted summary counts non-negative tokens')
     assert.equal(typeof body.value.revision, 'string')
     const unchanged = await route.fetch!(new Request('http://dsh.test/api/dsh-context/overview', {
       method: 'POST',
@@ -241,11 +242,7 @@ describe('dsh-context host plugin', () => {
     const timeline = seen.filter(e => e.key === 'contextTimeline')
     assert.ok(timeline.length > 0, 'contextTimeline changes notified')
     const last = timeline.at(-1)?.value
-    assert.equal(
-      createContextTimelineDefinition({}, () => false).wire.viewSchema.safeParse(last).success,
-      true,
-      'the notified value is the validated wire view',
-    )
+    assert.equal(createContextTimelineDefinition({}, () => false).wire.viewSchema.safeParse(last).success, true, 'the notified value is the validated wire view')
     assert.ok(seen.some(e => e.key === 'contextHeaders'), 'contextHeaders changes notified')
   })
 
@@ -341,8 +338,7 @@ describe('dsh-context host plugin', () => {
       message: { role: 'tool', toolCallId: 'c1', content: [{ type: 'text', text: 'ok' }], source: { kind: 'tool', callId: 'c1' } },
     } as never, { surfaceOp: 'append', sourceEventSeqs: [call.seq] })
 
-    const timeline = ctx.sessionProjections.snapshot(session).values.contextTimeline
-    assert.ok(timeline !== undefined)
+    const timeline = ctx.sessionProjections.snapshot(session).values.contextTimeline!
     assert.equal(typeof timeline.detailRev, 'number', 'the split marker rides the slim head')
     assert.deepEqual(timeline.counts, { turns: 1, steps: 1, events: 0, injects: 0, compactions: 0, prunes: 0, modelSwitches: 0, skills: 0 })
     assert.equal(timeline.nodes.length, 0, 'the collections stay off the wire value')
@@ -373,8 +369,7 @@ describe('dsh-context host plugin', () => {
     const { ctx } = await boot()
     const session = ctx.sessions.create()
     appendRealEnvelopes(session)
-    const timeline = ctx.sessionProjections.snapshot(session).values.contextTimeline
-    assert.ok(timeline !== undefined)
+    const timeline = ctx.sessionProjections.snapshot(session).values.contextTimeline!
     assert.equal(timeline.detailRev, undefined, 'no channel, no split marker')
     assert.equal(timeline.nodes.length, 2, 'the collections ride the wire value as before')
   })
@@ -411,8 +406,7 @@ describe('the baseline gate', () => {
     assert.equal(timeline.nodes.length, 0, 'real appends leave no surface nodes')
     assert.equal(timeline.model, undefined, 'no model metadata either')
 
-    const headers = ctx.sessionProjections.snapshot(session).values.contextHeaders
-    assert.ok(headers !== undefined)
+    const headers = ctx.sessionProjections.snapshot(session).values.contextHeaders!
     assert.deepEqual(headers.headers, [], 'the header epoch is not folded either')
   })
 
@@ -455,15 +449,9 @@ describe('streamTimingOf', () => {
       chunk(1500, 'tool-call'),
       { type: 'tool-call-chunks', time0: 1510, index: 2, dt: [], id: 'c1', args: ['{}'] },
     ], 2000)
-    assert.deepEqual(timing.spans, [
-      { kind: 'reasoning', start: 1000, end: 1300 },
-      { kind: 'text', start: 1300, end: 1500 },
-      { kind: 'toolarg', start: 1500, end: 2000 },
-    ])
+    assert.deepEqual(timing.spans, [{ kind: 'reasoning', start: 1000, end: 1300 }, { kind: 'text', start: 1300, end: 1500 }, { kind: 'toolarg', start: 1500, end: 2000 }])
     assert.equal(timing.firstToken, 1010, 'the packed run supplies the token instant')
-    assert.deepEqual(streamTimingOf([chunk(500, 'text')], 900).spans, [
-      { kind: 'text', start: 500, end: 900 },
-    ], 'a single block owns the whole tail to endTime')
+    assert.deepEqual(streamTimingOf([chunk(500, 'text')], 900).spans, [{ kind: 'text', start: 500, end: 900 }], 'a single block owns the whole tail to endTime')
     assert.deepEqual(streamTimingOf([
       chunk(1000, 'reasoning'), chunk(1300, 'text'), chunk(1500, 'reasoning'),
     ], 2000).spans, [
@@ -491,10 +479,7 @@ describe('streamTimingOf', () => {
       { type: 'chunk', time: 'x', chunk: { type: 'block-start', blockType: 'text' } },
       chunk(1500, 'text'),
     ], 2000)
-    assert.deepEqual(timing.spans, [
-      { kind: 'reasoning', start: 1000, end: 1500 },
-      { kind: 'text', start: 1500, end: 2000 },
-    ])
+    assert.deepEqual(timing.spans, [{ kind: 'reasoning', start: 1000, end: 1500 }, { kind: 'text', start: 1500, end: 2000 }])
   })
 
   test('malformed records, hostile containers, no markers, and a non-finite endTime yield zero', () => {
@@ -565,34 +550,20 @@ describe('firstTokenTimeOfStream', () => {
       { type: 'chunk', time: 250, chunk: { type: 'text-delta', text: 'hi' } },
       { type: 'chunk', time: 300, chunk: { type: 'text-delta', text: 'there' } },
     ]), 250)
-    assert.equal(firstTokenTimeOfStream([
-      { type: 'text-chunks', time0: 1000, index: 0, dt: [10, 20], texts: ['a', 'b', 'c'] },
-    ]), 1000)
-    assert.equal(firstTokenTimeOfStream([
-      { type: 'text-chunks', time0: 1000, index: 0, dt: [10, 20], texts: ['', 'b', 'c'] },
-    ]), 1010, 'a leading empty fragment defers the stamp to the next member')
+    assert.equal(firstTokenTimeOfStream([{ type: 'text-chunks', time0: 1000, index: 0, dt: [10, 20], texts: ['a', 'b', 'c'] }]), 1000)
+    assert.equal(firstTokenTimeOfStream([{ type: 'text-chunks', time0: 1000, index: 0, dt: [10, 20], texts: ['', 'b', 'c'] }]), 1010, 'a leading empty fragment defers the stamp to the next member')
     assert.equal(firstTokenTimeOfStream([{ type: 'text-chunks', time0: 9, index: 0, texts: ['a'] }]), 9)
   })
 
   test('reads a reasoning run and a name-bearing tool-call run', () => {
-    assert.equal(firstTokenTimeOfStream([
-      { type: 'reasoning-chunks', time0: 500, index: 0, dt: [5], texts: ['think', 'ing'] },
-    ]), 500)
-    assert.equal(firstTokenTimeOfStream([
-      { type: 'tool-call-chunks', time0: 700, index: 1, dt: [0], id: 'c1', name: 'bash', args: ['{}', '{}'] },
-    ]), 700, 'a name-bearing tool run starts at its first member')
-    assert.equal(firstTokenTimeOfStream([
-      { type: 'tool-call-chunks', time0: 700, index: 1, dt: [3], id: 'c1', args: ['', '{"a":1}'] },
-    ]), 703, 'a nameless tool run defers to the first non-empty arguments fragment')
+    assert.equal(firstTokenTimeOfStream([{ type: 'reasoning-chunks', time0: 500, index: 0, dt: [5], texts: ['think', 'ing'] }]), 500)
+    assert.equal(firstTokenTimeOfStream([{ type: 'tool-call-chunks', time0: 700, index: 1, dt: [0], id: 'c1', name: 'bash', args: ['{}', '{}'] }]), 700, 'a name-bearing tool run starts at its first member')
+    assert.equal(firstTokenTimeOfStream([{ type: 'tool-call-chunks', time0: 700, index: 1, dt: [3], id: 'c1', args: ['', '{"a":1}'] }]), 703, 'a nameless tool run defers to the first non-empty arguments fragment')
   })
 
   test('a packed run whose first member is empty and whose gaps are hostile reads as no token', () => {
-    assert.equal(firstTokenTimeOfStream([
-      { type: 'text-chunks', time0: 1, index: 0, dt: [Number.NaN], texts: ['', 'b'] },
-    ]), undefined)
-    assert.equal(firstTokenTimeOfStream([
-      { type: 'text-chunks', time0: Number.POSITIVE_INFINITY, index: 0, dt: [], texts: ['a'] },
-    ]), undefined)
+    assert.equal(firstTokenTimeOfStream([{ type: 'text-chunks', time0: 1, index: 0, dt: [Number.NaN], texts: ['', 'b'] }]), undefined)
+    assert.equal(firstTokenTimeOfStream([{ type: 'text-chunks', time0: Number.POSITIVE_INFINITY, index: 0, dt: [], texts: ['a'] }]), undefined)
   })
 
   test('malformed records and containers degrade to undefined', () => {
@@ -843,8 +814,7 @@ describe('fallback units over the real registry', () => {
     const session = ctx.sessions.create()
     appendAnything(session)
 
-    const timeline = ctx.sessionProjections.snapshot(session).values.contextTimeline
-    assert.ok(timeline !== undefined)
+    const timeline = ctx.sessionProjections.snapshot(session).values.contextTimeline!
     assert.equal(timeline.ok, true)
     assert.deepEqual(timeline.unsupported, { current: CURRENT, minimum: BASELINE_DSH_VERSION })
     assert.equal(timeline.current.total, 0, 'nothing is folded')
@@ -854,8 +824,7 @@ describe('fallback units over the real registry', () => {
     assert.equal(timeline.droppedNodes, 0)
     assert.equal(timeline.model, undefined)
 
-    const headers = ctx.sessionProjections.snapshot(session).values.contextHeaders
-    assert.ok(headers !== undefined)
+    const headers = ctx.sessionProjections.snapshot(session).values.contextHeaders!
     assert.deepEqual(headers.headers, [])
   })
 

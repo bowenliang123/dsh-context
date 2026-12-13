@@ -641,10 +641,7 @@ describe('watchPromptInjection', () => {
   test('registers both sections outside every allocated slot, with literal text', () => {
     const face = fakeSystemPrompt()
     watchPromptInjection(ctxWith(face), { promptPrefix: 'FIRST', promptSuffix: 'LAST' })
-    assert.deepEqual(face.registered.map(section => section.name), [
-      'dsh-context:prompt-prefix',
-      'dsh-context:prompt-suffix',
-    ])
+    assert.deepEqual(face.registered.map(section => section.name), ['dsh-context:prompt-prefix', 'dsh-context:prompt-suffix'])
     const [prefix, suffix] = face.registered
     assert.equal(prefix.order, -2000, 'ahead of HARNESS_IDENTITY, anchored through the harness registry')
     assert.equal(suffix.order, 11200, 'behind DEPLOYMENT_PERSONA_SUFFIX')

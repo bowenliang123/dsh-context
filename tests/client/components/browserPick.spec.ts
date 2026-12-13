@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { describe, test, vi } from 'vitest'
 import { StepPick } from '../../../src/client/components/browserPick'
 import type { StepPickOption } from '../../../src/client/components/browserHelpers'
-import { click, fireScroll, hover, keydown, mount, press, query, queryAll, text, typeText, type Mounted } from '../helpers/kit'
+import { click, fireScroll, hover, keydown, mount, press, query, text, typeText, type Mounted, assertElementCount, assertElementMissing, textsOfElements, assertElementText } from '../helpers/kit'
 
 const OPTIONS = [
   { value: 'live', label: 'Live' },
@@ -60,7 +60,7 @@ function option(value: string): HTMLElement {
 }
 
 function labels(): string[] {
-  return queryAll(document.body, '.lc-br-pick-opt').map(row => text(row))
+  return textsOfElements(document.body, '.lc-br-pick-opt')
 }
 
 describe('StepPick', () => {
@@ -89,7 +89,7 @@ describe('StepPick', () => {
       await click(option('20'))
       assert.deepEqual(changed, ['20'])
       assert.equal(trigger(m).dataset.value, '20')
-      assert.equal(document.body.querySelector('.lc-br-pick-list'), null)
+      assertElementMissing(document.body, '.lc-br-pick-list')
       assert.equal(document.activeElement, trigger(m), 'the pick hands focus back to the trigger')
     } finally {
       await m.unmount()
@@ -121,10 +121,10 @@ describe('StepPick', () => {
       assert.deepEqual(labels(), ['T2 · S0'], 'the seq itself matches too')
       await typeText(search(), 'zzz')
       assert.deepEqual(labels(), [])
-      assert.equal(query(document.body, '.lc-br-pick-empty').textContent, 'No matching steps')
+      assertElementText(document.body, '.lc-br-pick-empty', 'No matching steps')
       await keydown('Escape', search())
       assert.equal(search().value, '', 'the first Escape clears the filter')
-      assert.equal(queryAll(document.body, '.lc-br-pick-opt').length, 3)
+      assertElementCount(document.body, '.lc-br-pick-opt', 3)
       await keydown('Escape', search())
       assert.equal(trigger(m).getAttribute('aria-expanded'), 'false')
       assert.equal(document.activeElement, trigger(m))
@@ -220,7 +220,7 @@ describe('StepPick', () => {
       assert.equal(trigger(m).getAttribute('title'), 'Duration tip')
       assert.equal(trigger(m).getAttribute('aria-controls'), null)
       await click(trigger(m))
-      assert.equal(document.body.querySelector('.lc-br-pick-search'), null)
+      assertElementMissing(document.body, '.lc-br-pick-search')
       assert.equal(trigger(m).getAttribute('aria-controls'), list().id)
       assert.equal(document.activeElement, list(), 'the list holds the keyboard')
       assert.equal(list().getAttribute('tabindex'), '-1')
@@ -230,7 +230,7 @@ describe('StepPick', () => {
       await keydown('Enter', list())
       assert.deepEqual(changed, ['tps'])
       assert.equal(trigger(m).dataset.value, 'tps')
-      assert.equal(document.body.querySelector('.lc-br-pick-list'), null)
+      assertElementMissing(document.body, '.lc-br-pick-list')
       assert.equal(document.activeElement, trigger(m), 'the pick hands focus back to the trigger')
 
       await keydown('ArrowUp', trigger(m))

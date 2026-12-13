@@ -3,6 +3,7 @@ import { describe, test } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
 import { watchActivityBackfill } from '../../src/host/backfill'
 import { arm, assertIssueDetail, captureLogs, FAST_PACING, fakeState, trigger, until } from './helpers/backfill'
+import { assertTextIncludesAll } from '../assertions'
 
 describe('watchActivityBackfill host-refused logs', () => {
   test('a host-refused log reports unreadable instead of a fold failure and is retried on the next pass', async () => {
@@ -49,8 +50,7 @@ describe('watchActivityBackfill host-refused logs', () => {
     })
     const warns = lines.filter(line => line.level === 'warn')
     assert.equal(warns.length, 1, 'one warn names the refused log')
-    assert.match(warns[0].text, /cannot read "corrupt"/)
-    assert.match(warns[0].text, /SessionPersistenceCorruptionError/)
+    assertTextIncludesAll(warns[0].text, ['cannot read "corrupt"', 'SessionPersistenceCorruptionError'])
     assert.ok(lines.some(line => line.level === 'info' && line.text.includes('left 1 session(s) unreadable')))
     refuse = false
     await trigger(route)
@@ -58,9 +58,7 @@ describe('watchActivityBackfill host-refused logs', () => {
       () => (handle.coverage().unreadable === 0 && handle.coverage().covered === 2 ? true : undefined),
       'the next pass retried the log once the host could read it',
     )
-    assert.deepEqual(handle.coverage(), {
-      complete: true, remaining: 0, failed: 0, running: false, total: 2, covered: 2, unsupported: 0, unreadable: 0,
-    })
+    assert.deepEqual(handle.coverage(), { complete: true, remaining: 0, failed: 0, running: false, total: 2, covered: 2, unsupported: 0, unreadable: 0 })
     handle()
   })
 

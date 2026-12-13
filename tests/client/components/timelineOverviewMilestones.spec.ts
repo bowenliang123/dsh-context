@@ -3,7 +3,7 @@ import { act, createElement as h } from 'react'
 import { afterAll, beforeAll, describe, test } from 'vitest'
 import type { ContextEventRecord, RequestRecord } from '../../../src/shared/types'
 import { makeTimelineOverview } from '../../../src/client/components/timelineOverview'
-import { click, hover, keydown, mount, query, queryAll, unhover } from '../helpers/kit'
+import { assertElementAttribute, assertElementCount, assertElementText, assertTextIncludesAll, textsOfElements, click, hover, keydown, mount, query, queryAll, unhover } from '../helpers/kit'
 import { kit, req, viewport } from './timelineChartHarness'
 import { propsOf } from './timelineOverviewHarness'
 
@@ -38,7 +38,7 @@ function headOf(container: HTMLElement, targetIdx: number): HTMLElement {
 }
 
 function tipRows(container: HTMLElement): string[] {
-  return queryAll(query(container, '.lc-chart-tip'), 'span').map(row => row.textContent ?? '')
+  return textsOfElements(query(container, '.lc-chart-tip'), 'span')
 }
 
 function near(actual: string, expected: number): void {
@@ -72,17 +72,11 @@ describe('TimelineOverview milestone bands', () => {
     near(masts[1].style.left, 400 / 3)
     near(masts[2].style.left, 200)
     near(masts[3].style.left, 2800 / 9)
-    assert.deepEqual(masts.map(mast => query(mast, '.lc-ms-flag').getAttribute('data-kind')), [
-      'compaction', 'longest', 'spawn', 'growth',
-    ])
+    assert.deepEqual(masts.map(mast => query(mast, '.lc-ms-flag').getAttribute('data-kind')), ['compaction', 'longest', 'spawn', 'growth'])
 
     const compaction = headOf(m.container, 1)
     await hover(compaction)
-    assert.deepEqual(tipRows(m.container), [
-      kit.t('tip.step', { t: 1, s: 1, n: 5 }),
-      `Compacted · −${kit.fmt(1000)}`,
-      kit.t('timeline.ms.open'),
-    ])
+    assert.deepEqual(tipRows(m.container), [kit.t('tip.step', { t: 1, s: 1, n: 5 }), `Compacted · −${kit.fmt(1000)}`, kit.t('timeline.ms.open')])
     assert.equal(spies.hover.at(-1), 2)
     assert.equal(query(m.container, '.lc-fit-cursor').style.left, `${1 / 9 * 100}%`)
     await click(compaction)
@@ -103,8 +97,8 @@ describe('TimelineOverview milestone bands', () => {
     const events: ContextEventRecord[] = [{ seq: 2, time: 1, kind: 'compaction', turn: 1, step: 1 }]
     const m = await mount(h(TimelineOverview, propsOf(reqs, { events, selectedSeq: 2, activeTurn: 1 })))
     const masts = queryAll(m.container, '.lc-ms')
-    assert.ok(masts[0].className.includes('lc-ms-selected') && masts[0].className.includes('lc-ms-in-turn'), 'the selected flag stays pressed and lit for its own turn')
-    assert.equal(query(masts[0], '.lc-ms-head').getAttribute('aria-pressed'), 'true')
+    assertTextIncludesAll(masts[0].className, ['lc-ms-selected', 'lc-ms-in-turn'], 'the selected flag stays pressed and lit for its own turn')
+    assertElementAttribute(masts[0], '.lc-ms-head', 'aria-pressed', 'true')
     assert.ok(query(masts[0], '.lc-ms-head').getAttribute('aria-label')?.includes(kit.t('timeline.ms.open')))
     await m.unmount()
   })
@@ -123,23 +117,16 @@ describe('TimelineOverview milestone bands', () => {
       events,
       onPickMilestone: (seq) => { picks.push(seq) },
     })))
-    assert.equal(queryAll(m.container, '.lc-ms').length, 1)
+    assertElementCount(m.container, '.lc-ms', 1)
     const mast = query(m.container, '.lc-ms')
-    assert.equal(queryAll(mast, '.lc-ms-flag').length, 3)
-    assert.equal(query(mast, '.lc-ms-flag[data-kind="compaction"] .lc-ms-count').textContent, '2')
-    assert.equal(queryAll(mast, '.lc-ms-count').length, 1, 'each flag carries its own badge')
+    assertElementCount(mast, '.lc-ms-flag', 3)
+    assertElementText(mast, '.lc-ms-flag[data-kind="compaction"] .lc-ms-count', '2')
+    assertElementCount(mast, '.lc-ms-count', 1, 'each flag carries its own badge')
     assert.equal(mast.getAttribute('data-target-idx'), '1')
     near(mast.style.left, (400 * (0.5 + 1.5 + 2.5 + 3.5) / 4) / 39)
 
     await hover(query(mast, '.lc-ms-head'))
-    assert.deepEqual(tipRows(m.container), [
-      kit.t('tip.step', { t: 1, s: 1, n: 5 }),
-      kit.t('timeline.ms.cluster'),
-      `Compacted ×2 · −${kit.fmt(150)}`,
-      'Pruned',
-      `${kit.t('timeline.ms.spawn')} · worker`,
-      kit.t('timeline.ms.open'),
-    ])
+    assert.deepEqual(tipRows(m.container), [kit.t('tip.step', { t: 1, s: 1, n: 5 }), kit.t('timeline.ms.cluster'), `Compacted ×2 · −${kit.fmt(150)}`, 'Pruned', `${kit.t('timeline.ms.spawn')} · worker`, kit.t('timeline.ms.open')])
     await click(query(mast, '.lc-ms-head'))
     assert.deepEqual(picks, [2])
     await m.unmount()
@@ -163,18 +150,11 @@ describe('TimelineOverview milestone bands', () => {
     assert.equal(masts.length, 2)
     near(masts[0].style.left, 200 / 9)
     near(masts[1].style.left, 200)
-    assert.deepEqual(queryAll(masts[0], '.lc-ms-flag').map(flag => flag.getAttribute('data-kind')), [
-      'goal-create', 'todo-add',
-    ])
-    assert.deepEqual(queryAll(masts[1], '.lc-ms-flag').map(flag => flag.getAttribute('data-kind')), [
-      'team-task-complete', 'ask',
-    ])
+    assert.deepEqual(queryAll(masts[0], '.lc-ms-flag').map(flag => flag.getAttribute('data-kind')), ['goal-create', 'todo-add'])
+    assert.deepEqual(queryAll(masts[1], '.lc-ms-flag').map(flag => flag.getAttribute('data-kind')), ['team-task-complete', 'ask'])
 
     await hover(query(masts[0], '.lc-ms-head'))
-    assert.deepEqual(tipRows(m.container).slice(1, -1), [
-      'Goal created · Ship the redesign',
-      'Todo added · ×2',
-    ])
+    assert.deepEqual(tipRows(m.container).slice(1, -1), ['Goal created · Ship the redesign', 'Todo added · ×2'])
     await click(query(masts[1], '.lc-ms-head'))
     assert.deepEqual(picks, [6])
     await m.unmount()
@@ -188,7 +168,7 @@ describe('TimelineOverview milestone bands', () => {
     viewport.clientW = 0
     try {
       const zero = await mount(h(TimelineOverview, propsOf(reqs, { events })))
-      assert.equal(queryAll(zero.container, '.lc-ms').length, 0)
+      assertElementCount(zero.container, '.lc-ms', 0)
       await zero.unmount()
     } finally {
       viewport.clientW = saved
@@ -196,10 +176,10 @@ describe('TimelineOverview milestone bands', () => {
 
     const m = await mount(h(TimelineOverview, propsOf(reqs, { events })))
     await hover(headOf(m.container, 1))
-    assert.equal(queryAll(m.container, '.lc-chart-tip').length, 1)
+    assertElementCount(m.container, '.lc-chart-tip', 1)
     await m.update(h(TimelineOverview, propsOf(reqs, { events: [] })))
-    assert.equal(queryAll(m.container, '.lc-ms').length, 0)
-    assert.equal(queryAll(m.container, '.lc-chart-tip').length, 0)
+    assertElementCount(m.container, '.lc-ms', 0)
+    assertElementCount(m.container, '.lc-chart-tip', 0)
     await m.unmount()
   })
 
@@ -213,10 +193,10 @@ describe('TimelineOverview milestone bands', () => {
       onHover: (seq) => { hovered.push(seq) },
     })))
     await hover(headOf(m.container, 1))
-    assert.equal(queryAll(m.container, '.lc-chart-tip').length, 1)
+    assertElementCount(m.container, '.lc-chart-tip', 1)
     const surface = query(m.container, '.lc-chart')
     await act(async () => { surface.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX: 300, clientY: 48 })) })
-    assert.equal(queryAll(m.container, '.lc-chart-tip').length, 1)
+    assertElementCount(m.container, '.lc-chart-tip', 1)
     assert.equal(tipRows(m.container)[0], kit.t('tip.step', { t: 2, s: 2, n: 5 }))
     assert.equal(tipRows(m.container).at(-1), kit.t('tip.total', { n: kit.fmt(reqs[7].total) }))
     assert.equal(hovered.at(-1), reqs[7].seq)

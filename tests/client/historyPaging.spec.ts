@@ -114,13 +114,8 @@ describe('history merge', () => {
 
   test('reloads on shrink, a gap, or an inconsistent page union', async () => {
     assert.equal(await loadHistoryTailIndex(fake([page({ rows: [], first: 0, total: 0 })]), 'files', [file(1), file(2)], OPTIONS), 'reload')
-    assert.equal(await loadHistoryTailIndex(fake([
-      page({ rows: [file(3)], first: 2, total: 3 }),
-    ]), 'files', [file(1)], OPTIONS), 'reload')
-    assert.equal(await loadHistoryTailIndex(fake([
-      page({ rows: [file(2), file(3)], first: 2, total: 5, beforeIndex: 2 }),
-      page({ rows: [file(1), file(2)], first: 0, total: 5 }),
-    ]), 'files', [file(1), file(2), file(3)], OPTIONS), 'reload')
+    assert.equal(await loadHistoryTailIndex(fake([page({ rows: [file(3)], first: 2, total: 3 })]), 'files', [file(1)], OPTIONS), 'reload')
+    assert.equal(await loadHistoryTailIndex(fake([page({ rows: [file(2), file(3)], first: 2, total: 5, beforeIndex: 2 }), page({ rows: [file(1), file(2)], first: 0, total: 5 })]), 'files', [file(1), file(2), file(3)], OPTIONS), 'reload')
   })
 
   test('returns a full page as the new collection and aborts on a missing page or start', async () => {
@@ -144,10 +139,7 @@ describe('history merge', () => {
     assert.equal(await loadAllHistory(fake([first, older]), 'requests', OPTIONS), null)
     assert.equal(await loadTailHistory(fake([first, older]), 'requests', [file(1), file(2)], OPTIONS), null)
     const indexed = { ...page({ rows: [file(1), file(2)], first: 0, total: 3 }), rev: 2 }
-    assert.equal(await loadHistoryTailIndex(fake([
-      page({ rows: [file(3)], first: 2, total: 3, beforeIndex: 2 }),
-      indexed,
-    ]), 'files', [file(1)], OPTIONS), null)
+    assert.equal(await loadHistoryTailIndex(fake([page({ rows: [file(3)], first: 2, total: 3, beforeIndex: 2 }), indexed]), 'files', [file(1)], OPTIONS), null)
   })
 
   test('cancels before requesting another page', async () => {

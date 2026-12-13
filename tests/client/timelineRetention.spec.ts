@@ -3,7 +3,7 @@ import { act, createElement as h, type ReactElement } from 'react'
 import { afterEach, beforeEach, describe, test, vi } from 'vitest'
 import { invalidate } from '../../src/client/invalidation'
 import { DetailStore, detailStoreOf, resetTimelineDetailStores } from '../../src/client/timelineSource'
-import { mount, text, until, makeKit, query } from './helpers/kit'
+import { assertElementAttribute, assertElementExists, mount, text, until, makeKit } from './helpers/kit'
 import { detail, DetailProbe, probeRead, slimHead, stubDetailFetch } from './helpers/detailFixtures'
 import { revealInScrollParent, revealRowInCard, scrollIntoViewIfPossible, scrollToPos, settleReveal } from '../../src/client/revealScroll'
 import { DICT_EN, DICT_ZH } from '../../src/client/i18n'
@@ -650,7 +650,7 @@ describe('watchSidebarContextTab — the optional registration', () => {
     assert.equal(title[0].registration.key, SIDEBAR_CONTEXT_ID)
 
     const m = await mount(h(title[0].component as () => ReactElement))
-    assert.equal(query<SVGSVGElement>(m.container, 'svg').getAttribute('width'), '16')
+    assertElementAttribute(m.container, 'svg', 'width', '16')
     assert.equal(text(m.container), 'Context')
     await m.unmount()
 
@@ -714,7 +714,7 @@ describe('watchSidebarContextTab — the optional registration', () => {
         ? { ok: true, current: { system: 10, tools: 20, user: 30, inject: 0, skill: 0, assistant: 0, tool: 0, total: 60 }, requests: [], events: [], nodes: [], droppedNodes: 0, archive: [] }
         : undefined),
     }) as ReactElement)
-    assert.ok(query(m.container, '.lc-agents') !== null, 'the panel keeps the family card')
+    assertElementExists(m.container, '.lc-agents', 'the panel keeps the family card')
     assert.ok(text(m.container).includes(DICT_EN['agents.solo']), 'and renders it with real data')
     await m.unmount()
     ctx.dispose()

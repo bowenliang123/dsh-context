@@ -9,7 +9,7 @@ import { createContextSettings } from '../../../src/client/settings'
 import { type ContextTimeline } from '../../../src/shared/types'
 import { DICT_EN, DICT_ZH } from '../../../src/client/i18n'
 import { TestClientCtx, TestSessions, asClientCtx } from '../helpers/harness'
-import { click, flush, hover, keydown, makeKit, mount, query, queryAll, text, unhover, until } from '../helpers/kit'
+import { click, flush, hover, keydown, makeKit, mount, query, queryAll, text, unhover, until, assertElementCount, assertElementText, assertElementExists, assertElementMissing, assertTextIncludesAll, assertElementHasClasses } from '../helpers/kit'
 import { makeRecomCard, resetRecomCache } from '../../../src/client/components/recomCard'
 import { DEFAULT_RECOM, type Recom } from '../../../src/shared/recoms'
 
@@ -62,7 +62,7 @@ describe('ContextModal', () => {
     const openProjection = vi.fn(() => timeline())
     await m2.update(h(ContextModal, { sessionId: 'sm-closed', useContextModal: OPEN, useProjection: openProjection }))
     assert.ok(openProjection.mock.calls.length > 0, 'opening mounts the detail reader')
-    assert.ok(document.body.querySelector('.lc-modal-backdrop') !== null)
+    assertElementExists(document.body, '.lc-modal-backdrop')
     await m2.unmount()
 
     for (const [sid, useProjection] of [
@@ -70,9 +70,9 @@ describe('ContextModal', () => {
       ['sm-load2', () => {}],
     ] as const) {
       const loading = await mount(h(ContextModal, { sessionId: sid, useContextModal: OPEN, ...(useProjection !== undefined ? { useProjection } : {}) }))
-      assert.ok([DICT_EN['overview.title'], DICT_EN['browser.title']].every(marker => text(document.body).includes(marker)), 'no projection hook (or an empty one) keeps the zero layout')
-      assert.ok(document.body.querySelector('.lc-modal-card') !== null)
-      assert.ok(document.body.querySelector('.lc-modal-fill') !== null, 'the modal block keeps its final size class')
+      assertTextIncludesAll(text(document.body), [DICT_EN['overview.title'], DICT_EN['browser.title']], 'no projection hook (or an empty one) keeps the zero layout')
+      assertElementExists(document.body, '.lc-modal-card')
+      assertElementExists(document.body, '.lc-modal-fill', 'the modal block keeps its final size class')
       await loading.unmount()
     }
   })
@@ -82,8 +82,8 @@ describe('ContextModal', () => {
     const ContextModal = makeContextModal(asClientCtx(ctx), kit, settings)
     const m = await mount(h(ContextModal, { sessionId: '', useContextModal: OPEN, useProjection: () => timeline() }))
     try {
-      assert.ok(document.body.querySelector('.lc-modal-fill') !== null)
-      assert.ok(document.body.querySelector('.lc-br') !== null, 'the browser keeps its card shape without a session id')
+      assertElementExists(document.body, '.lc-modal-fill')
+      assertElementExists(document.body, '.lc-br', 'the browser keeps its card shape without a session id')
     } finally {
       await m.unmount()
     }
@@ -99,9 +99,9 @@ describe('ContextModal', () => {
     const base = { sessionId: 'sm-flip', useContextModal: OPEN, warm: true }
     const m = await mount(h(ContextModal, base))
     await m.update(h(ContextModal, { ...base, useProjection: useTimelineSeat }))
-    assert.ok(document.body.querySelector('.lc-modal-backdrop') !== null)
+    assertElementExists(document.body, '.lc-modal-backdrop')
     await m.update(h(ContextModal, base))
-    assert.ok(document.body.querySelector('.lc-modal-backdrop') !== null)
+    assertElementExists(document.body, '.lc-modal-backdrop')
     await m.unmount()
   })
 
@@ -111,7 +111,7 @@ describe('ContextModal', () => {
     const ContextModal = makeContextModal(asClientCtx(ctx), kit, settings)
     const m = await mount(h(ContextModal, { sessionId: 'sm-cold-fail', useContextModal: OPEN, useProjection: () => {} }))
     await until(() => text(document.body).includes(DICT_EN['detail.loadFailed']), 'the failure note never surfaced')
-    assert.ok(document.body.querySelector('.lc-modal-card') !== null, 'the modal keeps its frame once failed')
+    assertElementExists(document.body, '.lc-modal-card', 'the modal keeps its frame once failed')
     await act(async () => {
       const hit = queryAll(document.body, 'button').find(b => text(b) === DICT_EN['detail.loadFailed'])
       if (hit === undefined) throw new Error('retry button not found')
@@ -130,7 +130,7 @@ describe('ContextModal', () => {
         key === 'contextTimeline' ? { current: 'junk', requests: 'nope', nodes: 7, archive: null } : undefined,
     }))
     assert.ok(text(document.body).includes(DICT_EN['overview.title']))
-    assert.ok(document.body.querySelector('.lc-br-cats') !== null)
+    assertElementExists(document.body, '.lc-br-cats')
     await m.unmount()
   })
 
@@ -150,7 +150,7 @@ describe('ContextModal', () => {
     const compCard = query(document.body, '.lc-modal-card .lc-card')
     const seg = query(compCard, '.lc-stacked-seg')
     await hover(seg)
-    assert.ok(query(compCard, '.lc-stacked').className.includes('lc-stacked-dim'))
+    assertElementHasClasses(compCard, '.lc-stacked', ['lc-stacked-dim'])
     assert.ok(queryAll(compCard, '.lc-chip').some(c => c.className.includes('lc-chip-on')))
     await unhover(query(compCard, '.lc-stacked'))
     assert.ok(!query(compCard, '.lc-stacked').className.includes('lc-stacked-dim'))
@@ -161,11 +161,11 @@ describe('ContextModal', () => {
       useContextModal: OPEN,
       useProjection: (key: string) => key === 'contextTimeline' ? timeline({ model: 'only-model' }) : undefined,
     }))
-    assert.equal(text(query(document.body, '.lc-modal-card .lc-card .lc-card-sub')), 'only-model (default)')
+    assertElementText(document.body, '.lc-modal-card .lc-card .lc-card-sub', 'only-model (default)')
     await onlyModel.unmount()
 
     const noModel = await mount(h(ContextModal, { sessionId: 'sm-sub2', useContextModal: OPEN, useProjection: (key: string) => key === 'contextTimeline' ? timeline() : undefined }))
-    assert.equal(query(document.body, '.lc-modal-card .lc-card').querySelector('.lc-card-sub'), null)
+    assertElementMissing(query(document.body, '.lc-modal-card .lc-card'), '.lc-card-sub')
     await noModel.unmount()
   })
 
@@ -175,13 +175,13 @@ describe('ContextModal', () => {
     const ContextModal = makeContextModal(asClientCtx(ctx), kit, settings)
     const m1 = await mount(h(ContextModal, { useContextModal: OPEN, useProjection: () => {} }))
     await click(query(document.body, '.lc-modal-backdrop'))
-    assert.ok(document.body.querySelector('.lc-modal-backdrop') !== null)
+    assertElementExists(document.body, '.lc-modal-backdrop')
     assert.equal(sessions.bails.length, 0)
     await m1.unmount()
 
     const m2 = await mount(h(ContextModal, { sessionId: 'sm-card', useContextModal: OPEN, useProjection: () => {} }))
     await click(query(document.body, '.lc-modal-card'))
-    assert.ok(document.body.querySelector('.lc-modal-backdrop') !== null)
+    assertElementExists(document.body, '.lc-modal-backdrop')
     assert.equal(sessions.bails.length, 0)
     await m2.unmount()
   })
@@ -194,11 +194,11 @@ describe('ContextModal', () => {
     modalStoreOf(sid).set(true)
     setPendingConsume(sid, { kind: 'bare-token', token: '/context' })
     const m = await mount(h(ContextModal, { sessionId: sid, useContextModal: boundModalHook(sid), useProjection: () => {} }))
-    assert.ok(document.body.querySelector('.lc-modal-backdrop') !== null)
+    assertElementExists(document.body, '.lc-modal-backdrop')
 
     await click(query(document.body, '.lc-modal-close'))
     assert.equal(modalStoreOf(sid).getSnapshot(), false)
-    assert.equal(document.body.querySelector('.lc-modal-backdrop'), null)
+    assertElementMissing(document.body, '.lc-modal-backdrop')
     assert.equal(sessions.bails.length, 1)
     assert.equal(sessions.bails[0].event, 'slash/input-consume-token')
     assert.deepEqual(sessions.bails[0].payload, { guard: { kind: 'bare-token', token: '/context' } })
@@ -223,7 +223,7 @@ describe('ContextModal', () => {
       const quiet = await mount(h(QuietModal, { sessionId: quietSid, useContextModal: boundModalHook(quietSid), useProjection: () => {} }))
       await click(query(document.body, '.lc-modal-backdrop'))
       assert.equal(modalStoreOf(quietSid).getSnapshot(), false)
-      assert.equal(document.body.querySelector('.lc-modal-backdrop'), null)
+      assertElementMissing(document.body, '.lc-modal-backdrop')
       await quiet.unmount()
     }
     assert.equal(sessions.bails.length, bails, 'a close with no bail path closes quietly')
@@ -262,7 +262,7 @@ describe('ContextModal', () => {
 
     disconnectSpy.mockClear()
     await click(query(document.body, '.lc-modal-backdrop'))
-    assert.equal(document.body.querySelector('.lc-modal-backdrop'), null)
+    assertElementMissing(document.body, '.lc-modal-backdrop')
     assert.equal(disconnectSpy.mock.calls.length, 1)
     frame.remove()
     await m.unmount()
@@ -282,11 +282,11 @@ describe('ContextModal', () => {
     modalStoreOf(sid).set(true)
     const m = await mount(h(ContextModal, { sessionId: sid, useContextModal: boundModalHook(sid), useProjection: () => {} }))
     await keydown('a')
-    assert.ok(document.body.querySelector('.lc-modal-backdrop') !== null)
+    assertElementExists(document.body, '.lc-modal-backdrop')
 
     await keydown('Escape')
     assert.equal(modalStoreOf(sid).getSnapshot(), false)
-    assert.equal(document.body.querySelector('.lc-modal-backdrop'), null)
+    assertElementMissing(document.body, '.lc-modal-backdrop')
 
     setPendingConsume(sid, { kind: 'bare-token', token: '/context' })
     await keydown('Escape')
@@ -368,13 +368,13 @@ describe('ContextModal — the split generation', () => {
     })
     const m = await mount(h(ContextModal, { sessionId: 'sm-slim', useContextModal: OPEN, useProjection: (key: string) => (key === 'contextTimeline' ? head : undefined) }))
     assert.ok(text(document.body).includes(DICT_EN['overview.title']))
-    assert.ok(document.body.querySelector('.lc-br-note .lc-skel-note') !== null, 'the browser reserves its loading bar')
+    assertElementExists(document.body, '.lc-br-note .lc-skel-note', 'the browser reserves its loading bar')
     await act(async () => { await new Promise(resolve => setTimeout(resolve, 20)) })
     await act(async () => { release() })
     await until(() => document.body.querySelector('.lc-br-note .lc-skel-note') === null, 'the modal detail never landed')
     const picker = query<HTMLButtonElement>(document.body, '.lc-br-pick')
     await click(picker)
-    assert.equal(queryAll(document.body, '.lc-br-pick-opt').length, 2, 'live + the one served step')
+    assertElementCount(document.body, '.lc-br-pick-opt', 2, 'live + the one served step')
     await click(picker)
     assert.ok(text(document.body).includes('1 Item'), 'the assistant section counts the served node')
     await m.unmount()
@@ -543,15 +543,15 @@ describe('RecomCard', () => {
     })
     const RecomCard = card('en')
     const m = await mount(h(RecomCard))
-    assert.ok(m.container.querySelector('.lc-card-title') === null)
-    assert.ok(m.container.querySelector('.lc-recom-link > .lc-recom-arrow') !== null)
+    assertElementMissing(m.container, '.lc-card-title')
+    assertElementExists(m.container, '.lc-recom-link > .lc-recom-arrow')
     assert.equal(query(m.container, '.lc-recom-sponsor').textContent, DICT_EN['recom.sponsor'])
     assert.ok(text(m.container).includes(DEFAULT_RECOM.slogan.en))
-    assert.ok(m.container.querySelector('.lc-recom-degraded') === null)
+    assertElementMissing(m.container, '.lc-recom-degraded')
     release(reply({ ok: true, value: [remoteRecom()], degraded: false }))
     await flush()
-    assert.ok(['Remote Model', 'Remote slogan', 'Remote promotion'].every(marker => text(m.container).includes(marker)), 'the validated remote pool replaces the default content')
-    assert.ok(m.container.querySelector('.lc-recom-degraded') === null)
+    assertTextIncludesAll(text(m.container), ['Remote Model', 'Remote slogan', 'Remote promotion'], 'the validated remote pool replaces the default content')
+    assertElementMissing(m.container, '.lc-recom-degraded')
     const tooltip = query(m.container, '[role="tooltip"]')
     assert.equal(tooltip.textContent, 'Remote tooltip')
     const link = query<HTMLAnchorElement>(m.container, 'a')
@@ -581,7 +581,7 @@ describe('RecomCard', () => {
       assert.ok(text(m.container).includes(DEFAULT_RECOM.slogan.zh))
       assert.equal(query(m.container, '.lc-recom-sponsor').textContent, DICT_ZH['recom.sponsor'])
       assert.equal(query(m.container, '[role="tooltip"]').textContent, DEFAULT_RECOM.tooltip.zh)
-      assert.ok(m.container.querySelector('.lc-recom-degraded') !== null)
+      assertElementExists(m.container, '.lc-recom-degraded')
       await m.unmount()
     }
     vi.stubGlobal('fetch', () => Promise.reject(new Error('offline')))
@@ -607,7 +607,7 @@ describe('RecomCard', () => {
       query(m.container, 'img').dispatchEvent(new Event('error'))
     })
     assert.ok(!mark.classList.contains('lc-recom-mark-loaded'))
-    assert.ok(mark.querySelector('img') === null)
+    assertElementMissing(mark, 'img')
     await m.unmount()
     request.release(reply({ ok: true, value: [remoteRecom()] }))
     await flush()
@@ -677,8 +677,8 @@ describe('RecomCard', () => {
     const RecomCard = card('en')
     const m = await mount(h(RecomCard))
     await flush()
-    assert.ok([DEFAULT_RECOM.slogan.en, DEFAULT_RECOM.promotion.en].every(marker => text(m.container).includes(marker)), 'the identical initial selection keeps the painted card')
-    assert.ok(m.container.querySelector('.lc-recom-degraded') === null)
+    assertTextIncludesAll(text(m.container), [DEFAULT_RECOM.slogan.en, DEFAULT_RECOM.promotion.en], 'the identical initial selection keeps the painted card')
+    assertElementMissing(m.container, '.lc-recom-degraded')
     await m.unmount()
   })
 
@@ -687,17 +687,17 @@ describe('RecomCard', () => {
     const RecomCard = card('zh')
     const first = await mount(h(RecomCard))
     await flush()
-    assert.equal(query(first.container, '.lc-recom-brand').textContent, 'DeepSeek')
-    assert.ok(first.container.querySelector('.lc-recom-degraded') !== null)
+    assertElementText(first.container, '.lc-recom-brand', 'DeepSeek')
+    assertElementExists(first.container, '.lc-recom-degraded')
     await first.unmount()
     let release!: (value: Response) => void
     vi.stubGlobal('fetch', () => new Promise<Response>((resolve) => { release = resolve }))
     const second = await mount(h(RecomCard))
-    assert.ok(second.container.querySelector('.lc-recom-degraded') !== null, 'the cached degrade paints at once')
+    assertElementExists(second.container, '.lc-recom-degraded', 'the cached degrade paints at once')
     release(reply({ ok: true, value: [remoteRecom()], degraded: false }))
     await flush()
     assert.ok(text(second.container).includes('Remote Model'))
-    assert.ok(second.container.querySelector('.lc-recom-degraded') === null)
+    assertElementMissing(second.container, '.lc-recom-degraded')
     await second.unmount()
   })
 })

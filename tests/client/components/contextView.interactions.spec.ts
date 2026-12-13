@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { describe, test, vi } from 'vitest'
 import { DICT_EN } from '../../../src/client/i18n'
 import { TestClientCtx } from '../helpers/harness'
-import { click, flush, hover, mount, query, queryAll, settle, text, unhover } from '../helpers/kit'
+import { assertElementCount, assertElementExists, assertElementMissing, assertElementText, assertElementTexts, click, flush, hover, mount, query, queryAll, settle, text, textOfElement, unhover, assertElementHasClasses, assertElementAttribute } from '../helpers/kit'
 import { buttonByText, makeView, mountRich, projectionsFor, richTimeline, T0, timeline } from './contextViewHarness'
 import { pickValue } from './browserHarness'
 
@@ -50,7 +50,7 @@ describe('ContextView — interactions', () => {
       const left = query(m.container, '.lc-cols-main > .lc-col:not(.lc-col-browser)')
       assert.equal(col.style.maxHeight, '207px', 'two 100px cards and their 7px gap')
       assert.equal(col.style.overflowY, '')
-      assert.ok(query(m.container, '.lc-br-scroll') !== null)
+      assertElementExists(m.container, '.lc-br-scroll')
       const observer = observers.find(o => o.targets.includes(left))
       assert.ok(observer !== undefined, 'the cap observer watches the left column')
       await settle(20)
@@ -81,14 +81,14 @@ describe('ContextView — interactions', () => {
     const bar2 = query(m.container, '.lc-bar[data-seq="2"]')
     await hover(bar2)
     assert.ok(bar2.className.includes('lc-bar-hovered'))
-    assert.ok(query(m.container, '.lc-chart-scroll').className.includes('lc-chart-dim'))
+    assertElementHasClasses(m.container, '.lc-chart-scroll', ['lc-chart-dim'])
 
     await click(buttonByText(m.container, DICT_EN['gran.turn']))
-    assert.equal(queryAll(m.container, '.lc-bar').length, 2)
-    assert.equal(queryAll(m.container, '.lc-bar-hovered').length, 0)
+    assertElementCount(m.container, '.lc-bar', 2)
+    assertElementCount(m.container, '.lc-bar-hovered', 0)
     await unhover(chart)
     await click(buttonByText(m.container, DICT_EN['gran.step']))
-    assert.equal(queryAll(m.container, '.lc-bar').length, 3)
+    assertElementCount(m.container, '.lc-bar', 3)
 
     const bar6 = query(m.container, '.lc-bar[data-seq="6"]')
     await hover(bar6)
@@ -102,13 +102,13 @@ describe('ContextView — interactions', () => {
     const turns = queryAll(m.container, '.lc-turn')
     assert.equal(turns.length, 2)
     await hover(turns[0])
-    assert.ok(query(m.container, '.lc-chart-scroll').className.includes('lc-chart-dim'))
+    assertElementHasClasses(m.container, '.lc-chart-scroll', ['lc-chart-dim'])
     await unhover(query(m.container, '.lc-turns'))
     assert.ok(!query(m.container, '.lc-chart-scroll').className.includes('lc-chart-dim'))
 
     await click(turns[0])
     assert.ok(buttonByText(m.container, DICT_EN['gran.turn']).className.includes('lc-gran-on'))
-    assert.equal(queryAll(m.container, '.lc-bar').length, 2)
+    assertElementCount(m.container, '.lc-bar', 2)
     await click(buttonByText(m.container, DICT_EN['gran.step']))
     await m.unmount()
   })
@@ -140,20 +140,20 @@ describe('ContextView — interactions', () => {
     assert.ok(inRow !== undefined)
     await click(inRow)
     assert.equal(pickValue(m), '4')
-    assert.ok(text(query(m.container, '.lc-br-elem-on')).includes('file output'))
+    assert.ok(textOfElement(m.container, '.lc-br-elem-on').includes('file output'))
 
     const replyRow = briefRows.find(r => text(r).includes('reply two'))
     assert.ok(replyRow !== undefined)
     await click(replyRow)
     assert.equal(pickValue(m), '6')
-    assert.ok(text(query(m.container, '.lc-br-elem-on')).includes('reply two'))
+    assert.ok(textOfElement(m.container, '.lc-br-elem-on').includes('reply two'))
 
     await click(query(m.container, '.lc-bar[data-seq="6"]'))
     const lastReply = queryAll(m.container, '.lc-brief-row').find(r => text(r).includes('reply three'))
     assert.ok(lastReply !== undefined)
     await click(lastReply)
     assert.equal(pickValue(m), 'live')
-    assert.ok(text(query(m.container, '.lc-br-elem-on')).includes('reply three'))
+    assert.ok(textOfElement(m.container, '.lc-br-elem-on').includes('reply three'))
     await m.unmount()
   })
 
@@ -164,17 +164,17 @@ describe('ContextView — interactions', () => {
 
     const compChip = query(comp, '.lc-legend .lc-chip')
     await hover(compChip)
-    assert.ok(query(m.container, '.lc-br-cat-row').className.includes('lc-br-cat-on'))
+    assertElementHasClasses(m.container, '.lc-br-cat-row', ['lc-br-cat-on'])
     await unhover(compChip)
     assert.ok(!query(m.container, '.lc-br-cat-row').className.includes('lc-br-cat-on'))
 
     const toolsRow = queryAll(m.container, '.lc-br-cat-row')[1]
     await hover(toolsRow)
-    assert.equal(query(m.container, '.lc-chart').getAttribute('data-catdim'), 'tools')
+    assertElementAttribute(m.container, '.lc-chart', 'data-catdim', 'tools')
     const detailBar = query(m.container, '.lc-detail .lc-stacked')
     assert.ok(detailBar.className.includes('lc-stacked-dim'))
-    assert.ok(queryAll(detailBar, '.lc-stacked-seg-on').length === 1)
-    assert.ok(queryAll(m.container, '.lc-detail .lc-chip-on').length === 1, 'the matching detail chip lights too')
+    assertElementCount(detailBar, '.lc-stacked-seg-on', 1)
+    assertElementCount(m.container, '.lc-detail .lc-chip-on', 1, 'the matching detail chip lights too')
 
     await unhover(toolsRow)
     assert.equal(query(m.container, '.lc-chart').hasAttribute('data-catdim'), false)
@@ -187,8 +187,8 @@ describe('ContextView — interactions', () => {
 
     const detailChip = queryAll(m.container, '.lc-detail .lc-legend .lc-chip')[1]
     await hover(detailChip)
-    assert.equal(query(m.container, '.lc-chart').getAttribute('data-catdim'), 'tools')
-    assert.equal(queryAll(comp, '.lc-legend .lc-chip-on').length, 1, 'the composition legend chip lights with it')
+    assertElementAttribute(m.container, '.lc-chart', 'data-catdim', 'tools')
+    assertElementCount(comp, '.lc-legend .lc-chip-on', 1, 'the composition legend chip lights with it')
     await unhover(detailChip)
     assert.equal(query(m.container, '.lc-chart').hasAttribute('data-catdim'), false)
     await m.unmount()
@@ -196,18 +196,18 @@ describe('ContextView — interactions', () => {
 
   test('expanding a browser category focuses the timeline bars on it; collapsing restores all', async () => {
     const m = await mountRich('sv-focus')
-    assert.equal(text(query(m.container, '.lc-axis-top')), '420', 'unfocused: the axis tops at the largest whole-bar total')
-    assert.equal(queryAll(m.container, '.lc-bar[data-seq="4"] .lc-bar-stack > .lc-cat-seg').length, 5)
+    assertElementText(m.container, '.lc-axis-top', '420', 'unfocused: the axis tops at the largest whole-bar total')
+    assertElementCount(m.container, '.lc-bar[data-seq="4"] .lc-bar-stack > .lc-cat-seg', 5)
 
     await click(queryAll(m.container, '.lc-br-cat-row')[5])
-    assert.equal(text(query(m.container, '.lc-axis-top')), '80')
+    assertElementText(m.container, '.lc-axis-top', '80')
     const segs = queryAll(m.container, '.lc-bar .lc-bar-stack > .lc-cat-seg')
     assert.equal(segs.length, 3)
     for (const s of segs) assert.equal(s.getAttribute('data-cat'), 'assistant')
 
     await click(queryAll(m.container, '.lc-br-cat-row')[5])
-    assert.equal(text(query(m.container, '.lc-axis-top')), '420')
-    assert.equal(queryAll(m.container, '.lc-bar[data-seq="4"] .lc-bar-stack > .lc-cat-seg').length, 5)
+    assertElementText(m.container, '.lc-axis-top', '420')
+    assertElementCount(m.container, '.lc-bar[data-seq="4"] .lc-bar-stack > .lc-cat-seg', 5)
     await m.unmount()
   })
 
@@ -231,29 +231,25 @@ describe('ContextView — interactions', () => {
     assert.equal(text(trigger), DICT_EN['timeline.duration'])
     assert.equal(trigger.getAttribute('aria-label'), `${DICT_EN['timeline.metric']}: ${DICT_EN['timeline.duration']}`)
     assert.equal(trigger.title, DICT_EN['timeline.durationTip'])
-    assert.equal(queryAll(m.container, '.lc-duration polyline:not(.lc-dur-halo)').length, 1)
-    assert.equal(text(query(m.container, '.lc-axis-r .lc-axis-top')), '2.0s')
-    assert.equal(text(query(m.container, '.lc-axis-r .lc-axis-mid')), '1.0s')
+    assertElementCount(m.container, '.lc-duration polyline:not(.lc-dur-halo)', 1)
+    assertElementText(m.container, '.lc-axis-r .lc-axis-top', '2.0s')
+    assertElementText(m.container, '.lc-axis-r .lc-axis-mid', '1.0s')
 
     await click(trigger)
-    assert.deepEqual(
-      queryAll(document.body, '.lc-br-pick-opt').map(option => option.textContent),
-      [DICT_EN['timeline.duration'], DICT_EN['timeline.tps'], DICT_EN['timeline.cacheAxis'], DICT_EN['timeline.none']],
-      'duration, tps, cache and the opt-out',
-    )
-    assert.equal(query(document.body, '.lc-br-pick-opt[data-value="duration"]').getAttribute('aria-selected'), 'true')
-    assert.equal(query(document.body, '.lc-br-pick-opt[data-value="tps"]').getAttribute('title'), DICT_EN['timeline.tpsTip'])
-    assert.equal(query(document.body, '.lc-br-pick-opt[data-value="none"]').getAttribute('aria-label'), DICT_EN['timeline.noneAria'])
+    assertElementTexts(document.body, '.lc-br-pick-opt', [DICT_EN['timeline.duration'], DICT_EN['timeline.tps'], DICT_EN['timeline.cacheAxis'], DICT_EN['timeline.none']], 'duration, tps, cache and the opt-out')
+    assertElementAttribute(document.body, '.lc-br-pick-opt[data-value="duration"]', 'aria-selected', 'true')
+    assertElementAttribute(document.body, '.lc-br-pick-opt[data-value="tps"]', 'title', DICT_EN['timeline.tpsTip'])
+    assertElementAttribute(document.body, '.lc-br-pick-opt[data-value="none"]', 'aria-label', DICT_EN['timeline.noneAria'])
     await click(query(document.body, '.lc-br-pick-opt[data-value="tps"]'))
     assert.equal(trigger.dataset.value, 'tps')
     assert.equal(trigger.title, DICT_EN['timeline.tpsTip'])
-    assert.equal(text(query(m.container, '.lc-axis-r .lc-axis-top')), '60')
+    assertElementText(m.container, '.lc-axis-r .lc-axis-top', '60')
 
     await click(trigger)
     await click(query(document.body, '.lc-br-pick-opt[data-value="cache"]'))
     assert.equal(trigger.title, DICT_EN['timeline.cacheTip'])
-    assert.equal(text(query(m.container, '.lc-axis-r .lc-axis-top')), '100%')
-    assert.equal(text(query(m.container, '.lc-axis-r .lc-axis-mid')), '50%')
+    assertElementText(m.container, '.lc-axis-r .lc-axis-top', '100%')
+    assertElementText(m.container, '.lc-axis-r .lc-axis-mid', '50%')
 
     await click(trigger)
     await click(query(document.body, '.lc-br-pick-opt[data-value="none"]'))
@@ -261,13 +257,13 @@ describe('ContextView — interactions', () => {
     assert.equal(text(trigger), DICT_EN['timeline.none'])
     assert.equal(trigger.getAttribute('aria-label'), `${DICT_EN['timeline.metric']}: ${DICT_EN['timeline.noneAria']}`)
     assert.equal(trigger.title, DICT_EN['timeline.noneTip'])
-    assert.equal(m.container.querySelector('.lc-axis-r'), null, 'the opt-out frees the axis gutter')
-    assert.equal(queryAll(m.container, '.lc-duration').length, 0, 'the opt-out draws no curve')
+    assertElementMissing(m.container, '.lc-axis-r', 'the opt-out frees the axis gutter')
+    assertElementCount(m.container, '.lc-duration', 0, 'the opt-out draws no curve')
 
     await click(trigger)
     await click(query(document.body, '.lc-br-pick-opt[data-value="duration"]'))
     assert.equal(trigger.dataset.value, 'duration')
-    assert.equal(text(query(m.container, '.lc-axis-r .lc-axis-top')), '2.0s')
+    assertElementText(m.container, '.lc-axis-r .lc-axis-top', '2.0s')
 
     const adaptive = () => buttonByText(m.container, DICT_EN['timeline.adaptive'])
     assert.ok(!adaptive().className.includes('lc-gran-on'), 'off at mount')
@@ -289,7 +285,7 @@ describe('ContextView — interactions', () => {
 
     await click(dnaBtn())
     assert.ok(dnaBtn().className.includes('lc-gran-on'))
-    assert.equal(queryAll(m.container, '.lc-bar-dna').length, 3)
+    assertElementCount(m.container, '.lc-bar-dna', 3)
 
     const g = query(m.container, '.lc-bar[data-seq="4"] .lc-bar-dna').style.background
     const amberAt = g.indexOf('color-amber-500')
@@ -299,21 +295,21 @@ describe('ContextView — interactions', () => {
     assert.ok(amberAt >= 0 && greenAt > amberAt && blueAt > greenAt && tealAt > blueAt, g)
 
     await click(buttonByText(m.container, DICT_EN['gran.delta']))
-    assert.equal(queryAll(m.container, '.lc-bar-dna').length, 2)
-    assert.ok(text(query(m.container, '.lc-axis-mid')).includes('0'), 'the delta zero line label rides the axis')
+    assertElementCount(m.container, '.lc-bar-dna', 2)
+    assert.ok(textOfElement(m.container, '.lc-axis-mid').includes('0'), 'the delta zero line label rides the axis')
 
     await click(dnaBtn())
     assert.ok(!dnaBtn().className.includes('lc-gran-on'))
-    assert.equal(queryAll(m.container, '.lc-bar-dna').length, 0)
-    assert.ok(queryAll(m.container, '.lc-bar-up').length > 0, 'delta arms are back')
+    assertElementCount(m.container, '.lc-bar-dna', 0)
+    assertElementExists(m.container, '.lc-bar-up', 'delta arms are back')
 
     const browserDna = () => query(m.container, '.lc-br-dna-ctl .lc-gran-btn')
     await click(dnaBtn())
     assert.ok(browserDna().className.includes('lc-gran-on'), 'the browser follows the timeline toggle')
-    assert.equal(queryAll(m.container, '.lc-br-bar-dna').length, 1)
+    assertElementCount(m.container, '.lc-br-bar-dna', 1)
     await click(browserDna())
     assert.ok(!dnaBtn().className.includes('lc-gran-on'), 'the timeline follows the browser toggle')
-    assert.equal(queryAll(m.container, '.lc-br-bar-dna').length, 0)
+    assertElementCount(m.container, '.lc-br-bar-dna', 0)
     await m.unmount()
   })
 
@@ -330,7 +326,7 @@ describe('ContextView — interactions', () => {
     assert.ok(timelineDelta().className.includes('lc-gran-on'))
     assert.ok(browserDelta().className.includes('lc-gran-on'), 'the browser follows the timeline Delta')
     assert.ok(adaptive().className.includes('lc-gran-on'), 'Delta arms Adaptive')
-    assert.ok(text(query(m.container, '.lc-br-meta')).includes('Added ≈'))
+    assert.ok(textOfElement(m.container, '.lc-br-meta').includes('Added ≈'))
 
     await click(buttonByText(m.container, DICT_EN['gran.total']))
     assert.ok(!timelineDelta().className.includes('lc-gran-on'))
@@ -372,7 +368,7 @@ describe('ContextView — interactions', () => {
     await act(async () => { dnaDiv.dispatchEvent(new MouseEvent('click', { bubbles: true, clientY: 0 })) })
     await flush()
     assert.equal(pickValue(m), '4')
-    assert.ok(text(query(m.container, '.lc-br-elem-on')).includes('file output'))
+    assert.ok(textOfElement(m.container, '.lc-br-elem-on').includes('file output'))
     await m.unmount()
   })
 
@@ -382,7 +378,7 @@ describe('ContextView — interactions', () => {
     await click(buttonByText(m.container, DICT_EN['gran.delta']))
     assert.ok(queryAll(m.container, '.lc-detail-tag').some(el => text(el) === DICT_EN['gran.delta']))
     await hover(query(m.container, '.lc-bar[data-seq="2"]'))
-    assert.ok(query(m.container, '.lc-bar[data-seq="2"]').className.includes('lc-bar-hovered'))
+    assertElementHasClasses(m.container, '.lc-bar[data-seq="2"]', ['lc-bar-hovered'])
     assert.ok(queryAll(m.container, '.lc-detail-tag').some(el => text(el) === DICT_EN['gran.delta']))
     await unhover(chart)
     await click(buttonByText(m.container, DICT_EN['gran.total']))
@@ -397,10 +393,7 @@ describe('ContextView — interactions', () => {
     const activeKinds = () => queryAll(m.container, '.lc-kinds .lc-gran-on').map(el => el.getAttribute('data-kind'))
     assert.equal(countEvents(), 2)
     assert.deepEqual(activeKinds(), ['all'])
-    assert.deepEqual(
-      queryAll(m.container, '.lc-kinds .lc-kind-n').map(el => text(el)),
-      ['2', '1', '1', '0', '0'],
-    )
+    assertElementTexts(m.container, '.lc-kinds .lc-kind-n', ['2', '1', '1', '0', '0'])
     assert.ok(kindBtn('inject').className.includes('lc-kind-inject'), 'an idle kind keeps its hue')
     assert.ok(text(kindBtn('model')).startsWith(DICT_EN['kind.modelSwitch']), 'the switch filter names the model')
 

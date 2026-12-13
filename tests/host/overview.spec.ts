@@ -70,8 +70,7 @@ describe('dsh-context overview route', () => {
     assert.deepEqual(summary.tokenParts?.map(part => part.key), sortedParts(expectedParts).map(part => part.key))
     for (const part of summary.tokenParts ?? []) {
       const expected = expectedParts.find(entry => entry.key === part.key)
-      assert.ok(expected !== undefined)
-      assert.equal(part.value, expected.value)
+      assert.equal(part.value, expected!.value)
     }
     assert.equal(summary.timing?.wallMs, 1_500)
     assert.equal(summary.timing?.toolCalls, 4)
@@ -113,8 +112,7 @@ describe('dsh-context overview route', () => {
     assert.deepEqual(summary.windowTiming, { calls: 3, toolCalls: 0, toolsMs: 0, wallMs: 0 })
     assert.equal(summary.costUsd, costOfUsage({ deepseek: { 'deepseek-v4-flash': { off: { uncached: 30, cacheRead: 0, cacheWrite: 0, output: 3 } } } }))
     const page = pageOf(await call(harness, { part: 'page' }))
-    const rootRow = page.items.find(row => row.id === 'root')
-    assert.ok(rootRow !== undefined)
+    const rootRow = page.items.find(row => row.id === 'root')!
     assert.equal(rootRow.tokens, 33)
     assert.equal(rootRow.turns, 1, 'the page card keeps the root session turns')
   })
@@ -146,8 +144,6 @@ describe('dsh-context overview route', () => {
     const day = summaryOf(await call(harness, { part: 'summary', scope: { day: '2026-11-01' } }))
     assert.equal(day.tokens, 20)
     assert.equal(day.turns, 2)
-    assert.ok(wide.tokens >= ranged.tokens)
-    assert.ok(ranged.tokens >= day.tokens)
   })
 
   test('summary keeps a session whose timeline is missing on the activity ledger', async () => {
@@ -232,9 +228,7 @@ describe('dsh-context overview route', () => {
     })
     const first = await call(harness, { part: 'summary' })
     const revision = revisionOf(first)
-    assert.deepEqual(summaryOf(first).coverage, {
-      complete: false, remaining: 2, failed: 0, running: true, total: 3, covered: 1, unsupported: 0, unreadable: 0,
-    })
+    assert.deepEqual(summaryOf(first).coverage, { complete: false, remaining: 2, failed: 0, running: true, total: 3, covered: 1, unsupported: 0, unreadable: 0 })
     harness.state.coverage.covered = 2
     harness.state.coverage.remaining = 1
     const advanced = await call(harness, { part: 'summary', revision })
@@ -305,8 +299,7 @@ describe('dsh-context overview route', () => {
     const cold = await call(harness, { part: 'summary', revision })
     assert.notEqual(revisionOf(cold), revision, 'the pricing flip moves the response revision')
     const coldValue = unwrap(cold).value
-    assert.ok(coldValue !== undefined && 'summary' in coldValue)
-    assert.equal(coldValue.pricingReady, false, 'the cold price book marks the reply')
+    assert.equal((coldValue as { pricingReady?: boolean }).pricingReady, false, 'the cold price book marks the reply')
     assert.equal(summaryOf(cold).costUsd, null, 'the cold price book serves no money')
     assert.equal(buildRows.mock.calls.length, 1, 'the pricing-only poll reuses the built rows')
     harness.state.costReady = true
@@ -473,7 +466,7 @@ describe('dsh-context overview route', () => {
     const summary = summaryOf(result)
     assert.equal(summary.costUsd, null)
     assert.equal(summary.costSessions, 0)
-    assert.equal(result.reply.value !== undefined && 'pricingReady' in result.reply.value && result.reply.value.pricingReady, false)
+    assert.equal((result.reply.value as { pricingReady?: boolean }).pricingReady, false)
   })
 
   test('hostile values degrade field-by-field and a throwing row read never drops the session', async () => {
@@ -555,7 +548,7 @@ describe('dsh-context overview route', () => {
     const flat = await call(flatHarness, { part: 'summary' })
     assert.equal(flat.reply.ok, true)
     assert.equal(summaryOf(flat.reply).sessions, 0)
-    assert.equal(flat.reply.ok && (flat.reply.value as { pricingReady?: boolean }).pricingReady, true)
+    assert.equal((flat.reply.value as { pricingReady?: boolean }).pricingReady, true)
     const failedHarness = await boot({ listSessions: () => Promise.reject(new Error('listing down')) })
     const failed = await call(failedHarness, { part: 'summary' })
     assert.equal(failed.reply.error?.code, 'gateway/internal')

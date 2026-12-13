@@ -27,10 +27,7 @@ describe('workflow context events', () => {
       goal(1, 'create', '  Ship the redesign  ', { phase: 'active' }),
       goal(2, 'complete', 'Ship the redesign', { phase: 'complete' }),
     ]).state
-    assert.deepEqual(drive.events, [
-      { seq: 1, time: drive.events[0].time, kind: 'goal-create', name: 'Ship the redesign', count: 1 },
-      { seq: 2, time: drive.events[1].time, kind: 'goal-complete', name: 'Ship the redesign', count: 1 },
-    ])
+    assert.deepEqual(drive.events, [{ seq: 1, time: drive.events[0].time, kind: 'goal-create', name: 'Ship the redesign', count: 1 }, { seq: 2, time: drive.events[1].time, kind: 'goal-complete', name: 'Ship the redesign', count: 1 }])
     assert.equal(drive.totals?.events, 2)
   })
 
@@ -102,11 +99,7 @@ describe('workflow context events', () => {
         { content: 'd', status: 'completed' },
       ]),
     ]).state
-    assert.deepEqual(state.events.slice(1).map(ev => [ev.kind, ev.count]), [
-      ['todo-add', 1],
-      ['todo-done', 1],
-      ['todo-done', 1],
-    ])
+    assert.deepEqual(state.events.slice(1).map(ev => [ev.kind, ev.count]), [['todo-add', 1], ['todo-done', 1], ['todo-done', 1]])
     assert.deepEqual(state.events[2].items, ['b'])
     assert.deepEqual(state.events[3].items, ['d'])
     assert.deepEqual(state.todoItems, { a: 'in_progress', b: 'completed', c: 'completed', d: 'completed' })
@@ -170,10 +163,7 @@ describe('workflow context events', () => {
       task(4, { id: 't1', subject: 'Build the parser', status: 'completed' }),
       task(5, { id: 't1', subject: 'Build the parser', status: 'completed' }),
     ]).state
-    assert.deepEqual(drive.events.map(ev => [ev.kind, ev.name]), [
-      ['team-task-create', undefined],
-      ['team-task-complete', 'Build the parser'],
-    ])
+    assert.deepEqual(drive.events.map(ev => [ev.kind, ev.name]), [['team-task-create', undefined], ['team-task-complete', 'Build the parser']])
     assert.deepEqual(drive.teamTasks, { t1: 'completed' })
     const def = timelineDef()
     assertStable(drive, task(6, { id: 't1', subject: 'Build the parser', status: 'completed' }), def)

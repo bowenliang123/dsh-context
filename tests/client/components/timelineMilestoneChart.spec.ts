@@ -5,7 +5,7 @@ import type { ContextEventRecord, RequestRecord } from '../../../src/shared/type
 import { aggregateByTurn } from '../../../src/client/components/timelineModel'
 import { TimelineMilestoneBand } from '../../../src/client/components/timelineMilestoneBand'
 import type { MilestoneBandItem, MilestoneGroup } from '../../../src/client/components/timelineMilestones'
-import { blur, click, focus, hover, keydown, mount, query, queryAll, settle, unhover } from '../helpers/kit'
+import { assertElementAttribute, assertElementHasClasses, assertElementCount, assertElementExists, assertElementText, assertTextIncludesAll, textsOfElements, blur, click, focus, hover, keydown, mount, query, queryAll, settle, unhover } from '../helpers/kit'
 import { TimelineChart, kit, makeSpies, propsOf, req, scrollEvent, scrollTo, type LayoutEl } from './timelineChartHarness'
 
 const EXPANDED = 25
@@ -43,7 +43,7 @@ function headAt(root: HTMLElement, idx: number, anchor: 'boundary' | 'bar'): HTM
 }
 
 function tipText(root: HTMLElement): string[] {
-  return queryAll(query(root, '.lc-chart-tip'), 'span').map(row => row.textContent ?? '')
+  return textsOfElements(query(root, '.lc-chart-tip'), 'span')
 }
 
 describe('TimelineChart milestone flags', () => {
@@ -53,9 +53,9 @@ describe('TimelineChart milestone flags', () => {
     const { spies, handlers } = makeSpies()
     const m = await mount(h(TimelineChart, propsOf(reqs, { ...handlers, events })))
 
-    assert.equal(queryAll(m.container, '.lc-ms').length, 10)
-    assert.equal(queryAll(m.container, '.lc-ms-flag').length, 12)
-    assert.equal(queryAll(m.container, '.lc-bar-marker').length, 0)
+    assertElementCount(m.container, '.lc-ms', 10)
+    assertElementCount(m.container, '.lc-ms-flag', 12)
+    assertElementCount(m.container, '.lc-bar-marker', 0)
 
     const cases: [number, 'boundary' | 'bar', string, string[]][] = [
       [3, 'boundary', 'compaction', [`Compacted ×2 · −${kit.fmt(1200)}`]],
@@ -73,7 +73,7 @@ describe('TimelineChart milestone flags', () => {
       const head = headAt(m.container, idx, anchor)
       await hover(head)
       const tip = query(m.container, '.lc-chart-tip')
-      assert.equal(query(head, '.lc-ms-flag').getAttribute('data-kind'), kind)
+      assertElementAttribute(head, '.lc-ms-flag', 'data-kind', kind)
       const text = tipText(m.container)
       assert.equal(text.at(-1), kit.t('timeline.ms.open'))
       assert.deepEqual(text.slice(1, -1), rows)
@@ -83,7 +83,7 @@ describe('TimelineChart milestone flags', () => {
       assert.equal(spies.hover.at(-1), target.seq)
       assert.equal(tip.style.transform, `translate(${idx * 16 + (anchor === 'bar' ? 7 : -1)}px, 0)`)
       await unhover(head)
-      assert.equal(queryAll(m.container, '.lc-chart-tip').length, 0)
+      assertElementCount(m.container, '.lc-chart-tip', 0)
     }
     await m.unmount()
   })
@@ -104,8 +104,8 @@ describe('TimelineChart milestone flags', () => {
 
     await m.update(h(TimelineChart, propsOf(reqs, { ...handlers, events, selectedSeq: 4, activeTurn: 1 })))
     const compMast = query(m.container, '.lc-ms[data-target-idx="3"]')
-    assert.ok(['lc-ms-selected', 'lc-ms-in-turn'].every(marker => compMast.className.includes(marker)), 'the picked mast lights both its states')
-    assert.equal(query(compMast, '.lc-ms-head').getAttribute('aria-pressed'), 'true')
+    assertTextIncludesAll(compMast.className, ['lc-ms-selected', 'lc-ms-in-turn'], 'the picked mast lights both its states')
+    assertElementAttribute(compMast, '.lc-ms-head', 'aria-pressed', 'true')
     assert.ok(!query(m.container, '.lc-ms[data-target-idx="7"]').className.includes('lc-ms-in-turn'))
     assert.ok(query(m.container, '.lc-ms[data-target-idx="3"] .lc-ms-head').getAttribute('aria-label')?.includes(kit.t('timeline.ms.open')))
     await m.unmount()
@@ -125,13 +125,13 @@ describe('TimelineChart milestone flags', () => {
     const { spies, handlers } = makeSpies()
     const m = await mount(h(TimelineChart, propsOf(reqs, { ...handlers, events })))
 
-    assert.equal(queryAll(m.container, '.lc-ms').length, 4)
-    assert.equal(queryAll(m.container, '.lc-ms-flag').length, 7)
-    assert.equal(query(headAt(m.container, 1, 'boundary'), '.lc-ms-flag[data-kind="todo-add"] .lc-ms-count').textContent, '2')
-    assert.equal(queryAll(headAt(m.container, 1, 'boundary'), '.lc-ms-count').length, 1, 'only the multi-item flag carries a badge')
-    assert.equal(queryAll(headAt(m.container, 3, 'boundary'), '.lc-ms-count').length, 0)
-    assert.equal(queryAll(headAt(m.container, 5, 'boundary'), '.lc-ms-count').length, 0)
-    assert.equal(queryAll(headAt(m.container, 7, 'boundary'), '.lc-ms-count').length, 0)
+    assertElementCount(m.container, '.lc-ms', 4)
+    assertElementCount(m.container, '.lc-ms-flag', 7)
+    assertElementText(headAt(m.container, 1, 'boundary'), '.lc-ms-flag[data-kind="todo-add"] .lc-ms-count', '2')
+    assertElementCount(headAt(m.container, 1, 'boundary'), '.lc-ms-count', 1, 'only the multi-item flag carries a badge')
+    assertElementCount(headAt(m.container, 3, 'boundary'), '.lc-ms-count', 0)
+    assertElementCount(headAt(m.container, 5, 'boundary'), '.lc-ms-count', 0)
+    assertElementCount(headAt(m.container, 7, 'boundary'), '.lc-ms-count', 0)
 
     const cases: [number, string, string[]][] = [
       [1, 'goal-create', ['Goal created · Ship the redesign', 'Todo added · ×2']],
@@ -142,7 +142,7 @@ describe('TimelineChart milestone flags', () => {
     for (const [idx, kind, rows] of cases) {
       const head = headAt(m.container, idx, 'boundary')
       await hover(head)
-      assert.equal(query(head, '.lc-ms-flag').getAttribute('data-kind'), kind)
+      assertElementAttribute(head, '.lc-ms-flag', 'data-kind', kind)
       assert.deepEqual(tipText(m.container).slice(1, -1), rows)
       await unhover(head)
     }
@@ -162,22 +162,17 @@ describe('TimelineChart milestone flags', () => {
 
     const head = headAt(m.container, 3, 'boundary')
     await hover(head)
-    assert.ok(query(m.container, '.lc-ms[data-target-idx="3"]').className.includes('lc-ms-active'))
+    assertElementHasClasses(m.container, '.lc-ms[data-target-idx="3"]', ['lc-ms-active'])
     assert.equal(spies.hover.at(-1), 4)
 
     await unhover(head)
     await hover(queryAll(m.container, '.lc-bar')[4])
     assert.ok(!query(m.container, '.lc-ms[data-target-idx="3"]').className.includes('lc-ms-active'))
     assert.equal(spies.hover.at(-1), 5)
-    assert.equal(
-      query(m.container, '.lc-chart-tip').textContent,
-      kit.t('tip.step', { t: 1, s: 4, n: 5 })
-      + kit.t('tip.total', { n: kit.fmt(reqs[4].total) })
-      + kit.t('tip.duration', { n: kit.fmtDuration(reqs[4].activeMs ?? 0) }),
-    )
+    assertElementText(m.container, '.lc-chart-tip', kit.t('tip.step', { t: 1, s: 4, n: 5 }) + kit.t('tip.total', { n: kit.fmt(reqs[4].total) }) + kit.t('tip.duration', { n: kit.fmtDuration(reqs[4].activeMs ?? 0) }))
 
     await unhover(query(m.container, '.lc-chart'))
-    assert.equal(queryAll(m.container, '.lc-chart-tip').length, 0)
+    assertElementCount(m.container, '.lc-chart-tip', 0)
     assert.equal(spies.hover.at(-1), null)
     await m.unmount()
   })
@@ -193,24 +188,14 @@ describe('TimelineChart milestone flags', () => {
       { seq: 3, time: 2, kind: 'agent', form: 'spawn', name: 'worker', turn: 2 },
     ]
     const m = await mount(h(TimelineChart, propsOf(agg, { granularity: 'turn', events })))
-    assert.equal(queryAll(m.container, '.lc-ms').length, 2)
+    assertElementCount(m.container, '.lc-ms', 2)
 
     await hover(headAt(m.container, 0, 'boundary'))
-    assert.deepEqual(tipText(m.container), [
-      kit.t('tip.turn', { t: 1, n: 2 }),
-      kit.t('timeline.ms.compaction'),
-      `${kit.t('timeline.ms.longestTurn')} · ${kit.fmtDuration(3000)}`,
-      kit.t('timeline.ms.open'),
-    ])
+    assert.deepEqual(tipText(m.container), [kit.t('tip.turn', { t: 1, n: 2 }), kit.t('timeline.ms.compaction'), `${kit.t('timeline.ms.longestTurn')} · ${kit.fmtDuration(3000)}`, kit.t('timeline.ms.open')])
     await unhover(headAt(m.container, 0, 'boundary'))
 
     await hover(headAt(m.container, 1, 'boundary'))
-    assert.deepEqual(tipText(m.container), [
-      kit.t('tip.turn1', { t: 2 }),
-      `${kit.t('timeline.ms.growthTurn')} · +${kit.fmt(500)}`,
-      `${kit.t('timeline.ms.spawn')} · worker`,
-      kit.t('timeline.ms.open'),
-    ])
+    assert.deepEqual(tipText(m.container), [kit.t('tip.turn1', { t: 2 }), `${kit.t('timeline.ms.growthTurn')} · +${kit.fmt(500)}`, `${kit.t('timeline.ms.spawn')} · worker`, kit.t('timeline.ms.open')])
     await m.unmount()
   })
 
@@ -244,19 +229,19 @@ describe('TimelineChart milestone flags', () => {
     const events: ContextEventRecord[] = [{ seq: 6, time: 1, kind: 'compaction' }]
     const m = await mount(h(TimelineChart, propsOf(reqs, { events })))
     const scroll = query<LayoutEl>(m.container, '.lc-chart-scroll')
-    assert.equal(queryAll(m.container, '.lc-ms').length, 0, 'the event sits before the initial window')
+    assertElementCount(m.container, '.lc-ms', 0, 'the event sits before the initial window')
 
     await scrollTo(scroll, 0)
     await settle(20)
-    assert.equal(queryAll(m.container, '.lc-ms').length, 1)
+    assertElementCount(m.container, '.lc-ms', 1)
     const head = headAt(m.container, 5, 'boundary')
     await hover(head)
-    assert.equal(queryAll(m.container, '.lc-chart-tip').length, 1)
+    assertElementCount(m.container, '.lc-chart-tip', 1)
 
     await scrollTo(scroll, 1600)
     await settle(20)
-    assert.equal(queryAll(m.container, '.lc-ms').length, 0)
-    assert.equal(queryAll(m.container, '.lc-chart-tip').length, 0)
+    assertElementCount(m.container, '.lc-ms', 0)
+    assertElementCount(m.container, '.lc-chart-tip', 0)
     await scrollEvent(scroll)
     await m.unmount()
   })
@@ -309,7 +294,7 @@ describe('TimelineMilestoneBand', () => {
     assert.equal(root.getAttribute('aria-label'), 'Milestones')
     const masts = queryAll(m.container, '.lc-ms')
     assert.equal(masts.length, 2)
-    assert.ok(['lc-ms-active', 'lc-ms-selected', 'lc-ms-in-turn'].every(marker => masts[0].className.includes(marker)), 'the active mast carries every state class')
+    assertTextIncludesAll(masts[0].className, ['lc-ms-active', 'lc-ms-selected', 'lc-ms-in-turn'], 'the active mast carries every state class')
     assert.equal(masts[0].style.left, '15px')
     assert.equal(masts[0].getAttribute('data-anchor'), 'boundary')
     assert.equal(masts[0].getAttribute('data-target-idx'), '1')
@@ -317,16 +302,16 @@ describe('TimelineMilestoneBand', () => {
     const heads = queryAll(m.container, '.lc-ms-head')
     assert.equal(heads[0].getAttribute('aria-label'), 'label-b:1')
     assert.equal(heads[0].getAttribute('aria-pressed'), 'true')
-    assert.equal(queryAll(masts[0], '.lc-ms-flag').length, 1, 'maxIcons caps the visible chips')
+    assertElementCount(masts[0], '.lc-ms-flag', 1, 'maxIcons caps the visible chips')
     const compactionFlag = query(masts[0], '.lc-ms-flag[data-kind="compaction"]')
-    assert.equal(query(compactionFlag, '.lc-ms-count').textContent, '3')
-    assert.equal(queryAll(masts[1], '.lc-ms-flag').length, 1)
+    assertElementText(compactionFlag, '.lc-ms-count', '3')
+    assertElementCount(masts[1], '.lc-ms-flag', 1)
     assert.equal(masts[1].getAttribute('data-anchor'), 'bar')
-    assert.equal(queryAll(masts[1], '.lc-ms-count').length, 0)
+    assertElementCount(masts[1], '.lc-ms-count', 0)
     assert.equal(queryAll(masts[1], '.lc-ms-flag')[0].getAttribute('data-kind'), 'longest')
     assert.ok(query(masts[1], '.lc-ms-flag svg') instanceof SVGElement)
-    assert.ok(query(masts[0], '.lc-ms-pole'))
-    assert.ok(query(masts[0], '.lc-ms-foot'))
+    assertElementExists(masts[0], '.lc-ms-pole')
+    assertElementExists(masts[0], '.lc-ms-foot')
     await m.unmount()
   })
 
@@ -380,7 +365,7 @@ describe('TimelineMilestoneBand', () => {
       onLeaveItem: () => {},
       onPickItem: () => {},
     }))
-    assert.equal(queryAll(empty.container, '.lc-ms').length, 0)
+    assertElementCount(empty.container, '.lc-ms', 0)
     await empty.unmount()
 
     const m = await mount(h(TimelineMilestoneBand, {
@@ -395,9 +380,9 @@ describe('TimelineMilestoneBand', () => {
       onPickItem: () => {},
     }))
     assert.ok(!query(m.container, '.lc-ms').className.includes('lc-ms-in-turn'))
-    assert.equal(queryAll(m.container, '.lc-ms-flag').length, 2)
-    assert.equal(queryAll(m.container, '.lc-ms-flag[data-kind="skill"] .lc-ms-count').length, 0, 'a single-item flag carries no badge')
-    assert.equal(queryAll(m.container, '.lc-ms-flag[data-kind="compaction"] .lc-ms-count').length, 1)
+    assertElementCount(m.container, '.lc-ms-flag', 2)
+    assertElementCount(m.container, '.lc-ms-flag[data-kind="skill"] .lc-ms-count', 0, 'a single-item flag carries no badge')
+    assertElementCount(m.container, '.lc-ms-flag[data-kind="compaction"] .lc-ms-count', 1)
     await m.unmount()
   })
 

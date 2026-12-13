@@ -21,17 +21,11 @@ describe('dsh-context overview projects', () => {
     }
     const harness = await boot({ records, values, workspace })
     const projects = projectsOf(await call(harness, { part: 'projects' }))
-    assert.deepEqual(projects, [
-      { key: '__ungrouped__', tokens: 450, sessions: 25 },
-      { key: 'Alpha', tokens: 9, sessions: 2 },
-      { key: 'Beta', tokens: 6, sessions: 3 },
-    ])
+    assert.deepEqual(projects, [{ key: '__ungrouped__', tokens: 450, sessions: 25 }, { key: 'Alpha', tokens: 9, sessions: 2 }, { key: 'Beta', tokens: 6, sessions: 3 }])
     const summary = summaryOf(await call(harness, { part: 'summary' }))
     assert.equal(projects.reduce((sum, project) => sum + project.tokens, 0), summary.tokens, 'project tokens reconcile with the scoped summary')
     assert.equal(summary.tokens, 465)
-    assert.deepEqual(projectsOf(await call(harness, { part: 'projects', scope: { coverage: 'archived' } })), [
-      { key: '__ungrouped__', tokens: 30, sessions: 1 },
-    ])
+    assert.deepEqual(projectsOf(await call(harness, { part: 'projects', scope: { coverage: 'archived' } })), [{ key: '__ungrouped__', tokens: 30, sessions: 1 }])
     assert.deepEqual(projectsOf(await call(harness, { part: 'projects', scope: { day: '2026-11-01' } })), projects)
     assert.deepEqual(projectsOf(await call(harness, { part: 'projects', scope: { day: '2026-10-01' } })), [])
   })
@@ -63,10 +57,7 @@ describe('dsh-context overview projects', () => {
         archivedSessionIds: [],
       },
     })
-    assert.deepEqual(projectsOf(await call(harness, { part: 'projects' })), [
-      { key: 'Team', tokens: 30, sessions: 2 },
-      { key: '__ungrouped__', tokens: 5, sessions: 1 },
-    ])
+    assert.deepEqual(projectsOf(await call(harness, { part: 'projects' })), [{ key: 'Team', tokens: 30, sessions: 2 }, { key: '__ungrouped__', tokens: 5, sessions: 1 }])
   })
 
   test('project totals admit only the days inside the selected range', async () => {
@@ -78,9 +69,7 @@ describe('dsh-context overview projects', () => {
       workspace: { list: () => [{ id: 'w1', title: 'Team', sessionIds: ['a'] }], archivedSessionIds: [] },
     })
     const range = { start: Date.UTC(2026, 10, 1), end: Date.UTC(2026, 10, 1, 23, 59) }
-    assert.deepEqual(projectsOf(await call(harness, { part: 'projects', scope: { range } })), [
-      { key: 'Team', tokens: 7, sessions: 1 },
-    ])
+    assert.deepEqual(projectsOf(await call(harness, { part: 'projects', scope: { range } })), [{ key: 'Team', tokens: 7, sessions: 1 }])
   })
 
   test('equal project totals sort by workspace key', async () => {

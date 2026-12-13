@@ -63,15 +63,9 @@ describe('attachmentOf', () => {
   })
 
   test('a verbatim file keeps the name and size the log carries', () => {
-    assert.deepEqual(
-      attachmentOf({ type: 'file', attachment: { attachmentId: 'sha256:x', name: 'notes.md', bytes: 47320 } }),
-      { kind: 'file', attachmentId: 'sha256:x', name: 'notes.md', bytes: 47320 },
-    )
+    assert.deepEqual(attachmentOf({ type: 'file', attachment: { attachmentId: 'sha256:x', name: 'notes.md', bytes: 47320 } }), { kind: 'file', attachmentId: 'sha256:x', name: 'notes.md', bytes: 47320 })
     assert.deepEqual(attachmentOf({ kind: 'file', attachment: { attachmentId: 'sha256:x' } }), { kind: 'file', attachmentId: 'sha256:x' })
-    assert.deepEqual(
-      attachmentOf({ type: 'file', attachment: { attachmentId: 'sha256:x', name: '', bytes: -1 } }),
-      { kind: 'file', attachmentId: 'sha256:x' },
-    )
+    assert.deepEqual(attachmentOf({ type: 'file', attachment: { attachmentId: 'sha256:x', name: '', bytes: -1 } }), { kind: 'file', attachmentId: 'sha256:x' })
   })
 
   test('an image passes every proven fact and drops the hostile ones', () => {
@@ -99,17 +93,8 @@ describe('attachmentOf', () => {
         originalDimensions: { width: 3462, height: 1211 },
       },
     )
-    assert.deepEqual(
-      attachmentOf({
-        kind: 'image',
-        attachment: { attachmentId: 'sha256:i', mediaType: '', name: '', bytes: '500', width: NaN, height: 0, originalDimensions: 'big' },
-      }),
-      { kind: 'image', attachmentId: 'sha256:i' },
-    )
-    assert.deepEqual(
-      attachmentOf({ type: 'image', attachment: { attachmentId: 'sha256:i', originalDimensions: null } }),
-      { kind: 'image', attachmentId: 'sha256:i' },
-    )
+    assert.deepEqual(attachmentOf({ kind: 'image', attachment: { attachmentId: 'sha256:i', mediaType: '', name: '', bytes: '500', width: NaN, height: 0, originalDimensions: 'big' } }), { kind: 'image', attachmentId: 'sha256:i' })
+    assert.deepEqual(attachmentOf({ type: 'image', attachment: { attachmentId: 'sha256:i', originalDimensions: null } }), { kind: 'image', attachmentId: 'sha256:i' })
     assert.deepEqual(
       attachmentOf({ type: 'image', attachment: { attachmentId: 'sha256:i', originalDimensions: { width: 0, height: 10 } } }),
       { kind: 'image', attachmentId: 'sha256:i' },
@@ -131,10 +116,7 @@ describe('attachmentsIn', () => {
       'plain',
       { type: 'file' },
     ]
-    assert.deepEqual(attachmentsIn(content), [
-      { kind: 'file', attachmentId: 'f1', name: 'a.svg', bytes: 2627 },
-      { kind: 'image', attachmentId: 'i1', width: 10, height: 10 },
-    ])
+    assert.deepEqual(attachmentsIn(content), [{ kind: 'file', attachmentId: 'f1', name: 'a.svg', bytes: 2627 }, { kind: 'image', attachmentId: 'i1', width: 10, height: 10 }])
     assert.deepEqual(attachmentsIn(undefined), [])
     assert.deepEqual(attachmentsIn('content'), [])
   })
@@ -336,21 +318,14 @@ describe('estimateSystemTokens', () => {
 describe('estimateSystemContent', () => {
   test('prices every text block with no per-block overhead; no content prices 0', () => {
     assert.equal(estimateSystemContent([{ type: 'text', text: 'abcdefgh' }]), 2 + 4)
-    assert.equal(
-      estimateSystemContent([{ type: 'text', text: 'abcd' }, { type: 'text', text: 'efgh' }]),
-      3 + 4,
-      'blocks are joined by a blank line before the density divide, exactly like the harness estimator',
-    )
+    assert.equal(estimateSystemContent([{ type: 'text', text: 'abcd' }, { type: 'text', text: 'efgh' }]), 3 + 4, 'blocks are joined by a blank line before the density divide, exactly like the harness estimator')
     assert.equal(estimateSystemContent([]), 0)
     assert.equal(estimateSystemContent(undefined), 0)
     assert.equal(estimateSystemContent('text'), 0)
   })
 
   test('trims each text block and prices an all-blank prompt as zero', () => {
-    assert.equal(
-      estimateSystemContent([{ type: 'text', text: '  alpha  ' }, { type: 'text', text: '\nbeta\n' }]),
-      Math.ceil(('alpha\n\nbeta').length / 4) + 4,
-    )
+    assert.equal(estimateSystemContent([{ type: 'text', text: '  alpha  ' }, { type: 'text', text: '\nbeta\n' }]), Math.ceil(('alpha\n\nbeta').length / 4) + 4)
     assert.equal(estimateSystemContent([{ type: 'text', text: '   ' }, { type: 'text', text: '\n' }]), 0)
   })
 
@@ -480,7 +455,6 @@ describe('recom payload', () => {
     const source = await readFile(new URL('../../data/recoms.json', import.meta.url), 'utf8')
     const payload = JSON.parse(source) as { id: string }[]
     const rows = recomsOfPayload(payload)
-    assert.equal(rows.length, payload.length)
     assert.deepEqual(rows.map((row) => row.id), payload.map((item) => item.id))
   })
 

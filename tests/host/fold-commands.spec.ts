@@ -6,6 +6,7 @@ import { type CommandStateRecord, createTimelineState, deriveHeadState } from '.
 import { codeDispatch, codeDispatchStart, jobRegistered, jobSettled, toolCall, toolResult, assistantAttempt, assistantMessage, compaction, endSeed, header, planMode, requestContext, stepEnd, stepStart, systemMessage, userMessage } from './helpers/events'
 import { assertStable, driveTimeline, fullDef, timelineDef, assertStatesPlainJson } from './helpers/projection'
 import { buildTimelineHead } from '../../src/host/foldWire'
+import { assertArrayIncludesAll } from '../assertions'
 
 describe('fold-commands', () => {
 
@@ -282,11 +283,7 @@ describe('the command log — Code Mode (PTC) sub-dispatches', () => {
     assertStatesPlainJson(drive)
     assert.equal(drive.state.pendingCodeCmds, undefined, 'the buffer flushed and emptied')
     const [root, nested] = cmdsOf(drive.state)
-    assert.deepEqual(
-      [nested.cmd, nested.cmdTruncated, nested.codeMode, nested.parent, nested.status, nested.exit],
-      ['git status --por', true, true, 4, 'completed', 0],
-      'the locate target is the root result row',
-    )
+    assert.deepEqual([nested.cmd, nested.cmdTruncated, nested.codeMode, nested.parent, nested.status, nested.exit], ['git status --por', true, true, 4, 'completed', 0], 'the locate target is the root result row')
     assert.deepEqual([root.tool, root.status, drive.state.commandStats?.runs], ['run_code', 'completed', 2], 'both the root and the nested run tallied')
     const armed = driveTimeline([
       toolCall(1, { callId: 'rc1', name: 'run_code', arguments: JSON.stringify({ code: 'x' }) }),
@@ -306,12 +303,8 @@ describe('the command log — Code Mode (PTC) sub-dispatches', () => {
       codeDispatch(3, { rootCallId: 'rc1', subCallId: 'rc1:ptc:0', name: 'bash', arguments: { command: 'deploy' }, isError: true }),
       toolResult(4, { callId: 'rc1', content: [{ type: 'text', text: 'ok' }] }),
     ]).state
-    const errored = cmdsOf(armed).find(r => r.codeMode === true)
-    assert.ok(errored !== undefined)
-    assert.deepEqual(
-      [errored.cwd, errored.timeoutMs, errored.sandbox, errored.background, errored.status, errored.exit, errored.exitInferred],
-      ['/srv', 3000, 'danger-full-access', true, 'failed', undefined, undefined],
-    )
+    const errored = cmdsOf(armed).find(r => r.codeMode === true)!
+    assert.deepEqual([errored.cwd, errored.timeoutMs, errored.sandbox, errored.background, errored.status, errored.exit, errored.exitInferred], ['/srv', 3000, 'danger-full-access', true, 'failed', undefined, undefined])
   })
 
   test('a non-command dispatch buffers nothing; the buffer stays bounded when the root never settles', () => {
@@ -351,13 +344,8 @@ describe('the command log — Code Mode (PTC) sub-dispatches', () => {
       jobSettled(5, { callId: 'rc1:ptc:0', finishedAt: 62000, status: 'completed', detail: 'exit code: 0' }),
       toolResult(6, { callId: 'rc1', content: [{ type: 'text', text: 'ok' }] }),
     ])
-    const nested = cmdsOf(state).find(r => r.codeMode === true)
-    assert.ok(nested !== undefined)
-    assert.deepEqual(
-      [nested.status, nested.start, nested.end, nested.derived],
-      ['completed', 2000, 62000, undefined],
-      'the buffered record took its job settlement and the registered spawn instant',
-    )
+    const nested = cmdsOf(state).find(r => r.codeMode === true)!
+    assert.deepEqual([nested.status, nested.start, nested.end, nested.derived], ['completed', 2000, 62000, undefined], 'the buffered record took its job settlement and the registered spawn instant')
     assert.deepEqual([state.commandStats?.runs, state.commandStats?.bg], [2, 1], 'root + nested each tallied once')
   })
 
@@ -393,8 +381,7 @@ describe('the command log — Code Mode (PTC) sub-dispatches', () => {
       }),
       toolResult(4, { callId: 'rc1', content: [{ type: 'text', text: 'ok' }] }),
     ])
-    const nested = cmdsOf(state).find(r => r.codeMode === true)
-    assert.ok(nested !== undefined)
+    const nested = cmdsOf(state).find(r => r.codeMode === true)!
     assert.equal(nested.status, 'running', 'the ack is no outcome, even at flush')
     assert.equal(nested.background, true)
     assert.equal(state.commandStats?.runs, 1, 'only the root tallied')
@@ -714,8 +701,7 @@ describe('head-only retention (issue #217)', () => {
     assert.equal('pendingCodeOps' in slim, false)
     assert.equal(slim.fileOps.length, 0)
     assert.equal(slim.commands.length, 0, 'settled commands are refold-only')
-    assert.equal(slim.commandCalls?.includes('rc1'), true)
-    assert.equal(slim.commandCalls?.includes('rc1:code:0'), true)
+    assertArrayIncludesAll(slim.commandCalls ?? [], ['rc1', 'rc1:code:0'])
     assert.equal(slim.commandStats?.runs, 2)
     for (const entry of Object.values(slim.callNames)) assert.equal('argsRaw' in entry, false)
     const [full] = fold(events, FULL).slice(-1)
@@ -756,10 +742,7 @@ describe('the file-op log — call/result pairing', () => {
       toolCall(1, { callId: 'c1', name: 'read', arguments: JSON.stringify({ file_path: 'src/a.ts', limit: 10 }) }),
       toolResult(2, { callId: 'c1', content: [{ type: 'text', text: 'ok' }], meta: readMeta('src/a.ts', 5, 3) }),
     ])
-    assert.deepEqual(state.fileOps, [{
-      seq: 2, time: state.fileOps[0].time, kind: 'read', tool: 'read', err: false,
-      added: 0, removed: 0, path: 'src/a.ts', read: { start: 5, count: 3 },
-    }])
+    assert.deepEqual(state.fileOps, [{ seq: 2, time: state.fileOps[0].time, kind: 'read', tool: 'read', err: false, added: 0, removed: 0, path: 'src/a.ts', read: { start: 5, count: 3 } }])
   })
 
   test('an edit books the line delta; a grep with the complete matches meta rows per file', () => {
@@ -773,11 +756,7 @@ describe('the file-op log — call/result pairing', () => {
         meta: { shape: 'matches', truncated: false, total: 2, files: [{ path: 'a.ts', matches: [{}, {}] }] },
       }),
     ])
-    assert.deepEqual(state.fileOps.map(o => [o.kind, o.path, o.added, o.removed, o.hits ?? 0]), [
-      ['write', 'a.ts', 1, 2, 0],
-      ['search', 'TODO', 0, 0, 0],
-      ['search', 'a.ts', 0, 0, 2],
-    ])
+    assert.deepEqual(state.fileOps.map(o => [o.kind, o.path, o.added, o.removed, o.hits ?? 0]), [['write', 'a.ts', 1, 2, 0], ['search', 'TODO', 0, 0, 0], ['search', 'a.ts', 0, 0, 2]])
   })
 
   test('an unpaired result and a non-file call book nothing', () => {

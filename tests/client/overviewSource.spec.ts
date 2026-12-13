@@ -564,11 +564,7 @@ describe('useOverviewDays', () => {
     await settle(5)
     assert.deepEqual(calls, [{ route: OVERVIEW_ROUTE, body: { part: 'days', scope, revision: null }, method: 'POST' }])
     const state = lastOf(probe.states)
-    assert.deepEqual(state.data, {
-      days: [{ key: '2026-09-16', tokens: 10, sessions: 1, costUsd: 0.1 }],
-      pricingReady: true,
-      today: '2026-09-16',
-    })
+    assert.deepEqual(state.data, { days: [{ key: '2026-09-16', tokens: 10, sessions: 1, costUsd: 0.1 }], pricingReady: true, today: '2026-09-16' })
     assert.equal(state.pending, false)
     await probe.m.unmount()
   })
@@ -650,10 +646,7 @@ describe('useOverviewTally', () => {
     const probe = await mountTally(mod, request)
     await settle(5)
     assert.deepEqual(calls, [{ route: OVERVIEW_ROUTE, body: { ...request, revision: null }, method: 'POST' }])
-    assert.deepEqual(lastOf(probe.states).data, {
-      tally: { field: 'tools', stats: [{ name: 'read', n: 2, sessions: 1, last: 5 }] },
-      pricingReady: true,
-    })
+    assert.deepEqual(lastOf(probe.states).data, { tally: { field: 'tools', stats: [{ name: 'read', n: 2, sessions: 1, last: 5 }] }, pricingReady: true })
     await probe.m.unmount()
   })
 

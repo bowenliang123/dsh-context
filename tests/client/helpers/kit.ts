@@ -1,10 +1,12 @@
 import { afterEach } from 'vitest'
 import { act, type ReactElement, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
+import assert from 'node:assert/strict'
 import { DICTS, type Translate } from '../../../src/client/i18n'
 import { makeViewKit, type ViewKit } from '../../../src/client/viewkit'
 import type { SurfaceNode } from '../../../src/shared/types'
 import { systemOf, type Assembled } from '../../../src/shared/assemble'
+export { assertArrayIncludesAll, assertTextIncludesAll } from '../../assertions'
 
 export function assembled(over: Partial<Assembled> = {}, live = true): Assembled {
   const base: Assembled = { live, header: null, system: null, systems: [], nodes: [], missingLive: 0, approximate: false, ...over }
@@ -147,6 +149,43 @@ export function query<T extends Element = HTMLElement>(container: ParentNode, se
 
 export function queryAll<T extends Element = HTMLElement>(container: ParentNode, selector: string): T[] {
   return [...container.querySelectorAll<T>(selector)]
+}
+
+export function textOfElement(container: ParentNode, selector: string): string {
+  return text(query(container, selector))
+}
+
+export function textsOfElements(container: ParentNode, selector: string): string[] {
+  return queryAll(container, selector).map(el => text(el))
+}
+
+export function assertElementCount(container: ParentNode, selector: string, count: number, message?: string): void {
+  assert.equal(queryAll(container, selector).length, count, message ?? `${selector} count`)
+}
+
+export function assertElementText(container: ParentNode, selector: string, expected: string, message?: string): void {
+  assert.equal(textOfElement(container, selector), expected, message ?? `${selector} text`)
+}
+
+export function assertElementTexts(container: ParentNode, selector: string, expected: readonly string[], message?: string): void {
+  assert.deepEqual(textsOfElements(container, selector), expected, message ?? `${selector} texts`)
+}
+
+export function assertElementExists(container: ParentNode, selector: string, message?: string): void {
+  assert.ok(container.querySelector(selector) !== null, message ?? `missing ${selector}`)
+}
+
+export function assertElementMissing(container: ParentNode, selector: string, message?: string): void {
+  assert.equal(container.querySelector(selector), null, message ?? `unexpected ${selector}`)
+}
+
+export function assertElementHasClasses(container: ParentNode, selector: string, expected: readonly string[], message?: string): void {
+  const classList = query(container, selector).classList
+  assert.deepEqual(expected.filter(name => !classList.contains(name)), [], message ?? `${selector} classes: ${classList.value}`)
+}
+
+export function assertElementAttribute(container: ParentNode, selector: string, name: string, expected: string | null, message?: string): void {
+  assert.equal(query(container, selector).getAttribute(name), expected, message ?? `${selector} @${name}`)
 }
 
 export function pinRect(el: Element, width: number, height = 0): void {

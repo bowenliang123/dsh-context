@@ -7,7 +7,7 @@ import { makeAgentGraph } from '../../../src/client/components/agentGraph'
 import { DICT_EN } from '../../../src/client/i18n'
 import { LEAD_HUE, agentForestOf, familyHue, type AgentNode } from '../../../src/client/agentTree'
 import { TestClientCtx, asClientCtx } from '../helpers/harness'
-import { blur, click, flush, focus, hover, makeKit, mount, query, queryAll, text, unhover, until, wheel, silenceWindowErrors, keydown, press } from '../helpers/kit'
+import { blur, click, flush, focus, hover, makeKit, mount, query, queryAll, text, unhover, until, wheel, silenceWindowErrors, keydown, press, textOfElement, assertElementCount, assertElementText, assertElementExists, assertElementMissing, assertTextIncludesAll, assertElementHasClasses, assertElementAttribute } from '../helpers/kit'
 import { FakeSessions, family, filterFamily, makeView, selfStats, timeline } from '../helpers/agentGraphFixtures'
 import { makeErrorBoundary } from '../../../src/client/components/errorBoundary'
 import { useEscapeClose } from '../../../src/client/components/escapeClose'
@@ -43,42 +43,42 @@ describe('AgentGraph — the family tree', () => {
     assert.equal(cards.length, 3)
 
     const rendered = text(m.container)
-    assert.deepEqual(['3 agents', '2 running', '2.3k tokens in context'].filter(token => !rendered.includes(token)), [], 'the chips count the family, the running agents, and the context tokens')
+    assertTextIncludesAll(rendered, ['3 agents', '2 running', '2.3k tokens in context'], 'the chips count the family, the running agents, and the context tokens')
 
     const self = query(m.container, '.lc-agent-card.lc-agent-self')
     assert.equal(self.getAttribute('data-agent'), 'root')
     assert.equal(self.getAttribute('role'), null)
     assert.equal(self.getAttribute('tabindex'), null)
-    assert.ok(text(self).includes('50%') && text(self).includes('1.2k'), 'the self card paints its occupancy share and tokens')
-    assert.ok(self.querySelector('.lc-agent-self-badge') !== null)
-    assert.ok(query(m.container, '[data-agent="worker"]').querySelector('.lc-agent-self-badge') === null)
+    assertTextIncludesAll(text(self), ['50%', '1.2k'], 'the self card paints its occupancy share and tokens')
+    assertElementExists(self, '.lc-agent-self-badge')
+    assertElementMissing(query(m.container, '[data-agent="worker"]'), '.lc-agent-self-badge')
 
-    assert.equal(queryAll(m.container, 'path.lc-agents-link').length, 2)
-    assert.equal(queryAll(m.container, 'path.lc-agents-link-live').length, 1)
-    assert.equal(queryAll(m.container, 'path.lc-agents-flow').length, 1)
+    assertElementCount(m.container, 'path.lc-agents-link', 2)
+    assertElementCount(m.container, 'path.lc-agents-link-live', 1)
+    assertElementCount(m.container, 'path.lc-agents-flow', 1)
 
     const worker = query(m.container, '[data-agent="worker"]')
     assert.equal(worker.getAttribute('role'), 'button')
-    assert.deepEqual(['worker-bee', '83%', '150', '42s'].filter(token => !text(worker).includes(token)), [], 'the worker card paints its label, occupancy, billed tokens, and duration')
-    assert.equal(query(worker, '.lc-agent-meta-text').textContent, '42s · 5 steps')
-    assert.equal(query(self, '.lc-agent-meta-text').textContent, '6m27s · 3 steps')
+    assertTextIncludesAll(text(worker), ['worker-bee', '83%', '150', '42s'], 'the worker card paints its label, occupancy, billed tokens, and duration')
+    assertElementText(worker, '.lc-agent-meta-text', '42s · 5 steps')
+    assertElementText(self, '.lc-agent-meta-text', '6m27s · 3 steps')
     assert.equal(self.style.width, worker.style.width)
     assert.equal(worker.querySelectorAll('.lc-agent-bar-seg').length, 3)
 
     const done = query(m.container, '[data-agent="done"]')
-    assert.equal(query(self, '.lc-agent-state').getAttribute('data-state'), 'ongoing')
-    assert.equal(query(worker, '.lc-agent-state').getAttribute('data-state'), 'ongoing')
-    assert.equal(query(done, '.lc-agent-state').getAttribute('data-state'), 'done')
+    assertElementAttribute(self, '.lc-agent-state', 'data-state', 'ongoing')
+    assertElementAttribute(worker, '.lc-agent-state', 'data-state', 'ongoing')
+    assertElementAttribute(done, '.lc-agent-state', 'data-state', 'done')
     assert.equal(done.querySelectorAll('.lc-agent-bar-seg').length, 1)
     assert.ok(text(done).includes('—'))
-    assert.equal(query(done, '.lc-agent-meta-text').textContent, '9s')
-    assert.equal(query(done, '.lc-agent-meta').textContent, '9s95%')
+    assertElementText(done, '.lc-agent-meta-text', '9s')
+    assertElementText(done, '.lc-agent-meta', '9s95%')
 
     const inspector = query(m.container, '.lc-agents-inspector')
-    assert.deepEqual(['Main Agent', 'current', '500 / 1.0k · 50%', '3 steps', '1.2k billed', 'User Messages', '≈500 (100%)'].filter(token => !text(inspector).includes(token)), [], 'the inspector paints identity, figures, and composition shares')
+    assertTextIncludesAll(text(inspector), ['Main Agent', 'current', '500 / 1.0k · 50%', '3 steps', '1.2k billed', 'User Messages', '≈500 (100%)'], 'the inspector paints identity, figures, and composition shares')
     assert.ok(!text(inspector).includes(DICT_EN['fleet.open']))
 
-    assert.equal(queryAll(m.container, '.lc-agents-legend-item').length, 9)
+    assertElementCount(m.container, '.lc-agents-legend-item', 9)
 
     const stage = query(m.container, '.lc-agents-stage')
     assert.equal(wheel(stage, 30, 0), true, 'horizontal swipe canceled at the stage edge')
@@ -92,14 +92,14 @@ describe('AgentGraph — the family tree', () => {
     idle.root.running = false
     const View = makeView(new FakeSessions(idle))
     const m = await mount(h(View, { sessionId: 'root', self: selfStats() }))
-    assert.equal(query(m.container, '.lc-agent-card.lc-agent-self .lc-agent-state').getAttribute('data-state'), 'done')
+    assertElementAttribute(m.container, '.lc-agent-card.lc-agent-self .lc-agent-state', 'data-state', 'done')
     await m.unmount()
 
     const fresh = await mount(h(
       makeView(new FakeSessions({ root: { displayTitle: 'Main Agent', running: false, updatedAt: 10 } })),
       { sessionId: 'root', self: { head: null, billed: null, requests: 0 } },
     ))
-    assert.equal(queryAll(fresh.container, '.lc-agent-state').length, 0)
+    assertElementCount(fresh.container, '.lc-agent-state', 0)
     assert.ok(!text(fresh.container).includes('tokens in context'), 'no token data at all hides the totals chip')
     await fresh.unmount()
   })
@@ -112,7 +112,7 @@ describe('AgentGraph — the family tree', () => {
     const worker = query(m.container, '[data-agent="worker"]')
     await hover(worker)
     const inspector = query(m.container, '.lc-agents-inspector')
-    assert.deepEqual(['worker-bee', 'continuable', '5 steps', '150 billed', '42s', DICT_EN['fleet.open'], 'System Prompt', '≈800 (96%)'].filter(token => !text(inspector).includes(token)), [], 'the inspector paints the hovered member with its figures, open affordance, and composition')
+    assertTextIncludesAll(text(inspector), ['worker-bee', 'continuable', '5 steps', '150 billed', '42s', DICT_EN['fleet.open'], 'System Prompt', '≈800 (96%)'], 'the inspector paints the hovered member with its figures, open affordance, and composition')
     assert.ok(worker.classList.contains('lc-agent-hover'))
     assert.ok(query(m.container, '.lc-agents-canvas').classList.contains('lc-agents-focus'))
     assert.ok(worker.classList.contains('lc-agent-on'))
@@ -121,27 +121,27 @@ describe('AgentGraph — the family tree', () => {
     const lit = queryAll(m.container, 'g.lc-agents-on')
     assert.equal(lit.length, 1)
     await unhover(worker)
-    assert.ok(text(query(m.container, '.lc-agents-inspector')).includes('Main Agent'))
-    assert.equal(queryAll(m.container, 'g.lc-agents-on').length, 0)
+    assert.ok(textOfElement(m.container, '.lc-agents-inspector').includes('Main Agent'))
+    assertElementCount(m.container, 'g.lc-agents-on', 0)
     assert.ok(!query(m.container, '.lc-agents-canvas').classList.contains('lc-agents-focus'))
 
     await hover(query(m.container, '[data-agent="root"]'))
-    assert.equal(queryAll(m.container, 'g.lc-agents-on').length, 2)
+    assertElementCount(m.container, 'g.lc-agents-on', 2)
     await unhover(query(m.container, '[data-agent="root"]'))
 
     await focus(worker)
-    assert.ok(text(query(m.container, '.lc-agents-inspector')).includes('worker-bee'))
-    assert.equal(queryAll(m.container, 'g.lc-agents-on').length, 1)
+    assert.ok(textOfElement(m.container, '.lc-agents-inspector').includes('worker-bee'))
+    assertElementCount(m.container, 'g.lc-agents-on', 1)
     await blur(worker)
-    assert.ok(text(query(m.container, '.lc-agents-inspector')).includes('Main Agent'))
+    assert.ok(textOfElement(m.container, '.lc-agents-inspector').includes('Main Agent'))
 
     await click(worker)
     assert.deepEqual(face.opened, ['worker'])
 
     await hover(query(m.container, '[data-agent="done"]'))
     const doneInspector = query(m.container, '.lc-agents-inspector')
-    assert.ok(text(doneInspector).includes('one-shot') && text(doneInspector).includes('950 / 1.0k · 95%'), 'the done card paints its one-shot identity and figures')
-    assert.equal(doneInspector.querySelector('.lc-agents-inspector-parts'), null)
+    assertTextIncludesAll(text(doneInspector), ['one-shot', '950 / 1.0k · 95%'], 'the done card paints its one-shot identity and figures')
+    assertElementMissing(doneInspector, '.lc-agents-inspector-parts')
     await unhover(query(m.container, '[data-agent="done"]'))
     await act(async () => {
       query(m.container, '[data-agent="done"]').dispatchEvent(
@@ -166,7 +166,7 @@ describe('AgentGraph — the family tree', () => {
     assert.ok(done.classList.contains('lc-agent-on'), 'its direct relations light too')
     assert.ok(query(focused.container, '[data-agent="root"]').classList.contains('lc-agent-on'))
     assert.ok(query(focused.container, '.lc-agents-canvas').classList.contains('lc-agents-focus'))
-    assert.equal(queryAll(focused.container, 'g.lc-agents-on').length, 1)
+    assertElementCount(focused.container, 'g.lc-agents-on', 1)
     await hover(query(focused.container, '[data-agent="worker"]'))
     assert.ok(!done.classList.contains('lc-agent-hover'), 'the live hover takes the slot')
     await unhover(query(focused.container, '[data-agent="worker"]'))
@@ -179,7 +179,7 @@ describe('AgentGraph — the family tree', () => {
     const View = makeView(face)
     const m = await mount(h(View, { sessionId: 'root', self: selfStats() }))
     assert.ok(text(m.container).includes('No subagents yet'))
-    assert.equal(queryAll(m.container, '.lc-agent-card').length, 1)
+    assertElementCount(m.container, '.lc-agent-card', 1)
     assert.ok(!query(m.container, '.lc-agents-stage').className.includes('lc-agents-stage-tall'))
 
     await act(async () => {
@@ -189,10 +189,10 @@ describe('AgentGraph — the family tree', () => {
       })
     })
     await flush()
-    assert.equal(queryAll(m.container, '.lc-agent-card').length, 2)
+    assertElementCount(m.container, '.lc-agent-card', 2)
     assert.ok(!text(m.container).includes('No subagents yet'))
     assert.ok(text(m.container).includes('2 agents'))
-    assert.equal(queryAll(m.container, '.lc-agents-toggle').length, 0)
+    assertElementCount(m.container, '.lc-agents-toggle', 0)
     await m.unmount()
 
     const byId: Record<string, unknown> = { root: { displayTitle: 'Main', running: false, updatedAt: 1 } }
@@ -204,19 +204,19 @@ describe('AgentGraph — the family tree', () => {
     for (let i = 0; i < 45; i++) byId[`kid${i}`] = { parentId: parent, origin: 'subagent', updatedAt: i }
     const TallView = makeView(new FakeSessions(byId))
     const tall = await mount(h(TallView, { sessionId: 'root', self: selfStats() }))
-    assert.equal(queryAll(tall.container, '.lc-agent-card').length, 50)
+    assertElementCount(tall.container, '.lc-agent-card', 50)
     assert.ok(text(tall.container).includes('50 agents'))
-    assert.ok(query(tall.container, '.lc-agents-stage').className.includes('lc-agents-stage-tall'))
-    assert.equal(text(query(tall.container, '.lc-agents-toggle')), 'Show all')
+    assertElementHasClasses(tall.container, '.lc-agents-stage', ['lc-agents-stage-tall'])
+    assertElementText(tall.container, '.lc-agents-toggle', 'Show all')
     await click(query(tall.container, '.lc-agents-toggle'))
-    assert.ok(query(tall.container, '.lc-agents-stage').className.includes('lc-agents-stage-all'))
-    assert.equal(text(query(tall.container, '.lc-agents-toggle')), 'Show less')
+    assertElementHasClasses(tall.container, '.lc-agents-stage', ['lc-agents-stage-all'])
+    assertElementText(tall.container, '.lc-agents-toggle', 'Show less')
     await click(query(tall.container, '.lc-agents-toggle'))
     assert.ok(!query(tall.container, '.lc-agents-stage').className.includes('lc-agents-stage-all'))
-    assert.equal(text(query(tall.container, '.lc-agents-toggle')), 'Show all')
+    assertElementText(tall.container, '.lc-agents-toggle', 'Show all')
     await tall.update(h(TallView, { sessionId: 'other', self: selfStats() }))
     await flush()
-    assert.equal(queryAll(tall.container, '.lc-agents-toggle').length, 0)
+    assertElementCount(tall.container, '.lc-agents-toggle', 0)
     await tall.unmount()
   })
 
@@ -251,23 +251,23 @@ describe('AgentGraph — the family tree', () => {
     assert.ok(text(zero).includes('0%'))
     assert.equal(zero.querySelectorAll('.lc-agent-bar-seg').length, 0)
 
-    assert.ok(text(query(m.container, '[data-agent="longname"]')).includes('a-very-long-descriptor-label'))
+    assert.ok(textOfElement(m.container, '[data-agent="longname"]').includes('a-very-long-descriptor-label'))
 
     await hover(bare)
     const inspector = query(m.container, '.lc-agents-inspector')
     assert.ok(text(inspector).includes('bare'))
-    assert.equal(query(inspector, '.lc-agents-inspector-stats').textContent, '—')
+    assertElementText(inspector, '.lc-agents-inspector-stats', '—')
 
     await hover(query(m.container, '[data-agent="windowless"]'))
-    assert.equal(query(m.container, '.lc-agents-inspector-stats').textContent, '640 · 5s')
+    assertElementText(m.container, '.lc-agents-inspector-stats', '640 · 5s')
     const windowlessCard = query(m.container, '[data-agent="windowless"]')
     assert.ok(!text(windowlessCard).includes('%'))
-    assert.equal(query(windowlessCard, '.lc-agent-meta').textContent, '5s')
+    assertElementText(windowlessCard, '.lc-agent-meta', '5s')
 
     await hover(query(m.container, '[data-agent="flatusage"]'))
-    assert.ok(!text(query(m.container, '.lc-agents-inspector')).includes('billed'))
+    assert.ok(!textOfElement(m.container, '.lc-agents-inspector').includes('billed'))
 
-    assert.ok(text(query(m.container, '.lc-agent-card.lc-agent-self')).includes('—'))
+    assert.ok(textOfElement(m.container, '.lc-agent-card.lc-agent-self').includes('—'))
 
     await m.unmount()
   })
@@ -289,17 +289,17 @@ describe('AgentGraph — the family tree', () => {
     }
     const View = makeView(new FakeSessions(byId))
     const m = await mount(h(View, { sessionId: 'root', self: selfStats() }))
-    await until(() => text(query(m.container, '[data-agent="worker"]')).includes('$0.90'), 'worker cost read')
-    assert.ok(text(query(m.container, '[data-agent="worker"]')).includes('150 · $0.90'))
-    assert.ok(text(query(m.container, '[data-agent="cold"]')).includes('1.5M · $0.90'))
+    await until(() => textOfElement(m.container, '[data-agent="worker"]').includes('$0.90'), 'worker cost read')
+    assert.ok(textOfElement(m.container, '[data-agent="worker"]').includes('150 · $0.90'))
+    assert.ok(textOfElement(m.container, '[data-agent="cold"]').includes('1.5M · $0.90'))
     await m.unmount()
 
     const ViewZh = makeView(new FakeSessions(byId), { locale: 'zh' })
     const mz = await mount(h(ViewZh, { sessionId: 'root', self: selfStats() }))
-    await until(() => text(query(mz.container, '[data-agent="worker"]')).includes('¥6.00'), 'zh cost read')
-    assert.deepEqual(['Agent 网络', '当前', '4 个 Agent'].filter(token => !text(mz.container).includes(token)), [], 'the zh kit localizes the title, the self marker, and the chips')
+    await until(() => textOfElement(mz.container, '[data-agent="worker"]').includes('¥6.00'), 'zh cost read')
+    assertTextIncludesAll(text(mz.container), ['Agent 网络', '当前', '4 个 Agent'], 'the zh kit localizes the title, the self marker, and the chips')
     await hover(query(mz.container, '[data-agent="worker"]'))
-    assert.ok(text(query(mz.container, '.lc-agents-inspector')).includes('多轮'), 'the zh inspector copy')
+    assert.ok(textOfElement(mz.container, '.lc-agents-inspector').includes('多轮'), 'the zh inspector copy')
     await mz.unmount()
 
     const bare = new TestClientCtx({
@@ -307,7 +307,7 @@ describe('AgentGraph — the family tree', () => {
     })
     Object.defineProperty(bare, 'locale', { value: {} })
     const mb = await mount(h(makeAgentGraph(asClientCtx(bare), kit), { sessionId: 'root', self: selfStats() }))
-    await until(() => text(query(mb.container, '[data-agent="worker"]')).includes('$0.90'), 'usd fallback')
+    await until(() => textOfElement(mb.container, '[data-agent="worker"]').includes('$0.90'), 'usd fallback')
     await mb.unmount()
 
     const pending = family() as {
@@ -323,9 +323,9 @@ describe('AgentGraph — the family tree', () => {
     }
     const mp = await mount(h(makeView(new FakeSessions(pendingById)), { sessionId: 'root', self: selfStats() }))
     await flush()
-    assert.ok(text(query(mp.container, '[data-agent="worker"]')).includes('150'), 'the token figure stays')
-    assert.ok(!text(query(mp.container, '[data-agent="worker"]')).includes('$'), 'a non-ready read hides the money figure')
-    assert.ok(text(query(mp.container, '[data-agent="cold"]')).includes('1.5M'))
+    assert.ok(textOfElement(mp.container, '[data-agent="worker"]').includes('150'), 'the token figure stays')
+    assert.ok(!textOfElement(mp.container, '[data-agent="worker"]').includes('$'), 'a non-ready read hides the money figure')
+    assert.ok(textOfElement(mp.container, '[data-agent="cold"]').includes('1.5M'))
     await mp.unmount()
   })
 })
@@ -339,7 +339,7 @@ describe('AgentGraph — running-only filter', () => {
     assert.equal(gran.length, 2)
     assert.equal(gran[0].textContent, 'All3')
     assert.equal(gran[1].textContent, 'Running2')
-    assert.ok(text(m.container).includes('3 agents') && text(m.container).includes('2 running'), 'the header counts the whole family and the running agents')
+    assertTextIncludesAll(text(m.container), ['3 agents', '2 running'], 'the header counts the whole family and the running agents')
     await m.unmount()
 
     const solo = await mount(h(
@@ -357,7 +357,7 @@ describe('AgentGraph — running-only filter', () => {
     const face = new FakeSessions(filterFamily())
     const View = makeView(face)
     const m = await mount(h(View, { sessionId: 'root', self: selfStats() }))
-    assert.equal(queryAll(m.container, '.lc-agent-card').length, 4)
+    assertElementCount(m.container, '.lc-agent-card', 4)
 
     const gran = () => queryAll(m.container, '.lc-agents-tools .lc-gran-btn')
     await click(gran()[1])
@@ -368,13 +368,13 @@ describe('AgentGraph — running-only filter', () => {
     assert.ok(query(m.container, '[data-agent="mate"]').classList.contains('lc-agent-dimmed'))
     assert.ok(!query(m.container, '[data-agent="root"]').classList.contains('lc-agent-dimmed'))
     assert.ok(!query(m.container, '[data-agent="mateSub"]').classList.contains('lc-agent-dimmed'))
-    assert.equal(queryAll(m.container, 'path.lc-agents-link').length, 2)
+    assertElementCount(m.container, 'path.lc-agents-link', 2)
     assert.ok(text(m.container).includes('4 agents'), 'the chips keep the full family count')
 
     await click(gran()[0])
     assert.equal(gran()[0].getAttribute('aria-pressed'), 'true')
-    assert.equal(queryAll(m.container, '.lc-agent-card').length, 4)
-    assert.equal(queryAll(m.container, '.lc-agent-dimmed').length, 0)
+    assertElementCount(m.container, '.lc-agent-card', 4)
+    assertElementCount(m.container, '.lc-agent-dimmed', 0)
     await m.unmount()
   })
 
@@ -389,7 +389,7 @@ describe('AgentGraph — running-only filter', () => {
 
     await click(queryAll(m.container, '.lc-agents-tools .lc-gran-btn')[1])
     assert.deepEqual(queryAll(m.container, '.lc-agent-card').map(card => card.getAttribute('data-agent')), ['root'])
-    assert.equal(query(m.container, '.lc-empty.lc-agents-solo').textContent, 'No agents running')
+    assertElementText(m.container, '.lc-empty.lc-agents-solo', 'No agents running')
     assert.ok(text(m.container).includes('3 agents'))
     await m.unmount()
   })
@@ -399,11 +399,11 @@ describe('AgentGraph — running-only filter', () => {
     const View = makeView(face)
     const m = await mount(h(View, { sessionId: 'root', self: selfStats() }))
     await click(queryAll(m.container, '.lc-agents-tools .lc-gran-btn')[1])
-    assert.equal(queryAll(m.container, '.lc-agent-card').length, 2)
+    assertElementCount(m.container, '.lc-agent-card', 2)
 
     await m.update(h(View, { sessionId: 'worker', self: selfStats() }))
-    assert.equal(queryAll(m.container, '.lc-agent-card').length, 3)
-    assert.equal(query(m.container, '.lc-agents-tools .lc-gran-btn').getAttribute('aria-pressed'), 'true')
+    assertElementCount(m.container, '.lc-agent-card', 3)
+    assertElementAttribute(m.container, '.lc-agents-tools .lc-gran-btn', 'aria-pressed', 'true')
     await m.unmount()
   })
 })
@@ -418,28 +418,28 @@ describe('AgentGraph — the Fleet seat', () => {
     const m = await mount(h(View, { sessionId: 'root', self: selfStats(), team, pinnedId: 'worker', inspector: false, compact: true }))
     assert.ok(query(m.container, '.lc-agents').classList.contains('lc-agents-compact'))
     assert.ok(text(m.container).includes('2 members'))
-    assert.ok(query(m.container, '[data-agent="worker"]').className.includes('lc-agent-pinned'))
+    assertElementHasClasses(m.container, '[data-agent="worker"]', ['lc-agent-pinned'])
     const worker = query(m.container, '[data-agent="worker"]')
     assert.ok(worker.getAttribute('style')?.includes('--lc-member-hue'))
-    assert.equal(text(query(worker, '.lc-agent-label')), 'architect')
-    assert.equal(text(query(worker, '.lc-agent-duty')), 'worker-bee')
-    assert.equal(text(query(worker, '.lc-comms-avatar')), 'AR', 'the card wears the roster initials')
+    assertElementText(worker, '.lc-agent-label', 'architect')
+    assertElementText(worker, '.lc-agent-duty', 'worker-bee')
+    assertElementText(worker, '.lc-comms-avatar', 'AR', 'the card wears the roster initials')
     const self = query(m.container, '.lc-agent-card.lc-agent-self')
     assert.ok(self.getAttribute('style')?.includes(`--lc-member-hue: ${LEAD_HUE}`))
-    assert.equal(queryAll(self, '.lc-agent-duty').length, 0)
-    assert.equal(text(query(self, '.lc-comms-avatar')), 'LE', 'the lead card wears the shared role initials')
+    assertElementCount(self, '.lc-agent-duty', 0)
+    assertElementText(self, '.lc-comms-avatar', 'LE', 'the lead card wears the shared role initials')
     assert.ok(query(self, '.lc-comms-avatar')?.className.includes('lc-comms-avatar-self'), 'the self card rings its avatar')
     const done = query(m.container, '[data-agent="done"]')
     assert.ok(done.getAttribute('style')?.includes('--lc-member-hue'))
-    assert.equal(text(query(done, '.lc-agent-label')), 'done')
-    assert.equal(queryAll(done, '.lc-agent-duty').length, 0)
-    assert.equal(queryAll(m.container, '.lc-inspector').length, 0, 'the Fleet seat paints the graph alone')
+    assertElementText(done, '.lc-agent-label', 'done')
+    assertElementCount(done, '.lc-agent-duty', 0)
+    assertElementCount(m.container, '.lc-inspector', 0, 'the Fleet seat paints the graph alone')
     await m.unmount()
 
     const m2 = await mount(h(View, { sessionId: 'root', self: selfStats(), team: null }))
     assert.ok(!query(m2.container, '.lc-agents').classList.contains('lc-agents-compact'))
     assert.ok(!text(m2.container).includes('members ·'))
-    assert.ok(query(m2.container, '.lc-inspector') !== null)
+    assertElementExists(m2.container, '.lc-inspector')
     await m2.unmount()
   })
 
@@ -461,10 +461,10 @@ describe('AgentGraph — the Fleet seat', () => {
     const forest = agentForestOf({ byId: family() }, 'root', selfStats())
     const onHover = vi.fn()
     const m = await mount(h(View, { sessionId: 'root', forest, hoverId: 'done', onHover, inspector: false }))
-    assert.ok(query(m.container, '[data-agent="done"]').className.includes('lc-agent-hover'))
+    assertElementHasClasses(m.container, '[data-agent="done"]', ['lc-agent-hover'])
     await hover(query(m.container, '[data-agent="worker"]'))
     expect(onHover).toHaveBeenCalledWith('worker')
-    assert.ok(query(m.container, '[data-agent="done"]').className.includes('lc-agent-hover'))
+    assertElementHasClasses(m.container, '[data-agent="done"]', ['lc-agent-hover'])
     await m.unmount()
     const hidden = await mount(h(View, { sessionId: 'root', forest: null }))
     assert.equal(text(hidden.container), '')
@@ -484,7 +484,7 @@ describe('AgentGraph — the Fleet seat', () => {
     await click(self)
     const worker = query(m.container, '[data-agent="worker"]')
     assert.equal(worker.getAttribute('aria-pressed'), 'true')
-    assert.equal(query(m.container, '[data-agent="done"]').getAttribute('aria-pressed'), 'false')
+    assertElementAttribute(m.container, '[data-agent="done"]', 'aria-pressed', 'false')
     await click(worker)
     assert.deepEqual([...selected], ['root', 'worker'])
     assert.deepEqual(face.opened, [], 'a pick never jumps')
@@ -506,8 +506,8 @@ describe('AgentGraph — the Fleet seat', () => {
     const openFace = new FakeSessions(family())
     const open = await mount(h(makeView(openFace), { sessionId: 'root', self: selfStats() }))
     assert.ok(text(open.container).includes(DICT_EN['agents.sub']))
-    assert.equal(query(open.container, '.lc-agent-card.lc-agent-self').getAttribute('role'), null)
-    assert.equal(query(open.container, '[data-agent="worker"]').getAttribute('aria-pressed'), null)
+    assertElementAttribute(open.container, '.lc-agent-card.lc-agent-self', 'role', null)
+    assertElementAttribute(open.container, '[data-agent="worker"]', 'aria-pressed', null)
     await click(query(open.container, '[data-agent="worker"]'))
     assert.deepEqual(openFace.opened, ['worker'])
     await open.unmount()
@@ -616,7 +616,7 @@ describe('AgentGraph — cold-relative composition fetch', () => {
       await flush()
       assert.deepEqual(rpc.calls, ['api/dsh-context/detail:done'])
       assert.equal(query(m.container, '[data-agent="done"]').querySelectorAll('.lc-agent-bar-seg').length, 1)
-      assert.ok(text(query(m.container, '[data-agent="done"]')).includes('95%'))
+      assert.ok(textOfElement(m.container, '[data-agent="done"]').includes('95%'))
       await m.unmount()
     }
 
@@ -696,7 +696,7 @@ describe('AgentGraph — viewport windowing', () => {
       const { nodes, edges } = chain(70)
       const Graph = makeAgentGraph(asClientCtx(new TestClientCtx()), kit)
       const m = await mount(h(Graph, { forest: { nodes, edges, solo: false }, team: null }))
-      assert.equal(queryAll(m.container, '.lc-agent-card').length, 70, 'an unmeasured stage keeps every card')
+      assertElementCount(m.container, '.lc-agent-card', 70, 'an unmeasured stage keeps every card')
       const stage = query(m.container, '.lc-agents-stage')
       Object.defineProperty(stage, 'clientHeight', { configurable: true, value: 560 })
       let scrollTop = 0
@@ -705,13 +705,13 @@ describe('AgentGraph — viewport windowing', () => {
       await act(async () => { for (const frame of frames.splice(0)) frame(0) })
       const visible = queryAll(m.container, '.lc-agent-card').length
       assert.ok(visible < 70, 'the measured stage bounds the cards')
-      assert.ok(query(m.container, '[data-agent="step-0"]') !== null)
-      assert.equal(queryAll(m.container, '[data-agent="step-60"]').length, 0)
+      assertElementExists(m.container, '[data-agent="step-0"]')
+      assertElementCount(m.container, '[data-agent="step-60"]', 0)
       scrollTop = 10600
       await act(async () => { stage.dispatchEvent(new Event('scroll')) })
       await act(async () => { for (const frame of frames.splice(0)) frame(0) })
-      assert.ok(query(m.container, '[data-agent="step-60"]') !== null, 'a deep card appears after scrolling')
-      assert.equal(queryAll(m.container, '[data-agent="step-0"]').length, 0)
+      assertElementExists(m.container, '[data-agent="step-60"]', 'a deep card appears after scrolling')
+      assertElementCount(m.container, '[data-agent="step-0"]', 0)
       await m.unmount()
     } finally {
       vi.unstubAllGlobals()
@@ -767,7 +767,7 @@ describe('ErrorBoundary', () => {
     const m = await mount(h(ErrorBoundary, {}, h(Bomb, {})))
     const card = query(m.container, '.lc-error')
     assert.ok(text(card).includes('Failed to read context data:'))
-    assert.equal(query(card, '.lc-error-msg').textContent, 'kaboom')
+    assertElementText(card, '.lc-error-msg', 'kaboom')
     const retry = query(card, '.lc-error-retry')
     assert.equal(retry.textContent, 'Retry')
     shouldThrow = false
@@ -782,7 +782,7 @@ describe('ErrorBoundary', () => {
       throw 'string failure'
     }
     const m = await mount(h(ErrorBoundary, {}, h(Bomb, {})))
-    assert.equal(query(m.container, '.lc-error-msg').textContent, 'string failure')
+    assertElementText(m.container, '.lc-error-msg', 'string failure')
     await m.unmount()
   })
 })

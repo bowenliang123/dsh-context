@@ -202,14 +202,10 @@ describe('headlineOf parts', () => {
       ['assistant', 80, 40],
       ['tool', 0, 0],
     ])
-    assert.deepEqual(headlineOf(timeline(), null).parts.map(p => [p.value, p.raw]), [
-      [10, 10], [20, 20], [30, 30], [0, 0], [0, 0], [40, 40], [0, 0],
-    ])
+    assert.deepEqual(headlineOf(timeline(), null).parts.map(p => [p.value, p.raw]), [[10, 10], [20, 20], [30, 30], [0, 0], [0, 0], [40, 40], [0, 0]])
     const zero = headlineOf(timeline(), { projectedTokens: 0 })
     assert.equal(zero.tokens, 0)
-    assert.deepEqual(zero.parts.map(p => [p.value, p.raw]), [
-      [10, 10], [20, 20], [30, 30], [0, 0], [0, 0], [40, 40], [0, 0],
-    ])
+    assert.deepEqual(zero.parts.map(p => [p.value, p.raw]), [[10, 10], [20, 20], [30, 30], [0, 0], [0, 0], [40, 40], [0, 0]])
   })
 })
 })
@@ -279,15 +275,9 @@ describe('officialParts', () => {
 
 describe('anchoredParts', () => {
   test('a null or non-positive target, or a zero raw total, returns the parts unchanged with raw defaulted', () => {
-    assert.deepEqual(anchoredParts([part(100), part(50, 20)], null), [
-      { key: 'k', color: '#000', value: 100, raw: 100 },
-      { key: 'k', color: '#000', value: 50, raw: 20 },
-    ])
+    assert.deepEqual(anchoredParts([part(100), part(50, 20)], null), [{ key: 'k', color: '#000', value: 100, raw: 100 }, { key: 'k', color: '#000', value: 50, raw: 20 }])
     assert.deepEqual(anchoredParts([part(100)], 0), [{ key: 'k', color: '#000', value: 100, raw: 100 }])
-    assert.deepEqual(anchoredParts([part(0), part(0)], 100), [
-      { key: 'k', color: '#000', value: 0, raw: 0 },
-      { key: 'k', color: '#000', value: 0, raw: 0 },
-    ])
+    assert.deepEqual(anchoredParts([part(0), part(0)], 100), [{ key: 'k', color: '#000', value: 0, raw: 0 }, { key: 'k', color: '#000', value: 0, raw: 0 }])
   })
 
   test('a target equal to the raw total rewrites value to raw; otherwise values scale by the raw ratios', () => {
@@ -707,10 +697,7 @@ describe('openPluginSettings', () => {
 describe('openChildAsideVia', () => {
 
   test('the address mirrors the shipped catalog\'s canonical spelling', () => {
-    assert.equal(
-      subagentChatAddressOf({ parentSessionId: 'p1', childSessionId: 'c/1', mode: 'continuable' }),
-      'dsh-resource://subagentchat/session/c%2F1?parent=p1&mode=continuable',
-    )
+    assert.equal(subagentChatAddressOf({ parentSessionId: 'p1', childSessionId: 'c/1', mode: 'continuable' }), 'dsh-resource://subagentchat/session/c%2F1?parent=p1&mode=continuable')
   })
 
   test('opens the aside resource with the catalog\'s own options; a row without its projection rides the unknown mode', () => {
@@ -729,17 +716,11 @@ describe('openChildAsideVia', () => {
 
   test('a parent-less address, an absent column, or an address no type claims reports false without throwing', () => {
     const opened: string[] = []
-    assert.equal(
-      openChildAsideVia(ctxWith({ sidebarRight: { openResource: (a: string) => { opened.push(a) } } }), { childSessionId: 'c1' }),
-      false,
-    )
+    assert.equal(openChildAsideVia(ctxWith({ sidebarRight: { openResource:(a: string) => { opened.push(a) } } }), { childSessionId: 'c1' }), false)
     assert.deepEqual(opened, [])
     const address = { parentSessionId: 'p1', childSessionId: 'c1', mode: 'continuable' } as const
     assert.equal(openChildAsideVia(ctxWith({}), address), false)
-    assert.equal(
-      openChildAsideVia(ctxWith({ sidebarRight: { openResource: () => { throw new Error('no type claims it') } } }), address),
-      false,
-    )
+    assert.equal(openChildAsideVia(ctxWith({ sidebarRight: { openResource:() => { throw new Error('no type claims it') } } }), address), false)
   })
 })
 })
@@ -795,10 +776,7 @@ describe('commandPageOf', () => {
       atStart: true,
       total: 11,
     })
-    assert.deepEqual(page?.commands, [
-      { seq: 1, time: 10, tool: 'bash', cmd: 'ls', start: 9, status: 'completed', err: false },
-      { seq: 2, time: 10, tool: 'bash', cmd: 'ls', start: 9, status: 'completed', err: false },
-    ])
+    assert.deepEqual(page?.commands, [{ seq: 1, time: 10, tool: 'bash', cmd: 'ls', start: 9, status: 'completed', err: false }, { seq: 2, time: 10, tool: 'bash', cmd: 'ls', start: 9, status: 'completed', err: false }])
     assert.equal(page?.total, 11, 'the page total counts the log, not the readable entries')
   })
 

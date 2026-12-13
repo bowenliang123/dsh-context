@@ -24,21 +24,13 @@ describe('mapOf grouping', () => {
 
   test('the system prompt is a single block opening the sys row; a zero-token prompt drops out', () => {
     const cats = mapOf(asm({ system: { seq: 1, time: 1, tokens: 100 } }), kit.t, kit.catLabel)
-    assert.deepEqual(cats, [{
-      cat: 'system',
-      tokens: 100,
-      blocks: [{ key: 'sys', label: 'System Prompt', tokens: 100, count: 1, elem: 'sys' }],
-    }])
+    assert.deepEqual(cats, [{ cat: 'system', tokens: 100, blocks: [{ key: 'sys', label: 'System Prompt', tokens: 100, count: 1, elem: 'sys' }] }])
     assert.deepEqual(mapOf(asm({ system: { seq: 1, time: 1, tokens: 0 } }), kit.t, kit.catLabel), [])
   })
 
   test('every surviving system version counts in the one system block, whose area is their sum', () => {
     const cats = mapOf(asm({ systems: [ { seq: 1, time: 1, tokens: 100 }, { seq: 3, time: 3, tokens: 50 } ] }), kit.t, kit.catLabel)
-    assert.deepEqual(cats, [{
-      cat: 'system',
-      tokens: 150,
-      blocks: [{ key: 'sys', label: 'System Prompt', tokens: 150, count: 2, elem: 'sys' }],
-    }])
+    assert.deepEqual(cats, [{ cat: 'system', tokens: 150, blocks: [{ key: 'sys', label: 'System Prompt', tokens: 150, count: 2, elem: 'sys' }] }])
   })
 
   test('a priced version list without the aggregate anchor paints no block', () => {
@@ -52,10 +44,7 @@ describe('mapOf grouping', () => {
     assert.equal(cats.length, 1)
     assert.equal(cats[0].cat, 'tools')
     assert.equal(cats[0].tokens, 70)
-    assert.deepEqual(cats[0].blocks.map(b => [b.key, b.label, b.tokens, b.elem]), [
-      ['tools:bash', 'bash', 50, 'tool:bash'],
-      ['tools:read', 'read', 20, 'tool:read'],
-    ])
+    assert.deepEqual(cats[0].blocks.map(b => [b.key, b.label, b.tokens, b.elem]), [['tools:bash', 'bash', 50, 'tool:bash'], ['tools:read', 'read', 20, 'tool:read']])
   })
 
   test('tool results fold by tool name: a multi-result group filters, a singleton opens its row', () => {
@@ -89,10 +78,7 @@ describe('mapOf grouping', () => {
     ]
     const cats = mapOf(asm({ nodes }), kit.t, kit.catLabel)
     assert.deepEqual(cats.map(c => [c.cat, c.tokens]), [['inject', 18], ['skill', 25]])
-    assert.deepEqual(cats[0].blocks, [
-      { key: 'inject:notice', label: 'Notice', tokens: 12, count: 2, query: 'Notice' },
-      { key: 'inject:context', label: 'Context Injection', tokens: 6, count: 1, elem: 'n6' },
-    ])
+    assert.deepEqual(cats[0].blocks, [{ key: 'inject:notice', label: 'Notice', tokens: 12, count: 2, query: 'Notice' }, { key: 'inject:context', label: 'Context Injection', tokens: 6, count: 1, elem: 'n6' }])
     assert.deepEqual(cats[1].blocks, [
       { key: 'skill:code', label: 'code', tokens: 15, count: 2, query: 'code' },
       { key: 'skill~catalog', label: 'Catalog Update', tokens: 7, count: 1, elem: 'n3' },
@@ -109,14 +95,8 @@ describe('mapOf grouping', () => {
     ]
     const cats = mapOf(asm({ nodes }), kit.t, kit.catLabel)
     assert.deepEqual(cats.map(c => c.cat), ['user', 'assistant'])
-    assert.deepEqual(cats[0].blocks.map(b => [b.label, b.elem]), [
-      ['#2', 'n2'],
-      ['#3', 'n3'],
-    ])
-    assert.deepEqual(cats[1].blocks.map(b => [b.label, b.elem]), [
-      ['bash › write', 'n4'],
-      ['#5', 'n5'],
-    ])
+    assert.deepEqual(cats[0].blocks.map(b => [b.label, b.elem]), [['#2', 'n2'], ['#3', 'n3']])
+    assert.deepEqual(cats[1].blocks.map(b => [b.label, b.elem]), [['bash › write', 'n4'], ['#5', 'n5']])
   })
 
   test('regions keep the canonical category order and their tokens equal their blocks’ sum', () => {
@@ -138,10 +118,7 @@ describe('mapOf grouping', () => {
   test('a category past the fold cap keeps its top blocks and folds the tail into one “more” block; exactly at the cap no fold happens', () => {
     const nodes: SurfaceNode[] = Array.from({ length: 13 }, (_, i) => surfaceNodeAt(i + 1, { tokens: 100 - i }))
     const blocks = mapOf(asm({ nodes }), kit.t, kit.catLabel)[0].blocks
-    assert.equal(blocks.length, 12)
-    assert.deepEqual(blocks.map(b => b.label), [
-      '#1', '#2', '#3', '#4', '#5', '#6', '#7', '#8', '#9', '#10', '#11', '2 more',
-    ])
+    assert.deepEqual(blocks.map(b => b.label), ['#1', '#2', '#3', '#4', '#5', '#6', '#7', '#8', '#9', '#10', '#11', '2 more'])
     const rest = blocks[11]
     assert.equal(rest.tokens, 89 + 88, 'the fold sums the tail')
     assert.equal(rest.count, 2)
@@ -163,18 +140,12 @@ describe('squarify', () => {
     assert.deepEqual(squarify([sized(0), sized(0)], { x: 0, y: 0, w: 100, h: 100 }), [])
     assert.deepEqual(squarify([sized(10)], { x: 0, y: 0, w: 0, h: 100 }), [])
     assert.deepEqual(squarify([sized(10)], { x: 0, y: 0, w: 100, h: 0 }), [])
-    assert.deepEqual(squarify([sized(10, 'a'), sized(0)], { x: 5, y: 6, w: 100, h: 50 }), [
-      { item: { tokens: 10, tag: 'a' }, rect: { x: 5, y: 6, w: 100, h: 50 } },
-],
-    )
+    assert.deepEqual(squarify([sized(10, 'a'), sized(0)], { x: 5, y: 6, w: 100, h: 50 }), [{ item: { tokens: 10, tag: 'a' }, rect: { x: 5, y: 6, w: 100, h: 50 } }])
   })
 
   test('two equal items in a square share one vertical strip', () => {
     const out = squarify([sized(50, 'a'), sized(50, 'b')], { x: 0, y: 0, w: 100, h: 100 })
-    assert.deepEqual(out.map(o => o.rect), [
-      { x: 0, y: 0, w: 100, h: 50 },
-      { x: 0, y: 50, w: 100, h: 50 },
-    ])
+    assert.deepEqual(out.map(o => o.rect), [{ x: 0, y: 0, w: 100, h: 50 }, { x: 0, y: 50, w: 100, h: 50 }])
   })
 
   test('items tile the box exactly, biggest first, without overlap or overflow', () => {

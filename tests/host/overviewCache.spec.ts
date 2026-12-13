@@ -413,8 +413,7 @@ describe('overviewCache', () => {
     const loaded = await cache.load(new Set(ids))
     assert.deepEqual([...loaded.sessions.keys()], ['valid'])
     assert.equal(loaded.sessions.get('valid')?.materialization?.facts.id, valid.id)
-    assert.deepEqual([...loaded.rebuild].sort(), ['bad-version-activity', 'bad-version-config', 'bad-version-null',
-      'bad-version-string', 'bad-versions'].sort())
+    assert.deepEqual([...loaded.rebuild].sort(), ['bad-version-activity', 'bad-version-config', 'bad-version-null', 'bad-version-string', 'bad-versions'].sort())
   })
 
   test('flush serializes active and pending batches and dispose drains accepted records', async () => {

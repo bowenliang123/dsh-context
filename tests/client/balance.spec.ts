@@ -147,15 +147,8 @@ describe('platformBalancesOf', () => {
     for (const bad of [undefined, null, 'balances', [], {}, { account: ACCOUNT_BALANCE }, { api: API_BALANCE }]) {
       assert.equal(platformBalancesOf(bad), null, JSON.stringify(bad))
     }
-    assert.deepEqual(
-      platformBalancesOf({ account: { isAvailable: true }, api: API_BALANCE }),
-      { account: null, api: API_BALANCE },
-      'a malformed account arm never blanks a readable API arm',
-    )
-    assert.deepEqual(
-      platformBalancesOf({ account: ACCOUNT_BALANCE, api: { balances: 'CNY' } }),
-      { account: ACCOUNT_BALANCE, api: null },
-    )
+    assert.deepEqual(platformBalancesOf({ account: { isAvailable: true }, api: API_BALANCE }), { account: null, api: API_BALANCE }, 'a malformed account arm never blanks a readable API arm')
+    assert.deepEqual(platformBalancesOf({ account: ACCOUNT_BALANCE, api: { balances: 'CNY' } }), { account: ACCOUNT_BALANCE, api: null })
     const hostile = new Proxy({}, { get() { throw new Error('hostile') } })
     assert.deepEqual(platformBalancesOf({ account: hostile, api: API_BALANCE }), { account: null, api: API_BALANCE })
     assert.deepEqual(platformBalancesOf({ account: ACCOUNT_BALANCE, api: hostile }), { account: ACCOUNT_BALANCE, api: null })
@@ -387,11 +380,7 @@ describe('overviewValueOf', () => {
 
   test('the unchanged reply decodes on its revision alone', () => {
     assert.deepEqual(overviewValueOf({ revision: 'r2', unchanged: true }), { revision: 'r2', unchanged: true })
-    assert.deepEqual(
-      overviewValueOf({ revision: 'r2', unchanged: true, pricingReady: 'ignored', days: [] }),
-      { revision: 'r2', unchanged: true },
-      'an unchanged reply needs no part payload',
-    )
+    assert.deepEqual(overviewValueOf({ revision: 'r2', unchanged: true, pricingReady: 'ignored', days: [] }), { revision: 'r2', unchanged: true }, 'an unchanged reply needs no part payload')
   })
 
   test('a valid summary normalizes every field', () => {
@@ -504,10 +493,7 @@ describe('overviewValueOf', () => {
       }),
     }))
     assert.ok(decoded !== null && 'summary' in decoded)
-    assert.deepEqual(decoded.summary.coverage.unreadableSessions, [
-      { id: 'a', reason: 'stored log is corrupt' },
-      { id: 'd', reason: 'host refused' },
-    ])
+    assert.deepEqual(decoded.summary.coverage.unreadableSessions, [{ id: 'a', reason: 'stored log is corrupt' }, { id: 'd', reason: 'host refused' }])
     assert.equal(decoded.summary.coverage.unreadable, 2)
     const blank = overviewValueOf(summaryValue({ summary: summaryRaw({ coverage: { ...BASE_COVERAGE, unreadableSessions: [] } }) }))
     assert.ok(blank !== null && 'summary' in blank)
@@ -529,10 +515,7 @@ describe('overviewValueOf', () => {
       }),
     }))
     assert.ok(decoded !== null && 'summary' in decoded)
-    assert.deepEqual(decoded.summary.tokenParts, [
-      { key: 'system', value: 5 },
-      { key: 'assistant', value: 0 },
-    ])
+    assert.deepEqual(decoded.summary.tokenParts, [{ key: 'system', value: 5 }, { key: 'assistant', value: 0 }])
   })
 
   test('a valid days part filters malformed entries and keeps null costs', () => {
@@ -549,11 +532,7 @@ describe('overviewValueOf', () => {
       ],
     }))
     assert.ok(decoded !== null && 'days' in decoded)
-    assert.deepEqual(decoded.days, [
-      { key: '2026-09-16', tokens: 10, sessions: 1, costUsd: 0.1 },
-      { key: '2026-09-15', tokens: 0, sessions: 0, costUsd: null },
-      { key: '2026-09-12', tokens: 1, sessions: 1, costUsd: null },
-    ])
+    assert.deepEqual(decoded.days, [{ key: '2026-09-16', tokens: 10, sessions: 1, costUsd: 0.1 }, { key: '2026-09-15', tokens: 0, sessions: 0, costUsd: null }, { key: '2026-09-12', tokens: 1, sessions: 1, costUsd: null }])
     assert.equal(overviewValueOf(daysValue({ days: {} })), null, 'days must be a list')
   })
 
@@ -635,11 +614,7 @@ describe('overviewValueOf', () => {
 
   test('a valid tally decodes; a hostile tally rejects', () => {
     const decoded = overviewValueOf(tallyValue())
-    assert.deepEqual(decoded, {
-      revision: 'r1',
-      pricingReady: true,
-      tally: { field: 'tools', stats: [{ name: 'read', n: 2, sessions: 1, last: 5 }] },
-    })
+    assert.deepEqual(decoded, { revision: 'r1', pricingReady: true, tally: { field: 'tools', stats: [{ name: 'read', n: 2, sessions: 1, last: 5 }] } })
     const filtered = overviewValueOf(tallyValue({
       tally: {
         field: 'skills',

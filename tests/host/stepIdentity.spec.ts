@@ -28,26 +28,19 @@ describe('identifiedMessages', () => {
       { id: null },
       { id: 42 },
     ]
-    const fixed = identifiedMessages(broken)
-    assert.ok(fixed !== undefined)
+    const fixed = identifiedMessages(broken)!
     assert.equal(fixed.length, broken.length)
     for (const [index, message] of fixed.entries()) {
       assert.match((message as { id: string }).id, /^dshctx-[0-9a-f-]{36}$/, `entry ${index} minted`)
     }
-    assert.deepEqual(
-      fixed.map(message => ({ ...(message as object), id: undefined })),
-      broken.map(message => ({ ...(message as object), id: undefined })),
-      'every non-id field passes through',
-    )
+    assert.deepEqual(fixed.map(message => ({ ...(message as object), id: undefined })), broken.map(message => ({ ...(message as object), id: undefined })), 'every non-id field passes through')
     const good = identified('keep')
-    const mixed = identifiedMessages([good, {}, good])
-    assert.ok(mixed !== undefined)
+    const mixed = identifiedMessages([good, {}, good])!
     assert.equal(mixed[0], good)
     assert.equal(mixed[2], good)
     assert.notEqual((mixed[1] as { id: string }).id, (mixed[0] as { id: string }).id)
     const tailGood = identified('head')
-    const fixedTail = identifiedMessages([tailGood, tailGood, { role: 'user' }])
-    assert.ok(fixedTail !== undefined)
+    const fixedTail = identifiedMessages([tailGood, tailGood, { role: 'user' }])!
     assert.equal(fixedTail[0], tailGood)
     assert.equal(fixedTail[1], tailGood)
     assert.match((fixedTail[2] as { id: string }).id, /^dshctx-/)

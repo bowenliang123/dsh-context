@@ -178,10 +178,7 @@ describe('timelineOf', () => {
 
     const scalars = timelineOf({ current: 1, images: 3, toolCalls: 2, humanInputs: 5, surfaceFloor: 10, archiveFloor: 4, droppedNodes: 4 })
     assert.ok(scalars !== null)
-    assert.deepEqual(
-      [scalars.images, scalars.toolCalls, scalars.humanInputs, scalars.surfaceFloor, scalars.archiveFloor, scalars.droppedNodes],
-      [3, 2, 5, 10, 4, 4],
-    )
+    assert.deepEqual([scalars.images, scalars.toolCalls, scalars.humanInputs, scalars.surfaceFloor, scalars.archiveFloor, scalars.droppedNodes], [3, 2, 5, 10, 4, 4])
     const droppedScalars = timelineOf({
       current: 1, images: 'n', toolCalls: {}, humanInputs: 'x', surfaceFloor: null, archiveFloor: true, droppedNodes: 'x',
     })
@@ -306,10 +303,7 @@ describe('timelineOf', () => {
 
 describe('contextPressureOf', () => {
   test('the three wire fields pass, each re-proved as a finite number; the rest drops individually', () => {
-    assert.deepEqual(
-      contextPressureOf({ pressureTokens: 10, projectedTokens: 30, contextWindow: 128000 }),
-      { pressureTokens: 10, projectedTokens: 30, contextWindow: 128000 },
-    )
+    assert.deepEqual(contextPressureOf({ pressureTokens: 10, projectedTokens: 30, contextWindow: 128000 }), { pressureTokens: 10, projectedTokens: 30, contextWindow: 128000 })
     assert.deepEqual(contextPressureOf({ pressureTokens: 10, surfaceTokens: 20 }), { pressureTokens: 10 })
     assert.deepEqual(contextPressureOf({ projectedTokens: 'x' }), {})
     assert.deepEqual(contextPressureOf({ contextWindow: Number.NaN }), {})
@@ -320,11 +314,7 @@ describe('contextPressureOf', () => {
 
 describe('contextBreakdownOf', () => {
   test('all three finite numbers pass as a value; a non-record or missing/non-finite field degrades the whole to null', () => {
-    assert.deepEqual(contextBreakdownOf({ systemTokens: 1, toolsTokens: 2, messageTokens: 3 }), {
-      systemTokens: 1,
-      toolsTokens: 2,
-      messageTokens: 3,
-    })
+    assert.deepEqual(contextBreakdownOf({ systemTokens: 1, toolsTokens: 2, messageTokens: 3 }), { systemTokens: 1, toolsTokens: 2, messageTokens: 3 })
     for (const bad of [null, 'x']) assert.equal(contextBreakdownOf(bad), null)
     for (const bad of [
       { toolsTokens: 2, messageTokens: 3 },
@@ -444,11 +434,7 @@ describe('timelineOf — the live system-prompt nodes', () => {
     }
     const out = timelineOf(wire)
     assert.ok(out !== (wire as unknown))
-    assert.deepEqual(out?.systems, [
-      { seq: 2, time: 200, tokens: 8 },
-      { seq: 5, time: 500, tokens: 3 },
-      { seq: 9, time: 900, tokens: 5 },
-    ])
+    assert.deepEqual(out?.systems, [{ seq: 2, time: 200, tokens: 8 }, { seq: 5, time: 500, tokens: 3 }, { seq: 9, time: 900, tokens: 5 }])
   })
 
   test('section metadata keeps retired entries without an order', () => {
@@ -464,10 +450,7 @@ describe('timelineOf — the live system-prompt nodes', () => {
         ],
       }],
     })
-    assert.deepEqual(out?.systems?.[0].sections, [
-      { name: 'retired', state: 'retired', noticeIndex: [0] },
-      { name: 'active', order: 1, state: 'active', contentIndex: 1 },
-    ])
+    assert.deepEqual(out?.systems?.[0].sections, [{ name: 'retired', state: 'retired', noticeIndex: [0] }, { name: 'active', order: 1, state: 'active', contentIndex: 1 }])
   })
 
   test('sanitizes system lifecycle fields and malformed section entries', () => {

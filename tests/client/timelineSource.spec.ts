@@ -720,7 +720,7 @@ describe('DetailStore — eager first read, warm-up, and the byte budget', () =>
     store.warm(1)
     await until(() => store.getSnapshot().detail?.rev === 1, 'the warm read never landed')
     assert.equal(calls, 1)
-    assert.ok(store.byteSize >= detailBytesOf(detail(1)))
+    assert.ok(store.byteSize > detailBytesOf(detail(1)))
     assert.equal(store.active, false, 'a warm-up arms no subscriber')
     store.warm(1)
     await new Promise(resolve => setTimeout(resolve, 5))

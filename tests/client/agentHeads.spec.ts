@@ -118,8 +118,7 @@ describe('makeAgentHeads', () => {
       return { ok: true, status: 200, json: async () => ({ ok: true, value: null }) }
     })
     const heads = makeAgentHeads()
-    assert.equal(await heads.headOf('gone'), null)
-    assert.equal(await heads.headOf('gone'), null)
+    assert.deepEqual([await heads.headOf('gone'), await heads.headOf('gone')], [null, null])
     assert.equal(calls, 1, 'absence replays from the cache instead of hammering the route')
     assert.equal(await heads.headOf(''), null, 'an empty id has no fetcher')
     assert.equal(calls, 1, 'the empty id never reaches the route')
@@ -407,8 +406,7 @@ describe('makeAgentHeads freshness', () => {
       return headResponse(`m${String(calls)}`)
     })
     const heads = makeAgentHeads()
-    assert.equal((await heads.headOf('s1'))?.model, 'm1')
-    assert.equal((await heads.headOf('s1'))?.model, 'm1')
+    assert.deepEqual([(await heads.headOf('s1'))?.model, (await heads.headOf('s1'))?.model], ['m1', 'm1'])
     assert.equal(calls, 1)
     vi.advanceTimersByTime(60_000)
     assert.equal((await heads.headOf('s1'))?.model, 'm2')
@@ -419,8 +417,7 @@ describe('makeAgentHeads freshness', () => {
       absent++
       return { ok: true, status: 200, json: async () => ({ ok: true, value: null }) }
     })
-    assert.equal(await heads.headOf('gone'), null)
-    assert.equal(await heads.headOf('gone'), null)
+    assert.deepEqual([await heads.headOf('gone'), await heads.headOf('gone')], [null, null])
     assert.equal(absent, 1)
     vi.advanceTimersByTime(60_000)
     assert.equal(await heads.headOf('gone'), null)
@@ -608,13 +605,7 @@ describe('pulse timeline records', () => {
       [row(400), row(100), row(250)],
       [delegation(150, 'create-side', 'side'), delegation(100, 'create-bee')],
     )
-    assert.deepEqual(items.map(item => [item.key, item.kind]), [
-      ['create-bee', 'delegation'],
-      ['event-100', 'message'],
-      ['create-side', 'delegation'],
-      ['event-250', 'message'],
-      ['event-400', 'message'],
-    ])
+    assert.deepEqual(items.map(item => [item.key, item.kind]), [['create-bee', 'delegation'], ['event-100', 'message'], ['create-side', 'delegation'], ['event-250', 'message'], ['event-400', 'message']])
     assert.equal(items[0].from, 'lead')
     assert.equal(items[0].to, 'bee')
     assert.deepEqual(pulseTimelineItemsOf([], []), [])
@@ -640,14 +631,8 @@ describe('pulse timeline records', () => {
     assert.deepEqual(pulseEventMatchesOf(items[0]), ['event-400', 'it finished', 'all done'])
     assert.deepEqual(pulseEventMatchesOf(items[1]), ['Initial create-bee'])
     assert.deepEqual(pulseEventMatchesOf(items[2]), ['event-250', undefined, undefined])
-    assert.deepEqual(
-      pulseEventItemsOf([row(100, 'b'), row(100, 'a')], []).map(item => item.key),
-      ['a', 'b'],
-    )
-    assert.deepEqual(
-      pulseEventItemsOf([row(100, 'a'), row(100, 'b')], []).map(item => item.key),
-      ['a', 'b'],
-    )
+    assert.deepEqual(pulseEventItemsOf([row(100, 'b'), row(100, 'a')], []).map(item => item.key), ['a', 'b'])
+    assert.deepEqual(pulseEventItemsOf([row(100, 'a'), row(100, 'b')], []).map(item => item.key), ['a', 'b'])
     assert.deepEqual(pulseEventItemsOf([], []), [])
   })
 })
@@ -661,24 +646,11 @@ describe('pulse lane layout', () => {
       row(50, 'd', 'lead', 'bee'),
     ], [])
     const layout = layoutPulse(items, ['lead', 'bee'])
-    assert.deepEqual(layout.lanes.map(lane => [lane.id, lane.top, lane.height, lane.center]), [
-      ['lead', 0, 68, 34],
-      ['bee', 68, 68, 102],
-    ])
+    assert.deepEqual(layout.lanes.map(lane => [lane.id, lane.top, lane.height, lane.center]), [['lead', 0, 68, 34], ['bee', 68, 68, 102]])
     assert.equal(layout.height, 136)
     assert.equal(layout.width, 144)
-    assert.deepEqual(layout.points.map(point => [point.key, point.x, point.y]), [
-      ['a', 24, 102],
-      ['b', 56, 102],
-      ['d', 88, 34],
-      ['c', 120, 102],
-    ])
-    assert.deepEqual(layoutPulse([], ['lead']), {
-      width: 16,
-      lanes: [{ id: 'lead', top: 0, height: 68, center: 34 }],
-      points: [],
-      height: 68,
-    })
+    assert.deepEqual(layout.points.map(point => [point.key, point.x, point.y]), [['a', 24, 102], ['b', 56, 102], ['d', 88, 34], ['c', 120, 102]])
+    assert.deepEqual(layoutPulse([], ['lead']), { width: 16, lanes: [{ id: 'lead', top: 0, height: 68, center: 34 }], points: [], height: 68 })
     assert.equal(layoutPulse(pulseTimelineItemsOf([row(1, 'hidden', 'outside')], []), ['bee']).points.length, 0)
   })
 
@@ -886,11 +858,7 @@ describe('pulse work queue', () => {
       ],
     }
     const items = pulseWorkItemsOf(forest, team)
-    assert.deepEqual(items.map(item => [item.key, item.ownerId, item.ownerState]), [
-      ['team:task-7', 'bee', 'running'],
-      ['agent:root', 'root', 'idle'],
-      ['agent:idle', 'idle', 'idle'],
-    ])
+    assert.deepEqual(items.map(item => [item.key, item.ownerId, item.ownerState]), [['team:task-7', 'bee', 'running'], ['agent:root', 'root', 'idle'], ['agent:idle', 'idle', 'idle']])
     assert.equal(items[0].ownerName, 'worker-bee')
     assert.equal(items[0].ownerModel, 'deepseek-flash (low)')
     assert.deepEqual([...pulseTasksByAgent(team).keys()], ['bee'])
@@ -907,11 +875,7 @@ describe('pulse work queue', () => {
       ],
     }
     const items = pulseWorkItemsOf({ solo: false, edges: [], nodes: [] }, team)
-    assert.deepEqual(pulseWorkGroupsOf(items).map(group => [group.key, group.items.length]), [
-      ['id:a', 1],
-      ['id:b', 1],
-      ['unowned', 1],
-    ])
+    assert.deepEqual(pulseWorkGroupsOf(items).map(group => [group.key, group.items.length]), [['id:a', 1], ['id:b', 1], ['unowned', 1]])
     assert.equal(pulseWorkPhaseOf(items.find(item => item.id === 'task-1')!), 'pending')
     assert.equal(pulseWorkPhaseOf(items.find(item => item.id === 'task-2')!), 'completed')
     assert.deepEqual([...pulseDependencyChainOf(items, 'task-1')].sort(), ['task-2', 'task-3'])

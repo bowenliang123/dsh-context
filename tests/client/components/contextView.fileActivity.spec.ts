@@ -4,7 +4,7 @@ import { describe, test, vi } from 'vitest'
 import { DICT_EN } from '../../../src/client/i18n'
 import { type ContextTimeline, type CommandRecord } from '../../../src/shared/types'
 import { TestClientCtx, asClientCtx } from '../helpers/harness'
-import { click, flush, hover, mount, query, queryAll, settle, text, unhover, until } from '../helpers/kit'
+import { click, flush, hover, mount, query, queryAll, settle, text, unhover, until, textOfElement, textsOfElements, assertElementCount, assertElementExists, assertTextIncludesAll } from '../helpers/kit'
 import { buttonByText, makeView, projectionsFor, T0, timeline, richTimeline, mountInScroller } from './contextViewHarness'
 import { requestContextFocus, takeContextFocus } from '../../../src/client/viewFocus'
 import { watchHistoryFaces } from '../../../src/client/historyPage'
@@ -62,12 +62,12 @@ describe('ContextView — file activity card', () => {
 
   test('follows the chart pick with debounced hover: an exclusive next-step bound, a trailing rapid sweep, and a DNA rest', async () => {
     const { m, card } = await mountFiles('sv-files-scope')
-    assert.ok(text(card).includes('+1') && text(card).includes('−2'))
+    assertTextIncludesAll(text(card), ['+1', '−2'])
 
     await hover(query(m.container, '.lc-bar[data-seq="2"]'))
     await rest()
-    assert.equal(queryAll(card, '.lc-fa-meta-delta').length, 0)
-    assert.equal(queryAll(card, '.lc-fa-row').length, 1)
+    assertElementCount(card, '.lc-fa-meta-delta', 0)
+    assertElementCount(card, '.lc-fa-row', 1)
 
     await hover(query(m.container, '.lc-bar[data-seq="6"]'))
     await rest()
@@ -99,13 +99,13 @@ describe('ContextView — file activity card', () => {
     await click(query(card, '.lc-fa-row'))
     const ops = queryAll(card, '.lc-fa-op')
     assert.equal(ops.length, 2)
-    assert.ok(text(query(ops[1], '.lc-fa-op-time')).includes('T1 S2'))
-    assert.ok(/^\d{2}:\d{2}:\d{2}$/.test(text(query(ops[0], '.lc-fa-op-time'))))
+    assert.ok(textOfElement(ops[1], '.lc-fa-op-time').includes('T1 S2'))
+    assert.ok(/^\d{2}:\d{2}:\d{2}$/.test(textOfElement(ops[0], '.lc-fa-op-time')))
     await click(ops[0])
     assert.equal(pickValue(m), 'live')
     await click(ops[1])
     assert.equal(pickValue(m), '4')
-    assert.ok(text(query(m.container, '.lc-br-elem-on')).includes('/src/a.ts'))
+    assert.ok(textOfElement(m.container, '.lc-br-elem-on').includes('/src/a.ts'))
     await m.unmount()
   })
 
@@ -148,10 +148,10 @@ describe('ContextView — file activity card', () => {
     const card = queryAll(m.container, '.lc-card').find(c => text(c).includes(DICT_EN['files.title']))
     assert.ok(card !== undefined)
     await click(query(card, '.lc-fa-row'))
-    assert.ok(['edit', 'Fix the failing test'].every(part => text(card).includes(part)))
+    assertTextIncludesAll(text(card), ['edit', 'Fix the failing test'])
     await click(query(card, '.lc-fa-op'))
     assert.equal(pickValue(m), '4')
-    assert.ok(text(query(m.container, '.lc-br-elem-on')).includes('Fix the failing test'))
+    assert.ok(textOfElement(m.container, '.lc-br-elem-on').includes('Fix the failing test'))
     await m.unmount()
   })
 
@@ -300,19 +300,19 @@ describe('ContextView — the split generation (slim head + detail channel)', ()
     const View = makeView(ctx)
     const m = await mount(h(View, { sessionId: 'sv-slim', useProjection: projectionsFor(slimHead()) }))
 
-    const values = queryAll(m.container, '.lc-core-kv:not(.lc-core-kv-events) b').map(el => text(el))
+    const values = textsOfElements(m.container, '.lc-core-kv:not(.lc-core-kv-events) b')
     assert.deepEqual(values, ['1', '3', '0', '0'], 'turns/steps/skills/answers from the head counters')
-    assert.ok(query(m.container, '.lc-skel-plot') !== null, 'the chart reserves its plot while the detail loads')
-    assert.equal(queryAll(m.container, '.lc-bar').length, 0, 'the chart waits for the detail')
+    assertElementExists(m.container, '.lc-skel-plot', 'the chart reserves its plot while the detail loads')
+    assertElementCount(m.container, '.lc-bar', 0, 'the chart waits for the detail')
     assert.equal((await pickLabels(m)).length, 1, 'the picker holds only the live row')
 
     await until(() => typeof release === 'function', 'the detail read never started')
     await act(async () => { release() })
     await until(() => queryAll(m.container, '.lc-bar').length === 3, 'the detail never landed')
-    assert.equal(queryAll(m.container, '.lc-skel-plot').length, 0, 'the plot placeholder gives way to the chart')
+    assertElementCount(m.container, '.lc-skel-plot', 0, 'the plot placeholder gives way to the chart')
     assert.ok(text(m.container).includes('heads-up'), 'the events list serves the detail')
     assert.equal((await pickLabels(m)).length, 4, 'live + three steps')
-    assert.ok(['reply three', DICT_EN['files.empty']].every(part => text(m.container).includes(part)), 'the brief rows serve the detail with no file ops')
+    assertTextIncludesAll(text(m.container), ['reply three', DICT_EN['files.empty']], 'the brief rows serve the detail with no file ops')
     await m.unmount()
   })
 
@@ -327,7 +327,7 @@ describe('ContextView — the split generation (slim head + detail channel)', ()
     })
     const m = await mount(h(View, { sessionId: 'sv-tally', useProjection: projectionsFor(head) }))
     await until(() => text(m.container).includes('bash'), 'the tool tally never painted')
-    assert.ok(['ls', 'read'].every(part => text(m.container).includes(part)), 'the tool and command tallies paint from the head')
+    assertTextIncludesAll(text(m.container), ['ls', 'read'], 'the tool and command tallies paint from the head')
     await m.unmount()
   })
 
@@ -377,17 +377,17 @@ describe('ContextView — the split generation (slim head + detail channel)', ()
     const View = makeView(ctx)
     const m = await mount(h(View, { sessionId: 'sv-reserve', useProjection: projectionsFor(slimHead()) }))
 
-    assert.equal(queryAll(m.container, '.lc-timeline-lane').length, 1, 'the reserved body renders while the read is in flight')
-    assert.equal(queryAll(m.container, '.lc-timeline-lane .lc-legend .lc-chip').length, 7, 'the lane reserves one chip per category')
+    assertElementCount(m.container, '.lc-timeline-lane', 1, 'the reserved body renders while the read is in flight')
+    assertElementCount(m.container, '.lc-timeline-lane .lc-legend .lc-chip', 7, 'the lane reserves one chip per category')
     const laneChip = query(m.container, '.lc-timeline-lane .lc-legend .lc-chip')
     assert.deepEqual(Array.from(laneChip.children).map(el => el.className.split(' ')[0]), ['', 'lc-chip-label', 'lc-chip-nums'], 'the reserved chips wear the legend chip anatomy, so the panels measure alike')
-    assert.equal(queryAll(m.container, '.lc-timeline-lane .lc-detail-metrics').length, 0, 'no fabricated figures in the reserved panel')
+    assertElementCount(m.container, '.lc-timeline-lane .lc-detail-metrics', 0, 'no fabricated figures in the reserved panel')
 
     await act(async () => { await new Promise(resolve => setTimeout(resolve, 20)) })
     await act(async () => { release() })
     await until(() => queryAll(m.container, '.lc-bar').length === 3, 'the detail never landed')
-    assert.equal(queryAll(m.container, '.lc-timeline-lane').length, 0, 'the lane yields to the real panel')
-    assert.equal(queryAll(m.container, '.lc-chartrow').length, 1, 'the chart took its place')
+    assertElementCount(m.container, '.lc-timeline-lane', 0, 'the lane yields to the real panel')
+    assertElementCount(m.container, '.lc-chartrow', 1, 'the chart took its place')
     await m.unmount()
   })
 
@@ -422,13 +422,13 @@ describe('ContextView — the split generation (slim head + detail channel)', ()
     const assistantCat = openCat()
     const answerChip = queryAll(assistantCat, '.lc-gran-btn').find(b => text(b).includes('Answer'))
     assert.ok(answerChip?.className.includes('lc-gran-on'), 'the Answer chip is picked')
-    assert.equal(queryAll(assistantCat, '.lc-br-elem').length, 3, 'all three textual replies survive the filter')
+    assertElementCount(assistantCat, '.lc-br-elem', 3, 'all three textual replies survive the filter')
 
     await click(query(m.container, '.lc-core-kv-skills.lc-core-kv-btn'))
     await flush()
     const skillCat = openCat()
     assert.ok(text(skillCat).includes('pdf'), 'the loaded skill row shows')
-    assert.equal(queryAll(skillCat, '.lc-br-elem').length, 1)
+    assertElementCount(skillCat, '.lc-br-elem', 1)
     await m.unmount()
   })
 
@@ -441,7 +441,7 @@ describe('ContextView — the split generation (slim head + detail channel)', ()
     const View = makeView(ctx)
     const m = await mount(h(View, { sessionId: 'sv-slim-fail', useProjection: projectionsFor(slimHead()) }))
     await until(() => text(m.container).includes(DICT_EN['detail.loadFailed']), 'the failure never surfaced')
-    assert.equal(queryAll(m.container, '.lc-bar').length, 0)
+    assertElementCount(m.container, '.lc-bar', 0)
 
     online = true
     await click(query(m.container, '.lc-br-retry'))
@@ -460,7 +460,7 @@ describe('ContextView — the split generation (slim head + detail channel)', ()
     const View = makeView(ctx)
     requestContextFocus('sv-slim-jump', 4)
     const m = await mount(h(View, { sessionId: 'sv-slim-jump', useProjection: projectionsFor(slimHead()) }))
-    assert.equal(queryAll(m.container, '.lc-bar-selected').length, 0, 'nothing pins before the detail')
+    assertElementCount(m.container, '.lc-bar-selected', 0, 'nothing pins before the detail')
     await act(async () => { await new Promise(resolve => setTimeout(resolve, 20)) })
     await act(async () => { release() })
     await until(
@@ -500,7 +500,7 @@ describe('ContextView — the op-log generation (fileOps on the detail payload)'
       useProjection: projectionsFor(timeline({ counts: { turns: 1, steps: 1, injects: 0, compactions: 0, prunes: 0 }, detailRev: 1 })),
     }))
     await until(() => text(m.container).includes('README.md'), 'the detail never landed')
-    assert.ok(['a.ts', '+3'].every(part => text(m.container).includes(part)), 'both served ops rows and the edit delta show')
+    assertTextIncludesAll(text(m.container), ['a.ts', '+3'], 'both served ops rows and the edit delta show')
     assert.ok(!text(m.container).includes('No file reads'), 'not the empty state')
     await m.unmount()
   })
@@ -641,7 +641,7 @@ describe('ContextView — targeted content fetch and image loading', () => {
     assert.equal(resolved.length, 1)
     assert.equal(resolved[0][0], 'sv-img')
     assert.equal((resolved[0][1] as { attachmentId: string }).attachmentId, 'att-1')
-    assert.ok(m.container.querySelector('.lc-att-item img') !== null)
+    assertElementExists(m.container, '.lc-att-item img')
     await m.unmount()
   })
 })
@@ -734,7 +734,7 @@ describe('ContextView — command panel', () => {
     assert.ok(text(row).includes('git status --short'))
     await click(query(row, '.lc-cmd-time'))
     assert.equal(pickValue(m), '4', 'the browser lands on the step that first carried the result')
-    assert.ok(text(query(m.container, '.lc-br-elem-on')).includes('on branch main'))
+    assert.ok(textOfElement(m.container, '.lc-br-elem-on').includes('on branch main'))
     await m.unmount()
   })
 
@@ -747,7 +747,7 @@ describe('ContextView — command panel', () => {
     const running = rows.find(r => text(r).includes('Running'))
     const nested = rows.find(r => text(r).includes('git diff'))
     assert.ok(running !== undefined && nested !== undefined)
-    assert.equal(queryAll(running, '.lc-cmd-time-link').length, 0)
+    assertElementCount(running, '.lc-cmd-time-link', 0)
     await click(query(nested, '.lc-cmd-time'))
     assert.equal(pickValue(m), '4', 'the nested run reveals its run_code parent')
     await m.unmount()

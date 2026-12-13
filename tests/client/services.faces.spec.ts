@@ -104,10 +104,7 @@ describe('sessionAddressOf — the address a history read must carry', () => {
   test('a subagent child carries its direct parent and the harness mode', () => {
     const ctx = ctxWith({ sessions: { subagentAddress: address } })
     assert.deepEqual(sessionAddressOf(ctx, 'c'), { kind: 'subagent', parentSessionId: 'p', childSessionId: 'c', mode: 'continuable' })
-    assert.deepEqual(
-      sessionAddressOf(ctxWith({ sessions: { subagentAddress: () => ({ ...address('c'), mode: 'one-shot' }) } }), 'c'),
-      { kind: 'subagent', parentSessionId: 'p', childSessionId: 'c', mode: 'one-shot' },
-    )
+    assert.deepEqual(sessionAddressOf(ctxWith({ sessions: { subagentAddress:() =>({ ...address('c'), mode: 'one-shot' }) } }), 'c'), { kind: 'subagent', parentSessionId: 'p', childSessionId: 'c', mode: 'one-shot' })
   })
 
   test('an unrecognized or absent mode degrades to the host-accepted unknown', () => {
@@ -145,10 +142,7 @@ describe('sessionAddressOf — the address a history read must carry', () => {
     }
     const throwAll = (): never => { throw new Error('boom') }
     assert.deepEqual(sessionAddressOf({ get: throwAll } as unknown as ClientCtx, 'c'), { kind: 'session', sessionId: 'c' })
-    assert.deepEqual(
-      sessionAddressOf(ctxWith({ sessions: { subagentAddress: throwAll } }), 'c'),
-      { kind: 'session', sessionId: 'c' },
-    )
+    assert.deepEqual(sessionAddressOf(ctxWith({ sessions: { subagentAddress: throwAll } }), 'c'), { kind: 'session', sessionId: 'c' })
   })
 })
 
@@ -368,9 +362,7 @@ describe('seedConversationViewVia — the pre-jump view preference', () => {
     assert.equal(globalThis.localStorage.getItem('dsh.conversation.session-1'), JSON.stringify({ view: 'context' }))
     globalThis.localStorage.setItem('dsh.conversation.session-2', JSON.stringify({ draft: { text: 'hi', references: [] }, view: 'chat', viewRequest: null }))
     seedConversationViewVia('session-2', CONTEXT_VIEW_ID)
-    assert.deepEqual(JSON.parse(globalThis.localStorage.getItem('dsh.conversation.session-2')!), {
-      draft: { text: 'hi', references: [] }, view: 'context', viewRequest: null,
-    })
+    assert.deepEqual(JSON.parse(globalThis.localStorage.getItem('dsh.conversation.session-2')!), { draft: { text: 'hi', references: [] }, view: 'context', viewRequest: null })
     globalThis.localStorage.clear()
   })
 
@@ -441,9 +433,7 @@ describe('costFullyQuantified', () => {
         },
       },
     })
-    assert.deepEqual(counters, {
-      days: { '2026-09-16': { tokens: 9, requests: 2, turns: 3, toolCalls: 4, toolsMs: 500, wallMs: 900 } },
-    }, 'the malformed fee drops, the bad-last tally drops the table, the counters stay')
+    assert.deepEqual(counters, { days: { '2026-09-16': { tokens: 9, requests: 2, turns: 3, toolCalls: 4, toolsMs: 500, wallMs: 900 } } }, 'the malformed fee drops, the bad-last tally drops the table, the counters stay')
     const nanLast = activityOf({ days: { '2026-09-16': { tokens: 1, requests: 1, skills: { tdd: { n: 1, last: Number.NaN } } } } })
     assert.deepEqual(nanLast, { days: { '2026-09-16': { tokens: 1, requests: 1 } } })
   })

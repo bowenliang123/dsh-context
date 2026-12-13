@@ -38,9 +38,7 @@ describe('watchActivityBackfill fold failures', () => {
       () => (handle.coverage().complete && !handle.coverage().running ? handle.coverage() : undefined),
       'the retried pass healed the session',
     )
-    assert.deepEqual(healed, {
-      complete: true, remaining: 0, failed: 0, running: false, total: 2, covered: 2, unsupported: 0, unreadable: 0,
-    })
+    assert.deepEqual(healed, { complete: true, remaining: 0, failed: 0, running: false, total: 2, covered: 2, unsupported: 0, unreadable: 0 })
     handle()
   })
 

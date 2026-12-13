@@ -169,9 +169,7 @@ describe('tool/result skill tagging', () => {
     assert.deepEqual([node?.tool, node?.skill, node?.cat], ['skill', 'pdf', 'skill'])
     assert.deepEqual([state.sums.tool, state.sums.skill, requestsOf(state).at(-1)?.skill], [0, node?.tokens, node?.tokens])
     assert.ok((state.requests.at(-1)?.total ?? 0) >= (node?.tokens ?? 0))
-    assert.deepEqual(state.events, [
-      { seq: 2, time: state.events[0].time, kind: 'inject', form: 'instructions', sub: 'skill', name: 'pdf', tokens: node?.tokens },
-    ])
+    assert.deepEqual(state.events, [{ seq: 2, time: state.events[0].time, kind: 'inject', form: 'instructions', sub: 'skill', name: 'pdf', tokens: node?.tokens }])
   })
 
   test('an untraced result (tool/call gone) tags from the wrapper alone and keeps its tool identity', () => {
@@ -302,9 +300,7 @@ describe('hostile provider usage (issue #44: stats must survive nonconforming fi
         time: Date.UTC(2024, 0, 1, 2, 0, 0),
       }),
     ]).state
-    assert.deepEqual(billed.cost?.['deepseek-official']?.['deepseek-v4-flash']?.peak, {
-      uncached: 0, cacheRead: 300, cacheWrite: 10, output: 8,
-    })
+    assert.deepEqual(billed.cost?.['deepseek-official']?.['deepseek-v4-flash']?.peak, { uncached: 0, cacheRead: 300, cacheWrite: 10, output: 8 })
   })
 
   test('non-finite and garbage buckets read as absent', () => {
@@ -454,11 +450,7 @@ describe('session-cost accumulation', () => {
 
   test('a request without a model never prices; an unknown named model still books verbatim', () => {
     assert.equal(driveTimeline([assistantMessage(1, { usage })]).state.cost, undefined)
-    assert.equal(
-      driveTimeline([header(1, { model: 'gemini-2.0-flash' }), assistantMessage(2, { usage })]).state.cost?.['']?.['gemini-2.0-flash']?.peak?.uncached,
-      100,
-      'the fold records every model verbatim; pricing filters on the client',
-    )
+    assert.equal(driveTimeline([header(1, { model: 'gemini-2.0-flash' }), assistantMessage(2, { usage })]).state.cost?.['']?.['gemini-2.0-flash']?.peak?.uncached, 100, 'the fold records every model verbatim; pricing filters on the client')
   })
 
   test('different providers and models book separate buckets; a provider-less header books under the empty key', () => {
@@ -535,9 +527,7 @@ describe('session-cost accumulation', () => {
       header(1, { provider: 'deepseek-official', model: 'deepseek-v4-flash' }),
       at100(2, PEAK),
     ])
-    assert.deepEqual(state.cost?.['deepseek-official']?.['deepseek-v4-flash']?.peak, {
-      uncached: 100, cacheRead: 0, cacheWrite: 0, output: 0,
-    })
+    assert.deepEqual(state.cost?.['deepseek-official']?.['deepseek-v4-flash']?.peak, { uncached: 100, cacheRead: 0, cacheWrite: 0, output: 0 })
     assert.equal(state.cost?.['deepseek-official']?.['deepseek-v4-flash']?.off, undefined)
   })
 })
@@ -657,10 +647,7 @@ describe('buildTimelineHead', () => {
     const { state } = driveTimeline(canonicalLog())
     const head = buildTimelineHead(state)
     assert.equal(head.ok, true)
-    assert.deepEqual(
-      [head.model, head.provider, head.reasoningEffort, head.contextWindow],
-      ['deepseek-v4-flash', 'deepseek', 'max', 128000],
-    )
+    assert.deepEqual([head.model, head.provider, head.reasoningEffort, head.contextWindow], ['deepseek-v4-flash', 'deepseek', 'max', 128000])
     assert.ok(head.current.total > 0)
     assert.deepEqual(head.counts, { turns: 1, steps: 2, events: 2, injects: 0, compactions: 1, prunes: 0, modelSwitches: 0, skills: 0 })
     assert.equal(head.humanInputs, 1)

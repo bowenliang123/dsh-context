@@ -2,7 +2,7 @@ import { act, createElement as h } from 'react'
 import assert from 'node:assert/strict'
 import { afterEach, describe, test, vi } from 'vitest'
 import { jsonOf, makeRichText, type RichMode } from '../../../src/client/components/richText'
-import { click, fireScroll, hover, makeKit, mount, query, queryAll, settle, text, typeText } from '../helpers/kit'
+import { assertElementAttribute, assertElementCount, assertElementExists, assertElementMissing, assertElementText, assertElementTexts, assertTextIncludesAll, textsOfElements, click, fireScroll, hover, makeKit, mount, query, queryAll, settle, text, typeText } from '../helpers/kit'
 import { makeEventList, makeEventText } from '../../../src/client/components/events'
 import { fmtTime } from '../../../src/client/format'
 import { type ContextEventRecord } from '../../../src/shared/types'
@@ -17,7 +17,7 @@ const SAMPLE = '# Title\n\nsome **bold** text'
 const JSON_SAMPLE = '{"name": "dsh", "meta": {"tags": ["a", "b"], "ver": 2}}'
 
 function rawText(container: ParentNode): string {
-  return queryAll(container, '.lc-ts-line').map(line => line.textContent).join('\n')
+  return textsOfElements(container, '.lc-ts-line').join('\n')
 }
 
 function Harness(props: { text: string }) {
@@ -29,24 +29,24 @@ describe('RichText', () => {
   test('md mode renders real markdown through the shared MarkdownText', async () => {
     const m = await mount(h(RichText, { text: SAMPLE, mode: 'md' }))
     const box = query(m.container, '.lc-ts-desc-md')
-    assert.equal(query(box, 'h1').textContent, 'Title')
-    assert.equal(query(box, 'strong').textContent, 'bold')
+    assertElementText(box, 'h1', 'Title')
+    assertElementText(box, 'strong', 'bold')
     await m.unmount()
   })
 
   test('raw mode renders one numbered line span per source line, dropping only a trailing newline row', async () => {
     const m = await mount(h(RichText, { text: SAMPLE, mode: 'raw' }))
     assert.equal(rawText(m.container), SAMPLE)
-    assert.equal(queryAll(m.container, '.lc-ts-line').length, 3)
-    assert.equal(queryAll(m.container, 'h1').length, 0)
+    assertElementCount(m.container, '.lc-ts-line', 3)
+    assertElementCount(m.container, 'h1', 0)
     await m.unmount()
 
     const trailing = await mount(h(RichText, { text: 'a\n\nb\n', mode: 'raw' }))
-    assert.deepEqual(queryAll(trailing.container, '.lc-ts-line').map(line => line.textContent), ['a', '', 'b'])
+    assertElementTexts(trailing.container, '.lc-ts-line', ['a', '', 'b'])
     await trailing.unmount()
 
     const empty = await mount(h(RichText, { text: '', mode: 'raw' }))
-    assert.deepEqual(queryAll(empty.container, '.lc-ts-line').map(line => line.textContent), [''])
+    assertElementTexts(empty.container, '.lc-ts-line', [''])
     await empty.unmount()
   })
 
@@ -78,7 +78,7 @@ describe('RichText', () => {
 
   test('a data swap keeps a still-keyed node expanded without re-toggling it', async () => {
     const m = await mount(h(RichText, { text: '{"a": {"x": 1}}', mode: 'json' }))
-    assert.equal(queryAll(m.container, '[role=treeitem]').length, 2)
+    assertElementCount(m.container, '[role=treeitem]', 2)
     await m.update(h(RichText, { text: '{"a": {"y": 2}}', mode: 'json' }))
     const rows = queryAll(m.container, '[role=treeitem]')
     assert.equal(rows.length, 2, 'the swap did not collapse or double-toggle the keyed node')
@@ -88,8 +88,8 @@ describe('RichText', () => {
 
   test('json mode on a text that no longer parses degrades to markdown', async () => {
     const m = await mount(h(RichText, { text: '{not json', mode: 'json' }))
-    assert.ok(query(m.container, '.lc-ts-desc-md'))
-    assert.equal(queryAll(m.container, '[role=tree]').length, 0)
+    assertElementExists(m.container, '.lc-ts-desc-md')
+    assertElementCount(m.container, '[role=tree]', 0)
     await m.unmount()
   })
 })
@@ -135,33 +135,33 @@ describe('RichSwitch', () => {
 describe('useRichMode', () => {
   test('defaults to markdown and flips to raw via the switch', async () => {
     const m = await mount(h(Harness, { text: SAMPLE }))
-    assert.ok(query(m.container, '.lc-ts-desc-md'))
+    assertElementExists(m.container, '.lc-ts-desc-md')
     const buttons = queryAll(m.container, '.lc-gran-btn')
     await click(buttons[0])
     assert.equal(rawText(m.container), SAMPLE)
     await click(queryAll(m.container, '.lc-gran-btn')[1])
-    assert.equal(query(m.container, '.lc-ts-desc-md h1').textContent, 'Title')
+    assertElementText(m.container, '.lc-ts-desc-md h1', 'Title')
     await m.unmount()
   })
 
   test('a JSON body opens on the tree, markdown unoffered; raw stays one click away', async () => {
     const m = await mount(h(Harness, { text: JSON_SAMPLE }))
-    assert.ok(query(m.container, '.lc-ts-desc-json [role=tree]'))
+    assertElementExists(m.container, '.lc-ts-desc-json [role=tree]')
     const buttons = queryAll(m.container, '.lc-gran-btn')
     assert.deepEqual(buttons.map(b => b.textContent), ['Raw', 'JSON'])
     await click(buttons[0])
     assert.equal(rawText(m.container), JSON_SAMPLE)
     await click(queryAll(m.container, '.lc-gran-btn')[1])
-    assert.ok(query(m.container, '.lc-ts-desc-json [role=tree]'))
+    assertElementExists(m.container, '.lc-ts-desc-json [role=tree]')
     await m.unmount()
   })
 
   test('a stale json pick falls back to markdown when the body stops parsing', async () => {
     const m = await mount(h(Harness, { text: JSON_SAMPLE }))
-    assert.ok(query(m.container, '.lc-ts-desc-json'))
+    assertElementExists(m.container, '.lc-ts-desc-json')
     await m.update(h(Harness, { text: SAMPLE }))
-    assert.ok(query(m.container, '.lc-ts-desc-md'), 'the explicit json pick did not survive a non-JSON body')
-    assert.deepEqual(queryAll(m.container, '.lc-gran-btn').map(b => b.textContent), ['Raw', 'Markdown'])
+    assertElementExists(m.container, '.lc-ts-desc-md', 'the explicit json pick did not survive a non-JSON body')
+    assertElementTexts(m.container, '.lc-gran-btn', ['Raw', 'Markdown'])
     await m.unmount()
   })
 })
@@ -237,7 +237,7 @@ describe('useRichFind', () => {
     const m = await mount(h(FindHarness, { text: SAMPLE }))
     const toggle = query(m.container, '.lc-find-btn')
     assert.equal(toggle.getAttribute('title'), 'Find in Text')
-    assert.equal(queryAll(m.container, '.lc-find').length, 0)
+    assertElementCount(m.container, '.lc-find', 0)
     await click(toggle)
     const input = query<HTMLInputElement>(m.container, '.lc-find-input')
     assert.equal(document.activeElement, input, 'the input takes focus on open')
@@ -246,7 +246,7 @@ describe('useRichFind', () => {
     const close = barButtons(m.container)[2]
     assert.equal(close.getAttribute('title'), 'Close Find')
     await click(close)
-    assert.equal(queryAll(m.container, '.lc-find').length, 0)
+    assertElementCount(m.container, '.lc-find', 0)
     assert.ok(!query(m.container, '.lc-find-btn').className.includes('lc-find-btn-on'))
     await m.unmount()
   })
@@ -256,13 +256,13 @@ describe('useRichFind', () => {
     const m = await mount(h(FindHarness, { text: 'Alpha beta ALPHA other' }))
     const input = await openFind(m.container)
     await typeText(input, 'alpha')
-    assert.equal(queryAll(m.container, '.lc-find-mark').length, 0, 'no scan before the debounce settles')
+    assertElementCount(m.container, '.lc-find-mark', 0, 'no scan before the debounce settles')
     await settle()
     const marks = queryAll(m.container, '.lc-find-mark')
     assert.deepEqual(marks.map(x => x.textContent), ['Alpha', 'ALPHA'])
-    assert.equal(query(m.container, '.lc-find-count').textContent, '1/2')
+    assertElementText(m.container, '.lc-find-count', '1/2')
     assert.ok(marks[0].className.includes('lc-find-mark-on'))
-    assert.equal(queryAll(m.container, '.lc-find-mark-on').length, 1)
+    assertElementCount(m.container, '.lc-find-mark-on', 1)
     await m.unmount()
 
     const rapid = await mount(h(FindHarness, { text: 'alpha alphabet beta' }))
@@ -271,10 +271,10 @@ describe('useRichFind', () => {
     await act(async () => { await vi.advanceTimersByTimeAsync(50) })
     await typeText(rapidInput, 'al')
     await act(async () => { await vi.advanceTimersByTimeAsync(50) })
-    assert.equal(queryAll(rapid.container, '.lc-find-mark').length, 0, 'keystrokes inside the window never scanned')
+    assertElementCount(rapid.container, '.lc-find-mark', 0, 'keystrokes inside the window never scanned')
     await typeText(rapidInput, 'alp')
     await settle()
-    assert.deepEqual(queryAll(rapid.container, '.lc-find-mark').map(x => x.textContent), ['alp', 'alp'])
+    assertElementTexts(rapid.container, '.lc-find-mark', ['alp', 'alp'])
     await rapid.unmount()
   })
 
@@ -284,24 +284,24 @@ describe('useRichFind', () => {
     const input = await openFind(m.container)
     await typeText(input, 'one')
     await settle()
-    assert.equal(query(m.container, '.lc-find-count').textContent, '1/3')
+    assertElementText(m.container, '.lc-find-count', '1/3')
     const enter = (shift: boolean) => act(async () => {
       input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', shiftKey: shift, bubbles: true, cancelable: true }))
     })
     await enter(false)
-    assert.equal(query(m.container, '.lc-find-count').textContent, '2/3')
+    assertElementText(m.container, '.lc-find-count', '2/3')
     await enter(false)
     await enter(false)
-    assert.equal(query(m.container, '.lc-find-count').textContent, '1/3', 'Enter wraps past the last match')
+    assertElementText(m.container, '.lc-find-count', '1/3', 'Enter wraps past the last match')
     await enter(true)
-    assert.equal(query(m.container, '.lc-find-count').textContent, '3/3', 'Shift+Enter walks backwards')
+    assertElementText(m.container, '.lc-find-count', '3/3', 'Shift+Enter walks backwards')
     const [prev, next] = barButtons(m.container)
     assert.equal(prev.getAttribute('title'), 'Previous Match')
     assert.equal(next.getAttribute('title'), 'Next Match')
     await click(next)
-    assert.equal(query(m.container, '.lc-find-count').textContent, '1/3')
+    assertElementText(m.container, '.lc-find-count', '1/3')
     await click(prev)
-    assert.equal(query(m.container, '.lc-find-count').textContent, '3/3')
+    assertElementText(m.container, '.lc-find-count', '3/3')
     assert.ok(queryAll(m.container, '.lc-find-mark')[2].className.includes('lc-find-mark-on'))
     await m.unmount()
   })
@@ -313,23 +313,23 @@ describe('useRichFind', () => {
     const input = await openFind(m.container)
     await typeText(input, 'alpha')
     await settle()
-    assert.equal(queryAll(m.container, '.lc-find-mark').length, 2)
+    assertElementCount(m.container, '.lc-find-mark', 2)
     assert.equal(rawText(m.container), source, 'marks never alter the copyable source text')
     await act(async () => {
       input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', shiftKey: true, bubbles: true, cancelable: true }))
     })
     assert.equal(input.value, 'alpha', 'a modified Escape does not clear')
-    assert.equal(queryAll(m.container, '.lc-find').length, 1, 'nor does it fold the bar')
+    assertElementCount(m.container, '.lc-find', 1, 'nor does it fold the bar')
     await act(async () => {
       input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
     })
     assert.equal(input.value, '', 'the typed query is cleared first')
-    assert.equal(queryAll(m.container, '.lc-find').length, 1, 'the bar stays open for a fresh query')
-    assert.equal(queryAll(m.container, '.lc-find-mark').length, 0)
+    assertElementCount(m.container, '.lc-find', 1, 'the bar stays open for a fresh query')
+    assertElementCount(m.container, '.lc-find-mark', 0)
     await act(async () => {
       input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
     })
-    assert.equal(queryAll(m.container, '.lc-find').length, 0, 'an empty field folds the bar')
+    assertElementCount(m.container, '.lc-find', 0, 'an empty field folds the bar')
     assert.equal(rawText(m.container), source, 'the restore rebuilt the exact original text nodes')
     await m.unmount()
   })
@@ -347,12 +347,12 @@ describe('useRichFind', () => {
     await settle()
     const marks = queryAll(m.container, '.lc-find-mark')
     assert.deepEqual(marks.map(x => x.textContent), ['alpha ', 'beta'], 'one mark per text node the match covers')
-    assert.equal(query(m.container, '.lc-find-count').textContent, '1/1', 'the pieces count as one match')
+    assertElementText(m.container, '.lc-find-count', '1/1', 'the pieces count as one match')
     assert.ok(marks.every(mark => mark.className.includes('lc-find-mark-on')), 'every piece of the active match carries the active tone')
     await typeText(input, '')
     const body = query(m.container, '.split-body')
-    assert.equal(queryAll(body, '.lc-find-mark').length, 0)
-    assert.deepEqual(queryAll(body, 'span').map(span => span.textContent), ['alpha ', 'beta gamma'], 'the split nodes are back in one piece each')
+    assertElementCount(body, '.lc-find-mark', 0)
+    assertElementTexts(body, 'span', ['alpha ', 'beta gamma'], 'the split nodes are back in one piece each')
     await m.unmount()
   })
 
@@ -362,10 +362,10 @@ describe('useRichFind', () => {
     const input = await openFind(m.container)
     await typeText(input, 'alpha')
     await settle()
-    assert.equal(queryAll(m.container, '.lc-find-mark').length, 1)
+    assertElementCount(m.container, '.lc-find-mark', 1)
     await typeText(input, '')
-    assert.equal(queryAll(m.container, '.lc-find-mark').length, 0, 'an empty query applies immediately')
-    assert.equal(queryAll(m.container, '.lc-find-count').length, 0)
+    assertElementCount(m.container, '.lc-find-mark', 0, 'an empty query applies immediately')
+    assertElementCount(m.container, '.lc-find-count', 0)
     await m.unmount()
   })
 
@@ -375,7 +375,7 @@ describe('useRichFind', () => {
     const input = await openFind(m.container)
     await typeText(input, 'zzz')
     await settle()
-    assert.equal(query(m.container, '.lc-find-count').textContent, '0/0')
+    assertElementText(m.container, '.lc-find-count', '0/0')
     const [prev, next] = barButtons(m.container)
     assert.ok((prev as HTMLButtonElement).disabled)
     assert.ok((next as HTMLButtonElement).disabled)
@@ -383,7 +383,7 @@ describe('useRichFind', () => {
       input.dispatchEvent(new KeyboardEvent('keydown', { key: 'x', bubbles: true, cancelable: true }))
       input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
     })
-    assert.equal(query(m.container, '.lc-find-count').textContent, '0/0')
+    assertElementText(m.container, '.lc-find-count', '0/0')
     await m.unmount()
   })
 
@@ -396,10 +396,10 @@ describe('useRichFind', () => {
     const [, next] = barButtons(m.container)
     await click(next)
     await click(next)
-    assert.equal(query(m.container, '.lc-find-count').textContent, '3/3')
+    assertElementText(m.container, '.lc-find-count', '3/3')
     await m.update(h(FindHarness, { text: 'one two' }))
-    assert.equal(query(m.container, '.lc-find-count').textContent, '1/1', 'the active match fell back onto the last survivor')
-    assert.equal(queryAll(m.container, '.lc-find-mark-on').length, 1)
+    assertElementText(m.container, '.lc-find-count', '1/1', 'the active match fell back onto the last survivor')
+    assertElementCount(m.container, '.lc-find-mark-on', 1)
     assert.equal(rawText(m.container), 'one two', 'the new body renders its exact source')
     await m.unmount()
   })
@@ -410,8 +410,8 @@ describe('useRichFind', () => {
     const input = await openFind(m.container)
     await typeText(input, 'x')
     await settle()
-    assert.equal(queryAll(m.container, '.lc-find-mark').length, 500)
-    assert.equal(query(m.container, '.lc-find-count').textContent, '1/500+')
+    assertElementCount(m.container, '.lc-find-mark', 500)
+    assertElementText(m.container, '.lc-find-count', '1/500+')
     await m.unmount()
   })
 
@@ -423,7 +423,7 @@ describe('useRichFind', () => {
     await settle()
     const marks = queryAll(query(m.container, '.lc-ts-desc-md'), '.lc-find-mark')
     assert.deepEqual(marks.map(x => x.textContent), ['bold'])
-    assert.equal(query(m.container, '.lc-find-count').textContent, '1/1')
+    assertElementText(m.container, '.lc-find-count', '1/1')
     await m.unmount()
   })
 })
@@ -451,10 +451,7 @@ describe('makeEventText.eventLabel', () => {
     assert.equal(eventLabel(ev({ kind: 'mode', name: 'plan.off' })), 'Plan mode off')
     assert.equal(eventLabel(ev({ kind: 'mode' })), 'ev.mode.?')
     assert.equal(eventLabel(ev({ kind: 'agent', name: 'explorer' })), 'Subagent created · explorer')
-    assert.equal(
-      eventLabel(ev({ kind: 'agent', name: 'explorer', detail: 'Spec review' })),
-      'Subagent created · explorer · Spec review',
-    )
+    assert.equal(eventLabel(ev({ kind: 'agent', name: 'explorer', detail: 'Spec review' })), 'Subagent created · explorer · Spec review')
     assert.equal(eventLabel(ev({ kind: 'agent' })), 'Subagent created')
   })
 
@@ -484,34 +481,13 @@ describe('makeEventText.eventLabel', () => {
     assert.equal(eventLabel(ev({ kind: 'inject', form: 'notice', name: 'hook' })), 'Notice · hook')
     assert.equal(eventLabel(ev({ kind: 'inject', detail: 'from the producer' })), 'Context Injection · from the producer')
     assert.equal(eventLabel(ev({ kind: 'inject', form: 'notice', name: 'hook', detail: 'd' })), 'Notice · hook · d')
-    assert.equal(
-      eventLabel(ev({ kind: 'inject', form: 'relay', name: 'agent-message', agent: 'reviewer' })),
-      'Agent Relay · agent-message · reviewer',
-    )
-    assert.equal(
-      eventLabel(ev({ kind: 'inject', form: 'context', name: 'team-message', agent: 'worker' })),
-      'Context Injection · team-message · worker',
-    )
-    assert.equal(
-      eventLabel(ev({ kind: 'inject', form: 'recall', name: 'session-reference', agent: 'Alpha +1' })),
-      'Recall · session-reference · Alpha +1',
-    )
-    assert.equal(
-      eventLabel(ev({ kind: 'inject', form: 'notice', name: 'subagent-settled', detail: 'summary', agent: 'explorer' })),
-      'Notice · subagent-settled · explorer',
-    )
-    assert.equal(
-      eventLabel(ev({ kind: 'inject', form: 'notice', name: 'subagent-settled', detail: 'summary' })),
-      'Notice · subagent-settled · summary',
-    )
-    assert.equal(
-      eventLabel(ev({ kind: 'inject', form: 'notice', name: 'hook', detail: 'd', agent: 'explorer' })),
-      'Notice · hook · explorer',
-    )
-    assert.equal(
-      eventLabel(ev({ kind: 'inject', form: 'context', name: 'hook', detail: 'd', agent: 'explorer' })),
-      'Context Injection · hook · d · explorer',
-    )
+    assert.equal(eventLabel(ev({ kind: 'inject', form: 'relay', name: 'agent-message', agent: 'reviewer' })), 'Agent Relay · agent-message · reviewer')
+    assert.equal(eventLabel(ev({ kind: 'inject', form: 'context', name: 'team-message', agent: 'worker' })), 'Context Injection · team-message · worker')
+    assert.equal(eventLabel(ev({ kind: 'inject', form: 'recall', name: 'session-reference', agent: 'Alpha +1' })), 'Recall · session-reference · Alpha +1')
+    assert.equal(eventLabel(ev({ kind: 'inject', form: 'notice', name: 'subagent-settled', detail: 'summary', agent: 'explorer' })), 'Notice · subagent-settled · explorer')
+    assert.equal(eventLabel(ev({ kind: 'inject', form: 'notice', name: 'subagent-settled', detail: 'summary' })), 'Notice · subagent-settled · summary')
+    assert.equal(eventLabel(ev({ kind: 'inject', form: 'notice', name: 'hook', detail: 'd', agent: 'explorer' })), 'Notice · hook · explorer')
+    assert.equal(eventLabel(ev({ kind: 'inject', form: 'context', name: 'hook', detail: 'd', agent: 'explorer' })), 'Context Injection · hook · d · explorer')
     assert.equal(eventLabel(ev({ kind: 'inject', form: 'notice', name: 'hook', agent: '' })), 'Notice · hook')
   })
 })
@@ -519,51 +495,18 @@ describe('makeEventText.eventLabel', () => {
 describe('makeEventText.eventLabelParts', () => {
   test('an injection leads with its context form and trails its source name and account; other kinds are all tail', () => {
     assert.deepEqual(eventLabelParts(ev({ kind: 'inject', form: 'notice' })), { lead: 'Notice', tail: '' })
-    assert.deepEqual(
-      eventLabelParts(ev({ kind: 'inject', form: 'notice', name: 'hook', detail: 'd' })),
-      { lead: 'Notice', tail: ' · hook · d' },
-    )
-    assert.deepEqual(
-      eventLabelParts(ev({ kind: 'inject', sub: 'skill', name: 'code-review' })),
-      { lead: 'Skill Injection', tail: ' · code-review' },
-    )
-    assert.deepEqual(
-      eventLabelParts(ev({ kind: 'inject', form: 'notice', name: 'subagent-settled', detail: 'summary', agent: 'explorer' })),
-      { lead: 'Notice', tail: ' · subagent-settled · explorer' },
-    )
-    assert.deepEqual(
-      eventLabelParts(ev({ kind: 'inject', form: 'relay', name: 'agent-message', agent: 'reviewer' })),
-      { lead: 'Agent Relay', tail: ' · agent-message · reviewer' },
-    )
-    assert.deepEqual(
-      eventLabelParts(ev({ kind: 'compaction', count: 2 })),
-      { lead: '', tail: 'Context compacted (summary replaced 2 messages)' },
-    )
+    assert.deepEqual(eventLabelParts(ev({ kind: 'inject', form: 'notice', name: 'hook', detail: 'd' })), { lead: 'Notice', tail: ' · hook · d' })
+    assert.deepEqual(eventLabelParts(ev({ kind: 'inject', sub: 'skill', name: 'code-review' })), { lead: 'Skill Injection', tail: ' · code-review' })
+    assert.deepEqual(eventLabelParts(ev({ kind: 'inject', form: 'notice', name: 'subagent-settled', detail: 'summary', agent: 'explorer' })), { lead: 'Notice', tail: ' · subagent-settled · explorer' })
+    assert.deepEqual(eventLabelParts(ev({ kind: 'inject', form: 'relay', name: 'agent-message', agent: 'reviewer' })), { lead: 'Agent Relay', tail: ' · agent-message · reviewer' })
+    assert.deepEqual(eventLabelParts(ev({ kind: 'compaction', count: 2 })), { lead: '', tail: 'Context compacted (summary replaced 2 messages)' })
     assert.deepEqual(eventLabelParts(ev({ kind: 'agent' })), { lead: 'Subagent created', tail: '' })
-    assert.deepEqual(
-      eventLabelParts(ev({ kind: 'agent', name: 'explorer', detail: 'Spec review' })),
-      { lead: 'Subagent created', tail: ' · explorer · Spec review' },
-    )
-    assert.deepEqual(
-      eventLabelParts(ev({ kind: 'goal-create', name: 'Ship it' })),
-      { lead: 'Goal created', tail: ' · Ship it' },
-    )
-    assert.deepEqual(
-      eventLabelParts(ev({ kind: 'team-task-complete', name: 'Build' })),
-      { lead: 'Team task done', tail: ' · Build' },
-    )
-    assert.deepEqual(
-      eventLabelParts(ev({ kind: 'team-task-create', name: 'Build' })),
-      { lead: 'Team task created', tail: '' },
-    )
-    assert.deepEqual(
-      eventLabelParts(ev({ kind: 'todo-add', count: 2, items: ['a', 'b'] })),
-      { lead: 'Todo added', tail: ' · ×2' },
-    )
-    assert.deepEqual(
-      eventLabelParts(ev({ kind: 'ask', count: 1, items: ['Why?'] })),
-      { lead: 'Asked user', tail: ' · Why?' },
-    )
+    assert.deepEqual(eventLabelParts(ev({ kind: 'agent', name: 'explorer', detail: 'Spec review' })), { lead: 'Subagent created', tail: ' · explorer · Spec review' })
+    assert.deepEqual(eventLabelParts(ev({ kind: 'goal-create', name: 'Ship it' })), { lead: 'Goal created', tail: ' · Ship it' })
+    assert.deepEqual(eventLabelParts(ev({ kind: 'team-task-complete', name: 'Build' })), { lead: 'Team task done', tail: ' · Build' })
+    assert.deepEqual(eventLabelParts(ev({ kind: 'team-task-create', name: 'Build' })), { lead: 'Team task created', tail: '' })
+    assert.deepEqual(eventLabelParts(ev({ kind: 'todo-add', count: 2, items: ['a', 'b'] })), { lead: 'Todo added', tail: ' · ×2' })
+    assert.deepEqual(eventLabelParts(ev({ kind: 'ask', count: 1, items: ['Why?'] })), { lead: 'Asked user', tail: ' · Why?' })
   })
 })
 
@@ -598,38 +541,38 @@ describe('EventList', () => {
     assert.equal(rows.length, 6)
 
     assert.ok(query(rows[0], '.lc-event-icon svg') instanceof SVGElement)
-    assert.equal(query(rows[0], '.lc-kind').textContent, 'Agent')
-    assert.equal(query(rows[0], '.lc-event-label b').textContent, 'Subagent created')
+    assertElementText(rows[0], '.lc-kind', 'Agent')
+    assertElementText(rows[0], '.lc-event-label b', 'Subagent created')
     assert.ok(text(rows[0]).includes('explorer · Spec review'))
-    assert.equal(queryAll(rows[0], '.lc-event-tokens').length, 0)
-    assert.equal(query(rows[0], '.lc-event-at').textContent, 'T1 S2')
-    assert.equal(query(rows[0], '.lc-event-time').textContent, fmtTime(time))
+    assertElementCount(rows[0], '.lc-event-tokens', 0)
+    assertElementText(rows[0], '.lc-event-at', 'T1 S2')
+    assertElementText(rows[0], '.lc-event-time', fmtTime(time))
 
-    assert.equal(query(rows[1], '.lc-event-label b').textContent, 'Context Injection')
-    assert.equal(queryAll(rows[1], '.lc-event-tokens').length, 0)
+    assertElementText(rows[1], '.lc-event-label b', 'Context Injection')
+    assertElementCount(rows[1], '.lc-event-tokens', 0)
 
-    assert.equal(query(rows[2], '.lc-event-icon').textContent, '•')
-    assert.equal(query(rows[2], '.lc-kind').textContent, 'kind.mystery')
+    assertElementText(rows[2], '.lc-event-icon', '•')
+    assertElementText(rows[2], '.lc-kind', 'kind.mystery')
 
     assert.ok(query(rows[3], '.lc-event-icon svg') instanceof SVGElement)
     const down = query(rows[3], '.lc-event-tokens')
     assert.ok(down.className.includes('lc-down'))
     assert.equal(down.textContent, '−100')
     assert.equal(down.getAttribute('title'), 'Removed 102; 100 net after the summary replacement')
-    assert.equal(queryAll(rows[3], '.lc-event-at').length, 0)
+    assertElementCount(rows[3], '.lc-event-at', 0)
 
     assert.ok(query(rows[4], '.lc-event-icon svg') instanceof SVGElement)
     assert.ok(text(rows[4]).includes('Model switched: a → b'))
-    assert.equal(rows[4].querySelector('.lc-event-label b'), null, 'only an injection form is emphasized')
-    assert.equal(query(rows[4], '.lc-kind').textContent, 'Switch')
+    assertElementMissing(rows[4], '.lc-event-label b', 'only an injection form is emphasized')
+    assertElementText(rows[4], '.lc-kind', 'Switch')
 
     assert.ok(query(rows[5], '.lc-event-icon svg') instanceof SVGElement)
-    assert.equal(query(rows[5], '.lc-event-label b').textContent, 'Notice')
+    assertElementText(rows[5], '.lc-event-label b', 'Notice')
     const up = query(rows[5], '.lc-event-tokens')
     assert.ok(up.className.includes('lc-up'))
     assert.equal(up.textContent, '+50')
-    assert.equal(query(rows[5], '.lc-event-at').textContent, 'T1 S1')
-    assert.equal(query(rows[5], '.lc-event-time').textContent, fmtTime(time))
+    assertElementText(rows[5], '.lc-event-at', 'T1 S1')
+    assertElementText(rows[5], '.lc-event-time', fmtTime(time))
     await m.unmount()
   })
 
@@ -649,11 +592,11 @@ describe('EventList', () => {
     const rows = queryAll(m.container, '.lc-event')
     assert.deepEqual(rows.map(row => query(row, '.lc-kind').textContent), ['Team task', 'Question', 'Todo', 'Goal'])
     assert.ok(rows.every(row => query(row, '.lc-event-icon svg') instanceof SVGElement))
-    assert.equal(query(rows[0], '.lc-event-label').textContent, 'Team task done · Build')
-    assert.equal(query(rows[1], '.lc-event-label').textContent, 'Asked user · Why?')
-    assert.equal(queryAll(rows[1], '.lc-event-jump').length, 0)
-    assert.equal(query(rows[2], '.lc-event-label').textContent, 'Todo added · ×2')
-    assert.equal(query(rows[3], '.lc-event-at').textContent, 'T1 S2')
+    assertElementText(rows[0], '.lc-event-label', 'Team task done · Build')
+    assertElementText(rows[1], '.lc-event-label', 'Asked user · Why?')
+    assertElementCount(rows[1], '.lc-event-jump', 0)
+    assertElementText(rows[2], '.lc-event-label', 'Todo added · ×2')
+    assertElementText(rows[3], '.lc-event-at', 'T1 S2')
     await click(query(rows[0], '.lc-event-jump'))
     await click(query(rows[2], '.lc-event-jump'))
     assert.deepEqual(focused.map(e => e.seq), [4, 2])
@@ -666,8 +609,8 @@ describe('EventList', () => {
       ev({ seq: 9, kind: 'todo-done', count: 1, items: ['a'], name: 'a' }),
     ]
     const m = await mount(h(EventList, { events }))
-    assert.equal(queryAll(m.container, '.lc-event').length, 2)
-    assert.deepEqual(['Todo added', 'Todo done · a'].filter(label => !text(m.container).includes(label)), [], 'the same-seq add and done rows both keep their labels')
+    assertElementCount(m.container, '.lc-event', 2)
+    assertTextIncludesAll(text(m.container), ['Todo added', 'Todo done · a'], 'the same-seq add and done rows both keep their labels')
     await m.unmount()
   })
 
@@ -682,13 +625,13 @@ describe('EventList', () => {
     Object.defineProperty(root, 'scrollTop', { value: 900, writable: true, configurable: true })
     await fireScroll(root)
     await settle(20)
-    assert.ok(queryAll(m.container, '.lc-row-pad').length > 0)
+    assertElementExists(m.container, '.lc-row-pad')
     await m.unmount()
   })
 
   test('equal gross and net tokens omit the tooltip', async () => {
     const m = await mount(h(EventList, { events: [ev({ seq: 1, kind: 'compaction', tokens: 60, grossTokens: 60 })] }))
-    assert.equal(query(m.container, '.lc-event-tokens').getAttribute('title'), null)
+    assertElementAttribute(m.container, '.lc-event-tokens', 'title', null)
     await m.unmount()
   })
 
@@ -784,7 +727,7 @@ describe('EventList', () => {
       window.dispatchEvent(new Event('resize'))
     })
     await settle(20)
-    assert.ok(query(m.container, '.lc-loading-lane') !== null, 'the loading lane stays painted')
+    assertElementExists(m.container, '.lc-loading-lane', 'the loading lane stays painted')
     await m.unmount()
   })
 
@@ -806,7 +749,7 @@ describe('EventList', () => {
     })
     assert.ok(text(m.container).includes('No context events yet'))
     await m.update(h(EventList, { events: [ev({ seq: 1, kind: 'prune' })] }))
-    assert.equal(queryAll(m.container, '.lc-event').length, 1)
+    assertElementCount(m.container, '.lc-event', 1)
     const label = query(m.container, '.lc-event-label')
     Object.defineProperty(label, 'scrollWidth', { value: 100, configurable: true })
     await act(async () => {
@@ -847,7 +790,7 @@ describe('EventList', () => {
     const focused: ContextEventRecord[] = []
     const m = await mount(h(EventList, { events, onEventFocus: e => { focused.push(e) } }))
     const rows = queryAll(m.container, '.lc-event')
-    assert.equal(rows[0].querySelector('.lc-event-jump'), null)
+    assertElementMissing(rows[0], '.lc-event-jump')
     assert.equal(query(rows[0], '.lc-event-label').tagName, 'SPAN')
     const prune = query(rows[1], '.lc-event-jump')
     assert.equal(prune.tagName, 'BUTTON')
@@ -865,8 +808,8 @@ describe('EventList', () => {
     await m.unmount()
 
     const plain = await mount(h(EventList, { events }))
-    assert.equal(queryAll(plain.container, '.lc-event-jump').length, 0)
-    assert.equal(queryAll(plain.container, '.lc-event-label').length, 4)
+    assertElementCount(plain.container, '.lc-event-jump', 0)
+    assertElementCount(plain.container, '.lc-event-label', 4)
     await plain.unmount()
 
     const focused2: ContextEventRecord[] = []
@@ -876,7 +819,7 @@ describe('EventList', () => {
       canEventFocus: e => e.kind === 'inject',
     }))
     const guardedRows = queryAll(guarded.container, '.lc-event')
-    assert.equal(guardedRows[2].querySelector('.lc-event-jump'), null, 'the compaction has no landing step')
+    assertElementMissing(guardedRows[2], '.lc-event-jump', 'the compaction has no landing step')
     assert.equal(query(guardedRows[2], '.lc-event-label').tagName, 'SPAN')
     await click(query(guardedRows[3], '.lc-event-jump'))
     assert.deepEqual(focused2.map(e => e.seq), [1])
@@ -887,7 +830,7 @@ describe('EventList', () => {
 describe('EventList — the split generation detail states', () => {
   test('a pending read shows the loading note; a failed read arms the retry, or falls back to the empty claim', async () => {
     const loading = await mount(h(EventList, { events: [], state: 'loading', onRetry: () => {} }))
-    assert.ok(query(loading.container, '.lc-loading-lane') !== null, 'a pending read paints the loading lane')
+    assertElementExists(loading.container, '.lc-loading-lane', 'a pending read paints the loading lane')
     assert.ok(!text(loading.container).includes('No context events yet'))
     await loading.unmount()
 

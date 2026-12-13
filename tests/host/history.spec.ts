@@ -164,7 +164,7 @@ describe('history route', () => {
     const first = await page(fake, { part: 'milestones', limit: 1_000 })
     const rows = first.rows as ContextEventRecord[]
     assert.equal(first.total, STATE.events.filter(event => event.kind !== 'mode').length)
-    assert.ok(rows.every(row => row.kind === 'compaction'))
+    assert.ok(rows.length > 0 && rows.every(row => row.kind === 'compaction'), 'milestones keep only compaction rows')
   })
 
   test('clamps limits and handles empty pages', async () => {

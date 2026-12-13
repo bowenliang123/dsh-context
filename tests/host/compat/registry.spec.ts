@@ -148,11 +148,7 @@ describe('registry contract — the semantics every supported line shares', () =
     assert.ok(timeline.current.total > 0, 'the refold serves the wire view')
     const refolded = (driver.checkpoint(session).contextTimeline as { val: { requests: { seq: number; prompt?: number }[] } }).val
     assert.deepEqual(refolded.requests.map(r => r.seq), [14, 15], 'the head row keeps only the last requests for its last-value')
-    assert.deepEqual(
-      refolded.requests.map(r => r.prompt ?? null),
-      [null, 12],
-      'the persisted records keep the sanitized prompt figure (issue #44)',
-    )
+    assert.deepEqual(refolded.requests.map(r => r.prompt ?? null), [null, 12], 'the persisted records keep the sanitized prompt figure (issue #44)')
 
     const currentLog = fullLog()
     const current = bootSession(currentLog)

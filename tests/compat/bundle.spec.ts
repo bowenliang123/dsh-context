@@ -142,7 +142,8 @@ describe.skipIf(staging.artifactsMissing())('bundle smoke — the built lib/clie
   })
 
   test('registrations: bilingual dictionaries, seven slots, the /context trigger source', () => {
-    assert.ok(state.dicts.get('dsh-context')?.zh && state.dicts.get('dsh-context')?.en, 'bilingual dictionaries registered')
+    const dicts = state.dicts.get('dsh-context')
+    assert.ok(dicts !== undefined && Object.keys(dicts.zh).length > 0 && Object.keys(dicts.en).length > 0, 'bilingual dictionaries registered')
     assert.equal(state.slots.length, 7, 'view tabs + assistant action + Session panel section + input overlay + insight page and sidebar entry slots')
     assert.equal(state.slots[0]?.[0], 'conversation.view')
     assert.equal(state.slots[0]?.[1].order, 20)
@@ -201,10 +202,7 @@ const satisfies = (version: string, range: string): boolean => semver.satisfies(
 
 describe('supported-set lockstep', () => {
   test('dshReleases, baselines and the CI tag fetches name the same staged releases', () => {
-    assert.deepEqual(
-      manifest.dsh.compatibility.dshReleases,
-      Object.fromEntries(versions.map(version => [`${version}+`, 'compatible'])),
-    )
+    assert.deepEqual(manifest.dsh.compatibility.dshReleases, Object.fromEntries(versions.map(version => [`${version}+`, 'compatible'])))
     for (const artifact of ['.github/workflows/pr-checks.yml', '.github/workflows/release.yml']) {
       const tags = [...read(artifact).matchAll(/refs\/tags\/(dsh-v[0-9a-z.-]+)/gi)].map(match => match[1])
       assert.deepEqual([...new Set(tags)].sort(), BASELINES.map(baseline => baseline.tag).sort(), artifact)

@@ -5,7 +5,7 @@ import { makeBalanceCapsule } from '../../../src/client/components/balanceCapsul
 import { PLATFORM_BALANCES_STORAGE_KEY, resetPlatformBalances } from '../../../src/client/balance'
 import { createContextSettings, type ContextSettings } from '../../../src/client/settings'
 import type { BalanceSource } from '../../../src/shared/types'
-import { click, flush, keydown, makeKit, mount, query, queryAll, text, type Mounted } from '../helpers/kit'
+import { assertElementCount, assertElementExists, assertElementMissing, assertElementTexts, click, flush, keydown, makeKit, mount, query, queryAll, text, type Mounted, assertElementText } from '../helpers/kit'
 
 const ACCOUNT = {
   isAvailable: true,
@@ -108,7 +108,7 @@ describe('availability and labels', () => {
     assert.equal(text(m.container), '', 'nothing while the first read is pending')
     release()
     await flush()
-    assert.ok(query(m.container, '.lc-ov-balance'), 'the landing paints the pill')
+    assertElementExists(m.container, '.lc-ov-balance', 'the landing paints the pill')
     await m.unmount()
   })
 
@@ -132,35 +132,35 @@ describe('availability and labels', () => {
     assert.equal(button.getAttribute('type'), 'button')
     assert.equal(button.getAttribute('aria-haspopup'), 'dialog')
     assert.equal(button.getAttribute('aria-expanded'), 'false')
-    assert.equal(query(m.container, '.lc-ov-balance-label').textContent, 'DeepSeek account balance')
-    assert.equal(query(m.container, '.lc-ov-balance-value').textContent, '¥110.00 + $12.50')
-    assert.ok(query(m.container, '.lc-ov-balance-caret'), 'a two-source pill carries the dropdown caret')
+    assertElementText(m.container, '.lc-ov-balance-label', 'DeepSeek account balance')
+    assertElementText(m.container, '.lc-ov-balance-value', '¥110.00 + $12.50')
+    assertElementExists(m.container, '.lc-ov-balance-caret', 'a two-source pill carries the dropdown caret')
     assert.ok(!(query(m.container, '.lc-ov-balance-caret').getAttribute('class') ?? '').includes('lc-ov-balance-caret-open'))
     await m.unmount()
 
     const api = await open({ source: 'api' })
-    assert.equal(query(api.m.container, '.lc-ov-balance-label').textContent, 'DeepSeek API balance')
-    assert.equal(query(api.m.container, '.lc-ov-balance-value').textContent, '¥90.00 + $20.00')
+    assertElementText(api.m.container, '.lc-ov-balance-label', 'DeepSeek API balance')
+    assertElementText(api.m.container, '.lc-ov-balance-value', '¥90.00 + $20.00')
     await api.m.unmount()
   })
 
   test('an unavailable configured arm falls back to the available one', async () => {
     const accountOff = await open({ value: { account: null, api: API } })
-    assert.equal(query(accountOff.m.container, '.lc-ov-balance-label').textContent, 'DeepSeek API balance')
+    assertElementText(accountOff.m.container, '.lc-ov-balance-label', 'DeepSeek API balance')
     await accountOff.m.unmount()
 
     resetPlatformBalances()
     const apiOff = await open({ source: 'api', value: { account: ACCOUNT, api: null } })
-    assert.equal(query(apiOff.m.container, '.lc-ov-balance-label').textContent, 'DeepSeek account balance')
+    assertElementText(apiOff.m.container, '.lc-ov-balance-label', 'DeepSeek account balance')
     await apiOff.m.unmount()
   })
 
   test('the zh locale keeps localized labels; figures stay per-currency regardless of locale', async () => {
     const { m } = await open({ locale: 'zh' })
-    assert.equal(query(m.container, '.lc-ov-balance-label').textContent, 'DeepSeek账号余额')
-    assert.equal(query(m.container, '.lc-ov-balance-value').textContent, '¥110.00 + $12.50')
+    assertElementText(m.container, '.lc-ov-balance-label', 'DeepSeek账号余额')
+    assertElementText(m.container, '.lc-ov-balance-value', '¥110.00 + $12.50')
     const shown = await openPanel(m)
-    assert.deepEqual(queryAll(options()[0], '.lc-bal-row-label').map(el => el.textContent), ['总额', '充值金额', '赠金'])
+    assertElementTexts(options()[0], '.lc-bal-row-label', ['总额', '充值金额', '赠金'])
     assert.deepEqual(rowValues(options()[0]), ['¥110.00 + $12.50', '¥100.00 + $10.00', '¥10.00 + $2.50'])
     assert.equal(shown.getAttribute('aria-label'), 'DeepSeek 余额')
     await m.unmount()
@@ -170,7 +170,7 @@ describe('availability and labels', () => {
     const { m } = await open({
       value: { account: { isAvailable: true, balances: [{ currency: 'EUR', total: 5, granted: 0, toppedUp: 5 }] }, api: null },
     })
-    assert.equal(query(m.container, '.lc-ov-balance-value').textContent, 'EUR 5.00')
+    assertElementText(m.container, '.lc-ov-balance-value', 'EUR 5.00')
     await m.unmount()
   })
 })
@@ -187,15 +187,12 @@ describe('the dropdown', () => {
     assert.equal(shown.getAttribute('aria-label'), 'DeepSeek balance')
     const cards = options()
     assert.equal(cards.length, 2)
-    assert.deepEqual(cards.map(card => query(card, '.lc-bal-option-name').textContent), [
-      'DeepSeek account balance',
-      'DeepSeek API balance',
-    ])
+    assert.deepEqual(cards.map(card => query(card, '.lc-bal-option-name').textContent), ['DeepSeek account balance', 'DeepSeek API balance'])
     assert.deepEqual(cards.map(card => card.getAttribute('aria-pressed')), ['true', 'false'])
     assert.deepEqual(rowValues(cards[0]), ['¥110.00 + $12.50', '¥100.00 + $10.00', '¥10.00 + $2.50'])
     assert.deepEqual(rowValues(cards[1]), ['¥90.00 + $20.00', '¥70.00 + $15.00', '¥20.00 + $5.00'])
-    assert.equal(queryAll(cards[0], '.lc-bal-option-check').length, 1, 'the shown arm carries the check')
-    assert.equal(queryAll(cards[1], '.lc-bal-option-check').length, 0)
+    assertElementCount(cards[0], '.lc-bal-option-check', 1, 'the shown arm carries the check')
+    assertElementCount(cards[1], '.lc-bal-option-check', 0)
     const usage = query<HTMLAnchorElement>(shown, '.lc-bal-usage')
     assert.equal(usage.getAttribute('href'), 'https://platform.deepseek.com/usage')
     assert.equal(usage.getAttribute('target'), '_blank')
@@ -209,8 +206,8 @@ describe('the dropdown', () => {
     await openPanel(m)
     await click(options()[1])
     assert.deepEqual(sets, [{ field: 'balanceSource', value: 'api' }])
-    assert.equal(query(m.container, '.lc-ov-balance-label').textContent, 'DeepSeek API balance')
-    assert.equal(query(m.container, '.lc-ov-balance-value').textContent, '¥90.00 + $20.00')
+    assertElementText(m.container, '.lc-ov-balance-label', 'DeepSeek API balance')
+    assertElementText(m.container, '.lc-ov-balance-value', '¥90.00 + $20.00')
     assert.equal(panel(), null, 'the pick closes the panel')
     assert.equal(pill(m).getAttribute('aria-expanded'), 'false')
     assert.equal(document.activeElement, pill(m), 'focus returns to the trigger')
@@ -235,13 +232,13 @@ describe('the dropdown', () => {
 
   test('a single available arm still opens its own breakdown', async () => {
     const { m } = await open({ source: 'account', value: { account: null, api: API } })
-    assert.equal(m.container.querySelector('.lc-ov-balance-caret'), null, 'one source needs no switching caret')
+    assertElementMissing(m.container, '.lc-ov-balance-caret', 'one source needs no switching caret')
     const shown = await openPanel(m)
     const cards = options()
     assert.equal(cards.length, 1)
-    assert.equal(query(cards[0], '.lc-bal-option-name').textContent, 'DeepSeek API balance')
+    assertElementText(cards[0], '.lc-bal-option-name', 'DeepSeek API balance')
     assert.equal(cards[0].getAttribute('aria-pressed'), 'true')
-    assert.deepEqual(queryAll(shown, '.lc-bal-row-label').map(el => el.textContent), ['Total', 'Topped up', 'Granted'])
+    assertElementTexts(shown, '.lc-bal-row-label', ['Total', 'Topped up', 'Granted'])
     await m.unmount()
   })
 
@@ -328,11 +325,11 @@ describe('data freshness', () => {
     })
     const Capsule = makeBalanceCapsule(makeKit(), settingsWith().settings)
     const m = await mount(h(Capsule, {}))
-    assert.equal(query(m.container, '.lc-ov-balance-value').textContent, '¥110.00 + $12.50', 'the remembered figure shows at once')
+    assertElementText(m.container, '.lc-ov-balance-value', '¥110.00 + $12.50', 'the remembered figure shows at once')
     release()
     await flush()
-    assert.equal(query(m.container, '.lc-ov-balance-value').textContent, '$9.99', 'the live figure takes over')
-    assert.equal(query(m.container, '.lc-ov-balance-label').textContent, 'DeepSeek API balance', 'the live report renames the shown arm')
+    assertElementText(m.container, '.lc-ov-balance-value', '$9.99', 'the live figure takes over')
+    assertElementText(m.container, '.lc-ov-balance-label', 'DeepSeek API balance', 'the live report renames the shown arm')
     await m.unmount()
   })
 
@@ -352,7 +349,7 @@ describe('data freshness', () => {
     assert.equal(text(m2.container), '', 'the joined read has not landed yet')
     release()
     await flush()
-    assert.equal(query(m2.container, '.lc-ov-balance-value').textContent, '¥110.00 + $12.50', 'the landing reaches the reopen')
+    assertElementText(m2.container, '.lc-ov-balance-value', '¥110.00 + $12.50', 'the landing reaches the reopen')
     await m2.unmount()
   })
 

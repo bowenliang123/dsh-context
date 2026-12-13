@@ -29,11 +29,7 @@ describe('estimateAnswerTokens', () => {
     assert.equal(estimateAnswerTokens([null, 7, { type: 'reasoning', text: '0123456789abcdef' }]), 0)
     assert.equal(estimateAnswerTokens([{ type: 'text', text: '0123456789abcdef' }]), 8)
     assert.equal(estimateAnswerTokens([{ type: 'text' }]), 4, 'an empty text block is overhead only')
-    assert.equal(estimateAnswerTokens([
-      { type: 'text', text: 'hello' },
-      { type: 'text', text: 'world' },
-      { type: 'tool-call', name: 'bash', arguments: '{}' },
-    ]), 12, 'two 5-char blocks at 2 + 4 each')
+    assert.equal(estimateAnswerTokens([{ type: 'text', text: 'hello' }, { type: 'text', text: 'world' }, { type: 'tool-call', name: 'bash', arguments: '{}' }]), 12, 'two 5-char blocks at 2 + 4 each')
   })
 })
 
@@ -115,12 +111,7 @@ describe('firstText', () => {
   })
 
   test('skips non-text blocks, non-string text, and whitespace-only text; non-array input yields empty', () => {
-    assert.equal(firstText([
-      { type: 'image' },
-      { type: 'text' },
-      { type: 'text', text: '   \n\t ' },
-      { type: 'text', text: '  real   text ' },
-    ]), 'real text')
+    assert.equal(firstText([{ type: 'image' }, { type: 'text' }, { type: 'text', text: '   \n\t ' }, { type: 'text', text: '  real   text ' }]), 'real text')
     assert.equal(firstText(undefined), '')
     assert.equal(firstText(null), '')
   })
@@ -128,12 +119,7 @@ describe('firstText', () => {
 
 describe('toolCallNames', () => {
   test('collects tool-call block names in order; non-array input yields an empty list', () => {
-    assert.deepEqual(toolCallNames([
-      { type: 'tool-call', name: 'bash' },
-      { type: 'text', text: 'x' },
-      { type: 'tool-call', name: 'read' },
-      { type: 'tool-call' },
-    ]), ['bash', 'read'])
+    assert.deepEqual(toolCallNames([{ type: 'tool-call', name: 'bash' }, { type: 'text', text: 'x' }, { type: 'tool-call', name: 'read' }, { type: 'tool-call' }]), ['bash', 'read'])
     assert.deepEqual(toolCallNames(undefined), [])
   })
 })

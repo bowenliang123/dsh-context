@@ -39,11 +39,7 @@ describe('dsh-context overview route', () => {
     assert.equal(firstPage.count, 3)
     assert.equal(firstPage.index, 0)
     assert.deepEqual(firstPage.items.map(row => row.id), Array.from({ length: 12 }, (_, index) => `s${String(29 - index).padStart(2, '0')}`), 'recent order puts the latest prompt first')
-    assert.deepEqual(firstPage.groups, [
-      { key: 'Beta', count: 3 },
-      { key: 'Alpha', count: 2 },
-      { key: '__ungrouped__', count: 25 },
-    ])
+    assert.deepEqual(firstPage.groups, [{ key: 'Beta', count: 3 }, { key: 'Alpha', count: 2 }, { key: '__ungrouped__', count: 25 }])
     const lastPage = pageOf(await call(harness, { part: 'page', page: 2 }))
     assert.equal(lastPage.index, 2)
     assert.equal(lastPage.items.length, 6)
@@ -96,8 +92,7 @@ describe('dsh-context overview route', () => {
       workspace: { list: () => [{ id: 'w1', title: 'Beta', sessionIds: ['a'] }], archivedSessionIds: ['b'] },
     })
     const page = pageOf(await call(harness, { part: 'page' }))
-    const alpha = page.items.find(row => row.id === 'a')
-    assert.ok(alpha !== undefined)
+    const alpha = page.items.find(row => row.id === 'a')!
     assert.equal(alpha.title, 'Alpha')
     assert.equal(alpha.cwd, '/repo/a')
     assert.equal(alpha.running, false)
@@ -115,8 +110,7 @@ describe('dsh-context overview route', () => {
     assert.equal(alpha.costUsd, costOfUsage(usageOf(100, 0, 0, 10)))
     assert.equal(alpha.parts.reduce((sum, part) => sum + part.value, 0), 100, 'the composition parts sum to the context total')
     assert.deepEqual(alpha.parts.map(part => part.key), ['system', 'tools', 'user', 'assistant', 'tool'])
-    const beta = page.items.find(row => row.id === 'b')
-    assert.ok(beta !== undefined)
+    const beta = page.items.find(row => row.id === 'b')!
     assert.equal(beta.archived, true)
     assert.equal(beta.group, undefined)
     const picked = pageOf(await call(harness, { part: 'page', pick: { field: 'tools', name: 'bash' } }))
@@ -144,15 +138,9 @@ describe('dsh-context overview route', () => {
     })
     const skills = tallyOf(await call(harness, { part: 'tally', tally: 'skills' }))
     assert.equal(skills.field, 'skills')
-    assert.deepEqual(skills.stats, [
-      { name: 'load-context', n: 2, sessions: 1, last: 10 },
-      { name: 'scan', n: 2, sessions: 2, last: 10 },
-    ])
+    assert.deepEqual(skills.stats, [{ name: 'load-context', n: 2, sessions: 1, last: 10 }, { name: 'scan', n: 2, sessions: 2, last: 10 }])
     const tools = tallyOf(await call(harness, { part: 'tally', tally: 'tools' }))
-    assert.deepEqual(tools.stats, [
-      { name: 'bash', n: 3, sessions: 2, last: 20 },
-      { name: 'read', n: 1, sessions: 1, last: 20 },
-    ])
+    assert.deepEqual(tools.stats, [{ name: 'bash', n: 3, sessions: 2, last: 20 }, { name: 'read', n: 1, sessions: 1, last: 20 }])
     const cmds = tallyOf(await call(harness, { part: 'tally', tally: 'cmds' }))
     assert.deepEqual(cmds.stats, [{ name: 'git status', n: 2, sessions: 2, last: 30 }])
     const dayCmds = tallyOf(await call(harness, { part: 'tally', tally: 'cmds', scope: { day: '2026-11-02' } }))
@@ -362,11 +350,9 @@ describe('dsh-context overview route', () => {
     })
     const page = pageOf(await call(harness, { part: 'page', sort: 'context' }))
     assert.equal(page.items.length, 3, 'invalid headers collapse while duplicate ids leave one row')
-    const badTime = page.items.find(row => row.id === 'bad-time')
-    assert.ok(badTime !== undefined)
+    const badTime = page.items.find(row => row.id === 'bad-time')!
     assert.equal(badTime.updatedAt, 0)
-    const live = page.items.find(row => row.id === 'a')
-    assert.ok(live !== undefined)
+    const live = page.items.find(row => row.id === 'a')!
     assert.equal(live.title, 'a', 'a live session without cwd or title falls back to its id')
     assert.equal(live.cwd, undefined)
     assert.equal(live.createdDay, undefined)

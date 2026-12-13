@@ -5,7 +5,7 @@ import { makeOverviewPanel } from '../../../src/client/components/overviewPanel'
 import { resetInvalidations } from '../../../src/client/invalidation'
 import { shiftDayKey } from '../../../src/shared/days'
 import { asClientCtx } from '../helpers/harness'
-import { click, flush, makeKit, mount, query, queryAll, settle, text } from '../helpers/kit'
+import { assertElementCount, assertElementExists, assertElementMissing, assertElementTexts, assertTextIncludesAll, click, flush, makeKit, mount, query, queryAll, settle, text } from '../helpers/kit'
 import {
   COMPLETE_COVERAGE, TODAY, calendarDay, overviewBodies, panelSummaryRaw as summaryRaw,
   panelSummaryValue as summaryValueFor, pinCurrentSession, stubPanelRoutes as stubRoutes,
@@ -106,7 +106,7 @@ describe('OverviewPanel coverage state', () => {
     const pill = m.container.querySelector('.lc-ov-folding')
     assert.ok(pill !== null, 'the unreadable pill is mounted')
     const title = pill.getAttribute('title') ?? ''
-    assert.ok(['DeepSeek Harness refuses to read these session logs', '31a305b6-session', 'stored log is corrupt'].every(part => title.includes(part)), 'the tooltip names the refusal, the session, and its reason')
+    assertTextIncludesAll(title, ['DeepSeek Harness refuses to read these session logs', '31a305b6-session', 'stored log is corrupt'], 'the tooltip names the refusal, the session, and its reason')
     await m.unmount()
 
     stubRoutes({
@@ -145,10 +145,7 @@ describe('OverviewPanel coverage state', () => {
     })
     const bare = await openPanelFake(makeCtx())
     assert.ok(text(bare.m.container).includes('Unreadable sessions: 1'))
-    assert.equal(
-      bare.m.container.querySelector('.lc-ov-folding')?.getAttribute('title'),
-      'DeepSeek Harness refuses to read these session logs, so folding skips them for now; a Harness update retries them automatically\nRetry folding',
-    )
+    assert.equal(bare.m.container.querySelector('.lc-ov-folding')?.getAttribute('title'), 'DeepSeek Harness refuses to read these session logs, so folding skips them for now; a Harness update retries them automatically\nRetry folding')
     await bare.m.unmount()
   })
 
@@ -168,12 +165,12 @@ describe('OverviewPanel coverage state', () => {
     assert.ok(text(m.container).includes('2 sessions failed to fold'))
     assert.equal(pill.getAttribute('aria-label'), '2 sessions failed to fold, Retry folding')
     const title = pill.getAttribute('title') ?? ''
-    assert.ok(['Retry folding', 's1 — Invalid input: expected number', 'Showing 1 of 2 reasons'].every(part => title.includes(part)), 'the tooltip names the action, the failing session and reason, and how many reasons it hides')
+    assertTextIncludesAll(title, ['Retry folding', 's1 — Invalid input: expected number', 'Showing 1 of 2 reasons'], 'the tooltip names the action, the failing session and reason, and how many reasons it hides')
     stalled = false
     await click(pill)
     await act(async () => { await vi.advanceTimersByTimeAsync(300) })
     assert.equal(calls.filter(c => c.route.endsWith('/backfill')).length, 1, 'the click starts one fresh pass')
-    assert.equal(m.container.querySelector('.lc-ov-folding'), null, 'the healed coverage drops the pill')
+    assertElementMissing(m.container, '.lc-ov-folding', 'the healed coverage drops the pill')
     await m.unmount()
   })
 
@@ -230,9 +227,9 @@ describe('OverviewPanel — progressive body', () => {
     vi.stubGlobal('IntersectionObserver', IdleObserver)
     const calls = stubRoutes()
     const { m } = await openPanel(makeCtx())
-    assert.equal(queryAll(m.container, '.lc-ov-tiles > .lc-deferred-skeleton').length, 4, 'the tile row reserves its four cards')
-    assert.equal(queryAll(m.container, '.lc-ov-grid > .lc-ov-skel-card').length, 12, 'the session list reserves its card grid')
-    assert.ok(queryAll(m.container, '.lc-ov-first .lc-stat-value').length > 0, 'the KPI band is already live')
+    assertElementCount(m.container, '.lc-ov-tiles > .lc-deferred-skeleton', 4, 'the tile row reserves its four cards')
+    assertElementCount(m.container, '.lc-ov-grid > .lc-ov-skel-card', 12, 'the session list reserves its card grid')
+    assertElementExists(m.container, '.lc-ov-first .lc-stat-value', 'the KPI band is already live')
     assert.equal(bodyOf(calls, 'tally').length, 0, 'the tally parts wait for the tiles to mount')
     assert.equal(bodyOf(calls, 'page').length, 1, 'the list data is already on its way')
     await m.unmount()
@@ -308,16 +305,8 @@ describe('OverviewPanel host day axis', () => {
     assert.equal(columns[columns.length - 1], hostToday, 'the chart ends on the host day')
     const plotted = queryAll(m.container, '.lc-ov-usage-value').reduce((sum, el) => sum + Number(el.textContent), 0)
     assert.equal(plotted, 70, 'the host day bucket is plotted')
-    assert.deepEqual(
-      queryAll(m.container, '.lc-dp-half').map(el => el.textContent),
-      [hostFrom, hostToday],
-      'the pill names the same host window the chart plots',
-    )
-    assert.ok(
-      queryAll<HTMLButtonElement>(m.container, 'button.lc-heat-cell')
-        .some(cell => cell.getAttribute('aria-label')?.startsWith(hostToday)),
-      'the heatmap offers the host day',
-    )
+    assertElementTexts(m.container, '.lc-dp-half', [hostFrom, hostToday], 'the pill names the same host window the chart plots')
+    assert.ok(queryAll<HTMLButtonElement>(m.container, 'button.lc-heat-cell').some(cell => cell.getAttribute('aria-label')?.startsWith(hostToday)), 'the heatmap offers the host day')
     await click(query(m.container, '.lc-dp-trigger'))
     const hostCell = calendarDay(hostToday)
     assert.ok(!hostCell.className.includes('lc-dp-future'), 'the picker lets the host day through')

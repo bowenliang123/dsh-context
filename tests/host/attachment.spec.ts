@@ -46,10 +46,7 @@ const ALIAS = '/home/me/.dsh/attachments/v1/files/a3/a3f0/report.md'
 
 describe('referencedAttachmentOf', () => {
   test('finds the block citing the id at every real citation site', () => {
-    assert.deepEqual(
-      referencedAttachmentOf([USER_EVENT], 'sha256:f1'),
-      { kind: 'file', attachmentId: 'sha256:f1', name: 'report.md', bytes: 47320 },
-    )
+    assert.deepEqual(referencedAttachmentOf([USER_EVENT], 'sha256:f1'), { kind: 'file', attachmentId: 'sha256:f1', name: 'report.md', bytes: 47320 })
     assert.deepEqual(
       referencedAttachmentOf([
         { type: 'tool/result', seq: 2, time: 2, data: { message: { content: [{ type: 'image', attachment: { attachmentId: 'sha256:i9', width: 1, height: 1 } }] } } },
@@ -81,10 +78,7 @@ describe('referencedAttachmentOf', () => {
     assert.equal(referencedAttachmentOf([{ type: 'user/message', data: deep }], 'sha256:deep'), null)
     const hostile = new Proxy({}, { ownKeys() { throw new Error('hostile payload') } })
     assert.equal(referencedAttachmentOf([{ type: 'x', data: hostile }], 'sha256:f1'), null)
-    assert.deepEqual(
-      referencedAttachmentOf([{ type: 'x', data: hostile }, USER_EVENT], 'sha256:f1'),
-      { kind: 'file', attachmentId: 'sha256:f1', name: 'report.md', bytes: 47320 },
-    )
+    assert.deepEqual(referencedAttachmentOf([{ type: 'x', data: hostile }, USER_EVENT], 'sha256:f1'), { kind: 'file', attachmentId: 'sha256:f1', name: 'report.md', bytes: 47320 })
     assert.equal(referencedAttachmentOf([USER_EVENT], 'sha256:other'), null)
     assert.equal(referencedAttachmentOf([], 'sha256:f1'), null)
     assert.equal(

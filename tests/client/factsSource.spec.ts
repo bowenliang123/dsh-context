@@ -785,12 +785,7 @@ describe('invalidation seam', () => {
       invalidate('sessions', { revision: 4 })
       invalidate('heads', { sessionId: 's1' })
       invalidate('pricing', { sessionId: 's1', revision: 2 })
-      assert.deepEqual(seen, [
-        { kind: 'overview' },
-        { kind: 'sessions', revision: 4 },
-        { kind: 'heads', sessionId: 's1' },
-        { kind: 'pricing', sessionId: 's1', revision: 2 },
-      ])
+      assert.deepEqual(seen, [{ kind: 'overview' }, { kind: 'sessions', revision: 4 }, { kind: 'heads', sessionId: 's1' }, { kind: 'pricing', sessionId: 's1', revision: 2 }])
     } finally {
       off()
       resetInvalidations()

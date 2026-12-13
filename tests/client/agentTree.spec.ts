@@ -38,10 +38,7 @@ describe('agentRowOf', () => {
         projections: { title: 'x' },
       })
     }
-    assert.deepEqual(agentRowOf({
-      displayTitle: 1, title: null, parentId: 2, origin: false,
-      running: 'yes', updatedAt: 'soon', projectionValues: 7,
-    }), { running: false, blank: false, updatedAt: 0 })
+    assert.deepEqual(agentRowOf({ displayTitle: 1, title: null, parentId: 2, origin: false, running: 'yes', updatedAt: 'soon', projectionValues: 7 }), { running: false, blank: false, updatedAt: 0 })
     assert.deepEqual(agentRowOf({ origin: 'team' }), { running: false, blank: false, updatedAt: 0 })
     const cached = { displayTitle: 'A', running: true, updatedAt: 4 }
     assert.equal(agentRowOf(cached), agentRowOf(cached))
@@ -98,12 +95,8 @@ describe('agentTurnCompletedOf', () => {
 
 describe('agentStatsOf', () => {
   test('absent values degrade to empty stats', () => {
-    assert.deepEqual(agentStatsOf(undefined), {
-      head: null, requests: 0, billed: null, costUsage: null, costRead: null, durationMs: null, identity: null,
-    })
-    assert.deepEqual(agentStatsOf({}), {
-      head: null, requests: 0, billed: null, costUsage: null, costRead: null, durationMs: null, identity: null,
-    })
+    assert.deepEqual(agentStatsOf(undefined), { head: null, requests: 0, billed: null, costUsage: null, costRead: null, durationMs: null, identity: null })
+    assert.deepEqual(agentStatsOf({}), { head: null, requests: 0, billed: null, costUsage: null, costRead: null, durationMs: null, identity: null })
   })
 
   test('timeline rows produce a full headline; a malformed usage degrades billed to null', () => {
@@ -357,13 +350,7 @@ describe('agentForestOf', () => {
     }), 'g')
     assert.ok(forest !== null)
     assert.deepEqual(forest.nodes.map(n => n.id), ['root', 'b', 'a', 'g', 'c1', 'c2'])
-    assert.deepEqual(forest.edges, [
-      { from: 'root', to: 'b' },
-      { from: 'root', to: 'a' },
-      { from: 'a', to: 'g' },
-      { from: 'root', to: 'c1' },
-      { from: 'root', to: 'c2' },
-    ])
+    assert.deepEqual(forest.edges, [{ from: 'root', to: 'b' }, { from: 'root', to: 'a' }, { from: 'a', to: 'g' }, { from: 'root', to: 'c1' }, { from: 'root', to: 'c2' }])
     assert.equal(forest.nodes[0].label, 'Root')
     assert.equal(forest.nodes[0].running, true)
     assert.equal(forest.nodes[3].isCurrent, true)
@@ -658,13 +645,7 @@ describe('sessionTitlesOf', () => {
         j: { projectionValues: { subagent: { label: '' } } },
       },
     })
-    assert.deepEqual([...titles.entries()], [
-      ['a', 'A display'],
-      ['b', 'B raw'],
-      ['c', 'C display'],
-      ['f', 'Clean label'],
-      ['h', 'H raw'],
-    ])
+    assert.deepEqual([...titles.entries()], [['a', 'A display'], ['b', 'B raw'], ['c', 'C display'], ['f', 'Clean label'], ['h', 'H raw']])
   })
 })
 

@@ -92,8 +92,7 @@ describe('head state slimming', () => {
       pendingCodeCmds: { root: [rec(), rec('sub-call')] },
       events: [],
       sums: { user: 0, inject: 0, skill: 0, assistant: 0, tool: 0 },
-    })
-    assert.ok(derived !== undefined)
+    })!
     assert.equal(derived.commandCalls?.length, 1024)
     assert.equal(derived.commandCalls?.at(-1), 'sub-call')
   })

@@ -5,7 +5,7 @@ import { type CommandPage } from '../../../src/shared/types'
 import { type Command } from '../../../src/client/commands'
 import { type CommandPageFetcher } from '../../../src/client/commandPages'
 import { useCommandLog } from '../../../src/client/components/useCommandLog'
-import { ControlledResizeObserver, click, mount, query, queryAll, settle, text, until, makeKit } from '../helpers/kit'
+import { ControlledResizeObserver, assertElementCount, assertElementExists, assertElementText, click, mount, query, queryAll, settle, text, until, makeKit } from '../helpers/kit'
 import { typeInto, Panel, cmd, rowTexts } from './commandPanelHarness'
 import { makeCommandPanel } from '../../../src/client/components/commandPanel'
 import { restoreLayout, stubClientSizes } from '../helpers/layout'
@@ -55,7 +55,7 @@ describe('CommandPanel — incremental history fill', () => {
       assert.ok(text(m.container).includes('echo 0'), 'the log’s first record is reachable')
       assert.equal(queryAll(m.container, '.lc-cmd-chips .lc-gran-btn b')[0]?.textContent, '7', 'the All chip counts the whole log')
       assert.ok(!text(m.container).includes('Covering'), 'a complete fill drops the coverage note')
-      assert.equal(queryAll(m.container, '.lc-cmd-floor-btn').length, 0)
+      assertElementCount(m.container, '.lc-cmd-floor-btn', 0)
     } finally {
       await m.unmount()
     }
@@ -93,7 +93,7 @@ describe('CommandPanel — incremental history fill', () => {
       await until(() => text(m.container).includes('older ones could not be loaded'), 'the failure note never landed')
       assert.ok(text(m.container).includes('Loaded 2 runs'))
       assert.equal(rowTexts(m.container).length, 2, 'the served records stay')
-      assert.equal(text(query(m.container, '.lc-cmd-floor-btn')), RETRY)
+      assertElementText(m.container, '.lc-cmd-floor-btn', RETRY)
       await click(query(m.container, '.lc-cmd-floor-btn'))
       await until(() => rowTexts(m.container).length === 3, 'the retry never resumed')
       assert.ok(!text(m.container).includes('could not be loaded'))
@@ -172,7 +172,7 @@ describe('CommandPanel — incremental history fill', () => {
       await settle(40)
       assert.equal(rowTexts(m.container).length, 2)
       assert.equal(fetchOlder.mock.calls.length, 0)
-      assert.equal(queryAll(m.container, '.lc-cmd-floor').length, 0)
+      assertElementCount(m.container, '.lc-cmd-floor', 0)
     } finally {
       await m.unmount()
     }
@@ -265,7 +265,7 @@ describe('CommandPanel — bounded bursts and auto-resume', () => {
       assert.ok(note.includes('Covering') || note.includes('Loading earlier runs'), 'the ongoing fill keeps a coverage note')
       const atMid = calls.length
       await act(async () => { await new Promise(resolve => setTimeout(resolve, 60)) })
-      assert.ok(calls.length >= atMid, 'the walk keeps advancing without user action')
+      await until(() => calls.length > atMid, 'the walk keeps advancing without user action')
     } finally {
       await m.unmount()
     }
@@ -390,7 +390,7 @@ describe('CommandPanel row windowing', () => {
       assert.ok(first !== undefined)
       assert.equal(first.getAttribute('aria-expanded'), 'false')
       await act(async () => { first.click() })
-      assert.ok(query(m.container, '.lc-cmd-detail') !== null, 'the row expands')
+      assertElementExists(m.container, '.lc-cmd-detail', 'the row expands')
       assert.equal(queryAll(m.container, '.lc-cmd-toggle')[0].getAttribute('aria-expanded'), 'true')
       assert.ok(queryAll(m.container, '.lc-cmd-item').length < 400, 'the expanded row keeps the list windowed')
       const observer = ControlledResizeObserver.rowObserver(target => target.classList.contains('lc-cmd-item'))
@@ -399,9 +399,9 @@ describe('CommandPanel row windowing', () => {
       await act(async () => { observer.settle(420, expanded) })
       assert.ok(queryAll(m.container, '.lc-cmd-item').length < 400, 'a tall expanded item does not expand the window')
       await act(async () => { query(m.container, '.lc-cmd-toggle').click() })
-      assert.ok(queryAll(m.container, '.lc-cmd-detail').length === 0)
+      assertElementCount(m.container, '.lc-cmd-detail', 0)
       await act(async () => { query(m.container, '.lc-cmd-toggle').click() })
-      assert.ok(query(m.container, '.lc-cmd-detail') !== null, 'the collapsed row re-expands')
+      assertElementExists(m.container, '.lc-cmd-detail', 'the collapsed row re-expands')
       for (let toggle = 0; toggle < 8; toggle++) {
         await act(async () => { query(m.container, '.lc-cmd-toggle').click() })
         assert.equal(queryAll(m.container, '.lc-cmd-detail').length === 1, toggle % 2 === 1, `toggle ${toggle} alternates the detail`)
@@ -439,7 +439,7 @@ describe('CommandPanel row windowing', () => {
       await until(() => activeTitle()?.includes('item-398') === true, 'ArrowDown moves one row')
       const locate = query(m.container, '.lc-cmd-time-link')
       assert.equal(locate.tagName, 'BUTTON')
-      assert.ok((locate.getAttribute('aria-label') ?? '').length > 0)
+      assert.ok((locate.getAttribute('aria-label') ?? '').startsWith(DICT_EN['cmds.act.reveal']), 'the stamp button names its reveal action')
       await act(async () => { locate.click() })
       assert.equal(located.length, 1)
       await m.unmount()
@@ -454,7 +454,7 @@ describe('CommandPanel row windowing', () => {
     try {
       await typeInto(m.container, 'input.lc-fa-search', 'needle')
       await until(() => queryAll(m.container, '.lc-cmd-item').length === 1, 'the single match renders without spacers')
-      assert.equal(queryAll(m.container, '.lc-row-pad').length, 0)
+      assertElementCount(m.container, '.lc-row-pad', 0)
       await m.unmount()
     } finally {
       await m.unmount()
@@ -481,7 +481,7 @@ describe('ContextJump — seat guards', () => {
   test('a non-string or empty message id renders nothing', async () => {
     for (const messageId of [undefined, '', 42]) {
       const m = await mount(h(Jump, { messageId }))
-      assert.equal(queryAll(m.container, 'button').length, 0)
+      assertElementCount(m.container, 'button', 0)
       await m.unmount()
     }
   })
@@ -493,9 +493,9 @@ describe('ContextJump — seat guards', () => {
     }
     const m = await mount(h(Jump, { messageId: 'msg-4', sessionId: SESSION }))
     await m.update(h(Jump, { messageId: 'msg-4', sessionId: SESSION, useChat: useChatSeat }))
-    assert.ok(query(m.container, 'button.lc-jump') !== null)
+    assertElementExists(m.container, 'button.lc-jump')
     await m.update(h(Jump, { messageId: 'msg-4', sessionId: SESSION }))
-    assert.ok(query(m.container, 'button.lc-jump') !== null)
+    assertElementExists(m.container, 'button.lc-jump')
     await m.unmount()
   })
 
@@ -612,9 +612,9 @@ describe('ContextJump — hidden panel entry', () => {
     settings.set('defaultPlacement', 'hide')
     const HiddenJump = makeContextJumpButton(asClientCtx(new TestClientCtx()), kit, settings)
     const m = await mount(h(HiddenJump, { messageId: 'msg-4' }))
-    assert.equal(queryAll(m.container, 'button').length, 0, 'no Context surface is left to jump to')
+    assertElementCount(m.container, 'button', 0, 'no Context surface is left to jump to')
     await act(async () => { settings.set('defaultPlacement', 'all') })
-    assert.equal(queryAll(m.container, 'button').length, 1, 'the jump follows the entry live')
+    assertElementCount(m.container, 'button', 1, 'the jump follows the entry live')
     await m.unmount()
   })
 })

@@ -98,10 +98,7 @@ describe('applyActivity: event filtering', () => {
     assert.ok(seeded.stepStart !== undefined)
 
     for (const data of [undefined, null, {}, { inherited: 'yes' }]) {
-      assert.ok(
-        applyActivity(seeded, { type: 'session/end-seed', seq: 3, time: at(0), data } as never) === seeded,
-        `data ${JSON.stringify(data)} must not reset`,
-      )
+      assert.ok(applyActivity(seeded, { type: 'session/end-seed', seq: 3, time: at(0), data } as never) === seeded, `data ${JSON.stringify(data)} must not reset`)
     }
     assert.deepEqual(seeded.days, { '2026-01-01': { tokens: 10, requests: 1 } })
 
@@ -524,11 +521,7 @@ describe('applyActivity: the per-day command table', () => {
     state = applyActivity(state, commandCall(at(0), 'c3', 'run_code', { code: 'print(1)' }))
     state = applyActivity(state, commandCall(at(0), 'c4', 'read', { file_path: '/x' }))
     state = applyActivity(state, commandCall(at(0), 'c5', 'bash', { description: 'no command here' }))
-    assert.deepEqual(state.days['2026-01-01'].cmds, {
-      git: { n: 1, last: at(0) },
-      pnpm: { n: 1, last: at(0) },
-      run_code: { n: 1, last: at(0) },
-    })
+    assert.deepEqual(state.days['2026-01-01'].cmds, { git: { n: 1, last: at(0) }, pnpm: { n: 1, last: at(0) }, run_code: { n: 1, last: at(0) } })
     assert.equal(state.days['2026-01-01'].toolCalls, undefined, 'a dispatch alone books no tool run')
     const settled = applyActivity(state, assistantMessage(at(0), { inputTokens: 1 }))
     assert.deepEqual(settled.days['2026-01-01'].cmds, state.days['2026-01-01'].cmds, 'a later settlement keeps the command table')

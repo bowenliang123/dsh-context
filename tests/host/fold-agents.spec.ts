@@ -50,10 +50,7 @@ describe('injection agent labels', () => {
     const named = driveTimeline([
       catalogEvent(1, 'sid-1', { mode: 'continuable', name: 'spec-review', label: 'Spec review of the change' }),
     ]).state.events[0]
-    assert.deepEqual(
-      { kind: named.kind, form: named.form, name: named.name, detail: named.detail, sub: named.sub },
-      { kind: 'agent', form: 'spawn', name: 'spec-review', detail: 'Spec review of the change', sub: 'continuable' },
-    )
+    assert.deepEqual({ kind: named.kind, form: named.form, name: named.name, detail: named.detail, sub: named.sub }, { kind: 'agent', form: 'spawn', name: 'spec-review', detail: 'Spec review of the change', sub: 'continuable' })
     const labelOnly = driveTimeline([
       catalogEvent(1, 'sid-1', { mode: 'one-shot', label: 'Quick check' }),
     ]).state.events[0]

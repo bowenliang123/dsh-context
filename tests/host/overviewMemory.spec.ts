@@ -100,7 +100,6 @@ describe('overview memory: disk cache, idle release, incremental updates', () =>
     assert.deepEqual(harness.cache.captureCalls[0].ids.sort(), ['a', 'b'])
     assert.equal(typeof harness.cache.captureCalls[0].host.stat, 'function')
     assert.equal(harness.cache.saveCalls, 1, 'the full paint schedules one cache save')
-    assert.equal(harness.state.savedRecords.length, 2)
     assert.deepEqual(harness.state.savedRecords.map(record => record.session.id).sort(), ['a', 'b'])
     assert.ok(harness.state.savedRecords.every(record => record.identity !== null))
     const revision = revisionOf(first)

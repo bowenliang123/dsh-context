@@ -5,7 +5,7 @@ import { SPANS, rowOf, timeOf } from './statsFixtures'
 import { Donut, type DonutSegment } from '../../../src/client/components/donut'
 import { makeStatsTiming } from '../../../src/client/components/statsTiming'
 import { type TimingSpan, type TimingTotals, type ContextBreakdown, type Snapshot, type TokenUsage } from '../../../src/shared/types'
-import { makeKit, mount, query, queryAll, text, hover, unhover, focus, blur, pinRect, click } from '../helpers/kit'
+import { assertElementAttribute, assertElementHasClasses, assertElementCount, assertElementExists, assertElementMissing, assertElementText, assertElementTexts, textsOfElements, makeKit, mount, query, queryAll, text, hover, unhover, focus, blur, pinRect, click } from '../helpers/kit'
 import { makeStatsTokens } from '../../../src/client/components/statsTokens'
 import { clampTipLeft, TipBubble, tipShiftOf, tipShiftStyle, tipShiftTransform, useTipShift } from '../../../src/client/components/tip'
 import { SliceList, type SliceRow } from '../../../src/client/components/sliceList'
@@ -45,37 +45,37 @@ describe('StatsTiming', () => {
     ] as const) {
       const m = await mount(h(StatsTiming, { timing }))
       assert.ok(!text(m.container).includes('No timing data yet'), 'the zero layout replaces the empty claim')
-      assert.equal(queryAll(m.container, '.lc-sl-row').length, 4, 'every timing slot stays laid out at zero')
+      assertElementCount(m.container, '.lc-sl-row', 4, 'every timing slot stays laid out at zero')
       assert.ok(queryAll(m.container, '.lc-sl-row').every(r => r.className.includes('lc-sl-row-dim')))
-      assert.equal(query(m.container, '.lc-donut-center b').textContent, '—')
-      assert.equal(queryAll(m.container, '.lc-tstrip').length, 0, 'a settled session paints no strip frame')
+      assertElementText(m.container, '.lc-donut-center b', '—')
+      assertElementCount(m.container, '.lc-tstrip', 0, 'a settled session paints no strip frame')
       await m.unmount()
     }
     const awaiting = await mount(h(StatsTiming, { timing: null, reserve: true }))
-    assert.ok(query(awaiting.container, '.lc-tstrip') !== null, 'the pending card reserves the strip height')
-    assert.equal(queryAll(awaiting.container, '.lc-tstrip-seg').length, 0)
-    assert.deepEqual(queryAll(awaiting.container, '.lc-sl-sub').map(n => n.textContent), ['—', '—', '—', '—'], 'unknown counts stay dashes')
+    assertElementExists(awaiting.container, '.lc-tstrip', 'the pending card reserves the strip height')
+    assertElementCount(awaiting.container, '.lc-tstrip-seg', 0)
+    assertElementTexts(awaiting.container, '.lc-sl-sub', ['—', '—', '—', '—'], 'unknown counts stay dashes')
     await awaiting.unmount()
     const zero = await mount(h(StatsTiming, { timing: { wallMs: 0, ttftMs: 0, genMs: 0, calls: 2, toolsMs: 0, toolCalls: 0, tools: {} } }))
-    assert.deepEqual(queryAll(zero.container, '.lc-sl-label').map(n => n.textContent), ['TTFT', 'LLM Gen', 'Tool runs', 'Overhead'])
+    assertElementTexts(zero.container, '.lc-sl-label', ['TTFT', 'LLM Gen', 'Tool runs', 'Overhead'])
     assert.ok(queryAll(zero.container, '.lc-sl-row').every(r => r.className.includes('lc-sl-row-dim')))
-    assert.equal(query(zero.container, '.lc-donut-center b').textContent, '—')
+    assertElementText(zero.container, '.lc-donut-center b', '—')
     await zero.unmount()
   })
 
   test('the donut center shows the wall total; rows lead with shares', async () => {
     const m = await mount(h(StatsTiming, { timing: TIMING }))
     assert.ok(text(m.container).includes('Timing Stats'))
-    assert.equal(queryAll(m.container, '.lc-card-sub').length, 0)
-    assert.equal(query(m.container, '.lc-donut-center b').textContent, '10m0s')
-    assert.equal(query(m.container, '.lc-donut-center span').textContent, 'Active Time')
+    assertElementCount(m.container, '.lc-card-sub', 0)
+    assertElementText(m.container, '.lc-donut-center b', '10m0s')
+    assertElementText(m.container, '.lc-donut-center span', 'Active Time')
     assert.deepEqual(rowOf(m.container, 0), { pct: '16.7%', label: 'TTFT', count: '1m40s · 10 calls', dim: false })
     assert.deepEqual(rowOf(m.container, 1), { pct: '23.3%', label: 'LLM Gen', count: '2m20s', dim: false })
     assert.deepEqual(rowOf(m.container, 2), { pct: '50.0%', label: 'Tool runs', count: '5m0s · 25 runs', dim: false })
     assert.deepEqual(rowOf(m.container, 3), { pct: '10.0%', label: 'Overhead', count: '1m0s', dim: false })
     assert.ok(Math.abs(pctSum(m.container) - 100) < 0.05, `rows must sum to 100%: ${pctSum(m.container)}`)
-    assert.equal(queryAll(m.container, '.lc-donut circle').length, 4)
-    assert.equal(queryAll(m.container, '.lc-sl-row').length, 4)
+    assertElementCount(m.container, '.lc-donut circle', 4)
+    assertElementCount(m.container, '.lc-sl-row', 4)
     await m.unmount()
 
     const zh = await mount(h(makeStatsTiming(makeKit('zh'), Donut), { timing: TIMING }))
@@ -83,7 +83,7 @@ describe('StatsTiming', () => {
     await zh.unmount()
 
     const noted = await mount(h(StatsTiming, { timing: TIMING, note: 'Session lifetime' }))
-    assert.equal(query(noted.container, '.lc-card-sub').textContent, 'Session lifetime')
+    assertElementText(noted.container, '.lc-card-sub', 'Session lifetime')
     await noted.unmount()
   })
 
@@ -101,7 +101,7 @@ describe('StatsTiming', () => {
     assert.ok(tip.includes('3m20s'), `the overlapped per-call sum stays discoverable: ${tip}`)
     await hover(rows[2])
     assert.ok(rows[2].className.includes('lc-sl-row-on'))
-    assert.ok(query(m.container, '.lc-donut').className.includes('lc-donut-dim'))
+    assertElementHasClasses(m.container, '.lc-donut', ['lc-donut-dim'])
     assert.ok((queryAll(m.container, '.lc-donut-seg')[2]?.getAttribute('class') ?? '').includes('lc-donut-seg-on'))
     await hover(rows[3])
     assert.ok(rows[3].className.includes('lc-sl-row-on'))
@@ -122,8 +122,8 @@ describe('StatsTiming', () => {
   test('a hostile no-wall timing keeps the measured slices beside the idle slots', async () => {
     const timing: TimingTotals = { wallMs: 0, ttftMs: 5_000, genMs: 0, calls: 3, toolsMs: 0, toolCalls: 1, tools: { bash: { calls: 1, ms: 0 } } }
     const m = await mount(h(StatsTiming, { timing }))
-    assert.equal(query(m.container, '.lc-donut-center b').textContent, '—')
-    assert.equal(queryAll(m.container, '.lc-sl-row').length, 4)
+    assertElementText(m.container, '.lc-donut-center b', '—')
+    assertElementCount(m.container, '.lc-sl-row', 4)
     assert.deepEqual(rowOf(m.container, 0), { pct: '—', label: 'TTFT', count: '5.0s · 3 calls', dim: false })
     assert.deepEqual(rowOf(m.container, 1), { pct: '—', label: 'LLM Gen', count: '—', dim: true })
     assert.deepEqual(rowOf(m.container, 2), { pct: '—', label: 'Tool runs', count: '1 runs', dim: true })
@@ -137,9 +137,9 @@ describe('StatsTiming', () => {
       calls: 1, toolsMs: 0, toolCalls: 0, tools: {},
     }
     const m = await mount(h(StatsTiming, { timing }))
-    const labels = queryAll(m.container, '.lc-sl-label').map(n => n.textContent)
+    const labels = textsOfElements(m.container, '.lc-sl-label')
     assert.deepEqual(labels, ['TTFT', 'Reasoning', 'Answers', 'Tool args', 'Tool runs', 'Overhead'])
-    assert.equal(queryAll(m.container, '.lc-donut-seg').length, 2)
+    assertElementCount(m.container, '.lc-donut-seg', 2)
     assert.deepEqual(rowOf(m.container, 1), { pct: '0.0%', label: 'Reasoning', count: '—', dim: true })
     assert.deepEqual(rowOf(m.container, 2), { pct: '9.8%', label: 'Answers', count: '52ms', dim: false })
     assert.deepEqual(rowOf(m.container, 4), { pct: '0.0%', label: 'Tool runs', count: '0 runs', dim: true })
@@ -150,7 +150,7 @@ describe('StatsTiming', () => {
   test('idle time prices out of the shares and the center, and the overhead slot absorbs the remainder', async () => {
     const timing: TimingTotals = { ...TIMING, idleMs: 200_000 }
     const m = await mount(h(StatsTiming, { timing }))
-    assert.equal(query(m.container, '.lc-donut-center b').textContent, '6m40s')
+    assertElementText(m.container, '.lc-donut-center b', '6m40s')
     assert.deepEqual(rowOf(m.container, 0), { pct: '25.0%', label: 'TTFT', count: '1m40s · 10 calls', dim: false })
     assert.deepEqual(rowOf(m.container, 1), { pct: '35.0%', label: 'LLM Gen', count: '2m20s', dim: false })
     assert.deepEqual(rowOf(m.container, 2), { pct: '40.0%', label: 'Tool runs', count: '2m40s · 25 runs', dim: false })
@@ -170,14 +170,14 @@ describe('StatsTiming — the generation split', () => {
 
   test('the model slice expands into thinking / answer / tool args', async () => {
     const m = await mount(h(StatsTiming, { timing: SPLIT }))
-    assert.equal(queryAll(m.container, '.lc-sl-row').length, 6)
+    assertElementCount(m.container, '.lc-sl-row', 6)
     assert.deepEqual(rowOf(m.container, 0), { pct: '16.7%', label: 'TTFT', count: '1m40s · 10 calls', dim: false })
     assert.deepEqual(rowOf(m.container, 1), { pct: '15.0%', label: 'Reasoning', count: '1m30s', dim: false })
     assert.deepEqual(rowOf(m.container, 2), { pct: '5.0%', label: 'Answers', count: '30.0s', dim: false })
     assert.deepEqual(rowOf(m.container, 3), { pct: '3.3%', label: 'Tool args', count: '20.0s', dim: false })
     assert.deepEqual(rowOf(m.container, 4), { pct: '50.0%', label: 'Tool runs', count: '5m0s · 25 runs', dim: false })
     assert.deepEqual(rowOf(m.container, 5), { pct: '10.0%', label: 'Overhead', count: '1m0s', dim: false })
-    assert.equal(queryAll(m.container, '.lc-donut circle').length, 6)
+    assertElementCount(m.container, '.lc-donut circle', 6)
     await m.unmount()
   })
 
@@ -239,7 +239,7 @@ describe('StatsTiming — the throughput figure', () => {
       { ...TIMING, speedTokens: -5, speedMs: 1_000 },
     ] as TimingTotals[]) {
       const bare = await mount(h(StatsTiming, { timing }))
-      assert.equal(queryAll(bare.container, '.lc-card-rate').length, 0, JSON.stringify(timing.speedTokens))
+      assertElementCount(bare.container, '.lc-card-rate', 0, JSON.stringify(timing.speedTokens))
       await bare.unmount()
     }
   })
@@ -254,12 +254,12 @@ describe('StatsTiming — the session-time strip', () => {
     const collections: (TimingSpan[] | undefined)[] = [undefined, []]
     for (const spans of collections) {
       const settled = await mount(h(StatsTiming, { timing: TIMING, spans }))
-      assert.equal(queryAll(settled.container, '.lc-sl-row').length, 4, 'the rows still render')
-      assert.equal(queryAll(settled.container, '.lc-tstrip').length, 0, 'a settled read paints no frame')
+      assertElementCount(settled.container, '.lc-sl-row', 4, 'the rows still render')
+      assertElementCount(settled.container, '.lc-tstrip', 0, 'a settled read paints no frame')
       await settled.unmount()
       const pending = await mount(h(StatsTiming, { timing: TIMING, spans, reserve: true }))
-      assert.equal(queryAll(pending.container, '.lc-tstrip').length, 1, 'the frame reserves the strip height')
-      assert.equal(queryAll(pending.container, '.lc-tstrip-seg').length, 0)
+      assertElementCount(pending.container, '.lc-tstrip', 1, 'the frame reserves the strip height')
+      assertElementCount(pending.container, '.lc-tstrip-seg', 0)
       await pending.unmount()
     }
   })
@@ -272,7 +272,7 @@ describe('StatsTiming — the session-time strip', () => {
     assert.ok(tip.className.includes('lc-bar-tip-on'))
     assert.equal(tip.textContent, `Tool runs 15.0s · ${timeOf(26_000)}`)
     assert.ok(segs[3].className.includes('lc-tstrip-seg-on'))
-    assert.ok(query(m.container, '.lc-donut').className.includes('lc-donut-dim'))
+    assertElementHasClasses(m.container, '.lc-donut', ['lc-donut-dim'])
     assert.ok((queryAll(m.container, '.lc-donut-seg')[4]?.getAttribute('class') ?? '').includes('lc-donut-seg-on'))
     assert.ok(queryAll(m.container, '.lc-sl-row')[4].className.includes('lc-sl-row-on'))
     await m.unmount()
@@ -280,11 +280,11 @@ describe('StatsTiming — the session-time strip', () => {
     const mirror = await mount(h(StatsTiming, { timing: SPLIT, spans: SPANS }))
     const rows = queryAll(mirror.container, '.lc-sl-row')
     await hover(rows[1])
-    assert.ok(query(mirror.container, '.lc-tstrip-bar').className.includes('lc-tstrip-dim'))
+    assertElementHasClasses(mirror.container, '.lc-tstrip-bar', ['lc-tstrip-dim'])
     const on = queryAll(mirror.container, '.lc-tstrip-seg-on')
     assert.equal(on.length, 1)
     assert.equal(on[0], queryAll(mirror.container, '.lc-tstrip-seg')[1])
-    assert.equal(query(mirror.container, '.lc-bar-tip').className, 'lc-tip lc-bar-tip')
+    assertElementAttribute(mirror.container, '.lc-bar-tip', 'class', 'lc-tip lc-bar-tip')
     await mirror.unmount()
   })
 })
@@ -301,9 +301,9 @@ const USAGE: TokenUsage = { uncachedInputTokens: 300, outputTokens: 50, cacheRea
 describe('StatsTokens', () => {
   test('the donut center is the chat line total; rows split it by composition', async () => {
     const m = await mount(h(StatsTokens, { usage: USAGE, current: CURRENT, breakdown: null }))
-    assert.equal(query(m.container, '.lc-donut-center b').textContent, '450')
-    assert.equal(query(m.container, '.lc-donut-center span').textContent, 'Usage')
-    assert.equal(queryAll(m.container, '.lc-sl-row').length, 5)
+    assertElementText(m.container, '.lc-donut-center b', '450')
+    assertElementText(m.container, '.lc-donut-center span', 'Usage')
+    assertElementCount(m.container, '.lc-sl-row', 5)
     const expected = [
       { pct: '17.8%', label: 'System Prompt', count: '≈80' },
       { pct: '8.9%', label: 'Tool Schemas', count: '≈40' },
@@ -315,12 +315,12 @@ describe('StatsTokens', () => {
     await m.unmount()
 
     const zh = await mount(h(makeStatsTokens(makeKit('zh'), Donut), { usage: USAGE, current: CURRENT, breakdown: null }))
-    assert.equal(query(zh.container, '.lc-card-title-text').textContent, 'Token 统计')
+    assertElementText(zh.container, '.lc-card-title-text', 'Token 统计')
     await zh.unmount()
 
     const sparse: Snapshot['current'] = { system: 100, tools: 0, user: 300, inject: 0, skill: 0, assistant: 0, tool: 0, total: 400 }
     const sparseMount = await mount(h(StatsTokens, { usage: USAGE, current: sparse, breakdown: null }))
-    assert.equal(queryAll(sparseMount.container, '.lc-sl-row').length, 3)
+    assertElementCount(sparseMount.container, '.lc-sl-row', 3)
     assert.deepEqual(rowOf(sparseMount.container, 0), { pct: '22.2%', label: 'System Prompt', count: '≈100' })
     assert.deepEqual(rowOf(sparseMount.container, 1), { pct: '66.7%', label: 'User Messages', count: '≈300' })
     assert.deepEqual(rowOf(sparseMount.container, 2), { pct: '11.1%', label: 'Tool Calls', count: '≈50' })
@@ -355,7 +355,7 @@ describe('StatsTokens', () => {
     const current: Snapshot['current'] = { system: 100, tools: 0, user: 0, inject: 0, skill: 0, assistant: 100, assistantReasoning: 60, assistantCallTokens: 40, tool: 0, total: 200 }
     const usage: TokenUsage = { uncachedInputTokens: 200, outputTokens: 100, cacheReadTokens: 0, cacheWriteTokens: 0 }
     const m = await mount(h(StatsTokens, { usage, current, breakdown: null, generatedReasoning: 40, generatedCallTokens: 60 }))
-    assert.equal(query(m.container, '.lc-donut-center b').textContent, '300')
+    assertElementText(m.container, '.lc-donut-center b', '300')
     assert.deepEqual(rowOf(m.container, 1), { pct: '33.3%', label: 'Tool Calls', count: '≈100' })
     assert.deepEqual(rowOf(m.container, 2), { pct: '33.3%', label: 'Reasoning', count: '≈100' })
     await m.unmount()
@@ -370,12 +370,12 @@ describe('StatsTokens', () => {
     const breakdown: ContextBreakdown = { systemTokens: 100, toolsTokens: 100, messageTokens: 200 }
     const usage: TokenUsage = { uncachedInputTokens: 800, outputTokens: 40, cacheReadTokens: 0, cacheWriteTokens: 0 }
     const m = await mount(h(StatsTokens, { usage, current, breakdown }))
-    assert.equal(query(m.container, '.lc-donut-center b').textContent, '840')
+    assertElementText(m.container, '.lc-donut-center b', '840')
     assert.deepEqual(rowOf(m.container, 0), { pct: '23.8%', label: 'System Prompt', count: '≈200' })
     assert.deepEqual(rowOf(m.container, 1), { pct: '23.8%', label: 'Tool Schemas', count: '≈200' })
     assert.deepEqual(rowOf(m.container, 2), { pct: '23.8%', label: 'User Messages', count: '≈200' })
     assert.deepEqual(rowOf(m.container, 3), { pct: '28.6%', label: 'Tool Calls', count: '≈240' })
-    assert.equal(queryAll(m.container, '.lc-sl-row').length, 4)
+    assertElementCount(m.container, '.lc-sl-row', 4)
     await m.unmount()
   })
 
@@ -383,7 +383,7 @@ describe('StatsTokens', () => {
     const m = await mount(h(StatsTokens, { usage: USAGE, current: CURRENT, breakdown: null }))
     const rows = queryAll(m.container, '.lc-sl-row')
     await hover(rows[0])
-    assert.ok(query(m.container, '.lc-donut').className.includes('lc-donut-dim'))
+    assertElementHasClasses(m.container, '.lc-donut', ['lc-donut-dim'])
     assert.ok((queryAll(m.container, '.lc-donut-seg')[0]?.getAttribute('class') ?? '').includes('lc-donut-seg-on'))
     assert.ok(rows[0].className.includes('lc-sl-row-on'))
     await unhover(rows[0])
@@ -396,15 +396,15 @@ describe('StatsTokens', () => {
     const zero: TokenUsage = { uncachedInputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0 }
     for (const [usage, center] of [[null, '—'], [zero, '0']] as [TokenUsage | null, string][]) {
       const m = await mount(h(StatsTokens, { usage, current: CURRENT, breakdown: null }))
-      assert.equal(query(m.container, '.lc-donut-center b').textContent, center)
-      assert.equal(query(m.container, '.lc-donut-center span').textContent, 'Usage')
-      assert.equal(queryAll(m.container, '.lc-sl-row').length, 8)
+      assertElementText(m.container, '.lc-donut-center b', center)
+      assertElementText(m.container, '.lc-donut-center span', 'Usage')
+      assertElementCount(m.container, '.lc-sl-row', 8)
       for (const row of queryAll(m.container, '.lc-sl-row')) {
         assert.equal(row.querySelector('.lc-sl-pct')?.textContent, '—')
       }
-      const counts = queryAll(m.container, '.lc-sl-sub').map(n => n.textContent)
+      const counts = textsOfElements(m.container, '.lc-sl-sub')
       assert.deepEqual(counts, ['≈0', '≈0', '≈0', '≈0', '≈0', '≈0', '≈0', '≈0'])
-      assert.ok(query(m.container, '.lc-donut-track'), 'an all-zero ring draws the neutral track')
+      assertElementExists(m.container, '.lc-donut-track', 'an all-zero ring draws the neutral track')
       await m.unmount()
     }
   })
@@ -421,7 +421,7 @@ describe('StatsTokens — the cache-hit corner figure', () => {
     const zero: TokenUsage = { uncachedInputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0 }
     for (const usage of [null, zero] as (TokenUsage | null)[]) {
       const bare = await mount(h(StatsTokens, { usage, current: CURRENT, breakdown: null }))
-      assert.equal(queryAll(bare.container, '.lc-card-rate').length, 0, JSON.stringify(usage))
+      assertElementCount(bare.container, '.lc-card-rate', 0, JSON.stringify(usage))
       await bare.unmount()
     }
   })
@@ -453,8 +453,8 @@ describe('Donut', () => {
     assert.equal(offset(circles[0]), 124.75)
     assert.equal(dash(circles[1]), '69.5 30.5')
     assert.equal(offset(circles[1]), 94.75)
-    assert.equal(query(m.container, '.lc-donut-center b').textContent, '2h 14m')
-    assert.equal(query(m.container, '.lc-donut-center span').textContent, 'active time')
+    assertElementText(m.container, '.lc-donut-center b', '2h 14m')
+    assertElementText(m.container, '.lc-donut-center span', 'active time')
     await m.unmount()
   })
 
@@ -524,7 +524,7 @@ describe('Donut hover link', () => {
     const arcs = queryAll(m.container, '.lc-donut-seg')
     const cls = (el: Element): string => el.getAttribute('class') ?? ''
     await hover(arcs[0])
-    assert.ok(query(m.container, '.lc-donut').className.includes('lc-donut-dim'))
+    assertElementHasClasses(m.container, '.lc-donut', ['lc-donut-dim'])
     assert.ok(cls(arcs[0]).includes('lc-donut-seg-on'))
     assert.ok(!cls(arcs[1]).includes('lc-donut-seg-on'))
     await unhover(query(m.container, '.lc-donut'))
@@ -588,9 +588,9 @@ describe('useTipShift', () => {
     pinRect(query(m.container, '.probe-wrap'), 300)
     pinRect(query(m.container, '.probe-tip'), 80)
     await m.update(h(ShiftProbe, { anchor: 10 }))
-    assert.equal(query(m.container, '.probe-shift').textContent, '30')
+    assertElementText(m.container, '.probe-shift', '30')
     await m.update(h(ShiftProbe, { anchor: null }))
-    assert.equal(query(m.container, '.probe-shift').textContent, '0')
+    assertElementText(m.container, '.probe-shift', '0')
     await m.unmount()
   })
 
@@ -605,9 +605,9 @@ describe('useTipShift', () => {
     pinRect(query(m.container, '.probe-wrap'), 300)
     pinRect(query(m.container, '.probe-tip'), 80)
     await m.update(h(PctProbe, { leftPct: 10 }))
-    assert.equal(query(m.container, '.probe-shift').textContent, '10')
+    assertElementText(m.container, '.probe-shift', '10')
     await m.update(h(PctProbe, { leftPct: 50 }))
-    assert.equal(query(m.container, '.probe-shift').textContent, '0')
+    assertElementText(m.container, '.probe-shift', '0')
     await m.unmount()
   })
 })
@@ -622,9 +622,9 @@ describe('TipBubble', () => {
     const bubble = query(m.container, '.lc-bar-tip')
     assert.equal(bubble.getAttribute('role'), 'tooltip')
     assert.equal(bubble.className, 'lc-tip lc-bar-tip lc-bar-tip-on')
-    assert.equal(query(bubble, '.lc-bar-tip-head').textContent, 'Head')
-    assert.equal(query(bubble, '.lc-bar-tip-fig').textContent, '42')
-    assert.equal(query(bubble, '.lc-bar-tip-note').textContent, 'Note')
+    assertElementText(bubble, '.lc-bar-tip-head', 'Head')
+    assertElementText(bubble, '.lc-bar-tip-fig', '42')
+    assertElementText(bubble, '.lc-bar-tip-note', 'Note')
     await m.update(h(TipBubble, {
       tipRef, className: 'lc-tip lc-bar-tip', onClass: 'lc-bar-tip-on', shown: false,
       style: { left: '25%' }, content: { head: 'Head', figure: '42' },
@@ -640,23 +640,23 @@ describe('TipBubble', () => {
     const base = { tipRef, className: 'lc-tip lc-bar-tip', onClass: 'lc-bar-tip-on', shown: true, style: {} }
     const m = await mount(h(TipBubble, { ...base, content: { layout: 'delta', head: 'T1 S1', figure: 'Δ 0' } }))
     const bubble = query(m.container, '.lc-bar-tip')
-    assert.equal(queryAll(bubble, '.lc-bar-tip-row').length, 0)
-    assert.equal(queryAll(bubble, '.lc-bar-tip-divider').length, 0)
-    assert.equal(query(bubble, '.lc-bar-tip-fig').className, 'lc-bar-tip-fig')
+    assertElementCount(bubble, '.lc-bar-tip-row', 0)
+    assertElementCount(bubble, '.lc-bar-tip-divider', 0)
+    assertElementAttribute(bubble, '.lc-bar-tip-fig', 'class', 'lc-bar-tip-fig')
     await m.update(h(TipBubble, { ...base, content: { layout: 'stat', head: 'Used' } }))
-    assert.equal(query(bubble, '.lc-bar-tip-head').textContent, 'Used')
-    assert.equal(queryAll(bubble, '.lc-bar-tip-stat-fig').length, 0)
-    assert.equal(queryAll(bubble, '.lc-bar-tip-stat-sub').length, 0)
+    assertElementText(bubble, '.lc-bar-tip-head', 'Used')
+    assertElementCount(bubble, '.lc-bar-tip-stat-fig', 0)
+    assertElementCount(bubble, '.lc-bar-tip-stat-sub', 0)
     await m.update(h(TipBubble, { ...base, content: { layout: 'stat', head: 'Used', headColor: '#123456', metric: '1.2k', meta: '5%' } }))
-    assert.equal(queryAll(bubble, '.lc-bar-tip-dot').length, 1)
-    assert.equal(query(bubble, '.lc-bar-tip-stat-head').textContent, 'Used1.2k')
-    assert.equal(query(bubble, '.lc-bar-tip-stat-fig').textContent, '1.2k')
-    assert.equal(query(bubble, '.lc-bar-tip-stat-sub').textContent, '5%')
+    assertElementCount(bubble, '.lc-bar-tip-dot', 1)
+    assertElementText(bubble, '.lc-bar-tip-stat-head', 'Used1.2k')
+    assertElementText(bubble, '.lc-bar-tip-stat-fig', '1.2k')
+    assertElementText(bubble, '.lc-bar-tip-stat-sub', '5%')
     await m.update(h(TipBubble, { ...base, content: { layout: 'delta', head: 'T1 S1', figure: 'Δ +1', tone: 'up', rows: [] } }))
-    assert.ok(query(bubble, '.lc-bar-tip-fig').className.includes('lc-bar-tip-fig-up'))
-    assert.equal(queryAll(bubble, '.lc-bar-tip-row').length, 0)
+    assertElementHasClasses(bubble, '.lc-bar-tip-fig', ['lc-bar-tip-fig-up'])
+    assertElementCount(bubble, '.lc-bar-tip-row', 0)
     await m.update(h(TipBubble, { ...base, content: { head: 'Plain', figure: 'v' } }))
-    assert.equal(queryAll(bubble, '.lc-bar-tip-note').length, 0)
+    assertElementCount(bubble, '.lc-bar-tip-note', 0)
     await m.unmount()
   })
 
@@ -665,10 +665,10 @@ describe('TipBubble', () => {
     const base = { tipRef, className: 'lc-tip lc-bar-tip', onClass: 'lc-bar-tip-on', shown: true, style: {} }
     const m = await mount(h(TipBubble, { ...base, content: { layout: 'delta', head: 'T1', figure: 'Δ +1', briefLoading: true } }))
     const bubble = query(m.container, '.lc-bar-tip')
-    assert.equal(queryAll(bubble, '.lc-bar-tip-brief-skeleton').length, 1)
-    assert.equal(queryAll(bubble, '.lc-bar-tip-brief-line').length, 0)
+    assertElementCount(bubble, '.lc-bar-tip-brief-skeleton', 1)
+    assertElementCount(bubble, '.lc-bar-tip-brief-line', 0)
     await m.update(h(TipBubble, { ...base, content: { layout: 'delta', head: 'T1', figure: 'Δ +1', briefLoading: true, brief: [] } }))
-    assert.equal(queryAll(bubble, '.lc-bar-tip-brief-skeleton').length, 1)
+    assertElementCount(bubble, '.lc-bar-tip-brief-skeleton', 1)
     await m.update(h(TipBubble, {
       ...base,
       content: {
@@ -682,11 +682,11 @@ describe('TipBubble', () => {
         ],
       },
     }))
-    assert.equal(queryAll(bubble, '.lc-bar-tip-brief-skeleton').length, 0)
-    assert.equal(queryAll(bubble, '.lc-bar-tip-brief-line').length, 3)
-    assert.deepEqual(queryAll(bubble, '.lc-bar-tip-brief-tag').map(tag => tag.textContent), ['User', 'Response'])
-    assert.deepEqual(queryAll(bubble, '.lc-bar-tip-brief-text').map(text => text.textContent), ['Open', 'a.ts', 'Done'])
-    assert.equal(query(bubble, '.lc-bar-tip-brief-more').textContent, '+2')
+    assertElementCount(bubble, '.lc-bar-tip-brief-skeleton', 0)
+    assertElementCount(bubble, '.lc-bar-tip-brief-line', 3)
+    assertElementTexts(bubble, '.lc-bar-tip-brief-tag', ['User', 'Response'])
+    assertElementTexts(bubble, '.lc-bar-tip-brief-text', ['Open', 'a.ts', 'Done'])
+    assertElementText(bubble, '.lc-bar-tip-brief-more', '+2')
     await m.unmount()
   })
 })
@@ -744,8 +744,8 @@ describe('SliceList', () => {
     const rows = queryAll(m.container, '.lc-sl-row')
     assert.ok(rows[0].className.includes('lc-sl-row-dim'))
     assert.ok(!rows[1].className.includes('lc-sl-row-dim'))
-    assert.equal(queryAll(m.container, '.lc-sl-sub').length, 1)
-    assert.equal(queryAll(m.container, '.lc-sl-pct').length, 2)
+    assertElementCount(m.container, '.lc-sl-sub', 1)
+    assertElementCount(m.container, '.lc-sl-pct', 2)
     await m.unmount()
   })
 
@@ -766,7 +766,7 @@ describe('SliceList', () => {
     const inert = await mount(h(SliceList, { rows: [{ key: 'a', color: '#ff0000', label: 'Alpha', pct: '1%', count: '1' }] }))
     await hover(query(inert.container, '.lc-sl-row'))
     await unhover(query(inert.container, '.lc-sl'))
-    assert.equal(queryAll(inert.container, '.lc-sl-row-on').length, 0)
+    assertElementCount(inert.container, '.lc-sl-row-on', 0)
     await inert.unmount()
   })
 
@@ -788,7 +788,7 @@ describe('SliceList', () => {
     await m.unmount()
 
     const inert = await mount(h(SliceList, { rows: [{ key: 'a', color: '#ff0000', label: 'Alpha', pct: '1%', count: '1' }] }))
-    assert.equal(query(inert.container, '.lc-sl-row').getAttribute('tabindex'), null)
+    assertElementAttribute(inert.container, '.lc-sl-row', 'tabindex', null)
     await inert.unmount()
   })
 })
@@ -837,7 +837,7 @@ describe('DetailNote', () => {
     const note = query(m.container, 'div')
     assert.equal(note.className, 'lc-empty', 'the default well class')
     assert.equal(note.getAttribute('aria-busy'), 'true')
-    assert.ok(query(note, '.lc-skel-note') !== null, 'the bar replaces the text claim')
+    assertElementExists(note, '.lc-skel-note', 'the bar replaces the text claim')
     await m.unmount()
   })
 
@@ -848,7 +848,7 @@ describe('DetailNote', () => {
       onRetry: () => { retries++ },
       className: 'lc-br-note',
     }))
-    assert.equal(query(m.container, 'div').className, 'lc-br-note')
+    assertElementAttribute(m.container, 'div', 'class', 'lc-br-note')
     await click(query(m.container, '.lc-br-retry'))
     assert.equal(retries, 1)
     await m.unmount()
@@ -857,7 +857,7 @@ describe('DetailNote', () => {
   test('a failed note without a retry callback renders the inert text', async () => {
     const m = await mount(h(DetailNote, { state: 'failed' as const }))
     assert.equal(text(m.container), DICT_EN['detail.loadFailed'])
-    assert.equal(m.container.querySelector('button'), null)
+    assertElementMissing(m.container, 'button')
     await m.unmount()
   })
 })

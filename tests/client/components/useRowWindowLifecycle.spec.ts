@@ -13,7 +13,7 @@ import {
   type SurfaceWindow,
   type WindowedRows,
 } from '../../../src/client/components/useRowWindow'
-import { ControlledResizeObserver, mount, pinScroll, query, queryAll, settle, until } from '../helpers/kit'
+import { ControlledResizeObserver, mount, pinScroll, query, queryAll, settle, until, assertElementCount, assertElementExists } from '../helpers/kit'
 import { restoreLayout, stubRowRects } from '../helpers/layout'
 import {
   estimateAt,
@@ -81,7 +81,7 @@ describe('useSurfaceWindow — measurement lifecycle', () => {
       await act(async () => { observer.settle(0, target) })
       await act(async () => { for (const frame of frames.splice(0)) frame(0) })
       await scrollBy(el, 0, frames)
-      assert.ok(queryAll(el, '[data-row]').length > 0)
+      assertElementExists(el, '[data-row]')
       const observed = observer.targets.length
       await m.update(h(Probe, { count: 3, keys: keys.slice(0, 3), options: { estimateSize: estimateAt(20), overscan: 80, hysteresis: 0 } }))
       assert.ok(observer.targets.length < observed, 'removed keys stop being observed')
@@ -225,7 +225,7 @@ describe('rowGeometryOf and the legacy row helpers', () => {
       await act(async () => {})
       const rows = last as unknown as WindowedRows
       assert.equal(geometry, null, 'rows without a stubbed rect measure no pitch')
-      assert.ok(rows.pitch >= 0)
+      assert.equal(rows.pitch, 1, 'an unmeasured geometry keeps the unit pitch')
       await m.update(h(GeometryProbe, { count: 60, signature: 'b', onScope: (next) => { last = next } }))
       await act(async () => {})
       await m.unmount()
@@ -304,7 +304,7 @@ describe('rowGeometryOf and the legacy row helpers', () => {
       await act(async () => { (scope as unknown as MeasuredWindow).scrollToKey('row-70') })
       await act(async () => { el.dispatchEvent(new Event('scroll')) })
       await act(async () => { for (const frame of frames.splice(0)) frame(0) })
-      assert.ok(query(m.container, '[data-row="row-70"]') !== null, 'the distant key renders after the jump')
+      assertElementExists(m.container, '[data-row="row-70"]', 'the distant key renders after the jump')
       await m.update(h(MeasuredProbe, { keys: keys.slice(0, 2), onScope: next => { scope = next } }))
       await act(async () => {})
       assert.ok(queryAll(m.container, '[data-row]').length <= 2)
@@ -316,7 +316,7 @@ describe('rowGeometryOf and the legacy row helpers', () => {
     try {
       const el = query(excluded.container, 'div')
       assert.equal(el.dataset.enabled, undefined)
-      assert.equal(queryAll(excluded.container, '[data-row]').length, 20, 'a below-threshold row count renders the list')
+      assertElementCount(excluded.container, '[data-row]', 20, 'a below-threshold row count renders the list')
     } finally {
       await excluded.unmount()
       vi.unstubAllGlobals()
@@ -417,7 +417,7 @@ describe('useSurfaceWindow — hostile inputs and geometry helpers', () => {
       await act(async () => { el.dispatchEvent(new Event('scroll')) })
       await settle(30)
       const shown = scope as unknown as SurfaceWindow
-      assert.ok(shown.from >= 0 && shown.to >= shown.from)
+      assert.deepEqual([shown.from, shown.to], [0, 4], 'invalid metrics saturate to the zero-viewport window')
       await m.unmount()
     } finally {
       vi.unstubAllGlobals()
@@ -444,7 +444,7 @@ describe('useSurfaceWindow — hostile inputs and geometry helpers', () => {
       await act(async () => { for (const frame of frames.splice(0)) frame(0) })
       await act(async () => { observer.settle(2, grown) })
       await act(async () => { for (const frame of frames.splice(0)) frame(0) })
-      assert.ok(el.scrollTop >= 0, 'a negative compensation clamps at the top')
+      assert.equal(el.scrollTop, 0, 'a negative compensation clamps at the top')
       await m.unmount()
     } finally {
       vi.unstubAllGlobals()

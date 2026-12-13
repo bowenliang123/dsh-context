@@ -270,28 +270,17 @@ describe('mergeCostUsage', () => {
       'kimi-coding': { broken: null, 'kimi-k2.7-code': { peak: 'junk', off: bucket(0, M, 0, 0) } },
     } as unknown as Record<string, never>
     const merged = mergeCostUsage(a, hostile)
-    assert.deepEqual(merged, {
-      'deepseek-official': { 'deepseek-v4-flash': { peak: bucket(M, 0, 0, 0) } },
-      'kimi-coding': { 'kimi-k2.7-code': { off: bucket(0, M, 0, 0) } },
-    })
+    assert.deepEqual(merged, { 'deepseek-official': { 'deepseek-v4-flash': { peak: bucket(M, 0, 0, 0) } }, 'kimi-coding': { 'kimi-k2.7-code': { off: bucket(0, M, 0, 0) } } })
     assert.deepEqual(a, { 'deepseek-official': { 'deepseek-v4-flash': { peak: bucket(M, 0, 0, 0) } } }, 'the source usage stays untouched')
   })
 })
 
 describe('priceFaceOf', () => {
   test('names the registry face every resolution path lands on', () => {
-    assert.deepEqual(priceFaceOf(BOOK_B, 'deepseek-official', 'deepseek-v4-flash'), {
-      pid: 'deepseek', mid: 'deepseek-v4-flash', rate: FLASH, via: 'provider-alias', confidence: 'high',
-    })
-    assert.deepEqual(priceFaceOf(BOOK_B, 'kimi-coding', 'k3'), {
-      pid: 'moonshotai', mid: 'kimi-k3', rate: K3, via: 'provider-alias', confidence: 'high',
-    }, 'the suffix path names the full registry spelling')
-    assert.deepEqual(priceFaceOf(BOOK_B, 'future-gateway', 'deepseek-v4-pro'), {
-      pid: 'deepseek', mid: 'deepseek-v4-pro', rate: PRO, via: 'family', confidence: 'medium',
-    })
-    assert.deepEqual(priceFaceOf(BOOK_B, 'any-gateway', 'kimi-k2.7-code'), {
-      pid: 'moonshotai', mid: 'kimi-k2.7-code', rate: KIMI, via: 'family', confidence: 'medium',
-    })
+    assert.deepEqual(priceFaceOf(BOOK_B, 'deepseek-official', 'deepseek-v4-flash'), { pid: 'deepseek', mid: 'deepseek-v4-flash', rate: FLASH, via: 'provider-alias', confidence: 'high' })
+    assert.deepEqual(priceFaceOf(BOOK_B, 'kimi-coding', 'k3'), { pid: 'moonshotai', mid: 'kimi-k3', rate: K3, via: 'provider-alias', confidence: 'high' }, 'the suffix path names the full registry spelling')
+    assert.deepEqual(priceFaceOf(BOOK_B, 'future-gateway', 'deepseek-v4-pro'), { pid: 'deepseek', mid: 'deepseek-v4-pro', rate: PRO, via: 'family', confidence: 'medium' })
+    assert.deepEqual(priceFaceOf(BOOK_B, 'any-gateway', 'kimi-k2.7-code'), { pid: 'moonshotai', mid: 'kimi-k2.7-code', rate: KIMI, via: 'family', confidence: 'medium' })
     assert.equal(priceFaceOf(BOOK_B, '', 'mystery'), null)
     assert.equal(priceFaceOf(null, 'deepseek-official', 'deepseek-v4-flash'), null)
   })
@@ -365,13 +354,9 @@ describe('canonical authority and branch dialects', () => {
     assert.equal(priceFaceOf(CANON_BOOK, 'openai', 'gpt-5.6-sol')?.pid, 'openai')
     assert.equal(priceFaceOf(CANON_BOOK, 'anthropic', 'claude-sonnet-5-5')?.pid, 'anthropic')
     assert.deepEqual(priceFaceOf(CANON_BOOK, 'anthropic', 'claude-sonnet-5.5'), { pid: 'anthropic', mid: 'claude-sonnet-5-5', rate: ANTHROPIC_RATE, via: 'branch-normalized', confidence: 'medium', canonical: 'anthropic/claude-sonnet-5-5' })
-    assert.deepEqual(priceFaceOf(CANON_BOOK, 'opencode', 'claude-sonnet-5'), {
-      pid: 'opencode', mid: 'claude-sonnet-5', rate: OPENCODE_RATE, via: 'direct', confidence: 'high', canonical: 'anthropic/claude-sonnet-5',
-    })
+    assert.deepEqual(priceFaceOf(CANON_BOOK, 'opencode', 'claude-sonnet-5'), { pid: 'opencode', mid: 'claude-sonnet-5', rate: OPENCODE_RATE, via: 'direct', confidence: 'high', canonical: 'anthropic/claude-sonnet-5' })
     assert.equal(priceFaceOf(CANON_BOOK, 'opencode', 'kimi-k3')?.pid, 'opencode')
-    assert.deepEqual(priceFaceOf(CANON_BOOK, 'opencode-go', 'glm-5.3'), {
-      pid: 'opencode-go', mid: 'glm-5.3', rate: ZHIPU_RATE, via: 'direct', confidence: 'high', canonical: 'zhipuai/glm-5.3',
-    })
+    assert.deepEqual(priceFaceOf(CANON_BOOK, 'opencode-go', 'glm-5.3'), { pid: 'opencode-go', mid: 'glm-5.3', rate: ZHIPU_RATE, via: 'direct', confidence: 'high', canonical: 'zhipuai/glm-5.3' })
     assert.equal(priceFaceOf(CANON_BOOK, 'fireworks', 'model-1')?.pid, 'fireworks-ai')
     assert.equal(priceFaceOf(CANON_BOOK, 'together', 'model-1')?.pid, 'togetherai')
     assert.equal(priceFaceOf(CANON_BOOK, 'vercel-ai-gateway', 'model-1')?.pid, 'vercel')
@@ -581,9 +566,7 @@ describe('pricesBookOf', () => {
     })
     assert.ok(book !== null)
     assert.deepEqual(book.canonicalIds, { p: { a: 'lab/a', b: 'lab/b' } })
-    assert.deepEqual(priceFaceOf(book, 'unknown', 'a'), {
-      pid: 'lab', mid: 'a', rate: { hit: 9, miss: 9, write: 9, out: 9 }, via: 'canonical-maker', confidence: 'high',
-    })
+    assert.deepEqual(priceFaceOf(book, 'unknown', 'a'), { pid: 'lab', mid: 'a', rate: { hit: 9, miss: 9, write: 9, out: 9 }, via: 'canonical-maker', confidence: 'high' })
     assert.deepEqual(priceResolutionOf(book, 'p', 'nope'), { kind: 'unpriced', miss: { reason: 'model-unknown' } })
     const split = pricesBookOf({
       p: {
@@ -842,15 +825,11 @@ describe('timelineOf — host cost reads', () => {
     assert.equal(read?.usd, 1.25)
     assert.equal(read?.ready, true)
     assert.equal(read?.faces?.length, 2)
-    assert.deepEqual(read?.faces?.[0], {
-      provider: 'deepseek', model: 'deepseek-v4-flash', rate, via: 'direct', confidence: 'high', canonical: 'deepseek/deepseek-v4-flash',
-    })
+    assert.deepEqual(read?.faces?.[0], { provider: 'deepseek', model: 'deepseek-v4-flash', rate, via: 'direct', confidence: 'high', canonical: 'deepseek/deepseek-v4-flash' })
     assert.equal(read?.faces?.[1].via, 'family')
     assert.equal(read?.faces?.[1].confidence, 'medium')
     assert.equal(read?.faces?.[1].canonical, undefined, 'a hostile canonical is dropped, the face survives')
-    assert.deepEqual(read?.misses?.map(miss => [miss.provider, miss.reason]), [
-      ['mystery', 'ambiguous'], ['ghost', 'model-unknown'],
-    ], 'entries with a missing provider/model/reason drop')
+    assert.deepEqual(read?.misses?.map(miss => [miss.provider, miss.reason]), [['mystery', 'ambiguous'], ['ghost', 'model-unknown']], 'entries with a missing provider/model/reason drop')
     assert.equal(read?.misses?.[0].candidates, 2)
     assert.equal(read?.misses?.[1].candidates, undefined, 'a negative candidate count drops while the miss survives')
   })

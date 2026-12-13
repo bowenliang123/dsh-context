@@ -4,7 +4,7 @@ import { describe, test, afterAll, beforeAll, vi } from 'vitest'
 import { makeFileCard, type FileFilter } from '../../../src/client/components/fileCard'
 import { type FileActivity, type FileEntry, type FileOp } from '../../../src/client/fileActivity'
 import { createContextSettings } from '../../../src/client/settings'
-import { ControlledResizeObserver, makeKit, mount, query, queryAll, text, click, fireScroll, settle, typeText, until } from '../helpers/kit'
+import { ControlledResizeObserver, makeKit, mount, query, queryAll, text, click, fireScroll, settle, typeText, until, assertElementCount, assertElementExists, assertElementMissing, textOfElement, assertTextIncludesAll, assertElementText, assertElementAttribute } from '../helpers/kit'
 import { restoreLayout, stubClientSizes } from '../helpers/layout'
 
 describe('fileCard', () => {
@@ -75,11 +75,11 @@ describe('FileCard — empty state', () => {
   test('no file ops keeps the controls so the card measures the same as a populated one', async () => {
     const m = await mount(h(FileCard, { activity: richActivity({ entries: [] }) }))
     assert.ok(text(m.container).includes('No file reads, writes, or searches'))
-    assert.equal(queryAll(m.container, '.lc-card-title .lc-fa-chips').length, 1)
-    assert.equal(queryAll(m.container, '.lc-fa-ctl').length, 1)
-    assert.equal(queryAll(m.container, '.lc-fa-meta').length, 1)
-    assert.equal(queryAll(m.container, '.lc-lane').length, 1)
-    assert.equal(queryAll(m.container, '.lc-fa-list').length, 0)
+    assertElementCount(m.container, '.lc-card-title .lc-fa-chips', 1)
+    assertElementCount(m.container, '.lc-fa-ctl', 1)
+    assertElementCount(m.container, '.lc-fa-meta', 1)
+    assertElementCount(m.container, '.lc-lane', 1)
+    assertElementCount(m.container, '.lc-fa-list', 0)
     await m.unmount()
   })
 })
@@ -90,14 +90,14 @@ describe('FileCard — header, rows, and filters', () => {
     assert.ok(text(chipByLabel(m.container, 'All')).includes('16'))
     assert.ok(text(chipByLabel(m.container, 'Read')).includes('12'))
     assert.ok(text(chipByLabel(m.container, 'Images')).includes('1'))
-    assert.equal(queryAll(m.container, '.lc-card-sub').length, 0)
-    assert.equal(queryAll(m.container, '.lc-card-title .lc-fa-meta').length, 1)
-    assert.equal(queryAll(m.container, '.lc-card-title .lc-fa-chips .lc-gran-btn').length, 5)
-    assert.ok(query(m.container, '.lc-fa-ctl input.lc-fa-search') !== null)
-    assert.equal(queryAll(m.container, '.lc-fa-ctl .lc-fa-sort .lc-gran-btn').length, 5)
-    assert.equal(queryAll(m.container, '.lc-fa-meta .lc-fa-sort').length, 0)
+    assertElementCount(m.container, '.lc-card-sub', 0)
+    assertElementCount(m.container, '.lc-card-title .lc-fa-meta', 1)
+    assertElementCount(m.container, '.lc-card-title .lc-fa-chips .lc-gran-btn', 5)
+    assertElementExists(m.container, '.lc-fa-ctl input.lc-fa-search')
+    assertElementCount(m.container, '.lc-fa-ctl .lc-fa-sort .lc-gran-btn', 5)
+    assertElementCount(m.container, '.lc-fa-meta .lc-fa-sort', 0)
     const meta = query(m.container, '.lc-fa-meta')
-    assert.ok(['5 files', '+7', '−3'].every(part => text(meta).includes(part)), 'the meta strip names the file count and both deltas')
+    assertTextIncludesAll(text(meta), ['5 files', '+7', '−3'], 'the meta strip names the file count and both deltas')
     assert.ok(query(meta, '.lc-fa-meta-tip').textContent?.includes('estimated'))
 
     const rows = queryAll(m.container, '.lc-fa-row')
@@ -107,14 +107,14 @@ describe('FileCard — header, rows, and filters', () => {
     assert.ok(logRow.querySelector('.lc-fa-path em')?.textContent === '/var/')
     assert.ok(logRow.querySelector('.lc-fa-path b')?.textContent === 'many.log')
     assert.ok(text(logRow).includes('9'))
-    assert.equal(queryAll(logRow, '.lc-fa-badge').length, 1)
+    assertElementCount(logRow, '.lc-fa-badge', 1)
     assert.ok(logRow.querySelector('.lc-fa-time') !== null)
     const aRow = rowByTitle(m.container, '/src/a.ts')
     assert.ok(aRow.querySelector('.lc-fa-path em')?.textContent === '/src/')
     assert.ok(aRow.querySelector('.lc-fa-path b')?.textContent === 'a.ts')
-    assert.equal(queryAll(aRow, '.lc-fa-badge').length, 2)
-    assert.ok(text(aRow).includes('+2') && text(aRow).includes('−3'))
-    assert.equal(queryAll(aRow, '.lc-br-err-dot').length, 0)
+    assertElementCount(aRow, '.lc-fa-badge', 2)
+    assertTextIncludesAll(text(aRow), ['+2', '−3'])
+    assertElementCount(aRow, '.lc-br-err-dot', 0)
     const dirRow = rows.find(r => r.title === '/src/')
     assert.ok(dirRow !== undefined)
     assert.ok(dirRow.querySelector('.lc-fa-path b')?.textContent === 'src')
@@ -123,7 +123,7 @@ describe('FileCard — header, rows, and filters', () => {
     assert.ok(solo.querySelector('.lc-fa-path em')?.textContent === './')
     assert.ok(solo.querySelector('.lc-fa-path b')?.textContent === 'solo.md')
     assert.ok(text(solo).includes('+5') && !text(solo).includes('−'))
-    assert.ok(solo.querySelector('.lc-fa-time') === null)
+    assertElementMissing(solo, '.lc-fa-time')
     await m.unmount()
 
     const langs = await mount(h(FileCard, {
@@ -138,13 +138,13 @@ describe('FileCard — header, rows, and filters', () => {
     const tsRow = rowByTitle(langs.container, '/src/main.ts')
     const badge = query(tsRow, '.lc-fa-lang')
     assert.equal(badge.textContent, 'TS')
-    assert.equal(query(tsRow, '.lc-fa-form').getAttribute('title'), 'TypeScript')
+    assertElementAttribute(tsRow, '.lc-fa-form', 'title', 'TypeScript')
     const style = badge.getAttribute('style') ?? ''
     assert.ok(style.includes('background: rgb(49, 120, 198)'), style)
     const mdRow = rowByTitle(langs.container, '/notes.md')
-    assert.equal(queryAll(mdRow, '.lc-fa-lang').length, 0)
+    assertElementCount(mdRow, '.lc-fa-lang', 0)
     assert.ok(text(mdRow).includes('📝'), 'an emoji file keeps its glyph')
-    assert.equal(query(mdRow, '.lc-fa-form').getAttribute('title'), 'Markup document')
+    assertElementAttribute(mdRow, '.lc-fa-form', 'title', 'Markup document')
     await langs.unmount()
   })
 
@@ -181,12 +181,12 @@ describe('FileCard — header, rows, and filters', () => {
 
   test('the title tallies follow both lenses while the chip counts follow the path lens', async () => {
     const m = await mount(h(FileCard, { activity: richActivity() }))
-    const meta = (): string => text(query(m.container, '.lc-fa-meta'))
+    const meta = (): string => textOfElement(m.container, '.lc-fa-meta')
     const count = (label: string): string | null => query(chipByLabel(m.container, label), '.lc-fa-n').textContent
 
     await typeSearch(m.container, 'a.ts')
     assert.match(meta(), /\b1 file\b/, 'the singular label carries the matched count')
-    assert.ok(meta().includes('+2') && meta().includes('−3'), 'the delta sums the matched file only')
+    assertTextIncludesAll(meta(), ['+2', '−3'], 'the delta sums the matched file only')
     assert.equal(count('All'), '4')
     assert.equal(count('Read'), '2')
     assert.equal(count('Written'), '2')
@@ -195,18 +195,15 @@ describe('FileCard — header, rows, and filters', () => {
 
     await typeSearch(m.container, 'zzz')
     assert.match(meta(), /\b0 files\b/)
-    assert.equal(queryAll(m.container, '.lc-fa-meta-delta').length, 0)
-    assert.deepEqual(
-      ['All', 'Read', 'Written', 'Searched', 'Images'].map(count),
-      ['0', '0', '0', '0', '0'],
-    )
+    assertElementCount(m.container, '.lc-fa-meta-delta', 0)
+    assert.deepEqual(['All', 'Read', 'Written', 'Searched', 'Images'].map(count), ['0', '0', '0', '0', '0'])
 
     await typeSearch(m.container, '')
     assert.match(meta(), /\b5 files\b/)
     assert.equal(count('All'), '16')
     await click(chipByLabel(m.container, 'Searched'))
     assert.match(meta(), /\b1 file\b/, 'the kind chip narrows the title tally too')
-    assert.equal(queryAll(m.container, '.lc-fa-meta-delta').length, 0)
+    assertElementCount(m.container, '.lc-fa-meta-delta', 0)
     assert.equal(count('All'), '16', 'the chips keep tallying the path lens, not their own kind')
     await m.unmount()
   })
@@ -287,9 +284,7 @@ describe('FileCard — header, rows, and filters', () => {
       },
     }))
     await click(queryAll(names.container, '.lc-fa-sort .lc-gran-btn')[4])
-    assert.deepEqual(queryAll(names.container, '.lc-fa-row').map(r => r.title),
-      ['/a/x.ts', '/b/x.ts', '/d/x.ts', 'C:\\repo\\x.ts', '/a/z.ts'],
-'the last segment leads, ties break on the full path')
+    assert.deepEqual(queryAll(names.container, '.lc-fa-row').map(r => r.title), ['/a/x.ts', '/b/x.ts', '/d/x.ts', 'C:\\repo\\x.ts', '/a/z.ts'], 'the last segment leads, ties break on the full path')
     await names.unmount()
 
     const churn = await mount(h(FileCard, {
@@ -341,38 +336,38 @@ describe('FileCard — expansion and locate', () => {
     assert.equal(ops.length, 4)
     assert.ok(text(ops[0]).includes('read'))
     assert.ok(ops[0].className.includes('lc-fa-op-link'))
-    assert.ok(text(ops[1]).includes('+2') && text(ops[1]).includes('−1'))
+    assertTextIncludesAll(text(ops[1]), ['+2', '−1'])
     assert.ok(text(ops[2]).includes('−2') && !text(ops[2]).includes('+'))
     assert.ok(ops[2].querySelector('.lc-br-err-dot') !== null)
     assert.ok(text(ops[3]).includes('—'))
     await click(ops[1])
     assert.deepEqual(located, [5])
-    assert.ok(query(m.container, '.lc-fa-ops') !== null)
+    assertElementExists(m.container, '.lc-fa-ops')
     await click(rowByTitle(m.container, '/src/a.ts'))
-    assert.equal(queryAll(m.container, '.lc-fa-ops').length, 0)
+    assertElementCount(m.container, '.lc-fa-ops', 0)
     await m.unmount()
 
     const stamped = await mount(h(FileCard, { activity: richActivity(), stampOf: seq => (seq === 7 ? { turn: 2, step: 1 } : seq === 3 ? { turn: 3, step: 4 } : null) }))
     await click(rowByTitle(stamped.container, '/src/a.ts'))
     const stampedOps = queryAll(stamped.container, '.lc-fa-op')
     for (const op of stampedOps) assert.equal(op.lastElementChild, query(op, '.lc-fa-op-meta'), 'values and stamp ride the right edge')
-    assert.ok(text(stampedOps[0]).includes('T2 S1') && text(stampedOps[0]).includes(':'), 'the stamp prefixes the time, never replaces it')
-    assert.equal(query(stampedOps[0], '.lc-fa-op-time').getAttribute('title'), 'First carried by the Turn 2 · Step 1 request')
-    assert.equal(query(stampedOps[3], '.lc-fa-op-time').textContent, 'T3 S4')
+    assertTextIncludesAll(text(stampedOps[0]), ['T2 S1', ':'], 'the stamp prefixes the time, never replaces it')
+    assertElementAttribute(stampedOps[0], '.lc-fa-op-time', 'title', 'First carried by the Turn 2 · Step 1 request')
+    assertElementText(stampedOps[3], '.lc-fa-op-time', 'T3 S4')
     const unstamped = stampedOps[1]
     assert.ok(!text(unstamped).includes('T2 S1'))
-    assert.equal(query(unstamped, '.lc-fa-op-time').getAttribute('title'), null)
-    assert.ok(query(unstamped, '.lc-fa-op-meta .lc-fa-delta') !== null)
+    assertElementAttribute(unstamped, '.lc-fa-op-time', 'title', null)
+    assertElementExists(unstamped, '.lc-fa-op-meta .lc-fa-delta')
     await stamped.unmount()
   })
 
   test('a search op shows its pattern detail; the expanded log lists every op', async () => {
     const m = await mount(h(FileCard, { activity: richActivity() }))
     await click(rowByTitle(m.container, '/src/'))
-    assert.ok(text(query(m.container, '.lc-fa-ops')).includes('needle'))
+    assert.ok(textOfElement(m.container, '.lc-fa-ops').includes('needle'))
     await click(rowByTitle(m.container, '/var/many.log'))
     const many = query(m.container, '.lc-fa-ops')
-    assert.equal(queryAll(many, '.lc-fa-op').length, 9)
+    assertElementCount(many, '.lc-fa-op', 9)
     await m.unmount()
 
     const detailed = await mount(h(FileCard, {
@@ -391,11 +386,11 @@ describe('FileCard — expansion and locate', () => {
       }),
     }))
     await click(rowByTitle(detailed.container, '/src/a.ts'))
-    assert.ok(text(query(detailed.container, '.lc-fa-ops')).includes('Read failing test and its fixture'), 'a nested PTC op tells why (its program)')
+    assert.ok(textOfElement(detailed.container, '.lc-fa-ops').includes('Read failing test and its fixture'), 'a nested PTC op tells why (its program)')
     await click(rowByTitle(detailed.container, '/src/a.ts'))
     await click(rowByTitle(detailed.container, '/src/b.ts'))
-    const detail = text(query(detailed.container, '.lc-fa-ops'))
-    assert.ok(detail.includes('needle') && detail.includes('3 hits'), 'a meta search op shows its pattern and hit count')
+    const detail = textOfElement(detailed.container, '.lc-fa-ops')
+    assertTextIncludesAll(detail, ['needle', '3 hits'], 'a meta search op shows its pattern and hit count')
     await detailed.unmount()
   })
 
@@ -427,8 +422,8 @@ describe('FileCard — expansion and locate', () => {
   test('without a locate hook the op lines render inert', async () => {
     const m = await mount(h(FileCard, { activity: richActivity() }))
     await click(queryAll(m.container, '.lc-fa-row')[0])
-    assert.equal(queryAll(m.container, 'button.lc-fa-op').length, 0)
-    assert.ok(queryAll(m.container, 'div.lc-fa-op').length > 0)
+    assertElementCount(m.container, 'button.lc-fa-op', 0)
+    assertElementExists(m.container, 'div.lc-fa-op')
     await m.unmount()
   })
 
@@ -475,20 +470,20 @@ describe('FileCard — workspace display and system open', () => {
     const rel = rowOf(m.container, 'rel/b.md')
     assert.ok(rel.querySelector('.lc-fa-path em')?.textContent === './rel/')
     const pat = rowOf(m.container, 'needle')
-    assert.equal(pat.querySelector('.lc-fa-path em'), null)
+    assertElementMissing(pat, '.lc-fa-path em')
     assert.ok(baseOf(pat).textContent === 'needle')
     const escaped = rowOf(m.container, '\\bfoo\\b')
-    assert.equal(escaped.querySelector('.lc-fa-path em'), null)
+    assertElementMissing(escaped, '.lc-fa-path em')
     assert.ok(baseOf(escaped).textContent === '\\bfoo\\b')
     const dot = rowOf(m.container, './dot/c.ts')
     assert.ok(dot.querySelector('.lc-fa-path em')?.textContent === './dot/')
-    assert.equal(queryAll(m.container, '.lc-fa-meta-delta').length, 0, 'no line activity drops the aggregate delta pill')
+    assertElementCount(m.container, '.lc-fa-meta-delta', 0, 'no line activity drops the aggregate delta pill')
     const aName = baseOf(rowOf(m.container, '/repo/src/a.ts'))
     assert.ok(aName.className.includes('lc-fa-file'))
     assert.equal(aName.getAttribute('title'), 'Open on your system')
     await click(aName)
     assert.deepEqual(opened, ['/repo/src/a.ts'])
-    assert.equal(queryAll(m.container, '.lc-fa-ops').length, 0)
+    assertElementCount(m.container, '.lc-fa-ops', 0)
     await click(baseOf(rowOf(m.container, '/etc/hosts')))
     assert.deepEqual(opened, ['/repo/src/a.ts', '/etc/hosts'])
     assert.equal(baseOf(rowOf(m.container, 'needle')).className.includes('lc-fa-file'), false)
@@ -520,7 +515,7 @@ describe('FileCard — workspace display and system open', () => {
     assert.equal(inside.querySelector('.lc-fa-path em')?.textContent, '.\\src\\client\\')
     assert.equal(baseOf(inside).textContent, 'fleet.css')
     const root = rowOf(m.container, 'C:\\repo')
-    assert.equal(root.querySelector('.lc-fa-path em'), null)
+    assertElementMissing(root, '.lc-fa-path em')
     assert.equal(baseOf(root).textContent, '.')
     const sibling = rowOf(m.container, 'C:\\repo-sibling\\x.ts')
     assert.equal(sibling.querySelector('.lc-fa-path em')?.textContent, 'C:\\repo-sibling\\')
@@ -584,22 +579,22 @@ describe('FileCard — workspace display and system open', () => {
     const a = rowOf(m.container, '/repo/src/a.ts')
     assert.equal(a.querySelector('.lc-fa-path em')?.textContent, './src/')
     assert.equal(baseOf(a).textContent, 'a.ts')
-    assert.equal(query(a, '.lc-fa-b-read').textContent, '2')
-    assert.equal(query(a, '.lc-fa-b-write').textContent, '1')
-    assert.equal(query(rowOf(m.container, '/repo/src/b.ts'), '.lc-fa-b-read').textContent, '2')
-    assert.ok(text(query(m.container, '.lc-fa-meta')).includes('2 files'))
+    assertElementText(a, '.lc-fa-b-read', '2')
+    assertElementText(a, '.lc-fa-b-write', '1')
+    assertElementText(rowOf(m.container, '/repo/src/b.ts'), '.lc-fa-b-read', '2')
+    assert.ok(textOfElement(m.container, '.lc-fa-meta').includes('2 files'))
     await click(a)
-    assert.equal(queryAll(m.container, '.lc-fa-op').length, 3)
+    assertElementCount(m.container, '.lc-fa-op', 3)
     await m.unmount()
   })
 
   test('without an opener (or without the workspace) the file names render inert', async () => {
     const m1 = await mount(h(FileCard, { activity: workspaceActivity(), workspace: '/repo' }))
-    assert.equal(queryAll(m1.container, '.lc-fa-file').length, 0)
+    assertElementCount(m1.container, '.lc-fa-file', 0)
     await m1.unmount()
     const opened: string[] = []
     const m2 = await mount(h(FileCard, { activity: workspaceActivity(), onOpen: p => { opened.push(p) } }))
-    assert.equal(queryAll(m2.container, '.lc-fa-file').length, 2)
+    assertElementCount(m2.container, '.lc-fa-file', 2)
     await click(baseOf(rowOf(m2.container, 'rel/b.md')))
     assert.deepEqual(opened, [])
     await m2.unmount()
@@ -638,7 +633,7 @@ describe('FileCard — workspace display and system open', () => {
 describe('FileCard — the split generation detail states', () => {
   test('a pending detail read shows the loading note; a failed one arms its retry, or keeps the plain empty claim without one', async () => {
     const m = await mount(h(FileCard, { activity: richActivity({ entries: [] }), state: 'loading', onRetry: () => {} }))
-    assert.ok(query(m.container, '.lc-loading-lane') !== null, 'a pending read paints the loading lane')
+    assertElementExists(m.container, '.lc-loading-lane', 'a pending read paints the loading lane')
     assert.ok(!text(m.container).includes('No file reads'))
     await m.unmount()
 
@@ -669,14 +664,14 @@ describe('FileCard — the stats board\'s kind focus', () => {
 
     await typeSearch(m.container, 'a.ts')
     await click(rowByTitle(m.container, '/src/a.ts'))
-    assert.equal(queryAll(m.container, '.lc-fa-ops').length, 1)
+    assertElementCount(m.container, '.lc-fa-ops', 1)
     await m.update(h(FileCard, props('image')))
     assert.equal(handled.length, 2)
     assert.ok(chipByLabel(m.container, 'Images').className.includes('lc-gran-on'))
     assert.ok(!chipByLabel(m.container, 'Read').className.includes('lc-gran-on'))
     assert.deepEqual(queryAll(m.container, '.lc-fa-row').map(r => r.title), ['/shots/ui.png'])
     assert.equal(query<HTMLInputElement>(m.container, 'input.lc-fa-search').value, '', 'the text lens is dropped')
-    assert.equal(queryAll(m.container, '.lc-fa-ops').length, 0, 'no row stays open across the jump')
+    assertElementCount(m.container, '.lc-fa-ops', 0, 'no row stays open across the jump')
 
     await m.update(h(FileCard, { activity: richActivity(), filterFocus: null, onFilterFocusHandled: () => { handled.push(handled.length + 1) } }))
     assert.equal(handled.length, 2, 'the cleared request never fires')
@@ -811,8 +806,8 @@ describe('FileCard row windowing', () => {
       assert.equal(toggle.getAttribute('aria-expanded'), 'false')
       assert.ok((toggle.getAttribute('aria-label') ?? '').length > 0)
       await act(async () => { toggle.click() })
-      assert.ok(query(m.container, '.lc-fa-ops') !== null, 'the row expands')
-      assert.equal(query(m.container, '.lc-fa-toggle').getAttribute('aria-expanded'), 'true')
+      assertElementExists(m.container, '.lc-fa-ops', 'the row expands')
+      assertElementAttribute(m.container, '.lc-fa-toggle', 'aria-expanded', 'true')
       assert.ok(queryAll(m.container, '.lc-fa-slot').length < 60, 'the expanded row keeps the list windowed')
       const observer = ControlledResizeObserver.rowObserver(target => target.classList.contains('lc-fa-slot'))
       const expanded = observer.targets.find(target => (target as HTMLElement).querySelector('.lc-fa-ops') !== null)
@@ -848,8 +843,8 @@ describe('FileCard row windowing', () => {
         .find(button => text(button) === kit.t('files.sort.latest'))
       assert.ok(latest !== undefined)
       await click(latest)
-      assert.equal(queryAll(m.container, '.lc-fa-slot').length, 3)
-      assert.ok(text(query(m.container, '.lc-fa-meta')).includes('3 files'))
+      assertElementCount(m.container, '.lc-fa-slot', 3)
+      assert.ok(textOfElement(m.container, '.lc-fa-meta').includes('3 files'))
     } finally {
       await m.unmount()
     }
@@ -861,7 +856,7 @@ describe('FileCard row windowing', () => {
       const m = await mount(h(FileCard, { activity: activityOf(200), state: 'ready' as const }))
       const rendered = queryAll(m.container, '.lc-fa-slot').length
       assert.ok(rendered < 200, `narrow pane bounded (${rendered})`)
-      assert.ok(text(query(m.container, '.lc-fa-meta')).includes('200 files'), 'the header counts the full model')
+      assert.ok(textOfElement(m.container, '.lc-fa-meta').includes('200 files'), 'the header counts the full model')
       await m.unmount()
     } finally {
       stubClientSizes({ 'lc-fa-list': { width: 500, height: LIST_HEIGHT } })

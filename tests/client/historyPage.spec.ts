@@ -137,10 +137,7 @@ describe('pageNodesOf — the durable-page mapper', () => {
     assert.deepEqual(nodes.get(42), { kind: 'compaction', seq: 42, summary: null }, 'summary outside the page degrades to null')
     const plain = pageNodesOf([row('user/message', 43, { source: { kind: 'plugin', plugin: 'other' }, content: [] })])
     assert.equal(plain.get(43)?.kind, 'user')
-    assert.deepEqual(
-      pageNodesOf([{ event: { type: 'user/message', seq: 44, data: 'scalar' } }]).get(44),
-      { kind: 'user', seq: 44, content: [] },
-    )
+    assert.deepEqual(pageNodesOf([{ event: { type: 'user/message', seq: 44, data: 'scalar' } }]).get(44), { kind: 'user', seq: 44, content: [] })
   })
 })
 
@@ -406,11 +403,7 @@ describe('subagent sessions — the read carries the durable parent address (iss
     const tools = await fetch(8)
     assert.equal(tools?.tools[0]?.name, 'bash')
     assert.equal(tools?.tools[0]?.description, 'run a command')
-    assert.deepEqual(calls, [{
-      address: { kind: 'subagent', parentSessionId: 'parent', childSessionId: 'child', mode: 'continuable' },
-      throughSeq: 7,
-      beforeSeq: 8,
-    }])
+    assert.deepEqual(calls, [{ address: { kind: 'subagent', parentSessionId: 'parent', childSessionId: 'child', mode: 'continuable' }, throughSeq: 7, beforeSeq: 8 }])
     ctx.dispose()
   })
 
@@ -423,9 +416,7 @@ describe('subagent sessions — the read carries the durable parent address (iss
         : undefined),
     })
     await makeContentFetcher(resolverFor(ctx, 'grandchild'))!(3)
-    assert.deepEqual((calls[0] as { address: unknown }).address, {
-      kind: 'subagent', parentSessionId: 'child', childSessionId: 'grandchild', mode: 'one-shot',
-    })
+    assert.deepEqual((calls[0] as { address: unknown }).address, { kind: 'subagent', parentSessionId: 'child', childSessionId: 'grandchild', mode: 'one-shot' })
     ctx.dispose()
   })
 

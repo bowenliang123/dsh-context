@@ -130,10 +130,7 @@ describe('panelSeries: milestone flags', () => {
       event(13, 'inject', { sub: 'skill', name: 'review' }),
       event(15, 'goal-create'),
     ])
-    assert.deepEqual(flags.map(flag => [flag.targetIdx, flag.targetSeq, flag.leadKind]), [
-      [0, 12, 'skill'],
-      [1, 14, 'skill'],
-    ])
+    assert.deepEqual(flags.map(flag => [flag.targetIdx, flag.targetSeq, flag.leadKind]), [[0, 12, 'skill'], [1, 14, 'skill']])
     assert.equal(flags.some(flag => flag.entries.some(entry => entry.kind === 'compaction' || entry.kind === 'prune')), false)
   })
 
@@ -162,10 +159,7 @@ describe('panelSeries: milestone flags', () => {
       event(3, 'prune'),
       event(22, 'model', { from: 'a', to: 'b' }),
     ])
-    assert.deepEqual(flags.map(flag => [flag.targetIdx, flag.targetSeq]), [
-      [0, 3],
-      [19, 22],
-    ])
+    assert.deepEqual(flags.map(flag => [flag.targetIdx, flag.targetSeq]), [[0, 3], [19, 22]])
   })
 
   test('an event newer than the newest painted step has no bar to land on', () => {

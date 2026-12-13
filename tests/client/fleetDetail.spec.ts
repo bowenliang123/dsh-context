@@ -77,10 +77,7 @@ describe('fleetDetailOf — the sanitizing parse', () => {
         { seq: 6, time: 60, to: '', mode: 'one-shot' },
       ],
     })
-    assert.deepEqual(detail?.roster, [
-      { name: 'worker', description: 'duty', provider: 'spawn', context: 'fork' },
-      { name: 'bare', description: '' },
-    ])
+    assert.deepEqual(detail?.roster, [{ name: 'worker', description: 'duty', provider: 'spawn', context: 'fork' }, { name: 'bare', description: '' }])
     assert.deepEqual(detail?.lastReply, { time: 42, text: '报告完毕' })
     assert.deepEqual(detail?.delegations, [{ seq: 1, time: 10, to: 'one', mode: 'one-shot', label: 'Inspect' }])
     assert.equal(fleetDetailOf({ lastReply: { text: 1 } })?.lastReply, undefined)
@@ -114,10 +111,7 @@ describe('fleetSummaryOf and fleetBatchOf — the wire decoders', () => {
     assert.equal(summary.rootId, 'root')
     assert.equal(summary.rootCreatedAt, 1234)
     assert.equal(summary.detail.messagesTotal, 4)
-    assert.deepEqual(summary.members, [
-      { id: 'kid', createdAt: 7, mode: 'continuable', label: 'Inspect', name: 'agent-1', description: 'duty', phase: 'active' },
-      { id: 'bare' },
-    ])
+    assert.deepEqual(summary.members, [{ id: 'kid', createdAt: 7, mode: 'continuable', label: 'Inspect', name: 'agent-1', description: 'duty', phase: 'active' }, { id: 'bare' }])
     assert.equal(summary.familySize, 3)
     assert.deepEqual(summary.counts, { root: { readAt: 100, messagesTotal: 4, delegationsCount: 2 } })
   })
@@ -193,10 +187,7 @@ describe('the fleet fetchers', () => {
     assert.equal(summary?.rootId, 'root')
     const batch = await makeFleetBatchFetcher(['x'], 'preview', 'root')!()
     assert.deepEqual(batch?.missing, ['x'])
-    assert.deepEqual(bodies, [
-      { sessionId: 'root', summary: true },
-      { batch: { ids: ['x'], mode: 'preview', rootId: 'root' } },
-    ])
+    assert.deepEqual(bodies, [{ sessionId: 'root', summary: true }, { batch: { ids: ['x'], mode: 'preview', rootId: 'root' } }])
     assert.equal(makeFleetSummaryFetcher(''), undefined)
     assert.equal(makeFleetBatchFetcher([], 'preview'), undefined)
     const signal = new AbortController().signal
@@ -324,25 +315,8 @@ describe('settledVariantOf, mergeDelegations and mergeComms', () => {
       ['empty', { messages: [], truncated: false }],
     ])
     const rows = mergeComms(details)
-    assert.deepEqual(rows.map(row => [row.to, row.time, row.kind]), [
-      ['a', 300, 'settled'],
-      ['b', 200, 'mailbox'],
-      ['a', 100, 'relay'],
-    ])
-    assert.deepEqual(rows[0], {
-      key: 'a:3:300:settled',
-      to: 'a',
-      seq: 3,
-      time: 300,
-      kind: 'settled',
-      from: 'b',
-      text: 'b finished',
-      clipped: true,
-      summary: 'summary',
-      report: 'report',
-      structured: '{"ok":true}',
-      diagnostic: 'diag',
-    })
+    assert.deepEqual(rows.map(row => [row.to, row.time, row.kind]), [['a', 300, 'settled'], ['b', 200, 'mailbox'], ['a', 100, 'relay']])
+    assert.deepEqual(rows[0], { key: 'a:3:300:settled', to: 'a', seq: 3, time: 300, kind: 'settled', from: 'b', text: 'b finished', clipped: true, summary: 'summary', report: 'report', structured: '{"ok":true}', diagnostic: 'diag' })
     assert.equal(rows[2].from, 'b')
     assert.equal(rows[1].fromName, 'lead')
     const tied = new Map<string, FleetDetail>([
@@ -467,25 +441,15 @@ describe('commsAgentsOf — team branch', () => {
       ]),
       kit.t,
     )
-    assert.deepEqual(agents.get('root'), {
-      id: 'root', name: 'Lead', role: 'lead', self: true, hue: LEAD_HUE, initials: 'LE2', description: 'Main Agent',
-    })
-    assert.deepEqual(agents.get('w1'), {
-      id: 'w1', name: 'worker-bee', role: 'teammate', self: false, hue: familyHue(1), initials: 'WB', description: 'schema duty',
-    })
+    assert.deepEqual(agents.get('root'), { id: 'root', name: 'Lead', role: 'lead', self: true, hue: LEAD_HUE, initials: 'LE2', description: 'Main Agent' })
+    assert.deepEqual(agents.get('w1'), { id: 'w1', name: 'worker-bee', role: 'teammate', self: false, hue: familyHue(1), initials: 'WB', description: 'schema duty' })
     assert.deepEqual(agents.get('w2'), { id: 'w2', name: 'side-quest', role: 'teammate', self: false, hue: familyHue(2), initials: 'SQ' })
     assert.deepEqual(agents.get('w3'), { id: 'w3', name: 'tests-a', role: 'teammate', self: false, hue: familyHue(2), initials: 'TA' })
     assert.deepEqual(agents.get('w4'), { id: 'w4', name: 'cold-scout', role: 'subagent', self: false, hue: familyHue(4), initials: 'CS' })
     assert.deepEqual(agents.get('w6'), { id: 'w6', name: 'w6', role: 'teammate', self: false, hue: familyHue(5), initials: 'W6' })
-    assert.deepEqual(agents.get('w9'), {
-      id: 'w9', name: 'ghost-nine', role: 'teammate', self: false, hue: familyHue(3), initials: 'GN', description: 'ghost duty',
-    })
-    assert.deepEqual(agents.get('w10'), {
-      id: 'w10', name: 'ghost-plain', role: 'teammate', self: false, hue: familyHue(4), initials: 'GP',
-    })
-    assert.deepEqual(agents.get('remote-lead'), {
-      id: 'remote-lead', name: 'Lead', role: 'lead', self: false, hue: LEAD_HUE, initials: 'LE1',
-    })
+    assert.deepEqual(agents.get('w9'), { id: 'w9', name: 'ghost-nine', role: 'teammate', self: false, hue: familyHue(3), initials: 'GN', description: 'ghost duty' })
+    assert.deepEqual(agents.get('w10'), { id: 'w10', name: 'ghost-plain', role: 'teammate', self: false, hue: familyHue(4), initials: 'GP' })
+    assert.deepEqual(agents.get('remote-lead'), { id: 'remote-lead', name: 'Lead', role: 'lead', self: false, hue: LEAD_HUE, initials: 'LE1' })
   })
 })
 
@@ -508,12 +472,8 @@ describe('commsAgentsOf — no team', () => {
       ]),
       kit.t,
     )
-    assert.deepEqual(agents.get('root'), {
-      id: 'root', name: 'Lead', role: 'lead', self: true, hue: LEAD_HUE, initials: 'LE', description: 'Main Agent',
-    })
-    assert.deepEqual(agents.get('w2'), {
-      id: 'w2', name: 'scout', role: 'teammate', self: false, hue: familyHue(2), initials: 'SC', description: 'side-quest',
-    })
+    assert.deepEqual(agents.get('root'), { id: 'root', name: 'Lead', role: 'lead', self: true, hue: LEAD_HUE, initials: 'LE', description: 'Main Agent' })
+    assert.deepEqual(agents.get('w2'), { id: 'w2', name: 'scout', role: 'teammate', self: false, hue: familyHue(2), initials: 'SC', description: 'side-quest' })
     assert.deepEqual(agents.get('w3'), { id: 'w3', name: 'side-quest', role: 'teammate', self: false, hue: familyHue(3), initials: 'SQ' })
     assert.deepEqual(agents.get('w4'), { id: 'w4', name: 'cold-scout', role: 'subagent', self: false, hue: familyHue(4), initials: 'CS' })
     assert.deepEqual(agents.get('solo'), { id: 'solo', name: 'Solo session', role: 'agent', self: true, hue: LEAD_HUE, initials: 'SS' })
@@ -525,19 +485,10 @@ describe('fallback identity', () => {
   const attested = new Map([['session-attested', 'legacy-worker']])
 
   test('a mailbox name, an attested id, a session title, an unknown party, and a short id each resolve', () => {
-    assert.deepEqual(fallbackAgentOf(`${NAME_PARTY_PREFIX}Bee`, titles, attested, kit.t), {
-      id: `${NAME_PARTY_PREFIX}Bee`, name: 'Bee', role: 'other', self: false, hue: NEUTRAL_HUE,
-    })
-    assert.deepEqual(fallbackAgentOf('session-attested', titles, attested, kit.t), {
-      id: 'session-attested', name: 'legacy-worker', role: 'other', self: false, hue: NEUTRAL_HUE,
-    })
-    assert.deepEqual(fallbackAgentOf('session-titled', titles, attested, kit.t), {
-      id: 'session-titled', name: 'Titled Session', role: 'other', self: false, hue: NEUTRAL_HUE,
-      description: 'session-titled',
-    })
-    assert.deepEqual(fallbackAgentOf(UNKNOWN_PARTY, titles, attested, kit.t), {
-      id: UNKNOWN_PARTY, name: kit.t('fleet.comms.unknown'), role: 'other', self: false, hue: NEUTRAL_HUE,
-    })
+    assert.deepEqual(fallbackAgentOf(`${NAME_PARTY_PREFIX}Bee`, titles, attested, kit.t), { id: `${NAME_PARTY_PREFIX}Bee`, name: 'Bee', role: 'other', self: false, hue: NEUTRAL_HUE })
+    assert.deepEqual(fallbackAgentOf('session-attested', titles, attested, kit.t), { id: 'session-attested', name: 'legacy-worker', role: 'other', self: false, hue: NEUTRAL_HUE })
+    assert.deepEqual(fallbackAgentOf('session-titled', titles, attested, kit.t), { id: 'session-titled', name: 'Titled Session', role: 'other', self: false, hue: NEUTRAL_HUE, description: 'session-titled' })
+    assert.deepEqual(fallbackAgentOf(UNKNOWN_PARTY, titles, attested, kit.t), { id: UNKNOWN_PARTY, name: kit.t('fleet.comms.unknown'), role: 'other', self: false, hue: NEUTRAL_HUE })
     assert.deepEqual(fallbackAgentOf('deadbeef-0000-1111-2222-333333333333', titles, attested, kit.t), {
       id: 'deadbeef-0000-1111-2222-333333333333', name: kit.t('fleet.comms.agentId', { id: 'deadbeef…' }), role: 'other', self: false, hue: NEUTRAL_HUE,
     })
@@ -616,11 +567,7 @@ describe('teamOf — the sanitizing parse', () => {
     ]
     const team = teamOf({ enabled: true, tasks: [] }, catalog, 'root-9')
     assert.ok(team !== null)
-    assert.deepEqual(team.members, [
-      { id: 'root-9', name: 'lead', role: 'lead', phase: 'active' },
-      { id: 'w1', name: 'agent-1', role: 'teammate', phase: 'active' },
-      { id: 'w2', name: 'agent-2', role: 'teammate', phase: 'active' },
-    ])
+    assert.deepEqual(team.members, [{ id: 'root-9', name: 'lead', role: 'lead', phase: 'active' }, { id: 'w1', name: 'agent-1', role: 'teammate', phase: 'active' }, { id: 'w2', name: 'agent-2', role: 'teammate', phase: 'active' }])
     assert.deepEqual(team.tasks, [])
 
     assert.deepEqual(teamOf({ enabled: true, tasks: [] }, catalog)?.members,
@@ -630,8 +577,7 @@ describe('teamOf — the sanitizing parse', () => {
       { id: 'root-9', createdAt: 1, mode: 'continuable', name: 'agent-0' },
     ], 'root-9')
     assert.deepEqual(named?.members, [{ id: 'root-9', name: 'lead', role: 'lead', phase: 'active' }], 'a catalog row equal to the carrier never shadows the Lead')
-    assert.deepEqual(teamOf({ enabled: true, tasks: [] }, 'nope', 'root-9')?.members,
-      [{ id: 'root-9', name: 'lead', role: 'lead', phase: 'active' }])
+    assert.deepEqual(teamOf({ enabled: true, tasks: [] }, 'nope', 'root-9')?.members, [{ id: 'root-9', name: 'lead', role: 'lead', phase: 'active' }])
     assert.equal(teamOf({ members: [{ id: 'r', name: 'lead', role: 'lead', phase: 'active' }] }, catalog, 'root-9')?.members.length, 1, 'a members array keeps the recorded roster and ignores the catalog')
     assert.equal(teamOf({ enabled: false, tasks: [] }, catalog, 'root-9'), null, 'Team mode stays off for a members-less view marked disabled')
   })
@@ -660,10 +606,7 @@ describe('teamOf — the sanitizing parse', () => {
     assert.ok(team !== null)
     assert.deepEqual(team.members, [{ id: 'w9', name: 'nine', role: 'teammate', phase: 'provisioning' }])
     assert.equal(team.tasks.length, 1)
-    assert.deepEqual(team.tasks[0], {
-      id: 'task-10', subject: 'kept', description: '', status: 'pending',
-      blockedBy: ['a'], writeScopes: [], ready: false, warnings: [],
-    })
+    assert.deepEqual(team.tasks[0], { id: 'task-10', subject: 'kept', description: '', status: 'pending', blockedBy: ['a'], writeScopes: [], ready: false, warnings: [] })
     assert.equal(team.failure, undefined)
   })
 
@@ -768,8 +711,7 @@ describe('makeAttachmentLocator', () => {
     assert.equal(makeAttachmentLocator(''), undefined)
     const calls = stubFetch(() => jsonReply({ ok: true, value: { path: ALIAS } }))
     const locate = makeAttachmentLocator('s1')!
-    assert.equal(await locate(FILE), ALIAS)
-    assert.equal(await locate(FILE), ALIAS)
+    assert.deepEqual([await locate(FILE), await locate(FILE)], [ALIAS, ALIAS])
     assert.equal(calls.length, 1, 'the second read is served from the cache')
     assert.equal(calls[0].url, 'api/dsh-context/attachment')
     assert.deepEqual(calls[0].body, { sessionId: 's1', attachmentId: 'sha256:f1' })
@@ -791,8 +733,7 @@ describe('makeAttachmentLocator', () => {
       clearAttachmentPaths()
       const calls = stubFetch(answer)
       const locate = makeAttachmentLocator('s1')!
-      assert.equal(await locate(FILE), null)
-      assert.equal(await locate(FILE), null)
+      assert.deepEqual([await locate(FILE), await locate(FILE)], [null, null])
       assert.equal(calls.length, 2, 'a failed resolution is retried, never cached')
       vi.unstubAllGlobals()
     }

@@ -4,6 +4,7 @@ import { Context } from '@deepseek-ai/cordis'
 import { interruptedTurnClosers, type SessionEvent } from '@deepseek-ai/dsh-session'
 import { BACKFILL_ROUTE, watchActivityBackfill } from '../../src/host/backfill'
 import { arm, captureLogs, coldFaces, connectionOf, FAST_PACING, fakeState, trigger, unsupportedFormatError, until, type RouteBox } from './helpers/backfill'
+import { assertTextIncludesAll } from '../assertions'
 import type { ColdReadGate } from '../../src/host/coldRead'
 
 const settle = (ms = 30): Promise<void> => new Promise(resolve => setTimeout(resolve, ms))
@@ -403,8 +404,7 @@ describe('watchActivityBackfill', () => {
     const infos = lines.filter(l => l.level === 'info')
     assert.equal(infos.length, 2, 'the folded count and ONE skip summary for the whole pass')
     assert.match(infos[0].text, /backfilled for 1 session\(s\)/)
-    assert.match(infos[1].text, /skipped 2 session\(s\)/)
-    assert.match(infos[1].text, /sources left unchanged/)
+    assertTextIncludesAll(infos[1].text, ['skipped 2 session(s)', 'sources left unchanged'])
   })
 
   test('a mid-read failure closes the handle (a close failure adds nothing) and the run continues', async () => {
@@ -507,14 +507,10 @@ describe('watchActivityBackfill', () => {
       () => (handle.coverage().total === 3 && handle.coverage().covered === 1 ? true : undefined),
       'the pass published the corpus total and the first folded session',
     )
-    assert.deepEqual(handle.coverage(), {
-      complete: false, remaining: 2, failed: 0, running: true, total: 3, covered: 1, unsupported: 0, unreadable: 0,
-    })
+    assert.deepEqual(handle.coverage(), { complete: false, remaining: 2, failed: 0, running: true, total: 3, covered: 1, unsupported: 0, unreadable: 0 })
     release!()
     await until(() => (handle.coverage().complete ? true : undefined), 'the pass settled')
-    assert.deepEqual(handle.coverage(), {
-      complete: true, remaining: 0, failed: 0, running: false, total: 3, covered: 3, unsupported: 0, unreadable: 0,
-    })
+    assert.deepEqual(handle.coverage(), { complete: true, remaining: 0, failed: 0, running: false, total: 3, covered: 3, unsupported: 0, unreadable: 0 })
     handle()
   })
 
