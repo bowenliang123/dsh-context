@@ -45,8 +45,7 @@ describe('history pages', () => {
     await until(() => store.getSnapshot().detail?.requests.length === 4, 'the full requests never landed')
     assert.deepEqual(store.getSnapshot().detail?.requests.map(row => row.seq), [1, 2, 3, 4])
     assert.deepEqual(store.getSnapshot().detail?.events.map(row => row.seq), [1, 3])
-    assert.ok(calls.includes('requests:3'))
-    assert.ok(calls.includes('events:3'))
+    assert.deepEqual(['requests:3', 'events:3'].filter(call => !calls.includes(call)), [], 'both parts read a page anchored past the seq')
 
     rev = 2
     store.request(2)

@@ -336,14 +336,12 @@ describe('OverviewSkills', () => {
     const row = query(m.container, 'button.lc-ov-tally')
     await hover(row)
     let style = bubble()?.getAttribute('style') ?? ''
-    assert.ok(style.includes('left: 8px'), style)
-    assert.ok(style.includes('top: 6px'), style)
+    assert.ok(style.includes('left: 8px') && style.includes('top: 6px'), style)
     await unhover(row)
     mockRect(row, { left: 500, top: 200, width: 100, bottom: 220 })
     await hover(row)
     style = bubble()?.getAttribute('style') ?? ''
-    assert.ok(style.includes('left: 550px'), style)
-    assert.ok(style.includes('top: 194px'), style)
+    assert.ok(style.includes('left: 550px') && style.includes('top: 194px'), style)
     await unhover(row)
     mockRect(row, { left: 2000, top: 200, width: 100, bottom: 220 })
     await hover(row)
@@ -524,8 +522,7 @@ describe('OverviewUsage', () => {
     assert.equal(queryAll(m.container, '.lc-ov-usage-col').length, 7)
     const days = queryAll(m.container, '.lc-ov-usage-day').map(el => el.textContent)
     assert.deepEqual(days, ['09-10', '09-11', '09-12', '09-13', '09-14', '09-15', '09-16'])
-    assert.ok(text(m.container).includes('Tokens'))
-    assert.ok(text(m.container).includes('Cost'))
+    assert.ok(text(m.container).includes('Tokens') && text(m.container).includes('Cost'), 'the key names both series')
     await m.unmount()
   })
 

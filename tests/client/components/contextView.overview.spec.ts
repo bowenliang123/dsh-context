@@ -182,8 +182,7 @@ describe('ContextView — projection guards', () => {
     }
 
     const m = await mount(h(View, { useProjection: projectionsFor(timeline()) }))
-    assert.ok(text(m.container).includes(DICT_EN['overview.title']))
-    assert.ok(text(m.container).includes(DICT_EN.footer))
+    assert.deepEqual([DICT_EN['overview.title'], DICT_EN.footer].filter(marker => !text(m.container).includes(marker)), [], 'the served projection keeps the tab frame and its footer')
     await m.unmount()
   })
 
@@ -264,12 +263,8 @@ describe('ContextView — baseline gate', () => {
     }))
     assert.ok(m.container.querySelector('.lc-modal-backdrop') !== null)
     const card = query(m.container, '.lc-gate-card')
-    assert.ok(text(card).includes(DICT_EN['gate.title']))
-    assert.ok(text(card).includes('v0.1.1-rc.2'))
-    assert.ok(text(card).includes('v0.2.0-rc.2'))
-    assert.ok(text(m.container).includes(DICT_EN['overview.title']))
-    assert.ok(text(m.container).includes(DICT_EN['timeline.empty']))
-    assert.ok(text(m.container).includes(DICT_EN['events.empty']))
+    assert.deepEqual([DICT_EN['gate.title'], 'v0.1.1-rc.2', 'v0.2.0-rc.2'].filter(marker => !text(card).includes(marker)), [], 'the gate card names the baseline and both versions')
+    assert.deepEqual([DICT_EN['overview.title'], DICT_EN['timeline.empty'], DICT_EN['events.empty']].filter(marker => !text(m.container).includes(marker)), [], 'the gated tab still paints its empty sections')
     await click(buttonByText(m.container, DICT_EN['gate.ok']))
     assert.equal(m.container.querySelector('.lc-modal-backdrop'), null)
     assert.ok(text(m.container).includes(DICT_EN['stats.title']))
@@ -387,8 +382,7 @@ describe('ContextView — locale and settings', () => {
     for (const [sessionId, ctx, shown, hidden] of cases) {
       const m = await mount(h(makeView(ctx), { sessionId, useProjection: projectionsFor(costed) }))
       await flush()
-      assert.ok(text(m.container).includes(shown), `${sessionId}: ${shown}`)
-      assert.ok(!text(m.container).includes(hidden), `${sessionId}: no ${hidden}`)
+      assert.ok(text(m.container).includes(shown) && !text(m.container).includes(hidden), `${sessionId}: ${shown}, never ${hidden}`)
       await m.unmount()
     }
   })
@@ -440,13 +434,11 @@ describe('ContextView — error boundary', () => {
       }
       const View = makeView(new TestClientCtx(), flaky)
       const m = await mount(h(View, { sessionId: 'sv-err', useProjection: projectionsFor(richTimeline()) }))
-      assert.ok(text(m.container).includes(DICT_EN.error))
-      assert.ok(text(m.container).includes('boom-settings'))
+      assert.deepEqual([DICT_EN.error, 'boom-settings'].filter(marker => !text(m.container).includes(marker)), [], 'the error card carries the settings failure')
 
       fail = false
       await click(query(m.container, '.lc-error-retry'))
-      assert.ok(text(m.container).includes(DICT_EN['overview.title']))
-      assert.ok(!text(m.container).includes(DICT_EN.error))
+      assert.ok(text(m.container).includes(DICT_EN['overview.title']) && !text(m.container).includes(DICT_EN.error), 'the retry rebuilds the tab and drops the error card')
       await m.unmount()
     } finally {
       silenceErrors()

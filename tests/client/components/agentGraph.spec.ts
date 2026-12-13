@@ -43,16 +43,13 @@ describe('AgentGraph — the family tree', () => {
     assert.equal(cards.length, 3)
 
     const rendered = text(m.container)
-    assert.ok(rendered.includes('3 agents'))
-    assert.ok(rendered.includes('2 running'))
-    assert.ok(rendered.includes('2.3k tokens in context'))
+    assert.deepEqual(['3 agents', '2 running', '2.3k tokens in context'].filter(token => !rendered.includes(token)), [], 'the chips count the family, the running agents, and the context tokens')
 
     const self = query(m.container, '.lc-agent-card.lc-agent-self')
     assert.equal(self.getAttribute('data-agent'), 'root')
     assert.equal(self.getAttribute('role'), null)
     assert.equal(self.getAttribute('tabindex'), null)
-    assert.ok(text(self).includes('50%'))
-    assert.ok(text(self).includes('1.2k'))
+    assert.ok(text(self).includes('50%') && text(self).includes('1.2k'), 'the self card paints its occupancy share and tokens')
     assert.ok(self.querySelector('.lc-agent-self-badge') !== null)
     assert.ok(query(m.container, '[data-agent="worker"]').querySelector('.lc-agent-self-badge') === null)
 
@@ -62,10 +59,7 @@ describe('AgentGraph — the family tree', () => {
 
     const worker = query(m.container, '[data-agent="worker"]')
     assert.equal(worker.getAttribute('role'), 'button')
-    assert.ok(text(worker).includes('worker-bee'))
-    assert.ok(text(worker).includes('83%'))
-    assert.ok(text(worker).includes('150'))
-    assert.ok(text(worker).includes('42s'))
+    assert.deepEqual(['worker-bee', '83%', '150', '42s'].filter(token => !text(worker).includes(token)), [], 'the worker card paints its label, occupancy, billed tokens, and duration')
     assert.equal(query(worker, '.lc-agent-meta-text').textContent, '42s · 5 steps')
     assert.equal(query(self, '.lc-agent-meta-text').textContent, '6m27s · 3 steps')
     assert.equal(self.style.width, worker.style.width)
@@ -81,14 +75,8 @@ describe('AgentGraph — the family tree', () => {
     assert.equal(query(done, '.lc-agent-meta').textContent, '9s95%')
 
     const inspector = query(m.container, '.lc-agents-inspector')
-    assert.ok(text(inspector).includes('Main Agent'))
-    assert.ok(text(inspector).includes('current'))
-    assert.ok(text(inspector).includes('500 / 1.0k · 50%'))
-    assert.ok(text(inspector).includes('3 steps'))
-    assert.ok(text(inspector).includes('1.2k billed'))
+    assert.deepEqual(['Main Agent', 'current', '500 / 1.0k · 50%', '3 steps', '1.2k billed', 'User Messages', '≈500 (100%)'].filter(token => !text(inspector).includes(token)), [], 'the inspector paints identity, figures, and composition shares')
     assert.ok(!text(inspector).includes(DICT_EN['fleet.open']))
-    assert.ok(text(inspector).includes('User Messages'))
-    assert.ok(text(inspector).includes('≈500 (100%)'))
 
     assert.equal(queryAll(m.container, '.lc-agents-legend-item').length, 9)
 
@@ -124,14 +112,7 @@ describe('AgentGraph — the family tree', () => {
     const worker = query(m.container, '[data-agent="worker"]')
     await hover(worker)
     const inspector = query(m.container, '.lc-agents-inspector')
-    assert.ok(text(inspector).includes('worker-bee'))
-    assert.ok(text(inspector).includes('continuable'))
-    assert.ok(text(inspector).includes('5 steps'))
-    assert.ok(text(inspector).includes('150 billed'))
-    assert.ok(text(inspector).includes('42s'))
-    assert.ok(text(inspector).includes(DICT_EN['fleet.open']))
-    assert.ok(text(inspector).includes('System Prompt'))
-    assert.ok(text(inspector).includes('≈800 (96%)'))
+    assert.deepEqual(['worker-bee', 'continuable', '5 steps', '150 billed', '42s', DICT_EN['fleet.open'], 'System Prompt', '≈800 (96%)'].filter(token => !text(inspector).includes(token)), [], 'the inspector paints the hovered member with its figures, open affordance, and composition')
     assert.ok(worker.classList.contains('lc-agent-hover'))
     assert.ok(query(m.container, '.lc-agents-canvas').classList.contains('lc-agents-focus'))
     assert.ok(worker.classList.contains('lc-agent-on'))
@@ -159,8 +140,7 @@ describe('AgentGraph — the family tree', () => {
 
     await hover(query(m.container, '[data-agent="done"]'))
     const doneInspector = query(m.container, '.lc-agents-inspector')
-    assert.ok(text(doneInspector).includes('one-shot'))
-    assert.ok(text(doneInspector).includes('950 / 1.0k · 95%'))
+    assert.ok(text(doneInspector).includes('one-shot') && text(doneInspector).includes('950 / 1.0k · 95%'), 'the done card paints its one-shot identity and figures')
     assert.equal(doneInspector.querySelector('.lc-agents-inspector-parts'), null)
     await unhover(query(m.container, '[data-agent="done"]'))
     await act(async () => {
@@ -317,9 +297,7 @@ describe('AgentGraph — the family tree', () => {
     const ViewZh = makeView(new FakeSessions(byId), { locale: 'zh' })
     const mz = await mount(h(ViewZh, { sessionId: 'root', self: selfStats() }))
     await until(() => text(query(mz.container, '[data-agent="worker"]')).includes('¥6.00'), 'zh cost read')
-    assert.ok(text(mz.container).includes('Agent 网络'), 'the zh title')
-    assert.ok(text(mz.container).includes('当前'), 'the zh self marker')
-    assert.ok(text(mz.container).includes('4 个 Agent'), 'the zh kit localizes the chips')
+    assert.deepEqual(['Agent 网络', '当前', '4 个 Agent'].filter(token => !text(mz.container).includes(token)), [], 'the zh kit localizes the title, the self marker, and the chips')
     await hover(query(mz.container, '[data-agent="worker"]'))
     assert.ok(text(query(mz.container, '.lc-agents-inspector')).includes('多轮'), 'the zh inspector copy')
     await mz.unmount()
@@ -361,8 +339,7 @@ describe('AgentGraph — running-only filter', () => {
     assert.equal(gran.length, 2)
     assert.equal(gran[0].textContent, 'All3')
     assert.equal(gran[1].textContent, 'Running2')
-    assert.ok(text(m.container).includes('3 agents'))
-    assert.ok(text(m.container).includes('2 running'))
+    assert.ok(text(m.container).includes('3 agents') && text(m.container).includes('2 running'), 'the header counts the whole family and the running agents')
     await m.unmount()
 
     const solo = await mount(h(

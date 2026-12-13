@@ -357,8 +357,7 @@ describe('the attachment block', () => {
     const card = query(m.container, '.lc-att-item')
     assert.ok(text(query(card, '.lc-att-name')).includes('File'))
     assert.equal(text(query(card, '.lc-att-ext')), 'File', 'the kind stands in for a missing extension')
-    assert.ok(!text(card).includes('Size'))
-    assert.ok(!text(card).includes('Token'))
+    assert.ok(!text(card).includes('Size') && !text(card).includes('Token'), 'no size or token row without a named file')
     await m.unmount()
 
     const image = await mountSection({ attachments: [{ kind: 'image', attachmentId: 'sha256:i2', name: 'x.png', width: 10, height: 20 }] })

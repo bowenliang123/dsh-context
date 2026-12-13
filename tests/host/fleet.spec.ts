@@ -690,7 +690,6 @@ describe('fleet batch', () => {
     }
     assert.equal(r.value.total, 16, 'the batch is capped at sixteen accepted ids')
     assert.deepEqual(r.value.missing.sort(), ['drop', 'junk'])
-    assert.equal(Object.keys(r.value.rows).length, 14)
     assert.deepEqual(Object.keys(r.value.rows).sort(), ['a', 'ok-0', 'ok-1', 'ok-10', 'ok-11', 'ok-12', 'ok-2', 'ok-3', 'ok-4', 'ok-5', 'ok-6', 'ok-7', 'ok-8', 'ok-9'])
     assert.equal(query.disposeCount(), 14, 'every served observation is disposed')
   })

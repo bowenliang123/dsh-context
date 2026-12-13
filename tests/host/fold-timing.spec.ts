@@ -859,7 +859,6 @@ describe('cumulative tallies in the fold', () => {
     const drive = driveTimeline(log)
     assert.equal(Object.keys(drive.state.toolTally ?? {}).length, 128)
     assert.equal(Object.hasOwn(drive.state.toolTally ?? {}, '__proto__'), false)
-    assert.equal(Object.keys(drive.state.toolTally ?? {}).length, 128)
   })
 
   test('counts run_code PTC subcommands and their file operations in head-only folds', () => {

@@ -151,7 +151,6 @@ describe('catalog service', () => {
     const read = await rejected.prices()
     assert.equal(read.ready, false)
     assert.equal(read.failed, true)
-    assert.equal(read.ready, false)
   })
 
   test('dispose stops later reads from serving a book', async () => {

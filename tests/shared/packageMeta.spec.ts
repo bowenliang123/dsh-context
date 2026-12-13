@@ -24,7 +24,6 @@ describe('package meta localization', () => {
       assert.equal(typeof parsed.meta?.title, 'string', `${name}: meta.title`)
       assert.equal(typeof parsed.meta?.description, 'string', `${name}: meta.description`)
       const detail = parsed.meta?.detail
-      assert.ok(typeof detail === 'string', `${name}: meta.detail`)
       assert.equal(detail, name === 'zh.json' ? 'README.md' : `README_${name.slice(0, -5)}.md`, `${name}: meta.detail`)
       await readFile(detail, 'utf8')
     }

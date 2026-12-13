@@ -358,9 +358,7 @@ describe('CommandPanel row windowing', () => {
       const list = query(m.container, '.lc-cmd-list')
       assert.equal(list.clientHeight, LIST_HEIGHT)
       const initial = queryAll(m.container, '.lc-cmd-item').length
-      assert.ok(initial < 400, `bounded first paint (${initial})`)
-      assert.ok(initial >= 8, 'a window wide enough to scroll through')
-      assert.equal(queryAll(m.container, '.lc-cmd-item').length, 13)
+      assert.equal(initial, 13, 'a bounded first paint wide enough to scroll through')
       assert.equal(rowSeqs(m.container)[0], 0, 'the window starts at the newest row')
       const [headPad] = queryAll(m.container, '.lc-row-pad')
       assert.equal(headPad.style.height, '17802px', 'a bottom spacer keeps the full scroll height')

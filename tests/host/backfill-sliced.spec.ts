@@ -143,7 +143,6 @@ describe('the sliced cold fold (issue #145)', () => {
     await until(() => (ownCache.saved.length === 1 ? true : undefined), 'the plugin-cache row landed')
     handle()
     assert.deepEqual(rig.coldSnapshots, [], 'the sliced path never calls coldSnapshot')
-    assert.deepEqual(rig.coldSnapshots, [], 'the sliced path never calls coldSnapshot')
     assert.equal(rig.viewed, 1, 'the sliced rows are viewed once')
     assert.ok(rig.restoreCalls.length >= 3, `expected ≥3 sliced restores, got ${rig.restoreCalls.join(',')}`)
     const session = ownCache.saved[0].session

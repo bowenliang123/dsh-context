@@ -76,7 +76,6 @@ describe('TimelineChart step granularity, total mode', () => {
     const m = await mount(h(TimelineChart, propsOf([r1, r2, r3])))
 
     const bs = bars(m.container)
-    assert.equal(bs.length, 3)
     assert.deepEqual(bs.map(b => b.getAttribute('data-seq')), ['1', '2', '3'])
 
     const segs1 = queryAll(bs[0], '.lc-bar-stack > div')
@@ -99,7 +98,6 @@ describe('TimelineChart step granularity, total mode', () => {
     assert.equal(query(m.container, '.lc-axis-bot').textContent, '0')
 
     const turns = queryAll(m.container, '.lc-turn')
-    assert.equal(turns.length, 2)
     assert.equal(turns[0].style.width, '30px')
     assert.equal(turns[1].style.width, '14px')
     assert.ok(turns[0].style.background.includes('var(--color-neutral-500) 12%'))
@@ -151,9 +149,7 @@ describe('TimelineChart delta mode', () => {
     assert.equal(up2.length, 6)
     assert.equal(up2[0].style.height, `${Math.round(10 * CHART_H / 60)}px`)
     assertColor(up2[0].style.background, CATS[0].color)
-    assert.equal(queryAll(bs[1], '.lc-bar-down > div').length, 0)
     assert.equal(queryAll(bs[2], '.lc-bar-up > div').length, 0)
-    assert.equal(queryAll(bs[2], '.lc-bar-down > div').length, 0)
     assert.equal(query(bs[1], '.lc-bar-up').style.bottom, '0px')
     assert.equal(queryAll(m.container, '.lc-bar-down').length, 0)
 
@@ -218,7 +214,6 @@ describe('TimelineChart turn granularity', () => {
     const bs = bars(m.container)
     assert.equal(bs.length, 2)
     const turns = queryAll(m.container, '.lc-turn')
-    assert.equal(turns.length, 2)
     assert.deepEqual(turns.map(t => t.style.width), ['14px', '14px'])
     assert.deepEqual(turns.map(t => t.textContent), ['1', '2'])
 
@@ -266,7 +261,6 @@ describe('TimelineChart step flags', () => {
     const reqs = Array.from({ length: 12 }, (_, i) => req(i + 1, { turn: 1, step: i }))
     const m = await mount(h(TimelineChart, propsOf(reqs)))
     const flags = queryAll(m.container, '.lc-timeline-flag')
-    assert.equal(flags.length, 2)
     assert.deepEqual(flags.map(f => f.textContent), ['5', '10'])
     const bs = bars(m.container)
     assert.equal(queryAll(bs[0], '.lc-timeline-flag').length, 0)
@@ -353,7 +347,6 @@ describe('TimelineChart DNA mode', () => {
       dna: [dnaBands([['sys', 'system', 1]]), dnaBands([['sys', 'system', 50000]])],
     })))
     const tinyBars = queryAll(tiny.container, '.lc-bar-dna')
-    assert.ok(tinyBars[0].style.background.length > 0)
     assert.ok(!tinyBars[0].style.background.includes('linear-gradient(to top, )'))
     assert.ok(tinyBars[0].style.background.includes('var(--color-indigo-500)'), 'a bar far below the shared scale keeps its colour')
     await tiny.unmount()

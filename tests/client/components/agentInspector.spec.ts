@@ -77,15 +77,7 @@ describe('AgentInspector — identity and figures', () => {
   test('the stats core renders badges, figures, and composition shares', async () => {
     const m = await mount(h(AgentInspector, propsOf({ node: nodeOf('w1', { running: true }) })))
     const el = query(m.container, '.lc-inspector')
-    assert.ok(text(el).includes('w1'))
-    assert.ok(text(el).includes('continuable'))
-    assert.ok(text(el).includes('running'))
-    assert.ok(text(el).includes('500 / 1.0k · 50%'))
-    assert.ok(text(el).includes('5 steps'))
-    assert.ok(text(el).includes('150 billed'))
-    assert.ok(text(el).includes('42s'))
-    assert.ok(text(el).includes('User Messages'))
-    assert.ok(text(el).includes('≈500 (100%)'))
+    assert.deepEqual(['w1', 'continuable', 'running', '500 / 1.0k · 50%', '5 steps', '150 billed', '42s', 'User Messages', '≈500 (100%)'].filter(token => !text(el).includes(token)), [], 'the stats core paints identity, running state, figures, and composition shares')
     await m.unmount()
   })
 
@@ -128,10 +120,7 @@ describe('AgentInspector — team membership', () => {
       onFocusTask: id => { focused.push(id) },
     })))
     const el = query(m.container, '.lc-inspector')
-    assert.ok(text(el).includes(DICT_EN['fleet.membership']))
-    assert.ok(text(el).includes('worker-bee'))
-    assert.ok(text(el).includes(DICT_EN['fleet.role.teammate']))
-    assert.ok(text(el).includes('维度2：代码质量'))
+    assert.deepEqual([DICT_EN['fleet.membership'], 'worker-bee', DICT_EN['fleet.role.teammate'], '维度2：代码质量'].filter(token => !text(el).includes(token)), [], 'the membership section names the role, the roster description, and its duties')
     const tasks = queryAll(el, '.lc-inspector-task')
     assert.equal(tasks.length, 4)
     assert.ok(text(tasks[0]).includes('completed'))
@@ -181,8 +170,7 @@ describe('AgentInspector — the fleet-detail sections', () => {
       detail: { detail: DETAIL },
     })))
     const el = query(m.container, '.lc-inspector')
-    assert.ok(text(el).includes('deepseek-flash (max) · fork · deepseek-v4 · careful reviewer'))
-    assert.ok(text(el).includes('Review the diff carefully.'))
+    assert.ok(text(el).includes('deepseek-flash (max) · fork · deepseek-v4 · careful reviewer') && text(el).includes('Review the diff carefully.'), 'the landed detail paints its config line and prompt')
     assert.equal(queryAll(el, '.lc-inspector-btn').length, 1, 'only the open button')
     await m.unmount()
 
@@ -199,8 +187,7 @@ describe('AgentInspector — the fleet-detail sections', () => {
       detail: { detail: { lastReply: { time: 1_700_000_000_000, text: '报告完毕' }, messages: [], truncated: false } },
     })))
     const replyEl = query(reply.container, '.lc-inspector')
-    assert.ok(text(replyEl).includes(DICT_EN['fleet.members.reply']))
-    assert.ok(text(replyEl).includes('报告完毕'))
+    assert.ok(text(replyEl).includes(DICT_EN['fleet.members.reply']) && text(replyEl).includes('报告完毕'), 'the reply carries its label and text')
     await reply.unmount()
   })
 
@@ -230,8 +217,7 @@ describe('AgentInspector — the fleet-detail sections', () => {
     assert.ok(query(m.container, '.lc-inspector-loading .lc-skel-rows') !== null, 'the panel reserves its rows while reading')
     await m.unmount()
     const m2 = await mount(h(AgentInspector, propsOf({ detail: { detail: { messages: [], truncated: false } } })))
-    assert.ok(!text(m2.container).includes(DICT_EN['fleet.config']))
-    assert.ok(!text(m2.container).includes(DICT_EN['fleet.prompt']))
+    assert.deepEqual([DICT_EN['fleet.config'], DICT_EN['fleet.prompt']].filter(token => text(m2.container).includes(token)), [], 'a descriptor-less detail hides the config and the prompt')
     await m2.unmount()
   })
 })
@@ -256,8 +242,7 @@ describe('AgentInspector — comms', () => {
     const rows = queryAll(el, '.lc-inspector-comm')
     assert.equal(rows.length, 4)
     assert.ok(text(rows[0]).includes('Main Agent'))
-    assert.ok(text(rows[1]).includes('worker-bee'))
-    assert.ok(text(rows[1]).includes('Main Agent'))
+    assert.ok(text(rows[1]).includes('worker-bee') && text(rows[1]).includes('Main Agent'), 'the settled row names both peers')
     assert.ok(text(rows[2]).includes('lead'))
     assert.ok(text(rows[3]).includes('worker-bee'))
     await click(query(rows[0], 'button.lc-inspector-comm-peer'))
@@ -272,10 +257,8 @@ describe('AgentInspector — comms', () => {
     ]
     const m = await mount(h(AgentInspector, propsOf({ comms: settled, labelOf: id => ({ root: 'Main Agent', w1: 'worker-bee' })[id] ?? id })))
     const el = query(m.container, '.lc-inspector')
-    assert.ok(text(el).includes(DICT_EN['fleet.settled.finished']))
+    assert.deepEqual([DICT_EN['fleet.settled.finished'], 'worker-bee', 'Main Agent'].filter(token => !text(el).includes(token)), [], 'the settled notice names the localized variant and both peers')
     assert.ok(!text(el).includes('Background subagent'), 'the raw boilerplate stays on the tooltip only')
-    assert.ok(text(el).includes('worker-bee'))
-    assert.ok(text(el).includes('Main Agent'))
     await m.unmount()
   })
 

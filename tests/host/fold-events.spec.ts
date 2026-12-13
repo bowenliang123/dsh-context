@@ -690,7 +690,6 @@ describe('buildTimelineHead', () => {
     ])
     const head = buildTimelineHead(anchorless.state)
     assert.deepEqual(head.last, { seq: 2, total: anchorless.state.requests[0].total })
-    assert.ok(head.last !== undefined && !('prompt' in head.last), 'no undefined-valued prompt key')
   })
 
   test('the skills counter tallies DISTINCT loaded-skill names — the catalog digest never counts', () => {

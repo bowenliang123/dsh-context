@@ -216,7 +216,6 @@ describe('DetailStore over the facts protocol', () => {
       store.ensurePart('nodes', window)
       await until(() => windows.length > 1, 'the changed window never fired')
     }
-    assert.equal(windows.length, 7)
     assert.deepEqual(windows, [{}, { requestsTail: 3 }, { nodesTail: 4 }, { eventsTail: 5 }, { filesTail: 6 }, { commandsTail: 7 }, { spansTail: 8 }])
     store.release()
   })

@@ -605,7 +605,6 @@ describe('EventList', () => {
     assert.equal(query(rows[0], '.lc-event-at').textContent, 'T1 S2')
     assert.equal(query(rows[0], '.lc-event-time').textContent, fmtTime(time))
 
-    assert.ok(text(rows[1]).includes('Context Injection'))
     assert.equal(query(rows[1], '.lc-event-label b').textContent, 'Context Injection')
     assert.equal(queryAll(rows[1], '.lc-event-tokens').length, 0)
 
@@ -668,8 +667,7 @@ describe('EventList', () => {
     ]
     const m = await mount(h(EventList, { events }))
     assert.equal(queryAll(m.container, '.lc-event').length, 2)
-    assert.ok(text(m.container).includes('Todo added'))
-    assert.ok(text(m.container).includes('Todo done · a'))
+    assert.deepEqual(['Todo added', 'Todo done · a'].filter(label => !text(m.container).includes(label)), [], 'the same-seq add and done rows both keep their labels')
     await m.unmount()
   })
 
@@ -799,7 +797,6 @@ describe('EventList', () => {
       await m.unmount()
     })
     await settle(20)
-    assert.ok(true, 'the cancelled frame never touched the detached root')
   })
 
   test('a resize while the list is empty (no rows, no root) does not throw; empty → non-empty → empty stays stable', async () => {

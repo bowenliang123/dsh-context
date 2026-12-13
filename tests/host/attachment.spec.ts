@@ -339,7 +339,6 @@ describe('attachment previews sweeper', () => {
       sweeper.schedule(previews)
       sweeper.schedule(previews)
       await new Promise(resolve => setTimeout(resolve, 30))
-      assert.ok(true, 'a debounced sweep neither throws nor double-runs')
       sweeper.dispose()
       sweeper.schedule(previews)
       await new Promise(resolve => setTimeout(resolve, 20))
@@ -393,7 +392,6 @@ describe('createToolAttribution', () => {
       apply(sub) {
         const probe = sub as unknown as ProbeContext
         assert.equal(probe.bench.value, 1, 'a non-tools read leaves attribution untouched')
-        assert.equal(probe.bench.value, 1, 'a repeated non-tools read leaves attribution untouched')
       },
     })
     assert.equal(attribution.ownerOf('grep'), '@deepseek-ai/dsh-tool-fs-search')

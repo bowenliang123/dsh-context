@@ -68,8 +68,7 @@ describe('useCommandLog scope isolation', () => {
     const m = await mount(h(Probe, { commands: [cmd(10, 'A10'), cmd(12, 'A12')], floor: 9, fetchOlder: fetchPage, scope: 'A' }))
     try {
       await until(() => log?.status === 'done', 'session A never filled')
-      assert.ok(bodies().includes('old 10'), 'A read below its floor')
-      assert.ok(bodies().includes('A10'))
+      assert.ok(['old 10', 'A10'].every(part => bodies().includes(part)), 'A read below its floor and kept its served record')
       const bCalls: number[] = []
       const fetchB = async (beforeSeq: number): Promise<CommandPage | null> => {
         bCalls.push(beforeSeq)
@@ -79,8 +78,6 @@ describe('useCommandLog scope isolation', () => {
       await until(() => log?.status === 'done', 'session B never filled')
       assert.deepEqual(bodies().sort(), ['B10', 'B12', 'new 10'], 'only session B records remain')
       assert.deepEqual(bCalls, [10], 'the fill restarted from B’s floor')
-      assert.equal(bodies().includes('old 10'), false, 'the old page content never merged into B')
-      assert.equal(bodies().includes('A10'), false, 'the old served content never merged into B')
     } finally {
       await m.unmount()
     }
@@ -96,7 +93,6 @@ describe('useCommandLog scope isolation', () => {
       await m.update(h(Probe, { commands: [cmd(10, 'B10')], floor: 9, fetchOlder: fetchB, scope: 'B' }))
       await until(() => log?.status === 'done', 'session B never filled')
       await act(async () => { resolveOld?.(page([cmd(8, 'A8')], true, 1)) })
-      assert.equal(bodies().includes('A8'), false, 'the stale page was dropped')
       assert.deepEqual(bodies().sort(), ['B10', 'B8'])
     } finally {
       await m.unmount()
@@ -521,9 +517,7 @@ describe('MissionPulse delegation records', () => {
     assert.ok(latestButton.className.includes('lc-gran-on'))
     await click(events[0])
     const inspector = query(mounted.container, '.lc-pulse-delegation-detail')
-    assert.ok(text(inspector).includes('Map host boundaries'))
-    assert.ok(text(inspector).includes(kit.t('fleet.pulse.delegationNote')))
-    assert.ok(text(inspector).includes(kit.t('fleet.pulse.mode.continuable')))
+    assert.ok(['Map host boundaries', kit.t('fleet.pulse.delegationNote'), kit.t('fleet.pulse.mode.continuable')].every(part => text(inspector).includes(part)))
     await click(query(inspector, '.lc-comms-detail-close'))
     assert.ok(text(query(mounted.container, '.lc-pulse-inspector')).includes('second'))
     const childLabel = query(mounted.container, '[data-lane-label="child"]')
@@ -587,9 +581,7 @@ describe('MissionPulse delegation records', () => {
       ['other:2:peer', 'bare:3:barechild', 'parent:1:child'],
     )
     assert.equal(queryAll(mounted.container, '[data-comms-key="bare:3:barechild"] .lc-comms-preview-text').length, 0)
-    assert.ok(text(query(mounted.container, '.lc-pulse-inspector')).includes('Peer duty'))
-    assert.ok(text(query(mounted.container, '.lc-pulse-inspector')).includes(kit.t('fleet.comms.detail.loading')))
-    assert.ok(text(query(mounted.container, '.lc-pulse-inspector')).includes(kit.t('fleet.tasks.brief')))
+    assert.ok(['Peer duty', kit.t('fleet.comms.detail.loading'), kit.t('fleet.tasks.brief')].every(part => text(query(mounted.container, '.lc-pulse-inspector')).includes(part)))
     const chips = queryAll<HTMLButtonElement>(mounted.container, '.lc-pulse-event-tools .lc-fleet-filters button')
     assert.ok(text(chips[3]).includes(`${kit.t('fleet.comms.kind.delegation')}3`))
     await click(chips[1])

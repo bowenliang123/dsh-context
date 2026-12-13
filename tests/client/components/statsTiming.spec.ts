@@ -186,8 +186,7 @@ describe('StatsTiming — the generation split', () => {
     const sub = (i: number): string => queryAll(borrowed.container, '.lc-sl-sub')[i]?.textContent ?? ''
     assert.equal(sub(0), '1m40s · 236 calls', 'TTFT keeps its per-call count')
     for (const i of [1, 2, 3]) {
-      assert.ok(!sub(i).includes('236 calls'), `decode row ${i} must not borrow the call count: ${sub(i)}`)
-      assert.ok(!sub(i).includes('302'), `decode row ${i} must not borrow the tool count: ${sub(i)}`)
+      assert.deepEqual(['236 calls', '302'].filter(token => sub(i).includes(token)), [], `decode row ${i} must not borrow a call or tool count: ${sub(i)}`)
     }
     assert.equal(sub(4), '5m0s · 302 runs', 'tools keep their own per-run count')
     await borrowed.unmount()

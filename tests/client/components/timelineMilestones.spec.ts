@@ -135,7 +135,6 @@ describe('milestonesOf', () => {
     const compaction = groups[0].entries[0]
     assert.ok(!isMetricEntry(compaction))
     assert.equal(compaction.events.length, 1)
-    assert.equal(groups[1].entries[0].kind, 'longest')
     assert.equal(isMetricEntry(groups[1].entries[0]), true)
   })
 

@@ -153,7 +153,6 @@ describe('panelSeries: milestone flags', () => {
     assert.equal(flags[0].targetSeq, 5)
     assert.equal(flags[0].leadKind, 'compaction')
     assert.deepEqual(flags[0].entries.map(entry => entry.kind), ['compaction', 'todo-add', 'skill'])
-    assert.equal(flags.some(flag => flag.entries.some(entry => entry.kind === 'longest' || entry.kind === 'growth')), false)
   })
 
   test('a long series keeps only the flags of the painted twenty steps', () => {

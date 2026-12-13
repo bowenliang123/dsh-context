@@ -5,7 +5,7 @@ import { describe, test, vi, afterEach } from 'vitest'
 import { BoundedCache, byteSizeOf, lruTouch, lruTrim } from '../../src/client/boundedCache'
 import { modalStoreOf, setPendingConsume, takePendingConsume, type ConsumeGuard } from '../../src/client/modalStore'
 import { disposeRetention, makeRetentionCache, registerRetentionCleanup, retentionOf, RETENTION, trimRetentionMap } from '../../src/client/retention'
-import { COMPACT_HEADROOM_TOKENS, COMPACT_THRESHOLD_RATIO, reserveGeometry } from '../../src/client/reserve'
+import { COMPACT_HEADROOM_TOKENS, reserveGeometry } from '../../src/client/reserve'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { FileTypeGlyph, resolveFileGlyph, resolveIcon, IconBranch, IconPlus, IconCheck, IconCopy, IconClose, IconSettings, IconChevronDown } from '../../src/client/primitives'
@@ -519,7 +519,6 @@ describe('reserveGeometry', () => {
     assert.ok(triggerAtOrLeftOfMasks(reserve, 1_000_000))
     const ratio = reserveGeometry(1_000_000, 8_000)
     assert.deepEqual(ratio, { threshold: 800_000, headroom: COMPACT_HEADROOM_TOKENS, output: 8_000 })
-    assert.equal(ratio.threshold, Math.floor(1_000_000 * COMPACT_THRESHOLD_RATIO))
     assert.ok(triggerAtOrLeftOfMasks(ratio, 1_000_000))
   })
 

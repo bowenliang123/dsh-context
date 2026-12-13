@@ -103,8 +103,7 @@ describe('TimelineOverview milestone bands', () => {
     const events: ContextEventRecord[] = [{ seq: 2, time: 1, kind: 'compaction', turn: 1, step: 1 }]
     const m = await mount(h(TimelineOverview, propsOf(reqs, { events, selectedSeq: 2, activeTurn: 1 })))
     const masts = queryAll(m.container, '.lc-ms')
-    assert.ok(masts[0].className.includes('lc-ms-selected'))
-    assert.ok(masts[0].className.includes('lc-ms-in-turn'))
+    assert.ok(masts[0].className.includes('lc-ms-selected') && masts[0].className.includes('lc-ms-in-turn'), 'the selected flag stays pressed and lit for its own turn')
     assert.equal(query(masts[0], '.lc-ms-head').getAttribute('aria-pressed'), 'true')
     assert.ok(query(masts[0], '.lc-ms-head').getAttribute('aria-label')?.includes(kit.t('timeline.ms.open')))
     await m.unmount()

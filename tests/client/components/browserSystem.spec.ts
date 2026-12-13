@@ -112,9 +112,7 @@ describe('continuous system prompt document', () => {
     assert.equal(queryAll(m.container, '.lc-sys-block').length, 1)
     assert.equal(queryAll(m.container, '.lc-sys-block-head').length, 0)
     assert.equal(queryAll(m.container, 'del').length, 0)
-    assert.ok(text(m.container).includes('You are an AI agent powered by DeepSeek Harness.'))
-    assert.ok(text(m.container).includes('new model'))
-    assert.ok(text(m.container).includes('Use the read tool.'))
+    assert.ok(['You are an AI agent powered by DeepSeek Harness.', 'new model', 'Use the read tool.'].every(part => text(m.container).includes(part)), 'flat layout renders every effective section')
     assert.equal(text(m.container).includes('old model'), false)
     await typeText(query<HTMLInputElement>(m.container, '.lc-sys-document input'), 'model')
     assert.ok(text(m.container).includes('You are an AI agent powered by DeepSeek Harness.'))
@@ -141,17 +139,14 @@ describe('continuous system prompt document', () => {
     await until(() => queryAll(m.container, '.lc-sys-document').length > 0, 'delta document is rendered')
     const body = query(m.container, '.lc-sys-document')
     assert.equal(queryAll(body, '[data-search]').length, 1)
-    assert.ok(text(body).includes('#7 → #1053'))
-    assert.ok(text(body).includes('old model'))
-    assert.ok(text(body).includes('new model'))
+    assert.ok(['#7 → #1053', 'old model', 'new model'].every(part => text(body).includes(part)), 'the delta section keeps the seq transition and both values')
     await m.unmount()
   })
 
   test('falls back to the original message list when section blocks are unavailable', async () => {
     const m = await mountPrompt({ systemBlocks: undefined })
     assert.equal(queryAll(m.container, '.lc-sys-document').length, 0)
-    assert.ok(text(m.container).includes('v1'))
-    assert.ok(text(m.container).includes('v2'))
+    assert.ok(text(m.container).includes('v1') && text(m.container).includes('v2'), 'the fallback lists every original message')
     await click(query(m.container, '[data-lc-key="sys:7"] .lc-br-elem-row'))
     assert.ok(text(m.container).includes('old model'))
     await m.unmount()
@@ -175,8 +170,7 @@ describe('continuous system prompt document', () => {
     const epochs = new Map([[7, content('before\nold\nafter')], [8, content('before\nnew\nafter')]])
     const m = await mountPrompt({}, { systems, epochs })
     assert.equal(queryAll(m.container, '.lc-sys-same').length, 2)
-    assert.ok(text(m.container).includes('before'))
-    assert.ok(text(m.container).includes('after'))
+    assert.ok(text(m.container).includes('before') && text(m.container).includes('after'), 'the unchanged context lines stay around the diff')
     const changed = query(m.container, '.lc-sys-changed')
     assert.ok(text(changed).includes('+1 −1'))
     assert.equal(changed.lastElementChild?.className, 'lc-sys-block-head')
@@ -249,19 +243,15 @@ describe('continuous system prompt document', () => {
     assert.equal(queryAll(m.container, '.lc-sys-changed h2').length, 4)
     assert.equal(queryAll(m.container, '.lc-sys-changed ul').length, 3)
     assert.equal(queryAll(m.container, '.lc-sys-changed table').length, 1)
-    assert.ok(text(m.container).includes('inserted'))
-    assert.ok(text(m.container).includes('new two'))
-    assert.ok(text(m.container).includes('Use `old` now'))
-    assert.ok(text(m.container).includes('Use `new` now'))
+    assert.ok(['inserted', 'new two', 'Use `old` now', 'Use `new` now'].every(part => text(m.container).includes(part)), 'the paired headings keep their insertions and inline markers')
     let copied = ''
     Object.defineProperty(navigator, 'clipboard', {
       configurable: true,
       value: { writeText: vi.fn().mockImplementation((value: string) => { copied = value; return Promise.resolve(true) }) },
     })
     await click(query(m.container, '.lc-rich-copy'))
-    assert.ok(copied.includes('| N |\n| - |\n| x |'))
+    assert.ok(copied.includes('| N |\n| - |\n| x |') && copied.includes('- gone'), 'the copy keeps the table and the removed list row')
     assert.equal(queryAll(m.container, '.lc-sys-changed a').length, 1)
-    assert.ok(copied.includes('- gone'))
     await m.unmount()
   })
 
@@ -276,8 +266,7 @@ describe('continuous system prompt document', () => {
     const m = await mountPrompt({}, { systems, epochs })
     const changed = query(m.container, '.lc-sys-changed')
     assert.equal(queryAll(changed, 'pre').length, 2)
-    assert.ok(text(changed).includes('const n = 1'))
-    assert.ok(text(changed).includes('const n = 2'))
+    assert.ok(text(changed).includes('const n = 1') && text(changed).includes('const n = 2'), 'both fenced code versions render')
     assert.equal(text(changed).includes('```ts'), false)
     assert.equal(queryAll(changed, 'table').length, 2)
     assert.equal(queryAll(changed, 'blockquote').length, 3)
@@ -382,8 +371,7 @@ describe('continuous system prompt document', () => {
     assert.equal(text(m.container).includes('old x'), false)
     await click(queryAll(m.container, '.lc-br-mode-ctl .lc-gran-btn').find(button => text(button) === 'Delta')!)
     await until(() => text(m.container).includes('old x'), 'retired text is visible in delta')
-    assert.ok(text(m.container).includes('retired notice'))
-    assert.ok(text(m.container).includes('never-seen'))
+    assert.ok(text(m.container).includes('retired notice') && text(m.container).includes('never-seen'), 'both retirement notices render in delta')
     let copied = ''
     Object.defineProperty(navigator, 'clipboard', {
       configurable: true,

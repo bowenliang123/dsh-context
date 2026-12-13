@@ -167,7 +167,6 @@ describe('layoutForest', () => {
     assert.equal(pointOf.get('p1')?.y, 48 + LEVEL)
     assert.equal(pointOf.get('k1')?.y, 48 + 2 * LEVEL)
     assert.equal(pointOf.get('p3')?.y, 48 + 3 * LEVEL)
-    assert.ok((pointOf.get('k1')?.y as number) < (pointOf.get('p3')?.y as number))
     assert.equal(layout.links.find(l => l.to === 'k1')?.color, familyHue(0))
     assert.equal(layout.links.find(l => l.to === 'p3')?.color, familyHue(2))
     assert.equal(layout.width, 400)

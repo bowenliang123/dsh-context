@@ -38,7 +38,6 @@ describe('dsh-context overview route', () => {
     assert.equal(firstPage.scopeTotal, 30)
     assert.equal(firstPage.count, 3)
     assert.equal(firstPage.index, 0)
-    assert.equal(firstPage.items.length, 12)
     assert.deepEqual(firstPage.items.map(row => row.id), Array.from({ length: 12 }, (_, index) => `s${String(29 - index).padStart(2, '0')}`), 'recent order puts the latest prompt first')
     assert.deepEqual(firstPage.groups, [
       { key: 'Beta', count: 3 },

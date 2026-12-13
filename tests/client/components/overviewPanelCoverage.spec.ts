@@ -106,9 +106,7 @@ describe('OverviewPanel coverage state', () => {
     const pill = m.container.querySelector('.lc-ov-folding')
     assert.ok(pill !== null, 'the unreadable pill is mounted')
     const title = pill.getAttribute('title') ?? ''
-    assert.ok(title.includes('DeepSeek Harness refuses to read these session logs'))
-    assert.ok(title.includes('31a305b6-session'))
-    assert.ok(title.includes('stored log is corrupt'))
+    assert.ok(['DeepSeek Harness refuses to read these session logs', '31a305b6-session', 'stored log is corrupt'].every(part => title.includes(part)), 'the tooltip names the refusal, the session, and its reason')
     await m.unmount()
 
     stubRoutes({
@@ -170,9 +168,7 @@ describe('OverviewPanel coverage state', () => {
     assert.ok(text(m.container).includes('2 sessions failed to fold'))
     assert.equal(pill.getAttribute('aria-label'), '2 sessions failed to fold, Retry folding')
     const title = pill.getAttribute('title') ?? ''
-    assert.ok(title.includes('Retry folding'), 'the tooltip names the action')
-    assert.ok(title.includes('s1 — Invalid input: expected number'), 'the tooltip carries the failing session and its reason')
-    assert.ok(title.includes('Showing 1 of 2 reasons'), 'a capped detail list says how much it hides')
+    assert.ok(['Retry folding', 's1 — Invalid input: expected number', 'Showing 1 of 2 reasons'].every(part => title.includes(part)), 'the tooltip names the action, the failing session and reason, and how many reasons it hides')
     stalled = false
     await click(pill)
     await act(async () => { await vi.advanceTimersByTimeAsync(300) })

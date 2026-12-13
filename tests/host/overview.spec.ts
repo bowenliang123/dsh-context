@@ -774,10 +774,9 @@ describe('scan window', () => {
       return result(String(loads))
     }
     assert.equal((await window.read(load, () => version)).coldIds.has('1'), true)
-    assert.equal((await window.read(load, () => version)).coldIds.has('1'), true)
     assert.equal(loads, 1)
     clock = 999
-    await window.read(load, () => version)
+    assert.equal((await window.read(load, () => version)).coldIds.has('1'), true)
     assert.equal(loads, 1)
     clock = 1_000
     await window.read(load, () => version)
