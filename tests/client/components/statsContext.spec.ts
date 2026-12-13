@@ -925,10 +925,11 @@ describe('StatsContext chip width cache', () => {
     disconnect(): void {}
   }
 
-  function stubLane(chipWidth: number, moreWidth: number, rowWidth: number): () => void {
+  function stubLane(chipWidth: number, moreWidth: number, rowWidth: number, track?: (className: string) => void): () => void {
     const real = Reflect.get(Element.prototype, 'getBoundingClientRect')
     const rect = (w: number): DOMRect => ({ width: w, height: 0, top: 0, left: 0, right: w, bottom: 0, x: 0, y: 0, toJSON: () => ({}) })
     Element.prototype.getBoundingClientRect = function (this: Element): DOMRect {
+      if (track !== undefined) track(this.className)
       const isChip = this.classList.contains('lc-ledger-chip')
       const isRow = this.classList.contains('lc-ledger-chips')
       if (!isChip && !isRow) return real.call(this)
@@ -938,7 +939,7 @@ describe('StatsContext chip width cache', () => {
     return () => { Element.prototype.getBoundingClientRect = real }
   }
 
-  test('the width table is reused across row resizes and re-measured when the first chip shifts', async () => {
+  test('the width table is reused across resizes and re-measured only on real changes', async () => {
     vi.stubGlobal('ResizeObserver', PipeRO)
     const restore = stubLane(100, 40, 260)
     try {
@@ -967,6 +968,17 @@ describe('StatsContext chip width cache', () => {
         assert.deepEqual(chipsOf(row), ['read8', '+2 more'], 'a shifted first chip re-measures the whole table')
       } finally {
         shifted()
+      }
+      const reads: string[] = []
+      const refold = stubLane(100, 40, 260, name => { reads.push(name) })
+      Object.defineProperty(row, 'clientWidth', { value: 260, configurable: true })
+      try {
+        await m.update(h(StatsContext, { counts: NO_COUNTS, files: NO_FILES, locale: 'en', tools: [['read', 8], ['bash', 3], ['grep', 2]] }))
+        assert.equal(reads.length, 0, 'a same-content re-render measures nothing')
+        await m.update(h(StatsContext, { counts: NO_COUNTS, files: NO_FILES, locale: 'en', tools: [['read', 8], ['grep', 2], ['bash', 3]] }))
+        assert.deepEqual(chipsOf(row), ['read8', 'grep2', '+1 more'], 'a content change re-fits at the same width')
+      } finally {
+        refold()
       }
       await m.unmount()
     } finally {

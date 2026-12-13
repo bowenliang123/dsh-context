@@ -190,16 +190,18 @@ const TOOL_REST = 'color-mix(in srgb, var(--color-neutral-500) 40%, transparent)
 
 const CHIP_GAP = 3
 
-function useFittedChips(tally: readonly unknown[]) {
-  const count = tally.length
+function useFittedChips(items: readonly (readonly [string, number])[]) {
   const rowRef = useRef<HTMLDivElement | null>(null)
   const gaugeRef = useRef<HTMLDivElement | null>(null)
   const chipGaugeRef = useRef<HTMLDivElement | null>(null)
-  const widthsRef = useRef<{ tally: readonly unknown[]; widths: number[]; moreWidths: number[] } | null>(null)
-  const [shown, setShown] = useState(count)
+  const widthsRef = useRef<{ items: readonly (readonly [string, number])[]; widths: number[]; moreWidths: number[] } | null>(null)
+  const [shown, setShown] = useState(items.length)
+  const itemsRef = useRef(items)
+  itemsRef.current = items
 
   const fit = useCallback(() => {
-    const count = tally.length
+    const items = itemsRef.current
+    const count = items.length
     const row = rowRef.current
     const gauge = gaugeRef.current
     const chipGauge = chipGaugeRef.current
@@ -211,7 +213,7 @@ function useFittedChips(tally: readonly unknown[]) {
       return
     }
     let cached = widthsRef.current
-    if (cached?.tally === tally) {
+    if (cached?.items === items) {
       const first = gauge.children[0] as HTMLElement | undefined
       if (first === undefined || first.getBoundingClientRect().width !== cached.widths[0]) cached = null
     } else {
@@ -219,7 +221,7 @@ function useFittedChips(tally: readonly unknown[]) {
     }
     if (cached === null) {
       cached = {
-        tally,
+        items,
         widths: Array.from(gauge.children, el => el.getBoundingClientRect().width),
         moreWidths: Array.from(chipGauge.children, el => el.getBoundingClientRect().width),
       }
@@ -242,10 +244,11 @@ function useFittedChips(tally: readonly unknown[]) {
       }
     }
     setShown(prev => (prev === pills ? prev : pills))
-  }, [tally])
+  }, [])
 
   const rowSize = useElementSize(rowRef)
-  useLayoutEffect(fit, [fit, rowSize.width])
+  const signature = JSON.stringify(items)
+  useLayoutEffect(fit, [fit, rowSize.width, signature])
   return { shown, rowRef, gaugeRef, chipGaugeRef }
 }
 

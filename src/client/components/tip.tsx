@@ -117,6 +117,10 @@ export function PanelTip(props: PanelTipProps): ReactElement {
   const [placed, setPlaced] = useState<{ left: number; top: number } | null>(null)
   const leftRef = useRef(props.leftPct)
   leftRef.current = props.leftPct
+  const shownRef = useRef(props.shown)
+  shownRef.current = props.shown
+  const alignRef = useRef(props.align)
+  alignRef.current = props.align
   const place = useCallback((): void => {
     const wrapEl = props.wrapRef.current
     const tipEl = props.tipRef.current
@@ -136,17 +140,31 @@ export function PanelTip(props: PanelTipProps): ReactElement {
       anchor,
       { width: tipEl.offsetWidth, height: tipEl.offsetHeight },
       { width: window.innerWidth, height: window.innerHeight },
-      props.align,
+      alignRef.current,
     )
     setPlaced(current => current !== null && current.left === next.left && current.top === next.top ? current : next)
-  }, [props.wrapRef, props.topRef, props.tipRef, props.align])
+  }, [props.wrapRef, props.topRef, props.tipRef])
   useLayoutEffect(() => {
     if (!props.shown) {
       setPlaced(null)
       return
     }
     place()
-  })
+  }, [place, props.shown, props.leftPct, props.align])
+  useEffect(() => {
+    const wrap = props.wrapRef.current
+    const tip = props.tipRef.current
+    /* v8 ignore next 1 */
+    if (wrap === null || tip === null || typeof ResizeObserver !== 'function') return
+    const observer = new ResizeObserver(() => {
+      if (shownRef.current) place()
+    })
+    observer.observe(wrap)
+    observer.observe(tip)
+    const panel = wrap.closest('[data-session-panel]')
+    if (panel !== null) observer.observe(panel)
+    return () => { observer.disconnect() }
+  }, [place, props.wrapRef, props.tipRef])
   useEffect(() => {
     if (!props.shown) return
     window.addEventListener('scroll', place, true)
@@ -179,15 +197,33 @@ export function useTipShift(
   anchor: TipAnchor | null,
 ): number {
   const [shift, setShift] = useState(0)
-  useLayoutEffect(() => {
+  const anchorRef = useRef(anchor)
+  anchorRef.current = anchor
+  const measure = useCallback((): void => {
     const wrapW = wrapRef.current?.getBoundingClientRect().width ?? 0
     const tipW = tipRef.current?.getBoundingClientRect().width ?? 0
+    const current = anchorRef.current
     setShift((prev) => {
-      if (anchor === null || wrapW <= 0 || tipW <= 0) return prev === 0 ? prev : 0
-      const next = tipShiftOf(anchor.unit === 'pct' ? anchor.value / 100 * wrapW : anchor.value, tipW, wrapW)
+      if (current === null || wrapW <= 0 || tipW <= 0) return prev === 0 ? prev : 0
+      const next = tipShiftOf(current.unit === 'pct' ? current.value / 100 * wrapW : current.value, tipW, wrapW)
       return next === prev ? prev : next
     })
-  })
+  }, [wrapRef, tipRef])
+  const anchorKey = anchor === null ? null : `${anchor.unit}:${anchor.value}`
+  const hovering = anchor !== null
+  useLayoutEffect(() => {
+    measure()
+  }, [measure, anchorKey])
+  useLayoutEffect(() => {
+    const wrap = wrapRef.current
+    const tip = tipRef.current
+    /* v8 ignore next 1 */
+    if (wrap === null || tip === null || typeof ResizeObserver !== 'function') return
+    const observer = new ResizeObserver(measure)
+    observer.observe(wrap)
+    observer.observe(tip)
+    return () => { observer.disconnect() }
+  }, [measure, wrapRef, tipRef, hovering])
   return shift
 }
 

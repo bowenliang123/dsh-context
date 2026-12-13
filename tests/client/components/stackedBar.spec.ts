@@ -1,10 +1,10 @@
 import { act, createElement as h, useState } from 'react'
 import assert from 'node:assert/strict'
-import { describe, test } from 'vitest'
+import { afterEach, describe, test, vi } from 'vitest'
 import { makeLegend, makeStackedBar, SEGMENT_ANIMATION_MAX } from '../../../src/client/components/stackedBar'
 import { type PartsPart } from '../../../src/client/categories'
 import { type ContextReserve } from '../../../src/client/reserve'
-import { assertElementAttribute, assertElementHasClasses, assertElementCount, assertElementText, assertTextIncludesAll, textOfElement, textsOfElements, click, domRect, hover, makeKit, mount, query, queryAll, statRows, tipRows, unhover, surfaceNode, text } from '../helpers/kit'
+import { assertElementAttribute, assertElementHasClasses, assertElementCount, assertElementText, assertTextIncludesAll, ControlledResizeObserver, textOfElement, textsOfElements, click, domRect, hover, makeKit, mount, query, queryAll, statRows, tipRows, unhover, surfaceNode, text } from '../helpers/kit'
 import { makeRequestDetail } from '../../../src/client/components/requestDetail'
 import { type RequestRecord, type ContextEventRecord, type SurfaceNode } from '../../../src/shared/types'
 import { type ConversationNodeLike } from '../../../src/client/services'
@@ -16,6 +16,8 @@ const kit = makeKit()
 const StackedBar = makeStackedBar(kit)
 const Legend = makeLegend(kit)
 
+  afterEach(() => { vi.unstubAllGlobals() })
+
 function part(key: string, value: number, raw?: number): PartsPart {
   return { key, color: '#123456', value, ...(raw !== undefined ? { raw } : {}) }
 }
@@ -23,6 +25,11 @@ function part(key: string, value: number, raw?: number): PartsPart {
 function HoverHarness(props: { parts: PartsPart[]; max?: number; minBand?: number; reserve?: ContextReserve }) {
   const [hoverKey, setHoverKey] = useState<string | null>(null)
   return h(StackedBar, { parts: props.parts, max: props.max, minBand: props.minBand, hoverKey, onHoverKey: setHoverKey, reserve: props.reserve })
+}
+
+function FloatHarness(props: { parts: PartsPart[]; max: number }) {
+  const [hoverKey, setHoverKey] = useState<string | null>(null)
+  return h(StackedBar, { parts: props.parts, max: props.max, hoverKey, onHoverKey: setHoverKey, floatTip: true })
 }
 
 describe('StackedBar layout', () => {
@@ -169,6 +176,8 @@ describe('StackedBar hover link', () => {
 
   test('a tip that would overhang the bar is shifted back inside by its own measured width', async () => {
     const props = { parts: [part('system', 100, 120), part('user', 900)], max: 2000, hoverKey: 'system' }
+    vi.stubGlobal('ResizeObserver', ControlledResizeObserver)
+    ControlledResizeObserver.reset()
     const m = await mount(h(StackedBar, props))
     const wrap = query(m.container, '.lc-stacked-wrap')
     const tip = query(m.container, '.lc-bar-tip')
@@ -180,7 +189,7 @@ describe('StackedBar hover link', () => {
     }
     pin(wrap, 400)
     pin(tip, 300)
-    await m.update(h(StackedBar, props))
+    await act(async () => { for (const observer of ControlledResizeObserver.all) observer.callback([], {} as ResizeObserver) })
     assert.equal(tip.style.transform, 'translateX(calc(-50% + 140px))')
     pin(tip, 60)
     await m.update(h(StackedBar, { ...props, hoverKey: 'user' }))
@@ -220,10 +229,6 @@ describe('StackedBar hover link', () => {
   })
 
   test('floatTip places the segment tip beside the Session panel and drops it on leave', async () => {
-    function FloatHarness(props: { parts: PartsPart[]; max: number }) {
-      const [hoverKey, setHoverKey] = useState<string | null>(null)
-      return h(StackedBar, { parts: props.parts, max: props.max, hoverKey, onHoverKey: setHoverKey, floatTip: true })
-    }
     const m = await mount(h('aside', { 'data-session-panel': 'docked' }, h(FloatHarness, { parts: [part('system', 300), part('user', 700)], max: 2000 })))
     const panel = query(m.container, 'aside')
     Object.defineProperty(panel, 'getBoundingClientRect', { configurable: true, value: () => domRect(800, 0, 360, 700) })
@@ -242,6 +247,53 @@ describe('StackedBar hover link', () => {
     assert.deepEqual(statRows(tip), ['System Prompt', '≈300', '30% of used context'])
     await unhover(query(m.container, '.lc-stacked'))
     assert.equal(tip.className, 'lc-tip lc-bar-tip lc-tip-fixed')
+    await m.unmount()
+  })
+
+  test('floatTip re-places from the resize observer and stays parked while unhovered', async () => {
+    vi.stubGlobal('ResizeObserver', ControlledResizeObserver)
+    ControlledResizeObserver.reset()
+    const m = await mount(h(FloatHarness, { parts: [part('system', 300), part('user', 700)], max: 2000 }))
+    const wrap = query(m.container, '.lc-stacked-wrap')
+    const pinWrap = (left: number): void => {
+      Object.defineProperty(wrap, 'getBoundingClientRect', { configurable: true, value: () => domRect(left, 100, 320, 10) })
+    }
+    const tip = query(document.body, '.lc-bar-tip')
+    Object.defineProperty(tip, 'offsetWidth', { configurable: true, get: () => 150 })
+    Object.defineProperty(tip, 'offsetHeight', { configurable: true, get: () => 40 })
+    pinWrap(820)
+    await hover(queryAll(m.container, '.lc-stacked-seg')[0])
+    assert.equal(tip.style.left, '662px')
+    await act(async () => { for (const observer of ControlledResizeObserver.all) observer.callback([], {} as ResizeObserver) })
+    assert.equal(tip.style.left, '662px', 'an unchanged layout keeps the placement')
+    pinWrap(900)
+    await act(async () => { for (const observer of ControlledResizeObserver.all) observer.callback([], {} as ResizeObserver) })
+    assert.equal(tip.style.left, '742px', 'the wrap resize observer re-places the bubble')
+    await unhover(query(m.container, '.lc-stacked'))
+    await act(async () => { for (const observer of ControlledResizeObserver.all) observer.callback([], {} as ResizeObserver) })
+    assert.equal(tip.style.visibility, 'hidden', 'an unhovered tip ignores resize reports')
+    await m.unmount()
+  })
+
+  test('floatTip follows a panel resize through the observer', async () => {
+    vi.stubGlobal('ResizeObserver', ControlledResizeObserver)
+    ControlledResizeObserver.reset()
+    const m = await mount(h('aside', { 'data-session-panel': 'docked' }, h(FloatHarness, { parts: [part('system', 300), part('user', 700)], max: 2000 })))
+    const panel = query(m.container, 'aside')
+    const pinPanel = (left: number): void => {
+      Object.defineProperty(panel, 'getBoundingClientRect', { configurable: true, value: () => domRect(left, 0, 360, 700) })
+    }
+    const wrap = query(m.container, '.lc-stacked-wrap')
+    Object.defineProperty(wrap, 'getBoundingClientRect', { configurable: true, value: () => domRect(820, 100, 320, 10) })
+    const tip = query(document.body, '.lc-bar-tip')
+    Object.defineProperty(tip, 'offsetWidth', { configurable: true, get: () => 150 })
+    Object.defineProperty(tip, 'offsetHeight', { configurable: true, get: () => 40 })
+    pinPanel(800)
+    await hover(queryAll(m.container, '.lc-stacked-seg')[0])
+    assert.equal(tip.style.left, '642px')
+    pinPanel(900)
+    await act(async () => { for (const observer of ControlledResizeObserver.all) observer.callback([], {} as ResizeObserver) })
+    assert.equal(tip.style.left, '742px', 'the panel resize observer re-places the bubble')
     await m.unmount()
   })
 })

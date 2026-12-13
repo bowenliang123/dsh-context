@@ -1,11 +1,11 @@
-import { createElement as h, useState, createRef, useRef, type ReactElement } from 'react'
+import { act, createElement as h, useState, createRef, useRef, type ReactElement } from 'react'
 import assert from 'node:assert/strict'
-import { describe, test } from 'vitest'
+import { describe, test, vi } from 'vitest'
 import { SPANS, rowOf, timeOf } from './statsFixtures'
 import { Donut, type DonutSegment } from '../../../src/client/components/donut'
 import { makeStatsTiming } from '../../../src/client/components/statsTiming'
 import { type TimingSpan, type TimingTotals, type ContextBreakdown, type Snapshot, type TokenUsage } from '../../../src/shared/types'
-import { assertElementAttribute, assertElementHasClasses, assertElementCount, assertElementExists, assertElementMissing, assertElementText, assertElementTexts, textsOfElements, makeKit, mount, query, queryAll, text, hover, unhover, focus, blur, pinRect, click } from '../helpers/kit'
+import { assertElementAttribute, assertElementHasClasses, assertElementCount, assertElementExists, assertElementMissing, assertElementText, assertElementTexts, textsOfElements, ControlledResizeObserver, makeKit, mount, query, queryAll, text, hover, unhover, focus, blur, pinRect, click } from '../helpers/kit'
 import { makeStatsTokens } from '../../../src/client/components/statsTokens'
 import { clampTipLeft, TipBubble, tipShiftOf, tipShiftStyle, tipShiftTransform, useTipShift } from '../../../src/client/components/tip'
 import { SliceList, type SliceRow } from '../../../src/client/components/sliceList'
@@ -594,6 +594,26 @@ describe('useTipShift', () => {
     await m.unmount()
   })
 
+  test('re-measures from the frame resize observer instead of every render', async () => {
+    vi.stubGlobal('ResizeObserver', ControlledResizeObserver)
+    ControlledResizeObserver.reset()
+    try {
+      const m = await mount(h(ShiftProbe, { anchor: 290 }))
+      pinRect(query(m.container, '.probe-wrap'), 300)
+      pinRect(query(m.container, '.probe-tip'), 80)
+      await act(async () => { for (const observer of ControlledResizeObserver.all) observer.callback([], {} as ResizeObserver) })
+      assertElementText(m.container, '.probe-shift', '-30')
+      pinRect(query(m.container, '.probe-wrap'), 600)
+      await m.update(h(ShiftProbe, { anchor: 290 }))
+      assertElementText(m.container, '.probe-shift', '-30', 'a same-anchor render keeps the measured shift')
+      await act(async () => { for (const observer of ControlledResizeObserver.all) observer.callback([], {} as ResizeObserver) })
+      assertElementText(m.container, '.probe-shift', '0', 'the frame resize observer re-measures')
+      await m.unmount()
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
   test('percent anchors resolve against the frame width', async () => {
     function PctProbe(props: { leftPct: number }): ReactElement {
       const wrapRef = useRef<HTMLDivElement>(null)
@@ -609,6 +629,29 @@ describe('useTipShift', () => {
     await m.update(h(PctProbe, { leftPct: 50 }))
     assertElementText(m.container, '.probe-shift', '0')
     await m.unmount()
+  })
+
+  test('attaches the resize observer when the measured frame mounts late', async () => {
+    vi.stubGlobal('ResizeObserver', ControlledResizeObserver)
+    ControlledResizeObserver.reset()
+    try {
+      function LateProbe(props: { mounted: boolean; anchor: number | null }): ReactElement {
+        const wrapRef = useRef<HTMLDivElement>(null)
+        const tipRef = useRef<HTMLDivElement>(null)
+        const shift = useTipShift(wrapRef, tipRef, props.anchor === null ? null : { unit: 'px', value: props.anchor })
+        const frame = props.mounted ? h('div', { ref: wrapRef, className: 'late-wrap' }, h('div', { ref: tipRef, className: 'late-tip' })) : null
+        return h('div', null, frame, h('span', { className: 'probe-shift' }, String(shift)))
+      }
+      const m = await mount(h(LateProbe, { mounted: false, anchor: null }))
+      await m.update(h(LateProbe, { mounted: true, anchor: 290 }))
+      pinRect(query(m.container, '.late-wrap'), 300)
+      pinRect(query(m.container, '.late-tip'), 80)
+      await act(async () => { for (const observer of ControlledResizeObserver.all) observer.callback([], {} as ResizeObserver) })
+      assertElementText(m.container, '.probe-shift', '-30', 'a late-mounted frame still gets a live observer')
+      await m.unmount()
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 })
 
