@@ -169,10 +169,7 @@ describe('balance route outcomes', () => {
     assert.equal(log[0]?.url, 'https://api.deepseek.com/user/balance')
     assert.equal(log[0]?.auth, 'Bearer sk-test')
     assert.equal(log[0]?.accept, 'application/json')
-    assert.deepEqual(reply, {
-      ok: true,
-      value: { account: null, api: { isAvailable: true, balances: [{ currency: 'CNY', total: 110, granted: 10, toppedUp: 100 }] } },
-    })
+    assert.deepEqual(reply, { ok: true, value: { account: null, api: { isAvailable: true, balances: [{ currency: 'CNY', total: 110, granted: 10, toppedUp: 100 }] } } })
     resetBalance()
     const numeric = fakeCtx(configuredCtx())
     watchBalanceChannel(numeric.ctx)
@@ -180,10 +177,7 @@ describe('balance route outcomes', () => {
       is_available: false,
       balance_infos: [{ currency: 'USD', total_balance: 0.5, granted_balance: 0, topped_up_balance: 0.5 }],
     })
-    assert.deepEqual(await serve(numeric.captured), {
-      ok: true,
-      value: { account: null, api: { isAvailable: false, balances: [{ currency: 'USD', total: 0.5, granted: 0, toppedUp: 0.5 }] } },
-    })
+    assert.deepEqual(await serve(numeric.captured), { ok: true, value: { account: null, api: { isAvailable: false, balances: [{ currency: 'USD', total: 0.5, granted: 0, toppedUp: 0.5 }] } } })
   })
 
   test('the section\'s credential ref and endpoint override win, only the origin counts', async () => {
@@ -260,10 +254,7 @@ describe('balance route outcomes', () => {
     const hostile = new Proxy({}, { get() { throw new Error('hostile') } })
     stubPlatform({ is_available: true, balance_infos: [hostile, CNY_BALANCE.balance_infos[0]] })
     const reply = await serve(captured)
-    assert.deepEqual(reply, {
-      ok: true,
-      value: { account: null, api: { isAvailable: true, balances: [{ currency: 'CNY', total: 110, granted: 10, toppedUp: 100 }] } },
-    })
+    assert.deepEqual(reply, { ok: true, value: { account: null, api: { isAvailable: true, balances: [{ currency: 'CNY', total: 110, granted: 10, toppedUp: 100 }] } } })
   })
 })
 
@@ -473,10 +464,7 @@ describe('settings face (the Config-form projection)', () => {
     stubPlatform(CNY_BALANCE)
     const reply = await serve(captured)
     assert.deepEqual(refs, ['DEEPSEEK_API_KEY'])
-    assert.deepEqual(reply, {
-      ok: true,
-      value: { account: null, api: { isAvailable: true, balances: [{ currency: 'CNY', total: 110, granted: 10, toppedUp: 100 }] } },
-    })
+    assert.deepEqual(reply, { ok: true, value: { account: null, api: { isAvailable: true, balances: [{ currency: 'CNY', total: 110, granted: 10, toppedUp: 100 }] } } })
   })
 })
 
@@ -517,10 +505,7 @@ describe('balance reads', () => {
     vi.setSystemTime(1_000_000 + 4 * 60_000)
     const settled = await serve(captured)
     assert.equal(calls(), 3, 'the account moves with every billed request, so no read is served from a cache')
-    assert.deepEqual(settled, {
-      ok: true,
-      value: { account: null, api: { isAvailable: true, balances: [{ currency: 'CNY', total: 110, granted: 10, toppedUp: 100 }] } },
-    })
+    assert.deepEqual(settled, { ok: true, value: { account: null, api: { isAvailable: true, balances: [{ currency: 'CNY', total: 110, granted: 10, toppedUp: 100 }] } } })
     let fails = 0
     setBalanceFetcher(async () => {
       fails++
@@ -546,10 +531,7 @@ describe('balance reads', () => {
     })
     const reply = await serve(captured)
     assert.deepEqual(seen, ['https://api.deepseek.com/user/balance'])
-    assert.deepEqual(reply, {
-      ok: true,
-      value: { account: null, api: { isAvailable: true, balances: [{ currency: 'CNY', total: 110, granted: 10, toppedUp: 100 }] } },
-    })
+    assert.deepEqual(reply, { ok: true, value: { account: null, api: { isAvailable: true, balances: [{ currency: 'CNY', total: 110, granted: 10, toppedUp: 100 }] } } })
     vi.unstubAllGlobals()
   })
 
@@ -648,22 +630,13 @@ describe('account balance', () => {
       watchBalanceChannel(ctx)
       const platform = stubPlatform(CNY_BALANCE)
       const reply = await serve(captured)
-      assert.deepEqual(reply, {
-        ok: true,
-        value: { account: null, api: { isAvailable: true, balances: [{ currency: 'CNY', total: 110, granted: 10, toppedUp: 100 }] } },
-      }, label)
+      assert.deepEqual(reply, { ok: true, value: { account: null, api: { isAvailable: true, balances: [{ currency: 'CNY', total: 110, granted: 10, toppedUp: 100 }] } } }, label)
       assert.equal(platform.calls(), 1, label)
     }
   })
 
   test('accountBalanceOf maps wallets, merges currencies, and rejects anything but a ready outcome', () => {
-    assert.deepEqual(accountBalanceOf(ACCOUNT_BALANCE), {
-      isAvailable: true,
-      balances: [
-        { currency: 'CNY', total: 110.5, granted: 10, toppedUp: 100.5 },
-        { currency: 'USD', total: 1.5, granted: 0.25, toppedUp: 1.25 },
-      ],
-    })
+    assert.deepEqual(accountBalanceOf(ACCOUNT_BALANCE), { isAvailable: true, balances: [{ currency: 'CNY', total: 110.5, granted: 10, toppedUp: 100.5 }, { currency: 'USD', total: 1.5, granted: 0.25, toppedUp: 1.25 }] })
     assert.deepEqual(accountBalanceOf({
       status: 'ready',
       value: [{ currency: 'CNY', balance: '2' }],
@@ -680,16 +653,8 @@ describe('account balance', () => {
       value: [{ currency: 'CNY', balance: '2' }, { currency: 'CNY', balance: '99' }],
       bonusWallets: [{ currency: 'CNY', balance: '1' }, { currency: 'CNY', balance: '88' }],
     })?.balances, [{ currency: 'CNY', total: 3, granted: 1, toppedUp: 2 }], 'the first wallet per currency wins')
-    assert.deepEqual(accountBalanceOf({
-      status: 'ready',
-      value: [{ currency: 'CNY', balance: '0' }],
-      bonusWallets: [],
-    }), { isAvailable: false, balances: [{ currency: 'CNY', total: 0, granted: 0, toppedUp: 0 }] })
-    assert.equal(accountBalanceOf({
-      status: 'ready',
-      value: [{ currency: 'CNY', balance: '-1' }],
-      bonusWallets: [{ currency: 'CNY', balance: '2' }],
-    }), null, 'a negative wallet makes the snapshot unreadable instead of inflating the total')
+    assert.deepEqual(accountBalanceOf({ status: 'ready', value: [{ currency: 'CNY', balance: '0' }], bonusWallets: [] }), { isAvailable: false, balances: [{ currency: 'CNY', total: 0, granted: 0, toppedUp: 0 }] })
+    assert.equal(accountBalanceOf({ status: 'ready', value: [{ currency: 'CNY', balance: '-1' }], bonusWallets: [{ currency: 'CNY', balance: '2' }] }), null, 'a negative wallet makes the snapshot unreadable instead of inflating the total')
     for (const value of [
       null,
       undefined,
@@ -704,11 +669,7 @@ describe('account balance', () => {
     }
     const hostile = new Proxy({}, { get() { throw new Error('hostile') } })
     assert.equal(accountBalanceOf({ status: 'ready', value: [hostile], bonusWallets: [] }), null)
-    assert.deepEqual(accountBalanceOf({
-      status: 'ready',
-      value: [hostile, { currency: 'CNY', balance: '5' }],
-      bonusWallets: [hostile],
-    })?.balances, [{ currency: 'CNY', total: 5, granted: 0, toppedUp: 5 }])
+    assert.deepEqual(accountBalanceOf({ status: 'ready', value: [hostile, { currency: 'CNY', balance: '5' }], bonusWallets: [hostile] })?.balances, [{ currency: 'CNY', total: 5, granted: 0, toppedUp: 5 }])
   })
 })
 })

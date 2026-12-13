@@ -428,7 +428,7 @@ describe('AgentGraph — the Fleet seat', () => {
     assert.ok(self.getAttribute('style')?.includes(`--lc-member-hue: ${LEAD_HUE}`))
     assertElementCount(self, '.lc-agent-duty', 0)
     assertElementText(self, '.lc-comms-avatar', 'LE', 'the lead card wears the shared role initials')
-    assert.ok(query(self, '.lc-comms-avatar')?.className.includes('lc-comms-avatar-self'), 'the self card rings its avatar')
+    assertElementHasClasses(self, '.lc-comms-avatar', ['lc-comms-avatar-self'], 'the self card rings its avatar')
     const done = query(m.container, '[data-agent="done"]')
     assert.ok(done.getAttribute('style')?.includes('--lc-member-hue'))
     assertElementText(done, '.lc-agent-label', 'done')

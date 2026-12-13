@@ -449,9 +449,7 @@ describe('priceSourceOf', () => {
   })
 
   test('a model without a cost record is dropped, and absent numbers are omitted', () => {
-    assert.deepEqual(priceSourceOf({
-      p: { models: { broken: null, bare: { cost: {} }, partial: { cost: { cache_read: 1 } } } },
-    }), { p: { models: { bare: { cost: {} }, partial: { cost: { cache_read: 1 } } } } })
+    assert.deepEqual(priceSourceOf({ p: { models: { broken: null, bare: { cost: {} }, partial: { cost: { cache_read: 1 } } } } }), { p: { models: { bare: { cost: {} }, partial: { cost: { cache_read: 1 } } } } })
   })
 
   test('the pruned source rebuilds the same price book as the payload', () => {

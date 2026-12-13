@@ -415,11 +415,7 @@ describe('ContextModal — the split generation', () => {
     assert.ok(userRow !== undefined)
     await click(userRow)
     await flush()
-    assert.deepEqual(calls, [{
-      address: { kind: 'subagent', parentSessionId: 'sm-parent', childSessionId: 'sm-body', mode: 'continuable' },
-      throughSeq: 1,
-      beforeSeq: 2,
-    }])
+    assert.deepEqual(calls, [{ address: { kind: 'subagent', parentSessionId: 'sm-parent', childSessionId: 'sm-body', mode: 'continuable' }, throughSeq: 1, beforeSeq: 2 }])
     assert.ok(text(document.body).includes('OLD FULL BODY'), 'the fetched body renders')
     await subMount.unmount()
     subCtx.dispose()
@@ -545,7 +541,7 @@ describe('RecomCard', () => {
     const m = await mount(h(RecomCard))
     assertElementMissing(m.container, '.lc-card-title')
     assertElementExists(m.container, '.lc-recom-link > .lc-recom-arrow')
-    assert.equal(query(m.container, '.lc-recom-sponsor').textContent, DICT_EN['recom.sponsor'])
+    assertElementText(m.container, '.lc-recom-sponsor', DICT_EN['recom.sponsor'])
     assert.ok(text(m.container).includes(DEFAULT_RECOM.slogan.en))
     assertElementMissing(m.container, '.lc-recom-degraded')
     release(reply({ ok: true, value: [remoteRecom()], degraded: false }))
@@ -579,8 +575,8 @@ describe('RecomCard', () => {
       const m = await mount(h(RecomCard))
       await flush()
       assert.ok(text(m.container).includes(DEFAULT_RECOM.slogan.zh))
-      assert.equal(query(m.container, '.lc-recom-sponsor').textContent, DICT_ZH['recom.sponsor'])
-      assert.equal(query(m.container, '[role="tooltip"]').textContent, DEFAULT_RECOM.tooltip.zh)
+      assertElementText(m.container, '.lc-recom-sponsor', DICT_ZH['recom.sponsor'])
+      assertElementText(m.container, '[role="tooltip"]', DEFAULT_RECOM.tooltip.zh)
       assertElementExists(m.container, '.lc-recom-degraded')
       await m.unmount()
     }

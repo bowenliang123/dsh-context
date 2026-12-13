@@ -562,10 +562,7 @@ describe('skills route outcomes', () => {
       { name: 'bare' },
       { name: 'odd', description: 7, path: '', source: '' },
     ])
-    assert.deepEqual(await serve(armed({ skills: registry })), {
-      ok: true,
-      value: { skills: [{ name: 'bare', description: '' }, { name: 'odd', description: '' }] },
-    })
+    assert.deepEqual(await serve(armed({ skills: registry })), { ok: true, value: { skills: [{ name: 'bare', description: '' }, { name: 'odd', description: '' }] } })
   })
 
   test('the serve bound caps a runaway registry', async () => {

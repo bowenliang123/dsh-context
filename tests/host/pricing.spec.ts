@@ -59,10 +59,7 @@ describe('estimateMessage', () => {
   })
 
   test('image blocks price through the vision calculator only with two finite dimensions', () => {
-    assert.equal(
-      estimateMessage({ content: [{ type: 'image', attachment: { width: 800, height: 600 } }] }),
-      317 + 8,
-    )
+    assert.equal(estimateMessage({ content: [{ type: 'image', attachment: { width: 800, height: 600 } }] }), 317 + 8)
     for (const attachment of [null, 'ref', { width: 800 }, { width: NaN, height: 100 }]) {
       const block = { type: 'image', attachment } as unknown as ContentBlock
       assert.equal(estimateMessage({ content: [block] }), Math.ceil(JSON.stringify(block).length / 4) + 8, JSON.stringify(attachment))
@@ -92,11 +89,7 @@ describe('estimateToolSchema', () => {
 
 describe('imageCountOf', () => {
   test('counts image blocks, recursing into nested content; non-array input counts zero', () => {
-    assert.equal(imageCountOf([
-      { type: 'image' },
-      { type: 'tool-result', content: [{ type: 'image' }, { type: 'text', text: 'x' }] },
-      { type: 'text', text: 'y' },
-    ]), 2)
+    assert.equal(imageCountOf([{ type: 'image' }, { type: 'tool-result', content: [{ type: 'image' }, { type: 'text', text: 'x' }] }, { type: 'text', text: 'y' }]), 2)
     assert.equal(imageCountOf(undefined), 0)
     assert.equal(imageCountOf('x'), 0)
   })
@@ -126,10 +119,7 @@ describe('toolCallNames', () => {
 
 describe('injectionSourceName', () => {
   test('agent-instructions sources name their deduped change paths; plugin ids, kinds, and unreadable sources degrade', () => {
-    assert.equal(injectionSourceName({
-      kind: 'agent-instructions',
-      changes: [{ path: 'AGENTS.md' }, { path: 'AGENTS.md' }, { path: 'docs/TEAM.md' }],
-    }), 'AGENTS.md, docs/TEAM.md')
+    assert.equal(injectionSourceName({ kind: 'agent-instructions', changes: [{ path: 'AGENTS.md' }, { path: 'AGENTS.md' }, { path: 'docs/TEAM.md' }] }), 'AGENTS.md, docs/TEAM.md')
     assert.equal(injectionSourceName({ kind: 'agent-instructions', changes: [null, { path: '' }, { path: 'A.md' }] }), 'A.md')
     for (const source of [
       { kind: 'agent-instructions', changes: [null] },

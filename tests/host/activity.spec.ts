@@ -52,12 +52,8 @@ describe('contextActivity unit: shape', () => {
     assert.equal(def.stateSchema.safeParse({ days: { '2026-01-01': { tokens: 0, requests: 0, turns: 1, toolCalls: 2, toolsMs: 1.5, wallMs: 2 } } }).success, true)
     assert.equal(def.stateSchema.safeParse({ days: { '2026-01-01': { tokens: 0, requests: 0, turns: 1.5 } } }).success, false)
     assert.equal(contextActivitySchema.safeParse({ days: { '2026-01-01': { tokens: 0, requests: 0, turns: 1, toolCalls: 2, toolsMs: 1.5, wallMs: 2 } } }).success, true)
-    assert.equal(def.stateSchema.safeParse({
-      days: { '2026-01-01': { tokens: 0, requests: 0, tools: { read: { n: 2, last: 1 } }, cmds: { git: { n: 1, last: 1 } } } },
-    }).success, true)
-    assert.equal(def.stateSchema.safeParse({
-      days: { '2026-01-01': { tokens: 0, requests: 0, tools: { read: { n: 2, last: 1, x: 1 } } } },
-    }).success, false, 'a tally carries exactly n and last')
+    assert.equal(def.stateSchema.safeParse({ days: { '2026-01-01': { tokens: 0, requests: 0, tools: { read: { n: 2, last: 1 } }, cmds: { git: { n: 1, last: 1 } } } } }).success, true)
+    assert.equal(def.stateSchema.safeParse({ days: { '2026-01-01': { tokens: 0, requests: 0, tools: { read: { n: 2, last: 1, x: 1 } } } } }).success, false, 'a tally carries exactly n and last')
 
     const bad = { days: { '2026-01-01': { tokens: 1, requests: 1, cost: { deepseek: { 'deepseek-v4': { peak: { uncached: 'x' } } } } } } }
     assert.equal(def.stateSchema.safeParse(bad).success, false)
@@ -340,10 +336,7 @@ describe('applyActivity: the route in force', () => {
     state = applyActivity(state, requestHeader('glm-5', 'zai-coding-cn'))
     state = applyActivity(state, assistantMessage(PEAK_UTC, { inputTokens: 3 }))
     const day = state.days[dayKeyOf(PEAK_UTC) ?? '']
-    assert.deepEqual(day?.cost, {
-      'deepseek-official': { 'deepseek-v4': { peak: { uncached: 10, cacheRead: 0, cacheWrite: 0, output: 5 } } },
-      'zai-coding-cn': { 'glm-5': { peak: { uncached: 3, cacheRead: 0, cacheWrite: 0, output: 0 } } },
-    })
+    assert.deepEqual(day?.cost, { 'deepseek-official': { 'deepseek-v4': { peak: { uncached: 10, cacheRead: 0, cacheWrite: 0, output: 5 } } }, 'zai-coding-cn': { 'glm-5': { peak: { uncached: 3, cacheRead: 0, cacheWrite: 0, output: 0 } } } })
   })
 
   test('a header without readable route fields returns the state unchanged (same reference)', () => {
@@ -395,13 +388,7 @@ describe('applyActivity: the initiation stamp', () => {
     let state = applyActivity({ days: {} }, requestHeader('deepseek-v4', 'deepseek-official'))
     state = applyActivity(state, stepStart(at(0)))
     state = applyActivity(state, assistantMessage(Number.NaN, { inputTokens: 9 }))
-    assert.deepEqual(state.days, {
-      '2026-01-01': {
-        tokens: 9,
-        requests: 1,
-        cost: { 'deepseek-official': { 'deepseek-v4': { [isBeijingPeak(at(0)) ? 'peak' : 'off']: { uncached: 9, cacheRead: 0, cacheWrite: 0, output: 0 } } } },
-      },
-    })
+    assert.deepEqual(state.days, { '2026-01-01': { tokens: 9, requests: 1, cost: { 'deepseek-official': { 'deepseek-v4': { [isBeijingPeak(at(0)) ? 'peak' : 'off']: { uncached: 9, cacheRead: 0, cacheWrite: 0, output: 0 } } } } } })
   })
 
   test('a non-finite step/start never arms the slot; a stale stamp stays armed like the timeline fold', () => {
@@ -546,10 +533,7 @@ describe('applyActivity: the per-day command table', () => {
     for (const data of [null, {}, { name: 7, arguments: {} }, { name: 'bash' }, { name: 'read', arguments: { path: '/x' } }]) {
       assert.ok(applyActivity(state, dispatch(data)) === state, JSON.stringify(data))
     }
-    assert.ok(
-      applyActivity(state, { type: 'tool/ptc-dispatch-start', seq: 1, time: Number.NaN, data: { name: 'bash', arguments: { command: 'git' } } } as never) === state,
-      'an unreadable instant books nothing',
-    )
+    assert.ok(applyActivity(state, { type: 'tool/ptc-dispatch-start', seq: 1, time: Number.NaN, data: { name: 'bash', arguments: { command: 'git' } } } as never) === state, 'an unreadable instant books nothing')
   })
 
   test('a day’s command table is capped: new programs drop, booked programs keep tallying', () => {
@@ -688,32 +672,22 @@ describe('applyActivity: the per-day pricing record', () => {
     let state = applyActivity({ days: {} }, requestHeader('deepseek-v4', 'deepseek-official'))
     state = applyActivity(state, assistantMessage(PEAK_UTC, { inputTokens: 100, cacheReadTokens: 10 }))
     state = applyActivity(state, assistantMessage(OFF_UTC, { inputTokens: 100, cacheReadTokens: 10 }))
-    assert.deepEqual(state.days[dayKeyOf(PEAK_UTC) ?? '']?.cost, {
-      'deepseek-official': { 'deepseek-v4': { peak: { uncached: 100, cacheRead: 10, cacheWrite: 0, output: 0 } } },
-    })
-    assert.deepEqual(state.days[dayKeyOf(OFF_UTC) ?? '']?.cost, {
-      'deepseek-official': { 'deepseek-v4': { off: { uncached: 100, cacheRead: 10, cacheWrite: 0, output: 0 } } },
-    })
+    assert.deepEqual(state.days[dayKeyOf(PEAK_UTC) ?? '']?.cost, { 'deepseek-official': { 'deepseek-v4': { peak: { uncached: 100, cacheRead: 10, cacheWrite: 0, output: 0 } } } })
+    assert.deepEqual(state.days[dayKeyOf(OFF_UTC) ?? '']?.cost, { 'deepseek-official': { 'deepseek-v4': { off: { uncached: 100, cacheRead: 10, cacheWrite: 0, output: 0 } } } })
   })
 
   test('same-day settlements accumulate into the day’s record', () => {
     let state = applyActivity({ days: {} }, requestHeader('deepseek-v4', 'deepseek-official'))
     state = applyActivity(state, assistantMessage(at(0), { inputTokens: 1, outputTokens: 2 }))
     state = applyActivity(state, assistantMessage(at(0), { inputTokens: 3 }))
-    assert.deepEqual(state.days['2026-01-01'].cost, {
-      'deepseek-official': { 'deepseek-v4': { [isBeijingPeak(at(0)) ? 'peak' : 'off']: { uncached: 4, cacheRead: 0, cacheWrite: 0, output: 2 } } },
-    })
+    assert.deepEqual(state.days['2026-01-01'].cost, { 'deepseek-official': { 'deepseek-v4': { [isBeijingPeak(at(0)) ? 'peak' : 'off']: { uncached: 4, cacheRead: 0, cacheWrite: 0, output: 2 } } } })
   })
 
   test('an unmetered settlement keeps the day’s existing record; the ledger never loses it', () => {
     let state = applyActivity({ days: {} }, requestHeader('deepseek-v4', 'deepseek-official'))
     state = applyActivity(state, assistantMessage(at(0), { inputTokens: 1 }))
     state = applyActivity(state, assistantMessage(at(0)))
-    assert.deepEqual(state.days['2026-01-01'], {
-      tokens: 1,
-      requests: 2,
-      cost: { 'deepseek-official': { 'deepseek-v4': { [isBeijingPeak(at(0)) ? 'peak' : 'off']: { uncached: 1, cacheRead: 0, cacheWrite: 0, output: 0 } } } },
-    })
+    assert.deepEqual(state.days['2026-01-01'], { tokens: 1, requests: 2, cost: { 'deepseek-official': { 'deepseek-v4': { [isBeijingPeak(at(0)) ? 'peak' : 'off']: { uncached: 1, cacheRead: 0, cacheWrite: 0, output: 0 } } } } })
   })
 
 })

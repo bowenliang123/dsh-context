@@ -584,11 +584,7 @@ describe('ContextView — targeted content fetch and image loading', () => {
     assert.ok(sysRow !== undefined)
     await click(sysRow)
     await flush()
-    assert.deepEqual(calls, [{
-      address: { kind: 'subagent', parentSessionId: 'sv-parent', childSessionId: 'sv-sys', mode: 'continuable' },
-      throughSeq: 1,
-      beforeSeq: 2,
-    }])
+    assert.deepEqual(calls, [{ address: { kind: 'subagent', parentSessionId: 'sv-parent', childSessionId: 'sv-sys', mode: 'continuable' }, throughSeq: 1, beforeSeq: 2 }])
     assert.ok(text(m.container).includes('SYSTEM FROM PAGE'), 'the fetched prompt renders')
     await m.unmount()
     ctx.dispose()

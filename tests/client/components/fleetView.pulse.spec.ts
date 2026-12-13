@@ -714,7 +714,7 @@ describe('Multi-Agent Fleet', () => {
     assert.ok(queryAll(m.container, '.lc-comms-event').length < total)
     assert.ok(queryAll(m.container, '.lc-pulse-event').length < total)
     assert.ok(sequence.scrollLeft > 0)
-    assert.equal(query(m.container, '[data-pulse-stat="messages"]').textContent, String(total))
+    assertElementText(m.container, '[data-pulse-stat="messages"]', String(total))
     await m.unmount()
     ctx.dispose()
   })
@@ -897,10 +897,7 @@ describe('Multi-Agent Fleet', () => {
     const sidebarMount = await mount(h(SidebarView, { sessionId: 'root', useProjection: projectionsFor(richTimeline()) }))
     await click(query(query(sidebarMount.container, '[data-task="w2"]'), '.lc-pulse-work-focus'))
     await click(queryAll(sidebarMount.container, '[data-task="w2"] .lc-pulse-work-actions button')[0])
-    assert.deepEqual(sidebar, [{
-      address: 'dsh-resource://subagentchat/session/w2?parent=root&mode=one-shot',
-      options: { kind: 'subagentchat', preferNewPane: true },
-    }])
+    assert.deepEqual(sidebar, [{ address: 'dsh-resource://subagentchat/session/w2?parent=root&mode=one-shot', options: { kind: 'subagentchat', preferNewPane: true } }])
     await sidebarMount.unmount()
     sidebarCtx.dispose()
   })

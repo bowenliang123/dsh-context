@@ -453,11 +453,7 @@ describe('opsOfCall — one op per settled call', () => {
       argsRaw: JSON.stringify({ file_path: 'src/a.ts', offset: 10, limit: 50 }),
       meta: { path: 'src/a.ts', offset: 10, lines: [{ number: 10 }, { number: 11 }], totalLines: 99 },
     })
-    assert.deepEqual(ops, [{
-      seq: 7, time: at(7), tool: 'read', kind: 'read', err: false,
-      added: 0, removed: 0, path: 'src/a.ts',
-      read: { start: 10, count: 2 },
-    }])
+    assert.deepEqual(ops, [{ seq: 7, time: at(7), tool: 'read', kind: 'read', err: false, added: 0, removed: 0, path: 'src/a.ts', read: { start: 10, count: 2 } }])
     const [est] = opsOfCall({ seq: 1, tool: 'read', argsRaw: JSON.stringify({ file_path: 'a.ts', limit: 12.9 }) })
     assert.deepEqual(est.read, { count: 12, est: true })
     const [unbounded] = opsOfCall({ seq: 1, tool: 'read', argsRaw: JSON.stringify({ file_path: 'a.ts' }) })

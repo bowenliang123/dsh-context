@@ -407,16 +407,7 @@ describe('milestone entry rows', () => {
       }),
       [`${kit.t('timeline.ms.team-task-complete')} · Build the parser`],
     )
-    assert.deepEqual(
-      milestoneEntryRows(kit, 'step', {
-        kind: 'goal-create',
-        events: [
-          { seq: 1, time: 1, kind: 'goal-create', count: 1 },
-          { seq: 2, time: 2, kind: 'goal-create', count: 1 },
-        ],
-      }),
-      [`${kit.t('timeline.ms.goal-create')} · ×2`],
-    )
+    assert.deepEqual(milestoneEntryRows(kit, 'step', { kind: 'goal-create', events: [{ seq: 1, time: 1, kind: 'goal-create', count: 1 }, { seq: 2, time: 2, kind: 'goal-create', count: 1 }] }), [`${kit.t('timeline.ms.goal-create')} · ×2`])
     assert.deepEqual(milestoneEntryRows(kit, 'step', { kind: 'goal-complete', events: [{ seq: 1, time: 1, kind: 'goal-complete', count: 1 }] }), [kit.t('timeline.ms.goal-complete')])
   })
 

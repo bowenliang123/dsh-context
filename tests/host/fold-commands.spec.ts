@@ -649,11 +649,7 @@ describe('head-only retention (issue #217)', () => {
       for (const ev of tail) state = applyTimeline(state, ev, HEAD)
       const whole = fold(events, FULL).at(-1)
       assert.ok(whole !== undefined)
-      assert.deepStrictEqual(
-        buildTimelineHead(state),
-        buildTimelineHead(whole),
-        `derive+continue drift at cut ${cut}`,
-      )
+      assert.deepStrictEqual(buildTimelineHead(state), buildTimelineHead(whole), `derive+continue drift at cut ${cut}`)
     }
   })
 

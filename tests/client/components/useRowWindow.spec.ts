@@ -592,13 +592,13 @@ function stubObserver(): { records: ObserverRecord[]; restore: () => void } {
 describe('useLazyMount', () => {
   test('mounts immediately without an observer or when forced, never observing', async () => {
     const immediate = await mount(h(Probe, {}))
-    assert.equal(query(immediate.container, '[data-mounted]')?.getAttribute('data-mounted'), 'yes')
+    assertElementAttribute(immediate.container, '[data-mounted]', 'data-mounted', 'yes')
     await immediate.unmount()
 
     const observer = stubObserver()
     try {
       const forced = await mount(h(Probe, { force: true }))
-      assert.equal(query(forced.container, '[data-mounted]')?.getAttribute('data-mounted'), 'yes')
+      assertElementAttribute(forced.container, '[data-mounted]', 'data-mounted', 'yes')
       await forced.unmount()
       assert.equal(observer.records.length, 0)
     } finally {
@@ -633,17 +633,17 @@ describe('useLazyMount', () => {
     vi.stubGlobal('cancelIdleCallback', cancel)
     try {
       const m = await mount(h(Probe, {}))
-      assert.equal(query(m.container, '[data-mounted]')?.getAttribute('data-mounted'), 'no')
+      assertElementAttribute(m.container, '[data-mounted]', 'data-mounted', 'no')
       assert.equal(observer.records.length, 1)
       const entry = { isIntersecting: false } as IntersectionObserverEntry
       await act(async () => { observer.records[0].callback([entry], {} as IntersectionObserver) })
-      assert.equal(query(m.container, '[data-mounted]')?.getAttribute('data-mounted'), 'no')
+      assertElementAttribute(m.container, '[data-mounted]', 'data-mounted', 'no')
       await act(async () => {
         observer.records[0].callback([{ isIntersecting: true } as IntersectionObserverEntry], {} as IntersectionObserver)
       })
       assert.equal(idle.length, 1)
       await act(async () => { idle[0]() })
-      assert.equal(query(m.container, '[data-mounted]')?.getAttribute('data-mounted'), 'yes')
+      assertElementAttribute(m.container, '[data-mounted]', 'data-mounted', 'yes')
       await act(async () => {
         observer.records[0].callback([{ isIntersecting: true } as IntersectionObserverEntry], {} as IntersectionObserver)
       })
@@ -677,7 +677,7 @@ describe('useLazyMount', () => {
       assert.equal(observer.records.length, 1)
       await m.unmount()
       const missing = await mount(h(Probe, { attachRef: false }))
-      assert.equal(query(missing.container, '[data-mounted]')?.getAttribute('data-mounted'), 'no')
+      assertElementAttribute(missing.container, '[data-mounted]', 'data-mounted', 'no')
       await missing.unmount()
     } finally {
       observer.restore()

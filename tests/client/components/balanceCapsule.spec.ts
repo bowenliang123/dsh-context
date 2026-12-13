@@ -223,8 +223,8 @@ describe('the dropdown', () => {
       const { m, sets } = await open(over)
       await openPanel(m)
       await click(options()[1])
-      assert.equal(query(m.container, '.lc-ov-balance-label').textContent, 'DeepSeek API balance', label)
-      assert.equal(query(m.container, '.lc-ov-balance-value').textContent, '¥90.00 + $20.00', label)
+      assertElementText(m.container, '.lc-ov-balance-label', 'DeepSeek API balance', label)
+      assertElementText(m.container, '.lc-ov-balance-value', '¥90.00 + $20.00', label)
       assert.deepEqual(sets, [], `${label}: no settings write is attempted`)
       await m.unmount()
     }

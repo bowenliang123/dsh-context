@@ -541,7 +541,7 @@ describe('ContextView — the events card\'s boundary rows', () => {
       const data = richTimeline({ events: [{ seq: 3, time: T0 + 2000, ...fields }] })
       const m = await mount(h(View, { sessionId: `sv-workflow-${label}`, useProjection: projectionsFor(data) }))
       await click(eventLink(m.container, label))
-      assert.ok(query(m.container, '.lc-bar[data-seq="4"]').className.includes('lc-bar-selected'), label)
+      assertElementHasClasses(m.container, '.lc-bar[data-seq="4"]', ['lc-bar-selected'], label)
       assert.equal(pickValue(m), '4', label)
       await m.unmount()
     }

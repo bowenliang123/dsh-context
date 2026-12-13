@@ -469,11 +469,11 @@ describe('CommandPanel — the result block', () => {
       await act(async () => { vi.advanceTimersByTime(200) })
     }
     await find('status')
-    assert.equal(query(cards[0], '.lc-find-count')?.textContent, '1/1', 'one match in the command card')
+    assertElementText(cards[0], '.lc-find-count', '1/1', 'one match in the command card')
     assertElementExists(cards[0], '.lc-find-mark', 'the match is marked in the command body')
     assertElementCount(cards[1], '.lc-find', 0, 'the lens stays scoped to its own card')
     await find('git status')
-    assert.equal(query(cards[0], '.lc-find-count')?.textContent, '1/1', 'the phrase matches across token runs')
+    assertElementText(cards[0], '.lc-find-count', '1/1', 'the phrase matches across token runs')
     assert.ok(queryAll(cards[0], '.lc-find-mark').length > 1, 'one mark per run the phrase covers')
     assert.equal(textsOfElements(cards[0], '.lc-find-mark').join(''), 'git status')
     await m.unmount()

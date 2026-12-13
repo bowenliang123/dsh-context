@@ -95,10 +95,7 @@ describe('attachmentOf', () => {
     )
     assert.deepEqual(attachmentOf({ kind: 'image', attachment: { attachmentId: 'sha256:i', mediaType: '', name: '', bytes: '500', width: NaN, height: 0, originalDimensions: 'big' } }), { kind: 'image', attachmentId: 'sha256:i' })
     assert.deepEqual(attachmentOf({ type: 'image', attachment: { attachmentId: 'sha256:i', originalDimensions: null } }), { kind: 'image', attachmentId: 'sha256:i' })
-    assert.deepEqual(
-      attachmentOf({ type: 'image', attachment: { attachmentId: 'sha256:i', originalDimensions: { width: 0, height: 10 } } }),
-      { kind: 'image', attachmentId: 'sha256:i' },
-    )
+    assert.deepEqual(attachmentOf({ type: 'image', attachment: { attachmentId: 'sha256:i', originalDimensions: { width: 0, height: 10 } } }), { kind: 'image', attachmentId: 'sha256:i' })
     assert.deepEqual(
       attachmentOf({ type: 'image', attachment: { attachmentId: 'sha256:i', originalDimensions: { width: 4000, height: 3000 } } }),
       { kind: 'image', attachmentId: 'sha256:i', originalDimensions: { width: 4000, height: 3000 } },

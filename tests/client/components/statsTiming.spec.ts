@@ -229,7 +229,7 @@ describe('StatsTiming — the throughput figure', () => {
     await m.unmount()
 
     const slow = await mount(h(StatsTiming, { timing: { ...TIMING, speedTokens: 26, speedMs: 10_000 } }))
-    assert.equal(query(slow.container, '.lc-card-rate')?.textContent, 'TPS 2.6 tok/s')
+    assertElementText(slow.container, '.lc-card-rate', 'TPS 2.6 tok/s')
     await slow.unmount()
 
     for (const timing of [

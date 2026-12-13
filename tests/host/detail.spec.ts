@@ -44,10 +44,7 @@ describe('watchDetailChannel gating', () => {
     const connOnly = ctxOf({ connection: { fetch: { register: () => () => {} } } })
     assert.equal(watchDetailChannel(connOnly.ctx, BOUNDS).live, false)
     assert.equal(watchDetailChannel(ctxOf({ connection: { fetch: {} }, sessions: sessionsWith(okSession()) }).ctx, BOUNDS).live, false)
-    assert.equal(watchDetailChannel(ctxOf({
-      connection: { fetch: { register: () => () => {} } },
-      sessions: { get: 42 },
-    }).ctx, BOUNDS).live, false)
+    assert.equal(watchDetailChannel(ctxOf({ connection: { fetch: { register: () => () => {} } }, sessions: { get: 42 } }).ctx, BOUNDS).live, false)
     const rejecting = fakeCtx({
       connection: { fetch: { register: () => { throw new Error('registration rejected') } } },
       sessions: sessionsWith(okSession()),

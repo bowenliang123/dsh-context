@@ -506,21 +506,12 @@ describe('streamTimingOf', () => {
       { type: 'text-chunks', time0: 100, index: 0, dt: [], texts: ['a'] },
       { type: 'chunk', time: 500, chunk: { type: 'text-delta', text: 'later' } },
     ]), 100, 'the packed run answers before the later raw chunk is read')
-    assert.equal(firstTokenTimeOfStream([
-      { type: 'chunk', time: 200, chunk: { type: 'text-delta', text: 'x' } },
-      { type: 'text-chunks', time0: 100, index: 0, dt: [], texts: ['a'] },
-    ]), 200)
+    assert.equal(firstTokenTimeOfStream([{ type: 'chunk', time: 200, chunk: { type: 'text-delta', text: 'x' } }, { type: 'text-chunks', time0: 100, index: 0, dt: [], texts: ['a'] }]), 200)
   })
 
   test('the first token wins in stream order across raw chunks and packed runs', () => {
-    assert.equal(streamTimingOf([
-      { type: 'chunk', time: 100, chunk: { type: 'block-start', index: 0, blockType: 'text' } },
-      { type: 'text-chunks', time0: 200, index: 0, dt: [], texts: ['a'] },
-    ], 300).firstToken, 200)
-    assert.equal(streamTimingOf([
-      { type: 'chunk', time: 250, chunk: { type: 'text-delta', text: 'hi' } },
-      { type: 'text-chunks', time0: 200, index: 0, dt: [], texts: ['a'] },
-    ], 300).firstToken, 250)
+    assert.equal(streamTimingOf([{ type: 'chunk', time: 100, chunk: { type: 'block-start', index: 0, blockType: 'text' } }, { type: 'text-chunks', time0: 200, index: 0, dt: [], texts: ['a'] }], 300).firstToken, 200)
+    assert.equal(streamTimingOf([{ type: 'chunk', time: 250, chunk: { type: 'text-delta', text: 'hi' } }, { type: 'text-chunks', time0: 200, index: 0, dt: [], texts: ['a'] }], 300).firstToken, 250)
     assert.equal(streamTimingOf([chunk(100, 'text')], 300).firstToken, undefined)
   })
 })

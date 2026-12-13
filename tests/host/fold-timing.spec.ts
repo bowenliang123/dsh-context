@@ -193,10 +193,7 @@ describe('timing — PTC sub-dispatches', () => {
       codeDispatch(3, { rootCallId: 'rc1', subCallId: 'rc1:ptc:1', name: 'read', arguments: { file_path: 'a.ts' }, content: text('a'), time: 5_000 }),
       toolResult(4, { callId: 'rc1', content: text('done'), time: 9_000 }),
     ])
-    assert.deepEqual(state.timing, {
-      wallMs: 0, ttftMs: 0, genMs: 0, calls: 0, toolsMs: 3_000, toolBusyMs: 0, toolCalls: 1,
-      tools: { read: { calls: 1, ms: 3_000 } },
-    })
+    assert.deepEqual(state.timing, { wallMs: 0, ttftMs: 0, genMs: 0, calls: 0, toolsMs: 3_000, toolBusyMs: 0, toolCalls: 1, tools: { read: { calls: 1, ms: 3_000 } } })
     assert.deepEqual(state.toolTally, { read: 1, run_code: 1 }, 'the envelope stays the transport row')
     assert.equal(state.pendingCodeStarts, undefined, 'the settle consumed its start')
   })
@@ -268,12 +265,7 @@ describe('timing — PTC sub-dispatches', () => {
       assertStable(state, event, def)
     }
     const fresh = driveTimeline([])
-    assertStable(fresh.state, {
-      type: 'tool/ptc-dispatch-start',
-      seq: 1,
-      time: Number.NaN,
-      data: { rootCallId: 'rc1', subCallId: 's', name: 'read', arguments: {} },
-    }, fresh.def)
+    assertStable(fresh.state, { type: 'tool/ptc-dispatch-start', seq: 1, time: Number.NaN, data: { rootCallId: 'rc1', subCallId: 's', name: 'read', arguments: {} } }, fresh.def)
     const buffered = fresh.def.apply(fresh.state, {
       type: 'tool/ptc-dispatch-start',
       seq: 1,

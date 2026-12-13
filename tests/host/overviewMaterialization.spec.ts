@@ -134,9 +134,7 @@ describe('session materialization', () => {
     assert.equal(activityOf(undefined), null)
     assert.equal(currentOf(null), null)
     assert.equal(currentOf('bad'), null)
-    assert.deepEqual(activityOf({
-      days: { bad: 'nope', empty: { tokens: 'bad', requests: 1, skills: { bad: { n: 'bad', last: 1 } }, tools: {}, cmds: 'bad' } },
-    }), { days: { empty: { tokens: 0, requests: 1 } } })
+    assert.deepEqual(activityOf({ days: { bad: 'nope', empty: { tokens: 'bad', requests: 1, skills: { bad: { n: 'bad', last: 1 } }, tools: {}, cmds: 'bad' } } }), { days: { empty: { tokens: 0, requests: 1 } } })
   })
 
   test('keeps revision hashing stable while exposing the shared shard hash', () => {
