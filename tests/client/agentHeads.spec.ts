@@ -365,7 +365,15 @@ describe('headsOf and the batch heads channel', () => {
 })
 
 describe('readHeads — the batch-or-single seam', () => {
-  const timeline = (): never => ({ ok: true, current: { system: 0, tools: 0, user: 1, inject: 0, skill: 0, assistant: 0, tool: 0, total: 1 }, requests: [], events: [], nodes: [], droppedNodes: 0, archive: [] }) as never
+  const timeline = (): never => ({
+    ok: true,
+    current: { system: 0, tools: 0, user: 1, inject: 0, skill: 0, assistant: 0, tool: 0, total: 1 },
+    requests: [],
+    events: [],
+    nodes: [],
+    droppedNodes: 0,
+    archive: [],
+  }) as never
 
   test('prefers the batch face when the channel provides one', async () => {
     const calls: string[][] = []
@@ -549,7 +557,11 @@ describe('makeAgentHeads per-id detail fallback', () => {
       }
       detailCalls++
       await gate
-      return { ok: true, status: 200, json: async () => ({ ok: true, value: { rev: 1, head: { ok: true, current: { system: 1, tools: 0, user: 0, inject: 0, skill: 0, assistant: 0, tool: 0, total: 1 } } } }) }
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ ok: true, value: { rev: 1, head: { ok: true, current: { system: 1, tools: 0, user: 0, inject: 0, skill: 0, assistant: 0, tool: 0, total: 1 } } } }),
+      }
     })
     const heads = makeAgentHeads()
     const pending = heads.headOfMany!(['a'])

@@ -118,7 +118,10 @@ describe('timelineOf', () => {
 
   test('current missing/non-object rebuilds a zeroed breakdown; partial fields are numOf-coerced', () => {
     for (const bad of [{}, { current: null }, { current: 7 }]) {
-      assert.deepEqual(timelineOf(bad)?.current, { system: 0, tools: 0, user: 0, inject: 0, skill: 0, assistant: 0, assistantReasoning: 0, assistantAnswerTokens: 0, assistantCallTokens: 0, tool: 0, total: 0 })
+      assert.deepEqual(
+        timelineOf(bad)?.current,
+        { system: 0, tools: 0, user: 0, inject: 0, skill: 0, assistant: 0, assistantReasoning: 0, assistantAnswerTokens: 0, assistantCallTokens: 0, tool: 0, total: 0 },
+      )
     }
     const out = timelineOf({ current: { system: 12, tools: 'x', user: undefined } })
     assert.deepEqual(out?.current, { system: 12, tools: 0, user: 0, inject: 0, skill: 0, assistant: 0, assistantReasoning: 0, assistantAnswerTokens: 0, assistantCallTokens: 0, tool: 0, total: 0 })

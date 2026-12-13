@@ -427,6 +427,45 @@
       "jsPlugins": [
         "eslint-plugin-sonarjs"
       ]
+    },
+    {
+      "files": [
+        "tests/**/*.{ts,tsx}"
+      ],
+      "jsPlugins": [
+        "@stylistic/eslint-plugin"
+      ],
+      "rules": {
+        "@stylistic/max-len": [
+          "error",
+          {
+            "code": 200,
+            "ignoreUrls": true,
+            "ignoreStrings": true,
+            "ignoreTemplateLiterals": true
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "scripts/**/*.{ts,tsx}",
+        "scripts/**/*.d.mts"
+      ],
+      "jsPlugins": [
+        "@stylistic/eslint-plugin"
+      ],
+      "rules": {
+        "@stylistic/max-len": [
+          "error",
+          {
+            "code": 140,
+            "ignoreUrls": true,
+            "ignoreStrings": true,
+            "ignoreTemplateLiterals": true
+          }
+        ]
+      }
     }
   ]
 }

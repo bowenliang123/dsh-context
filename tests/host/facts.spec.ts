@@ -420,12 +420,18 @@ describe('detail parts and windows', () => {
 
   test('serves series from the full detail state, not the trimmed head window', async () => {
     const head = stateOf() as import('../../src/host/foldState').TimelineState
-    const detailState = { ...head, requests: Array.from({ length: 5 }, (_, i) => ({ seq: i + 1, time: i, total: i + 1, turn: 1, step: i, system: 1, tools: 1, user: 1, inject: 0, assistant: 1, tool: 1 })) as never }
+    const detailState = {
+      ...head,
+      requests: Array.from({ length: 5 }, (_, i) => ({ seq: i + 1, time: i, total: i + 1, turn: 1, step: i, system: 1, tools: 1, user: 1, inject: 0, assistant: 1, tool: 1 })) as never,
+    }
     const fake = liveFake(head, undefined, { detailState: async () => detailState })
     const body = (await call(fake.captured, { sessionId: 's1', parts: ['head', 'series'] })).value as Record<string, unknown>
     const parts = body.parts as Record<string, unknown>
     assert.equal((parts.series as unknown[]).length, 5, 'the timeline series needs the full request history')
-    assert.equal((parts.head as { current: { total: number } }).current.total, head.sums.user + head.systemTokens + head.toolsTokens + head.sums.inject + head.sums.skill + head.sums.assistant + head.sums.tool)
+    assert.equal(
+      (parts.head as { current: { total: number } }).current.total,
+      head.sums.user + head.systemTokens + head.toolsTokens + head.sums.inject + head.sums.skill + head.sums.assistant + head.sums.tool,
+    )
     assert.equal(body.missing, undefined)
   })
 
@@ -579,7 +585,12 @@ describe('detail parts and windows', () => {
     const bounds = { ...BOUNDS, maxRequestSteps: 2, maxEvents: 2, maxFileOps: 2, maxCommands: 2, maxNodes: 2 }
     const fake = liveFake(head, undefined, { detailState: async () => ({ ...full, detailRev: head.detailRev ?? 0 }) }, bounds)
     const body = (await call(fake.captured, { sessionId: 's1', parts: ['requests', 'events', 'files', 'commands'] })).value as Record<string, unknown>
-    const parts = body.parts as { requests: unknown[]; events: unknown[]; files: { fileOps: { seq: number }[]; fileOpsFloor?: number }; commands: { commands: { seq: number }[]; commandsFloor?: number } }
+    const parts = body.parts as {
+      requests: unknown[]
+      events: unknown[]
+      files: { fileOps: { seq: number }[]; fileOpsFloor?: number }
+      commands: { commands: { seq: number }[]; commandsFloor?: number }
+    }
     assert.equal(parts.requests.length, 2)
     assert.equal(parts.events.length, 2)
     assert.deepEqual(parts.files.fileOps.map(rec => rec.seq), [2, 3])

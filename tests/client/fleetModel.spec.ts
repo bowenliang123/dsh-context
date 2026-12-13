@@ -565,7 +565,11 @@ function scroller(scrollLeft: number, clientWidth: number, scrollWidth: number):
 
 function columnScroller(top: number, clientHeight: number, scrollHeight: number): HTMLDivElement {
   const el = document.createElement('div')
-  Object.defineProperties(el, { scrollTop: { configurable: true, value: top, writable: true }, clientHeight: { configurable: true, value: clientHeight }, scrollHeight: { configurable: true, value: scrollHeight } })
+  Object.defineProperties(el, {
+    scrollTop: { configurable: true, value: top, writable: true },
+    clientHeight: { configurable: true, value: clientHeight },
+    scrollHeight: { configurable: true, value: scrollHeight },
+  })
   return el
 }
 

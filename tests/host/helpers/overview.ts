@@ -354,7 +354,16 @@ export function timingOf(wallMs: number, toolCalls: number, toolsMs: number): Ti
   }
 }
 
-export function dayOf(tokens: number, requests: number, options: { cost?: SessionCostUsage; turns?: number; toolCalls?: number; toolsMs?: number; wallMs?: number; skills?: string[]; tools?: string[]; cmds?: string[] } = {}): ActivityDay {
+export function dayOf(tokens: number, requests: number, options: {
+  cost?: SessionCostUsage
+  turns?: number
+  toolCalls?: number
+  toolsMs?: number
+  wallMs?: number
+  skills?: string[]
+  tools?: string[]
+  cmds?: string[]
+} = {}): ActivityDay {
   return {
     tokens,
     requests,

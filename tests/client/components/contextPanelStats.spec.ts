@@ -239,7 +239,13 @@ describe('Session panel stat previews', () => {
   })
 
   test('keeps empty previews useful and preserves the four click targets', async () => {
-    const m = await mountPanel(head({ toolCalls: 0, toolTally: undefined, programTally: undefined, commandStats: { runs: 0, failed: 0, ms: 0, bg: 0 }, counts: { turns: 1, steps: 1, injects: 0, compactions: 0, prunes: 0, skills: 0 } }))
+    const m = await mountPanel(head({
+      toolCalls: 0,
+      toolTally: undefined,
+      programTally: undefined,
+      commandStats: { runs: 0, failed: 0, ms: 0, bg: 0 },
+      counts: { turns: 1, steps: 1, injects: 0, compactions: 0, prunes: 0, skills: 0 },
+    }))
     const stats = statsOf(m.container)
     const tips = tipsOf()
     for (const index of [0, 1, 2, 3]) {
