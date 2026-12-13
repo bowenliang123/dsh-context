@@ -114,7 +114,7 @@ export function providerModelLabelOf(
   model: string | undefined,
   effort: string | undefined,
 ): string {
-  const label = modelLabelOf(model || undefined, effort)
+  const label = modelLabelOf(model || undefined, effort ?? 'default')
   if (label === undefined) return provider ?? ''
   return provider ? `${provider} · ${label}` : label
 }

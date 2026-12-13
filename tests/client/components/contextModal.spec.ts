@@ -163,6 +163,7 @@ describe('ContextModal', () => {
       useProjection: (key: string) => key === 'contextTimeline' ? timeline({ model: 'only-model' }) : undefined,
     }))
     assert.ok(text(document.body).includes('only-model'))
+    assert.ok(text(document.body).includes('only-model (default)'))
     assert.ok(!text(document.body).includes('only-model ·'))
     await onlyModel.unmount()
 

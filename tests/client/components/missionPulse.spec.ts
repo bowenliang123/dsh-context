@@ -658,6 +658,7 @@ describe('MissionPulse boundary parties', () => {
     const forest: AgentForest = {
       nodes: [
         node('child', { model: 'deepseek-flash', reasoningEffort: 'high', billed: 12_300, costRead: { usd: 0.15, ready: true } }),
+        node('defaulted', { model: 'deepseek-flash' }),
         node('plain', {}),
       ],
       edges: [],
@@ -665,6 +666,7 @@ describe('MissionPulse boundary parties', () => {
     }
     const mounted = await mount(pulseOf([
       { key: 'child:1:1000:relay', to: 'child', seq: 1, time: 1000, kind: 'relay', from: 'root', text: 'go' },
+      { key: 'defaulted:2:1500:relay', to: 'defaulted', seq: 2, time: 1500, kind: 'relay', from: 'root', text: 'note' },
       { key: 'plain:2:2000:relay', to: 'plain', seq: 2, time: 2000, kind: 'relay', from: 'root', text: 'note' },
     ], forest))
     await until(() => text(query(mounted.container, '[data-lane-label="child"]')).includes('$0.15'), 'lane cost never priced')
@@ -672,7 +674,9 @@ describe('MissionPulse boundary parties', () => {
     assert.ok(child.includes('deepseek-flash (high)'))
     assert.ok(child.includes('12.3k tokens'))
     assert.ok(child.includes('0 tasks · 1 events'))
+    assert.ok(text(query(mounted.container, '[data-lane-label="defaulted"]')).includes('deepseek-flash (default)'))
     const plain = text(query(mounted.container, '[data-lane-label="plain"]'))
+    assert.ok(!plain.includes('default'))
     assert.ok(!plain.includes('tokens'))
     assert.ok(plain.includes('0 tasks · 1 events'))
     await mounted.unmount()

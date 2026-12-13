@@ -369,7 +369,7 @@ export const PulseTimeline = memo((props: PulseTimelineProps): ReactElement => {
                 const count = trafficAt.get(lane.id) ?? 0
                 const navigable = !agent.self && agent.role !== 'other'
                 const stats = statsAt.get(lane.id)
-                const model = stats?.model !== undefined ? modelLabelOf(stats.model, stats.effort) : undefined
+                const model = stats?.model !== undefined ? modelLabelOf(stats.model, stats.effort ?? 'default') : undefined
                 const usage = [
                   stats !== undefined && stats.tokens > 0 ? t('fleet.pulse.laneTokens', { n: fmt(stats.tokens) }) : null,
                   stats !== undefined && stats.cost !== null ? formatCost(stats.cost, props.currency) : null,

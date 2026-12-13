@@ -136,7 +136,7 @@ describe('agentStatsOf', () => {
 
   test('providerModelLabelOf drops absent parts without a lone separator', () => {
     assert.equal(providerModelLabelOf('deepseek', 'deepseek-flash', 'high'), 'deepseek · deepseek-flash (high)')
-    assert.equal(providerModelLabelOf('deepseek', 'deepseek-flash', undefined), 'deepseek · deepseek-flash')
+    assert.equal(providerModelLabelOf('deepseek', 'deepseek-flash', undefined), 'deepseek · deepseek-flash (default)')
     assert.equal(providerModelLabelOf('deepseek', undefined, 'high'), 'deepseek')
     assert.equal(providerModelLabelOf(undefined, 'deepseek-flash', 'max'), 'deepseek-flash (max)')
     assert.equal(providerModelLabelOf(undefined, undefined, undefined), '')
