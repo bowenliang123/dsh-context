@@ -162,9 +162,7 @@ describe('ContextModal', () => {
       useContextModal: OPEN,
       useProjection: (key: string) => key === 'contextTimeline' ? timeline({ model: 'only-model' }) : undefined,
     }))
-    assert.ok(text(document.body).includes('only-model'))
-    assert.ok(text(document.body).includes('only-model (default)'))
-    assert.ok(!text(document.body).includes('only-model ·'))
+    assert.equal(text(query(document.body, '.lc-modal-card .lc-card .lc-card-sub')), 'only-model (default)')
     await onlyModel.unmount()
 
     const noModel = await mount(h(ContextModal, { sessionId: 'sm-sub2', useContextModal: OPEN, useProjection: (key: string) => key === 'contextTimeline' ? timeline() : undefined }))
