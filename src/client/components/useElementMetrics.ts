@@ -93,6 +93,7 @@ export function useScrollMetrics(
     return () => {
       el.removeEventListener('scroll', schedule)
       if (frame.current !== 0) cancelAnimationFrame(frame.current)
+      frame.current = 0
       /* v8 ignore next */
       observer?.disconnect()
     }

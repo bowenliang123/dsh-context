@@ -209,7 +209,7 @@ function useFittedChips(items: readonly (readonly [string, number])[]) {
     if (row === null || gauge === null || chipGauge === null) return
     const width = row.getBoundingClientRect().width
     if (!(width > 0)) {
-      setShown(count)
+      setShown(prev => (prev === count ? prev : count))
       return
     }
     let cached = widthsRef.current
@@ -231,7 +231,7 @@ function useFittedChips(items: readonly (readonly [string, number])[]) {
     let whole = 0
     for (let i = 0; i < count; i++) whole += widths[i] + (i === 0 ? 0 : CHIP_GAP)
     if (whole <= width) {
-      setShown(count)
+      setShown(prev => (prev === count ? prev : count))
       return
     }
     let pills = 0

@@ -68,8 +68,8 @@ export function settleReveal(el: HTMLElement, align: () => boolean, budget = 90)
   requestAnimationFrame(step)
 }
 
-export function scrollIntoViewIfPossible(el: Element | null, options?: ScrollIntoViewOptions): void {
-  if (el === null || typeof el.scrollIntoView !== 'function') return
+export function scrollIntoViewIfPossible(el: Element | null | undefined, options?: ScrollIntoViewOptions): void {
+  if (el === null || el === undefined || typeof el.scrollIntoView !== 'function') return
   if (options?.behavior === 'smooth' && reducedMotion()) {
     el.scrollIntoView({ ...options, behavior: 'instant' })
     return

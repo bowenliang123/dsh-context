@@ -103,7 +103,7 @@
 .lc-sys-document-count { color: var(--dsw-alias-label-secondary); font-size: 11px; }
 .lc-sys-find-nav { display: inline-flex; align-items: center; gap: 2px; }
 .lc-sys-find-nav .lc-find-count { white-space: nowrap; }
-.lc-sys-document .lc-searchbox-with-tools { display: flex; align-items: center; min-width: 0; border: 1px solid var(--dsw-alias-border-l2); border-radius: 6px; background: var(--dsw-alias-bg-layer-2); }
+.lc-sys-document .lc-searchbox-with-tools { display: flex; align-items: center; flex: 1 1 190px; min-width: min(190px, 100%); border: 1px solid var(--dsw-alias-border-l2); border-radius: 6px; background: var(--dsw-alias-bg-layer-2); }
 .lc-sys-document .lc-searchbox-with-tools:focus-within { border-color: var(--dsw-alias-state-business-primary); }
 .lc-sys-document .lc-searchbox-with-tools > input { flex: 1 1 auto; min-width: 0; box-sizing: border-box; border: 0; background: transparent; padding: 3px 8px; }
 .lc-sys-document .lc-searchbox-tools { position: static; display: inline-flex; align-items: center; gap: 3px; flex: none; padding-right: 5px; }

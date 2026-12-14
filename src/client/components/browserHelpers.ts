@@ -1,4 +1,4 @@
-import { pricedSystemsOf, type Assembled } from '../../shared/assemble'
+import { listedSystemsOf, type Assembled } from '../../shared/assemble'
 import type { Category, RequestRecord, SurfaceNode, SystemPromptNode } from '../../shared/types'
 import type { DefaultDeltaBase } from '../settings'
 import type { RowKind } from './browserNodes'
@@ -11,12 +11,12 @@ export interface CatFocus {
 }
 
 export function systemRowsOf(systems: readonly SystemPromptNode[], aggregate: SystemPromptNode | null): SystemPromptNode[] {
-  const rows = pricedSystemsOf(systems)
+  const rows = listedSystemsOf(systems)
   return rows.length > 0 ? rows : aggregate !== null ? [aggregate] : []
 }
 
 export function systemOrdinalOf(systems: readonly SystemPromptNode[], sys: SystemPromptNode): number {
-  return Math.max(0, pricedSystemsOf(systems).findIndex(node => node.seq === sys.seq))
+  return Math.max(0, listedSystemsOf(systems).findIndex(node => node.seq === sys.seq))
 }
 
 export function countOf(asm: Assembled, byCat: Partial<Record<Category, SurfaceNode[]>>, c: string): number {

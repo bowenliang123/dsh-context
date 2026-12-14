@@ -508,6 +508,7 @@ describe('scrollIntoViewIfPossible', () => {
     Object.defineProperty(bare, 'scrollIntoView', { value: undefined })
     assert.doesNotThrow(() => {
       scrollIntoViewIfPossible(null)
+      scrollIntoViewIfPossible(undefined)
       scrollIntoViewIfPossible(bare)
     })
     const calls: (ScrollIntoViewOptions | undefined)[] = []

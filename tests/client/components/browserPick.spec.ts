@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { describe, test, vi } from 'vitest'
 import { StepPick } from '../../../src/client/components/browserPick'
 import type { StepPickOption } from '../../../src/client/components/browserHelpers'
-import { click, fireScroll, hover, keydown, mount, press, query, text, typeText, type Mounted, assertElementCount, assertElementMissing, textsOfElements, assertElementText } from '../helpers/kit'
+import { ControlledResizeObserver, click, fireScroll, hover, keydown, mount, press, query, text, typeText, type Mounted, assertElementCount, assertElementMissing, textsOfElements, assertElementText } from '../helpers/kit'
 
 const OPTIONS = [
   { value: 'live', label: 'Live' },
@@ -108,6 +108,30 @@ describe('StepPick', () => {
       assert.equal(trigger(m).getAttribute('aria-expanded'), 'true')
     } finally {
       await m.unmount()
+    }
+  })
+
+  test('an open popover repositions on resize and disconnects on close', async () => {
+    vi.stubGlobal('ResizeObserver', ControlledResizeObserver)
+    ControlledResizeObserver.reset()
+    const m = await mount(h(Harness, {}))
+    try {
+      await click(trigger(m))
+      const panel = query(document.body, '.lc-br-pick-pop')
+      const observer = ControlledResizeObserver.all.find(entry => entry.targets.includes(panel))
+      assert.ok(observer !== undefined)
+      const rect = { left: 100, right: 900, top: 700, bottom: 720, width: 800, height: 20, x: 100, y: 700, toJSON: () => ({}) }
+      trigger(m).getBoundingClientRect = () => rect
+      Object.defineProperty(panel, 'offsetWidth', { configurable: true, value: 200 })
+      Object.defineProperty(panel, 'offsetHeight', { configurable: true, value: 100 })
+      await act(async () => { observer.callback([], observer) })
+      assert.equal(panel.style.left, '700px')
+      assert.equal(panel.style.top, '594px')
+      await keydown('Escape', search())
+      assert.equal(observer.targets.length, 0)
+    } finally {
+      await m.unmount()
+      vi.unstubAllGlobals()
     }
   })
 

@@ -1,8 +1,8 @@
 import { act, createElement as h } from 'react'
 import assert from 'node:assert/strict'
 import { afterEach, describe, test, vi } from 'vitest'
-import { jsonOf, makeRichText, type RichMode } from '../../../src/client/components/richText'
-import { assertElementAttribute, assertElementCount, assertElementExists, assertElementMissing, assertElementText, assertElementTexts, assertTextIncludesAll, textsOfElements, click, fireScroll, hover, makeKit, mount, query, queryAll, settle, text, typeText } from '../helpers/kit'
+import { jsonOf, makeRichText, markMatches, type RichMode } from '../../../src/client/components/richText'
+import { assertElementAttribute, assertElementCount, assertElementExists, assertElementMissing, assertElementText, assertElementTexts, assertTextIncludesAll, textsOfElements, click, fireScroll, hover, makeKit, mount, query, queryAll, settle, text, typeText, until } from '../helpers/kit'
 import { makeEventList, makeEventText } from '../../../src/client/components/events'
 import { fmtTime } from '../../../src/client/format'
 import { type ContextEventRecord } from '../../../src/shared/types'
@@ -205,6 +205,86 @@ describe('RichCopy', () => {
     assert.ok(!button.className.includes('lc-rich-copy-on'))
     assert.equal(button.getAttribute('title'), 'Copy Raw Text')
     await m.unmount()
+  })
+
+  test('a write settling after unmount schedules no reset timer', async () => {
+    vi.useFakeTimers()
+    let resolveWrite: (() => void) | undefined
+    stubClipboard(() => new Promise<void>((resolve) => { resolveWrite = resolve }))
+    const m = await mount(h(RichCopy, { text: SAMPLE }))
+    await click(query(m.container, '.lc-rich-copy'))
+    await m.unmount()
+    await act(async () => { resolveWrite?.(); await Promise.resolve() })
+    assert.equal(vi.getTimerCount(), 0)
+  })
+})
+
+describe('markMatches', () => {
+  test('an empty query is a no-op with a safe restore', () => {
+    const root = document.createElement('div')
+    root.textContent = 'plain'
+    const found = markMatches(root, '', 0)
+    assert.equal(found.count, 0)
+    assert.equal(found.capped, false)
+    found.restore()
+    assert.equal(root.textContent, 'plain')
+  })
+
+  test('maps folded offsets back onto original characters and supports no-scroll marking', () => {
+    const root = document.createElement('div')
+    root.textContent = 'x İX'
+    document.body.appendChild(root)
+    const found = markMatches(root, 'x', 1)
+    assert.equal(found.count, 2)
+    assert.deepEqual(Array.from(root.querySelectorAll('mark'), mark => mark.textContent), ['x', 'X'])
+    assert.ok(root.querySelectorAll('mark')[1].classList.contains('lc-find-mark-on'))
+    found.restore()
+    assert.equal(root.textContent, 'x İX')
+    const quiet = markMatches(root, 'İ', 0, undefined, false)
+    assert.equal(quiet.count, 1)
+    assert.deepEqual(Array.from(root.querySelectorAll('mark'), mark => mark.textContent), ['İ'])
+    quiet.restore()
+    root.remove()
+  })
+
+  test('restores original text only while marked nodes keep the expected prefix', () => {
+    const normal = document.createElement('div')
+    normal.textContent = 'alpha beta'
+    document.body.appendChild(normal)
+    const plain = markMatches(normal, 'alpha', 0)
+    plain.restore(new Set([document.createElement('div')]))
+    assert.equal(normal.textContent, 'alpha beta')
+    assert.equal(normal.querySelectorAll('mark').length, 0)
+    normal.remove()
+
+    const changed = document.createElement('div')
+    changed.textContent = 'alpha beta'
+    document.body.appendChild(changed)
+    const changedNode = changed.firstChild as Text
+    const skipped = markMatches(changed, 'alpha', 0)
+    skipped.restore(new Set([changedNode]))
+    assert.equal(changedNode.data, '')
+    assert.equal(changed.querySelectorAll('mark').length, 0)
+    changed.remove()
+
+    const mutated = document.createElement('div')
+    mutated.textContent = 'alpha beta'
+    document.body.appendChild(mutated)
+    const mutatedNode = mutated.firstChild as Text
+    const changedData = markMatches(mutated, 'alpha', 0)
+    mutatedNode.data = 'changed'
+    changedData.restore()
+    assert.equal(mutatedNode.data, 'changed')
+    assert.equal(mutated.querySelectorAll('mark').length, 0)
+    mutated.remove()
+
+    const detached = document.createElement('div')
+    detached.textContent = 'alpha beta'
+    const detachedNode = detached.firstChild as Text
+    const gone = markMatches(detached, 'alpha', 0)
+    gone.restore()
+    assert.equal(detachedNode.data, '')
+    assert.equal(detached.querySelectorAll('mark').length, 0)
   })
 })
 
@@ -424,6 +504,18 @@ describe('useRichFind', () => {
     const marks = queryAll(query(m.container, '.lc-ts-desc-md'), '.lc-find-mark')
     assert.deepEqual(marks.map(x => x.textContent), ['bold'])
     assertElementText(m.container, '.lc-find-count', '1/1')
+    await m.unmount()
+  })
+
+  test('markdown search skips code block chrome and hidden labels', async () => {
+    vi.useFakeTimers()
+    const m = await mount(h(FindHarness, { text: 'Copy this\n\n```txt\nCopy code\n```', mode: 'md' }))
+    const input = await openFind(m.container)
+    await typeText(input, 'Copy')
+    await settle()
+    await until(() => queryAll(m.container, 'mark.lc-find-mark').length === 2, 'only prompt text is marked')
+    assertElementText(m.container, '.lc-find-count', '1/2')
+    assert.equal(query(m.container, '[data-code-block-banner]').querySelector('mark'), null)
     await m.unmount()
   })
 })

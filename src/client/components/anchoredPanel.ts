@@ -33,16 +33,25 @@ export function useAnchoredPanel(
     }
   }, [open, panelRef, dismiss])
   useLayoutEffect(() => {
+    if (!open) return
     const anchor = anchorRef.current
     const panel = panelRef.current
-    if (!open || anchor === null || panel === null) return
-    const rect = anchor.getBoundingClientRect()
-    const left = clampPopoverLeft(rect.right, panel.offsetWidth, window.innerWidth, MARGIN)
-    const below = rect.bottom + GAP
-    const top = below + panel.offsetHeight > window.innerHeight - MARGIN
-      ? Math.max(MARGIN, rect.top - panel.offsetHeight - GAP)
-      : below
-    setSpot(current => current?.left === left && current.top === top ? current : { left, top })
-  })
+    if (anchor === null || panel === null) return
+    const place = (): void => {
+      const rect = anchor.getBoundingClientRect()
+      const left = clampPopoverLeft(rect.right, panel.offsetWidth, window.innerWidth, MARGIN)
+      const below = rect.bottom + GAP
+      const top = below + panel.offsetHeight > window.innerHeight - MARGIN
+        ? Math.max(MARGIN, rect.top - panel.offsetHeight - GAP)
+        : below
+      setSpot(current => current?.left === left && current.top === top ? current : { left, top })
+    }
+    place()
+    if (typeof ResizeObserver !== 'function') return
+    const observer = new ResizeObserver(place)
+    observer.observe(panel)
+    observer.observe(anchor)
+    return () => { observer.disconnect() }
+  }, [open, anchorRef, panelRef])
   return open ? spot : null
 }
