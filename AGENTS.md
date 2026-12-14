@@ -4,151 +4,196 @@ A DeepSeek Harness plugin for context insight, actions, and management.
 
 ## Background
 
-- DeepSeek Harness (dsh):
-  - an open-source agent harness developed by DeepSeek AI.
-  - Github: https://github.com/deepseek-ai/deepseek-harness
-  - NPM: @deepseek-ai/dsh
-  - MUST ensure the full clone of the DeepSeek Harness repository is available locally. Otherwise, stop all the work and refuse to continue any question or task.
-  - MUST always dive deep into the details and full diffs of dsh source code and dependencies, for its mechanisms, lifecycles, and modules. Ensure every decision is based on the full and actual truth of the dsh source code.
-  - Local clone at `~/dev/deepseek-harness`: `git pull && codegraph sync` on `master` to update, and run `pnpm install` after pulling or switching commit/tag. Commits and version tags are available for reference and diff.
+- DeepSeek Harness (dsh)
+  - Open-source agent harness by DeepSeek AI.
+  - GitHub: https://github.com/deepseek-ai/deepseek-harness
+  - npm: `@deepseek-ai/dsh`
+  - Local clone
+    - MUST keep the full repository cloned at `~/dev/deepseek-harness`; without it, stop all work and refuse every question or task.
+    - Update `master` with `git pull && codegraph sync`.
+    - Run `pnpm install` after pulling or switching commits/tags.
+    - Commits and version tags are available for reference and diff.
+  - Decisions
+    - MUST always dive deep into dsh source code and dependencies: details, full diffs, mechanisms, lifecycles, modules.
+    - Every decision rests on the full and actual truth of the dsh source code.
 
 ## Coding Standard
-  
-  ### Priorities
-  
-  - User experience, data accuracy, and data integrity come first. Nothing outranks them.
-  - Never trade them away for refactors, performance, or convenience.
-  - Verify every change against reality with real tests. No assumptions.
-  
-  ### Data Integrity
-  
-  - No shallow caching: users see the complete session and the complete scope, never only the cached slice.
-  - Every statistic covers the full session and full scope, and reflects real content and real changes.
-  - Async, progressive loading is fine for first paint, but must never require extra user actions. Load or refresh more in the background automatically.
-  
-  ### Efficiency
-  
-  - Make the smallest change that fully solves the problem, with the most efficient implementation.
-  - Keep code and tests small, modular, and loosely coupled. No duplication.
-  - Reuse existing test suites, cases, and assertions. Delete tests and code that are outdated or no longer needed.
-  - Reuse what DeepSeek Harness already provides: classes, utilities, styles, style tokens, events, presets, lifecycles.
-  
-  ### Comments
-  
-  - No comments in source code or tests.
-  - Machine-readable directives required by tooling (`v8 ignore`, triple-slash references) are exempt; keep them minimal and drop their explanatory prose.
-  
-  ### Tests
-  
-  - Reuse existing specs, suites, cases, and assertions. Drop tests no longer needed.
-  - Iterate with the narrowest run first: `pnpm exec vitest run tests/<area>/<name>.spec.ts -t "<case name>"` (regex, e.g. `"a|b"`).
-  
-  ### Optimization
-  - Prevent over-engineering
-  - Prevent memory leaking risks, dangling references, and unbounded growth of retained data, on either server and client side.
-  - Always re-consider better efficient performance and lower memory footprint, especially for long-running sessions and complicated scenarios.
-  
-  ### Language
-  
-  - English only: code, comments, tests, docs, PR descriptions, commit messages.
-  
-  ### Temporary Files
-  
-  - Create them only in `./.tmp`.
-  - Delete them immediately after use.
-  - Name the temporary files and directories with date and time, eg. "YYYYMMDD-HHmm-...".
-  
-  ### File Size
-  
-  - Every source and test file stays under 1000 lines.
-  - In CSS files, 1. skip all blank lines, 2. one line for the whole rule to avoid line breaks for blocks.
 
-  ### Memory and Performance
-  - Carefully follow every instructions in `docs/host-client-principles.md`.
+### Priorities
 
+- User experience, data accuracy, and data integrity outrank everything.
+- Never trade them for refactors, performance, or convenience.
+- Verify every change with real tests. No assumptions.
+
+### Data Integrity
+
+- No shallow caching: users see the complete session and complete scope, never only a cached slice.
+- Statistics: cover the full session and scope; reflect real content and real changes.
+- Loading: async progressive loading is fine for first paint; never require extra user actions; load or refresh in the background automatically.
+
+### Efficiency
+
+- Make the smallest change that fully solves the problem, with the most efficient implementation.
+- Code and tests: small, modular, loosely coupled; no duplication.
+- Cleanup: delete outdated or unneeded tests and code.
+- Reuse what DeepSeek Harness already provides: classes, utilities, styles, style tokens, events, presets, lifecycles.
+
+### Comments
+
+- No comments in source code or tests.
+- Exempt: tooling directives only (`v8 ignore`, triple-slash references); keep them minimal, with no explanatory prose.
+
+### Tests
+
+- Reuse existing specs, suites, cases, and assertions.
+- Narrowest run first: `pnpm exec vitest run tests/<area>/<name>.spec.ts -t "<case name>"` (regex, e.g. `"a|b"`).
+
+### Optimization
+
+- Prevent over-engineering.
+- Prevent memory leaks, dangling references, and unbounded retained data on server and client.
+- Always look for better performance and memory footprint, especially for long-running sessions and complex scenarios.
+- Follow `docs/host-client-principles.md`.
+
+### Language
+
+- English only: code, comments, tests, docs, PR descriptions, commit messages.
+
+### Temporary Files
+
+- Put all temp files and folders at `./.tmp`, naming with`YYYYMMDD-HHmm-...`.
+- Delete them immediately after use.
+
+### File Size
+
+- Source and test files stay under 1000 lines.
+- CSS: no blank lines; each rule on one line.
 
 ## Pre-commit checks
 
-Complete ALL of these before ANY commit:
+Complete ALL of these before ANY commit(except only version code changes):
 
-- Close out the to-do list, ensuring every item is completed, cleaned up or explicitly closed.
-- Review the full diff independently FIRST: every change necessary, correct, and not over-engineered.
-- Clean up generated temporary files and temporary or unhelpful comments.
-- Load the [code-review](https://github.com/mattpocock/skills/blob/main/skills/engineering/code-review/SKILL.md) skill, run it to review all the changes.
-  - Replace the "Under 400 words" with "Under 1500 words" in the prompt for subagents. 
-  - Keep waiting for the review feedbacks from the subagents. Do nothing and never change the code until ALL the subagents return.
-  - Independently verify or follow each of its suggestions until ALL of its multi-axis analysis are done. 
-  - Tell its subagents to skip typecheck, lint, and test coverage, which the main agent covers.
-  - Tell its subagent about background information and related files (and line numbers if collected), eg. user's purposes / intention, untouched but related in-project files, or the facts or related evidences in dsh, in order to skip time for re-collecting them.
-- Run `pnpm run check`: it runs `pnpm run lint`, `pnpm run typecheck` and `pnpm run coverage` concurrently, prints each tool's COMPLETE output, and fails when any of them does (the same logs stay in `.tmp/check-logs/`).
-  - Fix every lint and type error, and ensure 100% per-file coverage. Please capture the ALL content of the full output without truncation or tailing.
+- Review
+  - Close out the to-do list: every item completed, cleaned up, or explicitly closed.
+  - Review the full diff independently first: every change necessary, correct, not over-engineered.
+  - Clean up generated temporary files and temporary or unhelpful comments.
+- Multi-agent Code review
+  - Load and run the [code-review](https://github.com/mattpocock/skills/blob/main/skills/engineering/code-review/SKILL.md) skill on all changes.
+  - Subagent prompts
+    - Replace "Under 400 words" with "Under 1500 words".
+    - Give background to skip re-collection: intent, untouched related files with line numbers, dsh facts and evidence.
+    - Skip typecheck, lint, and coverage; the main agent covers them.
+  - Wait for all subagents before changing code.
+  - Independently verify or follow every suggestion across all axes.
+- Check gate
+  - Run `pnpm run check`: lint, typecheck, and coverage in parallel; any failure fails the gate (logs in `.tmp/check-logs/`).
+  - Fix every lint and type error; keep 100% per-file coverage.
     - Example for per-file 100% coverage output:
       ```
       % Coverage report from v8
       -------------------------|---------|----------|---------|---------|-------------------
-      File                     | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
+      File                     | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s
       -------------------------|---------|----------|---------|---------|-------------------
       -------------------------|---------|----------|---------|---------|-------------------
       ```
-    - If any file is not 100% covered, the File and Uncovered Line #s columns shows the missing line numbers.
-  - The `pre-commit` hook runs this same gate, and a green run stamps the worktree into `.tmp/check.stamp`, so a commit of unchanged content skips it; `pnpm run check --full` forces a full re-run.
+    - If any file is not 100% covered, the File and Uncovered Line #s columns show the missing line numbers.
+  - Capture the complete output without truncation or tailing.
+  - A green run stamps `.tmp/check.stamp`; the `pre-commit` hook runs the same gate, so a commit of unchanged content skips it.
+  - `pnpm run check --full` forces a re-run.
 
 ## Layout & responsive
 
-- The plugin pane is the shell's center column, not the viewport — its width follows the sidebar's collapse and drags. Drive responsive layout with container queries (the harness's own idiom), not viewport media queries.
-- Fold, never crush: under width pressure, wrap rows or fold grid columns instead of truncating into unreadability. No horizontal scrollbars, no overlapping content, and every field stays reachable on the narrowest pane.
-- Mind container-query side effects: size containment changes containing-block behavior, so fullscreen overlays portal to `document.body`. Point-of-use specifics must be encoded in the rule's own declarations or pinned by tests, not in comments.
-- Verify layout changes visually before shipping: a spread of widths from desktop down to phone (~390px), in both locales (English labels are the truncation stress case), on a long session, including the `/context` modal.
+- Pane width
+  - The plugin pane is the shell's center column, not the viewport; its width follows sidebar collapse and drags.
+  - Use container queries (the harness's idiom), not viewport media queries.
+- Width pressure
+  - Fold, never crush: wrap rows or fold grid columns instead of truncating into unreadability.
+  - No horizontal scrollbars, no overlap, every field reachable at the narrowest pane.
+- Container-query side effects
+  - Size containment changes containing-block behavior: fullscreen overlays portal to `document.body`.
+  - Encode point-of-use specifics in the rule's own declarations or pin them by tests, not comments.
+- Visual verification before shipping
+  - Widths from desktop down to phone (~390px).
+  - Both locales; English labels are the truncation stress case.
+  - A long session, including the `/context` modal.
 
 ## Build & run
-- **Build**: run `pnpm run build` to emit the full release artifacts after applying code changes; a running `pnpm run watch` rebuilds `lib/` itself.
-- **Watch**: run `pnpm run watch` to hot-reload the local plugin in dsh while developing in the browser. The watch script kills stale watch instances before starting. The watch build is the lean profile — unminified JavaScript, no source maps, no declaration file — which keeps the watcher's resident set low. While running it writes a `pid:` / `start time:` record to `.tmp/dsh-context-watch.txt` and removes the file on exit or interruption.
-- **Windows**: `pnpm run watch` and `pnpm run web` are pure Node; the bash-backed scripts locate Git for Windows automatically, and `DSH_CTX_BASH` overrides the `bash.exe` path.
-- **Web server**: it may already be running at `http://127.0.0.1:3080/`. To restart, run `pnpm run web` (kills the running `dsh web`, then starts `dsh web --no-open`).
-- **Tokenized URL**: always open the full URL printed at startup, `http://127.0.0.1:3080/?token=XXXXXXXXX`, and read it from the `url:` line of `.tmp/dsh-web-url.txt` (`sed -n 's/^url: //p' .tmp/dsh-web-url.txt`) for later browser runs — `pnpm run web` writes `pid:`, `start time:` and `url:` lines for the spawned `dsh web` process (on Windows, the `cmd.exe` that hosts it), and removes the file when the server stops, restarts, or is interrupted.
-- **Reuse the running stack**: before a browser run, check that the first line of `.tmp/dsh-context-watch.txt` and of `.tmp/dsh-web-url.txt` names a live PID — POSIX shell: `ps -p "$(sed -n '1s/^pid: //p' .tmp/dsh-context-watch.txt)"` and `ps -p "$(sed -n '1s/^pid: //p' .tmp/dsh-web-url.txt)"`; Windows: `tasklist /FI "PID eq <pid>"`. A file whose first line is not `pid: <pid>` is stale. When both PIDs are alive, dsh is already serving the local plugin and the watcher keeps hot-reloading it: do not kill `dsh web`, rerun `pnpm run build`, or start another `pnpm run watch`; just open the URL. Only when a PID file is missing or its PID is dead, start `pnpm run watch` and/or `pnpm run web`; `pnpm run web` refuses to replace a `dsh web` that hosts the current session, so restart that one from outside the session. Executing either script still kills the instance it replaces — this check only spares an unnecessary restart.
-- **Auth-token errors**: restart with `pnpm run web` and open the newly printed tokenized URL.
 
-## Compatibility - Important!
-- MUST install and work correctly on every supported `@deepseek-ai/dsh` release, with no regressions in runtime dependencies, message parsing, or any user-visible behavior.
-- **`docs/compatibility.md` is the single source of truth** — supported set, admission gates, fold rules, metering parity, client seams, projection-cache protocol, packaging pins, and the verification gates. Read it BEFORE any compatibility-relevant change, and keep it current whenever the code or the supported set changes. Keep it minimal — less is always better: record only decisions and declared limitations that no other artifact carries, with evidence pointers into the dsh source tree; never narrate what code, tests, or git history already say.
-- Consider updating dependencies to the latest version where possible — deepseek-harness evolves rapidly.
+- Build
+  - Run `pnpm run build` after code changes to emit the full release artifacts.
+  - A running `pnpm run watch` rebuilds `lib/` itself.
+- Watch
+  - `pnpm run watch` hot-reloads the local plugin in dsh during browser development.
+  - It kills stale watch instances before starting.
+  - The lean build (unminified JavaScript, no source maps, no declaration file) keeps the watcher's resident set low.
+  - It writes a `pid:` / `start time:` record to `.tmp/dsh-context-watch.txt` and removes the file on exit or interruption.
+- Windows
+  - `pnpm run watch` and `pnpm run web` are pure Node.
+  - Bash-backed scripts locate Git for Windows automatically; `DSH_CTX_BASH` overrides the `bash.exe` path.
+- Web server
+  - May already run at `http://127.0.0.1:3080/`.
+  - `pnpm run web` kills the running `dsh web` and starts `dsh web --no-open`.
+  - It writes `pid:`, `start time:`, and tokenized `url:` to `.tmp/dsh-web-url.txt`, and removes the file when the server stops, restarts, or is interrupted.
+  - Always open the full URL printed at startup: `http://127.0.0.1:3080/?token=XXXXXXXXX`.
+  - Read it later from the `url:` line: `sed -n 's/^url: //p' .tmp/dsh-web-url.txt`.
+- Reuse the running stack
+  - Before a browser run, check the first line of `.tmp/dsh-context-watch.txt` and `.tmp/dsh-web-url.txt` for a live PID.
+    - POSIX: `ps -p "$(sed -n '1s/^pid: //p' .tmp/dsh-context-watch.txt)"`; same with `.tmp/dsh-web-url.txt`.
+    - Windows: `tasklist /FI "PID eq <pid>"`.
+    - Any first line other than `pid: <pid>` is stale.
+  - Both PIDs alive: just open the URL. Do not kill `dsh web`, rerun `pnpm run build`, or start another watch.
+  - Missing or dead PID: start `pnpm run watch` and/or `pnpm run web`.
+  - `pnpm run web` refuses to replace a `dsh web` hosting the current session; restart that one from outside the session.
+  - Both scripts still kill the instance they replace; this check only spares a restart.
+- Auth-token errors: restart with `pnpm run web` and open the newly printed tokenized URL.
+
+## Compatibility
+
+- MUST install and work correctly on every supported `@deepseek-ai/dsh` release.
+- No regressions in runtime dependencies, message parsing, or user-visible behavior.
+- `docs/compatibility.md` is the single source of truth
+  - Read it before any compatibility-relevant change.
+  - Keep it current whenever the code or the supported set changes.
+  - Record only decisions and declared limitations that no other artifact carries, with evidence pointers into the dsh source tree.
+  - Never narrate what code, tests, or git history already say.
+- Consider updating dependencies to the latest version where possible; deepseek-harness evolves rapidly.
 
 ## I18n
-- Be concise and clear in all languages, and avoid unnecessary verbosity.
-- Prefer similar terms or phasing used by DeepSeek Harness.
-- Drop the deprecated or unused language keys.
-- Must ensure all the supported languages are fully translated.
-- Supported languages for UI elements and README
-  - Primarily source languages: 
-    - zh: Chinese (Simplified) 
-    - en: English
-  - Fallback: English for any unsupported language
-  - Other supported languages, use en as source for translation
-    - ja: Japanese, use zh as source for translation, prefer Kanji(漢字) over Hiragana(ひらがな) and Katakana(カタカナ)
-    - es: Español
-    - fr: Français
-    - de: Deutsch
-    - ru: Русский
-    - pt: Português
+
+- Be concise and clear in every language.
+- Match DeepSeek Harness terminology.
+- Keep every supported language fully translated; drop deprecated or unused keys.
+- Languages
+  - Sources: `zh` (Chinese, Simplified), `en` (English).
+  - Fallback: `en` for unsupported languages.
+  - `ja`: translate from `zh`; prefer kanji over hiragana and katakana.
+  - `es`, `fr`, `de`, `ru`, `pt`: translate from `en`.
 
 ## Docs
-- `docs` directory contains only end-user faced documents.
-- `docs/social-preview.png` (GitHub social preview) must be exactly **1280 × 640 pixels**.
-- `README.md` images must use external URLs so they render on both GitHub and NPM — put the file in `docs/` and embed it as `![alt](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/<image>.png)`. When explicit display dimensions are needed, use a linked HTML `<img>` with `width` and `height` instead.
+
+- `docs/social-preview.png` (GitHub social preview) must be exactly 1280 x 640 pixels.
+- README images
+  - Must use external URLs to render on both GitHub and NPM.
+  - Host in `docs/`; embed as `![alt](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/<image>.png)`.
+  - Explicit display dimensions: use a linked HTML `<img>` with `width` and `height`.
 
 ## Git
-- When asked to commit, please commit the possibly mixed changes separately for each task or purpose.
-- `gh` cli is installed and logged in.
+
+- When asked to commit, split mixed changes into one commit per task or purpose.
+- `gh` CLI is installed and logged in.
 - Run `git push` after creating commits.
 
 ## Releasing
+
 - Version X.Y.Z, 大版本.次版本.小版本。
-- Review all the commits/changes since last tagged release.
-- Review relevant recent issues and PRs; mention them in release notes and close resolved issues.
-- Releases are cut by tagging: `git tag vX.Y.Z && gh release create vX.Y.Z`.
-- Write the release notes from the [release template](.github/release_template.md)
-- A [GitHub Actions workflow](.github/workflows/release.yml) then builds, tests, and publishes the package to npm automatically. Skip checking the release workflow run and the npm version releasing.
+- Review before releasing
+  - All changes since the last tagged release.
+  - Relevant recent issues and PRs; mention them in the release notes and close resolved issues.
+- Cut
+  - Tag and publish: `git tag vX.Y.Z && gh release create vX.Y.Z`.
+  - Write the release notes from the [release template](.github/release_template.md).
+  - The [GitHub Actions workflow](.github/workflows/release.yml) builds, tests, and publishes to npm automatically.
+  - Skip checking the workflow run and the npm release.
 
 <!-- CODEGRAPH_START -->
 ## CodeGraph
