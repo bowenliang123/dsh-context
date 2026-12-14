@@ -17,7 +17,7 @@ function objectsOf<T>(value: unknown): T[] {
 
 export function collectionsOf(data: Record<string, unknown>): Pick<ContextTimeline,
   'requests' | 'events' | 'nodes' | 'droppedNodes' | 'archive'
-  | 'surfaceFloor' | 'archiveFloor' | 'fileOps' | 'fileOpsFloor' | 'commands' | 'commandsFloor' | 'commandStats' | 'spans'> {
+  | 'surfaceFloor' | 'archiveFloor' | 'systemArchive' | 'fileOps' | 'fileOpsFloor' | 'commands' | 'commandsFloor' | 'commandStats' | 'spans'> {
   const commandStats = commandStatsOf(data.commandStats)
   return {
     requests: objectsOf(data.requests),
@@ -27,6 +27,7 @@ export function collectionsOf(data: Record<string, unknown>): Pick<ContextTimeli
     archive: objectsOf(data.archive),
     ...(typeof data.surfaceFloor === 'number' ? { surfaceFloor: data.surfaceFloor } : {}),
     ...(typeof data.archiveFloor === 'number' ? { archiveFloor: data.archiveFloor } : {}),
+    ...(data.systemArchive !== undefined ? { systemArchive: systemsOf(data.systemArchive) } : {}),
     ...(data.fileOps !== undefined ? { fileOps: objectsOf(data.fileOps) } : {}),
     ...(typeof data.fileOpsFloor === 'number' ? { fileOpsFloor: data.fileOpsFloor } : {}),
     ...(data.commands !== undefined ? { commands: objectsOf(data.commands) } : {}),
@@ -263,7 +264,6 @@ export function timelineOf(value: unknown): ContextTimeline | null {
     ...(costRead !== undefined ? { costRead } : {}),
     ...(timing !== null ? { timing } : {}),
     ...(data.systems !== undefined ? { systems: systemsOf(data.systems) } : {}),
-    ...(data.systemArchive !== undefined ? { systemArchive: systemsOf(data.systemArchive) } : {}),
   }
   return safe
 }

@@ -216,9 +216,19 @@ describe('live sessions', () => {
     const parts = (onlySeries.value as { parts: Record<string, unknown> }).parts
     assert.deepEqual(Object.keys(parts), ['series'])
     const none = await call(fake.captured, { sessionId: 's1', parts: ['unknown'] })
-    assert.deepEqual(Object.keys((none.value as { parts: Record<string, unknown> }).parts), ['head', 'series', 'recent'])
+    assert.deepEqual(Object.keys((none.value as { parts: Record<string, unknown> }).parts), ['head', 'series', 'recent', 'systemArchive'])
     const invalid = await call(fake.captured, { sessionId: 's1', parts: 'head' })
-    assert.equal(Object.keys((invalid.value as { parts: Record<string, unknown> }).parts).length, 3)
+    assert.equal(Object.keys((invalid.value as { parts: Record<string, unknown> }).parts).length, 4)
+  })
+
+  test('serves the system archive only when requested', async () => {
+    const state = createTimelineState()
+    state.systemArchive = [{ seq: 2, time: 200, tokens: 3, gone: 5 }]
+    const fake = liveFake(state)
+    const body = (await call(fake.captured, { sessionId: 's1', parts: ['systemArchive'] })).value as { parts: Record<string, unknown> }
+    assert.deepEqual(body.parts.systemArchive, [{ seq: 2, time: 200, tokens: 3, gone: 5 }])
+    const headOnly = (await call(fake.captured, { sessionId: 's1', parts: ['head'] })).value as { parts: Record<string, unknown> }
+    assert.equal('systemArchive' in headOnly.parts, false)
   })
 
   test('defaults the revision when the state has none and omits non-requested parts', async () => {

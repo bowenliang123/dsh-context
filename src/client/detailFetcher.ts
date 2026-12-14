@@ -46,7 +46,7 @@ export function makeDeltaFetcher(sessionId: string): DeltaFetcher | undefined {
 
 export function makeFactsFetchers(sessionId: string): FactsFetchers | undefined {
   if (sessionId === '') return undefined
-  const read = (parts: readonly (FactPart | 'head' | 'series')[], window?: FactWindow): Promise<CoreRead | null> => postRoute(
+  const read = (parts: readonly (FactPart | 'head' | 'series' | 'systemArchive')[], window?: FactWindow): Promise<CoreRead | null> => postRoute(
     FACTS_ROUTE,
     { sessionId, parts, ...(window === undefined ? {} : { window }) },
     value => factsOf(value) ?? detailOf(value),
@@ -65,7 +65,7 @@ export function makeFactsFetchers(sessionId: string): FactsFetchers | undefined 
     { label: 'history' },
   )
   return {
-    core: () => read(['head', 'series']),
+    core: () => read(['head', 'series', 'systemArchive']),
     part: (part, window) => read([part], window),
     history,
     legacy: makeDetailFetcher(sessionId) as CoreFetcher,

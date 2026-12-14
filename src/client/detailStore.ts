@@ -96,6 +96,7 @@ function mergeFactsInto(detail: ContextTimelineDetail, facts: FactsRead): Contex
   const next: ContextTimelineDetail = {
     ...detail,
     ...(parts.requests === undefined ? {} : { requests: parts.requests }),
+    ...(parts.systemArchive === undefined ? {} : { systemArchive: parts.systemArchive }),
     ...(parts.events === undefined ? {} : { events: parts.events }),
     ...(parts.nodes === undefined
       ? {}
@@ -886,6 +887,7 @@ export function detailBytesOf(detail: ContextTimelineDetail): number {
     + detail.events.length * WIRE_BYTES.event
     + detail.nodes.length * WIRE_BYTES.node
     + detail.archive.length * WIRE_BYTES.node
+    + (detail.systemArchive?.length ?? 0) * WIRE_BYTES.system
     + (detail.fileOps?.length ?? 0) * WIRE_BYTES.fileOp
     + (detail.commands?.length ?? 0) * WIRE_BYTES.command
     + (detail.spans?.length ?? 0) * WIRE_BYTES.span

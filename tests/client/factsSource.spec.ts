@@ -39,6 +39,7 @@ describe('factsOf decoding', () => {
       parts: {
         head: head(3),
         series: series(3),
+        systemArchive: [{ seq: 2, time: T0, tokens: 4, gone: 6 }],
         nodes: {
           nodes: [{ seq: 3, cat: 'user', tokens: 2 }],
           archive: [{ seq: 1, cat: 'tool', tokens: 1, gone: 3 }],
@@ -73,6 +74,7 @@ describe('factsOf decoding', () => {
     assert.equal(read.asOfSeq, 7)
     assert.equal(read.parts.head?.detailRev, 3)
     assert.equal(read.parts.series?.length, 1)
+    assert.deepEqual(read.parts.systemArchive, [{ seq: 2, time: T0, tokens: 4, gone: 6 }])
     assert.equal(read.parts.nodes?.nodes.length, 1)
     assert.equal(read.parts.nodes?.archive.length, 1)
     assert.equal(read.parts.nodes?.surfaceFloor, 2)
@@ -759,7 +761,7 @@ describe('makeFactsFetchers over HTTP', () => {
     const core = await fetchers.core()
     assert.ok(core !== null && 'parts' in core)
     assert.equal(requests[0]?.url, 'api/dsh-context/facts')
-    assert.deepEqual(requests[0]?.body, { sessionId: 's1', parts: ['head', 'series'] })
+    assert.deepEqual(requests[0]?.body, { sessionId: 's1', parts: ['head', 'series', 'systemArchive'] })
     const part = await fetchers.part('nodes', { nodesTail: 10 })
     assert.equal(part !== null, true)
     assert.deepEqual(requests[1]?.body, { sessionId: 's1', parts: ['nodes'], window: { nodesTail: 10 } })

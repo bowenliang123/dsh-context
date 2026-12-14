@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'vitest'
 import { changedPromptOf, effectivePromptOf, effectiveTextOf } from '../../src/shared/effectivePrompt'
-import { systemsAt } from '../../src/shared/assemble'
+import { listedSystemsOf, systemsAt } from '../../src/shared/assemble'
 import type { HeaderEpochContent, SystemPromptNode } from '../../src/shared/types'
 
 function content(...texts: string[]): HeaderEpochContent {
@@ -11,6 +11,19 @@ function content(...texts: string[]): HeaderEpochContent {
 function node(seq: number, sections: SystemPromptNode['sections'], over: Partial<SystemPromptNode> = {}): SystemPromptNode {
   return { seq, time: seq * 100, tokens: 10, sections, ...over }
 }
+
+test('lists meaningful system nodes even when they carry no tokens', () => {
+  const nodes = [
+    node(1, undefined, { tokens: 0 }),
+    node(2, [{ name: 'x', order: 1, state: 'active', contentIndex: 0 }], { tokens: 0 }),
+    node(3, undefined, { tokens: 0, reset: true }),
+    node(4, undefined, { tokens: 0, complete: true }),
+    node(5, undefined, { tokens: 0, rebuilt: true }),
+    node(6, undefined, { tokens: 5 }),
+    node(7, [], { tokens: 0 }),
+  ]
+  assert.deepEqual(listedSystemsOf(nodes).map(entry => entry.seq), [2, 3, 4, 5, 6])
+})
 
 test('folds effective sections in canonical order and retains previous values for updates', () => {
   const systems = [

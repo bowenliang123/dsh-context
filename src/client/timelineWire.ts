@@ -22,6 +22,7 @@ import type { BriefNodeFacts, BriefRowFacts } from '../shared/brief'
 
 export interface FactParts {
   head?: ContextTimeline
+  systemArchive?: SystemPromptNode[]
   series?: RequestRecord[]
   recent?: RecentFacts
   brief?: BriefRowFacts[]
@@ -130,6 +131,7 @@ export function factsOf(value: unknown): FactsRead | null {
   const parts = asRecord(data.parts)
   if (parts === null) return null
   const head = parts.head === undefined ? undefined : timelineOf(parts.head)
+  const systemArchive = systemsArrayOf(parts.systemArchive)
   const series = rowsOf(parts.series) as RequestRecord[] | undefined
   const recentBlock = asRecord(parts.recent)
   const recentRows = recentBlock === null ? undefined : rowsOf(recentBlock.requests) as RequestRecord[] | undefined
@@ -153,6 +155,7 @@ export function factsOf(value: unknown): FactsRead | null {
     ...(numOf(data.asOfSeq) === undefined ? {} : { asOfSeq: numOf(data.asOfSeq) }),
     parts: {
       ...(head === null || head === undefined ? {} : { head }),
+      ...(systemArchive === undefined ? {} : { systemArchive }),
       ...(series === undefined ? {} : { series }),
       ...(recentRows === undefined || recentEvents === undefined
         ? {}

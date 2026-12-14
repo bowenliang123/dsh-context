@@ -20,7 +20,7 @@ const DETAIL_PARTS = ['requests', 'nodes', 'events', 'files', 'commands', 'spans
 
 const DERIVED_PARTS = ['series', 'recent', 'brief'] as const
 
-const FACT_PARTS = new Set<string>(['head', 'stats', ...DERIVED_PARTS, ...DETAIL_PARTS])
+const FACT_PARTS = new Set<string>(['head', 'stats', 'systemArchive', ...DERIVED_PARTS, ...DETAIL_PARTS])
 
 const WINDOW_FIELDS = ['requestsTail', 'nodesTail', 'eventsTail', 'filesTail', 'commandsTail', 'spansTail'] as const
 
@@ -251,6 +251,7 @@ function valueOf(
     ...(parts.has('recent') ? { recent: recentPartOf(recentAligned ?? state, window.requestsTail) } : {}),
     ...(parts.has('brief') && recentAligned !== null ? { brief: briefPartOf(recentAligned, window.requestsTail) } : {}),
     ...(parts.has('stats') && kernel.values !== undefined ? { stats: kernel.values } : {}),
+    ...(parts.has('systemArchive') ? { systemArchive: (state.systemArchive ?? []).map(node => ({ ...node })) } : {}),
     ...(aligned === null ? {} : detailPartsOf(aligned, parts, window, archiveTail)),
   }
   return {

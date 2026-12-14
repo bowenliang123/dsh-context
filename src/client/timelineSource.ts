@@ -78,6 +78,7 @@ export function useTimelineSource(props: SessionStandardProps): TimelineSource {
       nodes: detail.nodes,
       droppedNodes: detail.droppedNodes,
       archive: detail.archive,
+      ...(detail.systemArchive !== undefined ? { systemArchive: detail.systemArchive } : {}),
       ...(detail.surfaceFloor !== undefined ? { surfaceFloor: detail.surfaceFloor } : {}),
       ...(detail.archiveFloor !== undefined ? { archiveFloor: detail.archiveFloor } : {}),
       ...(detail.fileOps !== undefined ? { fileOps: detail.fileOps } : {}),

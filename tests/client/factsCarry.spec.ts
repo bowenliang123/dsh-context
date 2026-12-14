@@ -8,6 +8,15 @@ import { core, head, series, storeOf, T0 } from './helpers/factsFixtures'
 import { until } from './helpers/kit'
 
 describe('DetailStore carries the accepted parts across a core refresh', () => {
+  test('a core reply with a system archive merges it into the detail', async () => {
+    const store = storeOf(async () => ({ rev: 1, live: false, parts: { head: head(1), series: series(1), systemArchive: [{ seq: 4, time: T0, tokens: 9 }] } }))
+    store.subscribe(() => {})
+    store.request(1)
+    await until(() => store.hasPayload, 'the core never landed')
+    assert.deepEqual(store.getSnapshot().detail?.systemArchive, [{ seq: 4, time: T0, tokens: 9 }])
+    store.release()
+  })
+
   test('a core refresh keeps the landed parts until their replacement lands', async () => {
     let rev = 1
     let holdEvents = false

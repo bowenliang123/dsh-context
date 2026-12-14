@@ -1,5 +1,5 @@
 import type { Category, HeaderRecord, HeaderTool, SurfaceNode, SystemPromptNode } from './types'
-import { pricedSystemsOf, systemOf, type Assembled } from './assemble'
+import { listedSystemsOf, systemOf, type Assembled } from './assemble'
 import { CATS, type PartsPart } from './categories'
 
 export type IncrementCat = Category | 'system' | 'tools'
@@ -76,10 +76,10 @@ export function incrementOf(view: Assembled, base: Assembled | null): Increment 
     baseAt += 1
     remove(gone.cat, gone.tokens)
   }
-  const baseSystems = pricedSystemsOf(base?.systems ?? [])
+  const baseSystems = listedSystemsOf(base?.systems ?? [])
   const baseSystemBySeq = new Map(baseSystems.map(node => [node.seq, node] as const))
   const systems: SystemPromptNode[] = []
-  for (const node of pricedSystemsOf(view.systems)) {
+  for (const node of listedSystemsOf(view.systems)) {
     const before = baseSystemBySeq.get(node.seq)
     if (before !== undefined) {
       baseSystemBySeq.delete(node.seq)

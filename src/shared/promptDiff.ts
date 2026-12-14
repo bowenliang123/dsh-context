@@ -1,9 +1,9 @@
-import { diffTrimmedLines } from 'diff'
+import { diffLines } from 'diff'
 
 export type DiffOp = { type: 'same' | 'del' | 'ins'; text: string }
 
 export function textDiff(before: string, after: string): DiffOp[] {
-  const parts = diffTrimmedLines(before, after, { timeout: 20, maxEditLength: 2000 })
+  const parts = diffLines(before, after, { maxEditLength: 4000, ignoreNewlineAtEof: true })
   /* v8 ignore next 6 */
   if (parts === undefined) {
     return [

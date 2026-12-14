@@ -55,6 +55,12 @@ export function pricedSystemsOf(systems: readonly SystemPromptNode[]): SystemPro
   return systems.filter(node => node.tokens > 0)
 }
 
+export function listedSystemsOf(systems: readonly SystemPromptNode[]): SystemPromptNode[] {
+  return systems.filter(node => node.tokens > 0
+    || node.reset === true || node.complete === true || node.rebuilt === true
+    || (node.sections !== undefined && node.sections.length > 0))
+}
+
 function headerSystemOf(header: HeaderRecord | null): SystemPromptNode | null {
   return header?.systemTokens !== undefined
     ? { seq: header.seq, time: header.time, tokens: header.systemTokens }

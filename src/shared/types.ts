@@ -316,6 +316,7 @@ export interface ContextTimelineDetail extends SurfaceNodeWindow {
   head?: ContextTimeline
   requests: RequestRecord[]
   events: ContextEventRecord[]
+  systemArchive?: SystemPromptNode[]
   fileOps?: FileOpRecord[]
   fileOpsFloor?: number
   commands?: CommandRecord[]

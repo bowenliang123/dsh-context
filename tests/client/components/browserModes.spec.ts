@@ -63,6 +63,16 @@ describe('incrementOf', () => {
     assert.equal(inc.tokenDown.user, 0)
   })
 
+  test('keeps zero-token system lifecycle changes', () => {
+    const base = asm({ systems: [system(2, 0)] })
+    const view = asm({ systems: [system(2, 0), { seq: 3, time: 1, tokens: 0, reset: true, sections: [] }] })
+    const inc = incrementOf(view, base)
+    assert.deepEqual(inc.systems.map(entry => entry.seq), [3])
+    assert.equal(inc.counts.system, 1)
+    assert.equal(inc.tokens.system, 0)
+    assert.equal(inc.items, 1)
+  })
+
   test('an unchanged base adds nothing; a missing base adds the whole view', () => {
     const view = asm({ nodes: [node(1, 'user', 5)], system: system(2, 10), header: header(3, [tool('bash', 5)]) })
     const same = incrementOf(view, view)

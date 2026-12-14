@@ -8,6 +8,7 @@ import {
   detailStoreOf,
   makeDetailFetcher,
   resetTimelineDetailStores,
+  useTimelineSource,
 } from '../../src/client/timelineSource'
 import type { ContextTimeline, ContextTimelineDetail } from '../../src/shared/types'
 import { mount, until } from './helpers/kit'
@@ -54,6 +55,9 @@ describe('detailOf', () => {
     assert.equal(withSpans?.spans?.length, 1, 'junk span entries drop')
     assert.equal(detailOf(detail(1))?.fileOps, undefined)
     assert.equal(detailOf(detail(1))?.spans, undefined)
+    const withArchive = detailOf(detail(1, { systemArchive: [{ seq: 2, time: 200, tokens: 3, gone: 5 }, null, 'junk'] }))
+    assert.deepEqual(withArchive?.systemArchive, [{ seq: 2, time: 200, tokens: 3, gone: 5 }])
+    assert.equal(detailOf(detail(1))?.systemArchive, undefined)
   })
 
   test('the slim head rides through sanitized; a malformed head drops alone', () => {
@@ -456,7 +460,23 @@ describe('DetailStore', () => {
 
 })
 
+function ArchiveProbe(): ReactElement {
+  const source = useTimelineSource({ sessionId: 's1' })
+  return h('span', { 'data-k': 'arch' }, source.data?.systemArchive?.map(node => node.seq).join(',') ?? 'x')
+}
+
 describe('useTimelineSource', () => {
+  test('a served system archive reaches the merged timeline', async () => {
+    resetTimelineDetailStores()
+    stubDetailFetch(() => ({ body: { ok: true, value: detail(1, { head: slimHead(1), systemArchive: [{ seq: 2, time: 200, tokens: 3 }] }) } }))
+    const m = await mount(h(ArchiveProbe, null))
+    try {
+      await until(() => m.container.querySelector('[data-k="arch"]')?.textContent === '2', 'the system archive merges')
+    } finally {
+      await m.unmount()
+    }
+  })
+
   test('a refold never merges the previous generation into the pushed head', async () => {
     vi.useFakeTimers()
     const response = (value: ContextTimelineDetail) => ({ ok: true, json: async () => ({ ok: true, value }) })
@@ -760,6 +780,7 @@ describe('DetailStore — eager first read, warm-up, and the byte budget', () =>
   test('detailBytesOf weighs every served collection', () => {
     const base = detailBytesOf(detail(1))
     assert.ok(detailBytesOf(detail(1, { requests: [1, 2, 3] })) > base)
+    assert.ok(detailBytesOf(detail(1, { systemArchive: [{ seq: 1, time: 1, tokens: 4 }] })) > base)
     assert.ok(detailBytesOf(detail(1, { fileOps: [{ seq: 1, path: 'a', kind: 'read', tool: 'read', err: false, added: 0, removed: 0 }] })) > base)
     assert.ok(detailBytesOf(detail(1, { commands: [{ seq: 1, time: 1, tool: 'bash', cmd: 'ls', start: 1, status: 'completed', err: false }] })) > base)
     assert.ok(detailBytesOf(detail(1, { spans: [{ kind: 'ttft', start: 0, end: 1 }] })) > base)
