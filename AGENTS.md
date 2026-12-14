@@ -57,7 +57,8 @@ A DeepSeek Harness plugin for context insight, actions, and management.
 
 ### Language
 
-- English only: code, comments, tests, docs, PR descriptions, commit messages.
+- English only: code, code comments, tests, docs, PR descriptions, commit messages.
+- Issue and PR comments: follow the language preference of whoever raised the issue or PR.
 
 ### Temporary Files
 
