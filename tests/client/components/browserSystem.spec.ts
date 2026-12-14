@@ -43,14 +43,16 @@ function data(systems: SystemPromptNode[] = systemNodes(), requestSeq = 1000): R
 async function mountPrompt(
   over: Partial<HeaderEpochContent> = {},
   options: { systems?: SystemPromptNode[]; epochs?: Map<number, HeaderEpochContent>; requestSeq?: number } = {},
-): Promise<ReturnType<typeof mount>> {
+): Promise<Awaited<ReturnType<typeof mount>> & { rerender: () => Promise<void> }> {
   const epochs = options.epochs ?? contents()
   if (Object.keys(over).length > 0) epochs.set(7, { ...epochs.get(7)!, ...over })
   const fetchHeader = (seq: number): Promise<HeaderEpochContent | null> => Promise.resolve(epochs.get(seq) ?? null)
-  const mounted = await mount(h(Browser, props({ data: data(options.systems, options.requestSeq), fetchHeader })))
+  const timeline = data(options.systems, options.requestSeq)
+  const render = () => h(Browser, props({ data: timeline, fetchHeader }))
+  const mounted = await mount(render())
   await click(catRow(mounted, 'system'))
   await until(() => queryAll(mounted.container, '.lc-sys-document, .lc-br-elem').length > 0, 'prompt content is loaded')
-  return mounted
+  return Object.assign(mounted, { rerender: () => mounted.update(render()) })
 }
 
 describe('continuous system prompt document', () => {
@@ -90,6 +92,7 @@ describe('continuous system prompt document', () => {
     assert.equal(copied, 'The following replaces the earlier instructions from deployment:persona-prefix.\n\nold model\nnew model')
 
     await click(query(body, '.lc-searchbox-x'))
+    assertElementCount(body, 'mark.lc-find-mark', 0)
     await click(queryAll(body, '.lc-gran-btn').find(button => text(button) === 'Markdown')!)
     await until(() => queryAll(body, 'code').length > 0, 'markdown is rendered')
     assert.ok(queryAll(body, 'code').some(code => text(code) === 'read'))
@@ -426,6 +429,17 @@ describe('continuous system prompt document', () => {
     await m.unmount()
   })
 
+  test('a parent re-render with unchanged prompt content keeps the search marks', async () => {
+    const m = await mountPrompt()
+    const search = query<HTMLInputElement>(m.container, '.lc-sys-document input')
+    await typeText(search, 'model')
+    await until(() => queryAll(m.container, 'mark.lc-find-mark').length > 0, 'search matches are highlighted')
+    const mark = query(m.container, 'mark.lc-find-mark')
+    await m.rerender()
+    assert.equal(query(m.container, 'mark.lc-find-mark'), mark)
+    await m.unmount()
+  })
+
   test('search matches prompt text only, never block names or header metadata', async () => {
     const m = await mountPrompt()
     const search = query<HTMLInputElement>(m.container, '.lc-sys-document input')
@@ -474,6 +488,7 @@ describe('continuous system prompt document', () => {
     assert.equal(copy.getAttribute('aria-label'), 'Copy current view')
     await m.unmount()
   })
+
 })
 
 afterEach(() => {

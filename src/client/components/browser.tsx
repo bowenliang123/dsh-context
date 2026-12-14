@@ -240,7 +240,7 @@ export function makeContextBrowser(
     const toolsElemOpen = (): boolean => openElem === 'tools' || (openElem?.startsWith('tool:') ?? false)
     const fetchHeader = props.fetchHeader
     const headerSeq = shownView.header !== null ? shownView.header.seq : null
-    const systemRows = systemRowsOf(shownView.systems, shownView.system)
+    const systemRows = useMemo(() => systemRowsOf(shownView.systems, shownView.system), [shownView.systems, shownView.system])
     const systemKeyOf = (sys: SystemPromptNode): string =>
       sys.seq === systemRows[systemRows.length - 1]?.seq ? 'sys' : `sys:${String(sys.seq)}`
     const currentSystemSeq = view.system !== null ? view.system.seq : null
@@ -552,7 +552,7 @@ export function makeContextBrowser(
           rows: systemRows,
           promptRows: inc === null ? systemRows : view.systems,
           currentSeq: currentSystemSeq,
-          removedSystems: inc?.removedSystems ?? [],
+          removedSystems: inc?.removedSystems,
           delta: inc !== null,
           contents: headerContent,
           note: systemRows.length === 0 && inc !== null

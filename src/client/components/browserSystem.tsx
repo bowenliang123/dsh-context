@@ -114,6 +114,8 @@ const LINE_LINK_PATTERN = /!?\[[^\]]*\]\(|<\/?[A-Za-z]/
 
 const SEARCH_SKIP = '.lc-sys-block-head, .lc-sys-badge, .lc-sys-reset, .lc-sys-line-sign, .lc-sys-sr-only, .lc-br-note'
 
+const NO_SYSTEMS: readonly SystemPromptNode[] = []
+
 function changeLabel(t: Translate, block: EffectiveSection): string {
   return t(CHANGE_LABELS[block.change])
 }
@@ -426,16 +428,12 @@ function SystemDocument(props: {
     const needle = query.trim()
     /* v8 ignore next 1 */
     if (root === null) return
-    if (needle === '') {
-      setMatchCount(0)
-      setMatchCapped(false)
-      return
-    }
+    if (needle === '') return
     const found = markMatches(root, needle, active, SEARCH_SKIP)
-    setMatchCount(found.count)
-    setMatchCapped(found.capped)
+    if (matchCount !== found.count) setMatchCount(found.count)
+    if (matchCapped !== found.capped) setMatchCapped(found.capped)
     return () => { found.restore() }
-  }, [query, format, prompt, deltaPrompt, active, layout])
+  }, [query, format, prompt, deltaPrompt, active, layout, delta])
   const q = query.trim().toLowerCase()
   const blocks = useMemo(() => blockPrompt.blocks.filter(block => block.text.toLowerCase().includes(q)
     || (block.notice ?? '').toLowerCase().includes(q)
@@ -467,6 +465,10 @@ function SystemDocument(props: {
   const updateQuery = (value: string): void => {
     setQuery(value)
     setActive(0)
+    if (value.trim() === '') {
+      setMatchCount(0)
+      setMatchCapped(false)
+    }
   }
   const step = (delta: number): void => {
     if (matchCount === 0) return
@@ -539,7 +541,7 @@ function SystemDocument(props: {
   )
 }
 
-export function systemRowsElement(props: {
+interface SystemRowsProps {
   rows: readonly SystemPromptNode[]
   promptRows?: readonly SystemPromptNode[]
   currentSeq: number | null
@@ -554,24 +556,36 @@ export function systemRowsElement(props: {
   previewOf: (sys: SystemPromptNode, index: number) => string
   bodyOf: (sys: SystemPromptNode) => ReactNode
   t: Translate
-}): ReactElement {
+}
+
+function SystemRows(props: SystemRowsProps): ReactElement {
   const {
-    rows, promptRows = rows, currentSeq, removedSystems = [], delta = false, contents,
+    rows, promptRows = rows, currentSeq, removedSystems = NO_SYSTEMS, delta = false, contents,
     note, chip, elemRow, keyOf, stampOf, previewOf, bodyOf, t,
   } = props
-  const required = [...promptRows, ...removedSystems]
-  const ready = required.every(system => contents.has(system.seq))
-  const prompt = ready ? effectivePromptOf(promptRows, contents, removedSystems) : null
-  if (prompt !== null) {
-    const flatText = effectiveTextOf(prompt)
+  const doc = useMemo(() => {
+    if (![...promptRows, ...removedSystems].every(system => contents.has(system.seq))) return null
+    const prompt = effectivePromptOf(promptRows, contents, removedSystems)
+    if (prompt === null) return null
+    return {
+      prompt,
+      deltaPrompt: changedPromptOf(prompt, rows, removedSystems),
+      flatText: effectiveTextOf(prompt),
+    }
+  }, [contents, promptRows, removedSystems, rows])
+  if (doc !== null) {
     return <SystemDocument
-      prompt={prompt}
-      deltaPrompt={changedPromptOf(prompt, rows, removedSystems)}
-      flatText={flatText}
+      prompt={doc.prompt}
+      deltaPrompt={doc.deltaPrompt}
+      flatText={doc.flatText}
       delta={delta}
       t={t}
     />
   }
   if (rows.length === 0) return <div className="lc-br-note">{note}</div>
   return systemMessageRowsElement({ rows, currentSeq, note, chip, elemRow, keyOf, stampOf, previewOf, bodyOf, t })
+}
+
+export function systemRowsElement(props: SystemRowsProps): ReactElement {
+  return <SystemRows {...props} />
 }
