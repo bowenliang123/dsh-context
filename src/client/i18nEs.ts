@@ -213,7 +213,7 @@ export const DICT_ES = {
   'brief.locate': 'Mostrar en el Explorador de contexto',
   'jump.title': 'Ver este turno en la vista Contexto',
   'brief.turnTip': 'El mensaje del usuario que abrió este turno; todos los pasos del turno lo recuperan',
-  'brief.inputTip': 'Lo que entró después de la respuesta anterior y antes de enviar esta solicitud; normalmente, los resultados de las llamadas a herramientas anteriores. El primer paso de un turno no tiene nada nuevo',
+  'brief.inputTip': 'Lo que entró después de la respuesta anterior y antes de enviar esta solicitud: resultados de herramientas, contexto inyectado o habilidades; el mensaje que abre el turno se muestra en su propia fila',
   'brief.replyTip': 'Lo que devolvió el modelo en este paso (una respuesta de texto o llamadas a herramientas); los resultados de las llamadas realizadas aquí aparecen en la fila Entrada de la siguiente barra',
   'events.title': 'Eventos de contexto',
   'events.empty': 'Aún no hay eventos de contexto (las compactaciones, inyecciones y cambios de modelo aparecen aquí)',

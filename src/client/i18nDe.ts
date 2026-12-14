@@ -213,7 +213,7 @@ export const DICT_DE = {
   'brief.locate': 'Im Kontextbrowser aufdecken',
   'jump.title': 'Diese Runde in der Kontextansicht anzeigen',
   'brief.turnTip': 'Die Benutzernachricht, die diese Runde eröffnet hat — jeder Schritt der Runde ruft sie erneut ab',
-  'brief.inputTip': 'Was nach der vorherigen Antwort und vor dieser Anfrage eingegangen ist — meist die vorherigen Tool-Aufrufergebnisse; eine Rundeneröffnung hat nichts Neues',
+  'brief.inputTip': 'Was nach der vorherigen Antwort und vor dieser Anfrage eingegangen ist — Tool-Ergebnisse, injizierter Kontext oder Skills; die Nachricht, die die Runde eröffnet, erscheint in einer eigenen Zeile',
   'brief.replyTip': 'Was das Modell in diesem Schritt zurückgegeben hat (eine Textantwort oder Tool-Aufrufe) — Ergebnisse hier ausgeführter Aufrufe erscheinen in der Zeile „Eingang“ des nächsten Balkens',
   'events.title': 'Kontextereignisse',
   'events.empty': 'Noch keine Kontextereignisse (Komprimierung, Injektionen, Modellwechsel erscheinen hier)',

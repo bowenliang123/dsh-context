@@ -386,7 +386,10 @@ describe('ContextSection', () => {
         brief: [{
           seq: 3,
           opener: { seq: 1, cat: 'user', text: 'Open the turn' },
-          inputs: [{ seq: 2, cat: 'tool', tag: 'read', text: 'src/a.ts' }],
+          inputs: [
+            { seq: 2, cat: 'tool', tag: 'read', text: 'src/a.ts' },
+            { seq: 3, cat: 'inject', form: 'notice', text: 'Injected note' },
+          ],
           response: { seq: 3, cat: 'assistant', text: 'Done' },
         }],
       },
@@ -395,10 +398,10 @@ describe('ContextSection', () => {
     await flush()
     await hover(queryAll(m.container, '.lc-psec-col')[0])
     const tip = query(document.body, '.lc-psec-tip')
-    await until(() => queryAll(tip, '.lc-bar-tip-brief-line').length === 4, 'the brief never landed')
-    assertElementTexts(tip, '.lc-bar-tip-brief-tag', ['User', 'read', 'Thinking', 'Response'])
+    await until(() => queryAll(tip, '.lc-bar-tip-brief-line').length === 5, 'the brief never landed')
+    assertElementTexts(tip, '.lc-bar-tip-brief-tag', ['User', 'read', 'Notice', 'Thinking', 'Response'])
     const texts = textsOfElements(tip, '.lc-bar-tip-brief-text')
-    assertArrayIncludesAll(texts, ['Open the turn', 'src/conv.ts', 'Think it through', 'Done'], 'the brief preview renders the opener, the input, the thinking, and the reply')
+    assertArrayIncludesAll(texts, ['Open the turn', 'src/conv.ts', 'Injected note', 'Think it through', 'Done'], 'the brief preview renders the opener, the inputs, the thinking, and the reply')
     assertElementCount(tip, '.lc-bar-tip-brief-line-wrap', 2, 'thinking and reply wrap, inputs do not')
     await m.unmount()
   })

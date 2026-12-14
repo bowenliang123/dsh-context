@@ -213,7 +213,7 @@ export const DICT_EN = {
   'brief.locate': 'Reveal in Context Browser',
   'jump.title': 'View this turn in the Context view',
   'brief.turnTip': 'The user message that opened this turn — every step of the turn recalls it',
-  'brief.inputTip': 'What entered after the previous reply and before this request went out — usually the previous tool-call results; a turn opener has nothing new',
+  'brief.inputTip': 'What entered after the previous reply and before this request went out — tool results, injected context, or skills; the turn opener is shown on its own row',
   'brief.replyTip': 'What the model returned on this step (a text reply or tool calls) — results of calls made here appear in the In row of the next bar',
   'events.title': 'Context Events',
   'events.empty': 'No context events yet (compaction, injections, model switches appear here)',

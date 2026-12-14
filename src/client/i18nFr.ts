@@ -213,7 +213,7 @@ export const DICT_FR = {
   'brief.locate': 'Révéler dans le navigateur de contexte',
   'jump.title': 'Voir ce tour dans la vue Contexte',
   'brief.turnTip': 'Message utilisateur qui a ouvert ce tour ; chaque étape du tour le rappelle',
-  'brief.inputTip': 'Contenu entré après la réponse précédente et avant l’envoi de cette requête, généralement les résultats des précédents appels d’outils ; la première étape d’un tour n’a rien de nouveau',
+  'brief.inputTip': 'Contenu entré après la réponse précédente et avant l’envoi de cette requête : résultats d’outils, contexte injecté ou compétences ; le message qui ouvre le tour s’affiche dans sa propre ligne',
   'brief.replyTip': 'Contenu renvoyé par le modèle à cette étape, réponse textuelle ou appels d’outils ; les résultats des appels effectués ici apparaissent dans la ligne Entrée de la barre suivante',
   'events.title': 'Événements de contexte',
   'events.empty': 'Aucun événement de contexte pour le moment ; les compactions, injections et changements de modèle apparaîtront ici',

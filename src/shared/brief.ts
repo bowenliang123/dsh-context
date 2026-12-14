@@ -78,10 +78,12 @@ export function briefOf(nodes: readonly SurfaceNode[], requests: readonly StepBr
   }
 
   const inputs: SurfaceNode[] = []
-  const from = turnStart ? (opener?.seq ?? lower) : requests[idx - 1].seq
-  for (let i = lowerBound(nodes, from + 1); i < nodes.length && nodes[i].seq < req.seq; i++) {
+  const previousRequestSeq = firstIdx > 0 ? lower : undefined
+  const scanAfter = turnStart ? (previousRequestSeq ?? opener?.seq ?? lower) : requests[idx - 1].seq
+  for (let i = lowerBound(nodes, scanAfter + 1); i < nodes.length && nodes[i].seq < req.seq; i++) {
     if (turnStart && nodes[i].cat === 'assistant') { inputs.length = 0; break }
-    if (!turnStart || nodes[i].cat === 'skill') inputs.push(nodes[i])
+    if (turnStart && nodes[i].seq === opener?.seq) continue
+    inputs.push(nodes[i])
   }
   return { opener, inputs, response }
 }
