@@ -592,6 +592,8 @@ export const ICON_SEAMS = [
   'IconSettingsOutlineMedium',
   'IconChevronDownOutlineMedium',
   'IconChevronUpOutlineMedium',
+  'IconChevronRightOutlineRegular',
+  'IconChevronUpOutlineRegular',
   'IconSearchOutlineRegular',
   'IconDataOutlineRegular',
   'IconDatabaseOutlineRegular',

@@ -22,7 +22,7 @@ import { QuietBoundary } from './quietBoundary'
 import { makeStackedBar } from './stackedBar'
 import { PanelTip, type TipContent } from './tip'
 import { briefTipRowsOf, usePanelBrief } from './panelBrief'
-import { IconChevronUp } from '../primitives'
+import { IconChevronRightRegular, IconChevronUpRegular } from '../primitives'
 import { reducedMotion } from '../revealScroll'
 import { MILESTONE_COLOR, MilestoneIcon } from './milestoneIcons'
 import type { MilestoneGroup } from './timelineMilestones'
@@ -73,14 +73,6 @@ function aborted(controller: AbortController): boolean {
 
 export interface ContextSectionProps extends SessionStandardProps {
   readonly dismissOverlay?: () => void
-}
-
-function Arrow(): ReactElement {
-  return (
-    <svg className="lc-psec-arrow" width="12" height="12" viewBox="0 0 16 16" aria-hidden="true">
-      <path d="M6.2 3.5 10.7 8l-4.5 4.5" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  )
 }
 
 function usePanelRecent(sessionId: string, series: PanelHeadRows): RecentFacts | null {
@@ -318,7 +310,7 @@ export function makeContextSection(ctx: ClientCtx, kit: ViewKit): (props: Contex
               </span>
             )
             : null}
-          <Arrow />
+          <IconChevronRightRegular size={14} className="lc-psec-arrow" />
         </button>
         <div
           className={`lc-psec-collapsible${folded || settling ? ' lc-psec-collapsible-clip' : ''}`}
@@ -340,7 +332,7 @@ export function makeContextSection(ctx: ClientCtx, kit: ViewKit): (props: Contex
               <span className="lc-psec-steps-label">{t('gran.delta')}</span>
               <span className="lc-psec-view">
                 {t('panel.timeline')}
-                <Arrow />
+                <IconChevronRightRegular size={14} className="lc-psec-arrow" />
               </span>
             </button>
             {rows === null
@@ -438,64 +430,68 @@ export function makeContextSection(ctx: ClientCtx, kit: ViewKit): (props: Contex
           </div>
         </div>
         <div className="lc-psec-foot">
-          <ContextPanelStat
-            label={t('panel.tools')}
-            value={fmt(data.toolCalls ?? 0)}
-            separator
-            topRef={plotRef}
-            onOpen={openView('tools')}
-            shown={activeStat === 'tools'}
-            onPreview={() => { previewStat('tools') }}
-            onHide={() => { hideStat('tools') }}
-            onFocus={() => { focusStat('tools') }}
-            onBlur={() => { blurStat('tools') }}
-            tip={{ kind: 'tally', title: t('stats.toolCalls'), items: data.toolTally === undefined ? '—' : fmt(tools.rows.length + tools.rest), total: fmt(toolCallTotal), empty: toolCallTotal > 0 ? t('stats.toolsMoreTip') : t('stats.laneEmpty'), rows: tools.rows, rest: tools.rest }}
-          />
-          <ContextPanelStat
-            label={t('panel.commands')}
-            value={fmt(data.commandStats?.runs ?? 0)}
-            separator
-            topRef={plotRef}
-            onOpen={openView('commands')}
-            shown={activeStat === 'commands'}
-            onPreview={() => { previewStat('commands') }}
-            onHide={() => { hideStat('commands') }}
-            onFocus={() => { focusStat('commands') }}
-            onBlur={() => { blurStat('commands') }}
-            tip={{ kind: 'tally', title: t('stats.commands'), items: data.programTally === undefined ? '—' : fmt(commands.rows.length + commands.rest), total: fmt(data.commandStats?.runs ?? 0), empty: (data.commandStats?.runs ?? 0) > 0 ? t('stats.commandsMoreTip') : t('stats.laneEmpty'), rows: commands.rows, rest: commands.rest }}
-          />
-          <ContextPanelStat
-            label={t('panel.skills')}
-            value={fmt(data.counts?.skills ?? 0)}
-            separator
-            topRef={plotRef}
-            onOpen={openView('skills')}
-            shown={activeStat === 'skills'}
-            onPreview={() => { previewStat('skills') }}
-            onHide={() => { hideStat('skills') }}
-            onFocus={() => { focusStat('skills') }}
-            onBlur={() => { blurStat('skills') }}
-            tip={{ kind: 'skills', title: t('stats.skills'), total: fmt(data.counts?.skills ?? 0), empty: (data.counts?.skills ?? 0) > 0 ? t('stats.skillsJump') : t('stats.laneEmpty'), names: data.skillNames ?? [] }}
-          />
-          <ContextPanelStat
-            label={t('panel.subagents')}
-            value={subagents === null ? '—' : fmt(subagents.length)}
-            separator={false}
-            topRef={plotRef}
-            onOpen={openFleet}
-            shown={activeStat === 'agents'}
-            onPreview={() => { previewStat('agents') }}
-            onHide={() => { hideStat('agents') }}
-            onFocus={() => { focusStat('agents') }}
-            onBlur={() => { blurStat('agents') }}
-            tip={{
-              kind: 'agents',
-              title: t('panel.subagents'),
-              total: subagents === null ? '—' : fmt(subagents.length),
-              empty: subagents === null ? t('stats.subagentsJump') : t('stats.laneEmpty'),
-              agents: subagents ?? [],
-            }}
-          />
+          <div className={`lc-psec-foot-fold${folded || settling ? ' lc-psec-foot-fold-clip' : ''}`}>
+            <div className="lc-psec-foot-body">
+              <ContextPanelStat
+                label={t('panel.tools')}
+                value={fmt(data.toolCalls ?? 0)}
+                separator
+                topRef={plotRef}
+                onOpen={openView('tools')}
+                shown={activeStat === 'tools'}
+                onPreview={() => { previewStat('tools') }}
+                onHide={() => { hideStat('tools') }}
+                onFocus={() => { focusStat('tools') }}
+                onBlur={() => { blurStat('tools') }}
+                tip={{ kind: 'tally', title: t('stats.toolCalls'), items: data.toolTally === undefined ? '—' : fmt(tools.rows.length + tools.rest), total: fmt(toolCallTotal), empty: toolCallTotal > 0 ? t('stats.toolsMoreTip') : t('stats.laneEmpty'), rows: tools.rows, rest: tools.rest }}
+              />
+              <ContextPanelStat
+                label={t('panel.commands')}
+                value={fmt(data.commandStats?.runs ?? 0)}
+                separator
+                topRef={plotRef}
+                onOpen={openView('commands')}
+                shown={activeStat === 'commands'}
+                onPreview={() => { previewStat('commands') }}
+                onHide={() => { hideStat('commands') }}
+                onFocus={() => { focusStat('commands') }}
+                onBlur={() => { blurStat('commands') }}
+                tip={{ kind: 'tally', title: t('stats.commands'), items: data.programTally === undefined ? '—' : fmt(commands.rows.length + commands.rest), total: fmt(data.commandStats?.runs ?? 0), empty: (data.commandStats?.runs ?? 0) > 0 ? t('stats.commandsMoreTip') : t('stats.laneEmpty'), rows: commands.rows, rest: commands.rest }}
+              />
+              <ContextPanelStat
+                label={t('panel.skills')}
+                value={fmt(data.counts?.skills ?? 0)}
+                separator
+                topRef={plotRef}
+                onOpen={openView('skills')}
+                shown={activeStat === 'skills'}
+                onPreview={() => { previewStat('skills') }}
+                onHide={() => { hideStat('skills') }}
+                onFocus={() => { focusStat('skills') }}
+                onBlur={() => { blurStat('skills') }}
+                tip={{ kind: 'skills', title: t('stats.skills'), total: fmt(data.counts?.skills ?? 0), empty: (data.counts?.skills ?? 0) > 0 ? t('stats.skillsJump') : t('stats.laneEmpty'), names: data.skillNames ?? [] }}
+              />
+              <ContextPanelStat
+                label={t('panel.subagents')}
+                value={subagents === null ? '—' : fmt(subagents.length)}
+                separator={false}
+                topRef={plotRef}
+                onOpen={openFleet}
+                shown={activeStat === 'agents'}
+                onPreview={() => { previewStat('agents') }}
+                onHide={() => { hideStat('agents') }}
+                onFocus={() => { focusStat('agents') }}
+                onBlur={() => { blurStat('agents') }}
+                tip={{
+                  kind: 'agents',
+                  title: t('panel.subagents'),
+                  total: subagents === null ? '—' : fmt(subagents.length),
+                  empty: subagents === null ? t('stats.subagentsJump') : t('stats.laneEmpty'),
+                  agents: subagents ?? [],
+                }}
+              />
+            </div>
+          </div>
           <button
             type="button"
             className="lc-psec-fold"
@@ -504,7 +500,7 @@ export function makeContextSection(ctx: ClientCtx, kit: ViewKit): (props: Contex
             title={foldLabel}
             onClick={toggleFold}
           >
-            <IconChevronUp size={12} />
+            <IconChevronUpRegular size={14} />
           </button>
         </div>
       </div>

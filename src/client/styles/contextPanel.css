@@ -1,10 +1,11 @@
-.lc-psec { display: flex; flex-direction: column; gap: 5px; min-width: 0; padding: 0 6px 2px; color: var(--dsw-alias-label-primary); container-name: lc-psec; container-type: inline-size; }
-.lc-psec-current { display: flex; align-items: baseline; gap: 5px; min-width: 0; margin: 0 -4px; padding: 2px 4px; border: 0; border-radius: 5px; background: transparent; color: inherit; font: inherit; text-align: start; cursor: pointer; transition: background-color var(--ds-transition-duration, 0.2s) var(--ds-ease-in-out, ease-in-out); }
+.lc-psec { --lc-psec-fold: 24px; --lc-psec-rail: 4px; display: flex; flex-direction: column; gap: 5px; min-width: 0; padding: 0 6px 2px; color: var(--dsw-alias-label-primary); container-name: lc-psec; container-type: inline-size; }
+.lc-psec-current { display: flex; align-items: center; gap: 5px; min-width: 0; min-height: var(--lc-psec-fold); margin: 0 -4px; padding: 2px 4px; border: 0; border-radius: 5px; background: transparent; color: inherit; font: inherit; text-align: start; cursor: pointer; transition: background-color var(--ds-transition-duration, 0.2s) var(--ds-ease-in-out, ease-in-out), margin-right var(--ds-transition-duration, 0.2s) var(--ds-ease-in-out, ease-in-out), padding-right var(--ds-transition-duration, 0.2s) var(--ds-ease-in-out, ease-in-out); }
 .lc-psec-current:hover { background: var(--dsw-alias-interactive-bg-hover); }
 .lc-psec-figure { flex: 1 1 auto; min-width: 0; overflow: hidden; color: var(--dsw-alias-label-secondary); font-size: 12px; font-variant-numeric: tabular-nums; text-overflow: ellipsis; white-space: nowrap; }
 .lc-psec-figure b { color: var(--dsw-alias-label-primary); font-size: 13px; font-weight: 600; }
 .lc-psec-pct { flex: none; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.lc-psec-arrow { flex: none; align-self: center; width: 12px; height: 12px; color: var(--dsw-alias-label-tertiary); }
+.lc-psec-arrow { flex: none; align-self: center; min-width: 0; width: var(--lc-psec-fold); height: 14px; transform: translateX(var(--lc-psec-rail)); color: var(--dsw-alias-label-tertiary); }
+.lc-psec-current .lc-psec-arrow { transition: width var(--ds-transition-duration, 0.2s) var(--ds-ease-in-out, ease-in-out), opacity var(--ds-transition-duration, 0.2s) var(--ds-ease-in-out, ease-in-out), margin-left var(--ds-transition-duration, 0.2s) var(--ds-ease-in-out, ease-in-out); }
 .lc-psec-current:hover .lc-psec-arrow, .lc-psec-steps:hover .lc-psec-arrow { color: var(--dsw-alias-brand-primary); }
 .lc-psec-collapsible { display: grid; grid-template-rows: 1fr; min-width: 0; transition: grid-template-rows var(--ds-transition-duration, 0.2s) var(--ds-ease-in-out, ease-in-out), margin-top var(--ds-transition-duration, 0.2s) var(--ds-ease-in-out, ease-in-out); }
 .lc-psec-collapsible-body { display: flex; flex-direction: column; gap: 5px; min-width: 0; min-height: 0; transition: opacity var(--ds-transition-duration, 0.2s) var(--ds-ease-in-out, ease-in-out), visibility var(--ds-transition-duration, 0.2s); }
@@ -12,8 +13,11 @@
 .lc-psec-collapsible-clip > .lc-psec-collapsible-body { overflow: hidden; }
 .lc-psec-folded .lc-psec-collapsible { grid-template-rows: 0fr; margin-top: -5px; }
 .lc-psec-folded .lc-psec-collapsible-body { opacity: 0; visibility: hidden; }
-.lc-psec-folded .lc-psec-unit { display: none; }
-.lc-psec-folded .lc-psec-foot { min-height: 18px; }
+.lc-psec-folded .lc-psec-current { margin-right: calc(var(--lc-psec-fold) - var(--lc-psec-rail)); padding-right: calc(5px + var(--lc-psec-rail)); }
+.lc-psec-folded .lc-psec-current .lc-psec-arrow { width: 0; margin-left: -5px; opacity: 0; }
+.lc-psec-folded .lc-psec-foot { margin-top: -5px; }
+.lc-psec-folded .lc-psec-foot-fold { grid-template-rows: 0fr; }
+.lc-psec-folded .lc-psec-foot-body { opacity: 0; visibility: hidden; }
 .lc-psec-steps { display: flex; align-items: center; gap: 6px; min-width: 0; margin: 0 -4px; padding: 2px 4px; border: 0; border-radius: 5px; background: transparent; color: inherit; font: inherit; font-size: 11px; text-align: start; cursor: pointer; transition: background-color var(--ds-transition-duration, 0.2s) var(--ds-ease-in-out, ease-in-out); }
 .lc-psec-steps:hover { background: var(--dsw-alias-interactive-bg-hover); }
 .lc-psec-steps-label { flex: 1 1 auto; min-width: 0; overflow: hidden; color: var(--dsw-alias-label-tertiary); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
@@ -57,17 +61,21 @@
 .lc-psec-agent-state-on { color: var(--dsw-alias-state-success-primary); }
 .lc-psec-stat-tip-foot { display: flex; justify-content: space-between; gap: 8px; margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--dsw-alias-border-l1); color: var(--dsw-alias-label-tertiary); font-size: 10.5px; }
 .lc-psec-stat-tip-foot span:last-child { margin-left: auto; color: var(--dsw-alias-label-secondary); }
-.lc-psec-foot { --lc-psec-fold: 24px; position: relative; display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px 0; min-width: 0; padding: 0 calc(var(--lc-psec-fold) + 2px) 0 4px; color: var(--dsw-alias-label-tertiary); font-size: 11px; line-height: 18px; }
+.lc-psec-foot { position: relative; min-width: 0; padding: 0 calc(var(--lc-psec-fold) + 2px) 0 4px; color: var(--dsw-alias-label-tertiary); font-size: 11px; line-height: 18px; transition: margin-top var(--ds-transition-duration, 0.2s) var(--ds-ease-in-out, ease-in-out); }
+.lc-psec-foot-fold { display: grid; grid-template-rows: 1fr; min-width: 0; transition: grid-template-rows var(--ds-transition-duration, 0.2s) var(--ds-ease-in-out, ease-in-out); }
+.lc-psec-foot-body { display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px 0; min-width: 0; min-height: 0; transition: opacity var(--ds-transition-duration, 0.2s) var(--ds-ease-in-out, ease-in-out), visibility var(--ds-transition-duration, 0.2s); }
+.lc-psec-foot-fold-clip { overflow: hidden; }
 .lc-psec-stat { display: inline-block; white-space: nowrap; }
 .lc-psec-link { appearance: none; padding: 0; border: 0; border-radius: 3px; background: transparent; color: var(--dsw-alias-label-tertiary); font: inherit; cursor: pointer; }
 .lc-psec-link:hover { text-decoration: underline; text-underline-offset: 2px; }
 .lc-psec-unit { display: inline-flex; align-items: baseline; }
 .lc-psec-sep { padding: 0 4px; }
-.lc-psec-fold { position: absolute; top: 50%; right: 0; transform: translateY(-50%); display: inline-flex; align-items: center; justify-content: center; width: var(--lc-psec-fold); height: var(--lc-psec-fold); padding: 0; border: 0; border-radius: 5px; background: transparent; color: var(--dsw-alias-label-tertiary); cursor: pointer; transition: background-color var(--ds-transition-duration, 0.2s) var(--ds-ease-in-out, ease-in-out); }
+.lc-psec-fold { position: absolute; top: 50%; right: calc(-1 * var(--lc-psec-rail)); transform: translateY(-50%); display: inline-flex; align-items: center; justify-content: center; width: var(--lc-psec-fold); height: var(--lc-psec-fold); padding: 0; border: 0; border-radius: 5px; background: transparent; color: var(--dsw-alias-label-tertiary); cursor: pointer; transition: background-color var(--ds-transition-duration, 0.2s) var(--ds-ease-in-out, ease-in-out), top var(--ds-transition-duration, 0.2s) var(--ds-ease-in-out, ease-in-out), transform var(--ds-transition-duration, 0.2s) var(--ds-ease-in-out, ease-in-out); }
 .lc-psec-fold:hover { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-primary); }
 .lc-psec-fold svg { transition: transform var(--ds-transition-duration, 0.2s) var(--ds-ease-in-out, ease-in-out); }
 .lc-psec-folded .lc-psec-fold svg { transform: rotate(180deg); }
-@media (prefers-reduced-motion: reduce) { .lc-psec-collapsible, .lc-psec-collapsible-body, .lc-psec-fold svg { transition: none; } }
+.lc-psec-folded .lc-psec-fold { top: calc(-1 * var(--lc-psec-fold)); transform: none; }
+@media (prefers-reduced-motion: reduce) { .lc-psec-collapsible, .lc-psec-collapsible-body, .lc-psec-current, .lc-psec-current .lc-psec-arrow, .lc-psec-foot, .lc-psec-foot-fold, .lc-psec-foot-body, .lc-psec-fold, .lc-psec-fold svg { transition: none; } }
 @container lc-psec (max-width: 300px) { .lc-psec-foot { font-size: 10px; } }
 .lc-psec-stat b { color: var(--dsw-alias-label-primary); font-weight: 600; font-variant-numeric: tabular-nums; }
 .lc-psec-view { display: inline-flex; align-items: center; gap: 2px; margin-left: auto; color: var(--dsw-alias-label-secondary); font: inherit; white-space: nowrap; }
