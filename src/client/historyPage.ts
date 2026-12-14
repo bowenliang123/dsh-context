@@ -53,6 +53,10 @@ function assistantBlockOf(block: unknown): Record<string, unknown> {
   }
 }
 
+function messageFieldOf(data: Record<string, unknown>): Record<string, unknown> | null {
+  return data.message !== null && typeof data.message === 'object' ? data.message as Record<string, unknown> : null
+}
+
 export function pageNodesOf(entries: readonly unknown[]): Map<number, ConversationNodeLike> {
   const nodes = new Map<number, ConversationNodeLike>()
   const calls = new Map<string, { name: string; argsRaw: string }>()
@@ -89,14 +93,19 @@ export function pageNodesOf(entries: readonly unknown[]): Map<number, Conversati
       nodes.set(seq, { kind: 'user', seq, content: Array.isArray(data.content) ? data.content as readonly unknown[] : [] })
       continue
     }
+    if (type === 'developer/message') {
+      const message = messageFieldOf(data)
+      nodes.set(seq, { kind: 'user', seq, content: Array.isArray(message?.content) ? message.content as readonly unknown[] : [] })
+      continue
+    }
     if (type === 'assistant/message') {
-      const message = data.message !== null && typeof data.message === 'object' ? data.message as Record<string, unknown> : null
+      const message = messageFieldOf(data)
       const content = message !== null && Array.isArray(message.content) ? message.content : []
       nodes.set(seq, { kind: 'assistant', seq, blocks: (content as unknown[]).map(assistantBlockOf) })
       continue
     }
     if (type === 'tool/result') {
-      const message = data.message !== null && typeof data.message === 'object' ? data.message as Record<string, unknown> : null
+      const message = messageFieldOf(data)
       const source = message?.source !== null && typeof message?.source === 'object' ? message.source as Record<string, unknown> : null
       const callId = typeof message?.toolCallId === 'string' ? message.toolCallId
         : typeof source?.callId === 'string' ? source.callId

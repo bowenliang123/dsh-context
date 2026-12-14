@@ -48,14 +48,38 @@ export function NodeContent(props: {
     )
   }
   if (conv.kind === 'compaction') {
-    return typeof conv.summary === 'string' && conv.summary !== ''
-      ? <TextSection label={labels.summary} text={conv.summary} rich={rich} lines={labels.lines} />
-      : <></>
+    const summary = compactionSummaryOf(conv)
+    return summary === null
+      ? <div className="lc-br-note">{props.hint}</div>
+      : <TextSection label={labels.summary} text={summary} rich={rich} lines={labels.lines} />
   }
-  if (Array.isArray(conv.content)) {
+  if (Array.isArray(conv.content) && conv.content.length > 0) {
     return <BlocksBody blocks={conv.content} textLabel={labels.content} rich={rich} att={att} labels={labels} />
   }
   return <div className="lc-br-note">{props.hint}</div>
+}
+
+function compactionSummaryOf(conv: ConversationNodeLike): string | null {
+  return typeof conv.summary === 'string' && conv.summary !== '' ? conv.summary : null
+}
+
+export function conversationLacksDetail(conv: ConversationNodeLike): boolean {
+  if (conv.kind === 'assistant' || conv.kind === 'tool-result') return false
+  if (conv.kind === 'compaction') return compactionSummaryOf(conv) === null
+  return !Array.isArray(conv.content) || conv.content.length === 0
+}
+
+export function conversationMergeOf(
+  base: ReadonlyMap<number, ConversationNodeLike>,
+  fetched: ReadonlyMap<number, ConversationNodeLike>,
+): ReadonlyMap<number, ConversationNodeLike> {
+  if (fetched.size === 0) return base
+  const merged = new Map(base)
+  for (const [seq, node] of fetched) {
+    const current = merged.get(seq)
+    if (current === undefined || (conversationLacksDetail(current) && !conversationLacksDetail(node))) merged.set(seq, node)
+  }
+  return merged
 }
 
 export function byCatOf(asm: Assembled): Partial<Record<Category, SurfaceNode[]>> {

@@ -21,7 +21,7 @@ import { schemaTextOf, RowToolbar, ToolSchema } from './browserToolCard'
 import { makeSystemText, systemRowsElement } from './browserSystem'
 import { rowsBlock } from './browserRowsBlock'
 import { revealRowInCard } from '../revealScroll'
-import { NodeContent, byCatOf, msgKindsOf, type RowKind } from './browserNodes'
+import { NodeContent, byCatOf, conversationLacksDetail, conversationMergeOf, msgKindsOf, type RowKind } from './browserNodes'
 import {
   DNA_MIN_BAND, baseRequestOf, countOf, findRowByKey, nodeEstimateSize, safeIdPart,
   stepPickMatchesOf, stepPickOptionsOf, stepStampOf, systemOrdinalOf, systemRowsOf, type StepPickOption,
@@ -77,20 +77,16 @@ export function makeContextBrowser(
     const openSeq = openElem?.startsWith('n')
       ? Number(openElem.slice(1))
       : null
+    const openConv = openSeq !== null ? convBySeq.get(openSeq) : undefined
     const fetchContent = props.fetchContent
     const sessionScope = props.session
     const miss = useFetchOnMiss(
-      openSeq !== null && !convBySeq.has(openSeq) ? openSeq : null,
+      openSeq !== null && (openConv === undefined || conversationLacksDetail(openConv)) ? openSeq : null,
       fetchContent,
       'dsh-context: targeted history read failed',
       sessionScope,
     )
-    const bySeq = useMemo(() => {
-      if (miss.values.size === 0) return convBySeq
-      const m = new Map(convBySeq)
-      for (const [seq, n] of miss.values) if (!m.has(seq)) m.set(seq, n)
-      return m
-    }, [convBySeq, miss.values])
+    const bySeq = useMemo(() => conversationMergeOf(convBySeq, miss.values), [convBySeq, miss.values])
     const pinSeq = props.pinSeq
     useEffect(() => {
       setSel(pinSeq ?? 'live')
@@ -540,7 +536,9 @@ export function makeContextBrowser(
             </span>
           ),
         }}
-        hint={r.conv === undefined ? missNote : t('browser.noContent')}
+        hint={r.conv === undefined || (conversationLacksDetail(r.conv) && !miss.values.has(r.n.seq))
+          ? missNote
+          : t('browser.noContent')}
       />, r.rowErr, null, stampFor(r.n.seq), { onHover, tabIndex: opts?.tabIndex, rowRef: opts?.rowRef })
 
     const catBody = (c: string): ReactNode => {

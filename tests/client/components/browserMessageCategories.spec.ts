@@ -335,10 +335,21 @@ describe('ContextBrowser message categories', () => {
     assertTextIncludesAll(text(content), ['Summary', 'SUMMARY BODY'], 'the compaction section carries its heading and body')
     await click(rows[1])
     content = query(m.container, '.lc-br-content')
-    assert.equal(text(content), '')
+    assert.equal(text(content), kit.t('browser.noContent'))
     await click(rows[0])
     content = query(m.container, '.lc-br-content')
-    assert.equal(text(content), '')
+    assert.equal(text(content), kit.t('browser.noContent'))
+    await m.unmount()
+  })
+
+  test('a loaded node with an empty content array shows the fallback note', async () => {
+    const data = tl({
+      current: { system: 0, tools: 0, user: 10, inject: 0, skill: 0, assistant: 0, tool: 0, total: 10 },
+      nodes: [surfaceNode({ seq: 1, tokens: 10, text: 'empty body' })],
+    })
+    const m = await mount(h(Browser, props({ data, convNodes: [{ kind: 'user', seq: 1, content: [] }] })))
+    await click(catRow(m, 'user'))
+    assert.equal(text(query(m.container, '.lc-br-content')), kit.t('browser.noContent'))
     await m.unmount()
   })
 

@@ -781,6 +781,98 @@ describe('ContextBrowser targeted content fetch', () => {
     await m.unmount()
   })
 
+  test('a compaction checkpoint with no legacy summary fetches its full injected content', async () => {
+    const injectData = tl({
+      current: { system: 0, tools: 0, user: 0, inject: 10, skill: 0, assistant: 0, tool: 0, total: 10 },
+      nodes: [surfaceNode({ seq: 7, cat: 'inject', tokens: 10, name: 'compact-checkpoint', text: 'This is an automatically generated checkpoint' })],
+    })
+    let calls = 0
+    const fetchContent = async (seq: number): Promise<ConversationNodeLike> => {
+      calls += 1
+      return { kind: 'user', seq, content: [{ type: 'text', text: 'FULL CHECKPOINT BODY\n\n## Summary' }] }
+    }
+    const m = await mount(h(Browser, props({
+      data: injectData,
+      convNodes: [{ kind: 'compaction', seq: 7, summary: null }],
+      fetchContent,
+    })))
+    await click(catRow(m, 'inject'))
+    await flush()
+    assert.equal(calls, 1, 'the missing checkpoint summary triggers one targeted read')
+    assert.ok(textOfElement(m.container, '.lc-br-content').includes('FULL CHECKPOINT BODY'))
+    await m.unmount()
+  })
+
+  test('a checkpoint read reports loading and absence instead of a blank body', async () => {
+    const injectData = tl({
+      current: { system: 0, tools: 0, user: 0, inject: 10, skill: 0, assistant: 0, tool: 0, total: 10 },
+      nodes: [surfaceNode({ seq: 8, cat: 'inject', tokens: 10, name: 'compact-checkpoint', text: 'checkpoint preview' })],
+    })
+    let release: ((value: ConversationNodeLike | null) => void) | undefined
+    const fetchContent = () => new Promise<ConversationNodeLike | null>((resolve) => { release = resolve })
+    const m = await mount(h(Browser, props({
+      data: injectData,
+      convNodes: [{ kind: 'compaction', seq: 8, summary: null }],
+      fetchContent,
+    })))
+    await click(catRow(m, 'inject'))
+    await flush()
+    assert.ok(textOfElement(m.container, '.lc-br-content').includes(kit.t('browser.loading')))
+    await act(async () => { release?.(null) })
+    await flush()
+    assert.ok(textOfElement(m.container, '.lc-br-content').includes(kit.t('browser.notInLog')))
+    await m.unmount()
+  })
+
+  test('a checkpoint read that still yields no content keeps its fallback note', async () => {
+    const injectData = tl({
+      current: { system: 0, tools: 0, user: 0, inject: 10, skill: 0, assistant: 0, tool: 0, total: 10 },
+      nodes: [surfaceNode({ seq: 9, cat: 'inject', tokens: 10, name: 'compact-checkpoint', text: 'checkpoint preview' })],
+    })
+    const fetchContent = async (seq: number): Promise<ConversationNodeLike> => ({ kind: 'user', seq, content: [] })
+    const m = await mount(h(Browser, props({
+      data: injectData,
+      convNodes: [{ kind: 'compaction', seq: 9, summary: null }],
+      fetchContent,
+    })))
+    await click(catRow(m, 'inject'))
+    await flush()
+    assert.ok(textOfElement(m.container, '.lc-br-content').includes(kit.t('browser.noContent')))
+    await m.unmount()
+  })
+
+  test('a failed checkpoint read arms its retry control', async () => {
+    silenceFetchWarn()
+    vi.useFakeTimers()
+    try {
+      const injectData = tl({
+        current: { system: 0, tools: 0, user: 0, inject: 10, skill: 0, assistant: 0, tool: 0, total: 10 },
+        nodes: [surfaceNode({ seq: 10, cat: 'inject', tokens: 10, name: 'compact-checkpoint', text: 'checkpoint preview' })],
+      })
+      let failing = true
+      const fetchContent = async (seq: number): Promise<ConversationNodeLike> => {
+        if (failing) throw new Error('transport down')
+        return { kind: 'user', seq, content: [{ type: 'text', text: 'RETRY CHECKPOINT' }] }
+      }
+      const m = await mount(h(Browser, props({
+        data: injectData,
+        convNodes: [{ kind: 'compaction', seq: 10, summary: null }],
+        fetchContent,
+      })))
+      await click(catRow(m, 'inject'))
+      await act(async () => { await vi.advanceTimersByTimeAsync(10_000) })
+      const failed = query(m.container, '.lc-br-content')
+      assert.ok(text(failed).includes(kit.t('browser.loadFailed')))
+      failing = false
+      await click(query(failed, '.lc-br-retry'))
+      await act(async () => { await Promise.resolve() })
+      assert.ok(textOfElement(m.container, '.lc-br-content').includes('RETRY CHECKPOINT'))
+      await m.unmount()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   test('a page without the seq reports it as absent from the session log', async () => {
     let calls = 0
     const fetchContent = async () => {

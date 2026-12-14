@@ -91,6 +91,20 @@ describe('pageNodesOf — the durable-page mapper', () => {
     assert.deepEqual(pageNodesOf([row('user/message', 11, {}) ]).get(11)?.content, [])
   })
 
+  test('developer messages and compaction checkpoints keep their durable content for targeted reads', () => {
+    const nodes = pageNodesOf([
+      row('developer/message', 50, { message: { content: [{ type: 'text', text: 'developer body' }] } }),
+      row('developer/message', 51, {}),
+      row('user/message', 52, {
+        source: { kind: 'compact-checkpoint', compactionId: 'k1' },
+        content: [{ type: 'text', text: 'checkpoint body' }],
+      }),
+    ])
+    assert.deepEqual(nodes.get(50), { kind: 'user', seq: 50, content: [{ type: 'text', text: 'developer body' }] })
+    assert.deepEqual(nodes.get(51), { kind: 'user', seq: 51, content: [] })
+    assert.deepEqual(nodes.get(52), { kind: 'user', seq: 52, content: [{ type: 'text', text: 'checkpoint body' }] })
+  })
+
   test('assistant messages map to the snapshot block vocabulary', () => {
     const nodes = pageNodesOf([row('assistant/message', 20, {
       message: {
