@@ -1,4 +1,4 @@
-type BaselineId = 'v0.2.0-rc.2' | 'v0.2.1-rc.2' | 'v0.2.2-rc.1' | 'v0.3.0-rc.1'
+type BaselineId = 'v0.2.0-rc.2' | 'v0.2.1-rc.2' | 'v0.2.2-rc.1' | 'v0.3.0-rc.2'
 
 interface ClientSeam {
   imageFaceMethod: string
@@ -310,14 +310,14 @@ export const BASELINES: readonly Baseline[] = [
   baseline('v0.2.0-rc.2', 'dsh-v0.2.0-rc.2', '0.2.0-rc.2'),
   baseline('v0.2.1-rc.2', 'dsh-v0.2.1-rc.2', '0.2.1-rc.2', { cordis: '4.0.5', ...line021Seams }),
   baseline('v0.2.2-rc.1', 'dsh-v0.2.2-rc.1', '0.2.2-rc.1', { ...line022Seams }),
-  baseline('v0.3.0-rc.1', 'dsh-v0.3.0-rc.1', '0.3.0-rc.1', {
+  baseline('v0.3.0-rc.2', 'dsh-v0.3.0-rc.2', '0.3.0-rc.2', {
     ...line022Seams,
     cordis: '4.2.0',
     driver: 'data',
     driverDeps: {
-      '@deepseek-ai/dsh-session-store': '0.3.0-rc.1',
-      '@deepseek-ai/dsh-session-data': '0.3.0-rc.1',
-      '@deepseek-ai/dsh-session-persistence': '0.3.0-rc.1',
+      '@deepseek-ai/dsh-session-store': '0.3.0-rc.2',
+      '@deepseek-ai/dsh-session-data': '0.3.0-rc.2',
+      '@deepseek-ai/dsh-session-persistence': '0.3.0-rc.2',
     },
     primitivesRoot: 'packages/client/ui-primitives/src/client',
     backfillFold: {
