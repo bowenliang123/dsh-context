@@ -10,7 +10,7 @@ import {
   CONTEXT_VIEW_ID, openChildAsideVia, openSessionVia, seatKeyOf, seedConversationViewVia, unsupportedOf,
   type ClientCtx, type SessionStandardProps,
 } from '../services'
-import { useFleetMemberFocus } from '../viewFocus'
+import { activateViewTab, openContextSidebar, useFleetMemberFocus } from '../viewFocus'
 import { useContextSession } from '../sessionData'
 import type { ViewKit } from '../viewkit'
 import type { FleetDetail, FleetMemberInfo } from '../../shared/types'
@@ -109,6 +109,10 @@ export function makeFleetView(
       openSessionVia(ctx, id)
     }
     const enter = (id: string): void => {
+      if (id === sessionId) {
+        if (!activateViewTab(t('tab.context'))) openContextSidebar(ctx)
+        return
+      }
       seedConversationViewVia(id, CONTEXT_VIEW_ID)
       openSessionVia(ctx, id)
     }

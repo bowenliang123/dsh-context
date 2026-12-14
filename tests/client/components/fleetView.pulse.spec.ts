@@ -873,15 +873,40 @@ describe('Multi-Agent Fleet', () => {
     ctx.dispose()
   })
 
-  test('opens the agent session from the lane jump button', async () => {
+  test('jumps each lane to its agent session or the current session Context view', async () => {
     stubFleetRoute()
     const opened: string[] = []
-    const ctx = new TestClientCtx({ services: { sessions: familySessions(), uiWorkspace: { openSession: (id: string) => { opened.push(id) } } } })
+    const sidebarOpened: string[] = []
+    const ctx = new TestClientCtx({
+      services: {
+        sessions: familySessions(),
+        uiWorkspace: { openSession: (id: string) => { opened.push(id) } },
+        sidebarRight: { openTab: (kind: string) => { sidebarOpened.push(kind) } },
+      },
+    })
     const View = makeView(ctx)
     const m = await mount(h(View, { sessionId: 'root', useProjection: projectionsFor(richTimeline()) }))
     const lane = query(m.container, '[data-lane-label="w2"]')
     assertElementCount(lane, 'button', 2)
     await click(query(lane, '[aria-label="Open session"]'))
+    assert.deepEqual(opened, ['w2'])
+    const tab = document.createElement('button')
+    tab.setAttribute('role', 'tab')
+    tab.textContent = DICT_EN['tab.context']
+    let tabClicks = 0
+    tab.addEventListener('click', () => { tabClicks += 1 })
+    document.body.append(tab)
+    const selfLane = query(m.container, '[data-lane-label="root"]')
+    try {
+      assertElementCount(selfLane, 'button', 2)
+      await click(query(selfLane, '[aria-label="Open session"]'))
+      assert.equal(tabClicks, 1)
+      assert.deepEqual(sidebarOpened, [])
+    } finally {
+      tab.remove()
+    }
+    await click(query(selfLane, '[aria-label="Open session"]'))
+    assert.deepEqual(sidebarOpened, ['dsh-context'])
     assert.deepEqual(opened, ['w2'])
     await m.unmount()
     ctx.dispose()

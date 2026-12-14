@@ -367,7 +367,7 @@ export const PulseTimeline = memo((props: PulseTimelineProps): ReactElement => {
                 /* v8 ignore next 1 */
                 const agent = agentAt.get(lane.id) ?? props.agentOf(lane.id)
                 const count = trafficAt.get(lane.id) ?? 0
-                const navigable = !agent.self && agent.role !== 'other'
+                const navigable = agent.role !== 'other'
                 const stats = statsAt.get(lane.id)
                 const model = stats?.model !== undefined ? modelLabelOf(stats.model, stats.effort ?? 'default') : undefined
                 const usage = [
