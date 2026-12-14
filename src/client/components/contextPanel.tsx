@@ -291,7 +291,11 @@ export function makeContextSection(ctx: ClientCtx, kit: ViewKit): (props: Contex
         figure: t('tip.delta', { n: signed(hovered.net) }),
         layout: 'delta',
         tone: hovered.net === 0 ? undefined : hovered.net < 0 ? 'down' : 'up',
-        rows: hovered.up.map(part => ({ color: part.color, label: catLabel(part.key), value: `+${fmt(part.value)}` })),
+        rows: hovered.changes.map(part => ({
+          color: part.color,
+          label: catLabel(part.key),
+          value: signed(part.value),
+        })),
         ...(briefTips === undefined ? {} : { brief: briefTips }),
         ...(panelBrief.loading ? { briefLoading: true } : {}),
       })

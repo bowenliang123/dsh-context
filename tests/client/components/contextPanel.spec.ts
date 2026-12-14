@@ -332,7 +332,9 @@ describe('ContextSection', () => {
     await hover(second)
     assertElementText(tip, '.lc-bar-tip-head', 'Turn 0 · Step 0')
     assertElementText(tip, '.lc-bar-tip-fig', 'Δ -50')
-    assertElementCount(tip, '.lc-bar-tip-row', 0)
+    const drops = queryAll(tip, '.lc-bar-tip-row')
+    assert.deepEqual(drops.map(row => textOfElement(row, '.lc-bar-tip-row-label')), ['User Messages', 'Assistant Messages', 'Tool Results'])
+    assert.deepEqual(drops.map(row => textOfElement(row, '.lc-bar-tip-row-value')), ['-10', '-10', '-30'])
     assert.ok(query(tip, '.lc-bar-tip-fig').classList.contains('lc-bar-tip-fig-down'))
     await m.update(h(Section, {
       sessionId: 's1',

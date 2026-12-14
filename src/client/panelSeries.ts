@@ -15,6 +15,7 @@ export interface PanelStep {
   readonly turn?: number
   readonly step?: number
   readonly up: PartsPart[]
+  readonly changes: PartsPart[]
   readonly gross: number
   readonly net: number
 }
@@ -37,20 +38,26 @@ interface PanelWindow {
 
 function stepOf(row: RequestRecord): PanelStep {
   const up: PartsPart[] = []
+  const changes: PartsPart[] = []
   let gross = 0
   let net = 0
   for (const cat of CATS) {
     const value = row[cat.key] as number
     net += value
-    if (value <= 0) continue
-    up.push({ key: cat.key, color: cat.color, value })
-    gross += value
+    if (value === 0) continue
+    const part = { key: cat.key, color: cat.color, value }
+    changes.push(part)
+    if (value > 0) {
+      up.push(part)
+      gross += value
+    }
   }
   return {
     seq: row.seq,
     ...(row.turn === undefined ? {} : { turn: row.turn }),
     ...(row.step === undefined ? {} : { step: row.step }),
     up,
+    changes,
     gross,
     net,
   }

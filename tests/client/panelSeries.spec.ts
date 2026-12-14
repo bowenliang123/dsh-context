@@ -65,6 +65,7 @@ describe('panelSeries: step increments', () => {
     assert.equal(steps[0].gross, 15)
     assert.equal(steps[0].net, 15)
     assert.deepEqual(steps[0].up.map(part => [part.key, part.value]), [['user', 5], ['assistant', 10]])
+    assert.deepEqual(steps[0].changes.map(part => [part.key, part.value]), [['user', 5], ['assistant', 10]])
     assert.equal(steps[1].gross, 15)
     assert.equal(steps[1].net, 15)
     assert.equal('turn' in steps[1], false)
@@ -99,6 +100,7 @@ describe('panelSeries: step increments', () => {
     const steps = panelStepsOf(rows)
     assert.equal(steps[0].gross, 0)
     assert.equal(steps[0].up.length, 0)
+    assert.deepEqual(steps[0].changes.map(part => [part.key, part.value]), [['user', -10], ['assistant', -10], ['tool', -10]])
     assert.equal(steps[0].net, -30)
   })
 
