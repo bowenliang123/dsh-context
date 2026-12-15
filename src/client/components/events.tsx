@@ -36,6 +36,7 @@ const WORKFLOW_ICON_KINDS: Partial<Record<ContextEventRecord['kind'], MilestoneK
   ask: 'ask',
   'team-task-create': 'team-task-create',
   'team-task-complete': 'team-task-complete',
+  cua: 'cua',
 }
 
 export interface EventListProps {
@@ -86,6 +87,7 @@ export function makeEventText(t: Translate): {
       return { lead: t('timeline.ms.todo-add'), tail: count > 1 ? ` · ×${String(count)}` : '' }
     }
     if (ev.kind === 'team-task-create') return { lead: t('timeline.ms.team-task-create'), tail: '' }
+    if (ev.kind === 'cua') return { lead: t('timeline.ms.cua'), tail: '' }
     if (ev.kind === 'todo-done' || ev.kind === 'ask') {
       const items = ev.items ?? []
       const count = ev.count ?? items.length

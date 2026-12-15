@@ -217,6 +217,7 @@ export interface TimelineState {
   pendingCodeCmds?: Record<string, CommandStateRecord[]>
   pendingCodeOps?: Record<string, FileOpRecord[]>
   pendingCodeStarts?: Record<string, number>
+  cuaMarkedReqSeq?: number
 }
 
 const stateBytes = new WeakMap<TimelineState, number>()

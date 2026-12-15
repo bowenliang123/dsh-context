@@ -535,6 +535,7 @@ describe('ContextView — the events card\'s boundary rows', () => {
       ['Todo added · ×2', { kind: 'todo-add', count: 2 }],
       ['Asked user · Which approach?', { kind: 'ask', count: 1, items: ['Which approach?'], name: 'Which approach?' }],
       ['Team task done · Build', { kind: 'team-task-complete', name: 'Build', count: 1 }],
+      ['Computer use', { kind: 'cua' }],
     ]
     for (const [label, fields] of cases) {
       const View = makeView(new TestClientCtx())

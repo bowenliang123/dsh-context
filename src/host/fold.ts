@@ -33,6 +33,7 @@ import {
 import { TALLY_NAME_CHARS_MAX, TALLY_NAMES_MAX, countCompaction, countInject, countModelSwitch, countStep, countTurnRuns, noteCommandCall, noteSkillName, noteTurn, pushEvent, slimSurfaceNode, trimState, type CommandStateRecord, type TimelineEvent, type TimelineState } from './foldState'
 import { agentOfInjection, applyCatalogEvent, messageOf, skillNameOf, type MessageLike } from './foldInjections'
 import { applyWorkflowEvent, askRecordOf } from './foldWorkflow'
+import { cuaBoundaryToMark, markCuaBoundary } from './foldCua'
 import { accumulateCost, addDecodeSpan, addOutputSpeed, bumpToolTotals, carveWindows, durOf, ensureTiming, idleGapWindows, mergeWindows, tokenCountOf, type UsageLike } from './foldMetering'
 import { dropSystems, pushSystem, systemMetadataOf, systemPositionOf } from './foldSystems'
 
@@ -389,8 +390,9 @@ function applyTimelineEvent(state: TimelineState, event: TimelineEvent, bounds: 
         if (data && typeof data.callId === 'string' && typeof data.name === 'string') {
           const cmdTool = commandTool(data.name)
           const ask = data.name === ASK_USER_TOOL ? askRecordOf(event.seq, event.time, data) : undefined
+          const cuaBoundary = cuaBoundaryToMark(state, data.name)
           const keys: CloneKey[] = cmdTool === null ? ['callNames'] : ['callNames', 'commands']
-          if (ask !== undefined) keys.push('events')
+          if (ask !== undefined || cuaBoundary !== null) keys.push('events')
           if (cmdTool !== null && bounds.headOnly === true) keys.push('commandCalls')
           const s = ensure(keys)
           const argsRaw = bounds.headOnly === true || !rawArgsNeeded(data.name) ? undefined : argsRawOf(data.arguments)
@@ -419,6 +421,7 @@ function applyTimelineEvent(state: TimelineState, event: TimelineEvent, bounds: 
             pushEvent(s, ask)
             bumpDetailRev(s)
           }
+          if (cuaBoundary !== null) markCuaBoundary(s, cuaBoundary, event.seq, event.time)
         }
         break
       }
@@ -524,7 +527,8 @@ function applyTimelineEvent(state: TimelineState, event: TimelineEvent, bounds: 
           err: data?.isError === true,
         })
         const skill = name === 'skill' && data?.isError !== true ? dispatchedSkillOf(data) : ''
-        const s = ensure(['timing'])
+        const cuaBoundary = cuaBoundaryToMark(state, name)
+        const s = ensure(cuaBoundary !== null ? ['timing', 'events'] : ['timing'])
         if (start !== undefined && starts !== undefined && typeof subCallId === 'string') {
           const timing = ensureTiming(s)
           const dur = durOf(start, event.time)
@@ -559,6 +563,7 @@ function applyTimelineEvent(state: TimelineState, event: TimelineEvent, bounds: 
           list[cmdIndex] = next
           s.pendingCodeCmds = { ...state.pendingCodeCmds, [rootCallId]: list }
         }
+        if (cuaBoundary !== null) markCuaBoundary(s, cuaBoundary, event.seq, event.time)
         break
       }
       case 'assistant/attempt': {

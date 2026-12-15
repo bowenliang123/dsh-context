@@ -70,7 +70,7 @@ const NO_COUNTS: TimelineCounts = { turns: 0, steps: 0, injects: 0, compactions:
 const BOUNDARY_EVENT_KINDS: ReadonlySet<ContextEventRecord['kind']> = new Set([
   'compaction', 'prune', 'agent',
   'goal-create', 'goal-complete', 'todo-add', 'todo-done', 'ask',
-  'team-task-create', 'team-task-complete',
+  'team-task-create', 'team-task-complete', 'cua',
 ])
 function revealCard(root: HTMLElement | null, selector: string): void {
   /* v8 ignore start */

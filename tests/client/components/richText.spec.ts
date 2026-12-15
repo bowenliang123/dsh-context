@@ -563,6 +563,7 @@ describe('makeEventText.eventLabel', () => {
     assert.equal(eventLabel(ev({ kind: 'ask', count: 1, items: ['Why?'] })), 'Asked user · Why?')
     assert.equal(eventLabel(ev({ kind: 'ask', items: ['Why?'] })), 'Asked user · Why?')
     assert.equal(eventLabel(ev({ kind: 'ask', count: 2 })), 'Asked user · ×2 +2')
+    assert.equal(eventLabel(ev({ kind: 'cua' })), 'Computer use')
   })
 
   test('inject labels: skill injects name the skill, plain injects label their form then append name and detail', () => {
@@ -597,6 +598,7 @@ describe('makeEventText.eventLabelParts', () => {
     assert.deepEqual(eventLabelParts(ev({ kind: 'goal-create', name: 'Ship it' })), { lead: 'Goal created', tail: ' · Ship it' })
     assert.deepEqual(eventLabelParts(ev({ kind: 'team-task-complete', name: 'Build' })), { lead: 'Team task done', tail: ' · Build' })
     assert.deepEqual(eventLabelParts(ev({ kind: 'team-task-create', name: 'Build' })), { lead: 'Team task created', tail: '' })
+    assert.deepEqual(eventLabelParts(ev({ kind: 'cua' })), { lead: 'Computer use', tail: '' })
     assert.deepEqual(eventLabelParts(ev({ kind: 'todo-add', count: 2, items: ['a', 'b'] })), { lead: 'Todo added', tail: ' · ×2' })
     assert.deepEqual(eventLabelParts(ev({ kind: 'ask', count: 1, items: ['Why?'] })), { lead: 'Asked user', tail: ' · Why?' })
   })
@@ -703,6 +705,18 @@ describe('EventList', () => {
     const m = await mount(h(EventList, { events }))
     assertElementCount(m.container, '.lc-event', 2)
     assertTextIncludesAll(text(m.container), ['Todo added', 'Todo done · a'], 'the same-seq add and done rows both keep their labels')
+    await m.unmount()
+  })
+
+  test('a cua row carries the cursor glyph, its kind and a jump to the boundary', async () => {
+    const events = [ev({ seq: 1, kind: 'cua' })]
+    const focused: ContextEventRecord[] = []
+    const m = await mount(h(EventList, { events, onEventFocus: e => { focused.push(e) } }))
+    assert.ok(query(m.container, '.lc-event-icon svg') instanceof SVGElement)
+    assertElementText(m.container, '.lc-kind', 'Computer use')
+    assertElementText(m.container, '.lc-event-label', 'Computer use')
+    await click(query(m.container, '.lc-event-jump'))
+    assert.deepEqual(focused.map(e => e.seq), [1])
     await m.unmount()
   })
 

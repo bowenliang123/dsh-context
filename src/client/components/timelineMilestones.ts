@@ -15,12 +15,13 @@ export const MILESTONE_PRIORITY: Record<MilestoneKind, number> = {
   'team-task-create': 6,
   'todo-add': 7,
   ask: 8,
-  longest: 9,
-  growth: 10,
-  spawn: 11,
-  agent: 12,
-  skill: 13,
-  model: 14,
+  cua: 9,
+  longest: 10,
+  growth: 11,
+  spawn: 12,
+  agent: 13,
+  skill: 14,
+  model: 15,
 }
 
 export interface MilestoneEventEntry {

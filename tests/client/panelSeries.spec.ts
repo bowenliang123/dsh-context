@@ -168,6 +168,13 @@ describe('panelSeries: milestone flags', () => {
     const rows = [request({ seq: 1 }), request({ seq: 3 }), request({ seq: 5 })]
     assert.deepEqual(panelFlagsOf(rows, [event(6, 'compaction')]), [])
   })
+
+  test('a cua event becomes a boundary flag on the step that carries it', () => {
+    const rows = [request({ seq: 1, total: 100 }), request({ seq: 3, total: 200, activeMs: 5 })]
+    const flags = panelFlagsOf(rows, [event(2, 'cua')])
+    assert.deepEqual(flags.map(flag => [flag.targetIdx, flag.targetSeq, flag.leadKind]), [[0, 3, 'cua']])
+    assert.deepEqual(flags[0].entries.map(entry => entry.kind), ['cua'])
+  })
 })
 
 describe('panelSeries: head rows', () => {

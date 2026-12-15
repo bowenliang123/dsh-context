@@ -50,6 +50,7 @@ describe('milestoneKindOf', () => {
     assert.equal(milestoneKindOf(ev({ kind: 'ask', items: ['q'] })), 'ask')
     assert.equal(milestoneKindOf(ev({ kind: 'team-task-create', name: 't' })), 'team-task-create')
     assert.equal(milestoneKindOf(ev({ kind: 'team-task-complete', name: 't' })), 'team-task-complete')
+    assert.equal(milestoneKindOf(ev({ kind: 'cua' })), 'cua')
     assert.equal(milestoneKindOf(ev({ kind: 'inject', sub: 'skill' })), 'skill')
     assert.equal(milestoneKindOf(ev({ kind: 'inject', agent: 'reviewer' })), 'agent')
     assert.equal(milestoneKindOf(ev({ kind: 'inject', name: 'subagent-settled' })), 'agent')
@@ -192,6 +193,22 @@ describe('milestonesOf', () => {
     const entry = groups[0].entries[0]
     assert.ok(!isMetricEntry(entry))
     assert.equal(entry.events.length, 2)
+  })
+})
+
+describe('cua milestone', () => {
+  test('a cua flag leads the metric peaks on its boundary', () => {
+    const groups = milestonesOf([req(1, { total: 100 }), req(2, { total: 300, activeMs: 5 })], [ev({ seq: 2, kind: 'cua' })], 'step')
+    const items = bandItemsOf(groups, { shownFrom: 0, shownTo: 1, leftPad: 0 })
+    assert.equal(items.length, 1)
+    assert.equal(items[0].group.leadKind, 'cua')
+    assert.deepEqual(items[0].group.entries.map(entry => entry.kind), ['cua', 'longest', 'growth'])
+  })
+
+  test('cua entry rows use the localized label and event count', () => {
+    const kit = makeKit()
+    assert.deepEqual(milestoneEntryRows(kit, 'step', { kind: 'cua', events: [{ seq: 1, time: 1, kind: 'cua' }] }), [kit.t('timeline.ms.cua')])
+    assert.deepEqual(milestoneEntryRows(kit, 'step', { kind: 'cua', events: [{ seq: 1, time: 1, kind: 'cua' }, { seq: 2, time: 2, kind: 'cua' }] }), [`${kit.t('timeline.ms.cua')} · ×2`])
   })
 })
 

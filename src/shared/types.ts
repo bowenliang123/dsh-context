@@ -515,7 +515,7 @@ export interface ContextEventRecord {
   time: number
   kind: 'compaction' | 'prune' | 'inject' | 'model' | 'mode' | 'agent'
     | 'goal-create' | 'goal-complete' | 'todo-add' | 'todo-done' | 'ask'
-    | 'team-task-create' | 'team-task-complete'
+    | 'team-task-create' | 'team-task-complete' | 'cua'
   form?: string
   tokens?: number
   grossTokens?: number

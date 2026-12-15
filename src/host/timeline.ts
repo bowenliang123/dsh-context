@@ -73,7 +73,7 @@ const contextEventSchema = z.object({
   kind: z.enum([
     'compaction', 'prune', 'inject', 'model', 'mode', 'agent',
     'goal-create', 'goal-complete', 'todo-add', 'todo-done', 'ask',
-    'team-task-create', 'team-task-complete',
+    'team-task-create', 'team-task-complete', 'cua',
   ]),
   form: z.string().optional(),
   tokens: z.number().optional(),
@@ -375,13 +375,14 @@ const timelineStateSchema = z.object({
   stepSpans: z.array(timingSpanSchema).optional(),
   pendingCodeOps: z.record(z.string(), z.array(fileOpSchema)).optional(),
   pendingCodeStarts: z.record(z.string(), z.number()).optional(),
+  cuaMarkedReqSeq: z.number().int().optional(),
   toolTally: tallySchema.optional(),
   programTally: tallySchema.optional(),
   commandCalls: z.array(z.string()).optional(),
   commandCallsOverflow: z.boolean().optional(),
 }) as unknown as z.ZodType<TimelineState>
 
-export const TIMELINE_STATE_VERSION = 49
+export const TIMELINE_STATE_VERSION = 50
 
 export function createContextTimelineDefinition(
   config: Config,

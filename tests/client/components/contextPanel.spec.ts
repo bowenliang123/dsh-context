@@ -306,6 +306,26 @@ describe('ContextSection', () => {
     await m.unmount()
   })
 
+  test('a cua milestone renders the cursor flag, its label and its tooltip', async () => {
+    const Section = section()
+    const data = head({
+      requests: [request(1), request(3)],
+      events: [{ seq: 2, time: T0, kind: 'cua' }],
+      last: { seq: 3, total: 1200 },
+    })
+    const m = await mount(h(Section, { sessionId: 's1', useProjection: projectionsOf(data) }))
+    await flush()
+    const flag = query(m.container, '.lc-psec-flag')
+    assert.equal(flag.getAttribute('data-kind'), 'cua')
+    assert.equal(flag.getAttribute('aria-label'), 'T1 S3. Computer use. Click to open this step')
+    assert.equal(query(flag, '.lc-ms-flag').style.getPropertyValue('--lc-ms-c'), 'var(--color-blue-500)')
+    assertElementCount(flag, '.lc-ms-flag svg path', 1)
+    await hover(flag)
+    const tip = query(document.body, '.lc-psec-tip')
+    assertElementText(tip, '.lc-bar-tip-fig', 'Computer use')
+    await m.unmount()
+  })
+
   test('hovers and focuses a step with its delta and category growth, and clears the bubble on leave and blur', async () => {
     const Section = section()
     const m = await mount(h(Section, { sessionId: 's1', useProjection: projectionsOf(fullHead()) }))
