@@ -109,13 +109,11 @@ describe('StatsTiming', () => {
     await m.unmount()
   })
 
-  test('a pre-field row clamps its tool window and keeps the per-call sum in the tip', async () => {
+  test('a pre-field row clamps only its ring and displays the per-call tool sum', async () => {
     const timing: TimingTotals = { wallMs: 100_000, ttftMs: 25_000, genMs: 35_000, calls: 2, toolsMs: 200_000, toolCalls: 9, tools: { bash: { calls: 9, ms: 200_000 } } }
     const m = await mount(h(StatsTiming, { timing }))
-    assert.deepEqual(rowOf(m.container, 2), { pct: '40.0%', label: 'Tool runs', count: '40.0s · 9 runs', dim: false })
+    assert.deepEqual(rowOf(m.container, 2), { pct: '40.0%', label: 'Tool runs', count: '3m20s · 9 runs', dim: false })
     assert.deepEqual(rowOf(m.container, 3), { pct: '0.0%', label: 'Overhead', count: '—', dim: true })
-    const tip = queryAll(m.container, '.lc-sl-row')[2].getAttribute('title') ?? ''
-    assert.ok(tip.includes('3m20s'), `the clamped fallback keeps the per-call sum discoverable: ${tip}`)
     await m.unmount()
   })
 
@@ -153,11 +151,9 @@ describe('StatsTiming', () => {
     assertElementText(m.container, '.lc-donut-center b', '6m40s')
     assert.deepEqual(rowOf(m.container, 0), { pct: '25.0%', label: 'TTFT', count: '1m40s · 10 calls', dim: false })
     assert.deepEqual(rowOf(m.container, 1), { pct: '35.0%', label: 'LLM Gen', count: '2m20s', dim: false })
-    assert.deepEqual(rowOf(m.container, 2), { pct: '40.0%', label: 'Tool runs', count: '2m40s · 25 runs', dim: false })
+    assert.deepEqual(rowOf(m.container, 2), { pct: '40.0%', label: 'Tool runs', count: '5m0s · 25 runs', dim: false })
     assert.deepEqual(rowOf(m.container, 3), { pct: '0.0%', label: 'Overhead', count: '—', dim: true })
     assert.ok(Math.abs(pctSum(m.container) - 100) < 0.05, `rows must sum to 100%: ${pctSum(m.container)}`)
-    const tip = queryAll(m.container, '.lc-sl-row')[2].getAttribute('title') ?? ''
-    assert.ok(tip.includes('5m0s'), `the carved per-call sum stays discoverable: ${tip}`)
     await m.unmount()
   })
 })

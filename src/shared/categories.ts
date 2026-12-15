@@ -1,4 +1,4 @@
-import type { Category, ContextBreakdown, RequestRecord, Snapshot, TokenUsage } from './types'
+import { TOKEN_PART_KEYS, type Category, type ContextBreakdown, type RequestRecord, type Snapshot, type TokenPartKey, type TokenUsage } from './types'
 
 export interface PartsPart {
   key: string
@@ -81,13 +81,14 @@ const ANSWERS_COLOR = 'var(--color-pink-500)'
 const countOf = (value: number | undefined): number =>
   typeof value === 'number' && Number.isFinite(value) ? Math.max(0, value) : 0
 
-export const RING_ORDER: readonly string[] = ['system', 'tools', 'user', 'inject', 'skill', 'toolCalls', 'thinking', 'answers']
+export const RING_ORDER: readonly TokenPartKey[] = TOKEN_PART_KEYS
 
 export const RING_COLOR: Record<string, string> = {
   ...CAT_COLOR,
   toolCalls: CAT_COLOR.tool,
   thinking: THINKING_COLOR,
   answers: ANSWERS_COLOR,
+  unattributed: 'var(--color-gray-400)',
 }
 
 interface GeneratedTokens {

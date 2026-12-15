@@ -91,7 +91,7 @@ export function ensureTiming(st: TimelineState): TimingTotals {
   return st.timing
 }
 
-export function addOutputSpeed(timing: TimingTotals, record: RequestRecord | null, tokens: number, ms: number): void {
+export function addOutputSpeed(timing: Pick<TimingTotals, 'speedMs' | 'speedTokens'>, record: RequestRecord | null, tokens: number, ms: number): void {
   timing.speedMs = (timing.speedMs ?? 0) + ms
   timing.speedTokens = (timing.speedTokens ?? 0) + tokens
   if (record === null || ms <= 0) return
@@ -105,7 +105,7 @@ const DECODE_FIELDS: Record<DecodeKind, { ms: 'reasoningMs' | 'textMs' | 'toolAr
   toolarg: { ms: 'toolArgMs', n: 'toolArgBlocks' },
 }
 
-export function addDecodeSpan(timing: TimingTotals, kind: DecodeKind, ms: number): void {
+export function addDecodeSpan(timing: Pick<TimingTotals, 'reasoningMs' | 'reasoningBlocks' | 'textMs' | 'textBlocks' | 'toolArgMs' | 'toolArgBlocks'>, kind: DecodeKind, ms: number): void {
   const field = DECODE_FIELDS[kind]
   timing[field.ms] = (timing[field.ms] ?? 0) + ms
   timing[field.n] = (timing[field.n] ?? 0) + 1

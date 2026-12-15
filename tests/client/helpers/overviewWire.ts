@@ -28,7 +28,11 @@ export function summaryRaw(over: Record<string, unknown> = {}): Record<string, u
     cacheHit: '33.33',
     tokenParts: [{ key: 'system', value: 100 }, { key: 'tools', value: 20 }],
     timing: { wallMs: 1000, ttftMs: 0, genMs: 0, calls: 2, toolsMs: 0, toolCalls: 0, tools: {} },
-    windowTiming: { calls: 2, toolCalls: 0, toolsMs: 0, wallMs: 1000 },
+    windowTiming: { calls: 2, toolCalls: 0, toolsMs: 0, activeMs: 1000 },
+    series: [
+      { from: '2026-09-15', to: '2026-09-15', tokens: 1000, costUsd: 0.3 },
+      { from: '2026-09-16', to: '2026-09-16', tokens: 800, costUsd: 0.2 },
+    ],
     coverage: coverageOf(),
     ...over,
   }

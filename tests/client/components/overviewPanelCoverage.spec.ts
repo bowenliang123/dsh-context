@@ -283,10 +283,14 @@ describe('OverviewPanel host day axis', () => {
     assert.ok(hostToday !== null)
     const hostFrom = shiftDayKey(hostToday, -6)
     assert.ok(hostFrom !== null)
+    const series = Array.from({ length: 7 }, (_, index) => {
+      const from = shiftDayKey(hostFrom, index) ?? hostFrom
+      return { from, to: from, tokens: from === hostToday ? 70 : 0, costUsd: null }
+    })
     stubRoutes({
       summary: (body) => ({
         ...summaryValueFor(body),
-        summary: summaryRaw({ window: { start: 0, end: null, from: hostFrom, to: hostToday } }),
+        summary: summaryRaw({ window: { start: 0, end: null, from: hostFrom, to: hostToday }, series }),
       }),
       days: () => ({
         revision: 'rev-host-day',

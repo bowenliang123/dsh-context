@@ -9,7 +9,7 @@ import { TallyCard, TallyRow, shareOf } from './overviewTally'
 
 export interface OverviewProjectsProps {
   stats: OverviewProjectStat[]
-  day?: string | null
+  scope?: string
   selected?: string | null
   onSelect?: (key: string | null) => void
   pending?: boolean
@@ -26,7 +26,7 @@ export function makeOverviewProjects(kit: ViewKit): (props: OverviewProjectsProp
       <TallyCard
         icon={<IconFolderOpen size={14} />}
         title={title}
-        day={props.day}
+        scope={props.scope}
         summary={t('ov.projects.summary', { n: fmt(stats.length), tokens: fmt(total) })}
       >
         {stats.length === 0 ? (

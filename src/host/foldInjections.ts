@@ -1,11 +1,21 @@
 import { pushEvent, TALLY_NAME_CHARS_MAX, type AgentAlias, type TimelineState } from './foldState'
-import type { ContextEventRecord } from '../shared/types'
-import type { ContentBlock, MessageSource } from './pricing'
+import type { Category, ContextEventRecord } from '../shared/types'
+import { isInjection, type ContentBlock, type MessageSource } from './pricing'
 
 export interface MessageLike {
   content?: ContentBlock[]
   source?: MessageSource
   isError?: unknown
+}
+
+export function categoryOf(type: string, message: { source?: MessageSource } | undefined): Category {
+  if (type === 'assistant/message') return 'assistant'
+  if (type === 'tool/result') return 'tool'
+  if (type === 'developer/message') return 'inject'
+  const kind = message?.source?.kind
+  if (kind === 'skill-invocation' || kind === 'skill-catalog') return 'skill'
+  if (isInjection(message?.source)) return 'inject'
+  return 'user'
 }
 
 export function messageOf(data: Record<string, unknown> | undefined): MessageLike | null {

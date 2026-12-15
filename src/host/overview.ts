@@ -182,19 +182,28 @@ interface FeedView {
   now: number
 }
 
+function redBoxFiltersOf(filters: Filters): Filters {
+  return { ...filters, coverage: 'all', group: null, query: '', pick: null }
+}
+
 function valueOf(parsed: ParsedRequest, revision: string, cost: CostSource, data: FeedView): OverviewValue {
   const pricingReady = cost.ready()
   if (parsed.part === 'summary') {
-    return { revision, pricingReady, summary: summaryOf(data.allRows, data.rows, data.filters, cost, data.coverage) }
+    const redFilters = redBoxFiltersOf(data.filters)
+    return {
+      revision,
+      pricingReady,
+      summary: summaryOf(data.allRows, data.allRows.filter(row => matches(row, redFilters)), redFilters, cost, data.coverage, data.now),
+    }
   }
   if (parsed.part === 'days') {
-    return { revision, pricingReady, days: daysOf(data.allRows, data.filters.coverage, cost), today: dayKeyOf(data.now) }
+    return { revision, pricingReady, days: daysOf(data.allRows, cost), today: dayKeyOf(data.now) }
   }
   if (parsed.part === 'tally') {
-    return { revision, pricingReady, tally: { field: parsed.tally, stats: tallyStatsOf(data.rows, data.filters, parsed.tally) } }
+    return { revision, pricingReady, tally: { field: parsed.tally, stats: tallyStatsOf(data.allRows, parsed.tally) } }
   }
   if (parsed.part === 'projects') {
-    return { revision, pricingReady, projects: projectStatsOf(data.rows, data.filters) }
+    return { revision, pricingReady, projects: projectStatsOf(data.allRows) }
   }
   const sorted = sortOf(data.rows, parsed.sort)
   const paged = pageOf(sorted, parsed.page)

@@ -1,5 +1,5 @@
-import { CATS, RING_ORDER, billedParts } from '../shared/categories'
-import { dayKeyOf, endOfDayKey, startOfDayKey, startOfRecentRange } from '../shared/days'
+import { CATS, RING_ORDER } from '../shared/categories'
+import { dayKeyOf, endOfDayKey, shiftDayKey, startOfDayKey, startOfRecentRange } from '../shared/days'
 import { mergeCostUsage } from '../shared/pricing'
 import type {
   ActivityDay,
@@ -12,16 +12,19 @@ import type {
   OverviewPick,
   OverviewProjectStat,
   OverviewRange,
+  OverviewSeriesBucket,
   OverviewSort,
   OverviewSummary,
   OverviewTallyField,
   OverviewTallyStat,
   SessionCostUsage,
+  TokenPartTotals,
   TimingTotals,
 } from '../shared/types'
 import type { CostSource } from './cost'
-import { TIMING_OPTIONAL, optionalNumOf } from './overviewDecode'
+import { optionalNumOf } from './overviewDecode'
 import { activityTotalsOf, type HostRow, type HostTimeline, type WorkspaceState } from './overviewCorpus'
+import { addTimingTotals, addTokenDays, balanceTokenTotals, timingTotalsOf } from './requestLedger'
 
 const PAGE_SIZE = 12
 
@@ -156,59 +159,6 @@ function usageTotalsOf(usage: SessionCostUsage): UsageTotals {
   return totals
 }
 
-function tokenUsageOf(totals: UsageTotals): {
-  uncachedInputTokens: number
-  cacheReadTokens: number
-  cacheWriteTokens: number
-  outputTokens: number
-} {
-  return {
-    uncachedInputTokens: totals.input,
-    cacheReadTokens: totals.cacheRead,
-    cacheWriteTokens: totals.cacheWrite,
-    outputTokens: totals.output,
-  }
-}
-
-function addOptionalOf(target: TimingTotals, source: TimingTotals, key: typeof TIMING_OPTIONAL[number]): void {
-  const left = target[key]
-  const right = source[key]
-  if (left !== undefined || right !== undefined) target[key] = (left ?? 0) + (right ?? 0)
-}
-
-function timingSumOf(rows: readonly HostRow[]): TimingTotals | null {
-  let out: TimingTotals | null = null
-  let toolBusyComplete = true
-  for (const row of rows) {
-    for (const member of row.family) {
-      const timing = member.timeline?.timing
-      if (timing === undefined) continue
-      if (timing.toolBusyMs === undefined) toolBusyComplete = false
-      if (out === null) {
-        out = { ...timing, tools: { ...timing.tools } }
-        continue
-      }
-      out.wallMs += timing.wallMs
-      out.ttftMs += timing.ttftMs
-      out.genMs += timing.genMs
-      out.calls += timing.calls
-      out.toolsMs += timing.toolsMs
-      out.toolCalls += timing.toolCalls
-      for (const key of TIMING_OPTIONAL) addOptionalOf(out, timing, key)
-      for (const name of Object.keys(timing.tools)) {
-        const tool = timing.tools[name]
-        if (!Object.hasOwn(out.tools, name)) {
-          out.tools[name] = { ...tool }
-          continue
-        }
-        out.tools[name] = { calls: out.tools[name].calls + tool.calls, ms: out.tools[name].ms + tool.ms }
-      }
-    }
-  }
-  if (out !== null && !toolBusyComplete) delete out.toolBusyMs
-  return out
-}
-
 function cacheHitOf(totals: UsageTotals | null): string | null {
   if (totals === null) return null
   const billed = totals.input + totals.cacheRead + totals.cacheWrite
@@ -217,35 +167,70 @@ function cacheHitOf(totals: UsageTotals | null): string | null {
   return `${Math.floor(scaled / 100)}.${String(scaled % 100).padStart(2, '0')}`
 }
 
-function partsOf(rows: readonly HostRow[], admit: (key: string) => boolean): OverviewPartTotal[] | null {
-  const sums = new Map<string, number>()
-  let any = false
-  for (const row of rows) {
-    for (const member of row.family) {
-      const usage = activityTotalsOf(member.activity, admit).usage
-      if (usage === null) continue
-      const current = member.timeline?.current
-      if (current === null || current === undefined) continue
-      any = true
-      const parts = billedParts(current, null, tokenUsageOf(usageTotalsOf(usage)), {
-        reasoning: member.timeline?.generatedReasoning,
-        answers: member.timeline?.generatedAnswerTokens,
-        calls: member.timeline?.generatedCallTokens,
-      })
-      for (const part of parts) {
-        if (!Number.isFinite(part.value) || part.value <= 0) continue
-        sums.set(part.key, (sums.get(part.key) ?? 0) + part.value)
-      }
-    }
-  }
-  if (!any) return null
+function activeMsOf(timing: TimingTotals | null): number {
+  if (timing === null) return 0
+  const wall = timing.wallMs > 0 ? timing.wallMs : 0
+  const idle = timing.idleMs !== undefined && timing.idleMs > 0 ? Math.min(timing.idleMs, wall) : 0
+  return wall - idle
+}
+
+function toolMsOf(timing: TimingTotals | null): number {
+  if (timing === null) return 0
+  return timing.toolBusyMs as number
+}
+
+function tokenPartsOf(totals: TokenPartTotals): OverviewPartTotal[] | null {
   const parts: OverviewPartTotal[] = []
   for (const key of RING_ORDER) {
-    const value = sums.get(key)
-    if (value === undefined || value <= 0) continue
-    parts.push({ key, value })
+    const value = totals[key] ?? 0
+    if (value > 0) parts.push({ key, value })
   }
-  return parts
+  return parts.length > 0 ? parts : null
+}
+
+function utcDayOf(key: string): number | null {
+  const time = Date.parse(`${key}T00:00:00Z`)
+  return Number.isFinite(time) ? Math.round(time / 86_400_000) : null
+}
+
+export function seriesOf(
+  from: string | null,
+  to: string | null,
+  tokenByDay: ReadonlyMap<string, number>,
+  costByDay: ReadonlyMap<string, SessionCostUsage | null>,
+  cost: CostSource,
+): OverviewSeriesBucket[] {
+  if (from === null || to === null) return []
+  const firstDay = utcDayOf(from) as number
+  const lastDay = utcDayOf(to) as number
+  const totalDays = lastDay - firstDay + 1
+  const bucketDays = totalDays <= 31 ? 1 : Math.ceil(totalDays / 8)
+  const count = Math.ceil(totalDays / bucketDays)
+  const tokensByBucket = new Array<number>(count).fill(0)
+  const costsByBucket = new Array<SessionCostUsage | null>(count).fill(null)
+  for (const [key, value] of tokenByDay) {
+    const offset = utcDayOf(key)
+    if (offset === null) continue
+    const relative = offset - firstDay
+    if (relative < 0 || relative >= totalDays) continue
+    const index = Math.floor(relative / bucketDays)
+    tokensByBucket[index] += value
+  }
+  for (const [key, value] of costByDay) {
+    const offset = utcDayOf(key)
+    if (offset === null) continue
+    const relative = offset - firstDay
+    if (relative < 0 || relative >= totalDays) continue
+    const index = Math.floor(relative / bucketDays)
+    costsByBucket[index] = mergeCostUsage(costsByBucket[index], value)
+  }
+  const buckets: OverviewSeriesBucket[] = []
+  for (let index = 0; index < count; index++) {
+    const start = shiftDayKey(from, index * bucketDays) as string
+    const end = shiftDayKey(from, Math.min(totalDays - 1, (index + 1) * bucketDays - 1)) as string
+    buckets.push({ from: start, to: end, tokens: tokensByBucket[index], costUsd: cost.usd(costsByBucket[index]) })
+  }
+  return buckets
 }
 
 export function summaryOf(
@@ -254,13 +239,16 @@ export function summaryOf(
   filters: Filters,
   cost: CostSource,
   coverage: BackfillCoverage,
+  now: number,
 ): OverviewSummary {
   const admit = dayPredicate(filters)
-  const tokenParts = partsOf(rows, admit)
   let usage: SessionCostUsage | null = null
   let tokens = 0
   let turns = 0
-  const windowTiming = { calls: 0, toolCalls: 0, toolsMs: 0, wallMs: 0 }
+  let timing: TimingTotals | null = null
+  const tokenTotals: TokenPartTotals = {}
+  const tokenByDay = new Map<string, number>()
+  const costByDay = new Map<string, SessionCostUsage | null>()
   let costSessions = 0
   let usageSessions = 0
   let sessionsArchived = 0
@@ -269,15 +257,32 @@ export function summaryOf(
     usage = mergeCostUsage(usage, totals.usage)
     tokens += totals.tokens
     turns += totals.turns
-    windowTiming.calls += totals.calls
-    windowTiming.toolCalls += totals.toolCalls
-    windowTiming.toolsMs += totals.toolsMs
-    windowTiming.wallMs += totals.wallMs
     if (cost.complete(totals.usage)) costSessions++
     if (totals.usage !== null) usageSessions++
     if (row.archived) sessionsArchived++
+    for (const member of row.family) {
+      timing = addTimingTotals(timing, timingTotalsOf(member.timeline?.timingDays, admit))
+      addTokenDays(tokenTotals, member.timeline?.tokenDays, admit)
+    }
+    const days = row.activity?.days
+    if (days !== undefined) {
+      for (const key of Object.keys(days)) {
+        if (!admit(key)) continue
+        const entry = days[key]
+        tokenByDay.set(key, (tokenByDay.get(key) ?? 0) + entry.tokens)
+        if (entry.cost !== undefined) costByDay.set(key, mergeCostUsage(costByDay.get(key), entry.cost))
+      }
+    }
   }
   const usageTotals = usage === null ? null : usageTotalsOf(usage)
+  const tokenParts = tokenPartsOf(balanceTokenTotals(tokenTotals, tokens))
+  const windowTiming = {
+    calls: timing?.calls ?? 0,
+    toolCalls: timing?.toolCalls ?? 0,
+    toolsMs: toolMsOf(timing),
+    activeMs: activeMsOf(timing),
+  }
+  const end = filters.window.end ?? now
   return {
     sessions: rows.length,
     sessionsTotal: allRows.length,
@@ -290,22 +295,22 @@ export function summaryOf(
     usageSessions,
     cacheHit: cacheHitOf(usageTotals),
     tokenParts,
-    timing: timingSumOf(rows),
+    timing,
     windowTiming,
+    series: seriesOf(dayKeyOf(filters.window.start), dayKeyOf(end), tokenByDay, costByDay, cost),
     window: {
       start: filters.window.start,
       end: filters.window.end,
       from: dayKeyOf(filters.window.start),
-      to: dayKeyOf(filters.window.end ?? Date.now()),
+      to: dayKeyOf(end),
     },
     coverage,
   }
 }
 
-export function daysOf(allRows: readonly HostRow[], coverage: OverviewCoverage, cost: CostSource): OverviewDay[] {
+export function daysOf(allRows: readonly HostRow[], cost: CostSource): OverviewDay[] {
   const totals = new Map<string, { tokens: number; sessions: number; requests: number; cost: SessionCostUsage | null }>()
   for (const row of allRows) {
-    if (coverage !== 'all' && row.archived !== (coverage === 'archived')) continue
     const days = row.activity?.days
     if (days === undefined) continue
     for (const key of Object.keys(days)) {
@@ -394,8 +399,7 @@ export function groupCountsOf(rows: readonly HostRow[], workspace: WorkspaceStat
   return groups
 }
 
-export function projectStatsOf(rows: readonly HostRow[], filters: Filters): OverviewProjectStat[] {
-  const admit = dayPredicate(filters)
+export function projectStatsOf(rows: readonly HostRow[]): OverviewProjectStat[] {
   const stats = new Map<string, OverviewProjectStat>()
   for (const row of rows) {
     const key = row.group ?? UNGROUPED_KEY
@@ -403,7 +407,7 @@ export function projectStatsOf(rows: readonly HostRow[], filters: Filters): Over
     let tokens = 0
     if (days !== undefined) {
       for (const day of Object.keys(days)) {
-        if (admit(day)) tokens += days[day].tokens
+        tokens += days[day].tokens
       }
     }
     const prev = stats.get(key)
@@ -417,15 +421,13 @@ export function projectStatsOf(rows: readonly HostRow[], filters: Filters): Over
     || left.key.localeCompare(right.key))
 }
 
-export function tallyStatsOf(rows: readonly HostRow[], filters: Filters, field: OverviewTallyField): OverviewTallyStat[] {
-  const admit = dayPredicate(filters)
+export function tallyStatsOf(rows: readonly HostRow[], field: OverviewTallyField): OverviewTallyStat[] {
   const stats = new Map<string, OverviewTallyStat>()
   for (const row of rows) {
     const days = row.activity?.days
     if (days === undefined) continue
     const rowHas = new Set<string>()
     for (const key of Object.keys(days)) {
-      if (!admit(key)) continue
       const table = days[key][field]
       if (table === undefined) continue
       for (const name of Object.keys(table)) {

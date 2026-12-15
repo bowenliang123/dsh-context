@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type {
   BackfillCoverage, BackfillSessionIssue, OverviewDay, OverviewPage, OverviewPartTotal, OverviewProjectStat,
   OverviewRequest, OverviewScope,
-  OverviewSummary, OverviewTally, OverviewTallyStat, OverviewTimingWindow, OverviewValue, TimingTotals,
+  OverviewSeriesBucket, OverviewSummary, OverviewTally, OverviewTallyStat, OverviewTimingWindow, OverviewValue, TimingTotals,
   OverviewResolvedWindow, OverviewDaysValue,
 } from '../shared/types'
 import { BACKFILL_ROUTE, OVERVIEW_ROUTE } from './apiRoutes'
@@ -60,9 +60,24 @@ function windowTimingOf(value: unknown): OverviewTimingWindow | null {
   const calls = nonNegativeOf(data.calls)
   const toolCalls = nonNegativeOf(data.toolCalls)
   const toolsMs = nonNegativeOf(data.toolsMs)
-  const wallMs = nonNegativeOf(data.wallMs)
-  if (calls === null || toolCalls === null || toolsMs === null || wallMs === null) return null
-  return { calls, toolCalls, toolsMs, wallMs }
+  const activeMs = nonNegativeOf(data.activeMs)
+  if (calls === null || toolCalls === null || toolsMs === null || activeMs === null) return null
+  return { calls, toolCalls, toolsMs, activeMs }
+}
+
+function seriesOf(value: unknown): OverviewSeriesBucket[] | null {
+  if (!Array.isArray(value)) return null
+  const buckets: OverviewSeriesBucket[] = []
+  for (const entry of value) {
+    const data = asRecord(entry)
+    const from = data === null ? undefined : stringOf(data.from)
+    const to = data === null ? undefined : stringOf(data.to)
+    const tokens = data === null ? null : nonNegativeOf(data.tokens)
+    const costUsd = data === null || data.costUsd === null ? null : numOf(data.costUsd)
+    if (from === undefined || to === undefined || tokens === null || costUsd === null && data !== null && data.costUsd !== null) continue
+    buckets.push({ from, to, tokens, costUsd })
+  }
+  return buckets
 }
 
 function resolvedWindowOf(value: unknown): OverviewResolvedWindow | undefined {
@@ -133,8 +148,9 @@ function summaryOf(value: unknown): OverviewSummary | null {
   const coverage = coverageOf(data.coverage)
   const windowTiming = windowTimingOf(data.windowTiming)
   const window = resolvedWindowOf(data.window)
+  const series = seriesOf(data.series)
   if (sessions === null || sessionsTotal === null || tokens === null || turns === null
-    || costSessions === null || usageSessions === null || coverage === null || windowTiming === null) return null
+    || costSessions === null || usageSessions === null || coverage === null || windowTiming === null || series === null) return null
   if (costUsd === null && data.costUsd !== null) return null
   const cacheHit = data.cacheHit === null ? null : stringOf(data.cacheHit) ?? null
   return {
@@ -151,6 +167,7 @@ function summaryOf(value: unknown): OverviewSummary | null {
     tokenParts: data.tokenParts === null ? null : partsOf(data.tokenParts),
     timing: timingOf(data.timing),
     windowTiming,
+    series,
     ...(window === undefined ? {} : { window }),
     coverage,
   }

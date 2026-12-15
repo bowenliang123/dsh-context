@@ -152,7 +152,11 @@ export function panelSummaryRaw(over: Record<string, unknown> = {}): Record<stri
       { key: 'zero', value: 0 },
     ],
     timing: { wallMs: 180_000, ttftMs: 2_000, genMs: 60_000, calls: 8, toolsMs: 40_000, toolBusyMs: 30_000, toolCalls: 14, tools: {} },
-    windowTiming: { calls: 8, toolCalls: 14, toolsMs: 40_000, wallMs: 180_000 },
+    windowTiming: { calls: 8, toolCalls: 14, toolsMs: 40_000, activeMs: 180_000 },
+    series: [
+      { from: YESTERDAY, to: YESTERDAY, tokens: 800, costUsd: 0.6 },
+      { from: TODAY, to: TODAY, tokens: 1000, costUsd: 0.9 },
+    ],
     coverage: COMPLETE_COVERAGE,
     ...over,
   }
@@ -223,16 +227,15 @@ function groupCountsOf(rows: readonly ServerRow[], workspaces: readonly string[]
 
 export function panelSummaryValue(body: Record<string, unknown>, rows: readonly ServerRow[] = panelRows()): Record<string, unknown> {
   const scope = scopeOf(body)
-  const coverage = scope.coverage ?? 'all'
-  const scoped = rows.filter(row => inRangeOf(row, scope.range))
-  const covered = scoped.filter(row => coveredOf(row, coverage))
+  const scoped = rows.filter(row => inRangeOf(row, scope.range)
+    && (scope.day === null || scope.day === undefined || row.activeDays.includes(scope.day)))
   return {
     revision: 'rev-summary',
     pricingReady: true,
     summary: panelSummaryRaw({
-      sessions: covered.length,
+      sessions: scoped.length,
       sessionsTotal: rows.length,
-      archivedScoped: covered.filter(row => row.archived === true).length,
+      archivedScoped: scoped.filter(row => row.archived === true).length,
       sessionsArchived: rows.filter(row => row.archived === true).length,
     }),
   }
@@ -303,21 +306,11 @@ export function panelTallyValue(body: Record<string, unknown>, tallies: ServerTa
   return { revision: 'rev-tally', pricingReady: true, tally: { field, stats: tallies[field] } }
 }
 
-export function panelProjectsValue(body: Record<string, unknown>, rows: readonly ServerRow[] = panelRows()): Record<string, unknown> {
-  const scope = scopeOf(body)
-  const coverage = scope.coverage ?? 'all'
-  const window = rangeWindowOfScope(scope.range)
+export function panelProjectsValue(_body: Record<string, unknown>, rows: readonly ServerRow[] = panelRows()): Record<string, unknown> {
   const stats = new Map<string, { key: string; tokens: number; sessions: number }>()
   for (const row of rows) {
-    if (!coveredOf(row, coverage) || !inRangeOf(row, scope.range)) continue
     let tokens = 0
-    for (const [key, value] of Object.entries(row.dayTokens ?? {})) {
-      if (scope.day !== null && scope.day !== undefined) {
-        if (key === scope.day) tokens += value
-      } else if (dayInWindow(key, window)) {
-        tokens += value
-      }
-    }
+    for (const value of Object.values(row.dayTokens ?? {})) tokens += value
     const key = row.group ?? UNGROUPED_KEY
     const prev = stats.get(key)
     if (prev === undefined) stats.set(key, { key, tokens, sessions: 1 })

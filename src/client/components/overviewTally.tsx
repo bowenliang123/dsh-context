@@ -9,7 +9,7 @@ const MAX_ROWS = 24
 export interface TallyCardProps {
   icon: ReactElement
   title: string
-  day?: string | null
+  scope?: string
   summary: string
   children: ReactNode
 }
@@ -22,7 +22,7 @@ export function TallyCard(props: TallyCardProps): ReactElement {
           {props.icon}
           {props.title}
         </span>
-        {props.day !== null && props.day !== undefined && <span className="lc-card-sub">{props.day}</span>}
+        {props.scope !== undefined && <span className="lc-card-sub">{props.scope}</span>}
         <span className="lc-card-sub lc-ov-tally-note">{props.summary}</span>
       </div>
       <div className="lc-ov-tile-body">{props.children}</div>
@@ -112,7 +112,7 @@ const FACES: Record<TallyCardKind, CardFace> = {
 export interface OverviewTallyProps {
   kind: TallyCardKind
   stats: TallyStat[]
-  day?: string | null
+  scope?: string
   selected?: string | null
   onSelect?: (name: string | null) => void
   pending?: boolean
@@ -133,7 +133,7 @@ export function makeOverviewTally(kit: ViewKit): (props: OverviewTallyProps) => 
       <TallyCard
         icon={<Icon size={14} />}
         title={title}
-        day={props.day}
+        scope={props.scope}
         summary={t(face.summary, { n: fmt(stats.length), runs: fmt(total) })}
       >
         {stats.length === 0 ? (

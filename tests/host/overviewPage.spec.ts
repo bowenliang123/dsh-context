@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, test } from 'vitest'
 import type { ActivityDay } from '../../src/shared/types'
-import { boot, call, summaryOf, pageOf, tallyOf, recordOf, usageOf, currentOf, timelineOf, timingOf, dayOf, costOfUsage } from './helpers/overview'
+import { boot, call, summaryOf, pageOf, tallyOf, recordOf, usageOf, currentOf, timelineOf, dayOf, costOfUsage } from './helpers/overview'
 import { dayKeyOf, shiftDayKey } from '../../src/shared/days'
 
 describe('dsh-context overview route', () => {
@@ -121,7 +121,7 @@ describe('dsh-context overview route', () => {
     assert.equal(missed.total, 0)
   })
 
-  test('tally aggregates skills, tools, and commands over the scope and day filters', async () => {
+  test('tally aggregates skills, tools, and commands across the whole retained history', async () => {
     const harness = await boot({
       records: [recordOf('a'), recordOf('b')],
       values: {
@@ -144,9 +144,9 @@ describe('dsh-context overview route', () => {
     const cmds = tallyOf(await call(harness, { part: 'tally', tally: 'cmds' }))
     assert.deepEqual(cmds.stats, [{ name: 'git status', n: 2, sessions: 2, last: 30 }])
     const dayCmds = tallyOf(await call(harness, { part: 'tally', tally: 'cmds', scope: { day: '2026-11-02' } }))
-    assert.deepEqual(dayCmds.stats, [{ name: 'git status', n: 1, sessions: 1, last: 30 }])
+    assert.deepEqual(dayCmds.stats, cmds.stats)
     const ranged = tallyOf(await call(harness, { part: 'tally', tally: 'skills', scope: { range: { start: Date.UTC(2026, 10, 2), end: Date.UTC(2026, 10, 2) } } }))
-    assert.deepEqual(ranged.stats, [{ name: 'load-context', n: 1, sessions: 1, last: 10 }])
+    assert.deepEqual(ranged.stats, skills.stats)
   })
 
   test('range presets, invalid days, reversed windows, and last-user queries exercise every window branch', async () => {
@@ -189,9 +189,13 @@ describe('dsh-context overview route', () => {
     const quietDay = summaryOf(await call(harness, { part: 'summary', scope: { day: localDayOf(now, -40) } }))
     assert.equal(quietDay.sessions, 0, 'a zero-metric day never admits its row')
     const byQuery = summaryOf(await call(harness, { part: 'summary', scope: { query: 'bug' } }))
-    assert.equal(byQuery.sessions, 1, 'the query matches the last user text')
+    assert.equal(byQuery.sessions, 3, 'summary ignores list queries')
     const byMiss = summaryOf(await call(harness, { part: 'summary', scope: { query: 'nothing-here' } }))
-    assert.equal(byMiss.sessions, 0)
+    assert.equal(byMiss.sessions, 3)
+    const matchedPage = pageOf(await call(harness, { part: 'page', scope: { query: 'bug' } }))
+    assert.deepEqual(matchedPage.items.map(row => row.id), ['today'])
+    const missedPage = pageOf(await call(harness, { part: 'page', scope: { query: 'nothing-here' } }))
+    assert.equal(missedPage.total, 0)
   })
 
   test('the day presets bill whole local days: seven for 7d and thirty for 30d', async () => {
@@ -229,6 +233,11 @@ describe('dsh-context overview route', () => {
             current: { system: 1, assistant: 2, assistantReasoning: 1, assistantAnswerTokens: 1, assistantCallTokens: 0, total: 3 },
             counts: { turns: 1 },
             timing: { wallMs: 10, ttftMs: 1, genMs: 8, calls: 1, toolsMs: 2, toolCalls: 1, tools: { bash: 'junk', read: { calls: 1 }, grep: { calls: 1, ms: 3 } } },
+            timingDays: {
+              '2026-11-01': { wallMs: 10, ttftMs: 1, genMs: 8, calls: 1, toolsMs: 2, toolBusyMs: 1, toolCalls: 1, reasoningMs: 3 },
+              '2026-11-02': 'junk',
+              '2026-11-03': { wallMs: 5 },
+            },
             generatedReasoning: 1,
             generatedAnswerTokens: 2,
             generatedCallTokens: 3,
@@ -254,6 +263,9 @@ describe('dsh-context overview route', () => {
             current: currentOf(10),
             counts: { turns: 1, steps: 2 },
             timing: { wallMs: 20, ttftMs: 2, genMs: 16, calls: 1, toolsMs: 4, toolCalls: 1, tools: { read: { calls: 1, ms: 4 } }, reasoningMs: 2 },
+            timingDays: {
+              '2026-11-01': { wallMs: 20, ttftMs: 2, genMs: 16, calls: 1, toolsMs: 4, toolBusyMs: 1, toolCalls: 1, reasoningMs: 2, speedTokens: 100 },
+            },
           },
         },
         empty: { contextActivity: { days: { '2026-11-03': { tokens: 0, requests: 0, skills: { x: { n: 1, last: 1 } } } } } },
@@ -265,9 +277,10 @@ describe('dsh-context overview route', () => {
     assert.equal(summary.costSessions, 1, 'a session with no usable buckets stays unpriced')
     assert.equal(summary.cacheHit, '0.00')
     assert.equal(summary.timing?.wallMs, 30, 'the incomplete timing still sums')
-    assert.equal(summary.timing?.toolBusyMs, undefined, 'an incomplete toolBusy figure is dropped')
-    assert.deepEqual(Object.keys(summary.timing?.tools ?? {}).sort(), ['grep', 'read'])
-    assert.deepEqual(summary.timing?.tools.read, { calls: 1, ms: 4 }, 'a later tool row merges its first appearance')
+    assert.equal(summary.timing?.toolBusyMs, 2)
+    assert.equal(summary.timing?.reasoningMs, 5)
+    assert.equal(summary.timing?.speedTokens, 100, 'invalid days and optional figures drop field-by-field')
+    assert.deepEqual(summary.timing?.tools, {})
     const days = await call(harness, { part: 'days' })
     assert.equal(days.reply.ok, true)
     const tally = tallyOf(await call(harness, { part: 'tally', tally: 'skills' }))
@@ -440,7 +453,7 @@ describe('dsh-context overview route', () => {
     assert.equal(page.items.find(row => row.id === 'notimeline')?.total, 0, 'a missing timeline sorts last')
   })
 
-  test('tallies sort ties by name and days honor the coverage filter', async () => {
+  test('tallies sort ties by name and days ignore coverage', async () => {
     const harness = await boot({
       records: [recordOf('a'), recordOf('b'), recordOf('c')],
       values: {
@@ -456,7 +469,7 @@ describe('dsh-context overview route', () => {
     assert.equal(active.reply.ok, true)
     const archived = await call(harness, { part: 'days', scope: { coverage: 'archived' } })
     assert.equal(archived.reply.ok, true)
-    assert.equal(archived.reply.value !== undefined && 'days' in archived.reply.value ? archived.reply.value.days[0].key : undefined, '2026-11-02')
+    assert.equal(archived.reply.value !== undefined && 'days' in archived.reply.value ? archived.reply.value.days[0].key : undefined, '2026-11-01')
   })
 
   test('family merge fills missing day fields from a later member and keeps earlier ones intact', async () => {
@@ -508,22 +521,31 @@ describe('dsh-context overview route', () => {
   })
 
   test('a later timing member without optional figures keeps the earlier ones', async () => {
-    const richTiming = timingOf(100, 1, 10)
     const harness = await boot({
       records: [recordOf('aa-rich'), recordOf('zz-lean')],
       values: {
-        'aa-rich': { contextTimeline: timelineOf({ cost: usageOf(1, 0, 0, 0), timing: richTiming }) },
+        'aa-rich': {
+          contextTimeline: timelineOf({
+            cost: usageOf(1, 0, 0, 0),
+            timingDays: {
+              '2026-11-01': { wallMs: 100, ttftMs: 10, genMs: 80, calls: 1, toolsMs: 10, toolBusyMs: 90, toolCalls: 1, speedTokens: 100 },
+            },
+          }),
+        },
         'zz-lean': {
           contextTimeline: timelineOf({
             cost: usageOf(1, 0, 0, 0),
-            timing: { wallMs: 50, ttftMs: 5, genMs: 40, calls: 1, toolsMs: 5, toolCalls: 1, tools: {} },
+            timingDays: {
+              '2026-11-01': { wallMs: 50, ttftMs: 5, genMs: 40, calls: 1, toolsMs: 5, toolBusyMs: 45, toolCalls: 1 },
+            },
           }),
         },
       },
     })
     const summary = summaryOf(await call(harness, { part: 'summary' }))
     assert.equal(summary.timing?.speedTokens, 100)
-    assert.equal(summary.timing?.toolBusyMs, undefined, 'an incomplete toolBusy set is dropped')
+    assert.equal(summary.timing?.toolBusyMs, 135, 'required daily figures still sum across members')
+    assert.equal(summary.timing?.wallMs, 150)
     const outputOnly = await boot({
       records: [recordOf('a')],
       values: {

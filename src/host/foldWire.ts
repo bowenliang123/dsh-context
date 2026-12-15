@@ -1,8 +1,8 @@
-import type { CommandRecord, ContextTimelineDetail, RequestRecord, SlimRequestRecord, Snapshot, ToolTimingTotals } from '../shared/types'
+import type { CommandRecord, ContextTimelineDetail, RequestRecord, SlimRequestRecord, Snapshot, TimingDay, ToolTimingTotals, TokenPartTotals } from '../shared/types'
 import { attachTurnSpans } from '../shared/turnSpans'
 import { copyCostUsage } from './foldMetering'
 import type { FoldBounds } from './config'
-import { surfaceWindowOf, type CommandStateRecord, type TimelineState } from './foldState'
+import { currentContextOf, surfaceWindowOf, type CommandStateRecord, type TimelineState } from './foldState'
 
 export function serveCommand(rec: CommandStateRecord): CommandRecord {
   const copy: CommandStateRecord = { ...rec }
@@ -11,7 +11,6 @@ export function serveCommand(rec: CommandStateRecord): CommandRecord {
 }
 
 function headFieldsOf(state: TimelineState, skillNames: string[]): Snapshot {
-  const surfaceTotal = state.sums.user + state.sums.inject + state.sums.skill + state.sums.assistant + state.sums.tool
   let images = 0
   let toolCalls = 0
   for (const node of state.surface) {
@@ -25,19 +24,7 @@ function headFieldsOf(state: TimelineState, skillNames: string[]): Snapshot {
     ...(state.reasoningEffort !== undefined ? { reasoningEffort: state.reasoningEffort } : {}),
     ...(state.contextWindow !== undefined ? { contextWindow: state.contextWindow } : {}),
     ...(state.maxOutputTokens !== undefined ? { maxOutputTokens: state.maxOutputTokens } : {}),
-    current: {
-      system: state.systemTokens,
-      tools: state.toolsTokens,
-      user: state.sums.user,
-      inject: state.sums.inject,
-      skill: state.sums.skill,
-      assistant: state.sums.assistant,
-      assistantReasoning: state.assistantReasoning,
-      assistantAnswerTokens: state.assistantAnswerTokens,
-      assistantCallTokens: state.assistantCallTokens,
-      tool: state.sums.tool,
-      total: surfaceTotal + state.systemTokens + state.toolsTokens,
-    },
+    current: currentContextOf(state),
     images,
     toolCalls,
     ...(state.toolTally === undefined ? {} : { toolTally: { ...state.toolTally } }),
@@ -63,6 +50,16 @@ function headFieldsOf(state: TimelineState, skillNames: string[]): Snapshot {
     const tools: Record<string, ToolTimingTotals> = {}
     for (const k in state.timing.tools) tools[k] = { ...state.timing.tools[k] }
     result.timing = { ...state.timing, tools }
+  }
+  if (state.timingDays !== undefined) {
+    const days: Record<string, TimingDay> = {}
+    for (const key in state.timingDays) days[key] = { ...state.timingDays[key] }
+    result.timingDays = days
+  }
+  if (state.tokenDays !== undefined) {
+    const days: Record<string, TokenPartTotals> = {}
+    for (const key in state.tokenDays) days[key] = { ...state.tokenDays[key] }
+    result.tokenDays = days
   }
   if (state.systems !== undefined && state.systems.length > 0) {
     result.systems = state.systems.map(n => ({ ...n }))

@@ -7,11 +7,13 @@ import type {
   ContextActivity,
   SessionCostUsage,
   Snapshot,
+  TimingDay,
   TimingTotals,
+  TokenPartTotals,
 } from '../shared/types'
 import type { CachedSnapshotFace, SnapshotProjectionsFace } from './faces'
 import { asRecord } from './record'
-import { activityOf, currentOf, numOf, optionalNumOf, timingOf } from './overviewDecode'
+import { activityOf, currentOf, numOf, optionalNumOf, timingDaysOf, timingOf, tokenDaysOf } from './overviewDecode'
 import { contextActivitySchema } from './activity'
 import { contextTimelineSchema } from './timeline'
 
@@ -34,6 +36,8 @@ export interface HostTimeline {
   turns: number
   steps?: number
   timing?: TimingTotals
+  timingDays?: Record<string, TimingDay>
+  tokenDays?: Record<string, TokenPartTotals>
   lastUser?: string
   generatedReasoning?: number
   generatedAnswerTokens?: number
@@ -261,6 +265,10 @@ function timelineOf(value: unknown): HostTimeline | null {
   if (typeof data.lastUser === 'string' && data.lastUser !== '') timeline.lastUser = data.lastUser
   const timing = timingOf(data.timing)
   if (timing !== undefined) timeline.timing = timing
+  const timingDays = timingDaysOf(data.timingDays)
+  if (timingDays !== undefined) timeline.timingDays = timingDays
+  const tokenDays = tokenDaysOf(data.tokenDays)
+  if (tokenDays !== undefined) timeline.tokenDays = tokenDays
   const reasoning = optionalNumOf(data.generatedReasoning)
   const answers = optionalNumOf(data.generatedAnswerTokens)
   const calls = optionalNumOf(data.generatedCallTokens)
@@ -378,6 +386,8 @@ export function hostSessionFromMaterialization(materialization: SessionMateriali
   const current = asRecord(value.current) as Snapshot['current']
   const counts = asRecord(value.counts)
   const timing = asRecord(value.timing) as TimingTotals | null
+  const timingDays = timingDaysOf(value.timingDays)
+  const tokenDays = tokenDaysOf(value.tokenDays)
   const timeline: HostTimeline = {
     current,
     total: current.total,
@@ -388,6 +398,8 @@ export function hostSessionFromMaterialization(materialization: SessionMateriali
     ...(typeof value.model === 'string' && value.model !== '' ? { model: value.model } : {}),
     ...(typeof value.lastUser === 'string' && value.lastUser !== '' ? { lastUser: value.lastUser } : {}),
     ...(timing === null ? {} : { timing }),
+    ...(timingDays === undefined ? {} : { timingDays }),
+    ...(tokenDays === undefined ? {} : { tokenDays }),
     ...(value.generatedReasoning === undefined ? {} : { generatedReasoning: numOf(value.generatedReasoning) }),
     ...(value.generatedAnswerTokens === undefined ? {} : { generatedAnswerTokens: numOf(value.generatedAnswerTokens) }),
     ...(value.generatedCallTokens === undefined ? {} : { generatedCallTokens: numOf(value.generatedCallTokens) }),

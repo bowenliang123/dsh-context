@@ -94,7 +94,7 @@ export function makeStatsTiming(kit: ViewKit, Donut: (props: DonutProps) => Reac
       if (times === undefined) return dur
       return ms > 0 ? `${dur} · ${times}` : times
     }
-    const toolDisplayMs = wall > 0 ? toolRing : toolMs
+    const toolDisplayMs = toolMs
     const toolSlice: Slice = {
       key: 'tools',
       color: COLOR.tools,

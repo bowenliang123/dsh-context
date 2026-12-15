@@ -6,11 +6,9 @@ import type { BackfillHandle } from '../../../src/host/backfill'
 import type { CachedSession, DurableIdentity, OverviewCache, StatHost } from '../../../src/host/overviewCache'
 import type { CostSource } from '../../../src/host/cost'
 import { asRecord } from '../../../src/shared/decode'
-import { billedParts, RING_ORDER } from '../../../src/shared/categories'
 import type {
   ActivityDay,
   BackfillCoverage,
-  ContextTimeline,
   OverviewPage,
   OverviewProjectStat,
   OverviewSummary,
@@ -18,8 +16,9 @@ import type {
   OverviewValue,
   SessionCostUsage,
   Snapshot,
+  TimingDay,
   TimingTotals,
-  TokenUsage,
+  TokenPartTotals,
 } from '../../../src/shared/types'
 
 export interface RouteBox {
@@ -322,6 +321,8 @@ export function timelineOf(options: {
   maxOutputTokens?: number
   model?: string
   timing?: TimingTotals
+  timingDays?: Record<string, TimingDay>
+  tokenDays?: Record<string, TokenPartTotals>
 } = {}): Record<string, unknown> {
   return {
     ok: true,
@@ -332,6 +333,8 @@ export function timelineOf(options: {
     counts: { turns: options.turns ?? 2, steps: options.steps ?? 3, injects: 0, compactions: 0, prunes: 0 },
     ...(options.cost === undefined ? {} : { cost: options.cost }),
     ...(options.timing === undefined ? {} : { timing: options.timing }),
+    ...(options.timingDays === undefined ? {} : { timingDays: options.timingDays }),
+    ...(options.tokenDays === undefined ? {} : { tokenDays: options.tokenDays }),
     ...(options.lastUser === undefined ? {} : { lastUser: options.lastUser }),
     generatedReasoning: 5,
     generatedAnswerTokens: 7,
@@ -352,6 +355,11 @@ export function timingOf(wallMs: number, toolCalls: number, toolsMs: number): Ti
     speedTokens: 100,
     speedMs: 500,
   }
+}
+
+export function timingDayOf(wallMs: number, toolCalls: number, toolsMs: number): TimingDay {
+  const { tools: _tools, ...day } = timingOf(wallMs, toolCalls, toolsMs)
+  return { ...day, toolBusyMs: day.toolBusyMs ?? 0 }
 }
 
 export function dayOf(tokens: number, requests: number, options: {
@@ -545,40 +553,4 @@ export function revisionOf(result: CallOutcome): string {
   assert.equal(reply.ok, true)
   assert.ok(reply.value !== undefined)
   return reply.value.revision
-}
-
-export function tokenPartsOf(timeline: ContextTimeline, usage: SessionCostUsage): { key: string; value: number }[] {
-  const totals = usageTotalsOf(usage)
-  return billedParts(timeline.current, null, totals, {
-    reasoning: timeline.generatedReasoning,
-    answers: timeline.generatedAnswerTokens,
-    calls: timeline.generatedCallTokens,
-  })
-    .filter(part => Number.isFinite(part.value) && part.value > 0)
-    .map(part => ({ key: part.key, value: part.value }))
-}
-
-function usageTotalsOf(usage: SessionCostUsage): TokenUsage {
-  const totals = { uncachedInputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, outputTokens: 0 }
-  for (const provider of Object.keys(usage)) {
-    const models = asRecord(usage[provider])
-    if (models === null) continue
-    for (const model of Object.keys(models)) {
-      const periods = asRecord(models[model])
-      if (periods === null) continue
-      for (const period of ['peak', 'off'] as const) {
-        const bucket = asRecord(periods[period])
-        if (bucket === null) continue
-        totals.uncachedInputTokens += numOf(bucket.uncached)
-        totals.cacheReadTokens += numOf(bucket.cacheRead)
-        totals.cacheWriteTokens += numOf(bucket.cacheWrite)
-        totals.outputTokens += numOf(bucket.output)
-      }
-    }
-  }
-  return totals
-}
-
-export function sortedParts(parts: readonly { key: string; value: number }[]): { key: string; value: number }[] {
-  return [...parts].sort((left, right) => RING_ORDER.indexOf(left.key) - RING_ORDER.indexOf(right.key))
 }

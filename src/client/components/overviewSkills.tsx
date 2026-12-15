@@ -65,7 +65,7 @@ interface HoverRow {
 
 export interface OverviewSkillsProps {
   stats: TallyStat[]
-  day?: string | null
+  scope?: string
   selected?: string | null
   onSelect?: (name: string | null) => void
   catalog?: ReadonlyMap<string, SkillInfo> | null
@@ -207,7 +207,7 @@ export function makeOverviewSkills(kit: ViewKit): (props: OverviewSkillsProps) =
       <TallyCard
         icon={<IconSkill size={14} />}
         title={t('stats.skills')}
-        day={props.day}
+        scope={props.scope}
         summary={t('ov.skills.summary', { skills: fmt(stats.length), loads: fmt(total) })}
       >
         {!pinnedRowVisible && detailBlock}

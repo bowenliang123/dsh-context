@@ -82,13 +82,14 @@ describe('OverviewPanel', () => {
     assert.equal(pulls, 0, 'the panel reads the live session store without re-listing the corpus')
     assert.equal(calls.filter(c => c.route.endsWith('/snapshot')).length, 0, 'the panel never reads the snapshot route')
     assert.equal(calls.filter(c => c.route.endsWith('/backfill')).length, 0, 'a complete coverage posts no warm-up trigger')
-    assert.deepEqual(bodyOf(calls, 'summary')[0], { part: 'summary', scope: { range: '30d', coverage: 'all' } })
-    assert.deepEqual(bodyOf(calls, 'days')[0], { part: 'days', scope: { coverage: 'all' } })
+    assert.deepEqual(bodyOf(calls, 'summary')[0], { part: 'summary', scope: { range: '30d' } })
+    assert.deepEqual(bodyOf(calls, 'days')[0], { part: 'days', scope: {} })
     assert.deepEqual(bodyOf(calls, 'page')[0], { part: 'page', scope: { range: '30d', coverage: 'all' }, sort: 'recent', page: 0 })
-    assert.deepEqual(bodyOf(calls, 'projects')[0], { part: 'projects', scope: { range: '30d', coverage: 'all' } })
+    assert.deepEqual(bodyOf(calls, 'projects')[0], { part: 'projects' })
     const tallyBodies = bodyOf(calls, 'tally')
     assert.equal(tallyBodies.length, 3, 'skills, tools, and commands each read their own tally')
-    assert.deepEqual(tallyBodies.map(body => [body.tally, body.scope]), [['skills', { range: '30d', coverage: 'all' }], ['tools', { range: '30d', coverage: 'all' }], ['cmds', { range: '30d', coverage: 'all' }]])
+    assert.deepEqual(tallyBodies.map(body => body.tally), ['skills', 'tools', 'cmds'])
+    assert.ok(tallyBodies.every(body => body.scope === undefined), 'tallies no longer carry a list scope')
     assert.ok(text(m.container).includes('Context Insights'))
     const scrollRows = [...query(m.container, '.lc-ov-pagecontent').children].map(el => el.className.split(' ')[0])
     assert.deepEqual(scrollRows, ['lc-ov-pagehead', 'lc-ov-first', 'lc-ov-stats', 'lc-ov-body'])
@@ -112,7 +113,7 @@ describe('OverviewPanel', () => {
     assert.equal(tiles.length, 4, 'the project, skills, tools, and commands cards share one row')
     assertElementText(tiles[0], '.lc-ov-tally-note', '2 projects · 1.8k')
     assertElementTexts(tiles[0], '.lc-ov-tally-name', ['workspace-one', 'Ungrouped'])
-    assertElementTexts(tiles[0], '.lc-ov-tally-count', ['×1 · 1.8k', '×1 · 25'])
+    assertElementTexts(tiles[0], '.lc-ov-tally-count', ['×1 · 1.8k', '×2 · 25'])
     assertElementCount(tiles[1], 'button.lc-ov-tally', 0, 'no skill loads in this fixture')
     assertElementText(tiles[2], '.lc-ov-tally-note', '3 tools · 10 calls')
     assertElementTexts(tiles[2], '.lc-ov-tally-name', ['read', 'grep', 'bash'])
@@ -217,13 +218,13 @@ describe('OverviewPanel', () => {
     assertElementText(tiles[1], '.lc-ov-tally-note', '0 skills · 0 loads')
     assertElementText(tiles[2], '.lc-ov-tally-note', '0 tools · 0 calls')
     assertElementText(tiles[3], '.lc-ov-tally-note', '0 programs · 0 runs')
-    assert.ok(text(tiles[2]).includes('No tool calls in this range'))
-    assert.ok(text(tiles[3]).includes('No commands in this range'))
+    assert.ok(text(tiles[2]).includes('No tool calls'))
+    assert.ok(text(tiles[3]).includes('No commands'))
     assertTextIncludesAll(text(m.container), ['No sessions yet', 'No activity yet'])
     await m.unmount()
   })
 
-  test('the coverage picker re-scopes the hosted KPI band and the page; an archived card never opens', async () => {
+  test('the coverage picker re-scopes only the page; an archived card never opens', async () => {
     const opened: string[] = []
     const calls = stubRoutes({ rows: panelRowsWithArchivedBeta() })
     const ctx = new TestClientCtx({
@@ -243,16 +244,17 @@ describe('OverviewPanel', () => {
     await click(query(document.body, '.lc-br-pick-opt[data-value="active"]'))
     await settle(5)
     assert.deepEqual(lastBodyOf(calls, 'page').scope, { range: '30d', coverage: 'active' })
-    assertElementText(m.container, '.lc-stat-label', 'Active Sessions')
-    assertElementText(m.container, '.lc-stat-sub', 'of 3 total')
-    assertElementText(m.container, '.lc-stat-value', '1', 'the host summary re-scopes to the archived filter')
+    assertElementText(m.container, '.lc-stat-label', 'Sessions')
+    assertElementText(m.container, '.lc-stat-sub', 'incl. 1 archived')
+    assertElementText(m.container, '.lc-stat-value', '2', 'the KPI band ignores list coverage')
     cards = cardsOf(m.container)
     assert.equal(cards.length, 1)
     assert.ok(text(cards[0]).includes('alpha session'))
     await pickCoverage(m, 'archived')
     await settle(5)
-    assertElementText(m.container, '.lc-stat-label', 'Archived Sessions')
-    assertElementText(m.container, '.lc-stat-value', '1')
+    assert.deepEqual(lastBodyOf(calls, 'page').scope, { range: '30d', coverage: 'archived' })
+    assertElementText(m.container, '.lc-stat-label', 'Sessions')
+    assertElementText(m.container, '.lc-stat-value', '2')
     const archCards = cardsOf(m.container)
     assert.equal(archCards.length, 1)
     assert.ok(text(archCards[0]).includes('beta session'))
@@ -435,7 +437,7 @@ describe('OverviewPanel', () => {
     await m.unmount()
   })
 
-  test('the hosted heatmap day pin re-scopes the page and tallies; its metric toggle re-prices between tokens and sessions', async () => {
+  test('the hosted heatmap day pin re-scopes the page and KPI band, not full-history tallies', async () => {
     const calls = stubRoutes()
     const ctx = makeCtx()
     const { m } = await openPanel(ctx)
@@ -446,7 +448,7 @@ describe('OverviewPanel', () => {
     await settle(5)
     assert.equal(scopeOf(lastBodyOf(calls, 'page')).day, TODAY)
     assert.equal(scopeOf(lastBodyOf(calls, 'summary')).day, TODAY, 'the KPI band follows the pinned day')
-    assert.equal(scopeOf(lastBodyOf(calls, 'tally')).day, TODAY, 'the tallies follow the pinned day too')
+    assert.equal(scopeOf(lastBodyOf(calls, 'tally')).day, undefined, 'full-history tallies ignore the pinned day')
     assertElementExists(m.container, '.lc-ov-day-chip', 'the day chip appears')
     const cards = cardsOf(m.container)
     assert.equal(cards.length, 1)
@@ -572,7 +574,7 @@ describe('OverviewPanel', () => {
     await typeText(input, 'beta')
     await settle(5)
     assert.equal(scopeOf(lastBodyOf(calls, 'page')).query, 'beta')
-    assert.equal(scopeOf(lastBodyOf(calls, 'summary')).query, 'beta', 'the KPI band follows the search')
+    assert.equal(scopeOf(lastBodyOf(calls, 'summary')).query, undefined, 'the KPI band ignores the search')
     assert.equal(cardsOf(m.container).length, 1)
     assert.ok(text(m.container).includes('beta session'))
     await typeText(input, '/repo/a')
@@ -648,7 +650,7 @@ describe('OverviewPanel', () => {
     await click(chips[1])
     await settle(5)
     assert.equal(scopeOf(lastBodyOf(calls, 'page')).group, 'workspace-one')
-    assert.equal(scopeOf(lastBodyOf(calls, 'summary')).group, 'workspace-one', 'the KPI band follows the workspace group')
+    assert.equal(scopeOf(lastBodyOf(calls, 'summary')).group, undefined, 'the KPI band ignores the workspace group')
     let cards = cardsOf(m.container)
     assert.equal(cards.length, 1)
     assert.ok(text(cards[0]).includes('alpha session'))
@@ -694,7 +696,7 @@ describe('OverviewPanel', () => {
     await m.unmount()
   })
 
-  test('a project row filters the page and summary by workspace, and toggles off', async () => {
+  test('a project row filters only the page by workspace, and toggles off', async () => {
     const calls = stubRoutes()
     const { m } = await openPanel(makeCtx())
     const project = queryAll(m.container, '.lc-ov-tiles > .lc-card')[0]
@@ -703,7 +705,7 @@ describe('OverviewPanel', () => {
     await click(rowOf()!)
     await settle(5)
     assert.equal(scopeOf(lastBodyOf(calls, 'page')).group, 'workspace-one', 'the project row reuses the workspace group filter')
-    assert.equal(scopeOf(lastBodyOf(calls, 'summary')).group, 'workspace-one', 'the KPI band follows the project filter')
+    assert.equal(scopeOf(lastBodyOf(calls, 'summary')).group, undefined, 'the KPI band ignores the project filter')
     assert.equal(cardsOf(m.container).length, 1)
     assert.ok(text(cardsOf(m.container)[0]).includes('alpha session'))
     assert.equal(rowOf()?.getAttribute('aria-pressed'), 'true')
@@ -786,7 +788,7 @@ describe('OverviewPanel', () => {
         summary: summaryRaw({
           sessions: 1, sessionsTotal: 1, tokens: 0, turns: 0, costUsd: null, costSessions: 0, usageSessions: 0,
           cacheHit: null, tokenParts: null, timing: null,
-          windowTiming: { calls: 0, toolCalls: 0, toolsMs: 0, wallMs: 0 },
+          windowTiming: { calls: 0, toolCalls: 0, toolsMs: 0, activeMs: 0 },
         }),
       }),
       rows: [{

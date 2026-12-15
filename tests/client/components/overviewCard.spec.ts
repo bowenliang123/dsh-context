@@ -7,10 +7,10 @@ import { assertElementHasClasses, assertElementCount, assertElementExists, asser
 import { rowOf } from './statsFixtures'
 import { makeOverviewSkills, skillColorOf } from '../../../src/client/components/overviewSkills'
 import { setSkillCopier } from '../../../src/client/skills'
-import { type SkillInfo } from '../../../src/shared/types'
+import { type OverviewSeriesBucket, type SkillInfo } from '../../../src/shared/types'
 import { statOf } from '../overview.fixtures'
-import { makeOverviewUsage, usageWindowOf } from '../../../src/client/components/overviewUsage'
-import { type DayTotals, type TokenPartTotal } from '../../../src/client/overview'
+import { makeOverviewUsage } from '../../../src/client/components/overviewUsage'
+import { type TokenPartTotal } from '../../../src/client/overview'
 import { makeOverviewTally } from '../../../src/client/components/overviewTally'
 import { nameColorOf } from '../../../src/client/nameColor'
 import { Donut } from '../../../src/client/components/donut'
@@ -229,9 +229,9 @@ describe('OverviewSkills', () => {
     assert.ok(textOfElement(m.container, '.lc-ov-tally-note').includes('2 skills · 15 loads'))
     await m.unmount()
 
-    const day = await mount(h(Skills, { stats: [statOf('tdd', 1, NOW)], day: '2026-09-19' }))
-    assert.ok(textOfElement(day.container, '.lc-card-sub').includes('2026-09-19'))
-    await day.unmount()
+    const scoped = await mount(h(Skills, { stats: [statOf('tdd', 1, NOW)], scope: 'All time' }))
+    assert.ok(textOfElement(scoped.container, '.lc-card-sub').includes('All time'))
+    await scoped.unmount()
   })
 
   test('the share bar scales to the heaviest row wherever the ordering puts it — never past the content edge', async () => {
@@ -418,7 +418,7 @@ describe('OverviewSkills', () => {
     try {
       setSkillCopier(async () => {})
       const m = await mount(h(Skills, { stats: [], selected: 'tdd', catalog: CATALOG }))
-      assert.ok(text(m.container).includes('No skill loads in this range'), 'the scope stays empty')
+      assert.ok(text(m.container).includes('No skill loads'), 'the scope stays empty')
       const detail = query(m.container, '.lc-ov-skill-detail')
       assertElementCount(m.container, 'button.lc-ov-tally', 0, 'no row to hug')
       assertElementText(detail, '.lc-skilld-head .lc-skilld-name', 'tdd', 'the detached seat carries the head')
@@ -479,43 +479,32 @@ describe('overviewUsage', () => {
 const kit = makeKit()
 const OverviewUsage = makeOverviewUsage(kit)
 
-const TODAY = '2026-09-16'
-
-function day(over: Partial<DayTotals> = {}): DayTotals {
-  return { tokens: 0, sessions: 0, cost: null, ...over }
+function bucket(over: Partial<OverviewSeriesBucket> = {}): OverviewSeriesBucket {
+  return { from: '2026-09-16', to: '2026-09-16', tokens: 0, costUsd: null, ...over }
 }
 
-describe('usageWindowOf', () => {
-  test('walks today and the six days before it, oldest first; a corrupt today key reads as an empty window', () => {
-    assert.deepEqual(usageWindowOf(TODAY), ['2026-09-10', '2026-09-11', '2026-09-12', '2026-09-13', '2026-09-14', '2026-09-15', '2026-09-16'])
-    assert.deepEqual(usageWindowOf('junk'), [])
-  })
-})
-
 describe('OverviewUsage', () => {
-  test('an all-empty window or a corrupt today key renders the empty note, no bars', async () => {
-    const cases: { days: Record<string, DayTotals>; today: string }[] = [
-      { days: {}, today: TODAY },
-      { days: { '2026-09-16': day({ tokens: 5 }) }, today: 'junk' },
-    ]
-    for (const props of cases) {
-      const m = await mount(h(OverviewUsage, { currency: 'usd', ...props }))
-      assert.ok(text(m.container).includes('No usage in the last 7 days'))
+  test('an empty or all-zero series renders the empty note, no bars', async () => {
+    for (const series of [[], [bucket()]]) {
+      const m = await mount(h(OverviewUsage, { currency: 'usd', series }))
+      assert.ok(text(m.container).includes('No usage in the selected range'))
       assertElementCount(m.container, '.lc-ov-usage-bar', 0)
       await m.unmount()
     }
   })
 
-  test('seven columns draw, out-of-window days are ignored, and the key names both series', async () => {
+  test('seven columns draw from the series, and the key names both series', async () => {
     const m = await mount(h(OverviewUsage, {
-      days: {
-        '2026-09-16': day({ tokens: 1200, cost: 0.5 }),
-        '2026-09-10': day({ tokens: 300 }),
-        '2026-09-09': day({ tokens: 999_999 }),
-        '2026-09-01': day({ tokens: 50_000_000 }),
-      },
+      series: [
+        bucket({ from: '2026-09-10', tokens: 300 }),
+        bucket({ from: '2026-09-11' }),
+        bucket({ from: '2026-09-12' }),
+        bucket({ from: '2026-09-13' }),
+        bucket({ from: '2026-09-14' }),
+        bucket({ from: '2026-09-15' }),
+        bucket({ from: '2026-09-16', tokens: 1200, costUsd: 0.5 }),
+      ],
       currency: 'usd',
-      today: TODAY,
     }))
     assertElementCount(m.container, '.lc-ov-usage-col', 7)
     const days = textsOfElements(m.container, '.lc-ov-usage-day')
@@ -524,32 +513,33 @@ describe('OverviewUsage', () => {
     await m.unmount()
   })
 
-  test('bar heights scale on each series’ OWN window maximum, with a floor for tiny days', async () => {
+  test('bar heights scale on each series maximum, with a floor for tiny buckets', async () => {
     const m = await mount(h(OverviewUsage, {
-      days: {
-        '2026-09-16': day({ tokens: 1000, cost: 1 }),
-        '2026-09-15': day({ tokens: 100, cost: 0.5 }),
-        '2026-09-14': day({ tokens: 1, cost: 0.01 }),
-      },
+      series: [
+        bucket({ from: '2026-09-14', tokens: 1, costUsd: 0.01 }),
+        bucket({ from: '2026-09-15', tokens: 100, costUsd: 0.5 }),
+        bucket({ from: '2026-09-16', tokens: 1000, costUsd: 1 }),
+      ],
       currency: 'usd',
-      today: TODAY,
     }))
     const heightOf = (col: number, cls: string): string =>
       (queryAll(m.container, '.lc-ov-usage-col')[col].querySelector(`.${cls}`) as HTMLElement).style.height
-    assert.equal(heightOf(6, 'lc-ov-usage-tokens'), '100%')
-    assert.equal(heightOf(5, 'lc-ov-usage-tokens'), '10%')
-    assert.equal(heightOf(4, 'lc-ov-usage-tokens'), '4%')
-    assert.equal(heightOf(6, 'lc-ov-usage-cost'), '100%')
-    assert.equal(heightOf(5, 'lc-ov-usage-cost'), '50%')
-    assert.equal(heightOf(4, 'lc-ov-usage-cost'), '4%')
+    assert.equal(heightOf(2, 'lc-ov-usage-tokens'), '100%')
+    assert.equal(heightOf(1, 'lc-ov-usage-tokens'), '10%')
+    assert.equal(heightOf(0, 'lc-ov-usage-tokens'), '4%')
+    assert.equal(heightOf(2, 'lc-ov-usage-cost'), '100%')
+    assert.equal(heightOf(1, 'lc-ov-usage-cost'), '50%')
+    assert.equal(heightOf(0, 'lc-ov-usage-cost'), '4%')
     await m.unmount()
   })
 
   test('the frame: gridlines share the bars’ box, with a solid baseline, and tick rails off the same maxima', async () => {
     const m = await mount(h(OverviewUsage, {
-      days: { '2026-09-16': day({ tokens: 1000, cost: 1 }), '2026-09-15': day({ tokens: 250, cost: 0.25 }) },
+      series: [
+        bucket({ from: '2026-09-15', tokens: 250, costUsd: 0.25 }),
+        bucket({ from: '2026-09-16', tokens: 1000, costUsd: 1 }),
+      ],
       currency: 'usd',
-      today: TODAY,
     }))
     const cols = query(m.container, '.lc-ov-usage-cols')
     assertElementCount(cols, '.lc-ov-usage-line', 5)
@@ -564,36 +554,55 @@ describe('OverviewUsage', () => {
   })
 
   test('an unpriced window reads the cost rail as dashes; the bars stay', async () => {
-    const m = await mount(h(OverviewUsage, { days: { '2026-09-16': day({ tokens: 500, cost: null }) }, currency: 'usd', today: TODAY }))
+    const m = await mount(h(OverviewUsage, { series: [bucket({ tokens: 500 })], currency: 'usd' }))
     const right = textsOfElements(m.container, '.lc-ov-usage-rail-r .lc-ov-usage-tick')
     assert.deepEqual(right, ['—', '—', '—', '—', '—'])
-    const col = queryAll(m.container, '.lc-ov-usage-col')[6]
+    const col = queryAll(m.container, '.lc-ov-usage-col')[0]
     assert.equal((col.querySelector('.lc-ov-usage-tokens') as HTMLElement).style.height, '100%')
     assert.equal((col.querySelector('.lc-ov-usage-cost') as HTMLElement).style.height, '0%')
     await m.unmount()
   })
 
   test('a priced-but-free day draws no bars yet keeps the column (not the empty note)', async () => {
-    const m = await mount(h(OverviewUsage, { days: { '2026-09-16': day({ tokens: 0, cost: 0 }) }, currency: 'usd', today: TODAY }))
-    assertElementCount(m.container, '.lc-ov-usage-col', 7)
-    assert.equal(text(m.container).includes('No usage in the last 7 days'), false)
+    const m = await mount(h(OverviewUsage, { series: [bucket({ tokens: 0, costUsd: 0 })], currency: 'usd' }))
+    assertElementCount(m.container, '.lc-ov-usage-col', 1)
+    assert.equal(text(m.container).includes('No usage in the selected range'), false)
     await m.unmount()
   })
 
   test('each tokens bar carries its own day’s figure, and only where there are tokens', async () => {
     const m = await mount(h(OverviewUsage, {
-      days: { '2026-09-16': day({ tokens: 1_200_000 }), '2026-09-15': day({ tokens: 5000 }) },
+      series: [
+        bucket({ from: '2026-09-14' }),
+        bucket({ from: '2026-09-15', tokens: 5000 }),
+        bucket({ from: '2026-09-16', tokens: 1_200_000 }),
+      ],
       currency: 'usd',
-      today: TODAY,
     }))
     const labelIn = (col: number): string | null =>
       queryAll(m.container, '.lc-ov-usage-col')[col].querySelector('.lc-ov-usage-value')?.textContent ?? null
-    assert.equal(labelIn(6), '1.2M')
-    assert.equal(labelIn(5), '5.0k')
-    assert.equal(labelIn(4), null)
+    assert.equal(labelIn(2), '1.2M')
+    assert.equal(labelIn(1), '5.0k')
+    assert.equal(labelIn(0), null)
     assertElementCount(m.container, '.lc-ov-usage-value', 2)
     assertElementCount(m.container, '.lc-ov-usage-bar.lc-ov-usage-tokens .lc-ov-usage-value', 2)
     assertElementCount(m.container, '.lc-ov-usage-cost .lc-ov-usage-value', 0)
+    await m.unmount()
+  })
+
+  test('long series keep inline values out, thin the day labels, and name multi-day ranges in the tooltip', async () => {
+    const series = Array.from({ length: 30 }, (_, index) => {
+      const day = String(index + 1).padStart(2, '0')
+      return bucket({ from: `2026-08-${day}`, tokens: index + 1 })
+    })
+    series[0] = bucket({ from: '2026-08-01', to: '2026-08-07', tokens: 30 })
+    const m = await mount(h(OverviewUsage, { series, currency: 'usd' }))
+    assertElementCount(m.container, '.lc-ov-usage-col', 30)
+    assertElementCount(m.container, '.lc-ov-usage-value', 0)
+    const labels = textsOfElements(m.container, '.lc-ov-usage-day')
+    assert.equal(labels[0], '08-01')
+    assert.equal(labels[1], '')
+    assert.ok((queryAll(m.container, '.lc-ov-usage-col')[0].getAttribute('data-lc-tip') ?? '').includes('2026-08-01 – 2026-08-07'))
     await m.unmount()
   })
 })
@@ -648,10 +657,10 @@ describe('OverviewTally', () => {
   })
 
   test('an empty scope keeps the summary line and the body note, and the day sub rides the title', async () => {
-    const empty = await mount(h(Tally, { kind: 'command', stats: [], day: '2026-09-19' }))
+    const empty = await mount(h(Tally, { kind: 'command', stats: [], scope: 'All time' }))
     assert.ok(textOfElement(empty.container, '.lc-ov-tally-note').includes('0 programs · 0 runs'))
-    assert.ok(textOfElement(empty.container, '.lc-card-sub').includes('2026-09-19'))
-    assert.ok(text(empty.container).includes('No commands in this range'))
+    assert.ok(textOfElement(empty.container, '.lc-card-sub').includes('All time'))
+    assert.ok(text(empty.container).includes('No commands'))
     assertElementCount(empty.container, 'button.lc-ov-tally', 0)
     await empty.unmount()
   })

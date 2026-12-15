@@ -1,17 +1,11 @@
-import type {
-  ActivityDay,
-  ActivityTally,
-  ContextActivity,
-  SessionCostUsage,
-  Snapshot,
-  TimingTotals,
+import {
+  TIMING_OPTIONAL_KEYS, TOKEN_PART_KEYS,
+  type ActivityDay, type ActivityTally, type ContextActivity, type SessionCostUsage,
+  type Snapshot, type TimingDay, type TimingTotals, type TokenPartTotals,
 } from '../shared/types'
 import { asRecord } from './record'
 
-export const TIMING_OPTIONAL = [
-  'reasoningMs', 'reasoningBlocks', 'textMs', 'textBlocks',
-  'toolArgMs', 'toolArgBlocks', 'toolBusyMs', 'idleMs', 'speedTokens', 'speedMs',
-] as const
+export const TIMING_OPTIONAL = [...TIMING_OPTIONAL_KEYS, 'toolBusyMs'] as const
 
 export function numOf(value: unknown): number {
   return typeof value === 'number' && Number.isFinite(value) ? value : 0
@@ -114,4 +108,53 @@ export function timingOf(value: unknown): TimingTotals | undefined {
     if (figure !== undefined) timing[field] = figure
   }
   return timing
+}
+
+function timingDayOf(value: unknown): TimingDay | null {
+  const data = asRecord(value)
+  if (data === null) return null
+  const wallMs = optionalNumOf(data.wallMs)
+  const ttftMs = optionalNumOf(data.ttftMs)
+  const genMs = optionalNumOf(data.genMs)
+  const calls = optionalNumOf(data.calls)
+  const toolsMs = optionalNumOf(data.toolsMs)
+  const toolBusyMs = optionalNumOf(data.toolBusyMs)
+  const toolCalls = optionalNumOf(data.toolCalls)
+  if (wallMs === undefined || ttftMs === undefined || genMs === undefined
+    || calls === undefined || toolsMs === undefined || toolBusyMs === undefined
+    || toolCalls === undefined) return null
+  const day: TimingDay = { wallMs, ttftMs, genMs, calls, toolsMs, toolBusyMs, toolCalls }
+  for (const field of TIMING_OPTIONAL_KEYS) {
+    const figure = optionalNumOf(data[field])
+    if (figure !== undefined) day[field] = figure
+  }
+  return day
+}
+
+export function timingDaysOf(value: unknown): Record<string, TimingDay> | undefined {
+  const raw = asRecord(value)
+  if (raw === null) return undefined
+  const days: Record<string, TimingDay> = {}
+  for (const key of Object.keys(raw)) {
+    const day = timingDayOf(raw[key])
+    if (day !== null) days[key] = day
+  }
+  return Object.keys(days).length > 0 ? days : undefined
+}
+
+export function tokenDaysOf(value: unknown): Record<string, TokenPartTotals> | undefined {
+  const raw = asRecord(value)
+  if (raw === null) return undefined
+  const days: Record<string, TokenPartTotals> = {}
+  for (const key of Object.keys(raw)) {
+    const entry = asRecord(raw[key])
+    if (entry === null) continue
+    const day: TokenPartTotals = {}
+    for (const part of TOKEN_PART_KEYS) {
+      const figure = optionalNumOf(entry[part])
+      if (figure !== undefined && figure > 0) day[part] = figure
+    }
+    if (Object.keys(day).length > 0) days[key] = day
+  }
+  return Object.keys(days).length > 0 ? days : undefined
 }

@@ -1,4 +1,4 @@
-import type { Category, CommandRecord, CommandStats, ContextEventRecord, FileOpRecord, SessionCostUsage, SlimRequestRecord, SurfaceNode, SurfaceNodeWindow, SystemPromptNode, TimingSpan, TimingTotals } from '../shared/types'
+import type { Category, CommandRecord, CommandStats, ContextEventRecord, FileOpRecord, SessionCostUsage, SlimRequestRecord, Snapshot, SurfaceNode, SurfaceNodeWindow, SystemPromptNode, TimingDay, TimingSpan, TimingTotals, TokenPartTotals } from '../shared/types'
 import { textBytes, WIRE_BYTES } from '../shared/bytes'
 import { HISTORY_LIMIT, type FoldBounds } from './config'
 import { trimSystemArchive } from './foldSystems'
@@ -17,6 +17,24 @@ export function slimSurfaceNode(node: SurfaceNode): SurfaceNode {
   if (node.imgs !== undefined) slim.imgs = node.imgs
   if (node.tool !== undefined) slim.tool = node.tool
   return slim
+}
+
+export function currentContextOf(state: TimelineState): Snapshot['current'] {
+  const total = state.systemTokens + state.toolsTokens + state.sums.user + state.sums.inject
+    + state.sums.skill + state.sums.assistant + state.sums.tool
+  return {
+    system: state.systemTokens,
+    tools: state.toolsTokens,
+    user: state.sums.user,
+    inject: state.sums.inject,
+    skill: state.sums.skill,
+    assistant: state.sums.assistant,
+    assistantReasoning: state.assistantReasoning,
+    assistantAnswerTokens: state.assistantAnswerTokens,
+    assistantCallTokens: state.assistantCallTokens,
+    tool: state.sums.tool,
+    total,
+  }
 }
 
 function slimSurfaceVal(node: unknown): SurfaceNode | undefined {
@@ -188,6 +206,8 @@ export interface TimelineState {
   archiveFloor?: number
   detailRev?: number
   timing?: TimingTotals
+  timingDays?: Record<string, TimingDay>
+  tokenDays?: Record<string, TokenPartTotals>
   stepStart?: {
     time: number
     firstToken?: number
@@ -199,7 +219,7 @@ export interface TimelineState {
   stepBeatsFull?: boolean
   spans: TimingSpan[]
   stepSpans?: TimingSpan[]
-  callNames: Record<string, { name: string; start: number; argsRaw?: string; transport?: true }>
+  callNames: Record<string, { name: string; start: number; day?: string; argsRaw?: string; transport?: true }>
   pendingShadowedSeqs?: number[]
   pendingShadowEventSeq?: number
   fileOps: FileOpRecord[]
@@ -271,6 +291,8 @@ export function stateBytesOf(state: TimelineState): number {
     const entry = state.callNames[key]
     bytes += WIRE_BYTES.entry + textBytes(key) + textBytes(entry.name) + textBytes(entry.argsRaw)
   }
+  for (const key in state.timingDays ?? {}) bytes += WIRE_BYTES.entry + textBytes(key)
+  for (const key in state.tokenDays ?? {}) bytes += WIRE_BYTES.entry + textBytes(key)
   const agents = state.agents ?? {}
   for (const key in agents) {
     const entry = agents[key]

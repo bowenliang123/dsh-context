@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { describe, test } from 'vitest'
 import {
   hostSessionFromMaterialization,
+  hostSessionOf,
   materializedSessionOf,
   parseSessionMaterialization,
   revisionOf,
@@ -9,7 +10,7 @@ import {
   type HeaderFacts,
   type SessionMaterialization,
 } from '../../src/host/overviewCorpus'
-import { activityOf, currentOf } from '../../src/host/overviewDecode'
+import { activityOf, currentOf, timingDaysOf, tokenDaysOf } from '../../src/host/overviewDecode'
 
 const facts: HeaderFacts = { id: 'session-a', createdAt: 10, cwd: '/repo/project', parentSession: 'parent', origin: 'subagent' }
 
@@ -134,6 +135,32 @@ describe('session materialization', () => {
     assert.equal(activityOf(undefined), null)
     assert.equal(currentOf(null), null)
     assert.equal(currentOf('bad'), null)
+    const live = hostSessionOf('live', facts, 'sig', {
+      contextTimeline: {
+        tokenDays: { '2026-11-01': { system: 2 } },
+        timingDays: { '2026-11-01': { wallMs: 1, ttftMs: 0, genMs: 0, calls: 0, toolsMs: 0, toolBusyMs: 0, toolCalls: 0 } },
+      },
+    })
+    assert.equal(live.timeline?.tokenDays?.['2026-11-01']?.system, 2)
+    assert.equal(live.timeline?.timingDays?.['2026-11-01']?.wallMs, 1)
+    assert.equal(timingDaysOf(null), undefined)
+    assert.equal(timingDaysOf({ bad: { wallMs: 1 } }), undefined)
+    const timingDays = timingDaysOf({
+      good: {
+        wallMs: 1, ttftMs: 2, genMs: 3, calls: 4, toolsMs: 5, toolBusyMs: 6, toolCalls: 7,
+        idleMs: 8, speedTokens: 9, speedMs: 10, reasoningMs: 11, reasoningBlocks: 12,
+        textMs: 13, textBlocks: 14, toolArgMs: 15, toolArgBlocks: 16,
+      },
+      lean: { wallMs: 1, ttftMs: 0, genMs: 0, calls: 0, toolsMs: 0, toolBusyMs: 0, toolCalls: 0 },
+      bad: 'junk',
+    })
+    assert.equal(timingDays?.good?.idleMs, 8)
+    assert.equal(timingDays?.good?.toolArgBlocks, 16)
+    assert.equal(timingDays?.lean?.reasoningMs, undefined)
+    assert.equal(Object.hasOwn(timingDays ?? {}, 'bad'), false)
+    assert.equal(tokenDaysOf(null), undefined)
+    assert.equal(tokenDaysOf({ bad: 'junk', empty: { system: 0 }, zero: { tools: -1 } }), undefined)
+    assert.deepEqual(tokenDaysOf({ junk: 'nope', empty: { system: 0 }, good: { system: 2, tools: 0, user: 1 } }), { good: { system: 2, user: 1 } })
     assert.deepEqual(activityOf({ days: { bad: 'nope', empty: { tokens: 'bad', requests: 1, skills: { bad: { n: 'bad', last: 1 } }, tools: {}, cmds: 'bad' } } }), { days: { empty: { tokens: 0, requests: 1 } } })
   })
 

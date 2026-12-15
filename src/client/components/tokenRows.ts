@@ -6,6 +6,7 @@ const RING_LABEL: Partial<Record<string, string>> = {
   toolCalls: 'tokens.toolCalls',
   answers: 'stats.answers',
   thinking: 'tokens.thinking',
+  unattributed: 'tokens.unattributed',
 }
 
 const RING_TIP: Partial<Record<string, string>> = { toolCalls: 'tokens.toolCallsTip', answers: 'tokens.answersTip' }
