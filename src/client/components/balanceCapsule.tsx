@@ -30,12 +30,23 @@ function symbolOf(currency: string): string {
   return `${currency} `
 }
 
-function money(amount: number, currency: string): string {
-  return symbolOf(currency) + amount.toFixed(2)
+const CENTS_FORMAT = new Intl.NumberFormat('en-US', {
+  useGrouping: false, minimumFractionDigits: 2, maximumFractionDigits: 2, roundingMode: 'floor',
+} as Intl.NumberFormatOptions)
+
+function centsOf(amount: number): number {
+  return Number(CENTS_FORMAT.format(amount).replace('.', ''))
+}
+
+function money(entry: PlatformBalanceEntry, field: BalanceField): string {
+  const cents = field === 'total'
+    ? centsOf(entry.granted) + centsOf(entry.toppedUp)
+    : centsOf(entry[field])
+  return `${symbolOf(entry.currency)}${Math.floor(cents / 100)}.${String(cents % 100).padStart(2, '0')}`
 }
 
 function joinedMoney(entries: PlatformBalanceEntry[], field: BalanceField): string {
-  return entries.map(entry => money(entry[field], entry.currency)).join(' + ')
+  return entries.map(entry => money(entry, field)).join(' + ')
 }
 
 interface SourceRow {

@@ -173,6 +173,58 @@ describe('availability and labels', () => {
     assertElementText(m.container, '.lc-ov-balance-value', 'EUR 5.00')
     await m.unmount()
   })
+
+  test('sub-cent balances are cut to cents like Platform and the total equals the shown parts', async () => {
+    const { m } = await open({
+      value: {
+        account: {
+          isAvailable: true,
+          balances: [{ currency: 'CNY', total: 2235.28220736, granted: 2215.46223948, toppedUp: 19.81996788 }],
+        },
+        api: null,
+      },
+    })
+    assertElementText(m.container, '.lc-ov-balance-value', '¥2235.27')
+    await openPanel(m)
+    assert.deepEqual(rowValues(options()[0]), ['¥2235.27', '¥19.81', '¥2215.46'])
+    await m.unmount()
+  })
+
+  test('exact-cent amounts are not cut down by binary floating point', async () => {
+    const { m } = await open({
+      value: {
+        account: { isAvailable: true, balances: [{ currency: 'CNY', total: 20.1, granted: 0.29, toppedUp: 19.81 }] },
+        api: null,
+      },
+    })
+    await openPanel(m)
+    assert.deepEqual(rowValues(options()[0]), ['¥20.10', '¥19.81', '¥0.29'])
+    await m.unmount()
+  })
+
+  test('a large exact-cent balance is not cut down by fractional-number multiplication', async () => {
+    const { m } = await open({
+      value: {
+        account: { isAvailable: true, balances: [{ currency: 'CNY', total: 262144.04, granted: 262144.04, toppedUp: 0 }] },
+        api: null,
+      },
+    })
+    assertElementText(m.container, '.lc-ov-balance-value', '¥262144.04')
+    await openPanel(m)
+    assert.deepEqual(rowValues(options()[0]), ['¥262144.04', '¥0.00', '¥262144.04'])
+    await m.unmount()
+  })
+
+  test('a value just below a cent stays at zero', async () => {
+    const { m } = await open({
+      value: {
+        account: { isAvailable: true, balances: [{ currency: 'CNY', total: 0.009999999999, granted: 0.009999999999, toppedUp: 0 }] },
+        api: null,
+      },
+    })
+    assertElementText(m.container, '.lc-ov-balance-value', '¥0.00')
+    await m.unmount()
+  })
 })
 
 describe('the dropdown', () => {
