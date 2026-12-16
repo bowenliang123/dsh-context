@@ -13,6 +13,7 @@ import {
   fmtDurationCompact,
   providerModelLabelOf,
   runningOnlyForestOf,
+  runningOnlyNodeIdsOf,
   sessionTitlesOf,
   sessionsFaceOf,
   subagentListOf,
@@ -696,5 +697,16 @@ describe('runningOnlyForestOf', () => {
     const view = runningOnlyForestOf(noCurrent)
     assert.deepEqual(view.nodes.map(n => n.id), ['root', 'sub'])
     assert.equal(view.solo, true)
+  })
+
+  test('reduces the running view to a lane id set and tolerates a missing forest', () => {
+    const forest = agentForestOf(snap({
+      root: row({ running: false }),
+      mate: row({ parentId: 'root', origin: 'subagent', running: true }),
+      dead: row({ parentId: 'root', origin: 'subagent' }),
+    }), 'root')
+    assert.ok(forest !== null)
+    assert.deepEqual([...runningOnlyNodeIdsOf(forest)], ['root', 'mate'])
+    assert.equal(runningOnlyNodeIdsOf(null).size, 0)
   })
 })

@@ -633,6 +633,10 @@ export function runningOnlyForestOf(forest: AgentForest): AgentForest {
   }
 }
 
+export function runningOnlyNodeIdsOf(forest: AgentForest | null): ReadonlySet<string> {
+  return new Set(forest === null ? [] : runningOnlyForestOf(forest).nodes.map(node => node.id))
+}
+
 interface BarSeg {
   key: string
   color: string

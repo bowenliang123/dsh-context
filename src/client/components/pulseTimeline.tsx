@@ -57,6 +57,7 @@ interface PulseTimelineProps {
   selectedDelegationKey: string | null
   query: string
   currency: CostCurrency
+  runningOnlyIds: ReadonlySet<string> | null
   pending: boolean
   totalRecords?: number | null
   agentOf: (party: string) => CommsAgent
@@ -109,11 +110,15 @@ export const PulseTimeline = memo((props: PulseTimelineProps): ReactElement => {
     () => pulseTaskLaneIdsOf(timelineItems, tasksByAgent, taskFilterId),
     [taskFilterId, tasksByAgent, timelineItems],
   )
+  const laneCandidates = useMemo(() => {
+    const ids = props.runningOnlyIds
+    return ids === null ? props.lanes : props.lanes.filter(lane => ids.has(lane.agent.id))
+  }, [props.lanes, props.runningOnlyIds])
   const laneView = useMemo(
     () => pulseLaneVisibility(
-      props.lanes, props.scopedRows, props.links, props.selectedAgent, props.query, showQuiet || taskFiltered,
+      laneCandidates, props.scopedRows, props.links, props.selectedAgent, props.query, showQuiet || taskFiltered,
     ),
-    [props.lanes, props.links, props.query, props.scopedRows, props.selectedAgent, showQuiet, taskFiltered],
+    [laneCandidates, props.links, props.query, props.scopedRows, props.selectedAgent, showQuiet, taskFiltered],
   )
   const visibleIds = useMemo(
     () => taskLanes === null ? laneView.visible : laneView.visible.filter(id => taskLanes.has(id)),
@@ -121,7 +126,11 @@ export const PulseTimeline = memo((props: PulseTimelineProps): ReactElement => {
   )
   const matchedIds = laneView.matched
   const laneIds = useMemo(() => new Set(visibleIds), [visibleIds])
-  const laneRecords = useMemo(() => timelineItems.filter(item => laneIds.has(item.to)), [laneIds, timelineItems])
+  const laneRecords = useMemo(
+    () => timelineItems.filter(item => laneIds.has(item.to)
+      && (props.runningOnlyIds === null || laneIds.has(item.from))),
+    [laneIds, props.runningOnlyIds, timelineItems],
+  )
   const taskAt = useMemo(() => {
     const map = new Map<string, FleetTeamTask>()
     for (const item of laneRecords) {
@@ -201,7 +210,7 @@ export const PulseTimeline = memo((props: PulseTimelineProps): ReactElement => {
   }, [props.scopedRows])
   const searching = props.query.trim() !== ''
   const agentSelected = props.selectedAgent !== null
-  const hidden = searching || agentSelected || taskFiltered ? 0 : props.lanes.length - visibleIds.length
+  const hidden = searching || agentSelected || taskFiltered ? 0 : laneCandidates.length - visibleIds.length
   const recordTotal = props.totalRecords ?? (props.scopedRows.length + props.scopedDelegations.length)
   const shownRecords = laneItems.length
   const hasWaterfall = visibleIds.length > 0 || hidden > 0
@@ -330,7 +339,7 @@ export const PulseTimeline = memo((props: PulseTimelineProps): ReactElement => {
             onChange={props.onQuery}
           />
           <span className="lc-pulse-title-actions">
-            {!searching && !agentSelected && !taskFiltered && props.lanes.length > 8 && (showQuiet || hidden > 0) ? (
+            {!searching && !agentSelected && !taskFiltered && laneCandidates.length > 8 && (showQuiet || hidden > 0) ? (
               <button type="button" className="lc-pulse-quiet" aria-pressed={showQuiet} onClick={() => { setShowQuiet(value => !value) }}>
                 {showQuiet ? t('fleet.pulse.hideQuiet') : t('fleet.pulse.showQuiet', { n: hidden })}
               </button>

@@ -5,7 +5,7 @@ import {
   IconRightUpOutlineRegular,
   StateDot,
 } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { AgentForest } from '../agentTree'
+import { runningOnlyNodeIdsOf, type AgentForest } from '../agentTree'
 import {
   fromPartyOf,
   includesAgent,
@@ -543,6 +543,7 @@ export function MissionPulse(props: MissionPulseProps): ReactElement {
   const { t } = props
   const [selectedAgent, setSelectedAgent] = useState<string | null>(null)
   const [hoveredAgent, setHoveredAgent] = useState<string | null>(null)
+  const [runningOnly, setRunningOnly] = useState(false)
   const [selectedEventKey, setSelectedEventKey] = useState<string | null>(null)
   const [selectedDelegationKey, setSelectedDelegationKey] = useState<string | null>(null)
   const [focusedTaskKey, setFocusedTaskKey] = useState<string | null>(null)
@@ -552,6 +553,10 @@ export function MissionPulse(props: MissionPulseProps): ReactElement {
   const [query, setQuery] = useState('')
   const [laneQuery, setLaneQuery] = useState('')
   const [workQuery, setWorkQuery] = useState('')
+  const runningOnlyIds = useMemo(
+    () => (runningOnly ? runningOnlyNodeIdsOf(props.forest) : null),
+    [props.forest, runningOnly],
+  )
   const agentOf = useMemo(
     () => agentResolverOf(props.agents, props.titles, props.attested, t),
     [props.agents, props.attested, props.titles, t],
@@ -728,6 +733,8 @@ export function MissionPulse(props: MissionPulseProps): ReactElement {
               focusId={props.focusMember}
               onHover={setHoveredAgent}
               onSelect={selectAgent}
+              runningOnly={runningOnly}
+              onRunningOnlyChange={setRunningOnly}
               inspector={false}
             />
           </div>
@@ -758,6 +765,7 @@ export function MissionPulse(props: MissionPulseProps): ReactElement {
             onRevealTask={focusTaskId}
             onQuery={setLaneQuery}
             onEnter={props.onEnter}
+            runningOnlyIds={runningOnlyIds}
             t={t}
           />
           <PulseTasks

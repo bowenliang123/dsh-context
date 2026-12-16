@@ -44,6 +44,8 @@ export interface AgentGraphProps {
   focusId?: string | null
   onHover?: (id: string | null) => void
   onSelect?: (id: string) => void
+  runningOnly?: boolean
+  onRunningOnlyChange?: (runningOnly: boolean) => void
   inspector?: boolean
 }
 
@@ -86,8 +88,13 @@ export function makeAgentGraph(
 
     const [internalHover, setInternalHover] = useState<string | null>(null)
     const [showAll, setShowAll] = useState(false)
-    const [runningOnly, setRunningOnly] = useState(false)
-    useEffect(() => { setShowAll(false); setRunningOnly(false) }, [sessionId])
+    const [internalRunningOnly, setInternalRunningOnly] = useState(false)
+    const runningOnly = props.runningOnly ?? internalRunningOnly
+    const setRunningOnly = (value: boolean): void => {
+      if (props.runningOnly === undefined) setInternalRunningOnly(value)
+      props.onRunningOnlyChange?.(value)
+    }
+    useEffect(() => { setShowAll(false); setInternalRunningOnly(false) }, [sessionId])
     const viewForest = useMemo(
       () => (forest !== null && runningOnly ? runningOnlyForestOf(forest) : forest),
       [forest, runningOnly],
