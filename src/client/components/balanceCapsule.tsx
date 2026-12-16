@@ -30,19 +30,37 @@ function symbolOf(currency: string): string {
   return `${currency} `
 }
 
-const CENTS_FORMAT = new Intl.NumberFormat('en-US', {
-  useGrouping: false, minimumFractionDigits: 2, maximumFractionDigits: 2, roundingMode: 'floor',
-} as Intl.NumberFormatOptions)
-
-function centsOf(amount: number): number {
-  return Number(CENTS_FORMAT.format(amount).replace('.', ''))
+function floorFormat(fractionDigits: number): Intl.NumberFormat {
+  return new Intl.NumberFormat('en-US', {
+    useGrouping: false, minimumFractionDigits: fractionDigits, maximumFractionDigits: fractionDigits, roundingMode: 'floor',
+  } as Intl.NumberFormatOptions)
 }
 
+const CENTS_FORMAT = floorFormat(2)
+const SUB_CENT_FORMAT = floorFormat(20)
+
+function scaledUnits(format: Intl.NumberFormat, amount: number): bigint {
+  return BigInt(format.format(amount).replace('.', ''))
+}
+
+function centsOf(amount: number): number {
+  return Number(scaledUnits(CENTS_FORMAT, amount))
+}
+
+const ONE_CENT = scaledUnits(SUB_CENT_FORMAT, 0.01)
+
 function money(entry: PlatformBalanceEntry, field: BalanceField): string {
+  const amount = entry[field]
   const cents = field === 'total'
     ? centsOf(entry.granted) + centsOf(entry.toppedUp)
-    : centsOf(entry[field])
-  return `${symbolOf(entry.currency)}${Math.floor(cents / 100)}.${String(cents % 100).padStart(2, '0')}`
+    : centsOf(amount)
+  const symbol = symbolOf(entry.currency)
+  if (cents === 0 && amount > 0) {
+    const fullCent = field === 'total'
+      && scaledUnits(SUB_CENT_FORMAT, entry.granted) + scaledUnits(SUB_CENT_FORMAT, entry.toppedUp) >= ONE_CENT
+    return `${fullCent ? '' : '<'}${symbol}0.01`
+  }
+  return `${symbol}${Math.floor(cents / 100)}.${String(cents % 100).padStart(2, '0')}`
 }
 
 function joinedMoney(entries: PlatformBalanceEntry[], field: BalanceField): string {

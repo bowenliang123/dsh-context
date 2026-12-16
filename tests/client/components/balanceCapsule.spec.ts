@@ -215,14 +215,41 @@ describe('availability and labels', () => {
     await m.unmount()
   })
 
-  test('a value just below a cent stays at zero', async () => {
+  test('positive sub-cent wallets are shown below a cent for both the account and API arms', async () => {
+    const balances = [
+      { currency: 'CNY', total: 0.009999999999, granted: 0.009999999999, toppedUp: 0 },
+      { currency: 'USD', total: 1e-8, granted: 0, toppedUp: 1e-8 },
+    ]
     const { m } = await open({
       value: {
-        account: { isAvailable: true, balances: [{ currency: 'CNY', total: 0.009999999999, granted: 0.009999999999, toppedUp: 0 }] },
-        api: null,
+        account: { isAvailable: true, balances },
+        api: { isAvailable: true, balances },
       },
     })
-    assertElementText(m.container, '.lc-ov-balance-value', '¥0.00')
+    assertElementText(m.container, '.lc-ov-balance-value', '<¥0.01 + <$0.01')
+    await openPanel(m)
+    const rows = ['<¥0.01 + <$0.01', '¥0.00 + <$0.01', '<¥0.01 + $0.00']
+    assert.deepEqual(options().map(rowValues), [rows, rows])
+    await click(options()[1])
+    assertElementText(m.container, '.lc-ov-balance-value', '<¥0.01 + <$0.01')
+    await m.unmount()
+  })
+
+  test('two sub-cent wallets only show a full cent when their decimal values reach one for both arms', async () => {
+    const balances = [
+      { currency: 'CNY', total: 0.009 + 0.001, granted: 0.009, toppedUp: 0.001 },
+      { currency: 'USD', total: 0.009999999999, granted: 0.006, toppedUp: 0.003999999999 },
+    ]
+    const { m } = await open({
+      value: {
+        account: { isAvailable: true, balances },
+        api: { isAvailable: true, balances },
+      },
+    })
+    assertElementText(m.container, '.lc-ov-balance-value', '¥0.01 + <$0.01')
+    await openPanel(m)
+    const rows = ['¥0.01 + <$0.01', '<¥0.01 + <$0.01', '<¥0.01 + <$0.01']
+    assert.deepEqual(options().map(rowValues), [rows, rows])
     await m.unmount()
   })
 })
