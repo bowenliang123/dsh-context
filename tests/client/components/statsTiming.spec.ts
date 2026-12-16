@@ -5,8 +5,7 @@ import { SPANS, rowOf, timeOf } from './statsFixtures'
 import { Donut, type DonutSegment } from '../../../src/client/components/donut'
 import { makeStatsTiming } from '../../../src/client/components/statsTiming'
 import { type TimingSpan, type TimingTotals, type ContextBreakdown, type Snapshot, type TokenUsage } from '../../../src/shared/types'
-import { assertElementAttribute, assertElementHasClasses, assertElementCount, assertElementExists, assertElementMissing, assertElementText, assertElementTexts, textsOfElements, ControlledResizeObserver, fireMove, makeKit, mount, query, queryAll, text, hover, unhover, focus, blur, pinRect, click } from '../helpers/kit'
-import { TOKEN_CURRENT, TOKEN_NODES, TOKEN_REQUESTS, TOKEN_USAGE } from '../helpers/tokenFixtures'
+import { assertElementAttribute, assertElementHasClasses, assertElementCount, assertElementExists, assertElementMissing, assertElementText, assertElementTexts, textsOfElements, ControlledResizeObserver, makeKit, mount, query, queryAll, text, hover, unhover, focus, blur, pinRect, click } from '../helpers/kit'
 import { makeStatsTokens } from '../../../src/client/components/statsTokens'
 import { clampTipLeft, TipBubble, tipShiftOf, tipShiftStyle, tipShiftTransform, useTipShift } from '../../../src/client/components/tip'
 import { SliceList, type SliceRow } from '../../../src/client/components/sliceList'
@@ -49,12 +48,12 @@ describe('StatsTiming', () => {
       assertElementCount(m.container, '.lc-sl-row', 4, 'every timing slot stays laid out at zero')
       assert.ok(queryAll(m.container, '.lc-sl-row').every(r => r.className.includes('lc-sl-row-dim')))
       assertElementText(m.container, '.lc-donut-center b', '—')
-      assertElementCount(m.container, '.lc-dune', 0, 'a settled session paints no strip frame')
+      assertElementCount(m.container, '.lc-tstrip', 0, 'a settled session paints no strip frame')
       await m.unmount()
     }
     const awaiting = await mount(h(StatsTiming, { timing: null, reserve: true }))
-    assertElementExists(awaiting.container, '.lc-dune', 'the pending card reserves the strip height')
-    assertElementCount(awaiting.container, '.lc-dune-col', 0)
+    assertElementExists(awaiting.container, '.lc-tstrip', 'the pending card reserves the strip height')
+    assertElementCount(awaiting.container, '.lc-tstrip-seg', 0)
     assertElementTexts(awaiting.container, '.lc-sl-sub', ['—', '—', '—', '—'], 'unknown counts stay dashes')
     await awaiting.unmount()
     const zero = await mount(h(StatsTiming, { timing: { wallMs: 0, ttftMs: 0, genMs: 0, calls: 2, toolsMs: 0, toolCalls: 0, tools: {} } }))
@@ -247,49 +246,40 @@ describe('StatsTiming — the session-time strip', () => {
     wallMs: 600_000, ttftMs: 100_000, genMs: 140_000, reasoningMs: 90_000, textMs: 30_000, toolArgMs: 20_000,
     calls: 10, toolsMs: 300_000, toolCalls: 25, tools: { bash: { calls: 15, ms: 200_000 } },
   }
-  function assertImageHot(container: HTMLElement): void {
-    assertElementExists(container, '.lc-dune-base-hot')
-    assert.ok((query(container, '.lc-dune-base-hot').getAttribute('style') ?? '').includes('--color-violet-500'))
-  }
-
   test('an absent or empty spans collection keeps the strip frame while pending and drops it once settled', async () => {
     const collections: (TimingSpan[] | undefined)[] = [undefined, []]
     for (const spans of collections) {
       const settled = await mount(h(StatsTiming, { timing: TIMING, spans }))
       assertElementCount(settled.container, '.lc-sl-row', 4, 'the rows still render')
-      assertElementCount(settled.container, '.lc-dune', 0, 'a settled read paints no frame')
+      assertElementCount(settled.container, '.lc-tstrip', 0, 'a settled read paints no frame')
       await settled.unmount()
       const pending = await mount(h(StatsTiming, { timing: TIMING, spans, reserve: true }))
-      assertElementCount(pending.container, '.lc-dune', 1, 'the frame reserves the strip height')
-      assertElementCount(pending.container, '.lc-dune-col', 0)
+      assertElementCount(pending.container, '.lc-tstrip', 1, 'the frame reserves the strip height')
+      assertElementCount(pending.container, '.lc-tstrip-seg', 0)
       await pending.unmount()
     }
   })
 
-  test('the strip/donut/legend hover link works in both directions: hovering the dune lights its arc and row, a row lights the dune without a tip', async () => {
+  test('the strip/donut/legend hover link works in both directions: a band lights its arc and row, a row lights the spans without a tip', async () => {
     const m = await mount(h(StatsTiming, { timing: SPLIT, spans: SPANS }))
-    const plot = query(m.container, '.lc-dune-plot')
-    pinRect(plot, 1000, 32)
-    await fireMove(plot, 750)
+    const segs = queryAll(m.container, '.lc-tstrip-seg')
+    await hover(segs[3])
     const tip = query(m.container, '.lc-bar-tip')
     assert.ok(tip.className.includes('lc-bar-tip-on'))
     assert.equal(tip.textContent, `Tool runs 15.0s · ${timeOf(26_000)}`)
-    assertElementHasClasses(m.container, '.lc-dune', ['lc-dune-hover'])
-    assert.ok(queryAll(m.container, '.lc-dune-col-on').length > 0)
-    assert.ok(queryAll(m.container, '.lc-dune-col-dim').length > 0)
+    assert.ok(segs[3].className.includes('lc-tstrip-seg-on'))
     assertElementHasClasses(m.container, '.lc-donut', ['lc-donut-dim'])
     assert.ok((queryAll(m.container, '.lc-donut-seg')[4]?.getAttribute('class') ?? '').includes('lc-donut-seg-on'))
     assert.ok(queryAll(m.container, '.lc-sl-row')[4].className.includes('lc-sl-row-on'))
-    await unhover(plot)
-    assertElementAttribute(m.container, '.lc-bar-tip', 'class', 'lc-tip lc-bar-tip')
     await m.unmount()
 
     const mirror = await mount(h(StatsTiming, { timing: SPLIT, spans: SPANS }))
     const rows = queryAll(mirror.container, '.lc-sl-row')
     await hover(rows[1])
-    assertElementHasClasses(mirror.container, '.lc-dune', ['lc-dune-hover'])
-    assert.ok(queryAll(mirror.container, '.lc-dune-col-on').length > 0)
-    assertImageHot(mirror.container)
+    assertElementHasClasses(mirror.container, '.lc-tstrip-bar', ['lc-tstrip-dim'])
+    const on = queryAll(mirror.container, '.lc-tstrip-seg-on')
+    assert.equal(on.length, 1)
+    assert.equal(on[0], queryAll(mirror.container, '.lc-tstrip-seg')[1])
     assertElementAttribute(mirror.container, '.lc-bar-tip', 'class', 'lc-tip lc-bar-tip')
     await mirror.unmount()
   })
@@ -305,23 +295,6 @@ const CURRENT: Snapshot['current'] = { system: 200, tools: 100, user: 300, injec
 const USAGE: TokenUsage = { uncachedInputTokens: 300, outputTokens: 50, cacheReadTokens: 100, cacheWriteTokens: 0 }
 
 describe('StatsTokens', () => {
-  test('paints the Dune strip from nodes and requests, hover-links it to the rows and donut, and reserves it while loading', async () => {
-    const m = await mount(h(StatsTokens, { usage: TOKEN_USAGE, current: TOKEN_CURRENT, breakdown: null, nodes: TOKEN_NODES, requests: TOKEN_REQUESTS }))
-    assertElementExists(m.container, '.lc-dune')
-    const plot = query(m.container, '.lc-dune-plot')
-    pinRect(plot, 1000, 32)
-    await fireMove(plot, 500)
-    assert.ok(query(m.container, '.lc-bar-tip').className.includes('lc-bar-tip-on'))
-    assertElementHasClasses(m.container, '.lc-donut', ['lc-donut-dim'])
-    assert.ok(queryAll(m.container, '.lc-sl-row-on').length > 0)
-    await unhover(plot)
-    await m.unmount()
-
-    const pending = await mount(h(StatsTokens, { usage: TOKEN_USAGE, current: TOKEN_CURRENT, breakdown: null, nodes: [], requests: TOKEN_REQUESTS, reserve: true }))
-    assertElementAttribute(pending.container, '.lc-dune', 'aria-hidden', 'true')
-    await pending.unmount()
-  })
-
   test('the donut center is the chat line total; rows split it by composition', async () => {
     const m = await mount(h(StatsTokens, { usage: USAGE, current: CURRENT, breakdown: null }))
     assertElementText(m.container, '.lc-donut-center b', '450')

@@ -91,25 +91,18 @@ export const RING_COLOR: Record<string, string> = {
   unattributed: 'var(--color-gray-400)',
 }
 
-export interface GeneratedTokens {
+interface GeneratedTokens {
   reasoning?: number
   answers?: number
   calls?: number
 }
 
-export interface BilledLedger {
-  parts: PartsPart[]
-  prompt: PartsPart[]
-  promptAssistant: { thinking: number; answers: number; calls: number }
-  output: { thinking: number; answers: number; calls: number }
-}
-
-export function billedLedger(
+export function billedParts(
   current: Snapshot['current'],
   breakdown: ContextBreakdown | null,
   usage: TokenUsage,
   generated: GeneratedTokens = {},
-): BilledLedger {
+): PartsPart[] {
   const input = usage.uncachedInputTokens + usage.cacheReadTokens + usage.cacheWriteTokens
   const output = countOf(usage.outputTokens)
   const estimated = officialParts(current, breakdown)
@@ -128,7 +121,7 @@ export function billedLedger(
   let promptAnswers = 0
   let promptCalls = 0
   let promptToolResults = 0
-  const promptParts: PartsPart[] = []
+  const parts: PartsPart[] = []
   for (const p of prompt) {
     if (p.key === 'assistant') {
       const nonCall = liveContent > 0
@@ -140,7 +133,7 @@ export function billedLedger(
       continue
     }
     if (p.key === 'tool') promptToolResults = p.value
-    promptParts.push(p)
+    parts.push(p)
   }
   const genThinking = Math.min(genReasoning, output)
   const nonThinking = output - genThinking
@@ -156,24 +149,9 @@ export function billedLedger(
   } else {
     outCalls = nonThinking
   }
-  const parts: PartsPart[] = [
-    ...promptParts.map(p => p.key === 'tool' ? { ...p, key: 'toolCalls', value: promptToolResults + promptCalls + outCalls } : p),
+  return [
+    ...parts.map(p => p.key === 'tool' ? { ...p, key: 'toolCalls', value: promptToolResults + promptCalls + outCalls } : p),
     { key: 'thinking', color: THINKING_COLOR, value: promptThinking + outThinking },
     { key: 'answers', color: ANSWERS_COLOR, value: promptAnswers + outAnswers },
   ]
-  return {
-    parts,
-    prompt,
-    promptAssistant: { thinking: promptThinking, answers: promptAnswers, calls: promptCalls },
-    output: { thinking: outThinking, answers: outAnswers, calls: outCalls },
-  }
-}
-
-export function billedParts(
-  current: Snapshot['current'],
-  breakdown: ContextBreakdown | null,
-  usage: TokenUsage,
-  generated: GeneratedTokens = {},
-): PartsPart[] {
-  return billedLedger(current, breakdown, usage, generated).parts
 }

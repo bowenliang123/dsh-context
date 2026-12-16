@@ -6,7 +6,6 @@ import { IconClock } from '../primitives'
 
 import { SliceList, type SliceRow } from './sliceList'
 import { makeTimingStrip, TIMING_COLOR } from './timingStrip'
-import { DuneReserve } from './duneStrip'
 import type { DonutProps, DonutSegment } from './donut'
 
 interface Slice {
@@ -150,7 +149,12 @@ export function makeStatsTiming(kit: ViewKit, Donut: (props: DonutProps) => Reac
         {props.spans !== undefined && props.spans.length > 0
           ? <TimingStrip spans={props.spans} hoverKey={hoverKey} onHoverKey={setHoverKey} locale={props.locale} />
           : props.reserve === true
-            ? <DuneReserve />
+            ? (
+              <div className="lc-tstrip" aria-hidden="true">
+                <div className="lc-tstrip-wrap"><div className="lc-tstrip-bar" /></div>
+                <div className="lc-tstrip-axis" />
+              </div>
+            )
             : null}
       </div>
     )

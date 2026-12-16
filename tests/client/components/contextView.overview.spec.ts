@@ -248,7 +248,6 @@ describe('ContextView — the sidebar host', () => {
     assertElementCount(panel.container, '.lc-stats', 0, 'the panel drops the context stats')
     assertElementCount(panel.container, '.lc-pi-grid', 0, 'the panel drops the plugin info')
     assertElementCount(panel.container, '.lc-recom', 0, 'the panel drops the recom card')
-    assertElementExists(panel.container, '.lc-head.lc-stats-row', 'the pair row is a grid so both cards share a height')
     assertElementCount(panel.container, '.lc-head > .lc-card', 2, 'the head row keeps its two donut cards')
     assertElementCount(panel.container, '.lc-head > .lc-col-donut', 2, 'token usage and timing')
     await panel.unmount()
@@ -663,31 +662,4 @@ describe('ContextView below-fold lazy mount', () => {
     }
   })
 })
-})
-
-describe('ContextView — Token strip window continuity', () => {
-  test('waits for a complete window, keeps the strip through head lag, and drops it on session change', async () => {
-    const View = makeView(new TestClientCtx())
-    const usage = { uncachedInputTokens: 300, outputTokens: 50, cacheReadTokens: 100, cacheWriteTokens: 0 }
-    const counts = richTimeline().counts
-    assert.ok(counts !== undefined)
-    const full = richTimeline({ droppedNodes: 0 })
-    const lagged = richTimeline({ droppedNodes: 0, counts: { ...counts, steps: counts.steps + 1 } })
-    const incomplete = richTimeline()
-    const props = (sessionId: string, data: ReturnType<typeof richTimeline>) => ({
-      sessionId,
-      useProjection: projectionsFor(data, { tokenUsage: usage }),
-    })
-    const m = await mount(h(View, props('sv-dune', incomplete)))
-    assertElementCount(m.container, '.lc-dune', 0, 'an incomplete node window paints no token strip')
-    await m.update(h(View, props('sv-dune', full)))
-    assertElementCount(m.container, '.lc-dune', 1, 'the complete window paints the token strip')
-    const cols = queryAll(m.container, '.lc-dune-col').length
-    await m.update(h(View, props('sv-dune', lagged)))
-    assertElementCount(m.container, '.lc-dune', 1, 'the strip stays while the live head leads the detail window')
-    assert.equal(queryAll(m.container, '.lc-dune-col').length, cols)
-    await m.update(h(View, props('sv-dune-other', incomplete)))
-    assertElementCount(m.container, '.lc-dune', 0, 'a new session does not inherit the previous strip')
-    await m.unmount()
-  })
 })

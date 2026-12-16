@@ -10,7 +10,6 @@ import {
 } from '../services'
 import { makeContentFetcher, makeHeaderFetcher, useHistoryFace } from '../historyPage'
 import { makeDeltaFetcher } from '../timelineSource'
-import { tokenSequenceCompleteOf } from '../tokenSequence'
 import { useContextSession } from '../sessionData'
 import { COLD_TIMELINE } from '../coldTimeline'
 import { makeDetailNote } from './detailNote'
@@ -135,8 +134,6 @@ export function makeContextView(
     const inSidebar = props.host === 'sidebar'
     const { source, data: sessionData, pressure, breakdown, usage } = useContextSession(props)
     const data = sessionData ?? COLD_TIMELINE
-    const tokenCache = useRef<{ sessionId: typeof sessionId; nodes: SurfaceNode[]; requests: RequestRecord[] } | null>(null)
-    if (tokenCache.current?.sessionId !== sessionId) tokenCache.current = null
     const ensurePart = source.ensurePart
     const headers = projectionOf(props, 'contextHeaders', headersOf)
     const [selectedSeq, setSelectedSeq] = useState<number | null>(null)
@@ -280,7 +277,7 @@ export function makeContextView(
 
     useEffect(() => {
       if (source.detailState !== 'ready') return
-      const timer = setTimeout(() => { ensurePart('spans'); ensurePart('nodes') }, 0)
+      const timer = setTimeout(() => { ensurePart('spans') }, 0)
       return () => { clearTimeout(timer) }
     }, [source.detailState, ensurePart])
     useEffect(() => {
@@ -657,10 +654,7 @@ export function makeContextView(
       return markers[i]
     }
 
-    const spansReserved = source.pending && data.spans === undefined
-    const tokenReserved = source.pending && data.nodes.length === 0 && (data.counts?.steps ?? 0) > 0
-    if (tokenSequenceCompleteOf(data)) tokenCache.current = { sessionId, nodes: data.nodes, requests: data.requests }
-    const tokenData = tokenCache.current
+    const spansReserved = source.detailState !== 'legacy' && source.detailState !== 'failed' && data.spans === undefined
     const head = headlineOf(data, pressure, breakdown)
 
     let activeTurn: number | null = hoverTurn
@@ -893,11 +887,10 @@ export function makeContextView(
             </div>
           </div>
         )}
-        <div className="lc-cols lc-head lc-stats-row">
+        <div className="lc-cols lc-head">
           <StatsTokens usage={usage} current={data.current} breakdown={breakdown}
             generatedReasoning={data.generatedReasoning} generatedAnswerTokens={data.generatedAnswerTokens}
-            generatedCallTokens={data.generatedCallTokens} locale={activeLocale}
-            nodes={tokenData?.nodes} requests={tokenData?.requests} reserve={tokenReserved} />
+            generatedCallTokens={data.generatedCallTokens} />
           <StatsTiming timing={data.timing ?? null} spans={data.spans} locale={activeLocale} reserve={spansReserved} />
         </div>
 
