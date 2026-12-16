@@ -20,6 +20,7 @@
 .lc-overview-num span { color: var(--dsw-alias-label-secondary); }
 .lc-overview-pct { margin-left: auto; font-size: 11px; }
 .lc-overview-pct b { font-size: 20px; color: var(--dsw-alias-label-primary); margin-right: 4px; }
+.lc-stats-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(360px, 100%), 1fr)); grid-auto-rows: 1fr; }
 .lc-col-donut { display: flex; flex-direction: column; }
 .lc-col-donut .lc-donut-row { flex: 1; }
 .lc-donut { position: relative; flex: none; }
@@ -125,21 +126,17 @@ button.lc-ledger-cost-row { appearance: none; border: 0; padding: 0; background:
 a.lc-strip-link { color: inherit; text-decoration: none; }
 a.lc-strip-link:hover .lc-strip-pair b { text-decoration: underline; }
 @container lc-card (max-width: 559px) { .lc-ledger { grid-template-columns: minmax(0, 1fr); } .lc-ledger > * { grid-area: auto; } .lc-core { order: 0; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .lc-core-kv-events { grid-column: 1 / -1; } .lc-ledger-in-head { order: 1; } .lc-ledger-in-chips { order: 2; } .lc-ledger-out-head { order: 3; margin-top: 8px; } .lc-ledger-out-chips { order: 4; } .lc-ledger-in-head2 { order: 5; } .lc-ledger-in-body2 { order: 6; } .lc-ledger-team { order: 7; } }
-.lc-tstrip { margin-top: 10px; }
-.lc-tstrip-wrap { position: relative; }
-.lc-tstrip-bar { position: relative; width: 100%; height: 12px; border-radius: 4px; overflow: hidden; background: color-mix(in srgb, var(--color-neutral-500) 18%, transparent); }
-.lc-tstrip-fill { position: absolute; inset: 0; transform-origin: 0 50%; }
-.lc-tstrip-seg { position: absolute; top: 0; height: 100%; transition: opacity var(--ds-transition-duration, 0.2s) var(--ds-ease-in-out, ease-in-out), filter var(--ds-transition-duration, 0.2s) var(--ds-ease-in-out, ease-in-out); }
-.lc-tstrip-seg-on { filter: brightness(1.18); }
-.lc-tstrip-dim .lc-tstrip-seg { opacity: 0.35; }
-.lc-tstrip-dim .lc-tstrip-seg-on { opacity: 1; }
-.lc-tstrip-gradient { position: absolute; inset: 0; pointer-events: none; transition: opacity var(--ds-transition-duration, 0.2s) var(--ds-ease-in-out, ease-in-out); }
-.lc-tstrip-gradient-base { transition: opacity var(--ds-transition-duration, 0.2s) var(--ds-ease-in-out, ease-in-out); }
-.lc-tstrip-dim .lc-tstrip-gradient-base { opacity: 0.35; }
-.lc-tstrip-axis { position: relative; height: 13px; margin-top: 5px; font-size: 10px; line-height: 13px; color: var(--dsw-alias-label-secondary); font-variant-numeric: tabular-nums; }
-.lc-tstrip-tick { position: absolute; transform: translateX(-50%); white-space: nowrap; }
-.lc-tstrip-tick::before { content: ''; position: absolute; left: 50%; top: -4px; width: 1px; height: 3px; background: var(--dsw-alias-border-l1); }
-.lc-tstrip-tick-first { transform: none; }
-.lc-tstrip-tick-first::before { left: 0; }
-.lc-tstrip-tick-last { transform: translateX(-100%); }
-.lc-tstrip-tick-last::before { left: auto; right: 0; }
+.lc-dune { position: relative; margin: 6px calc(-1 * var(--lc-card-px, 8px)) calc(-1 * var(--lc-card-pb, 7px)); }
+.lc-dune-plot { position: relative; cursor: crosshair; touch-action: pan-y; }
+.lc-dune-field { position: relative; width: 100%; height: 22px; overflow: hidden; pointer-events: none; }
+.lc-dune-col { position: absolute; bottom: 0; display: block; background-repeat: repeat; pointer-events: none; transition: opacity var(--ds-transition-duration, 0.2s) var(--ds-ease-in-out, ease-in-out); }
+.lc-dune-col-dim { opacity: 0.14; }
+.lc-dune-col-on { opacity: 1; }
+.lc-dune-base { position: relative; width: 100%; height: 10px; overflow: hidden; border-radius: 0 0 9px 9px; background: color-mix(in srgb, var(--color-neutral-500) 18%, transparent); }
+body:not([data-ds-dark-theme]) .lc-dune-base { border-radius: 0 0 11px 11px; }
+.lc-dune-base-base, .lc-dune-base-hot { position: absolute; inset: 0; background-size: 100% 100%; background-repeat: no-repeat; transition: opacity var(--ds-transition-duration, 0.2s) var(--ds-ease-in-out, ease-in-out); }
+.lc-dune-base-hot { opacity: 0; }
+.lc-dune-hover .lc-dune-base-base { opacity: 0.35; }
+.lc-dune-hover .lc-dune-base-hot { opacity: 1; }
+.lc-dune-sheen { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(255, 255, 255, 0.16), transparent 50%, rgba(0, 0, 0, 0.14)); }
+.lc-dune .lc-bar-tip { max-width: min(240px, 80%); }

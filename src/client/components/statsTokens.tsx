@@ -1,5 +1,5 @@
 import { useState, type ReactElement } from 'react'
-import type { ContextBreakdown, Snapshot, TokenUsage } from '../../shared/types'
+import type { ContextBreakdown, RequestRecord, Snapshot, SurfaceNode, TokenUsage } from '../../shared/types'
 import { billedParts } from '../categories'
 import { cacheHitPercent } from '../format'
 import { numOf } from '../services'
@@ -9,26 +9,27 @@ import { IconDatabase } from '../primitives'
 import { SliceList } from './sliceList'
 import type { DonutProps } from './donut'
 import { tokenRowsOf } from './tokenRows'
+import { makeTokenStrip } from './tokenStrip'
 
 const NO_USAGE: TokenUsage = { uncachedInputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0 }
 
-export function makeStatsTokens(kit: ViewKit, Donut: (props: DonutProps) => ReactElement): (props: {
+export interface StatsTokensProps {
   usage: TokenUsage | null
   current: Snapshot['current']
   breakdown: ContextBreakdown | null
   generatedReasoning?: number
   generatedAnswerTokens?: number
   generatedCallTokens?: number
-}) => ReactElement {
+  locale?: string
+  nodes?: readonly SurfaceNode[]
+  requests?: readonly RequestRecord[]
+  reserve?: boolean
+}
+
+export function makeStatsTokens(kit: ViewKit, Donut: (props: DonutProps) => ReactElement): (props: StatsTokensProps) => ReactElement {
   const { t, fmt } = kit
-  return function StatsTokens(props: {
-    usage: TokenUsage | null
-    current: Snapshot['current']
-    breakdown: ContextBreakdown | null
-    generatedReasoning?: number
-    generatedAnswerTokens?: number
-    generatedCallTokens?: number
-  }): ReactElement {
+  const TokenStrip = makeTokenStrip(kit)
+  return function StatsTokens(props: StatsTokensProps): ReactElement {
     const [hoverKey, setHoverKey] = useState<string | null>(null)
     const input = props.usage !== null
       ? numOf(props.usage.uncachedInputTokens) + numOf(props.usage.cacheReadTokens) + numOf(props.usage.cacheWriteTokens)
@@ -67,6 +68,20 @@ export function makeStatsTokens(kit: ViewKit, Donut: (props: DonutProps) => Reac
           />
           <SliceList rows={rows} hoverKey={hoverKey} onHoverKey={setHoverKey} />
         </div>
+        <TokenStrip
+          usage={props.usage}
+          current={props.current}
+          breakdown={props.breakdown}
+          generatedReasoning={props.generatedReasoning}
+          generatedAnswerTokens={props.generatedAnswerTokens}
+          generatedCallTokens={props.generatedCallTokens}
+          locale={props.locale}
+          nodes={props.nodes}
+          requests={props.requests}
+          reserve={props.reserve}
+          hoverKey={hoverKey}
+          onHoverKey={setHoverKey}
+        />
       </div>
     )
   }

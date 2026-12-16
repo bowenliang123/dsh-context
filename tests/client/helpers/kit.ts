@@ -225,6 +225,12 @@ export async function unhover(el: Element): Promise<void> {
   })
 }
 
+export async function fireMove(el: Element, clientX: number): Promise<void> {
+  await act(async () => {
+    el.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX }))
+  })
+}
+
 export async function focus(el: Element): Promise<void> {
   await act(async () => {
     el.dispatchEvent(new FocusEvent('focusin', { bubbles: true }))

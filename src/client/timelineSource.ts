@@ -14,6 +14,7 @@ export type { DeltaFetcher, FactsRead, HistoryCursor, HistoryFetcher } from './d
 export interface TimelineSource {
   data: ContextTimeline | null
   detailState: DetailState
+  pending: boolean
   retryDetail: () => void
   ensurePart: (part: FactPart, window?: FactWindow) => void
   ensureHistory: () => void
@@ -58,16 +59,16 @@ export function useTimelineSource(props: SessionStandardProps): TimelineSource {
     const ensureHistory = store !== null ? store.ensureHistory : noopEnsureHistory
     if (head !== null && !slim) {
       noteCostPending(head.costRead)
-      return { data: withZeroedCacheReads(head), detailState: 'legacy', retryDetail: noopRetry, ensurePart: noopEnsurePart, ensureHistory: noopEnsureHistory }
+      return { data: withZeroedCacheReads(head), detailState: 'legacy', pending: false, retryDetail: noopRetry, ensurePart: noopEnsurePart, ensureHistory: noopEnsureHistory }
     }
     const base = head ?? detail?.head ?? null
     if (base === null) {
       const failed = store !== null && (snap.failed || detail !== null)
-      return { data: null, detailState: failed ? 'failed' : 'loading', retryDetail: retry, ensurePart, ensureHistory }
+      return { data: null, detailState: failed ? 'failed' : 'loading', pending: snap.pending, retryDetail: retry, ensurePart, ensureHistory }
     }
     if (detail === null) {
       noteCostPending(base.costRead)
-      return { data: base, detailState: snap.failed ? 'failed' : 'loading', retryDetail: retry, ensurePart, ensureHistory }
+      return { data: base, detailState: snap.failed ? 'failed' : 'loading', pending: snap.pending, retryDetail: retry, ensurePart, ensureHistory }
     }
     noteCostPending(detail.head?.costRead ?? base.costRead)
     const data: ContextTimeline = {
@@ -88,6 +89,6 @@ export function useTimelineSource(props: SessionStandardProps): TimelineSource {
       ...(detail.commandStats !== undefined ? { commandStats: detail.commandStats } : {}),
       ...(detail.spans !== undefined ? { spans: detail.spans } : {}),
     }
-    return { data: withZeroedCacheReads(data), detailState: 'ready', retryDetail: retry, ensurePart, ensureHistory }
+    return { data: withZeroedCacheReads(data), detailState: 'ready', pending: snap.pending, retryDetail: retry, ensurePart, ensureHistory }
   }, [head, slim, store, snap])
 }

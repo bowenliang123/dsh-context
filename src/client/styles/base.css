@@ -3,12 +3,12 @@ body:not([data-ds-dark-theme]) { --lc-gap: 9px; --lc-canvas: var(--dsw-static-ne
 .lc-root { padding: var(--lc-gap); overflow-y: auto; height: 100%; box-sizing: border-box; background: var(--lc-canvas, transparent); color: var(--dsw-alias-label-primary); font-size: 13px; }
 .lc-title-icon { flex: none; }
 .lc-title-label { padding-right: 30px; }
-.lc-card { background: var(--dsw-alias-bg-layer-1); border: 1px solid var(--dsw-alias-border-l2); border-radius: 10px; padding: 14px 16px; margin-bottom: 14px; }
+.lc-card { background: var(--dsw-alias-bg-layer-1); border: 1px solid var(--dsw-alias-border-l2); border-radius: 10px; padding: 14px 16px; margin-bottom: 14px; --lc-card-px: 16px; --lc-card-pb: 14px; }
 body:not([data-ds-dark-theme]) .lc-card { border-radius: 12px; box-shadow: var(--lc-shadow-card); }
-.lc-root .lc-card { box-sizing: border-box; padding: 7px 8px; margin-bottom: var(--lc-gap); container: lc-card / inline-size; }
+.lc-root .lc-card { box-sizing: border-box; padding: 7px 8px; margin-bottom: var(--lc-gap); container: lc-card / inline-size; --lc-card-px: 8px; --lc-card-pb: 7px; }
 .lc-modal-card .lc-card, .lc-ov-page .lc-card { container: lc-card / inline-size; }
 .lc-root .lc-cols { gap: var(--lc-gap); margin-bottom: var(--lc-gap); }
-body:not([data-ds-dark-theme]) .lc-root .lc-card { padding: 8px 9px; }
+body:not([data-ds-dark-theme]) .lc-root .lc-card { padding: 8px 9px; --lc-card-px: 9px; --lc-card-pb: 8px; }
 .lc-card-title { font-weight: 600; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 body:not([data-ds-dark-theme]) .lc-card-title { padding-bottom: 7px; margin-bottom: 9px; border-bottom: var(--lc-line-strong); }
 body:not([data-ds-dark-theme]) .lc-stat { box-shadow: var(--lc-shadow-tile); }
