@@ -4,7 +4,7 @@ import { describe, test } from 'vitest'
 import type { TimingSpan } from '../../../src/shared/types'
 import { makeTimingStrip, timingGradientOf } from '../../../src/client/components/timingStrip'
 import { assertElementAttribute, assertElementHasClasses, assertElementCount, assertElementText, assertTextIncludesAll, flush, makeKit, mount, query, queryAll, hover, unhover } from '../helpers/kit'
-import { SPANS, timeOf } from './statsFixtures'
+import { SPANS, TURN_REQUESTS, timeOf } from './statsFixtures'
 
 const kit = makeKit()
 const Strip = makeTimingStrip(kit)
@@ -27,6 +27,7 @@ describe('TimingStrip', () => {
     assert.ok(ticks[0].className.includes('lc-tstrip-tick-first'))
     assert.ok(!ticks[2].className.includes('lc-tstrip-tick-first') && !ticks[2].className.includes('lc-tstrip-tick-last'))
     assert.ok(ticks[4].className.includes('lc-tstrip-tick-last'))
+    assertElementCount(m.container, '.lc-tstrip-turn', 0, 'no turn metadata leaves no turn ticks')
     assertElementAttribute(m.container, '.lc-tstrip', 'role', 'img')
     assertElementAttribute(m.container, '.lc-tstrip', 'aria-label', kit.t('timing.strip'), 'the accessible name is the localized strip description')
     const zh = await mount(h(makeTimingStrip(makeKit('zh')), { spans: SPANS }))
@@ -36,18 +37,18 @@ describe('TimingStrip', () => {
     await m.unmount()
   })
 
-  test('the readout axis precedes the band and each tick notch wears its band kind', async () => {
-    const m = await mount(h(Strip, { spans: SPANS }))
+  test('turn-boundary ticks replace the quartile notches at the real cumulative turn ends', async () => {
+    const m = await mount(h(Strip, { spans: SPANS, requests: TURN_REQUESTS }))
     const strip = query(m.container, '.lc-tstrip')
     assert.equal(strip.children[0].className, 'lc-tstrip-axis')
     assert.equal(strip.children[1].className, 'lc-tstrip-wrap')
-    assert.deepEqual(queryAll(m.container, '.lc-tstrip-tick').map(t => t.style.getPropertyValue('--lc-tick')), [
-      'var(--color-blue-500)',
-      'var(--color-violet-500)',
-      'var(--color-teal-500)',
-      'var(--color-teal-500)',
-      'var(--color-slate-400)',
+    const turns = queryAll(m.container, '.lc-tstrip-turn')
+    assert.deepEqual(turns.map(t => t.style.left), ['37.5%', '50%'])
+    assert.deepEqual(turns.map(t => t.getAttribute('title')), [
+      kit.t('tip.turn', { t: 1, n: kit.fmt(2) }),
+      kit.t('tip.turn1', { t: 2 }),
     ])
+    assert.equal(query(m.container, '.lc-tstrip-axis').textContent?.replace(/\s+/g, ''), '010.0s20.0s30.0s40.0s', 'no visible turn numerals')
     await m.unmount()
   })
 

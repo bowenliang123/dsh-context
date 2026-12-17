@@ -891,7 +891,8 @@ export function makeContextView(
           <StatsTokens usage={usage} current={data.current} breakdown={breakdown}
             generatedReasoning={data.generatedReasoning} generatedAnswerTokens={data.generatedAnswerTokens}
             generatedCallTokens={data.generatedCallTokens} />
-          <StatsTiming timing={data.timing ?? null} spans={data.spans} locale={activeLocale} reserve={spansReserved} />
+          <StatsTiming timing={data.timing ?? null} spans={data.spans} requests={data.requests}
+            locale={activeLocale} reserve={spansReserved} />
         </div>
 
         <div className="lc-cols lc-cols-main">

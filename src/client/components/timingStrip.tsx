@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState, type ReactElement } from 'react'
-import type { TimingSpan } from '../../shared/types'
+import type { RequestRecord, TimingSpan } from '../../shared/types'
 import type { ViewKit } from '../viewkit'
+import { timingTurnTicksOf, type TimingTurnTick } from './timingTurns'
 
 export const TIMING_COLOR: Record<TimingSpan['kind'], string> = {
   ttft: 'var(--color-blue-500)',
@@ -68,13 +69,15 @@ interface StripBand {
 
 export function makeTimingStrip(kit: ViewKit): (props: {
   spans: TimingSpan[]
+  requests?: RequestRecord[]
   hoverKey?: string | null
   onHoverKey?: (key: string | null) => void
   locale?: string
 }) => ReactElement | null {
-  const { t, fmtDuration, fmtTime } = kit
+  const { t, fmt, fmtDuration, fmtTime } = kit
   return function TimingStrip(props: {
     spans: TimingSpan[]
+    requests?: RequestRecord[]
     hoverKey?: string | null
     onHoverKey?: (key: string | null) => void
     locale?: string
@@ -101,8 +104,8 @@ export function makeTimingStrip(kit: ViewKit): (props: {
           tip: `${t(KIND_LABEL[s.kind])} ${fmtDuration(s.end - s.start)} · ${fmtTime(s.start)}`,
         }
       })
-      return { bands, total }
-    }, [props.spans, t, fmtDuration, fmtTime, props.locale])
+      return { bands, total, turnTicks: timingTurnTicksOf(valid, props.requests, total) }
+    }, [props.spans, props.requests, t, fmtDuration, fmtTime, props.locale])
     const dense = model !== null && model.bands.length > TIMING_DOM_MAX
     const hoverKey = props.hoverKey
     const baseGradient = useMemo(
@@ -119,6 +122,8 @@ export function makeTimingStrip(kit: ViewKit): (props: {
     if (model === null) return null
     const bands = model.bands
     const total = model.total
+    const turnTitle = (tick: TimingTurnTick): string =>
+      tick.steps > 1 ? t('tip.turn', { t: tick.turn, n: fmt(tick.steps) }) : t('tip.turn1', { t: tick.turn })
     const hovering = hoverKey !== null && hoverKey !== undefined && bands.some(b => b.kind === hoverKey)
     const onDenseMove = (e: { clientX: number; currentTarget: HTMLDivElement }): void => {
       const rect = e.currentTarget.getBoundingClientRect()
@@ -144,10 +149,18 @@ export function makeTimingStrip(kit: ViewKit): (props: {
               <span
                 key={frac}
                 className={`lc-tstrip-tick${i === 0 ? ' lc-tstrip-tick-first' : i === TICK_FRACS.length - 1 ? ' lc-tstrip-tick-last' : ''}`}
-                style={{ left: `${frac * 100}%`, ['--lc-tick' as string]: TIMING_COLOR[bands[timingBandAt(bands, frac * 100)].kind] }}
+                style={{ left: `${frac * 100}%` }}
               >{ms === 0 ? '0' : fmtDuration(ms)}</span>
             )
           })}
+          {model.turnTicks.map(tick => (
+            <i
+              key={tick.turn}
+              className="lc-tstrip-turn"
+              style={{ left: `${tick.leftPct}%` }}
+              title={turnTitle(tick)}
+            />
+          ))}
         </div>
         <div className="lc-tstrip-wrap">
           <div

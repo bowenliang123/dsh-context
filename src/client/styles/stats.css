@@ -132,11 +132,9 @@ body:not([data-ds-dark-theme]) .lc-tstrip { margin-inline: -9px; }
 .lc-tstrip-axis { position: relative; height: 15px; margin-bottom: 5px; font-size: 10px; line-height: 15px; color: var(--dsw-alias-label-secondary); font-variant-numeric: tabular-nums; }
 .lc-tstrip-axis::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: color-mix(in srgb, var(--dsw-alias-label-secondary) 18%, transparent); }
 .lc-tstrip-tick { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
-.lc-tstrip-tick::before { content: ''; position: absolute; left: 50%; top: 100%; width: 1px; height: 5px; background: var(--lc-tick, var(--dsw-alias-border-l1)); opacity: 0.7; }
+.lc-tstrip-turn { position: absolute; top: 100%; width: 9px; height: 5px; cursor: help; transform: translateX(-50%); background: linear-gradient(to right, transparent 4px, color-mix(in srgb, var(--dsw-alias-label-secondary) 50%, transparent) 4px 5px, transparent 5px); }
 .lc-tstrip-tick-first { transform: translateX(2px); }
-.lc-tstrip-tick-first::before { left: -2px; }
 .lc-tstrip-tick-last { transform: translateX(calc(-100% - 2px)); }
-.lc-tstrip-tick-last::before { left: auto; right: -2px; }
 .lc-tstrip-wrap { position: relative; }
 .lc-tstrip-bar { position: relative; width: 100%; height: 8px; border-radius: 4px 4px 9px 9px; overflow: hidden; background: color-mix(in srgb, var(--color-neutral-500) 18%, transparent); }
 body:not([data-ds-dark-theme]) .lc-tstrip-bar { border-radius: 4px 4px 11px 11px; }

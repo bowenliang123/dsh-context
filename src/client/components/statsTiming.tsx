@@ -1,5 +1,5 @@
 import { useState, type ReactElement } from 'react'
-import type { TimingSpan, TimingTotals } from '../../shared/types'
+import type { RequestRecord, TimingSpan, TimingTotals } from '../../shared/types'
 import type { ViewKit } from '../viewkit'
 import { activeMsOf } from '../services'
 import { IconClock } from '../primitives'
@@ -34,6 +34,7 @@ function formatTokensPerSecond(tps: number): string {
 export interface StatsTimingProps {
   timing: TimingTotals | null
   spans?: TimingSpan[]
+  requests?: RequestRecord[]
   locale?: string
   reserve?: boolean
   note?: string
@@ -147,7 +148,7 @@ export function makeStatsTiming(kit: ViewKit, Donut: (props: DonutProps) => Reac
           <SliceList rows={rows} hoverKey={hoverKey} onHoverKey={setHoverKey} />
         </div>
         {props.spans !== undefined && props.spans.length > 0
-          ? <TimingStrip spans={props.spans} hoverKey={hoverKey} onHoverKey={setHoverKey} locale={props.locale} />
+          ? <TimingStrip spans={props.spans} requests={props.requests} hoverKey={hoverKey} onHoverKey={setHoverKey} locale={props.locale} />
           : props.reserve === true
             ? (
               <div className="lc-tstrip" aria-hidden="true">
