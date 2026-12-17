@@ -252,13 +252,16 @@ describe('window stability', () => {
 })
 
 describe('zoomed overlays', () => {
-  test('the turn strip grows a label for every block that now reads', async () => {
-    const m = await mount(h(TimelineOverview, propsOf(steps(TOTAL, 10))))
-    assertElementTexts(m.container, '.lc-turn-label', ['2', '3', '4', '5'])
+  test('the turn strip labels blocks by width and adds labels as zoom widens them', async () => {
+    const expected = Array.from({ length: TOTAL }, (_, i) => String(i + 1))
+    const m = await mount(h(TimelineOverview, propsOf(steps(TOTAL))))
+    assertElementCount(m.container, '.lc-turn-label', 0)
     const wrap = query(m.container, '.lc-chart-wrap')
     probeScroll(query(m.container, '.lc-chart-scroll'), PANE)
     await wheelAt(wrap, 0, -300, { clientX: 300 })
-    assertElementTexts(m.container, '.lc-turn-label', ['1', '2', '3', '4', '5'])
+    assertElementTexts(m.container, '.lc-turn-label', expected.slice(0, 9), 'one-digit turns fit before two-digit turns')
+    await wheelAt(wrap, 0, -300, { clientX: 300 })
+    assertElementTexts(m.container, '.lc-turn-label', expected)
     await m.unmount()
   })
 

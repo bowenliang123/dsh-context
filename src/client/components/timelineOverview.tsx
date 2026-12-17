@@ -153,24 +153,6 @@ function bandAt(geo: RibbonGeometry, f: number, n: number, y: number): RibbonBan
   return null
 }
 
-function wideQuartiles(groups: { count: number }[]): number[] {
-  const total = groups.reduce((s, g) => s + g.count, 0)
-  const picks: number[] = []
-  for (const q of FLAG_FRACS) {
-    let acc = 0
-    let pick = groups.length - 1
-    for (let g = 0; g + 1 < groups.length; g++) {
-      acc += groups[g].count
-      if (acc > q * total) {
-        pick = g
-        break
-      }
-    }
-    if (!picks.includes(pick)) picks.push(pick)
-  }
-  return picks
-}
-
 export function makeTimelineOverview(kit: ViewKit): (props: TimelineOverviewProps) => ReactElement | null {
   const fmtSigned = (v: number): string => (v > 0 ? '+' : '') + kit.fmt(v)
 
@@ -332,10 +314,7 @@ export function makeTimelineOverview(kit: ViewKit): (props: TimelineOverviewProp
     }
     const flagRecords = [...new Set(FLAG_FRACS.map(q => Math.round(q * (n - 1))))].filter(idx => idx > 0)
     const flagLabel = (idx: number): number => (props.granularity === 'step' ? idx + 1 : requests[idx].turn ?? 0)
-    const flagGroups = wideQuartiles(groups)
     const turnLabelFits = (gi: number): boolean => {
-      if (flagGroups.includes(gi)) return true
-      if (!zoomed) return false
       const grp = groups[gi]
       return grp.count / n * contentWidth >= String(grp.turn).length * TURN_LABEL_CHAR_PX + TURN_LABEL_PAD_PX
     }

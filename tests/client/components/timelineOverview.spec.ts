@@ -277,7 +277,7 @@ describe('TimelineOverview flags and markers', () => {
     flags.slice(0, 3).forEach((f, i) => { assert.ok(Math.abs(parseFloat(f.style.left) - (i + 1) / 4 * 100) < 1e-9, f.style.left) })
     assert.equal(flags[3].style.left, 'calc(100% - 1px)')
     assert.deepEqual(flags.map(f => query(f, '.lc-timeline-flag-label').textContent), ['2', '3', '4', '5'])
-    assertElementTexts(m.container, '.lc-turn-label', ['2', '3', '4', '5'])
+    assertElementTexts(m.container, '.lc-turn-label', ['1', '2', '3', '4', '5'])
     const blocks = queryAll(m.container, '.lc-turn')
     assert.equal(blocks.length, 5)
     assert.deepEqual(blocks.map(b => b.style.flexGrow), ['1', '1', '1', '1', '1'])
@@ -295,13 +295,13 @@ describe('TimelineOverview flags and markers', () => {
     assertElementTexts(tail.container, '.lc-turn-label', ['1', '2', '3'])
     await tail.unmount()
     const tailSteps = await mount(h(TimelineOverview, overviewPropsOf(wideTail)))
-    assertElementTexts(tailSteps.container, '.lc-turn-label', ['3'], 'a wide tail turn carries every strip quartile its width holds')
+    assertElementTexts(tailSteps.container, '.lc-turn-label', ['3'], 'only the wide tail turn has room for its label')
     await tailSteps.unmount()
 
     const absolutes = aggregateByTurn([301, 302, 303, 304, 305].map((turn, i) => req(i + 1, { turn, step: 0 })))
     const absoluteMount = await mount(h(TimelineOverview, overviewPropsOf(absolutes, { granularity: 'turn' })))
     assertElementTexts(absoluteMount.container, '.lc-timeline-flag-label', ['302', '303', '304', '305'])
-    assertElementTexts(absoluteMount.container, '.lc-turn-label', ['302', '303', '304', '305'])
+    assertElementTexts(absoluteMount.container, '.lc-turn-label', ['301', '302', '303', '304', '305'])
     await absoluteMount.unmount()
   })
 
@@ -506,6 +506,18 @@ describe('TimelineOverview pointer interaction', () => {
 
 describe('TimelineOverview turn strip', () => {
   const reqs = [1, 2, 3, 4, 5, 6].map(i => req(i, { turn: Math.ceil(i / 3), step: (i - 1) % 3 }))
+
+  test('fit-width labels follow block width instead of quartile position', async () => {
+    const counts = [70, 1, 1, 20, 5, 3]
+    const list: RequestRecord[] = []
+    counts.forEach((count, gi) => {
+      for (let i = 0; i < count; i++) list.push(req(list.length + 1, { turn: gi + 1, step: i }))
+    })
+    const m = await mount(h(TimelineOverview, overviewPropsOf(list)))
+    assert.deepEqual(queryAll(m.container, '.lc-turn').map(b => b.style.flexGrow), counts.map(String))
+    assertElementTexts(m.container, '.lc-turn-label', ['1', '4', '5', '6'])
+    await m.unmount()
+  })
 
   test('the active turn washes the plot outside its range and relays strip hover and clicks', async () => {
     const spies = { hoverTurn: [] as (number | null)[], pickTurn: [] as number[] }

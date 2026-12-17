@@ -5,6 +5,7 @@ import { DICT_EN } from '../../../src/client/i18n'
 import { type OverviewAutoSteps, type SurfaceNode } from '../../../src/shared/types'
 import { TestClientCtx, TestLocale, asClientCtx } from '../helpers/harness'
 import { click, flush, mount, pinRect, query, queryAll, text, until, silenceWindowErrors, makeKit, assertElementCount, assertElementExists, assertElementMissing, assertElementTexts, assertTextIncludesAll, assertElementText } from '../helpers/kit'
+import { restoreLayout, stubClientSizes } from '../helpers/layout'
 import { buttonByText, makeView, mountRich, projectionsFor, settingsWith, T0, timeline, richTimeline } from './contextViewHarness'
 import { createContextSettings } from '../../../src/client/settings'
 import { makeAgentHeads } from '../../../src/client/agentHeads'
@@ -12,6 +13,10 @@ import { makeContextView, browserCapOf } from '../../../src/client/components/co
 import { pickValue } from './browserHarness'
 
 describe('contextView.overview', () => {
+
+afterEach(() => {
+  restoreLayout()
+})
 
 function stepsTimeline(n: number) {
   return timeline({
@@ -65,6 +70,7 @@ describe('ContextView — overview face', () => {
   })
 
   test('the overview face swaps the bars for a full-width ribbon with the same detail flow', async () => {
+    stubClientSizes({ 'lc-chart-scroll': { width: 400 } })
     const m = await mountRich('sv-overview-ribbon')
     await click(buttonByText(m.container, DICT_EN['timeline.overview']))
     assertElementCount(m.container, '.lc-bar', 0)
