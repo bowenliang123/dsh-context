@@ -44,6 +44,7 @@ import { makeStatsContext, makeSubagentCost, type StatsEventKind, type StatsJump
 import { makeStatsTiming } from './statsTiming'
 import { makeStatsTokens } from './statsTokens'
 import { useTokenWindow } from './tokenStrip'
+import { useStatsCardLink } from './statsLink'
 import { makeLegend, makeStackedBar } from './stackedBar'
 import { makeTimelineChart } from './timelineChart'
 import { aggregateByTurn, attachMarkers, boundaryIndex, jumpTargetOf, turnStepsOf } from './timelineModel'
@@ -136,6 +137,7 @@ export function makeContextView(
     const { source, data: sessionData, pressure, breakdown, usage } = useContextSession(props)
     const data = sessionData ?? COLD_TIMELINE
     const ensurePart = source.ensurePart
+    const cardLink = useStatsCardLink()
     const headers = projectionOf(props, 'contextHeaders', headersOf)
     const [selectedSeq, setSelectedSeq] = useState<number | null>(null)
     const [hoveredSeq, setHoveredSeq] = useState<number | null>(null)
@@ -892,9 +894,10 @@ export function makeContextView(
           </div>
         )}
         <div className="lc-cols lc-head">
-          <StatsTokens {...token.stats} locale={activeLocale} nodes={token.nodes} requests={token.requests} reserve={token.reserve} />
+          <StatsTokens {...token.stats} locale={activeLocale} nodes={token.nodes} requests={token.requests} reserve={token.reserve}
+            linkKey={cardLink.tokenLink} onLink={cardLink.onTokenHover} />
           <StatsTiming timing={data.timing ?? null} spans={data.spans} requests={data.requests}
-            locale={activeLocale} reserve={spansReserved} />
+            locale={activeLocale} reserve={spansReserved} linkKey={cardLink.timingLink} onLink={cardLink.onTimingHover} />
         </div>
 
         <div className="lc-cols lc-cols-main">

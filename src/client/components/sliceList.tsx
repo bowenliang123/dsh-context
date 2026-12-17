@@ -14,12 +14,16 @@ export interface SliceListProps {
   rows: SliceRow[]
   hoverKey?: string | null
   onHoverKey?: (key: string | null) => void
+  onPointerHover?: (key: string | null) => void
 }
 
 export function SliceList(props: SliceListProps): ReactElement {
   const setHoverKey = props.onHoverKey
   return (
-    <div className="lc-sl flex-auto @max-[240px]/lc-card:basis-full" onMouseLeave={() => { setHoverKey?.(null) }}>
+    <div className="lc-sl flex-auto @max-[240px]/lc-card:basis-full" onMouseLeave={() => {
+      setHoverKey?.(null)
+      props.onPointerHover?.(null)
+    }}>
       {props.rows.map(r => (
         <div
           key={r.key}
@@ -32,7 +36,10 @@ export function SliceList(props: SliceListProps): ReactElement {
             onFocus: () => { setHoverKey(r.key) },
             onBlur: () => { setHoverKey(null) },
           })}
-          onMouseEnter={() => { setHoverKey?.(r.key) }}
+          onMouseEnter={() => {
+            setHoverKey?.(r.key)
+            props.onPointerHover?.(r.key)
+          }}
         >
           <div className="lc-sl-main">
             <i className="lc-sl-dot" style={{ background: r.color }} />

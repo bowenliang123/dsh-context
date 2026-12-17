@@ -4,7 +4,7 @@ import { act, createElement as h, useState } from 'react'
 import { DICT_EN } from '../../../src/client/i18n'
 import { type OverviewAutoSteps, type SurfaceNode } from '../../../src/shared/types'
 import { TestClientCtx, TestLocale, asClientCtx } from '../helpers/harness'
-import { click, flush, mount, pinRect, query, queryAll, text, until, silenceWindowErrors, makeKit, assertElementCount, assertElementExists, assertElementMissing, assertElementTexts, assertTextIncludesAll, assertElementText } from '../helpers/kit'
+import { blur, click, flush, focus, hover, mount, pinRect, query, queryAll, text, unhover, until, silenceWindowErrors, makeKit, assertElementCount, assertElementExists, assertElementHasClasses, assertElementMissing, assertElementTexts, assertTextIncludesAll, assertElementText } from '../helpers/kit'
 import { restoreLayout, stubClientSizes } from '../helpers/layout'
 import { buttonByText, makeView, mountRich, projectionsFor, settingsWith, T0, timeline, richTimeline } from './contextViewHarness'
 import { createContextSettings } from '../../../src/client/settings'
@@ -701,5 +701,90 @@ describe('ContextView — Token strip window continuity', () => {
     await m.update(h(View, props('sv-token-other', incomplete)))
     assertElementCount(m.container, '.lc-tstrip', 0, 'a new session does not inherit the previous strip')
     await m.unmount()
+  })
+})
+
+describe('ContextView — cross-card stats hover links', () => {
+  test('the three strong pairs highlight across the token and timing cards', async () => {
+    const View = makeView(new TestClientCtx())
+    const usage = { uncachedInputTokens: 300, outputTokens: 50, cacheReadTokens: 100, cacheWriteTokens: 0 }
+    const timing = {
+      wallMs: 60_000, ttftMs: 10_000, genMs: 20_000, reasoningMs: 10_000, textMs: 5_000, toolArgMs: 5_000,
+      calls: 2, toolsMs: 30_000, toolCalls: 2, tools: { pwsh: { calls: 2, ms: 30_000 } },
+    }
+    const spans = [
+      { kind: 'reasoning' as const, start: 1_000, end: 11_000 },
+      { kind: 'text' as const, start: 11_000, end: 16_000 },
+      { kind: 'toolarg' as const, start: 16_000, end: 21_000 },
+      { kind: 'tools' as const, start: 21_000, end: 51_000 },
+    ]
+    const current = {
+      system: 100, tools: 200, user: 300, inject: 50, skill: 0, assistant: 400,
+      assistantReasoning: 200, assistantAnswerTokens: 100, assistantCallTokens: 100, tool: 150, total: 1200,
+    }
+    const data = richTimeline({
+      droppedNodes: 0, timing, spans, current,
+      generatedReasoning: 10, generatedAnswerTokens: 10, generatedCallTokens: 10,
+    })
+    const m = await mount(h(View, { sessionId: 'sv-link', useProjection: projectionsFor(data, { tokenUsage: usage }) }))
+    try {
+      const cards = (): HTMLElement[] => queryAll(m.container, '.lc-head > .lc-col-donut')
+      const tokenCard = (): HTMLElement => cards()[0]
+      const timingCard = (): HTMLElement => cards()[1]
+      const rowOf = (card: HTMLElement, label: string): HTMLElement => {
+        const row = queryAll(card, '.lc-sl-row').find(r => r.querySelector('.lc-sl-label')?.textContent === label)
+        assert.ok(row !== undefined, label)
+        return row
+      }
+      const on = (card: HTMLElement, label: string): boolean => rowOf(card, label).className.includes('lc-sl-row-on')
+
+      await hover(rowOf(tokenCard(), 'Reasoning'))
+      assert.ok(on(timingCard(), 'Reasoning'), 'token reasoning lights timing reasoning')
+      assertElementHasClasses(timingCard(), '.lc-donut', ['lc-donut-dim'])
+      assertElementHasClasses(timingCard(), '.lc-tstrip-bar', ['lc-tstrip-dim'])
+      assert.ok(queryAll(timingCard(), '.lc-tstrip-seg-on').length > 0)
+      await unhover(query(tokenCard(), '.lc-sl'))
+      assert.ok(!on(timingCard(), 'Reasoning'))
+      assert.ok(!query(timingCard(), '.lc-donut').className.includes('lc-donut-dim'))
+
+      await hover(rowOf(timingCard(), 'Answers'))
+      assert.ok(on(tokenCard(), 'Answers'), 'timing answers lights token answers')
+      assertElementHasClasses(tokenCard(), '.lc-donut', ['lc-donut-dim'])
+      assertElementHasClasses(tokenCard(), '.lc-tstrip-bar', ['lc-tstrip-dim'])
+      assert.ok(queryAll(tokenCard(), '.lc-tstrip-seg-on').length > 0)
+      await unhover(query(timingCard(), '.lc-sl'))
+
+      await hover(rowOf(timingCard(), 'Tool runs'))
+      assert.ok(on(tokenCard(), 'Tool Calls'), 'timing tool runs lights token tool calls')
+      assert.ok(!on(tokenCard(), 'Tool Schemas'), 'token tool schemas share the key name but not the link')
+      await unhover(query(timingCard(), '.lc-sl'))
+
+      await hover(rowOf(tokenCard(), 'Tool Schemas'))
+      assert.ok(!on(timingCard(), 'Tool runs'), 'token tool schemas do not light timing tool runs')
+      assert.ok(!query(timingCard(), '.lc-donut').className.includes('lc-donut-dim'))
+      await unhover(query(tokenCard(), '.lc-sl'))
+
+      await hover(rowOf(tokenCard(), 'Tool Calls'))
+      assert.ok(on(timingCard(), 'Tool runs'), 'token tool calls light timing tool runs')
+      await unhover(query(tokenCard(), '.lc-sl'))
+      assert.ok(!on(timingCard(), 'Tool runs'))
+
+      await hover(rowOf(timingCard(), 'TTFT'))
+      assert.ok(!query(tokenCard(), '.lc-donut').className.includes('lc-donut-dim'))
+      await unhover(query(timingCard(), '.lc-sl'))
+
+      await focus(rowOf(tokenCard(), 'Reasoning'))
+      assert.ok(on(tokenCard(), 'Reasoning'), 'focus keeps the local card highlight')
+      assert.ok(!on(timingCard(), 'Reasoning'), 'focus does not drive the cross-card link')
+      await hover(rowOf(timingCard(), 'Answers'))
+      assert.ok(on(tokenCard(), 'Answers'), 'the pointer link overrides a stale local focus key')
+      assert.ok(!on(tokenCard(), 'Reasoning'))
+      await unhover(query(timingCard(), '.lc-sl'))
+      await blur(rowOf(tokenCard(), 'Reasoning'))
+      assert.ok(!on(tokenCard(), 'Reasoning'))
+      assert.ok(!on(timingCard(), 'Answers'))
+    } finally {
+      await m.unmount()
+    }
   })
 })
