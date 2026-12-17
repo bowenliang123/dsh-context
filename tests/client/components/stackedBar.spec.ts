@@ -836,6 +836,18 @@ describe('RequestDetail brief section', () => {
     await m.unmount()
   })
 
+  test('tool and reply chips display workspace-rooted path summaries relative to the workspace', async () => {
+    const ws = 'C:\\Users\\Administrator\\dev\\dsh-context'
+    const read: ConversationNodeLike = { kind: 'tool-result', seq: 21, call: { name: 'read', argsRaw: JSON.stringify({ file_path: `${ws}\\src\\a.ts` }) } }
+    const write: ConversationNodeLike = { kind: 'assistant', seq: 25, blocks: [{ kind: 'tool-call', name: 'write', argsRaw: JSON.stringify({ file_path: `${ws}\\.tmp\\out.md` }) }] }
+    const brief: StepBrief = { inputs: [surfaceNode({ seq: 21, cat: 'tool', tool: 'read' })], response: surfaceNode({ seq: 25, cat: 'assistant', calls: ['write'] }) }
+    const m = await mount(h(RequestDetail, { request: req({}), brief, convOf: seq => seq === 21 ? read : write, workspace: ws }))
+    const rows = queryAll(m.container, '.lc-brief-row')
+    assertTextIncludesAll(text(queryAll(rows[0], '.lc-brief-chip')[0]), ['read', 'src\\a.ts'])
+    assertTextIncludesAll(text(query(rows[1], '.lc-brief-chip')), ['write', '.tmp\\out.md'])
+    await m.unmount()
+  })
+
   test('locate linkage: row clicks locate their node; chip clicks locate their own node only', async () => {
     const calls: { seq: number; isResponse: boolean }[] = []
     const onLocate = (n: SurfaceNode, isResponse: boolean): void => {

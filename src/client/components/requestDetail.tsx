@@ -20,6 +20,7 @@ export interface RequestDetailProps {
   onLocate?: (node: SurfaceNode, isResponse: boolean) => void
   hoverKey?: string | null
   onHoverKey?: (key: string | null) => void
+  workspace?: string
 }
 
 export function makeRequestDetail(
@@ -57,21 +58,21 @@ export function makeRequestDetail(
     )
   }
 
-  function chipParts(n: SurfaceNode, conv: ConversationNodeLike | undefined): { tag: string | null; text: string } {
+  function chipParts(n: SurfaceNode, conv: ConversationNodeLike | undefined, workspace?: string): { tag: string | null; text: string } {
     if (n.cat === 'tool') {
-      const summary = callSummaryOf(conv)
+      const summary = callSummaryOf(conv, workspace)
       if (n.tool !== undefined) return { tag: n.tool, text: summary ?? '' }
       return { tag: null, text: summary ?? t('node.toolResult') }
     }
     if (n.cat === 'skill') {
       return {
         tag: n.skill !== undefined ? t('node.skillTag', { name: n.skill }) : formLabelOf(t, n.form),
-        text: n.text ?? callSummaryOf(conv) ?? '',
+        text: n.text ?? callSummaryOf(conv, workspace) ?? '',
       }
     }
     if (n.cat === 'assistant') {
       const names = n.calls !== undefined && n.calls.length > 0 ? n.calls : callNamesOf(conv)
-      const own = n.text !== undefined && n.text !== '' ? n.text : blockSummaryOf(conv) ?? ''
+      const own = n.text !== undefined && n.text !== '' ? n.text : blockSummaryOf(conv, workspace) ?? ''
       return { tag: names.length > 0 ? names.join(' › ') : null, text: own !== '' ? own : (names.length > 0 ? '' : t('node.empty')) }
     }
     if (n.cat === 'inject') {
@@ -92,6 +93,7 @@ export function makeRequestDetail(
     brief: StepBrief | null | undefined
     convOf?: (seq: number) => ConversationNodeLike | undefined
     onLocate?: (node: SurfaceNode, isResponse: boolean) => void
+    workspace?: string
   }): ReactElement {
     const { opener, inputs, response } = props.brief ?? { inputs: [] }
     const convOf = props.convOf ?? (() => {})
@@ -100,7 +102,7 @@ export function makeRequestDetail(
       (e?: MouseEvent) => { e?.stopPropagation(); props.onLocate?.(n, false) }
     const MAX_CHIPS = 3
     const nodeChip = (n: SurfaceNode, onClick?: (e?: MouseEvent) => void, grow = false): ReactElement => {
-      const { tag, text } = chipParts(n, convOf(n.seq))
+      const { tag, text } = chipParts(n, convOf(n.seq), props.workspace)
       return (
         <span
           key={n.seq}
@@ -114,7 +116,7 @@ export function makeRequestDetail(
         </span>
       )
     }
-    const openerParts = opener !== undefined ? chipParts(opener, convOf(opener.seq)) : null
+    const openerParts = opener !== undefined ? chipParts(opener, convOf(opener.seq), props.workspace) : null
     return (
       <div className="lc-brief">
         {opener !== undefined && openerParts !== null ? (
@@ -204,7 +206,7 @@ export function makeRequestDetail(
               : null}
           </span>
         </div>
-        <BriefSection brief={props.brief} convOf={props.convOf} onLocate={props.onLocate} />
+        <BriefSection brief={props.brief} convOf={props.convOf} onLocate={props.onLocate} workspace={props.workspace} />
         <StackedBar parts={parts} height={10} hoverKey={props.hoverKey} tip={false} />
         <Legend parts={legendParts} hoverKey={props.hoverKey} onHoverKey={props.onHoverKey} delta={delta} />
       </div>

@@ -12,7 +12,7 @@ import { FileTypeGlyph, resolveFileGlyph, resolveIcon, IconBranch, IconPlus, Ico
 import { DICT_EN, type DictKey, DICTS } from '../../src/client/i18n'
 import { formLabelOf, modeLabelOf } from '../../src/client/labels'
 import { makeTranslate } from './helpers/kit'
-import { blockSummaryOf, callNamesOf, callSummaryOf, summaryInArgs } from '../../src/client/callSummary'
+import { blockSummaryOf, callNamesOf, callPreviewsOf, callSummaryOf, summaryInArgs } from '../../src/client/callSummary'
 import { type ConversationNodeLike } from '../../src/client/services'
 
 describe('boundedCache', () => {
@@ -846,6 +846,16 @@ describe('summaryInArgs', () => {
     assert.equal(summaryInArgs({ description: 42, path: 'p' }), 'p')
     assert.equal(summaryInArgs({ foo: 'bar' }), null)
   })
+
+  test('workspace-rooted path values display relative while descriptions and outside paths stay whole', () => {
+    const ws = 'C:\\Users\\Administrator\\dev\\dsh-context'
+    assert.equal(summaryInArgs({ file_path: `${ws}\\.tmp\\run.jsonl` }, ws), '.tmp\\run.jsonl')
+    assert.equal(summaryInArgs({ path: `${ws}\\src\\a.ts`, filePath: 'x' }, ws), 'src\\a.ts')
+    assert.equal(summaryInArgs({ filePath: `${ws}/src/a.ts` }, ws), 'src/a.ts')
+    assert.equal(summaryInArgs({ file_path: 'D:\\other\\a.ts' }, ws), 'D:\\other\\a.ts')
+    assert.equal(summaryInArgs({ description: `${ws}\\src\\a.ts` }, ws), `${ws}\\src\\a.ts`)
+    assert.equal(summaryInArgs({ file_path: `${ws}\\src\\a.ts` }), `${ws}\\src\\a.ts`)
+  })
 })
 
 describe('callSummaryOf', () => {
@@ -855,6 +865,11 @@ describe('callSummaryOf', () => {
     assert.equal(callSummaryOf(conv({ call: null })), null)
     assert.equal(callSummaryOf(conv({ call: { name: 'bash', argsRaw: '{oops' } })), null)
     assert.equal(callSummaryOf(conv({ call: { name: 'edit', argsRaw: '{"file_path":"a.ts"}' } })), 'a.ts')
+  })
+
+  test('a workspace root strips from the path summary', () => {
+    const ws = 'C:\\repo'
+    assert.equal(callSummaryOf(conv({ call: { name: 'read', argsRaw: JSON.stringify({ file_path: `${ws}\\src\\a.ts` }) } }), ws), 'src\\a.ts')
   })
 })
 
@@ -874,6 +889,12 @@ describe('blockSummaryOf', () => {
     assert.equal(blockSummaryOf(conv({ blocks })), 'first')
     assert.equal(blockSummaryOf(conv({ blocks: [{ kind: 'tool-call', argsRaw: '{oops' }, null] })), null)
   })
+
+  test('a workspace root strips from the first block path summary', () => {
+    const ws = 'C:\\repo'
+    const blocks = [{ kind: 'tool-call', name: 'write', argsRaw: JSON.stringify({ file_path: `${ws}\\.tmp\\out.md` }) }]
+    assert.equal(blockSummaryOf(conv({ blocks }), ws), '.tmp\\out.md')
+  })
 })
 
 describe('callNamesOf', () => {
@@ -890,6 +911,21 @@ describe('callNamesOf', () => {
       { kind: 'tool-call', name: 'read' },
     ]
     assert.deepEqual(callNamesOf(conv({ blocks })), ['bash', 'read'])
+  })
+})
+
+describe('callPreviewsOf', () => {
+  test('call previews shorten workspace-rooted path summaries', () => {
+    const ws = 'C:\\repo'
+    const blocks = [
+      { kind: 'tool-call', name: 'read', argsRaw: JSON.stringify({ file_path: `${ws}\\src\\a.ts` }) },
+      { kind: 'tool-call', name: 'bash', argsRaw: '{"description":"list files"}' },
+      { kind: 'tool-call', argsRaw: '{}' },
+    ]
+    assert.deepEqual(callPreviewsOf(conv({ blocks }), ws), [
+      { name: 'read', summary: 'src\\a.ts' },
+      { name: 'bash', summary: 'list files' },
+    ])
   })
 })
 })

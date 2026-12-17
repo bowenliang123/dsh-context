@@ -72,6 +72,7 @@ export function makeContextBrowser(
     }
 
     const convNodes = props.convNodes
+    const workspace = props.workspace
     const convBySeq = useMemo(() => conversationBySeqOf(convNodes ?? []), [convNodes])
 
     const openSeq = openElem?.startsWith('n')
@@ -272,8 +273,8 @@ export function makeContextBrowser(
     const toolHitsOf = (tool: HeaderTool): number => toolHits.get(tool.name) ?? 0
 
     const nodeRowOf = useMemo(
-      () => makeNodeRowOf(kit, nodeText, bySeq, openElem),
-      [kit, nodeText, bySeq, openElem],
+      () => makeNodeRowOf(kit, nodeText, bySeq, openElem, workspace),
+      [kit, nodeText, bySeq, openElem, workspace],
     )
     const flatModel = useMemo(
       () => (dna ? flatNodesModelOf(view.nodes, rowQuery, inc !== null ? inc.seqs : null, nodeRowOf) : { entries: [], tokens: 0 }),

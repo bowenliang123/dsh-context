@@ -12,7 +12,7 @@ import {
 } from '../panelSeries'
 import { activateViewTab, openContextSidebar, openFleetView, requestContextFocus, requestContextView, type ContextViewTarget } from '../viewFocus'
 import {
-  contextBreakdownOf, contextPressureOf, conversationBySeqOf, conversationNodesOf, projectionOf, timelineOf, type ClientCtx,
+  contextBreakdownOf, contextPressureOf, conversationBySeqOf, conversationNodesOf, projectionOf, timelineOf, workspaceOf, type ClientCtx,
   type SessionStandardProps,
 } from '../services'
 import { sessionsFaceOf, subagentListOf } from '../agentTree'
@@ -275,7 +275,9 @@ export function makeContextSection(ctx: ClientCtx, kit: ViewKit): (props: Contex
           note: [...entryRows.slice(1), t('timeline.ms.open')].join('\n'),
         }
       })()
-    const briefTips = panelBrief.row === null ? undefined : briefTipRowsOf(panelBrief.row, seq => convBySeq?.get(seq), t)
+    const briefTips = panelBrief.row === null
+      ? undefined
+      : briefTipRowsOf(panelBrief.row, seq => convBySeq?.get(seq), t, workspaceOf(ctx, sessionId))
     const tip: TipContent | null = flagTip ?? (hovered === undefined
       ? null
       : {

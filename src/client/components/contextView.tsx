@@ -832,6 +832,7 @@ export function makeContextView(
                 onLocate={locateNode}
                 hoverKey={timelineHoverCat}
                 onHoverKey={handleHoverKey}
+                workspace={workspace}
               />
             </div>
           )}
@@ -864,6 +865,7 @@ export function makeContextView(
         onDeltaChange={(on) => { switchTimelineMode(on ? 'delta' : 'total') }}
         locale={activeLocale}
         session={sessionKey}
+        workspace={workspace}
       />
     )
 

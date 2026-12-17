@@ -203,6 +203,33 @@ describe('briefTipRowsOf', () => {
     }
   })
 
+  test('tool inputs and calls display workspace-rooted paths relative to the workspace', () => {
+    const ws = 'C:\\Users\\Administrator\\dev\\dsh-context'
+    const convs: Record<number, ConversationNodeLike> = {
+      2: { kind: 'tool-result', seq: 2, call: { name: 'read', argsRaw: JSON.stringify({ file_path: `${ws}\\src\\a.ts` }) } },
+      4: { kind: 'tool-result', seq: 4, call: { name: 'grep', argsRaw: JSON.stringify({ path: `${ws}\\.tmp\\run.jsonl` }) } },
+      3: {
+        kind: 'assistant',
+        seq: 3,
+        blocks: [
+          { kind: 'tool-call', name: 'grep', argsRaw: JSON.stringify({ path: `${ws}\\.tmp\\run.jsonl` }) },
+          { kind: 'tool-call', name: 'read', argsRaw: JSON.stringify({ file_path: `${ws}\\src\\a.ts` }) },
+        ],
+      },
+    }
+    const lines = briefTipRowsOf(
+      rowOf({ seq: 3, cat: 'assistant', tag: 'grep › read' }, [
+        { seq: 2, cat: 'tool', tag: 'read' },
+        { seq: 4, cat: 'tool', tag: 'grep' },
+      ]),
+      seq => convs[seq],
+      kit.t,
+      ws,
+    )
+    assert.deepEqual(lines.map(line => line.tag), ['read', 'grep', kit.t('brief.call')])
+    assert.deepEqual(lines.map(line => line.text), ['src\\a.ts', '.tmp\\run.jsonl', 'grep · .tmp\\run.jsonl › read · src\\a.ts'])
+  })
+
   test('falls back to the facts reply and calls without a node and reads a blockless node body', () => {
     const facts = { seq: 3, cat: 'assistant' as const, text: 'Done', tag: 'read › edit' }
     const absent = briefTipRowsOf(rowOf(facts), () => {}, kit.t)

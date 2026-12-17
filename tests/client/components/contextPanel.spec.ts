@@ -392,11 +392,11 @@ describe('ContextSection', () => {
   })
 
   test('floats the step content preview under the delta rows', async () => {
-    const Section = section()
+    const Section = section(new TestClientCtx({ services: { sessions: new FakeSessions({ s1: { cwd: 'C:\\repo' } }) } }))
     const useChat = <T>(selector: (snapshot: unknown) => T): T => selector({
       legacy: {
         nodes: [
-          { kind: 'tool-result', seq: 2, call: { name: 'read', argsRaw: '{"file_path":"src/conv.ts"}' } },
+          { kind: 'tool-result', seq: 2, call: { name: 'read', argsRaw: JSON.stringify({ file_path: 'C:\\repo\\src\\conv.ts' }) } },
           { kind: 'assistant', seq: 3, blocks: [{ kind: 'reasoning', text: 'Think it through' }] },
         ],
       },
@@ -423,7 +423,7 @@ describe('ContextSection', () => {
     await until(() => queryAll(tip, '.lc-bar-tip-brief-line').length === 5, 'the brief never landed')
     assertElementTexts(tip, '.lc-bar-tip-brief-tag', ['User', 'read', 'Notice', 'Thinking', 'Response'])
     const texts = textsOfElements(tip, '.lc-bar-tip-brief-text')
-    assertArrayIncludesAll(texts, ['Open the turn', 'src/conv.ts', 'Injected note', 'Think it through', 'Done'], 'the brief preview renders the opener, the inputs, the thinking, and the reply')
+    assertArrayIncludesAll(texts, ['Open the turn', 'src\\conv.ts', 'Injected note', 'Think it through', 'Done'], 'the brief preview renders workspace-relative tool paths alongside the opener, inputs, thinking, and reply')
     assertElementCount(tip, '.lc-bar-tip-brief-line-wrap', 2, 'thinking and reply wrap, inputs do not')
     await m.unmount()
   })

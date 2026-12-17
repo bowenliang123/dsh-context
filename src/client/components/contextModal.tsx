@@ -61,6 +61,7 @@ export function makeContextModal(
 
   function ContextModalBody(props: ContextModalProps): ReactElement {
     const sessionId = typeof props.sessionId === 'string' ? props.sessionId : ''
+    const workspace = workspaceOf(ctx, sessionId !== '' ? sessionId : undefined)
     const source = useTimelineSource(props)
     const data = source.data ?? COLD_TIMELINE
     const pressure = projectionOf(props, 'contextPressure', contextPressureOf)
@@ -77,8 +78,8 @@ export function makeContextModal(
       [ctx, sessionId],
     )
     const openAttachment = useMemo(
-      () => makeAttachmentOpener(ctx, sessionId !== '' ? sessionId : undefined, workspaceOf(ctx, sessionId !== '' ? sessionId : undefined)),
-      [ctx, sessionId],
+      () => makeAttachmentOpener(ctx, sessionId !== '' ? sessionId : undefined, workspace),
+      [ctx, sessionId, workspace],
     )
 
     const historyFace = useHistoryFace()
@@ -167,6 +168,7 @@ export function makeContextModal(
                     onDetailRetry={source.retryDetail}
                     locale={activeLocale()}
                     session={sessionId !== '' ? sessionId : undefined}
+                    workspace={workspace}
                   />
                 </div>
               )}

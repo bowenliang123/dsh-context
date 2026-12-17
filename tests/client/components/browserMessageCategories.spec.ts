@@ -145,6 +145,27 @@ describe('ContextBrowser message categories', () => {
     await m.unmount()
   })
 
+  test('node previews display workspace-rooted call arguments relative to the workspace', async () => {
+    const ws = 'C:\\Users\\Administrator\\dev\\dsh-context'
+    const data = tl({
+      current: { system: 0, tools: 8, user: 0, inject: 0, skill: 0, assistant: 8, tool: 0, total: 16 },
+      nodes: [
+        surfaceNode({ seq: 1, cat: 'assistant', tokens: 8, calls: ['write'] }),
+        surfaceNode({ seq: 2, cat: 'tool', tokens: 8, tool: 'read' }),
+      ],
+    })
+    const nodes: ConversationNodeLike[] = [
+      { kind: 'assistant', seq: 1, blocks: [{ kind: 'tool-call', name: 'write', argsRaw: JSON.stringify({ file_path: `${ws}\\src\\a.ts` }) }] },
+      { kind: 'tool-result', seq: 2, call: { name: 'read', argsRaw: JSON.stringify({ file_path: `${ws}\\.tmp\\read.jsonl` }) } },
+    ]
+    const m = await mount(h(Browser, props({ data, convNodes: nodes, workspace: ws })))
+    await click(catRow(m, 'assistant'))
+    assertElementText(elemRows(m)[0], '.lc-br-preview', 'src\\a.ts')
+    await click(catRow(m, 'tool'))
+    assertElementText(elemRows(m)[0], '.lc-br-preview', '.tmp\\read.jsonl')
+    await m.unmount()
+  })
+
   test('message rows filter by tag and preview text; another category opens unfiltered', async () => {
     const m = await mountBrowser()
     await click(catRow(m, 'user'))

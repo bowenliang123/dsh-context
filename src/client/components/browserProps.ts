@@ -29,4 +29,5 @@ export interface ContextBrowserProps {
   detailState?: DetailState
   onDetailRetry?: () => void
   session?: string
+  workspace?: string
 }
