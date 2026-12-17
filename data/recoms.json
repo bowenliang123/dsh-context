@@ -77,16 +77,16 @@
     "url": "https://dsh-context.dev/c/subrouter",
     "icon": "https://dsh-context.dev/r/subrouter",
     "slogan": {
-      "zh": "一把密钥，用遍主流大模型。",
-      "en": "One key for every frontier model."
+      "zh": "Claude、GPT-6.3、Gemini 一键接入",
+      "en": "Claude, GPT-6.3, and Gemini — one-click access."
     },
     "promotion": {
-      "zh": "注册送 100 万 Token · 比官方更便宜",
+      "zh": "注册送100万Token·比官方更便宜",
       "en": "Get 1M Free Tokens · Cheaper than Official"
     },
     "tooltip": {
-      "zh": "特别感谢 SubRouter，为 AI 开发者提供一把密钥用遍主流大模型的 API 服务。Claude、GPT、Gemini、DeepSeek、Grok 等几百个模型，一个密钥、任意调用，价格比官方更低，注册即送 100 万 Token。Claude Code、Cursor、DeepSeek Harness (dsh) 等主流工具都支持，开箱即用，把更多时间留给创造。",
-      "en": "Special thanks to SubRouter for giving AI developers one API key for every mainstream model. Claude, GPT, Gemini, DeepSeek, Grok, and hundreds more — one key, any model, at prices lower than official. Get 1,000,000 tokens free on signup. Works with Claude Code, Cursor, DeepSeek Harness (dsh), and all major tools, so you can spend more time creating."
+      "zh": "特别感谢 SubRouter，Claude、GPT-6.3 Astra、Gemini、DeepSeek、Grok 等几百个模型，一个密钥、任意调用。Claude Code、Cursor、DeepSeek Harness 、Codex、OpenCode 等主流工具都支持，开箱即用。支持企业对接，长任务、子代理、vibe coding 都能跑。把更多时间留给创造，模型接入交给 SubRouter。",
+      "en": "Special thanks to SubRouter: Claude, GPT-6.3 Astra, Gemini, DeepSeek, Grok, and hundreds of models — one key, any model. Claude Code, Cursor, DeepSeek Harness, Codex, OpenCode, and other leading tools are all supported, ready to use out of the box. Enterprise onboarding is supported, and long-running tasks, subagents, and vibe coding all work. Spend more time creating — leave model access to SubRouter."
     }
   },
   {
