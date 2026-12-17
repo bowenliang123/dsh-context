@@ -129,7 +129,7 @@ a.lc-strip-link:hover .lc-strip-pair b { text-decoration: underline; }
 body:not([data-ds-dark-theme]) .lc-root .lc-timing-card:has(> .lc-tstrip) { padding-bottom: 0; }
 .lc-tstrip { margin: 8px -8px 0; }
 body:not([data-ds-dark-theme]) .lc-tstrip { margin-inline: -9px; }
-.lc-tstrip-axis { position: relative; height: 11px; margin-bottom: 3px; font-size: 10px; line-height: 11px; color: var(--dsw-alias-label-secondary); font-variant-numeric: tabular-nums; }
+.lc-tstrip-axis { position: relative; height: 13px; margin-bottom: 4px; font-size: 10px; line-height: 13px; color: var(--dsw-alias-label-secondary); font-variant-numeric: tabular-nums; }
 .lc-tstrip-axis::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: color-mix(in srgb, var(--dsw-alias-label-secondary) 18%, transparent); }
 .lc-tstrip-tick { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
 .lc-tstrip-turn { position: absolute; top: 100%; width: 9px; height: 5px; cursor: help; transform: translateX(-50%); background: linear-gradient(to right, transparent 4px, color-mix(in srgb, var(--dsw-alias-label-secondary) 50%, transparent) 4px 5px, transparent 5px); }
