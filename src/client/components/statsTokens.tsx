@@ -1,5 +1,5 @@
 import { useState, type ReactElement } from 'react'
-import type { ContextBreakdown, Snapshot, TokenUsage } from '../../shared/types'
+import type { TokenUsage } from '../../shared/types'
 import { billedParts } from '../categories'
 import { cacheHitPercent } from '../format'
 import { numOf } from '../services'
@@ -9,26 +9,16 @@ import { IconDatabase } from '../primitives'
 import { SliceList } from './sliceList'
 import type { DonutProps } from './donut'
 import { tokenRowsOf } from './tokenRows'
+import { makeTokenStrip, type TokenStripProps } from './tokenStrip'
 
 const NO_USAGE: TokenUsage = { uncachedInputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0 }
 
-export function makeStatsTokens(kit: ViewKit, Donut: (props: DonutProps) => ReactElement): (props: {
-  usage: TokenUsage | null
-  current: Snapshot['current']
-  breakdown: ContextBreakdown | null
-  generatedReasoning?: number
-  generatedAnswerTokens?: number
-  generatedCallTokens?: number
-}) => ReactElement {
+export type StatsTokensProps = Omit<TokenStripProps, 'hoverKey' | 'onHoverKey'>
+
+export function makeStatsTokens(kit: ViewKit, Donut: (props: DonutProps) => ReactElement): (props: StatsTokensProps) => ReactElement {
   const { t, fmt } = kit
-  return function StatsTokens(props: {
-    usage: TokenUsage | null
-    current: Snapshot['current']
-    breakdown: ContextBreakdown | null
-    generatedReasoning?: number
-    generatedAnswerTokens?: number
-    generatedCallTokens?: number
-  }): ReactElement {
+  const TokenStrip = makeTokenStrip(kit)
+  return function StatsTokens(props: StatsTokensProps): ReactElement {
     const [hoverKey, setHoverKey] = useState<string | null>(null)
     const input = props.usage !== null
       ? numOf(props.usage.uncachedInputTokens) + numOf(props.usage.cacheReadTokens) + numOf(props.usage.cacheWriteTokens)
@@ -67,6 +57,7 @@ export function makeStatsTokens(kit: ViewKit, Donut: (props: DonutProps) => Reac
           />
           <SliceList rows={rows} hoverKey={hoverKey} onHoverKey={setHoverKey} />
         </div>
+        <TokenStrip {...props} hoverKey={hoverKey} onHoverKey={setHoverKey} />
       </div>
     )
   }

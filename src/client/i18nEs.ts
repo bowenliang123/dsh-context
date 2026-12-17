@@ -104,6 +104,8 @@ export const DICT_ES = {
   'timing.tpsTip': 'Velocidad de salida (TPS): tokens de salida decodificados acumulados divididos por el tiempo de decodificación acumulado; la misma correspondencia que las estadísticas de sesión de DeepSeek Harness.',
   'timing.strip': 'Franja de tiempos: segmentos ordenados por aparición, con ancho proporcional al tiempo activo; marcas en cero, los cuartiles y el intervalo completo',
   'tokens.title': 'Estadísticas de tokens',
+  'tokens.strip': 'Franja de tokens: segmentos ordenados por aparición, ancho proporcional a los tokens facturados; marcas en cero, los cuartiles y el total completo',
+  'tokens.generated': 'Generado',
   'tokens.total': 'Uso',
   'tokens.thinking': 'Razonamiento',
   'tokens.unattributed': 'Sin asignar',

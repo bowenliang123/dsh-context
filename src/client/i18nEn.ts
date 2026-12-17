@@ -104,6 +104,8 @@ export const DICT_EN = {
   'timing.tpsTip': 'Output speed (TPS): summed decoded output tokens over summed decode time — the same pairing as the harness session stats.',
   'timing.strip': 'Timing strip: slices packed in occurrence order, width as share of the active time; ticks at zero, the quartiles, and the full span',
   'tokens.title': 'Token Stats',
+  'tokens.strip': 'Token strip: slices packed in occurrence order, width as share of billed tokens; ticks at zero, the quartiles, and the full total',
+  'tokens.generated': 'Generated',
   'tokens.total': 'Usage',
   'tokens.thinking': 'Reasoning',
   'tokens.unattributed': 'Unattributed',

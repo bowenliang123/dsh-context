@@ -104,6 +104,8 @@ export const DICT_JA = {
   'timing.tpsTip': '出力速度（TPS）：累計デコード出力 Token ÷ 累計デコード時間。DeepSeek Harness のセッション統計と同じ基準です。',
   'timing.strip': '時間タイムライン：各区間を発生順に隙間なく配置し、幅はアクティブ時間に占める割合。目盛りはゼロ、四分位、全期間',
   'tokens.title': 'Token 統計',
+  'tokens.strip': 'Token タイムライン：各区間を発生順に隙間なく配置し、幅は課金トークンに占める割合。目盛りはゼロ、四分位、全体',
+  'tokens.generated': '生成',
   'tokens.total': '使用量',
   'tokens.thinking': 'モデル思考',
   'tokens.unattributed': '未帰属',

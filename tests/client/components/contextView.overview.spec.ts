@@ -669,3 +669,37 @@ describe('ContextView below-fold lazy mount', () => {
   })
 })
 })
+
+describe('ContextView — Token strip window continuity', () => {
+  test('waits for a complete window, keeps the strip through head lag, and drops it on session change', async () => {
+    const View = makeView(new TestClientCtx())
+    const usage = { uncachedInputTokens: 300, outputTokens: 50, cacheReadTokens: 100, cacheWriteTokens: 0 }
+    const counts = richTimeline().counts
+    assert.ok(counts !== undefined)
+    const full = richTimeline({ droppedNodes: 0 })
+    const lagged = richTimeline({ droppedNodes: 0, counts: { ...counts, steps: counts.steps + 1 } })
+    const incomplete = richTimeline()
+    const laterUsage = { uncachedInputTokens: 300, outputTokens: 150, cacheReadTokens: 100, cacheWriteTokens: 0 }
+    const props = (sessionId: string, data: ReturnType<typeof richTimeline>, usageNow = usage) => ({
+      sessionId,
+      useProjection: projectionsFor(data, { tokenUsage: usageNow }),
+    })
+    const m = await mount(h(View, props('sv-token', incomplete)))
+    assertElementCount(m.container, '.lc-tstrip', 0, 'an incomplete node window paints no token strip')
+    await m.update(h(View, props('sv-token', full)))
+    assertElementCount(m.container, '.lc-tstrip', 1, 'the complete window paints the token strip')
+    const segs = queryAll(m.container, '.lc-tstrip-seg').length
+    assert.ok(segs > 0)
+    await m.update(h(View, props('sv-token', lagged)))
+    assertElementCount(m.container, '.lc-tstrip', 1, 'the strip stays while the live head leads the detail window')
+    assert.equal(queryAll(m.container, '.lc-tstrip-seg').length, segs)
+    const tokenCard = (): HTMLElement => queryAll(m.container, '.lc-head > .lc-col-donut')[0]
+    await m.update(h(View, props('sv-token', lagged, laterUsage)))
+    assertElementText(tokenCard(), '.lc-donut-center b', '450', 'the lagging card keeps the last complete token snapshot')
+    await m.update(h(View, props('sv-token', full, laterUsage)))
+    assertElementText(tokenCard(), '.lc-donut-center b', '550', 'the next complete window takes the live totals')
+    await m.update(h(View, props('sv-token-other', incomplete)))
+    assertElementCount(m.container, '.lc-tstrip', 0, 'a new session does not inherit the previous strip')
+    await m.unmount()
+  })
+})

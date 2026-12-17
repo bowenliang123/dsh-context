@@ -104,6 +104,8 @@ export const DICT_FR = {
   'timing.tpsTip': 'Vitesse de sortie (TPS) : somme des tokens de sortie décodés divisée par la somme des temps de décodage, avec le même appariement que les statistiques de session du harness.',
   'timing.strip': 'Bande de durée : segments placés dans l’ordre d’occurrence, largeur proportionnelle au temps actif ; graduations à zéro, aux quartiles et sur toute la plage',
   'tokens.title': 'Statistiques des tokens',
+  'tokens.strip': 'Bande de tokens : segments placés dans l’ordre d’occurrence, largeur proportionnelle aux tokens facturés ; graduations à zéro, aux quartiles et au total complet',
+  'tokens.generated': 'Généré',
   'tokens.total': 'Usage',
   'tokens.thinking': 'Raisonnement',
   'tokens.unattributed': 'Non attribué',

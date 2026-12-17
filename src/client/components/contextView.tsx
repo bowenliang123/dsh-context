@@ -43,6 +43,7 @@ import { makeRequestDetail } from './requestDetail'
 import { makeStatsContext, makeSubagentCost, type StatsEventKind, type StatsJump } from './statsContext'
 import { makeStatsTiming } from './statsTiming'
 import { makeStatsTokens } from './statsTokens'
+import { useTokenWindow } from './tokenStrip'
 import { makeLegend, makeStackedBar } from './stackedBar'
 import { makeTimelineChart } from './timelineChart'
 import { aggregateByTurn, attachMarkers, boundaryIndex, jumpTargetOf, turnStepsOf } from './timelineModel'
@@ -277,7 +278,7 @@ export function makeContextView(
 
     useEffect(() => {
       if (source.detailState !== 'ready') return
-      const timer = setTimeout(() => { ensurePart('spans') }, 0)
+      const timer = setTimeout(() => { ensurePart('spans'); ensurePart('nodes') }, 0)
       return () => { clearTimeout(timer) }
     }, [source.detailState, ensurePart])
     useEffect(() => {
@@ -655,6 +656,7 @@ export function makeContextView(
     }
 
     const spansReserved = source.detailState !== 'legacy' && source.detailState !== 'failed' && data.spans === undefined
+    const token = useTokenWindow(sessionId, data, source.detailState, counts.steps, usage, breakdown)
     const head = headlineOf(data, pressure, breakdown)
 
     let activeTurn: number | null = hoverTurn
@@ -890,9 +892,7 @@ export function makeContextView(
           </div>
         )}
         <div className="lc-cols lc-head">
-          <StatsTokens usage={usage} current={data.current} breakdown={breakdown}
-            generatedReasoning={data.generatedReasoning} generatedAnswerTokens={data.generatedAnswerTokens}
-            generatedCallTokens={data.generatedCallTokens} />
+          <StatsTokens {...token.stats} locale={activeLocale} nodes={token.nodes} requests={token.requests} reserve={token.reserve} />
           <StatsTiming timing={data.timing ?? null} spans={data.spans} requests={data.requests}
             locale={activeLocale} reserve={spansReserved} />
         </div>

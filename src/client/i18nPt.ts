@@ -104,6 +104,8 @@ export const DICT_PT = {
   'timing.tpsTip': 'Velocidade de saída (TPS): total de tokens de saída decodificados dividido pelo tempo total de decodificação — o mesmo emparelhamento das estatísticas de sessão do harness.',
   'timing.strip': 'Faixa de tempo: segmentos compactados na ordem de ocorrência, com largura proporcional ao tempo ativo; marcas no zero, nos quartis e no período completo',
   'tokens.title': 'Estatísticas de tokens',
+  'tokens.strip': 'Faixa de tokens: segmentos compactados na ordem de ocorrência, com largura proporcional aos tokens cobrados; marcas no zero, nos quartis e no total completo',
+  'tokens.generated': 'Gerado',
   'tokens.total': 'Uso',
   'tokens.thinking': 'Raciocínio',
   'tokens.unattributed': 'Não atribuído',
