@@ -122,7 +122,7 @@ export function makeStatsTiming(kit: ViewKit, Donut: (props: DonutProps) => Reac
       ...(tip !== undefined ? { tip } : {}),
     }))
     return (
-      <div className="lc-card lc-col-donut flex-1 min-w-[min(360px,100%)]">
+      <div className="lc-card lc-col-donut lc-timing-card flex-1 min-w-[min(360px,100%)]">
         <div className="lc-card-title">
           <span className="lc-card-title-text">
             <IconClock size={14} />
@@ -151,8 +151,8 @@ export function makeStatsTiming(kit: ViewKit, Donut: (props: DonutProps) => Reac
           : props.reserve === true
             ? (
               <div className="lc-tstrip" aria-hidden="true">
-                <div className="lc-tstrip-wrap"><div className="lc-tstrip-bar" /></div>
                 <div className="lc-tstrip-axis" />
+                <div className="lc-tstrip-wrap"><div className="lc-tstrip-bar" /></div>
               </div>
             )
             : null}

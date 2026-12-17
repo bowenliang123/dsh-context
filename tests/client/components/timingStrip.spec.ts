@@ -36,6 +36,21 @@ describe('TimingStrip', () => {
     await m.unmount()
   })
 
+  test('the readout axis precedes the band and each tick notch wears its band kind', async () => {
+    const m = await mount(h(Strip, { spans: SPANS }))
+    const strip = query(m.container, '.lc-tstrip')
+    assert.equal(strip.children[0].className, 'lc-tstrip-axis')
+    assert.equal(strip.children[1].className, 'lc-tstrip-wrap')
+    assert.deepEqual(queryAll(m.container, '.lc-tstrip-tick').map(t => t.style.getPropertyValue('--lc-tick')), [
+      'var(--color-blue-500)',
+      'var(--color-violet-500)',
+      'var(--color-teal-500)',
+      'var(--color-teal-500)',
+      'var(--color-slate-400)',
+    ])
+    await m.unmount()
+  })
+
   test('the grow-in rides ONE wrapper, never a per-band animation (a packed strip must not storm the compositor)', async () => {
     const spans: TimingSpan[] = []
     for (let i = 0; i < 300; i++) spans.push({ kind: 'tools', start: i * 1_000, end: i * 1_000 + 500 })

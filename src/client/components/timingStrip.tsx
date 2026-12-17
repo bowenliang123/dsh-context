@@ -137,6 +137,18 @@ export function makeTimingStrip(kit: ViewKit): (props: {
     }
     return (
       <div className="lc-tstrip" role="img" aria-label={t('timing.strip')}>
+        <div className="lc-tstrip-axis">
+          {TICK_FRACS.map((frac, i) => {
+            const ms = total * frac
+            return (
+              <span
+                key={frac}
+                className={`lc-tstrip-tick${i === 0 ? ' lc-tstrip-tick-first' : i === TICK_FRACS.length - 1 ? ' lc-tstrip-tick-last' : ''}`}
+                style={{ left: `${frac * 100}%`, ['--lc-tick' as string]: TIMING_COLOR[bands[timingBandAt(bands, frac * 100)].kind] }}
+              >{ms === 0 ? '0' : fmtDuration(ms)}</span>
+            )
+          })}
+        </div>
         <div className="lc-tstrip-wrap">
           <div
             ref={barRef}
@@ -172,18 +184,6 @@ export function makeTimingStrip(kit: ViewKit): (props: {
             className={`lc-tip lc-bar-tip${tip !== null ? ' lc-bar-tip-on' : ''}`}
             style={{ left: `${tip !== null ? tip.leftPct : 50}%` }}
           >{tip !== null ? tip.text : ''}</div>
-        </div>
-        <div className="lc-tstrip-axis">
-          {TICK_FRACS.map((frac, i) => {
-            const ms = total * frac
-            return (
-              <span
-                key={frac}
-                className={`lc-tstrip-tick${i === 0 ? ' lc-tstrip-tick-first' : i === TICK_FRACS.length - 1 ? ' lc-tstrip-tick-last' : ''}`}
-                style={{ left: `${frac * 100}%` }}
-              >{ms === 0 ? '0' : fmtDuration(ms)}</span>
-            )
-          })}
         </div>
       </div>
     )
