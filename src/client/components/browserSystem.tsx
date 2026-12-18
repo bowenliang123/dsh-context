@@ -371,7 +371,7 @@ function accentOf(block: EffectiveSection): string {
     'tool:workflow': 'var(--color-pink-500)',
     'tool:subagent': 'var(--color-teal-500)',
   }
-  return accents[block.name] ?? 'var(--dsw-alias-border-l3)'
+  return accents[block.name] ?? 'var(--dsw-alias-label-secondary)'
 }
 
 function BlockBody({ block, ops, format, t, labels }: {

@@ -114,14 +114,16 @@
 .lc-sys-changed { border-left: 2px solid var(--lc-sys-accent); background: linear-gradient(100deg, color-mix(in srgb, var(--lc-sys-accent) 5%, transparent), transparent 58%); }
 .lc-sys-flat { padding: 2px 0 0; border-bottom: 0; border-left: 0; }
 .lc-sys-block-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: flex-end; gap: 2px 6px; min-height: 14px; margin-top: 1px; text-align: right; }
-.lc-sys-block-name { flex: 0 1 auto; min-width: 0; overflow-wrap: anywhere; color: color-mix(in srgb, var(--lc-sys-accent) 72%, var(--dsw-alias-label-primary)); font: 10px/1.45 ui-monospace, monospace; }
-.lc-sys-block-seq { min-width: 0; overflow-wrap: anywhere; color: var(--dsw-alias-label-tertiary); font: 9.5px/1.45 ui-monospace, monospace; }
-.lc-sys-block-stats { color: var(--dsw-alias-label-secondary); font: 9.5px/1.45 ui-monospace, monospace; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.lc-sys-block-change { flex: none; padding: 1px 5px; border-radius: 4px; background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-secondary); font-size: 10px; line-height: 1.4; white-space: nowrap; }
+.lc-sys-document-body:not(.lc-sys-md) .lc-sys-block-head { font-family: ui-monospace, monospace; }
+.lc-sys-block-name { flex: 0 1 auto; min-width: 0; overflow-wrap: anywhere; color: color-mix(in srgb, var(--lc-sys-accent) 60%, var(--dsw-alias-label-primary)); font-size: 11px; line-height: 1.45; }
+.lc-sys-block-seq { min-width: 0; overflow-wrap: anywhere; color: var(--dsw-alias-label-secondary); font-size: 11px; line-height: 1.45; }
+.lc-sys-block-stats { color: var(--dsw-alias-label-secondary); font-size: 10.5px; line-height: 1.45; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.lc-sys-block-change { flex: none; padding: 1px 6px; border-radius: 4px; background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-secondary); font-size: 11px; line-height: 1.4; white-space: nowrap; }
 .lc-sys-changed .lc-sys-block-change { background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 12%, transparent); color: color-mix(in srgb, var(--dsw-alias-state-success-primary) 85%, var(--dsw-alias-label-primary)); }
 .lc-sys-removed .lc-sys-block-change { background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 12%, transparent); color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 85%, var(--dsw-alias-label-primary)); }
 .lc-sys-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 .lc-sys-markdown { padding: 0; max-height: none; overflow: visible; color: var(--dsw-alias-label-primary); }
+.lc-sys-document-body .lc-sys-markdown { max-height: none; overflow: visible; }
 .lc-sys-markdown > div { color: var(--dsw-alias-label-primary); font-size: 13px; line-height: 1.58; }
 .lc-sys-markdown div p { margin: 0 0 2px; color: var(--dsw-alias-label-primary); }
 .lc-sys-markdown div p:last-child { margin-bottom: 0; }
