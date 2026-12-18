@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict'
 import { describe, test } from 'vitest'
 import { billedLedger } from '../../src/client/categories'
-import { allocateTokenTotal, tokenSequenceOf, tokenWindowCompleteOf, type TokenSequenceInput } from '../../src/client/tokenSequence'
+import { allocateTokenTotal, tokenSequenceModelOf, tokenWindowCompleteOf, type TokenSequenceInput } from '../../src/client/tokenSequence'
 import type { SurfaceNode } from '../../src/shared/types'
-import { TOKEN_CURRENT as CURRENT, TOKEN_GENERATED as GENERATED, TOKEN_NODES as NODES, TOKEN_USAGE as USAGE, tokenRequest as request } from './helpers/tokenFixtures'
+import { TOKEN_CURRENT as CURRENT, TOKEN_GENERATED as GENERATED, TOKEN_NODES as NODES, TOKEN_TURN_NODES, TOKEN_TURN_REQUESTS, TOKEN_USAGE as USAGE, tokenRequest as request } from './helpers/tokenFixtures'
 
 function totalsOf(input: TokenSequenceInput): Record<string, number> {
   const totals: Record<string, number> = {}
-  for (const slice of tokenSequenceOf(input)) {
+  for (const slice of tokenSequenceModelOf(input).slices) {
     totals[slice.key] = (totals[slice.key] ?? 0) + slice.value
   }
   return totals
@@ -36,18 +36,18 @@ describe('tokenWindowCompleteOf', () => {
   })
 })
 
-describe('tokenSequenceOf', () => {
+describe('tokenSequenceModelOf', () => {
   test('returns nothing without usage, nodes, or with no nodes', () => {
-    assert.deepEqual(tokenSequenceOf({ usage: null, current: CURRENT, breakdown: null, nodes: NODES }), [])
-    assert.deepEqual(tokenSequenceOf({ usage: USAGE, current: CURRENT, breakdown: null }), [])
-    assert.deepEqual(tokenSequenceOf({ usage: USAGE, current: CURRENT, breakdown: null, nodes: [] }), [])
+    assert.deepEqual(tokenSequenceModelOf({ usage: null, current: CURRENT, breakdown: null, nodes: NODES }).slices, [])
+    assert.deepEqual(tokenSequenceModelOf({ usage: USAGE, current: CURRENT, breakdown: null }).slices, [])
+    assert.deepEqual(tokenSequenceModelOf({ usage: USAGE, current: CURRENT, breakdown: null, nodes: [] }).slices, [])
   })
 
   test('packs system, node categories, assistant output, tool results, and output gaps into one ordered accounting', () => {
     const requests = [request(4, { turn: 1, step: 4, output: 100 })]
-    const slices = tokenSequenceOf({
+    const slices = tokenSequenceModelOf({
       usage: USAGE, current: CURRENT, breakdown: null, generated: GENERATED, nodes: NODES, requests,
-    })
+    }).slices
     const ledger = billedLedger(CURRENT, null, USAGE, GENERATED)
     const totals = totalsOf({ usage: USAGE, current: CURRENT, breakdown: null, generated: GENERATED, nodes: NODES, requests })
     for (const part of ledger.parts) assert.equal(totals[part.key] ?? 0, part.value, part.key)
@@ -68,16 +68,16 @@ describe('tokenSequenceOf', () => {
   })
 
   test('falls back to aggregate output slices when requests are missing, and marks unmatched request output', () => {
-    const aggreg = tokenSequenceOf({ usage: USAGE, current: CURRENT, breakdown: null, nodes: NODES })
+    const aggreg = tokenSequenceModelOf({ usage: USAGE, current: CURRENT, breakdown: null, nodes: NODES }).slices
     const ledger = billedLedger(CURRENT, null, USAGE, {})
     const totals = totalsOf({ usage: USAGE, current: CURRENT, breakdown: null, nodes: NODES })
     for (const part of ledger.parts) assert.equal(totals[part.key] ?? 0, part.value, part.key)
     assert.ok(aggreg.filter(slice => slice.generated === true).every(slice => slice.turn === undefined))
 
     const requests = [request(4, { output: 40, turn: 2, step: 7 }), request(99, { output: 60, turn: 3 })]
-    const withOutput = tokenSequenceOf({
+    const withOutput = tokenSequenceModelOf({
       usage: USAGE, current: CURRENT, breakdown: null, generated: GENERATED, nodes: NODES, requests,
-    })
+    }).slices
     const generated = withOutput.filter(slice => slice.generated === true)
     assert.equal(generated.length, 6)
     const unmatched = generated.filter(slice => slice.step === undefined)
@@ -94,7 +94,7 @@ describe('tokenSequenceOf', () => {
     const input: TokenSequenceInput = {
       usage: USAGE, current: CURRENT, breakdown: null, generated: GENERATED, nodes, requests,
     }
-    const slices = tokenSequenceOf(input)
+    const slices = tokenSequenceModelOf(input).slices
     const totals = totalsOf(input)
     const ledger = billedLedger(CURRENT, null, USAGE, GENERATED)
     for (const part of ledger.parts) assert.equal(totals[part.key] ?? 0, part.value, part.key)
@@ -116,9 +116,9 @@ describe('tokenSequenceOf', () => {
       { seq: 6, cat: 'assistant', tokens: 100, reasoning: 50 },
     ]
     const requests = [request(7), request(6, { output: 100 })]
-    const slices = tokenSequenceOf({
+    const slices = tokenSequenceModelOf({
       usage: USAGE, current: CURRENT, breakdown: null, generated: GENERATED, nodes, requests,
-    })
+    }).slices
     assert.ok(slices.length > 0)
     assert.ok(!slices.some(slice => slice.hint === ''), 'empty hints are not emitted')
     const fallbackInject = slices.find(slice => slice.key === 'inject' && slice.hint === 'snapshot')
@@ -127,5 +127,22 @@ describe('tokenSequenceOf', () => {
     assert.ok(namedSkill !== undefined)
     assert.ok(slices.every(slice => slice.turn === undefined))
     assert.ok(slices.some(slice => slice.generated === true && slice.hint === undefined))
+  })
+
+  test('records each turn end at the cumulative token position of its last emitted output', () => {
+    const model = tokenSequenceModelOf({
+      usage: USAGE, current: CURRENT, breakdown: null, generated: GENERATED, nodes: TOKEN_TURN_NODES, requests: TOKEN_TURN_REQUESTS,
+    })
+    const total = model.slices.reduce((sum, slice) => sum + slice.value, 0)
+    const first = model.turnEnds.get(1)
+    const second = model.turnEnds.get(2)
+    assert.ok(first !== undefined && second !== undefined)
+    assert.ok(first > 0 && first < second && second <= total)
+    assert.equal(model.turnEnds.size, 2)
+    const fallback = tokenSequenceModelOf({
+      usage: USAGE, current: CURRENT, breakdown: null, nodes: TOKEN_TURN_NODES,
+      requests: [request(2), request(4, { output: 100 })],
+    })
+    assert.equal(fallback.turnEnds.size, 0)
   })
 })

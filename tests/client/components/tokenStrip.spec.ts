@@ -5,9 +5,9 @@ import { RING_COLOR } from '../../../src/client/categories'
 import { makeTokenStrip, tokenBandsOf, tokenSliceTipOf, tokenStripReservedOf } from '../../../src/client/components/tokenStrip'
 import { makeStatsTokens } from '../../../src/client/components/statsTokens'
 import { Donut } from '../../../src/client/components/donut'
-import { tokenSequenceOf, type TokenSequenceSlice } from '../../../src/client/tokenSequence'
+import { tokenSequenceModelOf, type TokenSequenceSlice } from '../../../src/client/tokenSequence'
 import { makeKit, mount, query, queryAll, hover, unhover, assertElementAttribute, assertElementCount, assertElementExists, assertElementHasClasses, assertElementText, assertElementTexts } from '../helpers/kit'
-import { TOKEN_CURRENT, TOKEN_GENERATED, TOKEN_INPUT, TOKEN_NODES, TOKEN_REQUESTS, TOKEN_USAGE } from '../helpers/tokenFixtures'
+import { TOKEN_CURRENT, TOKEN_GENERATED, TOKEN_INPUT, TOKEN_NODES, TOKEN_REQUESTS, TOKEN_TURN_NODES, TOKEN_TURN_REQUESTS, TOKEN_USAGE } from '../helpers/tokenFixtures'
 
 const kit = makeKit()
 const Strip = makeTokenStrip(kit)
@@ -45,7 +45,7 @@ describe('tokenStripReservedOf', () => {
 describe('tokenBandsOf', () => {
   test('turns slices into colored bands with their tips in order', () => {
     const bands = tokenBandsOf(kit, TOKEN_INPUT)
-    const slices = tokenSequenceOf(TOKEN_INPUT)
+    const slices = tokenSequenceModelOf(TOKEN_INPUT).slices
     assert.equal(bands.length, slices.length)
     assert.equal(bands[0].key, 'system')
     assert.equal(bands[0].color, RING_COLOR.system)
@@ -59,7 +59,7 @@ describe('tokenBandsOf', () => {
 
 describe('TokenStrip — the token sequence band', () => {
   test('packs slices by their share of the billed tokens with axis quartiles and a localized accessible name', async () => {
-    const slices = tokenSequenceOf(TOKEN_INPUT)
+    const slices = tokenSequenceModelOf(TOKEN_INPUT).slices
     const total = slices.reduce((sum, slice) => sum + slice.value, 0)
     const m = await mount(h(Strip, STRIP))
     assertElementAttribute(m.container, '.lc-tstrip', 'role', 'img')
@@ -87,10 +87,28 @@ describe('TokenStrip — the token sequence band', () => {
     await zh.unmount()
   })
 
+  test('draws turn-boundary ticks between turns at each non-final turn end', async () => {
+    const input = {
+      usage: TOKEN_USAGE, current: TOKEN_CURRENT, breakdown: null,
+      generatedReasoning: TOKEN_GENERATED.reasoning, generatedAnswerTokens: TOKEN_GENERATED.answers, generatedCallTokens: TOKEN_GENERATED.calls,
+      nodes: TOKEN_TURN_NODES, requests: TOKEN_TURN_REQUESTS,
+    }
+    const sequence = tokenSequenceModelOf({ ...TOKEN_INPUT, nodes: TOKEN_TURN_NODES, requests: TOKEN_TURN_REQUESTS })
+    const total = sequence.slices.reduce((sum, slice) => sum + slice.value, 0)
+    assert.equal(sequence.turnEnds.size, 2)
+    const m = await mount(h(Strip, input))
+    const turns = queryAll(m.container, '.lc-tstrip-turn')
+    assert.equal(turns.length, 1)
+    assert.equal(turns[0].getAttribute('title'), kit.t('tip.turn1', { t: 1 }))
+    const expected = (sequence.turnEnds.get(1) ?? 0) / total * 100
+    assert.ok(Math.abs(parseFloat(turns[0].style.left) - expected) < 1e-6)
+    await m.unmount()
+  })
+
   test('a hovered slice floats its tip and relays its key; leaving the bar clears both', async () => {
     let relayed: string | null = 'unset'
     const m = await mount(h(Strip, { ...STRIP, onHoverKey: (key) => { relayed = key } }))
-    const slices = tokenSequenceOf(TOKEN_INPUT)
+    const slices = tokenSequenceModelOf(TOKEN_INPUT).slices
     const targetIndex = slices.findIndex(slice => slice.hint === 'pwsh')
     assert.ok(targetIndex >= 0)
     const segs = queryAll(m.container, '.lc-tstrip-seg')
@@ -105,14 +123,14 @@ describe('TokenStrip — the token sequence band', () => {
 
     const inert = await mount(h(Strip, STRIP))
     await hover(queryAll(inert.container, '.lc-tstrip-seg')[0])
-    assertElementText(inert.container, '.lc-bar-tip', tokenSliceTipOf(kit, tokenSequenceOf(TOKEN_INPUT)[0]))
+    assertElementText(inert.container, '.lc-bar-tip', tokenSliceTipOf(kit, tokenSequenceModelOf(TOKEN_INPUT).slices[0]))
     await unhover(query(inert.container, '.lc-tstrip-bar'))
     await inert.unmount()
     await m.unmount()
   })
 
   test('an external hover key lights every matching slice and dims the rest without a tip; a ghost key leaves it at rest', async () => {
-    const slices = tokenSequenceOf(TOKEN_INPUT)
+    const slices = tokenSequenceModelOf(TOKEN_INPUT).slices
     const thinking = slices.filter(slice => slice.key === 'thinking').length
     assert.ok(thinking > 0)
     const m = await mount(h(Strip, { ...STRIP, hoverKey: 'thinking' }))
@@ -156,7 +174,7 @@ describe('StatsTokens — the token strip', () => {
 
   test('the strip and the donut and legend share both hover directions', async () => {
     const m = await mount(h(StatsTokens, STRIP))
-    const slices = tokenSequenceOf(TOKEN_INPUT)
+    const slices = tokenSequenceModelOf(TOKEN_INPUT).slices
     const index = slices.findIndex(slice => slice.key === 'thinking')
     assert.ok(index >= 0)
     const segs = queryAll(m.container, '.lc-tstrip-seg')

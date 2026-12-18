@@ -2,7 +2,7 @@ import { useMemo, type ReactElement } from 'react'
 import type { RequestRecord, TimingSpan } from '../../shared/types'
 import type { ViewKit } from '../viewkit'
 import { timingTurnTicksOf } from './timingTurns'
-import { StatsStrip, stripGradientOf, stripModelOf, type StripBand, type StripTurnTick } from './statsStrip'
+import { StatsStrip, stripGradientOf, stripModelOf, stripTurnTicksOf, type StripBand } from './statsStrip'
 
 export const TIMING_COLOR: Record<TimingSpan['kind'], string> = {
   ttft: 'var(--color-blue-500)',
@@ -39,7 +39,7 @@ export function makeTimingStrip(kit: ViewKit): (props: {
   onHoverKey?: (key: string | null) => void
   locale?: string
 }) => ReactElement | null {
-  const { t, fmt, fmtDuration, fmtTime } = kit
+  const { t, fmtDuration, fmtTime } = kit
   return function TimingStrip(props: {
     spans: TimingSpan[]
     requests?: RequestRecord[]
@@ -62,13 +62,9 @@ export function makeTimingStrip(kit: ViewKit): (props: {
         value: s.end - s.start,
         tip: `${t(KIND_LABEL[s.kind])} ${fmtDuration(s.end - s.start)} · ${fmtTime(s.start)}`,
       }))
-      const turnTicks: StripTurnTick[] = timingTurnTicksOf(valid, props.requests, total).map(tick => ({
-        turn: tick.turn,
-        leftPct: tick.leftPct,
-        title: tick.steps > 1 ? t('tip.turn', { t: tick.turn, n: fmt(tick.steps) }) : t('tip.turn1', { t: tick.turn }),
-      }))
+      const turnTicks = stripTurnTicksOf(kit, timingTurnTicksOf(valid, props.requests, total))
       return { model: stripModelOf(bands), turnTicks }
-    }, [props.spans, props.requests, t, fmt, fmtDuration, fmtTime, props.locale])
+    }, [props.spans, props.requests, kit, t, fmtDuration, fmtTime, props.locale])
     if (model === null) return null
     return (
       <StatsStrip

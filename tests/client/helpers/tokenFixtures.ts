@@ -27,6 +27,18 @@ export function tokenRequest(seq: number, over: Partial<RequestRecord> = {}): Re
   }
 }
 
+export const TOKEN_TURN_NODES: SurfaceNode[] = [
+  { seq: 1, cat: 'user', tokens: 100 },
+  { seq: 2, cat: 'assistant', tokens: 100, reasoning: 60, answerTokens: 40 },
+  { seq: 3, cat: 'user', tokens: 100 },
+  { seq: 4, cat: 'assistant', tokens: 100, reasoning: 60, answerTokens: 40 },
+]
+
+export const TOKEN_TURN_REQUESTS: RequestRecord[] = [
+  tokenRequest(2, { turn: 1, step: 1, output: 40 }),
+  tokenRequest(4, { turn: 2, step: 1, output: 60 }),
+]
+
 export const TOKEN_REQUESTS: RequestRecord[] = [tokenRequest(4, { output: 100, turn: 1, step: 4 })]
 
 export const TOKEN_INPUT: TokenSequenceInput = {

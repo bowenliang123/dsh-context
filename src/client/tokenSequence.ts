@@ -21,6 +21,11 @@ export interface TokenSequenceInput {
   requests?: readonly RequestRecord[]
 }
 
+export interface TokenSequenceModel {
+  slices: TokenSequenceSlice[]
+  turnEnds: ReadonlyMap<number, number>
+}
+
 export interface TokenSequenceCompleteness {
   droppedNodes: number
   nodes: readonly SurfaceNode[]
@@ -65,8 +70,10 @@ function hintFieldsOf(hint: string | undefined): Pick<TokenSequenceSlice, 'hint'
   return hint === undefined || hint === '' ? {} : { hint }
 }
 
-export function tokenSequenceOf(input: TokenSequenceInput): TokenSequenceSlice[] {
-  if (input.usage === null || input.nodes === undefined || input.nodes.length === 0) return []
+export function tokenSequenceModelOf(input: TokenSequenceInput): TokenSequenceModel {
+  if (input.usage === null || input.nodes === undefined || input.nodes.length === 0) {
+    return { slices: [], turnEnds: new Map() }
+  }
   const nodes = input.nodes
   const requests = input.requests ?? []
   const ledger = billedLedger(input.current, input.breakdown, input.usage, input.generated ?? {})
@@ -91,8 +98,13 @@ export function tokenSequenceOf(input: TokenSequenceInput): TokenSequenceSlice[]
   const outAnswers = allocateTokenTotal(ledger.output.answers, outputWeights)
   const outCalls = allocateTokenTotal(ledger.output.calls, outputWeights)
   const slices: TokenSequenceSlice[] = []
+  const turnEnds = new Map<number, number>()
+  let tokens = 0
   const push = (key: TokenSequenceKey, value: number, meta: SliceMeta = {}): void => {
-    if (value > 0) slices.push({ key, value, ...meta })
+    if (value > 0) {
+      slices.push({ key, value, ...meta })
+      tokens += value
+    }
   }
   const pushAssistant = (meta: SliceMeta, thinking: number, answers: number, calls: number): void => {
     push('thinking', thinking, meta)
@@ -100,11 +112,13 @@ export function tokenSequenceOf(input: TokenSequenceInput): TokenSequenceSlice[]
     push('toolCalls', calls, meta)
   }
   const emitOutput = (requestIndex: number): void => {
+    const request = requests[requestIndex]
     const meta: SliceMeta = { ...turnStepFieldsOf(requests[requestIndex]), generated: true }
     pushAssistant(meta, outThinking.values[requestIndex], outAnswers.values[requestIndex], outCalls.values[requestIndex])
     outThinking.values[requestIndex] = 0
     outAnswers.values[requestIndex] = 0
     outCalls.values[requestIndex] = 0
+    if (request.turn !== undefined) turnEnds.set(request.turn, tokens)
   }
   let nextRequest = 0
   const emitBefore = (seq: number): void => {
@@ -161,5 +175,5 @@ export function tokenSequenceOf(input: TokenSequenceInput): TokenSequenceSlice[]
   push('toolCalls', toolAlloc.rest)
   push('toolCalls', callsAlloc.rest)
   pushAssistant({ generated: true }, outThinking.rest, outAnswers.rest, outCalls.rest)
-  return slices
+  return { slices, turnEnds }
 }

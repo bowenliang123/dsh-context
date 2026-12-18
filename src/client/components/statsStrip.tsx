@@ -1,4 +1,6 @@
 import { useMemo, useState, type ReactElement } from 'react'
+import type { ViewKit } from '../viewkit'
+import type { TurnTick } from './turnTicks'
 
 export interface StripBand {
   key: string
@@ -31,6 +33,14 @@ export interface StripProps {
   turnTicks?: readonly StripTurnTick[]
   hoverKey?: string | null
   onHoverKey?: (key: string | null) => void
+}
+
+export function turnTitleOf(kit: Pick<ViewKit, 't' | 'fmt'>, turn: number, steps: number): string {
+  return steps > 1 ? kit.t('tip.turn', { t: turn, n: kit.fmt(steps) }) : kit.t('tip.turn1', { t: turn })
+}
+
+export function stripTurnTicksOf(kit: Pick<ViewKit, 't' | 'fmt'>, ticks: readonly TurnTick[]): StripTurnTick[] {
+  return ticks.map(tick => ({ turn: tick.turn, leftPct: tick.leftPct, title: turnTitleOf(kit, tick.turn, tick.steps) }))
 }
 
 const TICK_FRACS: readonly number[] = [0, 0.25, 0.5, 0.75, 1]
