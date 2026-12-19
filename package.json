@@ -43,6 +43,7 @@
     "lint": "oxlint",
     "lint:fix": "oxlint --fix",
     "check": "node scripts/run-bash.mjs scripts/check.sh",
+    "cleantmp": "node scripts/cleanTmp.mjs",
     "watch": "node scripts/watch.mjs",
     "web": "node scripts/web.mjs",
     "register": "node scripts/run-bash.mjs scripts/register.sh",
