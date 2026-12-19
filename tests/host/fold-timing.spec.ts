@@ -818,6 +818,20 @@ describe('cumulative tallies in the fold', () => {
     assert.equal(Object.hasOwn(drive.state.toolTally ?? {}, '__proto__'), false)
   })
 
+  test('counts Object.prototype names as plain numbers and keeps state and view schema-valid', () => {
+    const drive = driveTimeline([
+      ...baseLog(),
+      ...toolPair(4, 'c1', 'bash', { command: 'echo ok; constructor' }, 'ok'),
+      ...toolPair(6, 'c2', 'bash', { command: 'echo ok; constructor' }, 'ok'),
+      ...toolPair(8, 'c3', 'toString', {}, 'ok'),
+    ])
+    assert.deepEqual(drive.state.programTally, { echo: 2, constructor: 2 })
+    assert.deepEqual(drive.state.toolTally, { bash: 2, toString: 1 })
+    assert.deepEqual(drive.view.programTally, drive.state.programTally)
+    assert.equal(drive.def.stateSchema.safeParse(structuredClone(drive.state)).success, true)
+    assert.equal(drive.def.wire.viewSchema.safeParse(drive.view).success, true)
+  })
+
   test('counts run_code PTC subcommands and their file operations in head-only folds', () => {
     const log = [
       ...baseLog(),

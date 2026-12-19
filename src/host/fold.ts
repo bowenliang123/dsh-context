@@ -73,7 +73,7 @@ function tallyName(map: Record<string, number> | undefined, name: string): Recor
   const key = name.length > TALLY_NAME_CHARS_MAX ? name.slice(0, TALLY_NAME_CHARS_MAX) : name
   const next = { ...(map ?? {}) }
   if (!Object.hasOwn(next, key) && Object.keys(next).length >= TALLY_NAMES_MAX) return undefined
-  next[key] = (next[key] ?? 0) + 1
+  next[key] = (Object.hasOwn(next, key) ? next[key] : 0) + 1
   return next
 }
 
