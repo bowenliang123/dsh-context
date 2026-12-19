@@ -217,7 +217,7 @@ export function makeTimelineOverview(kit: ViewKit): (props: TimelineOverviewProp
     const zoomStyle = zoomed ? { width: `${Math.round(zoom * 1000) / 10}%` } : undefined
     const contentWidth = zoom * paneWidth
     const maxZoom = maxZoomOf(paneWidth, u)
-    const viewRef = useRef({ u, w: paneWidth })
+    const viewRef = useRef({ u, w: paneWidth, sl: 0 })
     const resetPendingRef = useRef(false)
     useLayoutEffect(() => {
       resetPendingRef.current = zoomRef.current > ZOOM_FIT
@@ -235,7 +235,7 @@ export function makeTimelineOverview(kit: ViewKit): (props: TimelineOverviewProp
     }, [maxZoom, zoom])
     useLayoutEffect(() => {
       const prev = viewRef.current
-      viewRef.current = { u, w: paneWidth }
+      viewRef.current = { u, w: paneWidth, sl: prev.sl }
       const scroller = scrollRef.current
       /* v8 ignore next 1 */
       if (scroller === null) return
@@ -243,10 +243,11 @@ export function makeTimelineOverview(kit: ViewKit): (props: TimelineOverviewProp
       if (zoomRef.current <= ZOOM_FIT) return
       const zoomNow = Math.min(zoomRef.current, maxZoom)
       const max = Math.max(0, zoomNow * paneWidth - paneWidth)
-      const atEnd = scroller.scrollLeft >= Math.max(0, zoomRef.current * prev.w - prev.w) - 2
+      const atEnd = prev.sl >= Math.max(0, zoomRef.current * prev.w - prev.w) - 2
       scroller.scrollLeft = atEnd
         ? max
-        : Math.min(max, scroller.scrollLeft * (prev.u / u) * (zoomNow / zoomRef.current) * (paneWidth / Math.max(1, prev.w)))
+        : Math.min(max, prev.sl * (prev.u / u) * (zoomNow / zoomRef.current) * (paneWidth / Math.max(1, prev.w)))
+      viewRef.current.sl = scroller.scrollLeft
     }, [u, paneWidth, maxZoom])
     useLayoutEffect(() => {
       zoomRef.current = zoom
@@ -258,6 +259,7 @@ export function makeTimelineOverview(kit: ViewKit): (props: TimelineOverviewProp
       scroller.scrollLeft = anchor !== null
         ? anchoredScrollLeft(anchor, contentWidth, paneWidth)
         : Math.min(scroller.scrollLeft, Math.max(0, contentWidth - paneWidth))
+      viewRef.current.sl = scroller.scrollLeft
     }, [zoom, contentWidth, paneWidth])
     useLayoutEffect(() => {
       const row = rowRef.current
@@ -271,6 +273,7 @@ export function makeTimelineOverview(kit: ViewKit): (props: TimelineOverviewProp
         e.preventDefault()
         if (e.shiftKey) {
           panByWheel(scroller, e, contentWidth - paneWidth)
+          viewRef.current.sl = scroller.scrollLeft
           syncTip()
           return
         }
@@ -383,6 +386,7 @@ export function makeTimelineOverview(kit: ViewKit): (props: TimelineOverviewProp
       const x = index / u * content
       if (x < scroller.scrollLeft + 8 || x > scroller.scrollLeft + paneWidth - 8) {
         scroller.scrollLeft = Math.max(0, Math.min(x - paneWidth / 2, content - paneWidth))
+        viewRef.current.sl = scroller.scrollLeft
       }
     }
     const moveCursor = (index: number, reveal = true): void => {
@@ -476,7 +480,10 @@ export function makeTimelineOverview(kit: ViewKit): (props: TimelineOverviewProp
           <div
             className={`lc-chart-scroll lc-chart-fit${props.activeTurn !== null ? ' lc-chart-dim' : ''}`}
             ref={scrollRef}
-            onScroll={syncTip}
+            onScroll={(e) => {
+              if (e.currentTarget.clientWidth === viewRef.current.w) viewRef.current.sl = e.currentTarget.scrollLeft
+              syncTip()
+            }}
           >
             <div
               className="lc-chart lc-chart-milestones"

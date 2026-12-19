@@ -214,6 +214,31 @@ describe('window stability', () => {
     await m.unmount()
   })
 
+  test('a pane shrink that clamps scrollLeft keeps the pre-clamp record window', async () => {
+    const callbacks = stubResizeObserverCallbacks()
+    let width = PANE
+    const m = await mount(h(TimelineOverview, propsOf(steps(100))))
+    const wrap = query(m.container, '.lc-chart-wrap')
+    const scroller = query(m.container, '.lc-chart-scroll')
+    const probe = probeScroll(scroller, () => width)
+    await wheelAt(wrap, 0, -300, { clientX: 300 })
+    width = 600
+    await act(async () => { for (const cb of callbacks) cb() })
+    const before = probe.scrollLeft
+    assert.ok(before > 0)
+
+    width = 300
+    probe.scrollLeft = ONE_NOTCH * width - width
+    await act(async () => { scroller.dispatchEvent(new Event('scroll')) })
+    await act(async () => { for (const cb of callbacks) cb() })
+    assert.ok(Math.abs(probe.scrollLeft - before / 2) < 0.01, String(probe.scrollLeft))
+
+    width = 600
+    await act(async () => { for (const cb of callbacks) cb() })
+    assert.ok(Math.abs(probe.scrollLeft - before) < 0.01, 'growing back restores the original record window')
+    await m.unmount()
+  })
+
   test('switching the mode, the granularity, or the focused category fits the timeline again', async () => {
     const list = steps(TOTAL, 5)
     const m = await mount(h(TimelineOverview, propsOf(list)))
