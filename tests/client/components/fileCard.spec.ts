@@ -1,7 +1,7 @@
 import { act, createElement as h } from 'react'
 import assert from 'node:assert/strict'
 import { describe, test, afterAll, beforeAll, vi } from 'vitest'
-import { makeFileCard, type FileFilter } from '../../../src/client/components/fileCard'
+import { makeFileCard, type FileAgentIdentity, type FileFilter } from '../../../src/client/components/fileCard'
 import { type FileActivity, type FileEntry, type FileOp } from '../../../src/client/fileActivity'
 import { createContextSettings } from '../../../src/client/settings'
 import { ControlledResizeObserver, makeKit, mount, query, queryAll, text, click, fireScroll, settle, typeText, until, assertElementCount, assertElementExists, assertElementMissing, textOfElement, assertTextIncludesAll, assertElementText, assertElementAttribute } from '../helpers/kit'
@@ -327,6 +327,58 @@ describe('FileCard — header, rows, and filters', () => {
 })
 
 describe('FileCard — expansion and locate', () => {
+  test('file rows summarize involved agents and expanded ops name their agent', async () => {
+    const agents: FileAgentIdentity[] = [
+      { id: 'a', name: 'Alice', hue: '#112233' },
+      { id: 'b', name: 'Bob' },
+      { id: 'c', name: 'Carla', hue: '#445566' },
+    ]
+    const activity = richActivity({
+      entries: [entry('/src/a.ts', {
+        reads: 6,
+        ops: [
+          fileOp(6, 'read', 'read', { agent: 'a' }),
+          fileOp(5, 'read', 'read', { agent: 'b' }),
+          fileOp(4, 'read', 'read', { agent: 'a' }),
+          fileOp(3, 'read', 'read', { agent: 'c' }),
+          fileOp(2, 'read', 'read', { agent: 'ghost' }),
+          fileOp(1, 'read', 'read'),
+        ],
+      })],
+      totals: {
+        read: { files: 1, ops: 6 },
+        write: { files: 0, ops: 0 },
+        search: { files: 0, ops: 0 },
+        image: { files: 0, ops: 0 },
+        added: 0,
+        removed: 0,
+      },
+    })
+    const m = await mount(h(FileCard, { activity, agents }))
+    const row = rowByTitle(m.container, '/src/a.ts')
+    assertElementCount(row, '.lc-fa-agents .lc-fa-agent', 2)
+    assertElementText(row, '.lc-fa-agents-more', '+2')
+    assert.deepEqual(
+      queryAll(row, '.lc-fa-agents .lc-fa-agent-name').map(node => node.textContent),
+      ['Alice', 'Bob'],
+    )
+    const summaryChips = queryAll(row, '.lc-fa-agents .lc-fa-agent')
+    assert.equal(summaryChips[0]?.getAttribute('style'), '--lc-fa-agent-hue: #112233;')
+    assert.equal(summaryChips[1]?.getAttribute('style'), null)
+    assertElementAttribute(row, '.lc-fa-agents', 'aria-label', 'Agents: Alice, Bob, Carla, ghost')
+    await click(row)
+    const ops = queryAll(m.container, '.lc-fa-op')
+    assert.equal(ops.length, 6)
+    assert.deepEqual(
+      queryAll(m.container, '.lc-fa-op-agent .lc-fa-agent-name').map(node => node.textContent),
+      ['Alice', 'Bob', 'Alice', 'Carla', 'ghost'],
+    )
+    assertElementCount(m.container, '.lc-fa-op-agent', 5)
+    assertElementCount(ops[5], '.lc-fa-op-agent', 0)
+    assert.equal(query(ops[4], '.lc-fa-op-agent').getAttribute('style'), null)
+    await m.unmount()
+  })
+
   test('a row click expands its op log; an op click locates it; re-click collapses; stamps ride the right edge', async () => {
     const located: number[] = []
     const m = await mount(h(FileCard, { activity: richActivity(), onLocate: op => { located.push(op.seq) } }))

@@ -4,7 +4,7 @@ import { leafNameOf } from '../shared/attachment'
 import { fileAddressFor, isAbsoluteWorkspacePath, resolveWorkspacePath } from '@deepseek-ai/dsh-util-workspace-path'
 import type { ConversationNodeLike } from './services'
 
-export type FileOp = FileOpRecord
+export type FileOp = FileOpRecord & { agent?: string }
 export type FileOpKind = FileOpRecord['kind']
 type FileForm = 'text' | 'image' | 'dir'
 

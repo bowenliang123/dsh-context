@@ -9,13 +9,9 @@ import { makeViewKit, type ViewKit } from '../viewkit'
 import { HIDDEN_PANEL, useAnchoredPanel } from './anchoredPanel'
 import { ClearableInput } from './clearableInput'
 import { useEscapeClose } from './escapeClose'
-import { makeFileCard } from './fileCard'
+import { makeFileCard, type FileAgentIdentity } from './fileCard'
 
-export interface PulseFileScopeOption {
-  id: string
-  name: string
-  hue?: string
-}
+export type PulseFileScopeOption = FileAgentIdentity
 
 export interface PulseFileExternalScope {
   label: string
@@ -291,6 +287,7 @@ export function PulseFileActivity(props: PulseFileActivityProps): ReactElement {
   return (
     <FileCard
       activity={activity}
+      agents={props.agents}
       workspace={props.workspace}
       state={fileState}
       onRetry={props.onRetry}

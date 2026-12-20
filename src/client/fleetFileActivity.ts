@@ -5,7 +5,7 @@ import { FACTS_ROUTE } from './apiRoutes'
 import { makeFactsFetchers } from './detailFetcher'
 import { CANCELLED, loadAllHistory } from './historyPaging'
 import { postRoute } from './route'
-import { activityOfOps, mergeByDisplay, totalsOf, type FileActivity } from './fileActivity'
+import { activityOfOps, mergeByDisplay, totalsOf, type FileActivity, type FileOp } from './fileActivity'
 import { factsOf, detailOf, type FactsRead, type HistoryFetcher } from './timelineWire'
 import { makeRetentionCache, registerRetentionCleanup } from './retention'
 
@@ -64,8 +64,8 @@ export function aggregateFleetFileActivity(
     }
   }
   tagged.sort(compareTagged)
-  const ops: FileOpRecord[] = tagged.map((taggedOp, index) => {
-    const next: FileOpRecord = { ...taggedOp.op, seq: index + 1 }
+  const ops: FileOp[] = tagged.map((taggedOp, index) => {
+    const next: FileOp = { ...taggedOp.op, seq: index + 1, agent: taggedOp.agent }
     delete next.parent
     return next
   })

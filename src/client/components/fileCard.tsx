@@ -1,5 +1,5 @@
 import { pathPartsOf } from '@deepseek-ai/dsh-util-workspace-path'
-import { memo, useCallback, useEffect, useId, useMemo, useRef, useState, type ComponentType, type ReactElement, type ReactNode } from 'react'
+import { memo, useCallback, useEffect, useId, useMemo, useRef, useState, type ComponentType, type CSSProperties, type ReactElement, type ReactNode } from 'react'
 import {
   absPathOf, baseNameOf, displayPathOf, displayStyleOf, glyphOf, mergeByDisplay,
   surfaceSeqOf, totalsOf, type FileActivity, type FileEntry, type FileOp, type FileOpKind,
@@ -29,6 +29,7 @@ function slashPartsOf(path: string): { directory: string; name: string } {
 
 export interface FileCardProps {
   activity: FileActivity
+  agents?: readonly FileAgentIdentity[]
   workspace?: string
   filterFocus?: FileFilter | null
   onFilterFocusHandled?: () => void
@@ -39,6 +40,31 @@ export interface FileCardProps {
   state?: DetailState
   onRetry?: () => void
   toolbar?: ReactNode
+}
+
+export interface FileAgentIdentity {
+  id: string
+  name: string
+  hue?: string
+}
+
+const FILE_AGENT_TAGS_MAX = 2
+
+function agentHueStyle(hue: string | undefined): CSSProperties | undefined {
+  return hue === undefined ? undefined : { '--lc-fa-agent-hue': hue } as CSSProperties
+}
+
+function AgentChip(props: { agent: FileAgentIdentity; className?: string }): ReactElement {
+  return (
+    <span
+      className={`lc-fa-agent${props.className === undefined ? '' : ` ${props.className}`}`}
+      style={agentHueStyle(props.agent.hue)}
+      title={props.agent.name}
+    >
+      <i className="lc-fa-agent-dot" aria-hidden="true" />
+      <span className="lc-fa-agent-name">{props.agent.name}</span>
+    </span>
+  )
 }
 
 export function makeFileCard(kit: ViewKit, settings: ContextSettings): ComponentType<FileCardProps> {
@@ -82,6 +108,14 @@ export function makeFileCard(kit: ViewKit, settings: ContextSettings): Component
     }, [filterFocus, props.onFilterFocusHandled])
 
     const workspace = props.workspace
+    const agentIndex = useMemo(
+      () => new Map((props.agents ?? []).map(agent => [agent.id, agent])),
+      [props.agents],
+    )
+    const agentFor = useCallback(
+      (id: string): FileAgentIdentity => agentIndex.get(id) ?? { id, name: id },
+      [agentIndex],
+    )
     const displayOf = useCallback(
       (e: FileEntry): string => (e.pattern === true ? e.path : displayPathOf(e.path, workspace)),
       [workspace],
@@ -132,6 +166,7 @@ export function makeFileCard(kit: ViewKit, settings: ContextSettings): Component
       const stamp = props.stampOf?.(surfaceSeqOf(op)) ?? null
       const stampText = stamp !== null ? t('browser.stepAt', { t: stamp.turn, s: stamp.step }) : null
       const timeText = op.time !== undefined ? fmtTime(op.time) : null
+      const agent = op.agent === undefined ? undefined : agentFor(op.agent)
       return (
         <>
           <span className="lc-fa-op-tool" title={op.tool}>{op.tool}</span>
@@ -141,6 +176,11 @@ export function makeFileCard(kit: ViewKit, settings: ContextSettings): Component
             ? <span className="lc-fa-op-detail">{op.program}</span>
             : null}
           <span className="lc-fa-op-meta">
+            {agent !== undefined
+              ? (
+                <AgentChip agent={agent} className="lc-fa-op-agent" />
+              )
+              : null}
             {op.read !== undefined
               ? (
                 <span
@@ -247,6 +287,14 @@ export function makeFileCard(kit: ViewKit, settings: ContextSettings): Component
                 const previewable = props.onPreview !== undefined && e.pattern !== true && e.form !== 'dir'
                 const openable = previewable || (abs !== undefined && props.onOpen !== undefined)
                 const bodyId = bodyIdOf(index)
+                const involvedAgents: FileAgentIdentity[] = []
+                const seenAgents = new Set<string>()
+                for (const op of e.ops) {
+                  if (op.agent === undefined || seenAgents.has(op.agent)) continue
+                  seenAgents.add(op.agent)
+                  involvedAgents.push(agentFor(op.agent))
+                }
+                const agentNames = involvedAgents.map(agent => agent.name).join(', ')
                 return (
                   <div key={e.path} className="lc-fa-slot" ref={scope.measure(e.path)}>
                     <div className={`lc-fa-item${open ? ' lc-fa-item-on' : ''}${alt ? ' lc-fa-item-alt' : ''}`}>
@@ -298,6 +346,27 @@ export function makeFileCard(kit: ViewKit, settings: ContextSettings): Component
                             )
                             : <b>{base}</b>}
                         </span>
+                        {involvedAgents.length > 0
+                          ? (
+                            <span
+                              className="lc-fa-agents"
+                              role="group"
+                              title={`${t('fleet.files.scope.label')}: ${agentNames}`}
+                              aria-label={`${t('fleet.files.scope.label')}: ${agentNames}`}
+                            >
+                              {involvedAgents.slice(0, FILE_AGENT_TAGS_MAX).map(agent => (
+                                <AgentChip key={agent.id} agent={agent} />
+                              ))}
+                              {involvedAgents.length > FILE_AGENT_TAGS_MAX
+                                ? (
+                                  <span className="lc-fa-agents-more" aria-hidden="true">
+                                    {`+${involvedAgents.length - FILE_AGENT_TAGS_MAX}`}
+                                  </span>
+                                )
+                                : null}
+                            </span>
+                          )
+                          : null}
                         {e.reads > 0 ? (
                           <span className="lc-fa-badge lc-fa-b-read" title={t('files.kind.read')}><i />{fmt(e.reads)}</span>
                         ) : null}

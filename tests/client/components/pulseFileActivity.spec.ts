@@ -109,6 +109,31 @@ describe('PulseFileActivity', () => {
     await m.unmount()
   })
 
+  test('names the agent behind each operation and summarizes involved agents per file', async () => {
+    const m = await mountActivity({
+      activity: activityWith([entry('/repo/a.ts', {
+        reads: 2,
+        ops: [
+          fileOp(2, 'read', 'read', { agent: 'alice' }),
+          fileOp(1, 'read', 'read', { agent: 'lead' }),
+        ],
+      })]),
+      workspace: '/repo',
+    })
+    const row = query(m.container, '.lc-fa-row[title="/repo/a.ts"]')
+    assert.equal(query(row, '.lc-fa-agents').getAttribute('aria-label'), 'Agents: Alice, Lead')
+    assert.deepEqual(
+      queryAll(row, '.lc-fa-agents .lc-fa-agent-name').map(node => node.textContent),
+      ['Alice', 'Lead'],
+    )
+    await click(row)
+    assert.deepEqual(
+      queryAll(m.container, '.lc-fa-op-agent .lc-fa-agent-name').map(node => node.textContent),
+      ['Alice', 'Lead'],
+    )
+    await m.unmount()
+  })
+
   test('re-renders the reused file card through the shared locale subscription', async () => {
     let active: 'en' | 'zh' = 'en'
     let notify: (() => void) | null = null

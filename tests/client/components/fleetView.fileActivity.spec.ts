@@ -171,6 +171,26 @@ describe('Fleet file activity card', () => {
     ctx.dispose()
   })
 
+  test('shows the agents behind aggregated file operations', async () => {
+    stubRoutes()
+    const snapshot = makeSnapshot()
+    const ctx = new TestClientCtx({ services: { sessions: sessionsOf(() => snapshot).face } })
+    const View = makeView(ctx)
+    const m = await mount(h(View, { sessionId: 'root', useProjection: projectionsFor(richTimeline()) }))
+    await until(() => textOfElement(m.container, '.lc-fa-card .lc-card-title').includes('3 files'), 'fleet files never landed')
+    const row = queryAll(m.container, '.lc-fa-row').find(candidate => candidate.title === 'src/a.ts')
+    assert.ok(row !== undefined)
+    const summary = query(row, '.lc-fa-agents').getAttribute('aria-label') ?? ''
+    assert.ok(summary.includes('worker-bee') && summary.includes('Lead'), summary)
+    await click(row)
+    assert.deepEqual(
+      queryAll(m.container, '.lc-fa-op-agent .lc-fa-agent-name').map(node => node.textContent),
+      ['worker-bee', 'worker-bee', 'Lead'],
+    )
+    await m.unmount()
+    ctx.dispose()
+  })
+
   test('defers all-agent file loading until the card nears the viewport', async () => {
     const observers: { callback: IntersectionObserverCallback; targets: Element[] }[] = []
     class Observer {
