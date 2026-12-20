@@ -565,7 +565,7 @@ function bigTimeline() {
   }))
   const nodes: SurfaceNode[] = Array.from({ length: 200 }, (_, i) => ({
     seq: i + 1, cat: 'assistant', tokens: 10, text: `reply ${i}`,
-  })) as SurfaceNode[]
+  }))
   return timeline({ requests, nodes })
 }
 

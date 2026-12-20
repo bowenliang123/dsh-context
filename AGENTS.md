@@ -123,6 +123,7 @@ Complete ALL of these before ANY commit(except only version code changes):
 - Build
   - Run `pnpm run build` after code changes to emit the full release artifacts.
   - A running `pnpm run watch` rebuilds `lib/` itself.
+- Lint uses Bun 1.5.0+ (`bun lint` / `bun lint --fix`), provisioned by pnpm from `devEngines.runtime`.
 - Watch
   - `pnpm run watch` hot-reloads the local plugin in dsh during browser development.
   - It kills stale watch instances before starting.

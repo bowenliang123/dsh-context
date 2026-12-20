@@ -17,6 +17,13 @@
     "node": "^22.19.0 || >=24.0.0",
     "dsh": ">=0.2.0-rc.2 || >=0.2.1-rc.2 || >=0.2.2-rc.1 || >=0.3.0-rc.2"
   },
+  "devEngines": {
+    "runtime": {
+      "name": "bun",
+      "version": ">=1.5.0",
+      "onFail": "download"
+    }
+  },
   "main": "lib/index.js",
   "types": "lib/index.d.ts",
   "exports": {
@@ -40,8 +47,8 @@
   ],
   "scripts": {
     "build": "tsdown",
-    "lint": "oxlint",
-    "lint:fix": "oxlint --fix",
+    "lint": "bun lint",
+    "lint:fix": "bun lint --fix",
     "check": "node scripts/run-bash.mjs scripts/check.sh",
     "cleantmp": "node scripts/cleanTmp.mjs",
     "watch": "node scripts/watch.mjs",
@@ -149,8 +156,6 @@
     "micromark-util-classify-character": "^2.0.1",
     "micromark-util-sanitize-uri": "^2.0.1",
     "micromark-util-symbol": "^2.0.1",
-    "oxlint": "1.96.0",
-    "oxlint-tsgolint": "7.0.2009",
     "playwright-core": "^1.65.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
