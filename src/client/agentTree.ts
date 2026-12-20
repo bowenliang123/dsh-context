@@ -36,6 +36,7 @@ interface AgentStats {
   billed: number | null
   costUsage: SessionCostUsage | null
   costRead?: SessionCostRead | null
+  detailRev?: number
   durationMs: number | null
   identity: AgentIdentity | null
   model?: string
@@ -48,6 +49,7 @@ export interface AgentSelfStats {
   requests: number
   costUsage?: SessionCostUsage | null
   costRead?: SessionCostRead | null
+  detailRev?: number
   durationMs?: number | null
 }
 
@@ -165,6 +167,7 @@ export function agentStatsOf(values: Record<string, unknown> | undefined): Agent
     billed: billedOf(usage),
     costUsage: timeline?.cost ?? null,
     costRead: timeline?.costRead ?? null,
+    ...(timeline?.detailRev === undefined ? {} : { detailRev: timeline.detailRev }),
     durationMs: agentDurationOf(values?.subagentTiming),
     identity: agentIdentityOf(values?.subagent),
     ...(timeline !== null && typeof timeline.model === 'string' ? { model: timeline.model } : {}),
@@ -190,6 +193,7 @@ export function agentSelfOf(
     requests: timeline.counts?.steps ?? timeline.requests.length,
     costUsage: timeline.cost ?? null,
     costRead: timeline.costRead ?? null,
+    ...(timeline.detailRev === undefined ? {} : { detailRev: timeline.detailRev }),
     durationMs: timeline.timing != null && timeline.timing.wallMs > 0 ? activeMsOf(timeline.timing) : null,
   }
 }
@@ -331,6 +335,7 @@ export function agentForestOf(
       stats.requests = self.requests > 0 ? self.requests : stats.requests
       stats.costUsage = self.costUsage ?? stats.costUsage
       stats.costRead = self.costRead ?? stats.costRead
+      stats.detailRev = self.detailRev ?? stats.detailRev
       stats.durationMs = self.durationMs ?? stats.durationMs
     }
     const subagent = row.origin === 'subagent' || identity !== null

@@ -1,5 +1,6 @@
 .lc-root:has(> .lc-pulse) { padding: 10px; }
 .lc-pulse { --lc-pulse-violet: var(--color-violet-500, var(--dsw-alias-state-business-primary)); --lc-pulse-cyan: var(--color-teal-500, var(--dsw-alias-brand-primary)); --lc-pulse-line: color-mix(in srgb, var(--lc-pulse-violet) 22%, var(--dsw-alias-border-l2)); container: pulse / inline-size; display: flex; flex-direction: column; gap: 10px; min-width: 0; color: var(--dsw-alias-label-primary); }
+.lc-pulse > .lc-card { margin-bottom: 0; }
 .lc-pulse *, .lc-pulse *::before, .lc-pulse *::after { box-sizing: border-box; }
 .lc-pulse button { min-width: 0; }
 .lc-pulse button:focus-visible { outline: 2px solid var(--lc-pulse-cyan); outline-offset: 2px; }

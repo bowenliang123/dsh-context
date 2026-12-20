@@ -7,9 +7,12 @@ import { attestedNamesOf, commsAgentsOf } from '../fleetAgents'
 import { mergedDetailOf, useFleetDetails, useFleetModel } from '../fleetModel'
 import { teamOfProjection, teamWithSummaryRosterOf } from '../fleetTeam'
 import {
-  CONTEXT_VIEW_ID, openChildAsideVia, openSessionVia, seatKeyOf, seedConversationViewVia, unsupportedOf,
+  CONTEXT_VIEW_ID, openChildAsideVia, openSessionVia, seatKeyOf,
+  seedConversationViewVia, unsupportedOf, workspaceOf,
   type ClientCtx, type SessionStandardProps,
 } from '../services'
+import { createContextSettings, type ContextSettings } from '../settings'
+import { useFileOpener } from '../useFileOpener'
 import { activateViewTab, openContextSidebar, useFleetMemberFocus } from '../viewFocus'
 import { useContextSession } from '../sessionData'
 import type { ViewKit } from '../viewkit'
@@ -18,6 +21,7 @@ import { makeAgentGraph } from './agentGraph'
 import { makeDetailNote } from './detailNote'
 import { LoadingLane } from './skeleton'
 import { IconChecklistOutlineRegular, IconQueueOutlineRegular, IconUsersOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives'
+import { IconWorkspaceTree } from '../primitives'
 import { makeRichText } from './richText'
 import { makeErrorBoundary } from './errorBoundary'
 import { MissionPulse, PulseHeader } from './missionPulse'
@@ -28,6 +32,7 @@ export function makeFleetView(
   ctx: ClientCtx,
   kit: ViewKit,
   heads: AgentHeads,
+  settings: ContextSettings = createContextSettings(),
 ): (props: SessionStandardProps) => ReactElement {
   const { t } = kit
   const UpgradeGate = makeUpgradeGate(kit)
@@ -41,6 +46,8 @@ export function makeFleetView(
     const { source, data, pressure, breakdown, usage } = useContextSession(props)
     const rootRef = useRef<HTMLDivElement | null>(null)
     useConversationSurface(rootRef)
+    const workspace = workspaceOf(ctx, sessionId)
+    const fileOpener = useFileOpener(ctx)
     useLayoutEffect(() => {
       /* v8 ignore next 3 */
       const scroller = rootRef.current !== null
@@ -163,6 +170,12 @@ export function makeFleetView(
               </div>
               <LoadingLane />
             </div>
+            <div className="lc-card lc-pulse-files-skel">
+              <div className="lc-card-title">
+                <span className="lc-card-title-text"><IconWorkspaceTree size={14} />{t('fleet.files.title')}</span>
+              </div>
+              <LoadingLane />
+            </div>
           </div>
         </div>
       )
@@ -185,6 +198,10 @@ export function makeFleetView(
           attested={attestedNames}
           focusMember={focusMember}
           currency={displayCurrencyOf(ctx.locale)}
+          settings={settings}
+          workspace={workspace}
+          onOpenFile={fileOpener}
+          locale={ctx.locale}
           onOpen={open}
           onEnter={enter}
           rich={rich}

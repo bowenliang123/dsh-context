@@ -17,7 +17,8 @@ import { billedTokensOf, toCurrency, type CostCurrency } from '../cost'
 import { agentResolverOf } from '../fleetAgents'
 import type { CommsRow, FleetDelegationRow } from '../fleetDetail'
 import { agentPromptOf, agentReplyOf, type FleetDetailState } from '../fleetModel'
-import type { FleetTeam } from '../fleetTeam'
+import { taskOwnerIdOf, type FleetTeam } from '../fleetTeam'
+import { useFleetFileActivity } from '../fleetFileActivity'
 import { fmtTime } from '../format'
 import { SkeletonRows } from './skeleton'
 import { IconChevronDown, IconChevronUp } from '../primitives'
@@ -39,16 +40,21 @@ import {
 } from '../pulseModel'
 import { scrollIntoViewIfPossible } from '../revealScroll'
 import type { ViewKit } from '../viewkit'
+import type { LocaleService } from '../services'
 import type { FleetDetail } from '../../shared/types'
 import type { AgentGraphProps } from './agentGraph'
 import { ClearableInput } from './clearableInput'
 import { PulseTimeline } from './pulseTimeline'
 import { PulseSelectionPill } from './pulseSelection'
 import { PulseEvents } from './pulseEvents'
+import { PulseFileActivity, type PulseFileExternalScope, type PulseFileScopeOption } from './pulseFileActivity'
 import { useMeasuredWindow } from './useRowWindow'
 import { AgentAvatar, roleTextOf } from './commsAgent'
 import type { RichKit } from './richText'
 import { Section } from './section'
+import { createContextSettings, type ContextSettings } from '../settings'
+
+const DEFAULT_SETTINGS = createContextSettings()
 
 export interface PulseHeaderProps {
   agentCount: number
@@ -535,21 +541,28 @@ export interface MissionPulseProps {
   currency: CostCurrency
   onOpen: (id: string) => void
   onEnter: (id: string) => void
+  settings?: ContextSettings
+  workspace?: string
+  onOpenFile?: (absPath: string) => void
+  locale?: LocaleService
   rich: RichKit
   t: ViewKit['t']
 }
 
 export function MissionPulse(props: MissionPulseProps): ReactElement {
   const { t } = props
+  const settings = props.settings ?? DEFAULT_SETTINGS
   const [selectedAgent, setSelectedAgent] = useState<string | null>(null)
   const [hoveredAgent, setHoveredAgent] = useState<string | null>(null)
   const [runningOnly, setRunningOnly] = useState(false)
   const [selectedEventKey, setSelectedEventKey] = useState<string | null>(null)
   const [selectedDelegationKey, setSelectedDelegationKey] = useState<string | null>(null)
   const [focusedTaskKey, setFocusedTaskKey] = useState<string | null>(null)
+  const [taskFilterId, setTaskFilterId] = useState<string | null>(null)
   const [taskRevealVersion, setTaskRevealVersion] = useState(0)
   const [hoveredTaskId, setHoveredTaskId] = useState<string | null>(null)
   const [kind, setKind] = useState<CommsKindFilter>('all')
+  const [fileAgents, setFileAgents] = useState<readonly string[] | null>(null)
   const [query, setQuery] = useState('')
   const [laneQuery, setLaneQuery] = useState('')
   const [workQuery, setWorkQuery] = useState('')
@@ -561,6 +574,11 @@ export function MissionPulse(props: MissionPulseProps): ReactElement {
     () => agentResolverOf(props.agents, props.titles, props.attested, t),
     [props.agents, props.attested, props.titles, t],
   )
+  const fileScopeOptions = useMemo<PulseFileScopeOption[]>(
+    () => [...props.agents.values()].map(agent => ({ id: agent.id, name: agent.name, hue: agent.hue })),
+    [props.agents],
+  )
+  const fleetAgentIds = useMemo(() => new Set(fileScopeOptions.map(agent => agent.id)), [fileScopeOptions])
   const workItems = useMemo(() => pulseWorkItemsOf(props.forest, props.team), [props.forest, props.team])
   const scopedRows = useMemo(
     () => selectedAgent === null ? [...props.comms] : props.comms.filter(row => includesAgent(row, selectedAgent)),
@@ -662,7 +680,10 @@ export function MissionPulse(props: MissionPulseProps): ReactElement {
     ? family.messages + family.delegations
     : null
   useEffect(() => {
-    if (props.focusMember !== null) setSelectedAgent(props.focusMember)
+    if (props.focusMember !== null) {
+      setSelectedAgent(props.focusMember)
+      setTaskFilterId(null)
+    }
   }, [props.focusMember])
   useEffect(() => {
     if (hoveredAgent === null) return
@@ -671,6 +692,7 @@ export function MissionPulse(props: MissionPulseProps): ReactElement {
   }, [hoveredAgent, props.forest])
   const selectAgent = useCallback((id: string): void => {
     setSelectedAgent(current => current === id ? null : id)
+    setTaskFilterId(null)
     props.details.prioritize(id)
   }, [props.details])
   const selectEvent = useCallback((row: CommsRow): void => {
@@ -704,6 +726,55 @@ export function MissionPulse(props: MissionPulseProps): ReactElement {
   }, [props.details, workItems])
   const clearSelection = useCallback(() => { setSelectedAgent(null) }, [])
   const closeDetail = useCallback(() => { setSelectedEventKey(null); setSelectedDelegationKey(null) }, [])
+  const clearTaskFilter = useCallback(() => { setTaskFilterId(null) }, [])
+  const selectFileAgents = useCallback((ids: string[] | null): void => {
+    setFileAgents(ids)
+  }, [])
+  const taskFilterTask = taskFilterId === null ? undefined : props.team?.tasks.find(task => task.id === taskFilterId)
+  const taskOwnerId = taskFilterTask !== undefined && props.team !== null ? taskOwnerIdOf(props.team, taskFilterTask) : undefined
+  const scopedAgents = useMemo<readonly string[] | null>(() => {
+    if (selectedAgent !== null) return [selectedAgent]
+    if (taskFilterId !== null) return taskOwnerId === undefined ? [] : [taskOwnerId]
+    return null
+  }, [selectedAgent, taskFilterId, taskOwnerId])
+  const visibleFileAgents = useMemo<readonly string[] | null>(
+    () => (fileAgents === null ? null : fileAgents.filter(id => fleetAgentIds.has(id))),
+    [fileAgents, fleetAgentIds],
+  )
+  const effectiveAgents = scopedAgents ?? visibleFileAgents
+  const selectedFileScope = selectedAgent !== null ? agentOf(selectedAgent) : null
+  const taskOwnerScope = taskOwnerId !== undefined ? agentOf(taskOwnerId) : null
+  const externalScope: PulseFileExternalScope | null = selectedFileScope !== null
+    ? {
+      label: selectedFileScope.name,
+      hue: selectedFileScope.hue,
+      agentIds: [selectedFileScope.id],
+      onClear: clearSelection,
+    }
+    : taskFilterId !== null
+      ? {
+        label: taskFilterTask === undefined
+          ? t('fleet.pulse.taskFilter', { id: pulseTaskBadgeOf(taskFilterId) })
+          : `${t('fleet.pulse.taskFilter', { id: pulseTaskBadgeOf(taskFilterTask.id) })} · ${taskFilterTask.subject}`,
+        ...(taskOwnerScope !== null ? { hue: taskOwnerScope.hue, agentIds: [taskOwnerScope.id] } : { agentIds: [] }),
+        onClear: clearTaskFilter,
+      }
+      : null
+  const effectiveAgentIds = useMemo<readonly string[]>(
+    () => (effectiveAgents === null
+      ? fileScopeOptions.map(agent => agent.id)
+      : effectiveAgents.filter(id => fleetAgentIds.has(id))),
+    [effectiveAgents, fileScopeOptions, fleetAgentIds],
+  )
+  const revisionOf = useMemo(
+    () => new Map((props.forest?.nodes ?? []).map(node => [node.id, node.detailRev ?? node.updatedAt])),
+    [props.forest],
+  )
+  const fileTargets = useMemo(
+    () => effectiveAgentIds.map(id => ({ id, updatedAt: revisionOf.get(id) ?? 0 })),
+    [effectiveAgentIds, revisionOf],
+  )
+  const fileActivity = useFleetFileActivity(fileTargets)
   const Graph = useMemo(() => memo(props.graph), [props.graph])
   return (
     <div className="lc-pulse">
@@ -753,6 +824,7 @@ export function MissionPulse(props: MissionPulseProps): ReactElement {
             selectedAgent={selectedAgent}
             selectedEventKey={selectedEventKey}
             selectedDelegationKey={selectedDelegationKey}
+            taskFilterId={taskFilterId}
             query={laneQuery}
             currency={props.currency}
             pending={props.details.pending.size > 0 || props.details.historyPending.size > 0 || family.pending > 0}
@@ -764,6 +836,7 @@ export function MissionPulse(props: MissionPulseProps): ReactElement {
             onHoverTask={setHoveredTaskId}
             onRevealTask={focusTaskId}
             onQuery={setLaneQuery}
+            onTaskFilter={setTaskFilterId}
             onEnter={props.onEnter}
             runningOnlyIds={runningOnlyIds}
             t={t}
@@ -812,6 +885,23 @@ export function MissionPulse(props: MissionPulseProps): ReactElement {
         onOpen={props.onOpen}
         onEnter={props.onEnter}
         rich={props.rich}
+        t={t}
+      />
+      <PulseFileActivity
+        activity={fileActivity.activity}
+        agents={fileScopeOptions}
+        selectedAgents={externalScope === null ? effectiveAgents : null}
+        onSelectedAgentsChange={selectFileAgents}
+        externalScope={externalScope}
+        workspace={props.workspace}
+        loading={fileActivity.pending}
+        failed={fileActivity.failed}
+        loaded={fileActivity.loaded}
+        total={fileActivity.total}
+        onRetry={fileActivity.retry}
+        onOpen={props.onOpenFile}
+        locale={props.locale}
+        settings={settings}
         t={t}
       />
     </div>

@@ -1,5 +1,5 @@
 import { pathPartsOf } from '@deepseek-ai/dsh-util-workspace-path'
-import { memo, useCallback, useEffect, useId, useMemo, useRef, useState, type ComponentType, type ReactElement } from 'react'
+import { memo, useCallback, useEffect, useId, useMemo, useRef, useState, type ComponentType, type ReactElement, type ReactNode } from 'react'
 import {
   absPathOf, baseNameOf, displayPathOf, displayStyleOf, glyphOf, mergeByDisplay,
   surfaceSeqOf, totalsOf, type FileActivity, type FileEntry, type FileOp, type FileOpKind,
@@ -38,6 +38,7 @@ export interface FileCardProps {
   stampOf?: (seq: number) => { turn: number; step: number } | null
   state?: DetailState
   onRetry?: () => void
+  toolbar?: ReactNode
 }
 
 export function makeFileCard(kit: ViewKit, settings: ContextSettings): ComponentType<FileCardProps> {
@@ -198,6 +199,7 @@ export function makeFileCard(kit: ViewKit, settings: ContextSettings): Component
           </div>
         </div>
         <div>
+          {props.toolbar}
           <div className="lc-fa-ctl">
             <ClearableInput
               className="lc-fa-search"

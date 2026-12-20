@@ -5,7 +5,7 @@ import { briefNodes, briefOf } from '../../shared/brief'
 import { headlineOf } from '../headline'
 import {
   conversationBySeqOf, conversationNodesOf, headersOf, imageLoaderOf, projectionOf,
-  seatKeyOf, seatOf, sessionAddressOf, unsupportedOf, canOpenPathsOf, openPathVia,
+  seatKeyOf, seatOf, sessionAddressOf, unsupportedOf,
   openResourceVia, workspaceOf, type ContextViewProps, type ClientCtx, type ConversationNodeLike,
 } from '../services'
 import { makeContentFetcher, makeHeaderFetcher, useHistoryFace } from '../historyPage'
@@ -61,6 +61,7 @@ import { revealInScrollParent } from '../revealScroll'
 import { makeErrorBoundary } from './errorBoundary'
 import { trimRetentionMap } from '../retention'
 import { remoteStateOf } from './useRemoteState'
+import { useFileOpener } from '../useFileOpener'
 
 const viewScroll = new Map<string, number>()
 
@@ -561,16 +562,7 @@ export function makeContextView(
       return { runs: stats?.runs ?? 0, top }
     }, [fullCommandList, data, workspace])
     const hasCommands = fullCommandList.length > 0 || (data.commandStats?.runs ?? 0) > 0
-    const [canOpenPaths, setCanOpenPaths] = useState(false)
-    useEffect(() => {
-      let live = true
-      void canOpenPathsOf(ctx).then((can) => { if (live) setCanOpenPaths(can) })
-      return () => { live = false }
-    }, [ctx])
-    const fileOpener = useMemo(
-      () => (canOpenPaths ? openPathVia(ctx) : undefined),
-      [canOpenPaths, ctx],
-    )
+    const fileOpener = useFileOpener(ctx)
     const previewOpener = useMemo(() => openResourceVia(ctx), [ctx])
     const previewFile = useMemo(
       () => previewOpener === undefined

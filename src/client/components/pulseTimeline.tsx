@@ -55,6 +55,7 @@ interface PulseTimelineProps {
   selectedAgent: string | null
   selectedEventKey: string | null
   selectedDelegationKey: string | null
+  taskFilterId: string | null
   query: string
   currency: CostCurrency
   runningOnlyIds: ReadonlySet<string> | null
@@ -67,6 +68,7 @@ interface PulseTimelineProps {
   onHoverTask: (id: string | null) => void
   onRevealTask: (id: string) => void
   onQuery: (query: string) => void
+  onTaskFilter: (id: string | null) => void
   onEnter: (id: string) => void
   t: ViewKit['t']
 }
@@ -93,7 +95,7 @@ export const PulseTimeline = memo((props: PulseTimelineProps): ReactElement => {
   const [showQuiet, setShowQuiet] = useState(false)
   const [anchor, setAnchor] = useState<'first' | 'latest'>('first')
   const [hoveredKey, setHoveredKey] = useState<string | null>(null)
-  const [taskFilterId, setTaskFilterId] = useState<string | null>(null)
+  const taskFilterId = props.taskFilterId
   const taskFiltered = taskFilterId !== null
   const [hoveredLane, setHoveredLane] = useState<string | null>(null)
   const [laneScopeState, setLaneScopeState] = useState<{ from: number; to: number } | null>(null)
@@ -280,16 +282,16 @@ export const PulseTimeline = memo((props: PulseTimelineProps): ReactElement => {
     else props.onSelectDelegation(item.delegation)
   }
   const clearTaskFilter = (): void => {
-    setTaskFilterId(null)
+    props.onTaskFilter(null)
     const el = scrollerRef.current as HTMLDivElement
     el.focus()
   }
   const toggleTask = (id: string): void => {
     if (taskFilterId === id) {
-      setTaskFilterId(null)
+      props.onTaskFilter(null)
       return
     }
-    setTaskFilterId(id)
+    props.onTaskFilter(id)
     props.onRevealTask(id)
   }
   const hoverRecord = (item: PulseTimelineItem): void => {

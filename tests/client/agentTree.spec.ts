@@ -143,6 +143,7 @@ describe('agentStatsOf', () => {
     const slim = { ...timeline(500, 0), counts: { turns: 2, steps: 7, injects: 1, compactions: 0, prunes: 0 }, detailRev: 7 }
     const stats = agentStatsOf({ contextTimeline: slim })
     assert.equal(stats.requests, 7)
+    assert.equal(stats.detailRev, 7)
     assert.ok(stats.head !== null, 'the head still derives from the slim row')
   })
 
@@ -177,6 +178,7 @@ describe('agentSelfOf', () => {
     assert.equal(self.requests, 9, 'the precomputed tally leads the records')
     assert.deepEqual(self.costUsage, COST)
     assert.equal(self.durationMs, TIMING.wallMs, 'a top-level session has no subagent timing: its own wall time stands in')
+    assert.equal(agentSelfOf({ ...timeline(500, 3), detailRev: 11 }, null, null, null).detailRev, 11)
   })
 
   test('absent projections and a zero wall time degrade to null, never a fabricated figure', () => {
@@ -210,19 +212,20 @@ describe('agentForestOf', () => {
     assert.deepEqual(synth.edges, [])
     const head = { tokens: 9, window: 10, pct: 90, parts: [] }
     const selfCost: SessionCostUsage = { p: { m: { peak: { uncached: 5, cacheRead: 0, cacheWrite: 0, output: 0 } } } }
-    const forest = agentForestOf(snap({}), 's1', { head, billed: 7, requests: 4, costUsage: selfCost, durationMs: 9000 })
+    const forest = agentForestOf(snap({}), 's1', { head, billed: 7, requests: 4, costUsage: selfCost, detailRev: 12, durationMs: 9000 })
     assert.ok(forest !== null)
     assert.equal(forest.nodes[0].head, head)
     assert.equal(forest.nodes[0].billed, 7)
     assert.equal(forest.nodes[0].requests, 4)
     assert.deepEqual(forest.nodes[0].costUsage, selfCost)
+    assert.equal(forest.nodes[0].detailRev, 12)
     assert.equal(forest.nodes[0].durationMs, 9000)
     const rowCost: SessionCostUsage = { p: { m: { off: { uncached: 0, cacheRead: 0, cacheWrite: 0, output: 9 } } } }
     const withRow = agentForestOf(
       snap({
         s1: row({
           projectionValues: {
-            contextTimeline: { ...timeline(10, 2), cost: rowCost },
+            contextTimeline: { ...timeline(10, 2), cost: rowCost, detailRev: 2 },
             tokenUsage: { uncachedInputTokens: 1, outputTokens: 1, cacheReadTokens: 1, cacheWriteTokens: 1 },
           },
         }),
@@ -234,6 +237,7 @@ describe('agentForestOf', () => {
     assert.equal(withRow.nodes[0].requests, 2)
     assert.equal(withRow.nodes[0].billed, 4)
     assert.deepEqual(withRow.nodes[0].costUsage, rowCost)
+    assert.equal(withRow.nodes[0].detailRev, 2)
     assert.ok(withRow.nodes[0].head !== null)
   })
 
