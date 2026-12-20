@@ -11,6 +11,7 @@ import {
   useTimelineSource,
 } from '../../src/client/timelineSource'
 import type { ContextTimeline, ContextTimelineDetail } from '../../src/shared/types'
+import { isWatchUrl } from './helpers/fetch'
 import { mount, until } from './helpers/kit'
 import { detail, DetailProbe, probeRead, slimHead, stubDetailFetch } from './helpers/detailFixtures'
 
@@ -485,7 +486,10 @@ describe('useTimelineSource', () => {
     let calls = 0
     const first = new Promise<ReturnType<typeof response>>(res => { resolve = res })
     const second = new Promise<ReturnType<typeof response>>(res => { resolveSecond = res })
-    vi.stubGlobal('fetch', () => {
+    vi.stubGlobal('fetch', (input: unknown) => {
+      if (isWatchUrl(input)) {
+        return Promise.resolve({ ok: true, json: async () => ({ ok: true, value: null }) })
+      }
       calls++
       return calls === 1 ? first : second
     })

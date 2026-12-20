@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { describe, test } from 'vitest'
+import { afterEach, describe, test, vi } from 'vitest'
 import type { Context } from '@deepseek-ai/cordis'
 import { historyBounds, RECENT_STEP_ROWS, recentBounds, resolveBounds } from '../../src/host/config'
 import { DetailShadow, foldLog } from '../../src/host/detailShadow'
@@ -395,6 +395,85 @@ describe('detail shadow idle sweep', () => {
     assert.equal(await shadow.stateOf('s1'), null)
     await new Promise(resolve => setTimeout(resolve, 20))
     assert.equal(await shadow.stateOf('s1'), null)
+    harness.dispose()
+  })
+})
+
+describe('DetailShadow watch leases', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  test('a watched entry survives the idle sweep and reseeds after its lease expires', async () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(1_000)
+    const harness = ctxOf()
+    const events = log(1, 2)
+    const reads = { count: 0 }
+    const shadow = new DetailShadow(harness.ctx, BOUNDS, gate(), () => observeOf(events, reads), 100)
+    const first = await shadow.stateOf('s1')
+    assert.ok(first !== null)
+    shadow.watch('s1', 300)
+    const live = log(4, 1)[1]
+    events.push(live)
+    harness.emit('session/event', { id: 's1' }, live)
+    await vi.advanceTimersByTimeAsync(150)
+    const advanced = await shadow.stateOf('s1')
+    assert.ok(advanced !== null)
+    assert.equal(advanced.requests.length, first.requests.length + 1, 'events during the idle gap advance incrementally')
+    assert.equal(reads.count, 1, 'the lease keeps the seeded state past the idle window')
+    await vi.advanceTimersByTimeAsync(150)
+    const again = await shadow.stateOf('s1')
+    assert.ok(again !== null)
+    assert.equal(reads.count, 2, 'an expired lease returns the entry to idle sweeping')
+    harness.dispose()
+  })
+
+  test('a missing session is ignored and the default lease outlives the idle window', async () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(1_000)
+    const harness = ctxOf()
+    const events = log(1, 2)
+    const reads = { count: 0 }
+    const shadow = new DetailShadow(harness.ctx, BOUNDS, gate(), () => observeOf(events, reads), 100)
+    shadow.watch('missing')
+    const first = await shadow.stateOf('s1')
+    assert.ok(first !== null)
+    shadow.watch('s1')
+    await vi.advanceTimersByTimeAsync(25_000)
+    assert.equal(await shadow.stateOf('s1'), first)
+    assert.equal(reads.count, 1)
+    await vi.advanceTimersByTimeAsync(10_000)
+    assert.ok(await shadow.stateOf('s1') !== null)
+    assert.equal(reads.count, 2)
+    harness.dispose()
+  })
+
+  test('renewed leases extend the expiry and per-entry timers spare fresh entries', async () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(1_000)
+    const harness = ctxOf()
+    const events = log(1, 2)
+    const reads: Record<string, number> = {}
+    const shadow = new DetailShadow(harness.ctx, BOUNDS, gate(), () => (id, _options) => {
+      reads[id] = (reads[id] ?? 0) + 1
+      return observeOf(events)(id, {})
+    }, 100)
+    const a = await shadow.stateOf('a')
+    shadow.watch('a', 100)
+    await vi.advanceTimersByTimeAsync(80)
+    shadow.watch('a', 100)
+    await vi.advanceTimersByTimeAsync(80)
+    assert.equal(await shadow.stateOf('a'), a)
+    assert.equal(reads.a, 1, 'a renewed lease stays alive past the original expiry')
+    const b = await shadow.stateOf('b')
+    await vi.advanceTimersByTimeAsync(50)
+    assert.equal(await shadow.stateOf('b'), b)
+    assert.equal(reads.b, 1, 'a later entry keeps its own expiry when an older one is swept')
+    assert.equal(reads.a, 1)
+    await vi.advanceTimersByTimeAsync(60)
+    assert.ok(await shadow.stateOf('a') !== null)
+    assert.equal(reads.a, 2, 'expired watched entries reseed independently')
     harness.dispose()
   })
 })

@@ -3,6 +3,7 @@ import type { ContextTimeline } from '../shared/types'
 import { noteCostPending } from './costRefresh'
 import { projectionOf, timelineOf, type SessionStandardProps } from './services'
 import { detailStoreOf, EMPTY_SNAP, type DetailState, type FactPart, type FactWindow } from './detailStore'
+import { useShadowWatch } from './shadowWatch'
 import { zeroUnreportedCacheReads } from './timelineMetric'
 
 export { DetailStore, detailBytesOf, detailStoreOf, resetTimelineDetailStores, EMPTY_SNAP } from './detailStore'
@@ -32,6 +33,7 @@ function withZeroedCacheReads(data: ContextTimeline): ContextTimeline {
 export function useTimelineSource(props: SessionStandardProps): TimelineSource {
   const head = projectionOf(props, 'contextTimeline', timelineOf)
   const sessionId = typeof props.sessionId === 'string' ? props.sessionId : ''
+  useShadowWatch(sessionId, 'detail')
   const headRev = head !== null && typeof head.detailRev === 'number' ? head.detailRev : null
   const slim = headRev !== null
   const cold = head === null

@@ -7,6 +7,7 @@ import { makeOverviewPanel } from './components/overviewPanel'
 import { resetSessionWarm } from './prefetch'
 import { disposeRetention } from './retention'
 import { resetTimelineDetailStores } from './timelineSource'
+import { resetShadowWatches } from './shadowWatch'
 import { clearAttachmentPaths } from './attachmentSource'
 import { makePluginConfigCard } from './components/settingsCard'
 import { watchInsightPage } from './insightPage'
@@ -83,6 +84,7 @@ function apply(ctx: ClientCtx): void {
   ctx.effect(() => () => {
     resetSessionWarm()
     resetTimelineDetailStores()
+    resetShadowWatches()
     clearAttachmentPaths()
     resetVersionSource()
     resetCostRefresh()

@@ -1,7 +1,7 @@
 import { createElement as h, type ReactElement } from 'react'
 import type { ContextTimelineDetail } from '../../../src/shared/types'
 import { useTimelineSource } from '../../../src/client/timelineSource'
-import { jsonReply, stubFetch } from './fetch'
+import { isWatchUrl, jsonReply, stubFetch } from './fetch'
 
 export function detail(rev: number, over: Record<string, unknown> = {}): ContextTimelineDetail {
   return {
@@ -28,7 +28,8 @@ export function slimHead(rev: number, over: Record<string, unknown> = {}): Recor
 }
 
 export function stubDetailFetch(behavior: () => { status?: number; body?: unknown }): void {
-  stubFetch(() => {
+  stubFetch((call) => {
+    if (isWatchUrl(call.url)) return jsonReply({ ok: true, value: null })
     const outcome = behavior()
     return jsonReply(outcome.body, outcome.status ?? 200)
   })

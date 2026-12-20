@@ -17,6 +17,7 @@ import {
 } from '../services'
 import { sessionsFaceOf, subagentListOf } from '../agentTree'
 import { useSessionsSnapshot } from '../agentHeads'
+import { useShadowWatch } from '../shadowWatch'
 import type { ViewKit } from '../viewkit'
 import { QuietBoundary } from './quietBoundary'
 import { makeStackedBar } from './stackedBar'
@@ -128,6 +129,7 @@ export function makeContextSection(ctx: ClientCtx, kit: ViewKit): (props: Contex
   function ContextSectionBody(props: ContextSectionProps): ReactElement | null {
     kit.useLocaleTick()
     const sessionId = typeof props.sessionId === 'string' ? props.sessionId : ''
+    useShadowWatch(sessionId, 'recent')
     const data = projectionOf(props, 'contextTimeline', timelineOf)
     const pressure = projectionOf(props, 'contextPressure', contextPressureOf)
     const breakdown = projectionOf(props, 'contextBreakdown', contextBreakdownOf)

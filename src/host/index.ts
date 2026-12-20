@@ -2,6 +2,7 @@ import type { Context } from '@deepseek-ai/cordis'
 import { createContextActivityDefinition } from './activity'
 import { createCatalogService } from './catalog'
 import { watchVersionChannel } from './versionRoute'
+import { watchDetailPresence } from './watchRoute'
 import { createCostSource } from './cost'
 import { watchAttachmentChannel } from './attachment'
 import { createToolAttribution } from './attribution'
@@ -66,6 +67,7 @@ export function apply(ctx: Context, config: Config): void {
   const observe = (): ObserveSession | undefined => observeOf(ctx)
   const shadow = new DetailShadow(ctx, historyBounds(bounds), coldReads, observe)
   const recentShadow = new DetailShadow(ctx, recentBounds(bounds), coldReads, observe, undefined, RECENT_SHADOW_BYTES)
+  watchDetailPresence(ctx, { detail: shadow, recent: recentShadow })
   watchDetailChannel(ctx, bounds, coldReads, gate, shadow, pricing)
   const deltaGate: DetailChannelGate = { ...gate, live: false }
   const ownerOf = attribution.ownerOf.bind(attribution)

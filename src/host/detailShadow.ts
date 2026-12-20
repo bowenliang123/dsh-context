@@ -13,6 +13,8 @@ const SHADOW_BYTES_MAX = 64 * 1024 * 1024
 
 const SHADOW_BUFFER_MAX = 512
 
+const SHADOW_WATCH_MS = 30_000
+
 interface SessionLike {
   id: unknown
 }
@@ -27,6 +29,8 @@ interface ShadowEntry {
   buffer: TimelineEvent[]
   seed: Promise<void> | null
   touched: number
+  lastReadAt: number
+  watchedUntil: number
 }
 
 function seqOf(event: unknown): number {
@@ -89,13 +93,39 @@ export class DetailShadow {
     })
   }
 
-  private touch(): void {
+  private expiryOf(entry: ShadowEntry): number {
+    return Math.max(entry.lastReadAt + this.sweepMs, entry.watchedUntil)
+  }
+
+  private scheduleSweep(): void {
     if (this.sweepTimer !== null) clearTimeout(this.sweepTimer)
+    this.sweepTimer = null
+    let next = Number.POSITIVE_INFINITY
+    for (const entry of this.entries.values()) {
+      const expiry = this.expiryOf(entry)
+      if (expiry < next) next = expiry
+    }
+    if (!Number.isFinite(next)) return
     this.sweepTimer = setTimeout(() => {
       this.sweepTimer = null
-      this.entries.clear()
-    }, this.sweepMs)
+      this.sweep()
+    }, Math.max(0, next - Date.now()))
     ;(this.sweepTimer as { unref?: () => void }).unref?.()
+  }
+
+  private sweep(): void {
+    const now = Date.now()
+    for (const [id, entry] of this.entries) {
+      if (this.expiryOf(entry) <= now) this.entries.delete(id)
+    }
+    this.scheduleSweep()
+  }
+
+  watch(id: string, leaseMs: number = SHADOW_WATCH_MS): void {
+    const entry = this.entries.get(id)
+    if (entry === undefined) return
+    entry.watchedUntil = Date.now() + leaseMs
+    this.scheduleSweep()
   }
 
   private advance(id: string, event: unknown): void {
@@ -116,15 +146,25 @@ export class DetailShadow {
   }
 
   async stateOf(id: string): Promise<TimelineState | null> {
-    this.touch()
     let entry = this.entries.get(id)
+    const now = Date.now()
     if (entry === undefined) {
-      entry = { state: null, buffer: [], seed: null, touched: this.ticks, stateSeq: -1 }
+      entry = {
+        state: null,
+        buffer: [],
+        seed: null,
+        touched: this.ticks,
+        stateSeq: -1,
+        lastReadAt: now,
+        watchedUntil: 0,
+      }
       this.entries.set(id, entry)
       entry.seed = this.seed(id, entry)
       this.evict(id)
     }
     entry.touched = ++this.ticks
+    entry.lastReadAt = now
+    this.scheduleSweep()
     await entry.seed
     if (entry.state !== null) this.evict(id)
     return this.entries.get(id) === entry ? entry.state : null

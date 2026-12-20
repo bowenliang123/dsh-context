@@ -8,6 +8,10 @@ export interface FetchCall {
   signal?: AbortSignal
 }
 
+export function isWatchUrl(input: unknown): boolean {
+  return String(input).endsWith('api/dsh-context/watch')
+}
+
 type FetchHandler = (call: FetchCall, index: number) => unknown
 
 interface JsonReply<T = unknown> {
