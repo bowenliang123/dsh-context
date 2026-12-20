@@ -70,7 +70,7 @@ export function findPids(pattern) {
   return process.platform === 'win32' ? windowsPids(pattern) : unixPids(pattern)
 }
 
-function isAlive(pid) {
+export function isAlive(pid) {
   try {
     process.kill(pid, 0)
     return true
