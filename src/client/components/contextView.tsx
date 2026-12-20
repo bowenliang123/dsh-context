@@ -6,7 +6,7 @@ import { headlineOf } from '../headline'
 import {
   conversationBySeqOf, conversationNodesOf, headersOf, imageLoaderOf, projectionOf,
   seatKeyOf, seatOf, sessionAddressOf, unsupportedOf,
-  openResourceVia, workspaceOf, type ContextViewProps, type ClientCtx, type ConversationNodeLike,
+  workspaceOf, type ContextViewProps, type ClientCtx, type ConversationNodeLike,
 } from '../services'
 import { makeContentFetcher, makeHeaderFetcher, useHistoryFace } from '../historyPage'
 import { makeDeltaFetcher } from '../timelineSource'
@@ -15,7 +15,7 @@ import { COLD_TIMELINE } from '../coldTimeline'
 import { makeDetailNote } from './detailNote'
 import { SkeletonPlot } from './skeleton'
 import { makeAttachmentOpener } from '../attachmentSource'
-import { activityOf, activityOfOps, locateStepOf, previewAddressOf, surfaceSeqOf, type FileEntry, type FileOp } from '../fileActivity'
+import { activityOf, activityOfOps, locateStepOf, surfaceSeqOf, type FileOp } from '../fileActivity'
 import { commandsOf, programsOf, tallyOfCommands, viewsOf, surfaceSeqOf as commandSurfaceSeqOf, type Command } from '../commands'
 import { overviewThresholdOf, type ContextSettings } from '../settings'
 import { TIMELINE_METRICS, METRIC_TEXT, metricOfChoice, type TimelineMetric } from '../timelineMetric'
@@ -61,7 +61,7 @@ import { revealInScrollParent } from '../revealScroll'
 import { makeErrorBoundary } from './errorBoundary'
 import { trimRetentionMap } from '../retention'
 import { remoteStateOf } from './useRemoteState'
-import { useFileOpener } from '../useFileOpener'
+import { useFileOpener, useFilePreview } from '../useFileOpener'
 
 const viewScroll = new Map<string, number>()
 
@@ -563,16 +563,7 @@ export function makeContextView(
     }, [fullCommandList, data, workspace])
     const hasCommands = fullCommandList.length > 0 || (data.commandStats?.runs ?? 0) > 0
     const fileOpener = useFileOpener(ctx)
-    const previewOpener = useMemo(() => openResourceVia(ctx), [ctx])
-    const previewFile = useMemo(
-      () => previewOpener === undefined
-        ? undefined
-        : (entry: FileEntry): boolean => {
-          const address = previewAddressOf(entry.path, entry.form, entry.pattern, sessionKey, workspace)
-          return address !== undefined && previewOpener(address)
-        },
-      [previewOpener, sessionKey, workspace],
-    )
+    const previewFile = useFilePreview(ctx, sessionKey, workspace)
     const openAttachment = useMemo(
       () => makeAttachmentOpener(ctx, typeof sessionId === 'string' ? sessionId : undefined, workspace),
       [ctx, sessionId, workspace],

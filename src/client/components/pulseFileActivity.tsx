@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactElement } from 'react'
 import { createPortal } from 'react-dom'
-import type { FileActivity } from '../fileActivity'
+import type { FileActivity, FileEntry } from '../fileActivity'
 import { IconChevronDown, IconClose } from '../primitives'
 import { createContextSettings, type ContextSettings } from '../settings'
 import type { LocaleService } from '../services'
@@ -37,6 +37,7 @@ export interface PulseFileActivityProps {
   total?: number
   onRetry?: () => void
   onOpen?: (absPath: string) => void
+  onPreview?: (entry: FileEntry) => boolean
   state?: DetailState
   settings?: ContextSettings
   locale?: LocaleService
@@ -294,6 +295,7 @@ export function PulseFileActivity(props: PulseFileActivityProps): ReactElement {
       state={fileState}
       onRetry={props.onRetry}
       onOpen={props.onOpen}
+      onPreview={props.onPreview}
       toolbar={toolbar}
     />
   )

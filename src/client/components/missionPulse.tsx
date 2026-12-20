@@ -15,6 +15,7 @@ import {
 } from '../commsModel'
 import { billedTokensOf, toCurrency, type CostCurrency } from '../cost'
 import { agentResolverOf } from '../fleetAgents'
+import type { FileEntry } from '../fileActivity'
 import type { CommsRow, FleetDelegationRow } from '../fleetDetail'
 import { agentPromptOf, agentReplyOf, type FleetDetailState } from '../fleetModel'
 import { taskOwnerIdOf, type FleetTeam } from '../fleetTeam'
@@ -545,6 +546,7 @@ export interface MissionPulseProps {
   settings?: ContextSettings
   workspace?: string
   onOpenFile?: (absPath: string) => void
+  onPreviewFile?: (entry: FileEntry) => boolean
   locale?: LocaleService
   rich: RichKit
   t: ViewKit['t']
@@ -903,6 +905,7 @@ export function MissionPulse(props: MissionPulseProps): ReactElement {
           total={fileActivity.total}
           onRetry={fileActivity.retry}
           onOpen={props.onOpenFile}
+          onPreview={props.onPreviewFile}
           locale={props.locale}
           settings={settings}
           t={t}

@@ -328,6 +328,27 @@ describe('Fleet file activity card', () => {
     ctx.dispose()
   })
 
+  test('opens an aggregated file in the sidebar like the context file activity', async () => {
+    stubRoutes()
+    const previewed: string[] = []
+    const snapshot = makeSnapshot()
+    const ctx = new TestClientCtx({
+      services: {
+        sessions: sessionsOf(() => snapshot).face,
+        sidebarRight: { openResource: (address: string) => { previewed.push(address) } },
+      },
+    })
+    const View = makeView(ctx)
+    const m = await mount(h(View, { sessionId: 'root', useProjection: projectionsFor(richTimeline()) }))
+    await until(() => textOfElement(m.container, '.lc-fa-card .lc-card-title').includes('3 files'), 'fleet files never landed')
+    const name = queryAll(m.container, '.lc-fa-file').find(el => el.textContent === 'a.ts')
+    assert.ok(name !== undefined)
+    await click(name)
+    assert.deepEqual(previewed, ['dsh-resource://file/session/root/src/a.ts'])
+    await m.unmount()
+    ctx.dispose()
+  })
+
   test('drops a file-opening capability probe that settles after unmount', async () => {
     stubRoutes()
     let resolveProbe!: (value: unknown) => void

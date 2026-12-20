@@ -12,7 +12,7 @@ import {
   type ClientCtx, type SessionStandardProps,
 } from '../services'
 import { createContextSettings, type ContextSettings } from '../settings'
-import { useFileOpener } from '../useFileOpener'
+import { useFileOpener, useFilePreview } from '../useFileOpener'
 import { activateViewTab, openContextSidebar, useFleetMemberFocus } from '../viewFocus'
 import { useContextSession } from '../sessionData'
 import type { ViewKit } from '../viewkit'
@@ -48,6 +48,7 @@ export function makeFleetView(
     useConversationSurface(rootRef)
     const workspace = workspaceOf(ctx, sessionId)
     const fileOpener = useFileOpener(ctx)
+    const previewFile = useFilePreview(ctx, sessionId, workspace)
     useLayoutEffect(() => {
       /* v8 ignore next 3 */
       const scroller = rootRef.current !== null
@@ -201,6 +202,7 @@ export function makeFleetView(
           settings={settings}
           workspace={workspace}
           onOpenFile={fileOpener}
+          onPreviewFile={previewFile}
           locale={ctx.locale}
           onOpen={open}
           onEnter={enter}
