@@ -142,7 +142,7 @@ export function watchHeadsChannel(ctx: Context, options: HeadsRouteOptions = {})
           let materializedStale = new Set<string>()
           if (options.cache !== undefined) {
             try {
-              const loaded = await options.cache.load(new Set(ids))
+              const loaded = await options.cache.load(new Set(ids), undefined, stat === undefined ? undefined : { stat })
               materialized = loaded.sessions
               materializedStale = loaded.rebuild
             } catch {}

@@ -26,7 +26,7 @@ function sessionOf(): HostSession {
   }
 }
 
-function boot(cache: OverviewCache, cost?: unknown): Map<string, RouteBox> {
+function boot(cache: OverviewCache, cost?: unknown, persistence?: unknown): Map<string, RouteBox> {
   const ctx = new Context()
   const routes = new Map<string, RouteBox>()
   ctx.provide('connection', {
@@ -43,6 +43,7 @@ function boot(cache: OverviewCache, cost?: unknown): Map<string, RouteBox> {
   ctx.provide('sessions', { get: () => {} })
   ctx.provide('sessionProjections', { snapshot: () => {} })
   ctx.provide('sessionProjectionCache', { cachedSnapshot: () => { throw new Error('projection cache should not be read') } })
+  if (persistence !== undefined) ctx.provide('sessionPersistence', persistence as never)
   watchSnapshotRoute(ctx, undefined, cache, cost as never)
   return routes
 }
@@ -107,4 +108,16 @@ test('a price-book change invalidates a held materialized snapshot revision', as
   delete (cost as { version?: () => number }).version
   const withoutPriceVersion = await call(routes, next.revision)
   assert.equal(withoutPriceVersion.unchanged, undefined)
+})
+
+test('a materialized cache receives sessionPersistence.stat for revision validation', async () => {
+  const cache = materializedCache(sessionOf())
+  const load = cache.load.bind(cache)
+  let passedStat: unknown
+  cache.load = async (ids, known, host) => {
+    passedStat = host?.stat
+    return load(ids, known)
+  }
+  await call(boot(cache, undefined, { stat: async () => ({ revision: 'cold-a:9' }) }))
+  assert.equal(typeof passedStat, 'function')
 })

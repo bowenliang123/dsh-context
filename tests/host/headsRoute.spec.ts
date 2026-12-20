@@ -293,26 +293,46 @@ function statOf(calls: { stat: string[] }, headers: Record<string, unknown>, ove
 
 const STAT_HEADER = { version: 4, createdAt: 1, cwd: '/tmp', isSeeded: false }
 
+function materializedSession(): HostSession {
+  return {
+    id: 'cold-a', title: 'Cached', updatedAt: 1, blank: false, signature: '',
+    timeline: null, activity: { days: {} },
+    materialization: {
+      asOfSeq: 9,
+      facts: { id: 'cold-a', createdAt: 1 },
+      signature: '',
+      values: { contextTimeline: { ok: true, model: 'materialized' }, contextActivity: { days: {} } },
+    },
+  }
+}
+
 describe('dsh-context heads route per-id resolution', () => {
   test('a materialized head is served without another projection or cold-log read', async () => {
-    const session: HostSession = {
-      id: 'cold-a', title: 'Cached', updatedAt: 1, blank: false, signature: '',
-      timeline: null, activity: { days: {} },
-      materialization: {
-        asOfSeq: 9,
-        facts: { id: 'cold-a', createdAt: 1 },
-        signature: '',
-        values: { contextTimeline: { ok: true, model: 'materialized' }, contextActivity: { days: {} } },
-      },
-    }
     const harness = await bootDirect({
-      ownCache: materializedCache(session),
+      ownCache: materializedCache(materializedSession()),
       cached: () => { throw new Error('projection cache should not be read') },
     })
     const read = await callRoute(harness.routes, { ids: ['cold-a'] })
     assert.equal(read.value?.['cold-a']?.head.model, 'materialized')
     assert.equal(read.value?.['cold-a']?.asOfSeq, 9)
     assert.equal(harness.calls.cachedHeaders.length, 0)
+  })
+  test('a materialized cache receives sessionPersistence.stat for revision validation', async () => {
+    const cache = materializedCache(materializedSession())
+    const load = cache.load.bind(cache)
+    let passedStat: unknown
+    cache.load = async (ids, known, host) => {
+      passedStat = host?.stat
+      return load(ids, known)
+    }
+    const harness = await bootDirect({
+      ownCache: cache,
+      persistence: statOf({ stat: [] }, { 'cold-a': { id: 'cold-a', ...STAT_HEADER } }),
+      cached: () => { throw new Error('projection cache should not be read') },
+    })
+    const read = await callRoute(harness.routes, { ids: ['cold-a'] })
+    assert.equal(read.value?.['cold-a']?.head.model, 'materialized')
+    assert.equal(typeof passedStat, 'function')
   })
   test('explicit ids resolve through sessionPersistence.stat without listing the corpus', async () => {
     const harness = await bootDirect({

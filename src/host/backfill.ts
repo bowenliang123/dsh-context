@@ -500,7 +500,10 @@ export function watchActivityBackfill(
         if (!coverage.complete) publishCoverage(false)
         const ownCache = options.ownCache
         const workerConfig = options.config
-        const statCapable = typeof (persistence as unknown as PersistenceLike).stat === 'function'
+        const persistenceFace = persistence as unknown as PersistenceLike
+        const statOf = typeof persistenceFace.stat === 'function' ? persistenceFace.stat.bind(persistenceFace) : undefined
+        const statCapable = statOf !== undefined
+        const statHost = statOf === undefined ? {} : { stat: statOf }
         const foldResources = (): { pool: FoldPool; cache: OverviewCache; config: Config } | null =>
           ownCache !== undefined && workerConfig !== undefined && statCapable
             ? { pool: workerFor(), cache: ownCache, config: workerConfig }
@@ -514,7 +517,7 @@ export function watchActivityBackfill(
             const header = headerOf(record)
             if (header !== null && typeof header.cwd === 'string' && !isLive(sessions, header.id)) candidates.add(header.id)
           }
-          const ownWarm = await ownCache.probe(candidates)
+          const ownWarm = await ownCache.probe(candidates, statHost)
           for (const id of ownWarm.warm) warmIds.add(id)
           for (const id of ownWarm.rebuild) rebuildIds.add(id)
           const sources = [...candidates].map(id => `${id}\u0000${identityKey(ownWarm.identities.get(id))}`)
@@ -558,13 +561,12 @@ export function watchActivityBackfill(
           try {
             const admitted = await coldReads.admit(async () => {
               const resources = foldResources()
-              const host = { stat: (persistence as unknown as PersistenceLike).stat?.bind(persistence) }
-              const captured = resources === null ? null : await resources.cache.capture([header.id], host)
+              const captured = resources === null ? null : await resources.cache.capture([header.id], statHost)
               const identity = captured?.get(header.id) ?? null
               const log = await readColdLog(persistence as unknown as PersistenceLike, header.id, abort.signal)
               const sourceIsCurrent = async (): Promise<boolean> => {
                 if (resources === null) return true
-                const validated = await resources.cache.capture([header.id], host)
+                const validated = await resources.cache.capture([header.id], statHost)
                 return identityKey(identity) === identityKey(validated.get(header.id) ?? null)
                   && !isLive(sessions, header.id)
               }

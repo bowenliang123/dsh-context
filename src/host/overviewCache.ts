@@ -70,11 +70,17 @@ const NODE_FS: CacheFs = {
   rm: async (path) => { await rm(path, { force: true }) },
 }
 
-export interface DurableIdentity {
+interface FileIdentity {
   path: string
   sizeBytes: number
   mtimeMs: number
 }
+
+interface RevisionIdentity {
+  revision: string
+}
+
+export type DurableIdentity = FileIdentity | RevisionIdentity
 
 export interface CachedSession {
   session: HostSession
@@ -125,7 +131,7 @@ export interface OverviewCacheRefresh {
 }
 
 export interface StatHost {
-  stat?(id: string): Promise<unknown>
+  stat?: (id: string) => Promise<unknown>
 }
 
 export interface OverviewCacheOptions {
@@ -142,9 +148,13 @@ export interface OverviewCacheOptions {
 }
 
 export interface OverviewCache {
-  load(currentIds: ReadonlySet<string>, known?: ReadonlyMap<string, DurableIdentity | null>): Promise<OverviewCacheLoad>
-  probe(currentIds: ReadonlySet<string>): Promise<OverviewCacheProbe>
-  refresh(currentIds: ReadonlySet<string>, known: ReadonlyMap<string, DurableIdentity | null>): Promise<OverviewCacheRefresh>
+  load(currentIds: ReadonlySet<string>, known?: ReadonlyMap<string, DurableIdentity | null>, host?: StatHost): Promise<OverviewCacheLoad>
+  probe(currentIds: ReadonlySet<string>, host?: StatHost): Promise<OverviewCacheProbe>
+  refresh(
+    currentIds: ReadonlySet<string>,
+    known: ReadonlyMap<string, DurableIdentity | null>,
+    host?: StatHost,
+  ): Promise<OverviewCacheRefresh>
   capture(ids: readonly string[], host: StatHost): Promise<Map<string, DurableIdentity | null>>
   save(records: readonly CachedSession[], retain?: ReadonlySet<string>): Promise<boolean>
   flush(): Promise<void>
@@ -160,22 +170,35 @@ export function overviewCachePath(
 
 export function identityKey(identity: DurableIdentity | null | undefined): string {
   if (identity === null || identity === undefined) return '?'
+  if (isRevisionIdentity(identity)) return `revision\u0000${identity.revision}`
   return `${identity.path}\u0000${String(identity.sizeBytes)}\u0000${String(identity.mtimeMs)}`
 }
 
 function sameIdentity(left: DurableIdentity | null, right: DurableIdentity | null): boolean {
   if (left === null || right === null) return left === right
+  if (isRevisionIdentity(left) || isRevisionIdentity(right)) {
+    return isRevisionIdentity(left) && isRevisionIdentity(right) && left.revision === right.revision
+  }
   return left.path === right.path && left.sizeBytes === right.sizeBytes && left.mtimeMs === right.mtimeMs
+}
+
+function isRevisionIdentity(identity: DurableIdentity): identity is RevisionIdentity {
+  return 'revision' in identity
+}
+
+function revisionIdentityOf(value: unknown): RevisionIdentity | null {
+  return typeof value === 'string' && value !== '' ? { revision: value } : null
 }
 
 function identityOf(value: unknown): DurableIdentity | null {
   const data = asRecord(value)
   if (data === null) return null
-  if (typeof data.path !== 'string' || data.path === '') return null
-  const sizeBytes = optionalNumOf(data.sizeBytes)
-  const mtimeMs = optionalNumOf(data.mtimeMs)
-  if (sizeBytes === undefined || mtimeMs === undefined) return null
-  return { path: data.path, sizeBytes, mtimeMs }
+  if (typeof data.path === 'string' && data.path !== '') {
+    const sizeBytes = optionalNumOf(data.sizeBytes)
+    const mtimeMs = optionalNumOf(data.mtimeMs)
+    if (sizeBytes !== undefined && mtimeMs !== undefined) return { path: data.path, sizeBytes, mtimeMs }
+  }
+  return revisionIdentityOf(data.revision)
 }
 
 function recordOf(value: unknown): CanonicalRecord | undefined {
@@ -433,11 +456,13 @@ export function createOverviewCache(options: OverviewCacheOptions = {}): Overvie
   const validate = async (
     ids: ReadonlySet<string>,
     known?: ReadonlyMap<string, DurableIdentity | null>,
+    host?: StatHost,
   ): Promise<ValidatedRecords> => {
     const records = await readRecords(ids)
     const warm = new Set<string>()
     const identities = new Map<string, DurableIdentity | null>()
     const rebuild = new Set<string>()
+    const statOf = statFunctionOf(host)
     await inBatches([...records.values()], statConcurrency, async (record) => {
       const id = record.materialization.facts.id
       const complete = sameVersions(record.versions, versions)
@@ -449,22 +474,15 @@ export function createOverviewCache(options: OverviewCacheOptions = {}): Overvie
         return
       }
       if (record.identity === null) {
-        identities.set(id, null)
+        identities.set(id, statOf === undefined ? null : await captureOne(id, statOf, fs))
         rebuild.add(id)
         return
       }
-      try {
-        const info = await fs.stat(record.identity.path)
-        if (info.size === record.identity.sizeBytes && info.mtimeMs === record.identity.mtimeMs) {
-          identities.set(id, record.identity)
-          if (complete) warm.add(id)
-          else rebuild.add(id)
-          return
-        }
-        identities.set(id, { path: record.identity.path, sizeBytes: info.size, mtimeMs: info.mtimeMs })
-        rebuild.add(id)
-      } catch {
-        identities.set(id, null)
+      const checked = await revalidate(id, record.identity, statOf, fs)
+      identities.set(id, checked.identity)
+      if (complete && !checked.changed) {
+        warm.add(id)
+      } else {
         rebuild.add(id)
       }
     })
@@ -474,8 +492,9 @@ export function createOverviewCache(options: OverviewCacheOptions = {}): Overvie
   const load = async (
     currentIds: ReadonlySet<string>,
     known?: ReadonlyMap<string, DurableIdentity | null>,
+    host?: StatHost,
   ): Promise<OverviewCacheLoad> => {
-    const validated = await validate(currentIds, known)
+    const validated = await validate(currentIds, known, host)
     const sessions = new Map<string, HostSession>()
     for (const [id, record] of validated.records) {
       if (validated.warm.has(id)) sessions.set(id, hostSessionFromMaterialization(record.materialization))
@@ -483,43 +502,43 @@ export function createOverviewCache(options: OverviewCacheOptions = {}): Overvie
     return { sessions, identities: validated.identities, rebuild: validated.rebuild }
   }
 
-  const probe = async (currentIds: ReadonlySet<string>): Promise<OverviewCacheProbe> => {
-    const validated = await validate(currentIds)
+  const probe = async (currentIds: ReadonlySet<string>, host?: StatHost): Promise<OverviewCacheProbe> => {
+    const validated = await validate(currentIds, undefined, host)
     return { warm: validated.warm, identities: validated.identities, rebuild: validated.rebuild }
   }
 
   const refresh = async (
     currentIds: ReadonlySet<string>,
     known: ReadonlyMap<string, DurableIdentity | null>,
+    host?: StatHost,
   ): Promise<OverviewCacheRefresh> => {
     const identities = new Map<string, DurableIdentity | null>()
     const changed = new Set<string>()
-    const targets: { id: string; identity: DurableIdentity }[] = []
+    const targets: { id: string; identity: DurableIdentity | null }[] = []
+    const statOf = statFunctionOf(host)
     for (const id of currentIds) {
       const identity = known.get(id)
-      if (identity === null || identity === undefined) continue
-      targets.push({ id, identity })
+      if (identity !== undefined) targets.push({ id, identity })
     }
     await inBatches(targets, statConcurrency, async ({ id, identity }) => {
-      try {
-        const info = await fs.stat(identity.path)
-        if (info.size === identity.sizeBytes && info.mtimeMs === identity.mtimeMs) {
-          identities.set(id, identity)
-          return
-        }
-        identities.set(id, { path: identity.path, sizeBytes: info.size, mtimeMs: info.mtimeMs })
+      if (identity === null) {
+        if (statOf === undefined) return
+        const fresh = await captureOne(id, statOf, fs)
+        if (fresh === null) return
+        identities.set(id, fresh)
         changed.add(id)
-      } catch {
-        identities.set(id, null)
-        changed.add(id)
+        return
       }
+      const checked = await revalidate(id, identity, statOf, fs)
+      identities.set(id, checked.identity)
+      if (checked.changed) changed.add(id)
     })
     return { identities, changed }
   }
 
   const capture = async (ids: readonly string[], host: StatHost): Promise<Map<string, DurableIdentity | null>> => {
     const identities = new Map<string, DurableIdentity | null>()
-    const statOf = typeof host.stat === 'function' ? host.stat.bind(host) : undefined
+    const statOf = statFunctionOf(host)
     await inBatches(ids, captureConcurrency, async (id) => {
       identities.set(id, await captureOne(id, statOf, fs))
     })
@@ -597,6 +616,35 @@ async function inBatchesSet(values: ReadonlySet<number>, run: (value: number) =>
   return success
 }
 
+function statFunctionOf(host: StatHost | undefined): ((id: string) => Promise<unknown>) | undefined {
+  return host !== undefined && typeof host.stat === 'function' ? host.stat.bind(host) : undefined
+}
+
+async function revalidate(
+  id: string,
+  identity: DurableIdentity,
+  statOf: ((id: string) => Promise<unknown>) | undefined,
+  fs: CacheFs,
+): Promise<{ identity: DurableIdentity | null; changed: boolean }> {
+  if (isRevisionIdentity(identity)) {
+    const fresh = statOf === undefined ? null : await captureOne(id, statOf, fs)
+    if (fresh !== null && sameIdentity(identity, fresh)) return { identity, changed: false }
+    return { identity: fresh, changed: true }
+  }
+  try {
+    const info = await fs.stat(identity.path)
+    if (info.size === identity.sizeBytes && info.mtimeMs === identity.mtimeMs) return { identity, changed: false }
+    return { identity: { path: identity.path, sizeBytes: info.size, mtimeMs: info.mtimeMs }, changed: true }
+  } catch {
+    return { identity: null, changed: true }
+  }
+}
+
+function hasArtifactMetadata(data: Record<string, unknown>): boolean {
+  return typeof data.formatStatus === 'string' || optionalNumOf(data.eventCount) !== undefined
+    || optionalNumOf(data.sizeBytes) !== undefined || asRecord(data.location) !== null
+}
+
 async function captureOne(
   id: string,
   statOf: ((id: string) => Promise<unknown>) | undefined,
@@ -613,11 +661,13 @@ async function captureOne(
   const location = asRecord(data?.location)
   const path = typeof location?.path === 'string' && location.path !== '' ? location.path : undefined
   const sizeBytes = optionalNumOf(data?.sizeBytes)
-  if (path === undefined || sizeBytes === undefined) return null
-  try {
-    const info = await fs.stat(path)
-    return { path, sizeBytes, mtimeMs: info.mtimeMs }
-  } catch {
-    return null
+  if (path !== undefined && sizeBytes !== undefined) {
+    try {
+      const info = await fs.stat(path)
+      return { path, sizeBytes, mtimeMs: info.mtimeMs }
+    } catch {}
   }
+  const revision = revisionIdentityOf(data?.revision)
+  if (data === null || revision === null || !hasArtifactMetadata(data)) return null
+  return revision
 }

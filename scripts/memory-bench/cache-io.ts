@@ -49,7 +49,7 @@ const records = format < 3 ? originalRecords : originalRecords.map((record) => {
   }
 })
 for (const record of records) {
-  if (record.identity === null) continue
+  if (record.identity === null || !('path' in record.identity)) continue
   const info = await stat(record.identity.path)
   record.identity = { ...record.identity, sizeBytes: info.size, mtimeMs: info.mtimeMs }
 }

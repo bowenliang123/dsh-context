@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { join } from 'node:path'
 import { describe, test } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
 import { SessionProjectionRegistry } from '@deepseek-ai/dsh-session-projection'
@@ -9,10 +10,11 @@ import { createContextTimelineDefinition } from '../../src/host/timeline'
 import { createContextActivityDefinition } from '../../src/host/activity'
 import { createContextHeadersDefinition } from '../../src/host/headers'
 import { activityOf } from '../../src/host/overviewDecode'
-import { type DurableIdentity, type OverviewCache } from '../../src/host/overviewCache'
+import { createOverviewCache, type DurableIdentity, type OverviewCache } from '../../src/host/overviewCache'
 import { type HostSession } from '../../src/host/overviewCorpus'
 import { inProcessPool } from './helpers/foldWorker'
 import { arm, captureLogs, connectionOf, fakeState, trigger, until, type RouteBox } from './helpers/backfill'
+import { withTempHome } from './helpers/tempHome'
 import { BALANCE_ROUTE as HOST_BALANCE_ROUTE } from '../../src/host/balance'
 import { DETAIL_ROUTE as HOST_DETAIL_ROUTE } from '../../src/host/detail'
 import { ATTACHMENT_ROUTE as HOST_ATTACHMENT_ROUTE } from '../../src/host/attachment'
@@ -457,7 +459,7 @@ describe('the sliced cold fold (issue #145)', () => {
     assert.equal(record.session.title, 'Worker title')
     assert.equal(record.session.blank, false, 'the turn start marks the session non-blank')
     assert.equal(record.session.updatedAt, 500)
-    assert.equal(record.identity?.path, '/repo/monster.jsonl')
+    assert.equal(record.identity !== null && 'path' in record.identity ? record.identity.path : undefined, '/repo/monster.jsonl')
     assert.deepStrictEqual(record.session.activity, activityOf(activityReference(events)))
     assert.ok(record.session.timeline !== null)
     const timeline = record.session.materialization?.values.contextTimeline as Record<string, unknown>
@@ -710,6 +712,62 @@ describe('the sliced cold fold (issue #145)', () => {
     assert.deepEqual(state.coldReads, ['stale'])
     assert.deepEqual(state.coldSnapshots, ['stale'])
   })
+  test('a SQLite stat revision keeps a folded session warm on the next pass', async () => {
+    await withTempHome('dsh-context-sqlite-cache-', async (home) => {
+      const ctx = new Context()
+      const state = fakeState([{ header: { id: 'sqlite', cwd: '/repo/sqlite' } }])
+      const header = { id: 'sqlite', version: 1, createdAt: 1, cwd: '/repo/sqlite', isSeeded: false }
+      const stat = async (): Promise<unknown> => ({ header, formatStatus: 'current', eventCount: 0, revision: 'sqlite-head:0' })
+      const route = arm(ctx, state, {
+        sessionPersistence: {
+          stat,
+          open: async (id: string) => {
+            state.coldReads.push(id)
+            return {
+              header,
+              inheritedEventCount: 0,
+              read: async () => ({ events: [] }),
+              close: async () => {},
+            }
+          },
+        },
+        sessionProjectionCache: {
+          cachedSnapshot: () => {},
+          coldSnapshot: (coldHeader: { id: string }) => {
+            state.coldSnapshots.push(coldHeader.id)
+            return {
+              asOfSeq: 0,
+              values: {
+                contextTimeline: {
+                  ok: true,
+                  current: { system: 1, tools: 0, user: 0, inject: 0, skill: 0, assistant: 0, tool: 0, total: 1 },
+                  counts: { turns: 1, steps: 1, injects: 0, compactions: 0, prunes: 0 },
+                },
+                contextActivity: { days: {} },
+                title: 'SQLite session',
+                sessionListMetadata: { blank: false, lastPromptAt: 50 },
+              },
+            }
+          },
+        },
+      })
+      const cache = createOverviewCache({ path: join(home, 'overview-cache.v3'), debounceMs: 1 })
+      const handle = watchActivityBackfill(ctx, undefined, undefined, { ownCache: cache, config: {} })
+      await trigger(route)
+      await until(() => (handle.coverage().complete ? true : undefined), 'the first pass finished')
+      await cache.flush()
+      assert.deepEqual(state.coldReads, ['sqlite'])
+      const probed = await cache.probe(new Set(['sqlite']), { stat })
+      assert.deepEqual([...probed.warm], ['sqlite'])
+      await trigger(route)
+      await until(() => (!handle.coverage().running ? true : undefined), 'the second pass settled')
+      handle()
+      assert.deepEqual(state.coldReads, ['sqlite'], 'the unchanged revision stays warm')
+      assert.deepEqual(state.coldSnapshots, ['sqlite'])
+      await cache.dispose()
+    })
+  })
+
 })
 })
 

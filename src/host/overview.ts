@@ -349,13 +349,13 @@ export function watchOverviewRoute(
       ): Promise<Set<string>> => {
         const dirty = new Set<string>()
         if (!identitiesReady) {
-          const loaded = await cacheOf().load(coldIds)
+          const loaded = await cacheOf().load(coldIds, undefined, { stat: persistentStat })
           identities = loaded.identities
           identitiesReady = true
           warm = loaded.sessions
           for (const id of loaded.rebuild) dirty.add(id)
         } else if (refresh) {
-          const refreshed = await cacheOf().refresh(coldIds, identities)
+          const refreshed = await cacheOf().refresh(coldIds, identities, { stat: persistentStat })
           const next = new Map<string, DurableIdentity | null>()
           for (const id of coldIds) {
             const known = refreshed.identities.get(id)

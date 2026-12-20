@@ -237,6 +237,7 @@ describe('overviewCache', () => {
     assert.equal(identityKey(null), '?')
     assert.equal(identityKey(undefined), '?')
     assert.equal(identityKey(identityOf('/a', 2, 3)), '/a\u00002\u00003')
+    assert.equal(identityKey({ revision: 'seg:2' }), 'revision\u0000seg:2')
   })
 
   test('missing and malformed target shards read as empty', async () => {
@@ -339,14 +340,95 @@ describe('overviewCache', () => {
         if (id === 'badsize') return { sizeBytes: 'big', location: { path: '/logs/ok' } }
         if (id === 'empty-path') return { sizeBytes: 5, location: { path: '' } }
         if (id === 'nofile') return { sizeBytes: 5, location: { path: '/logs/missing' } }
+        if (id === 'sqlite') return { formatStatus: 'current', eventCount: 5, revision: 'seg:5' }
+        if (id === 'event-count-revision') return { eventCount: 0, revision: 'seg:0' }
+        if (id === 'size-revision') return { sizeBytes: 3, revision: 'seg:3' }
+        if (id === 'location-revision') return { location: {}, revision: 'seg:4' }
+        if (id === 'pending-jsonl') return { header: { id }, revision: 'memory:jsonl:1' }
+        if (id === 'pending-sqlite') return { header: { id }, revision: 'pending:0000' }
+        if (id === 'both') return { sizeBytes: 5, location: { path: '/logs/ok' }, revision: 'seg:5' }
+        if (id === 'empty-revision') return { revision: '' }
+        if (id === 'bad-revision') return { revision: 5 }
         return { sizeBytes: 5, location: { path: '/logs/ok' } }
       },
     }
-    const captured = await cache.capture(['ok', 'throws', 'junk', 'nopath', 'nosize', 'badsize', 'empty-path', 'nofile'], host)
+    const captured = await cache.capture([
+      'ok', 'throws', 'junk', 'nopath', 'nosize', 'badsize', 'empty-path', 'nofile',
+      'sqlite', 'event-count-revision', 'size-revision', 'location-revision', 'pending-jsonl', 'pending-sqlite',
+      'both', 'empty-revision', 'bad-revision',
+    ], host)
     assert.deepEqual(captured.get('ok'), { path: '/logs/ok', sizeBytes: 5, mtimeMs: 42 })
-    for (const id of ['throws', 'junk', 'nopath', 'nosize', 'badsize', 'empty-path', 'nofile']) assert.equal(captured.get(id), null, id)
+    assert.deepEqual(captured.get('sqlite'), { revision: 'seg:5' })
+    assert.deepEqual(captured.get('event-count-revision'), { revision: 'seg:0' })
+    assert.deepEqual(captured.get('size-revision'), { revision: 'seg:3' })
+    assert.deepEqual(captured.get('location-revision'), { revision: 'seg:4' })
+    assert.deepEqual(captured.get('both'), { path: '/logs/ok', sizeBytes: 5, mtimeMs: 42 })
+    for (const id of ['throws', 'junk', 'nopath', 'nosize', 'badsize', 'empty-path', 'nofile', 'pending-jsonl', 'pending-sqlite', 'empty-revision', 'bad-revision']) assert.equal(captured.get(id), null, id)
     assert.equal((await cache.capture(['ok'], {})).get('ok'), null)
     assert.equal((await cache.capture([], host)).size, 0)
+  })
+
+  test('revision identities validate against a fresh persistence stat and refresh', async () => {
+    const fs = fakeFs()
+    const cache = createOverviewCache({ path: PATH, fs, statConcurrency: 2 })
+    storeSessions(fs, PATH, [
+      { session: sessionOf('same'), identity: { revision: 'seg:2' } },
+      { session: sessionOf('changed'), identity: { revision: 'seg:1' } },
+      { session: sessionOf('missing'), identity: { revision: 'seg:1' } },
+      { session: sessionOf('legacy-null'), identity: null },
+    ])
+    const revisions: Record<string, string> = { same: 'seg:2', changed: 'seg:2', 'legacy-null': 'seg:0' }
+    const host = {
+      stat: async (id: string): Promise<unknown> => {
+        if (id === 'missing') throw new Error('gone')
+        return { formatStatus: 'current', eventCount: 1, revision: revisions[id] }
+      },
+    }
+    const cold = await cache.load(new Set(['same', 'changed', 'missing']))
+    assert.deepEqual([...cold.sessions.keys()], [])
+    assert.deepEqual([...cold.rebuild].sort(), ['changed', 'missing', 'same'])
+    assert.equal(cold.identities.get('same'), null, 'a revision needs the stat host to validate')
+    const loaded = await cache.load(new Set(['same', 'changed', 'missing', 'legacy-null']), undefined, host)
+    assert.deepEqual([...loaded.sessions.keys()], ['same'])
+    assert.deepEqual([...loaded.rebuild].sort(), ['changed', 'legacy-null', 'missing'])
+    assert.deepEqual(loaded.identities.get('changed'), { revision: 'seg:2' })
+    assert.equal(loaded.identities.get('missing'), null)
+    assert.deepEqual(loaded.identities.get('legacy-null'), { revision: 'seg:0' })
+    const probed = await cache.probe(new Set(['same', 'changed']), host)
+    assert.deepEqual([...probed.warm], ['same'])
+    assert.deepEqual([...probed.rebuild], ['changed'])
+    const refreshed = await cache.refresh(new Set(['same', 'changed', 'missing', 'legacy-null', 'null-unavailable']), new Map<string, DurableIdentity | null>([
+      ['same', { revision: 'seg:2' }],
+      ['changed', { revision: 'seg:1' }],
+      ['missing', { revision: 'seg:1' }],
+      ['legacy-null', null],
+      ['null-unavailable', null],
+      ['absent', { revision: 'seg:1' }],
+    ]), host)
+    assert.deepEqual(refreshed.identities.get('same'), { revision: 'seg:2' })
+    assert.deepEqual(refreshed.identities.get('changed'), { revision: 'seg:2' })
+    assert.equal(refreshed.identities.get('missing'), null)
+    assert.deepEqual(refreshed.identities.get('legacy-null'), { revision: 'seg:0' })
+    assert.equal(refreshed.identities.has('null-unavailable'), false)
+    assert.equal(refreshed.identities.has('absent'), false)
+    assert.deepEqual([...refreshed.changed].sort(), ['changed', 'legacy-null', 'missing'])
+    const unvalidated = await cache.refresh(new Set(['same', 'legacy-null']), new Map<string, DurableIdentity | null>([
+      ['same', { revision: 'seg:2' }],
+      ['legacy-null', null],
+    ]))
+    assert.equal(unvalidated.identities.get('same'), null)
+    assert.equal(unvalidated.identities.has('legacy-null'), false)
+    assert.deepEqual([...unvalidated.changed], ['same'])
+  })
+
+  test('revision identities stay warm only for complete fold versions', async () => {
+    const fs = fakeFs()
+    const cache = createOverviewCache({ path: PATH, fs })
+    storeSessions(fs, PATH, [{ session: sessionOf('old'), identity: { revision: 'seg:1' }, versions: { timeline: -1, activity: -1, config: 'old' } }])
+    const host = { stat: async (): Promise<unknown> => ({ revision: 'seg:1' }) }
+    const loaded = await cache.load(new Set(['old']), undefined, host)
+    assert.equal(loaded.sessions.size, 0)
+    assert.deepEqual([...loaded.rebuild], ['old'])
   })
 
   test('save writes only canonical records and loading shares validated object graphs', async () => {
@@ -527,7 +609,9 @@ describe('overviewCache', () => {
       await writeFile(logPath, 'a longer second line')
       const changed = await warm.load(new Set(['b']))
       assert.deepEqual([...changed.rebuild], ['b'])
-      assert.ok((changed.identities.get('b')?.sizeBytes ?? 0) > identity.sizeBytes)
+      const changedIdentity = changed.identities.get('b')
+      assert.ok(changedIdentity !== null && changedIdentity !== undefined && 'sizeBytes' in changedIdentity
+        && changedIdentity.sizeBytes > identity.sizeBytes)
       void warm.dispose()
       const target = join(root, 'occupied')
       await mkdir(target, { recursive: true })

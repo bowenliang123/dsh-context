@@ -101,6 +101,10 @@ export function watchSnapshotRoute(
       const snapshotOf = projections.snapshot.bind(projections)
       const cachedOf = cache === undefined ? undefined : cache.cachedSnapshot.bind(cache)
       const getSession = sessions.get.bind(sessions)
+      const persistence = asRecord(c.get('sessionPersistence'))
+      const statOf = persistence !== null && typeof persistence.stat === 'function'
+        ? (persistence.stat as (id: string) => Promise<unknown>).bind(persistence)
+        : undefined
 
       return async (request: Request): Promise<Response> => {
         const read = await readBody(request)
@@ -127,7 +131,7 @@ export function watchSnapshotRoute(
           let sourceKey = ''
           if (ownCache !== undefined && candidates.size > 0) {
             try {
-              const loaded = await ownCache.load(candidates)
+              const loaded = await ownCache.load(candidates, undefined, statOf === undefined ? undefined : { stat: statOf })
               materialized = loaded.sessions
               stale = loaded.rebuild
               const sources = [...loaded.identities].map(([id, identity]) => `${id}\u0000${identityKey(identity)}`)
