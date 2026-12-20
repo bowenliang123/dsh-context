@@ -53,6 +53,7 @@ import { AgentAvatar, roleTextOf } from './commsAgent'
 import type { RichKit } from './richText'
 import { Section } from './section'
 import { createContextSettings, type ContextSettings } from '../settings'
+import { useLazyMount } from './useLazyMount'
 
 const DEFAULT_SETTINGS = createContextSettings()
 
@@ -774,7 +775,8 @@ export function MissionPulse(props: MissionPulseProps): ReactElement {
     () => effectiveAgentIds.map(id => ({ id, updatedAt: revisionOf.get(id) ?? 0 })),
     [effectiveAgentIds, revisionOf],
   )
-  const fileActivity = useFleetFileActivity(fileTargets)
+  const [fileCardRef, fileCardMounted] = useLazyMount()
+  const fileActivity = useFleetFileActivity(fileTargets, { enabled: fileCardMounted })
   const Graph = useMemo(() => memo(props.graph), [props.graph])
   return (
     <div className="lc-pulse">
@@ -887,23 +889,25 @@ export function MissionPulse(props: MissionPulseProps): ReactElement {
         rich={props.rich}
         t={t}
       />
-      <PulseFileActivity
-        activity={fileActivity.activity}
-        agents={fileScopeOptions}
-        selectedAgents={externalScope === null ? effectiveAgents : null}
-        onSelectedAgentsChange={selectFileAgents}
-        externalScope={externalScope}
-        workspace={props.workspace}
-        loading={fileActivity.pending}
-        failed={fileActivity.failed}
-        loaded={fileActivity.loaded}
-        total={fileActivity.total}
-        onRetry={fileActivity.retry}
-        onOpen={props.onOpenFile}
-        locale={props.locale}
-        settings={settings}
-        t={t}
-      />
+      <div ref={fileCardRef} className="lc-pulse-files-slot">
+        <PulseFileActivity
+          activity={fileActivity.activity}
+          agents={fileScopeOptions}
+          selectedAgents={externalScope === null ? effectiveAgents : null}
+          onSelectedAgentsChange={selectFileAgents}
+          externalScope={externalScope}
+          workspace={props.workspace}
+          loading={!fileCardMounted || fileActivity.pending}
+          failed={fileActivity.failed}
+          loaded={fileActivity.loaded}
+          total={fileActivity.total}
+          onRetry={fileActivity.retry}
+          onOpen={props.onOpenFile}
+          locale={props.locale}
+          settings={settings}
+          t={t}
+        />
+      </div>
     </div>
   )
 }

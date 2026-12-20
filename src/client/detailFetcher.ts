@@ -29,9 +29,10 @@ export interface FactsFetchers {
 
 export function makeDetailFetcher(
   sessionId: string,
+  signal?: AbortSignal,
 ): (() => Promise<ContextTimelineDetail | null>) | undefined {
   if (sessionId === '') return undefined
-  return () => postRoute(DETAIL_ROUTE, { sessionId }, detailOf, { label: 'detail' })
+  return () => postRoute(DETAIL_ROUTE, { sessionId }, detailOf, { label: 'detail', signal })
 }
 
 export function makeDeltaFetcher(sessionId: string): DeltaFetcher | undefined {
@@ -44,13 +45,13 @@ export function makeDeltaFetcher(sessionId: string): DeltaFetcher | undefined {
   )
 }
 
-export function makeFactsFetchers(sessionId: string): FactsFetchers | undefined {
+export function makeFactsFetchers(sessionId: string, signal?: AbortSignal): FactsFetchers | undefined {
   if (sessionId === '') return undefined
   const read = (parts: readonly (FactPart | 'head' | 'series' | 'systemArchive')[], window?: FactWindow): Promise<CoreRead | null> => postRoute(
     FACTS_ROUTE,
     { sessionId, parts, ...(window === undefined ? {} : { window }) },
     value => factsOf(value) ?? detailOf(value),
-    { label: 'facts' },
+    { label: 'facts', signal },
   )
   const history: HistoryFetcher = (part, cursor, limit) => postRoute(
     HISTORY_ROUTE,
@@ -62,12 +63,12 @@ export function makeFactsFetchers(sessionId: string): FactsFetchers | undefined 
       ...(limit === undefined ? {} : { limit }),
     },
     historyOf,
-    { label: 'history' },
+    { label: 'history', signal },
   )
   return {
     core: () => read(['head', 'series', 'systemArchive']),
     part: (part, window) => read([part], window),
     history,
-    legacy: makeDetailFetcher(sessionId) as CoreFetcher,
+    legacy: makeDetailFetcher(sessionId, signal) as CoreFetcher,
   }
 }

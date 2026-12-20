@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from 'react'
-import type { ContextTimelineDetail, FileOpRecord, SurfaceNode } from '../shared/types'
-import { WIRE_BYTES } from '../shared/bytes'
+import type { ContextTimelineDetail, FileOpRecord } from '../shared/types'
+import { WIRE_BYTES, textBytes } from '../shared/bytes'
 import { FACTS_ROUTE } from './apiRoutes'
 import { makeFactsFetchers } from './detailFetcher'
 import { CANCELLED, loadAllHistory } from './historyPaging'
@@ -30,7 +30,6 @@ export interface FleetFileActivityState {
 export interface FleetFileActivitySource {
   id: string
   ops: readonly FileOpRecord[]
-  archive: readonly SurfaceNode[]
 }
 
 interface TaggedOp {
@@ -55,16 +54,13 @@ export function aggregateFleetFileActivity(
   const tagged: TaggedOp[] = []
   for (const source of sources) {
     if (source.ops.length === 0) continue
-    const activity = activityOfOps(source.ops, source.archive, null)
-    for (const entry of activity.entries) {
-      for (const op of entry.ops) {
-        tagged.push({
-          agent: source.id,
-          op,
-          time: op.time ?? Number.NEGATIVE_INFINITY,
-          index: tagged.length,
-        })
-      }
+    for (const op of source.ops) {
+      tagged.push({
+        agent: source.id,
+        op,
+        time: op.time ?? Number.NEGATIVE_INFINITY,
+        index: tagged.length,
+      })
     }
   }
   tagged.sort(compareTagged)
@@ -86,7 +82,7 @@ interface AgentEntry {
   stamp: number
   phase: Phase
   ops: FileOpRecord[]
-  archive: SurfaceNode[]
+  abort?: AbortController
   generation: number
   version: number
   refs: number
@@ -94,16 +90,26 @@ interface AgentEntry {
 
 interface ReadState {
   ops: FileOpRecord[]
-  archive: SurfaceNode[]
   filesComplete: boolean
-  archiveComplete: boolean
   rev: number
 }
 
+function entryBytesOf(entry: AgentEntry): number {
+  let bytes = WIRE_BYTES.base + textBytes(entry.id)
+  for (const op of entry.ops) {
+    bytes += WIRE_BYTES.fileOp + textBytes(op.path) + textBytes(op.tool) + textBytes(op.detail) + textBytes(op.program)
+  }
+  return bytes
+}
+
 const entries = makeRetentionCache<string, AgentEntry>('fleetPreview', {
-  sizeOf: entry => WIRE_BYTES.base + entry.ops.length * WIRE_BYTES.fileOp + entry.archive.length * WIRE_BYTES.node,
+  sizeOf: entryBytesOf,
   evictable: entry => entry.refs === 0,
-  onEvict: (entry) => { entry.generation += 1 },
+  onEvict: (entry) => {
+    entry.generation += 1
+    entry.abort?.abort()
+    entry.abort = undefined
+  },
 })
 
 const listeners = new Set<() => void>()
@@ -137,21 +143,16 @@ function stateOfRead(read: FactsRead | ContextTimelineDetail): ReadState | null 
   if ('parts' in read) {
     const files = read.parts.files
     if (files === undefined) return null
-    const nodes = read.parts.nodes
     return {
       ops: files.fileOps,
-      archive: nodes?.archive ?? [],
       filesComplete: files.fileOpsFloor === undefined,
-      archiveComplete: nodes !== undefined && nodes.archiveFloor === undefined,
       rev: read.rev,
     }
   }
   if (read.fileOps === undefined) return null
   return {
     ops: read.fileOps,
-    archive: read.archive,
     filesComplete: read.fileOpsFloor === undefined,
-    archiveComplete: read.archiveFloor === undefined,
     rev: read.rev,
   }
 }
@@ -164,7 +165,6 @@ function entryOf(id: string): AgentEntry {
     stamp: Number.NaN,
     phase: 'idle',
     ops: [],
-    archive: [],
     generation: 0,
     version: 0,
     refs: 0,
@@ -180,21 +180,43 @@ function cancelled(entry: AgentEntry, generation: number): boolean {
 function fail(entry: AgentEntry, generation: number): void {
   if (cancelled(entry, generation)) return
   entry.phase = 'failed'
+  entry.abort = undefined
   entry.version += 1
   emit()
 }
 
 function start(entry: AgentEntry, stamp: number, attempt: number): void {
+  entry.abort?.abort()
+  const controller = new AbortController()
+  entry.abort = controller
   entry.generation += 1
   entry.stamp = stamp
   entry.phase = 'loading'
   entry.version += 1
   emit()
-  void load(entry, stamp, entry.generation, attempt)
+  void load(entry, stamp, entry.generation, attempt, controller)
 }
 
-async function load(entry: AgentEntry, stamp: number, generation: number, attempt: number): Promise<void> {
-  const facts = makeFactsFetchers(entry.id)
+function waitForRetry(ms: number, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve) => {
+    const finish = (): void => {
+      clearTimeout(timer)
+      signal.removeEventListener('abort', finish)
+      resolve()
+    }
+    const timer = setTimeout(finish, ms)
+    signal.addEventListener('abort', finish, { once: true })
+  })
+}
+
+async function load(
+  entry: AgentEntry,
+  stamp: number,
+  generation: number,
+  attempt: number,
+  controller: AbortController,
+): Promise<void> {
+  const facts = makeFactsFetchers(entry.id, controller.signal)
   if (facts === undefined) {
     fail(entry, generation)
     return
@@ -203,9 +225,9 @@ async function load(entry: AgentEntry, stamp: number, generation: number, attemp
   try {
     read = await postRoute(
       FACTS_ROUTE,
-      { sessionId: entry.id, parts: ['files', 'nodes'], window: { nodesTail: 1 } },
+      { sessionId: entry.id, parts: ['files'] },
       value => factsOf(value) ?? detailOf(value),
-      { label: 'fleet-files' },
+      { label: 'fleet-files', signal: controller.signal },
     )
   } catch {
     fail(entry, generation)
@@ -217,30 +239,33 @@ async function load(entry: AgentEntry, stamp: number, generation: number, attemp
     fail(entry, generation)
     return
   }
-  entry.ops = state.ops
-  entry.archive = state.archive
-  entries.reweight(entry.id)
-  const complete = state.filesComplete && state.archiveComplete
+  const hadOps = entry.ops.length > 0
+  const complete = state.filesComplete
+  if (complete || !hadOps) {
+    entry.ops = state.ops
+    entries.reweight(entry.id)
+  }
   entry.phase = complete ? 'ready' : 'loading'
   entry.version += 1
   emit()
-  if (complete) return
+  if (complete) {
+    entry.abort = undefined
+    return
+  }
   const history = facts.history as HistoryFetcher
   const options = { rev: state.rev, cancelled: () => cancelled(entry, generation) }
-  let files: FileOpRecord[] | typeof CANCELLED | null = state.filesComplete ? state.ops : null
-  let archive: SurfaceNode[] | typeof CANCELLED | null = state.archiveComplete ? state.archive : null
+  let files: FileOpRecord[] | typeof CANCELLED | null
   try {
-    files ??= await loadAllHistory<FileOpRecord>(history, 'files', options)
-    archive ??= await loadAllHistory<SurfaceNode>(history, 'archive', options)
+    files = await loadAllHistory<FileOpRecord>(history, 'files', options)
   } catch {
     fail(entry, generation)
     return
   }
-  if (files === CANCELLED || archive === CANCELLED) return
-  if (files === null || archive === null) {
+  if (files === CANCELLED) return
+  if (files === null) {
     if (attempt < 2) {
-      await new Promise(resolve => setTimeout(resolve, 80 * (attempt + 1)))
-      if (cancelled(entry, generation)) return
+      await waitForRetry(80 * (attempt + 1), controller.signal)
+      if (controller.signal.aborted || cancelled(entry, generation)) return
       start(entry, stamp, attempt + 1)
       return
     }
@@ -250,10 +275,10 @@ async function load(entry: AgentEntry, stamp: number, generation: number, attemp
   /* v8 ignore next 1 */
   if (cancelled(entry, generation)) return
   entry.ops = files
-  entry.archive = archive
   entries.reweight(entry.id)
   entry.phase = 'ready'
   entry.version += 1
+  entry.abort = undefined
   emit()
 }
 
@@ -273,6 +298,8 @@ function retain(id: string, stamp: number): () => void {
     entry.refs -= 1
     if (entry.refs > 0) return
     entry.generation += 1
+    entry.abort?.abort()
+    entry.abort = undefined
     if (entry.phase === 'loading') entry.phase = 'idle'
     entries.trim()
   }
@@ -335,7 +362,7 @@ export function useFleetFileActivity(
     for (let index = 0; index < rows.length; index++) {
       const entry = rows[index]
       if (entry === undefined || entry.ops.length === 0) continue
-      sources.push({ id: entry.id, ops: entry.ops, archive: entry.archive })
+      sources.push({ id: entry.id, ops: entry.ops })
     }
     return aggregateFleetFileActivity(sources)
   }, [signature])

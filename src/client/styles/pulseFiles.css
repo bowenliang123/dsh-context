@@ -1,4 +1,5 @@
-.lc-pulse > .lc-fa-card { min-width: 0; }
+.lc-pulse-files-slot { min-width: 0; }
+.lc-pulse-files-slot > .lc-card { min-width: 0; margin-bottom: 0; }
 .lc-pulse-files-skel { height: 360px; }
 .lc-pf-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; min-width: 0; margin-bottom: 8px; }
 .lc-pf-scope { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; max-width: 100%; }

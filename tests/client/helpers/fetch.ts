@@ -5,6 +5,7 @@ export interface FetchCall {
   method: string | undefined
   raw: string | undefined
   body: Record<string, unknown>
+  signal?: AbortSignal
 }
 
 type FetchHandler = (call: FetchCall, index: number) => unknown
@@ -29,13 +30,14 @@ export function failureReply(status: number, body: unknown = null): JsonReply {
 
 export function stubFetch(handler: FetchHandler): FetchCall[] {
   const calls: FetchCall[] = []
-  vi.stubGlobal('fetch', async (input: unknown, init?: { body?: string; method?: string }) => {
+  vi.stubGlobal('fetch', async (input: unknown, init?: { body?: string; method?: string; signal?: AbortSignal }) => {
     const raw = init?.body
     const call: FetchCall = {
       url: String(input),
       method: init?.method,
       raw,
       body: raw === undefined ? {} : JSON.parse(raw) as Record<string, unknown>,
+      ...(init?.signal === undefined ? {} : { signal: init.signal }),
     }
     calls.push(call)
     return handler(call, calls.length - 1)

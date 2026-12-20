@@ -1,4 +1,4 @@
-import { createElement as h } from 'react'
+import { act, createElement as h } from 'react'
 import assert from 'node:assert/strict'
 import { afterEach, describe, test, vi } from 'vitest'
 import { makeFleetView } from '../../../src/client/components/fleetView'
@@ -132,7 +132,7 @@ describe('Fleet file activity card', () => {
 
     const events = query(m.container, '.lc-pulse-events')
     const files = query(m.container, '.lc-fa-card')
-    assert.equal(events.nextElementSibling, files)
+    assert.equal(query(events.nextElementSibling as HTMLElement, '.lc-fa-card'), files)
     assert.ok(text(files).includes('Fleet File Activity'))
     assert.ok(text(files).includes('+5'))
     assert.ok(text(files).includes('−1'))
@@ -167,6 +167,37 @@ describe('Fleet file activity card', () => {
     await until(() => textOfElement(m.container, '.lc-pf-trigger').includes('2 agents'), 'agent combination never applied')
     assertElementCount(m.container, '.lc-fa-row', 3)
     assert.ok(!textOfElement(m.container, '.lc-fa-card').includes('+2'))
+    await m.unmount()
+    ctx.dispose()
+  })
+
+  test('defers all-agent file loading until the card nears the viewport', async () => {
+    const observers: { callback: IntersectionObserverCallback; targets: Element[] }[] = []
+    class Observer {
+      targets: Element[] = []
+      constructor(readonly callback: IntersectionObserverCallback) { observers.push(this) }
+      observe(target: Element): void { this.targets.push(target) }
+      unobserve(): void {}
+      disconnect(): void {}
+      takeRecords(): IntersectionObserverEntry[] { return [] }
+    }
+    vi.stubGlobal('IntersectionObserver', Observer)
+    const factsCalls = stubRoutes()
+    const snapshot = makeSnapshot()
+    const ctx = new TestClientCtx({ services: { sessions: sessionsOf(() => snapshot).face } })
+    const View = makeView(ctx)
+    const m = await mount(h(View, { sessionId: 'root', useProjection: projectionsFor(richTimeline()) }))
+    await until(() => queryAll(m.container, '.lc-pulse-files-slot').length === 1, 'the lazy file card slot never mounted')
+    assert.equal(factsCalls.length, 0)
+    assert.ok(textOfElement(m.container, '.lc-fa-card').includes('Loading agent activity'))
+    assert.equal(observers.length, 1)
+    const observer = observers[0]
+    const target = observer.targets[0]
+    await act(async () => {
+      observer.callback([{ isIntersecting: true, target } as IntersectionObserverEntry], observer as unknown as IntersectionObserver)
+    })
+    await until(() => factsCalls.length === 3, 'the visible card never loaded its agents')
+    await until(() => textOfElement(m.container, '.lc-fa-card .lc-card-title').includes('3 files'), 'the visible card never landed')
     await m.unmount()
     ctx.dispose()
   })
@@ -247,12 +278,14 @@ describe('Fleet file activity card', () => {
     await click(query(m.container, '.lc-pulse-lane-agent[data-agent="w1"]'))
     await until(() => textOfElement(m.container, '.lc-pf-external').includes('worker-bee'), 'agent scope never appeared')
     const before = [...factsCalls]
+    const originalW1 = OPS.w1
     OPS.w1 = [...OPS.w1, { seq: 3, path: 'src/a.ts', kind: 'write', tool: 'write', time: 6000, err: false, added: 4, removed: 0 }]
     snapshot = makeSnapshot({ w1Revision: 2 })
     for (const listener of sessions.listeners) listener()
     await until(() => [...factsCalls].filter(id => id === 'w1').length === 2, 'updated scoped agent was not reloaded')
     assert.deepEqual(factsCalls.slice(before.length), ['w1'])
     await until(() => textOfElement(m.container, '.lc-fa-card').includes('+6'), 'new file operation never appeared')
+    OPS.w1 = originalW1
     await m.unmount()
     ctx.dispose()
   })

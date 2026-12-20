@@ -9,7 +9,7 @@ import {
   type FleetFileTarget,
 } from '../../src/client/fleetFileActivity'
 import { FACTS_ROUTE, HISTORY_ROUTE } from '../../src/client/apiRoutes'
-import type { FileOpRecord, HistoryPage, HistoryPart, HistoryRow, SurfaceNode } from '../../src/shared/types'
+import type { FileOpRecord, HistoryPage, HistoryPart, HistoryRow } from '../../src/shared/types'
 import { cleanupMounts, flush, mount, until } from './helpers/kit'
 import { stubFetch, valueReply, type FetchCall } from './helpers/fetch'
 import { disposeRetention } from '../../src/client/retention'
@@ -27,28 +27,16 @@ function op(seq: number, path: string, over: Partial<FileOpRecord> = {}): FileOp
   return { seq, path, kind: 'read', tool: 'read', err: false, added: 0, removed: 0, ...over }
 }
 
-function node(seq: number, gone: number): SurfaceNode {
-  return { seq, cat: 'tool', tokens: 1, gone }
-}
-
 function factsBody(
   rev: number,
   files: FileOpRecord[],
-  archive: SurfaceNode[] = [],
   filesFloor?: number,
-  archiveFloor?: number,
 ): unknown {
   return {
     rev,
     live: true,
     parts: {
       files: { fileOps: files, ...(filesFloor === undefined ? {} : { fileOpsFloor: filesFloor }) },
-      nodes: {
-        nodes: [],
-        archive,
-        droppedNodes: 0,
-        ...(archiveFloor === undefined ? {} : { archiveFloor }),
-      },
     },
   }
 }
@@ -153,8 +141,8 @@ describe('useFleetFileActivity', () => {
     assert.equal(probe.box.current?.activity.entries.length, 0)
     assert.deepEqual(factsCalls(calls).map(call => call.body.sessionId).sort(), ['subset-a', 'subset-b'])
     for (const call of factsCalls(calls)) {
-      assert.deepEqual(call.body.parts, ['files', 'nodes'])
-      assert.deepEqual(call.body.window, { nodesTail: 1 })
+      assert.deepEqual(call.body.parts, ['files'])
+      assert.equal(call.body.window, undefined)
     }
     a.resolve(factsBody(1, [op(1, 'a.ts', { time: T0 + 10 })]))
     await until(() => probe.box.current?.loaded === 1, 'agent a never landed')
@@ -176,13 +164,13 @@ describe('useFleetFileActivity', () => {
           return factsBody(1, [
             op(1, 'src/a.ts', { time: T0 + 100, added: 2, removed: 1, read: { start: 1, count: 10 } }),
             op(2, 'src/a.ts', { kind: 'write', tool: 'edit', time: T0 + 300, added: 5, removed: 0, err: true, detail: 'edit' }),
-          ], [node(2, T0 + 350)])
+          ])
         }
         return factsBody(1, [
           op(1, 'src/a.ts', { kind: 'write', tool: 'write', time: T0 + 200, added: 1, removed: 1, parent: 99 }),
           op(2, '*.ts', { kind: 'search', tool: 'grep', time: T0 + 400, pattern: true, detail: 'foo', hits: 3 }),
           op(3, 'src/b.ts', { time: T0 + 50 }),
-        ], [node(99, T0 + 250)])
+        ])
       },
     })
     const probe = await probeOf([
@@ -208,14 +196,14 @@ describe('useFleetFileActivity', () => {
     assert.equal(a.removed, 2)
     assert.deepEqual(a.ops.map(entry => entry.seq), [4, 3, 2])
     assert.equal(a.ops[0].time, T0 + 300)
-    assert.equal(a.ops[0].gone, T0 + 350)
+    assert.equal(a.ops[0].gone, undefined)
     assert.equal(a.ops[0].err, true)
     assert.equal(a.ops[0].detail, 'edit')
     assert.equal(a.ops[0].added, 5)
     assert.equal(a.ops[0].parent, undefined)
     assert.equal(a.ops[2].read?.count, 10)
     const write = a.ops[1]
-    assert.equal(write.gone, T0 + 250)
+    assert.equal(write.gone, undefined)
     assert.equal(write.parent, undefined)
     const search = state.activity.entries[0]
     assert.equal(search.searches, 1)
@@ -226,31 +214,16 @@ describe('useFleetFileActivity', () => {
     assert.equal(state.activity.entries[2].ops[0].seq, 1)
   })
 
-  test('a files floor loads every history page and the full archive', async () => {
+  test('a files floor loads every history page', async () => {
     const firstFiles = deferred<unknown>()
-    const firstArchive = deferred<unknown>()
     let filesPage = 0
-    let archivePage = 0
     const calls = stubRoutes({
-      facts: () => factsBody(
-        5,
-        [op(3, 'f3.ts', { time: T0 + 30 }), op(4, 'f4.ts', { time: T0 + 40 })],
-        [node(3, T0 + 35)],
-        2,
-        2,
-      ),
-      history: (body) => {
-        if (body.part === 'files') {
-          filesPage += 1
-          if (filesPage === 1) return firstFiles.promise
-          return historyPage('files', [op(1, 'f1.ts', { time: T0 + 10 }), op(2, 'f2.ts', { time: T0 + 20 })], {
-            rev: 5, first: 0, last: 1, total: 4, atStart: true, atEnd: false,
-          })
-        }
-        archivePage += 1
-        if (archivePage === 1) return firstArchive.promise
-        return historyPage('archive', [node(1, T0 + 15)], {
-          rev: 5, first: 0, last: 0, total: 2, atStart: true, atEnd: false,
+      facts: () => factsBody(5, [op(3, 'f3.ts', { time: T0 + 30 }), op(4, 'f4.ts', { time: T0 + 40 })], 2),
+      history: () => {
+        filesPage += 1
+        if (filesPage === 1) return firstFiles.promise
+        return historyPage('files', [op(1, 'f1.ts', { time: T0 + 10 }), op(2, 'f2.ts', { time: T0 + 20 })], {
+          rev: 5, first: 0, last: 1, total: 4, atStart: true, atEnd: false,
         })
       },
     })
@@ -263,64 +236,29 @@ describe('useFleetFileActivity', () => {
     firstFiles.resolve(historyPage('files', [op(3, 'f3.ts', { time: T0 + 30 }), op(4, 'f4.ts', { time: T0 + 40 })], {
       rev: 5, first: 2, last: 3, total: 4, atStart: false, atEnd: true, beforeIndex: 2,
     }))
-    await until(() => historyCalls(calls).length === 3, 'the archive history never started')
-    assert.equal(probe.box.current?.pending, true)
-    assert.equal(probe.box.current?.loaded, 0)
-    assert.equal(probe.box.current?.activity.entries.length, 2)
-    firstArchive.resolve(historyPage('archive', [node(3, T0 + 35)], {
-      rev: 5, first: 1, last: 1, total: 2, atStart: false, atEnd: true, beforeIndex: 1,
-    }))
     await until(() => probe.box.current?.loaded === 1, 'the complete files never landed')
     assert.equal(probe.box.current?.pending, false)
     assert.equal(probe.box.current?.failed, 0)
     const entries = probe.box.current?.activity.entries ?? []
     assert.deepEqual(entries.map(entry => entry.path), ['f4.ts', 'f3.ts', 'f2.ts', 'f1.ts'])
     const byPath = new Map(entries.map(entry => [entry.path, entry]))
-    assert.equal(byPath.get('f1.ts')?.ops[0].gone, T0 + 15)
-    assert.equal(byPath.get('f3.ts')?.ops[0].gone, T0 + 35)
-    assert.equal(byPath.get('f2.ts')?.ops[0].gone, undefined)
     assert.equal(byPath.get('f1.ts')?.ops[0].seq, 1)
     assert.equal(byPath.get('f4.ts')?.ops[0].seq, 4)
     assert.equal(probe.box.current?.activity.totals.read.ops, 4)
     const history = historyCalls(calls)
-    assert.deepEqual(history.map(call => call.body.part), ['files', 'files', 'archive', 'archive'])
+    assert.deepEqual(history.map(call => call.body.part), ['files', 'files'])
     assert.equal(history[0].body.limit, 1000)
     assert.equal(history[1].body.beforeIndex, 2)
-    assert.equal(history[3].body.beforeIndex, 1)
     assert.equal(history.some(call => call.body.part === 'requests' || call.body.part === 'events'), false)
-  })
-
-  test('an archive floor alone loads only the archive history', async () => {
-    const calls = stubRoutes({
-      facts: () => factsBody(3, [op(1, 'x.ts', { time: T0 + 10 }), op(2, 'y.ts', { time: T0 + 20 })], [node(2, T0 + 25)], undefined, 1),
-      history: () => historyPage('archive', [node(1, T0 + 15), node(2, T0 + 25)], { rev: 3 }),
-    })
-    const probe = await probeOf([{ id: 'arch-only', updatedAt: 1 }])
-    await until(() => probe.box.current?.loaded === 1, 'the archive-only scope never landed')
-    assert.deepEqual(historyCalls(calls).map(call => call.body.part), ['archive'])
-    const entries = probe.box.current?.activity.entries ?? []
-    assert.equal(entries.find(entry => entry.path === 'x.ts')?.ops[0].gone, T0 + 15)
-    assert.equal(probe.box.current?.pending, false)
-  })
-
-  test('a missing nodes part still completes the archive through history', async () => {
-    const calls = stubRoutes({
-      facts: () => ({ rev: 2, live: true, parts: { files: { fileOps: [op(1, 'only.ts', { time: T0 + 10 })] } } }),
-      history: () => historyPage('archive', [], { rev: 2 }),
-    })
-    const probe = await probeOf([{ id: 'nodes-missing', updatedAt: 1 }])
-    await until(() => probe.box.current?.loaded === 1, 'the missing-nodes scope never landed')
-    assert.deepEqual(historyCalls(calls).map(call => call.body.part), ['archive'])
-    assert.equal(probe.box.current?.activity.entries[0]?.path, 'only.ts')
   })
 
   test('legacy detail payloads are decoded, including their floor', async () => {
     stubRoutes({
-      facts: () => ({ rev: 4, requests: [], events: [], nodes: [], droppedNodes: 0, archive: [node(1, T0 + 15)], fileOps: [op(1, 'legacy.ts', { time: T0 + 10 })] }),
+      facts: () => ({ rev: 4, requests: [], events: [], nodes: [], droppedNodes: 0, archive: [], fileOps: [op(1, 'legacy.ts', { time: T0 + 10 })] }),
     })
     const first = await probeOf([{ id: 'legacy-a', updatedAt: 1 }])
     await until(() => first.box.current?.loaded === 1, 'the legacy payload never landed')
-    assert.equal(first.box.current?.activity.entries[0]?.ops[0].gone, T0 + 15)
+    assert.equal(first.box.current?.activity.entries[0]?.path, 'legacy.ts')
     await first.mounted.unmount()
     const calls = stubRoutes({
       facts: () => ({ rev: 6, requests: [], events: [], nodes: [], droppedNodes: 0, archive: [], fileOps: [op(2, 'legacy2.ts', { time: T0 + 20 })], fileOpsFloor: 1 }),
@@ -361,6 +299,32 @@ describe('useFleetFileActivity', () => {
     assert.equal(factsCalls(calls).length, 2)
   })
 
+  test('a refresh keeps the complete result visible until replacement history lands', async () => {
+    const replacement = deferred<unknown>()
+    let factsCount = 0
+    const calls = stubRoutes({
+      facts: () => {
+        factsCount += 1
+        if (factsCount === 1) return factsBody(1, [op(1, 'old.ts', { time: T0 + 10 })])
+        return factsBody(2, [op(2, 'new.ts', { time: T0 + 20 })], 1)
+      },
+      history: () => replacement.promise,
+    })
+    const probe = await probeOf([{ id: 'keep-full', updatedAt: 1 }])
+    await until(() => probe.box.current?.loaded === 1, 'the initial full result never landed')
+    assert.deepEqual(probe.box.current?.activity.entries.map(entry => entry.path), ['old.ts'])
+    await probe.set([{ id: 'keep-full', updatedAt: 2 }])
+    await until(() => historyCalls(calls).length === 1, 'the replacement history never started')
+    assert.equal(probe.box.current?.pending, true)
+    assert.equal(probe.box.current?.loaded, 0)
+    assert.deepEqual(probe.box.current?.activity.entries.map(entry => entry.path), ['old.ts'])
+    replacement.resolve(historyPage('files', [op(2, 'new.ts', { time: T0 + 20 }), op(1, 'old.ts', { time: T0 + 10 })], { rev: 2 }))
+    await until(() => probe.box.current?.loaded === 1, 'the replacement full result never landed')
+    assert.equal(probe.box.current?.pending, false)
+    assert.equal(probe.box.current?.activity.entries.length, 2)
+    assert.equal(factsCount, 2)
+  })
+
   test('failed reads keep loaded data and retry recovers', async () => {
     let call = 0
     const calls = stubRoutes({
@@ -399,7 +363,7 @@ describe('useFleetFileActivity', () => {
   test('a history failure keeps the tail, retries automatically with a bounded budget, then recovers on retry', async () => {
     let failHistory = true
     const calls = stubRoutes({
-      facts: () => factsBody(7, [op(3, 't3.ts', { time: T0 + 30 })], [], 2),
+      facts: () => factsBody(7, [op(3, 't3.ts', { time: T0 + 30 })], 2),
       history: () => {
         if (failHistory) return null
         return historyPage('files', [op(1, 't1.ts', { time: T0 + 10 }), op(2, 't2.ts', { time: T0 + 20 }), op(3, 't3.ts', { time: T0 + 30 })], { rev: 7 })
@@ -421,10 +385,10 @@ describe('useFleetFileActivity', () => {
     assert.equal(historyCalls(calls).length, 4)
   })
 
-  test('a thrown history read and a null archive both fail without losing the tail', async () => {
+  test('a thrown history read fails without losing the tail and recovers on retry', async () => {
     let throwHistory = true
     const thrownCalls = stubRoutes({
-      facts: () => factsBody(8, [op(2, 's2.ts', { time: T0 + 20 })], [], 1),
+      facts: () => factsBody(8, [op(2, 's2.ts', { time: T0 + 20 })], 1),
       history: () => {
         if (throwHistory) throw new Error('history offline')
         return historyPage('files', [op(1, 's1.ts', { time: T0 + 10 }), op(2, 's2.ts', { time: T0 + 20 })], { rev: 8 })
@@ -438,25 +402,17 @@ describe('useFleetFileActivity', () => {
     await act(async () => { thrown.box.current?.retry() })
     await until(() => thrown.box.current?.loaded === 1, 'the thrown history never recovered')
     assert.equal(thrown.box.current?.activity.entries.length, 2)
-    const archiveCalls = stubRoutes({
-      facts: () => factsBody(9, [op(1, 'ar.ts', { time: T0 + 10 })], [], undefined, 1),
-      history: () => null,
-    })
-    const archive = await probeOf([{ id: 'arch-null', updatedAt: 1 }])
-    await until(() => archive.box.current?.failed === 1, 'the null archive never failed')
-    assert.equal(archive.box.current?.activity.entries[0]?.path, 'ar.ts')
-    assert.equal(factsCalls(archiveCalls).length, 3)
-    assert.equal(historyCalls(archiveCalls).length, 3)
   })
 
   test('cancels a scheduled history retry when its scope is released', async () => {
     const calls = stubRoutes({
-      facts: () => factsBody(1, [op(2, 'tail.ts', { time: T0 + 20 })], [], 1),
+      facts: () => factsBody(1, [op(2, 'tail.ts', { time: T0 + 20 })], 1),
       history: () => null,
     })
     const probe = await probeOf([{ id: 'retry-cancel', updatedAt: 1 }])
     await until(() => factsCalls(calls).length === 1 && historyCalls(calls).length === 1, 'the first history attempt never landed')
     await probe.set([])
+    assert.equal(historyCalls(calls)[0]?.signal?.aborted, true)
     await new Promise(resolve => setTimeout(resolve, 200))
     assert.equal(factsCalls(calls).length, 1)
     assert.equal(historyCalls(calls).length, 1)
@@ -495,7 +451,7 @@ describe('useFleetFileActivity', () => {
 
   test('unmounting or narrowing scope cancels late results', async () => {
     const late = deferred<unknown>()
-    stubRoutes({
+    const calls = stubRoutes({
       facts: (body) => {
         if (body.sessionId === 'scope-a') return late.promise
         return factsBody(1, [op(1, 'b.ts', { time: T0 + 20 })])
@@ -507,6 +463,7 @@ describe('useFleetFileActivity', () => {
     ])
     await until(() => probe.box.current?.loaded === 1, 'agent b never landed')
     await probe.set([{ id: 'scope-b', updatedAt: 1 }])
+    assert.equal(factsCalls(calls).find(call => call.body.sessionId === 'scope-a')?.signal?.aborted, true)
     late.resolve(factsBody(1, [op(1, 'a.ts', { time: T0 + 10 })]))
     await flush()
     assert.equal(probe.box.current?.total, 1)
@@ -516,7 +473,7 @@ describe('useFleetFileActivity', () => {
     await probe.mounted.unmount()
     const after = deferred<unknown>()
     let mounted = 0
-    const calls = stubRoutes({
+    const lateCalls = stubRoutes({
       facts: () => {
         mounted += 1
         if (mounted === 1) return after.promise
@@ -524,14 +481,15 @@ describe('useFleetFileActivity', () => {
       },
     })
     const second = await probeOf([{ id: 'late-a', updatedAt: 1 }])
-    await until(() => factsCalls(calls).length === 1, 'the late fetch never started')
+    await until(() => factsCalls(lateCalls).length === 1, 'the late fetch never started')
     await second.mounted.unmount()
+    assert.equal(factsCalls(lateCalls)[0]?.signal?.aborted, true)
     after.reject(new Error('late failure'))
     await flush()
     const third = await probeOf([{ id: 'late-a', updatedAt: 1 }])
     await until(() => third.box.current?.loaded === 1, 'the remount never landed')
     assert.equal(third.box.current?.activity.entries[0]?.path, 'back.ts')
-    assert.equal(factsCalls(calls).length, 2)
+    assert.equal(factsCalls(lateCalls).length, 2)
   })
 
   test('a disabled hook is inert and releases its scope', async () => {
@@ -552,9 +510,11 @@ describe('useFleetFileActivity', () => {
     assert.equal(probe.box.current?.loaded, 0)
     await probe.set([{ id: 'enabled-a', updatedAt: 1 }], true)
     await until(() => callsForAgent === 1, 'the enabled hook never fetched')
+    assert.equal(factsCalls(calls)[0]?.signal?.aborted, false)
     assert.equal(probe.box.current?.pending, true)
     assert.equal(probe.box.current?.total, 1)
     await probe.set([{ id: 'enabled-a', updatedAt: 1 }], false)
+    assert.equal(factsCalls(calls)[0]?.signal?.aborted, true)
     pending.resolve(factsBody(1, [op(1, 'en.ts', { time: T0 + 10 })]))
     await flush()
     assert.equal(probe.box.current?.pending, false)
@@ -567,41 +527,26 @@ describe('useFleetFileActivity', () => {
 
   test('cancelling during history ignores late pages', async () => {
     const filesPending = deferred<unknown>()
-    const archivePending = deferred<unknown>()
     let filesCalls = 0
-    let archiveCalls = 0
     const calls = stubRoutes({
-      facts: (body) => {
-        if (body.sessionId === 'cancel-files') return factsBody(1, [op(1, 'cf.ts', { time: T0 + 10 })], [], 0)
-        return factsBody(1, [op(1, 'ca.ts', { time: T0 + 10 })], [], undefined, 0)
-      },
-      history: (body) => {
-        if (body.sessionId === 'cancel-files') {
-          filesCalls += 1
-          if (filesCalls === 1) return filesPending.promise
-          return historyPage('files', [op(1, 'cf.ts', { time: T0 + 10 })], { rev: 1 })
-        }
-        archiveCalls += 1
-        if (archiveCalls === 1) return archivePending.promise
-        return historyPage('archive', [], { rev: 1 })
+      facts: () => factsBody(1, [op(1, 'cf.ts', { time: T0 + 10 })], 0),
+      history: () => {
+        filesCalls += 1
+        if (filesCalls === 1) return filesPending.promise
+        return historyPage('files', [op(1, 'cf.ts', { time: T0 + 10 })], { rev: 1 })
       },
     })
     const first = await probeOf([{ id: 'cancel-files', updatedAt: 1 }])
     await until(() => historyCalls(calls).length === 1, 'the cancellable files history never started')
     await first.mounted.unmount()
+    assert.equal(factsCalls(calls)[0]?.signal?.aborted, true)
+    assert.equal(historyCalls(calls)[0]?.signal?.aborted, true)
     filesPending.resolve(historyPage('files', [op(1, 'cf.ts', { time: T0 + 10 })], { rev: 1 }))
     await flush()
-    const second = await probeOf([{ id: 'cancel-archive', updatedAt: 1 }])
-    await until(() => historyCalls(calls).length === 2, 'the cancellable archive history never started')
-    await second.mounted.unmount()
-    archivePending.resolve(historyPage('archive', [], { rev: 1 }))
-    await flush()
-    const third = await probeOf([{ id: 'cancel-files', updatedAt: 1 }])
-    await until(() => third.box.current?.loaded === 1, 'the cancelled files scope never reloaded')
-    assert.equal(third.box.current?.activity.entries[0]?.path, 'cf.ts')
-    const fourth = await probeOf([{ id: 'cancel-archive', updatedAt: 1 }])
-    await until(() => fourth.box.current?.loaded === 1, 'the cancelled archive scope never reloaded')
-    assert.equal(fourth.box.current?.activity.entries[0]?.path, 'ca.ts')
+    const second = await probeOf([{ id: 'cancel-files', updatedAt: 1 }])
+    await until(() => second.box.current?.loaded === 1, 'the cancelled files scope never reloaded')
+    assert.equal(second.box.current?.activity.entries[0]?.path, 'cf.ts')
+    assert.equal(historyCalls(calls).length, 2)
   })
 
   test('target changes reuse cached agents and the cache stays bounded', async () => {
@@ -738,7 +683,6 @@ describe('aggregateFleetFileActivity', () => {
       {
         id: 'b',
         ops: [op(1, 'b1.ts', { time: T0 + 20 }), op(2, 'b0.ts', { time: T0 + 10 })],
-        archive: [],
       },
       {
         id: 'a',
@@ -756,7 +700,6 @@ describe('aggregateFleetFileActivity', () => {
           op(7, 'seq7.ts', { time: T0 + 50 }),
           op(6, 'seq6.ts', { time: T0 + 50 }),
         ],
-        archive: [],
       },
     ]
     const activity = aggregateFleetFileActivity(sources)
@@ -781,8 +724,8 @@ describe('aggregateFleetFileActivity', () => {
 
   test('merges duplicate paths and display-equivalent paths with the workspace', () => {
     const sources = [
-      { id: 'a', ops: [op(1, '/ws/a.ts', { time: T0 + 10, added: 1 })], archive: [] },
-      { id: 'b', ops: [op(1, 'a.ts', { time: T0 + 20, added: 2 })], archive: [] },
+      { id: 'a', ops: [op(1, '/ws/a.ts', { time: T0 + 10, added: 1 })] },
+      { id: 'b', ops: [op(1, 'a.ts', { time: T0 + 20, added: 2 })] },
     ]
     const separate = aggregateFleetFileActivity(sources)
     assert.equal(separate.entries.length, 2)
@@ -795,6 +738,6 @@ describe('aggregateFleetFileActivity', () => {
     assert.equal(merged.totals.read.ops, 2)
     assert.equal(merged.totals.added, 3)
     assert.equal(aggregateFleetFileActivity([]).entries.length, 0)
-    assert.equal(aggregateFleetFileActivity([{ id: 'empty', ops: [], archive: [] }]).totals.read.ops, 0)
+    assert.equal(aggregateFleetFileActivity([{ id: 'empty', ops: [] }]).totals.read.ops, 0)
   })
 })
