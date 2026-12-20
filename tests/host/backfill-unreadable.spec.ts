@@ -85,4 +85,55 @@ describe('watchActivityBackfill host-refused logs', () => {
     assert.equal(coverage.remaining, 0)
     handle()
   })
+
+  test('SQLite storage refusal codes count as unreadable logs', async () => {
+    const ctx = new Context()
+    const codes = ['SESSION_STORAGE_CORRUPT', 'SESSION_STORAGE_MISSING', 'SESSION_STORAGE_IDENTITY', 'SESSION_STORAGE_FORMAT', 'SESSION_STORAGE_UPGRADE']
+    const state = fakeState(codes.map((_, index) => ({ header: { id: `sqlite-${index}`, cwd: `/repo/sqlite-${index}` } })))
+    const route = arm(ctx, state, {
+      sessionPersistence: {
+        open: async (id: string) => {
+          const error = new Error(`sqlite refused ${id}`) as Error & { code?: string }
+          error.name = 'HarnessError'
+          error.code = codes[Number(id.slice(-1))]
+          throw error
+        },
+      },
+    })
+    const handle = watchActivityBackfill(ctx, undefined, FAST_PACING)
+    await trigger(route)
+    await until(() => (handle.coverage().complete ? true : undefined), 'the SQLite refusal pass settled')
+    const coverage = handle.coverage()
+    assert.equal(coverage.unreadable, codes.length)
+    assert.equal(coverage.failed, 0)
+    assert.equal(coverage.unreadableSessions?.length, codes.length)
+    assert.ok(coverage.unreadableSessions?.every(entry => entry.reason.startsWith('HarnessError: sqlite refused')))
+    handle()
+  })
+
+  test('a transient SQLite storage lock remains a retryable fold failure', async () => {
+    const ctx = new Context()
+    const state = fakeState([{ header: { id: 'locked', cwd: '/repo/locked' } }])
+    const route = arm(ctx, state, {
+      sessionPersistence: {
+        open: async () => {
+          const error = new Error('SQLite Session database is locked') as Error & { code?: string }
+          error.name = 'HarnessError'
+          error.code = 'SESSION_STORAGE_LOCKED'
+          throw error
+        },
+      },
+    })
+    const handle = watchActivityBackfill(ctx, undefined, FAST_PACING)
+    await trigger(route)
+    const failed = await until(
+      () => (!handle.coverage().running && handle.coverage().failed === 1 ? handle.coverage() : undefined),
+      'the locked pass settled',
+    )
+    assert.equal(failed.unreadable, 0)
+    assert.equal(failed.failed, 1)
+    assert.equal(failed.complete, false)
+    assert.equal(failed.failedSessions?.[0]?.reason, 'HarnessError: SQLite Session database is locked')
+    handle()
+  })
 })

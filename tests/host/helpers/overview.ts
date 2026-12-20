@@ -41,6 +41,8 @@ type CallOutcome = CallResult | RouteReply
 interface FakeOverviewCache extends OverviewCache {
   loadCalls: number
   refreshCalls: number
+  loadHosts: (StatHost | undefined)[]
+  refreshHosts: (StatHost | undefined)[]
   captureCalls: { ids: string[]; host: StatHost }[]
   saveCalls: number
   flushCalls: number
@@ -219,12 +221,15 @@ function fakeOverviewCache(state: Harness['state']): FakeOverviewCache {
   const cache: FakeOverviewCache = {
     loadCalls: 0,
     refreshCalls: 0,
+    loadHosts: [],
+    refreshHosts: [],
     captureCalls: [],
     saveCalls: 0,
     flushCalls: 0,
     disposeCalls: 0,
-    load: async (ids) => {
+    load: async (ids, _known, host) => {
       cache.loadCalls++
+      cache.loadHosts.push(host)
       const sessions = new Map<string, HostSession>()
       const identities = new Map<string, DurableIdentity | null>()
       const rebuild = new Set(state.diskRebuild)
@@ -244,8 +249,9 @@ function fakeOverviewCache(state: Harness['state']): FakeOverviewCache {
       }
       return { warm, identities: new Map(state.cachedIdentities), rebuild: new Set(state.diskRebuild) }
     },
-    refresh: async (ids, known) => {
+    refresh: async (ids, known, host) => {
       cache.refreshCalls++
+      cache.refreshHosts.push(host)
       const identities = new Map<string, DurableIdentity | null>()
       for (const id of ids) {
         const current = known.get(id)

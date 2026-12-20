@@ -16,7 +16,7 @@ import type { BackfillHandle } from './backfill'
 import { optionalNumOf } from './overviewDecode'
 import type { CostSource } from './cost'
 import { cachedFaceOf, type SessionQueryFace, type SnapshotProjectionsFace } from './faces'
-import { createOverviewCache, identityKey, type CachedSession, type DurableIdentity, type OverviewCache } from './overviewCache'
+import { createOverviewCache, identityKey, statHostOf, type CachedSession, type DurableIdentity, type OverviewCache, type StatHost, type StatSource } from './overviewCache'
 import {
   buildRows,
   revisionOf,
@@ -327,11 +327,6 @@ export function watchOverviewRoute(
       const sessions = c.get('sessions') as { get?(id: string): unknown }
       const listSessions = query.listSessions.bind(query)
       const getSession = typeof sessions.get === 'function' ? sessions.get.bind(sessions) : undefined
-      const statOf = (): ((id: string) => Promise<unknown>) | undefined => {
-        const persistence = asRecord(c.get('sessionPersistence'))
-        if (persistence === null || typeof persistence.stat !== 'function') return undefined
-        return (persistence.stat as (id: string) => Promise<unknown>).bind(persistence)
-      }
       const awaitScan = (): Promise<ScanResult> => scanWindow.read(async () => {
         const listed: unknown = await listSessions()
         const entries = scanEntriesOf(listed, getSession)
@@ -345,17 +340,17 @@ export function watchOverviewRoute(
       const syncIdentities = async (
         coldIds: ReadonlySet<string>,
         refresh: boolean,
-        persistentStat: (id: string) => Promise<unknown>,
+        host: StatSource,
       ): Promise<Set<string>> => {
         const dirty = new Set<string>()
         if (!identitiesReady) {
-          const loaded = await cacheOf().load(coldIds, undefined, { stat: persistentStat })
+          const loaded = await cacheOf().load(coldIds, undefined, host)
           identities = loaded.identities
           identitiesReady = true
           warm = loaded.sessions
           for (const id of loaded.rebuild) dirty.add(id)
         } else if (refresh) {
-          const refreshed = await cacheOf().refresh(coldIds, identities, { stat: persistentStat })
+          const refreshed = await cacheOf().refresh(coldIds, identities, host)
           const next = new Map<string, DurableIdentity | null>()
           for (const id of coldIds) {
             const known = refreshed.identities.get(id)
@@ -371,7 +366,7 @@ export function watchOverviewRoute(
         }
         if (missing.length > 0) {
           if (missing.length <= INLINE_CAPTURE_MAX) {
-            const captured = await cacheOf().capture(missing, { stat: persistentStat })
+            const captured = await cacheOf().capture(missing, host)
             for (const id of missing) {
               identities.set(id, captured.get(id) ?? null)
               dirty.add(id)
@@ -381,7 +376,7 @@ export function watchOverviewRoute(
               identities.set(id, null)
               dirty.add(id)
             }
-            captureInBackground(missing, coldIds, persistentStat)
+            captureInBackground(missing, coldIds, host)
           }
         }
         return dirty
@@ -417,7 +412,7 @@ export function watchOverviewRoute(
       const captureInBackground = (
         ids: readonly string[],
         coldIds: ReadonlySet<string>,
-        persistentStat: (id: string) => Promise<unknown>,
+        host: StatHost,
       ): void => {
         /* v8 ignore next 1 */
         if (captureInflight) return
@@ -425,7 +420,7 @@ export function watchOverviewRoute(
         const runCapture = (): void => {
           void (async () => {
             try {
-              const captured = await cacheOf().capture(ids, { stat: persistentStat })
+              const captured = await cacheOf().capture(ids, host)
               for (const id of ids) identities.set(id, captured.get(id) ?? null)
               if (!await saveCache(coldIds, false)) backfill.request()
             } catch {
@@ -456,11 +451,11 @@ export function watchOverviewRoute(
         const entries = scanned.entries
         const coldIds = scanned.coldIds
         const workspace = workspaceOf(c)
-        const persistentStat = statOf()
-        const identityMode = persistentStat !== undefined
+        const host = statHostOf(c.get('sessionPersistence'))
+        const identityMode = host !== undefined
         const journalMode = identityMode && typeof backfill.foldedSince === 'function'
         const dirty = identityMode
-          ? await syncIdentities(coldIds, !scanned.identitiesSynced, persistentStat)
+          ? await syncIdentities(coldIds, !scanned.identitiesSynced, host)
           : new Set<string>()
         if (identityMode) scanned.identitiesSynced = true
         const workerFolded: string[] = []

@@ -9,6 +9,7 @@ import {
   identityKey,
   overviewCachePath,
   overviewFoldVersions,
+  statHostOf,
   type CacheFs,
   type CachedSession,
   type DurableIdentity,
@@ -231,6 +232,20 @@ function savedRecord(id: string, identity: DurableIdentity | null = identityOf(`
 const PATH = '/home/.dsh/storages/dsh-context/overview-cache.v3'
 
 describe('overviewCache', () => {
+  test('statHostOf binds stat and the optional listing to their persistence face', async () => {
+    const face = {
+      count: 2,
+      stat(): Promise<unknown> { return Promise.resolve({ count: this.count }) },
+      list(): Promise<unknown> { return Promise.resolve([this.count]) },
+    }
+    const host = statHostOf(face)
+    assert.deepEqual(await host?.stat('a'), { count: 2 })
+    assert.deepEqual(await host?.list?.(), [2])
+    assert.equal(statHostOf(null), undefined)
+    assert.equal(statHostOf({ stat: 1 }), undefined)
+    assert.equal(statHostOf({ stat: async () => ({}) })?.list, undefined)
+  })
+
   test('resolves the cache path and identity keys', () => {
     assert.equal(overviewCachePath({ DSH_HOME: '/data/dsh' }, '/home/user'), join('/data/dsh', 'storages', 'dsh-context', OVERVIEW_CACHE_FILE))
     assert.equal(overviewCachePath({ DSH_HOME: '   ' }, '/home/user'), join('/home/user', '.dsh', 'storages', 'dsh-context', OVERVIEW_CACHE_FILE))
@@ -366,6 +381,62 @@ describe('overviewCache', () => {
     for (const id of ['throws', 'junk', 'nopath', 'nosize', 'badsize', 'empty-path', 'nofile', 'pending-jsonl', 'pending-sqlite', 'empty-revision', 'bad-revision']) assert.equal(captured.get(id), null, id)
     assert.equal((await cache.capture(['ok'], {})).get('ok'), null)
     assert.equal((await cache.capture([], host)).size, 0)
+  })
+
+  test('listed persistence snapshots revalidate identities across backend and path changes', async () => {
+    const fs = fakeFs()
+    const cache = createOverviewCache({ path: PATH, fs })
+    storeSessions(fs, PATH, [
+      savedRecord('same', identityOf('/logs/same', 10, 100)),
+      savedRecord('moved', identityOf('/logs/moved-old', 10, 100)),
+      savedRecord('gone', identityOf('/logs/gone', 10, 100)),
+    ])
+    fs.stats.set('/logs/same', { size: 10, mtimeMs: 100 })
+    fs.stats.set('/logs/moved-old', { size: 10, mtimeMs: 100 })
+    fs.stats.set('/logs/moved-new', { size: 20, mtimeMs: 200 })
+    fs.stats.set('/logs/gone', { size: 10, mtimeMs: 100 })
+    const snapshots = [
+      'junk',
+      { header: { id: '' } },
+      { header: { id: 'same' }, formatStatus: 'current', revision: 'same:1', sizeBytes: 10, location: { path: '/logs/same' } },
+      { header: { id: 'moved' }, formatStatus: 'current', revision: 'moved:2', sizeBytes: 20, location: { path: '/logs/moved-new' } },
+      { header: { id: 'new' }, formatStatus: 'current', eventCount: 0, revision: 'new:0' },
+    ]
+    const host = { list: async (): Promise<unknown> => snapshots }
+    const loaded = await cache.load(new Set(['same', 'moved', 'gone']), undefined, host)
+    assert.deepEqual([...loaded.sessions.keys()], ['same'])
+    assert.deepEqual([...loaded.rebuild].sort(), ['gone', 'moved'])
+    assert.deepEqual(loaded.identities.get('same'), identityOf('/logs/same', 10, 100))
+    assert.deepEqual(loaded.identities.get('moved'), identityOf('/logs/moved-new', 20, 200))
+    assert.equal(loaded.identities.get('gone'), null)
+    const probed = await cache.probe(new Set(['same', 'moved']), host)
+    assert.deepEqual([...probed.warm], ['same'])
+    assert.deepEqual([...probed.rebuild], ['moved'])
+    const refreshed = await cache.refresh(
+      new Set(['same', 'moved', 'gone', 'new']),
+      new Map<string, DurableIdentity | null>([
+        ['same', identityOf('/logs/same', 10, 100)],
+        ['moved', identityOf('/logs/moved-old', 10, 100)],
+        ['gone', identityOf('/logs/gone', 10, 100)],
+        ['new', null],
+      ]),
+      host,
+    )
+    assert.deepEqual(refreshed.identities.get('same'), identityOf('/logs/same', 10, 100))
+    assert.deepEqual(refreshed.identities.get('moved'), identityOf('/logs/moved-new', 20, 200))
+    assert.equal(refreshed.identities.get('gone'), null)
+    assert.deepEqual(refreshed.identities.get('new'), { revision: 'new:0' })
+    assert.deepEqual([...refreshed.changed].sort(), ['gone', 'moved', 'new'])
+    const unchanged = await cache.refresh(new Set(['same']), new Map([['same', identityOf('/logs/same', 10, 100)]]), host)
+    assert.equal(unchanged.changed.size, 0)
+    const fallback = await cache.load(new Set(['same']), undefined, {
+      list: async () => { throw new Error('list failed') },
+      stat: async () => ({ formatStatus: 'current', eventCount: 1, revision: 'sqlite:9' }),
+    })
+    assert.deepEqual(fallback.identities.get('same'), { revision: 'sqlite:9' })
+    assert.deepEqual([...fallback.rebuild], ['same'])
+    const notList = await cache.load(new Set(['same']), undefined, { list: async () => 'nope' })
+    assert.deepEqual([...notList.sessions.keys()], ['same'])
   })
 
   test('revision identities validate against a fresh persistence stat and refresh', async () => {

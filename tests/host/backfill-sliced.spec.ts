@@ -717,10 +717,12 @@ describe('the sliced cold fold (issue #145)', () => {
       const ctx = new Context()
       const state = fakeState([{ header: { id: 'sqlite', cwd: '/repo/sqlite' } }])
       const header = { id: 'sqlite', version: 1, createdAt: 1, cwd: '/repo/sqlite', isSeeded: false }
-      const stat = async (): Promise<unknown> => ({ header, formatStatus: 'current', eventCount: 0, revision: 'sqlite-head:0' })
+      const snapshot = { header, formatStatus: 'current', eventCount: 0, revision: 'sqlite-head:0' }
+      const stat = async (): Promise<unknown> => snapshot
       const route = arm(ctx, state, {
         sessionPersistence: {
           stat,
+          list: async () => [snapshot],
           open: async (id: string) => {
             state.coldReads.push(id)
             return {

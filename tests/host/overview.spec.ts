@@ -335,6 +335,23 @@ describe('dsh-context overview route', () => {
     assert.equal(buildRows.mock.calls.length, 1, 'the unchanged poll builds nothing')
   })
 
+  test('identity validation receives the persistence stat host and its listing', async () => {
+    const harness = await boot({
+      records: [recordOf('a')],
+      values: { a: { contextTimeline: timelineOf(), contextActivity: { days: {} }, title: 'Alpha' } },
+      persistence: {
+        stat: async () => ({ path: '/p/a.jsonl', sizeBytes: 1, mtimeMs: 2 }),
+        list: async () => [],
+      },
+    })
+    await call(harness, { part: 'summary' })
+    assert.equal(typeof harness.cache.loadHosts[0]?.stat, 'function')
+    assert.equal(typeof harness.cache.loadHosts[0]?.list, 'function')
+    await call(harness, { part: 'summary' })
+    assert.equal(typeof harness.cache.refreshHosts[0]?.stat, 'function')
+    assert.equal(typeof harness.cache.refreshHosts[0]?.list, 'function')
+  })
+
   test('a pricing flip reuses the built rows and reprices the response', async () => {
     const buildRows = vi.fn(buildRowsOf)
     const harness = await boot({

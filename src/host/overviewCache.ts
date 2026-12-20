@@ -132,6 +132,17 @@ export interface OverviewCacheRefresh {
 
 export interface StatHost {
   stat?: (id: string) => Promise<unknown>
+  list?: () => Promise<unknown>
+}
+
+export type StatSource = StatHost & { stat: (id: string) => Promise<unknown> }
+
+export function statHostOf(value: unknown): StatSource | undefined {
+  const face = asRecord(value)
+  if (face === null || typeof face.stat !== 'function') return undefined
+  const host: StatSource = { stat: (face.stat as (id: string) => Promise<unknown>).bind(face) }
+  if (typeof face.list === 'function') host.list = (face.list as () => Promise<unknown>).bind(face)
+  return host
 }
 
 export interface OverviewCacheOptions {
@@ -463,6 +474,7 @@ export function createOverviewCache(options: OverviewCacheOptions = {}): Overvie
     const identities = new Map<string, DurableIdentity | null>()
     const rebuild = new Set<string>()
     const statOf = statFunctionOf(host)
+    const listed = known === undefined && records.size > 0 ? await listedSnapshotsOf(host) : undefined
     await inBatches([...records.values()], statConcurrency, async (record) => {
       const id = record.materialization.facts.id
       const complete = sameVersions(record.versions, versions)
@@ -470,6 +482,13 @@ export function createOverviewCache(options: OverviewCacheOptions = {}): Overvie
         const expected = known.get(id) ?? null
         identities.set(id, expected)
         if (complete && record.identity !== null && sameIdentity(record.identity, expected)) warm.add(id)
+        else rebuild.add(id)
+        return
+      }
+      if (listed !== undefined) {
+        const fresh = await listedIdentityOf(listed, id, fs)
+        identities.set(id, fresh)
+        if (complete && record.identity !== null && fresh !== null && sameIdentity(record.identity, fresh)) warm.add(id)
         else rebuild.add(id)
         return
       }
@@ -520,7 +539,14 @@ export function createOverviewCache(options: OverviewCacheOptions = {}): Overvie
       const identity = known.get(id)
       if (identity !== undefined) targets.push({ id, identity })
     }
+    const listed = targets.length > 0 ? await listedSnapshotsOf(host) : undefined
     await inBatches(targets, statConcurrency, async ({ id, identity }) => {
+      if (listed !== undefined) {
+        const fresh = await listedIdentityOf(listed, id, fs)
+        identities.set(id, fresh)
+        if (!sameIdentity(identity, fresh)) changed.add(id)
+        return
+      }
       if (identity === null) {
         if (statOf === undefined) return
         const fresh = await captureOne(id, statOf, fs)
@@ -620,17 +646,45 @@ function statFunctionOf(host: StatHost | undefined): ((id: string) => Promise<un
   return host !== undefined && typeof host.stat === 'function' ? host.stat.bind(host) : undefined
 }
 
+async function listedIdentityOf(
+  listed: ReadonlyMap<string, unknown>,
+  id: string,
+  fs: CacheFs,
+): Promise<DurableIdentity | null> {
+  const snapshot = listed.get(id)
+  return snapshot === undefined ? null : await identityFromSnapshot(snapshot, fs)
+}
+
+async function listedSnapshotsOf(host: StatHost | undefined): Promise<Map<string, unknown> | undefined> {
+  const list = host?.list
+  if (typeof list !== 'function') return undefined
+  let listed: unknown
+  try {
+    listed = await list()
+  } catch {
+    return undefined
+  }
+  if (!Array.isArray(listed)) return undefined
+  const snapshots = new Map<string, unknown>()
+  for (const snapshot of listed) {
+    const id = asRecord(asRecord(snapshot)?.header)?.id
+    if (typeof id === 'string' && id !== '') snapshots.set(id, snapshot)
+  }
+  return snapshots
+}
+
 async function revalidate(
   id: string,
   identity: DurableIdentity,
   statOf: ((id: string) => Promise<unknown>) | undefined,
   fs: CacheFs,
 ): Promise<{ identity: DurableIdentity | null; changed: boolean }> {
-  if (isRevisionIdentity(identity)) {
-    const fresh = statOf === undefined ? null : await captureOne(id, statOf, fs)
+  if (statOf !== undefined) {
+    const fresh = await captureOne(id, statOf, fs)
     if (fresh !== null && sameIdentity(identity, fresh)) return { identity, changed: false }
     return { identity: fresh, changed: true }
   }
+  if (isRevisionIdentity(identity)) return { identity: null, changed: true }
   try {
     const info = await fs.stat(identity.path)
     if (info.size === identity.sizeBytes && info.mtimeMs === identity.mtimeMs) return { identity, changed: false }
@@ -645,18 +699,7 @@ function hasArtifactMetadata(data: Record<string, unknown>): boolean {
     || optionalNumOf(data.sizeBytes) !== undefined || asRecord(data.location) !== null
 }
 
-async function captureOne(
-  id: string,
-  statOf: ((id: string) => Promise<unknown>) | undefined,
-  fs: CacheFs,
-): Promise<DurableIdentity | null> {
-  if (statOf === undefined) return null
-  let snapshot: unknown
-  try {
-    snapshot = await statOf(id)
-  } catch {
-    return null
-  }
+async function identityFromSnapshot(snapshot: unknown, fs: CacheFs): Promise<DurableIdentity | null> {
   const data = asRecord(snapshot)
   const location = asRecord(data?.location)
   const path = typeof location?.path === 'string' && location.path !== '' ? location.path : undefined
@@ -670,4 +713,19 @@ async function captureOne(
   const revision = revisionIdentityOf(data?.revision)
   if (data === null || revision === null || !hasArtifactMetadata(data)) return null
   return revision
+}
+
+async function captureOne(
+  id: string,
+  statOf: ((id: string) => Promise<unknown>) | undefined,
+  fs: CacheFs,
+): Promise<DurableIdentity | null> {
+  if (statOf === undefined) return null
+  let snapshot: unknown
+  try {
+    snapshot = await statOf(id)
+  } catch {
+    return null
+  }
+  return await identityFromSnapshot(snapshot, fs)
 }

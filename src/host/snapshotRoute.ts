@@ -2,7 +2,7 @@ import type { Context } from '@deepseek-ai/cordis'
 import type { BackfillHandle } from './backfill'
 import { cachedFaceOf, type ListRecordLike, type SessionQueryFace, type SnapshotProjectionsFace } from './faces'
 import { corpusRevisionOf, revisionOf, type HostSession } from './overviewCorpus'
-import { identityKey, type OverviewCache } from './overviewCache'
+import { identityKey, statHostOf, type OverviewCache } from './overviewCache'
 import { withCost, type CostSource } from './cost'
 import { asRecord } from './record'
 import { failure, mountPostRoute, readBody, reply } from './postRoute'
@@ -101,10 +101,7 @@ export function watchSnapshotRoute(
       const snapshotOf = projections.snapshot.bind(projections)
       const cachedOf = cache === undefined ? undefined : cache.cachedSnapshot.bind(cache)
       const getSession = sessions.get.bind(sessions)
-      const persistence = asRecord(c.get('sessionPersistence'))
-      const statOf = persistence !== null && typeof persistence.stat === 'function'
-        ? (persistence.stat as (id: string) => Promise<unknown>).bind(persistence)
-        : undefined
+      const cacheHost = statHostOf(c.get('sessionPersistence'))
 
       return async (request: Request): Promise<Response> => {
         const read = await readBody(request)
@@ -131,7 +128,7 @@ export function watchSnapshotRoute(
           let sourceKey = ''
           if (ownCache !== undefined && candidates.size > 0) {
             try {
-              const loaded = await ownCache.load(candidates, undefined, statOf === undefined ? undefined : { stat: statOf })
+              const loaded = await ownCache.load(candidates, undefined, cacheHost)
               materialized = loaded.sessions
               stale = loaded.rebuild
               const sources = [...loaded.identities].map(([id, identity]) => `${id}\u0000${identityKey(identity)}`)

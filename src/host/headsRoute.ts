@@ -7,7 +7,7 @@ import { buildTimelineHead } from './foldWire'
 import { withCost, type CostSource } from './cost'
 import { failure, leaseOf, mountPostRoute, observeOf, readBody, reply } from './postRoute'
 import { asRecord } from './record'
-import type { OverviewCache } from './overviewCache'
+import { statHostOf, type OverviewCache, type StatSource } from './overviewCache'
 import type { HostSession } from './overviewCorpus'
 
 export const HEADS_ROUTE = '/api/dsh-context/heads'
@@ -15,10 +15,6 @@ export const HEADS_ROUTE = '/api/dsh-context/heads'
 const MAX_HEAD_IDS = 64
 
 const HEAD_KEYS = new Set<string>(['contextTimeline'])
-
-interface PersistenceStatFace {
-  stat?(id: string): Promise<unknown>
-}
 
 function wantedIdsOf(body: unknown): string[] {
   const data = asRecord(body)
@@ -44,7 +40,7 @@ function blockOf(
   return { head, ...(asOfSeq === undefined ? {} : { asOfSeq }) }
 }
 
-async function storedHeaderOf(stat: NonNullable<PersistenceStatFace['stat']>, id: string): Promise<unknown> {
+async function storedHeaderOf(stat: StatSource['stat'], id: string): Promise<unknown> {
   try {
     const snapshot = asRecord(await stat(id))
     return asRecord(snapshot?.header) ?? undefined
@@ -109,10 +105,8 @@ export function watchHeadsChannel(ctx: Context, options: HeadsRouteOptions = {})
       const cache = cachedFaceOf(c.get('sessionProjectionCache'), c.get('sessionProjections'))
       const projections = c.get('sessionProjections') as SnapshotProjectionsFace
       const sessions = c.get('sessions') as { get(id: string): unknown }
-      const persistence = asRecord(c.get('sessionPersistence')) as PersistenceStatFace | null
-      const stat = persistence !== null && typeof persistence.stat === 'function'
-        ? persistence.stat.bind(persistence)
-        : undefined
+      const cacheHost = statHostOf(c.get('sessionPersistence'))
+      const stat = cacheHost?.stat
       const listSessions = query.listSessions.bind(query)
       const snapshotOf = projections.snapshot.bind(projections)
       const cachedOf = cache === undefined ? undefined : cache.cachedSnapshot.bind(cache)
@@ -142,7 +136,7 @@ export function watchHeadsChannel(ctx: Context, options: HeadsRouteOptions = {})
           let materializedStale = new Set<string>()
           if (options.cache !== undefined) {
             try {
-              const loaded = await options.cache.load(new Set(ids), undefined, stat === undefined ? undefined : { stat })
+              const loaded = await options.cache.load(new Set(ids), undefined, cacheHost)
               materialized = loaded.sessions
               materializedStale = loaded.rebuild
             } catch {}
