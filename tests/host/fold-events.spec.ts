@@ -495,6 +495,17 @@ describe('session-cost accumulation', () => {
     assert.deepEqual([kimi?.peak?.uncached, kimi?.off], [100, undefined], 'a flat-rate provider never books off-peak')
   })
 
+  test('a DeepSeek-family model id under an unknown provider also splits peak/off-peak', () => {
+    const night = Date.UTC(2024, 0, 3, 23, 0, 0)
+    const { state } = driveTimeline([
+      header(1, { provider: 'dsh-opendesign-go', model: 'deepseek-v4.1-flash' }),
+      at100(2, night),
+    ])
+    const flash = state.cost?.['dsh-opendesign-go']?.['deepseek-v4.1-flash']
+    assert.deepEqual(flash?.off, { uncached: 100, cacheRead: 0, cacheWrite: 0, output: 0 })
+    assert.equal(flash?.peak, undefined)
+  })
+
   test('DeepSeek peak-window boundaries and weekends split the periods', () => {
     const { state } = driveTimeline([
       header(1, { provider: 'deepseek-official', model: 'deepseek-v4-flash' }),
@@ -514,7 +525,7 @@ describe('session-cost accumulation', () => {
   test('a request/context provider switch rekeys the following samples', () => {
     const { state } = driveTimeline([
       header(1, { model: 'deepseek-v4-flash' }),
-      assistantMessage(2, { usage }),
+      at100(2, PEAK),
       requestContext(3, { provider: 'deepseek-official', model: 'deepseek-v4-flash' }),
       at100(4, PEAK),
     ])

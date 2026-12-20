@@ -187,7 +187,7 @@ describe('estimateSessionCost', () => {
   })
 
   test('a provider id the registry does not know still prices by model id', () => {
-    close(estimateSessionCost({ unmapped: { 'deepseek-v4-flash': { peak: bucket(0, M, 0, 0) } } }, BOOK_B, 'usd'), 0.15)
+    close(estimateSessionCost({ unmapped: { 'deepseek-v4-flash': { peak: bucket(0, M, 0, 0) } } }, BOOK_B, 'usd'), 0.3)
   })
 
   test('prices every period bucket at its own rate (hit / miss / write / out)', () => {
@@ -198,7 +198,7 @@ describe('estimateSessionCost', () => {
     close(estimateSessionCost(usage, BOOK_B, 'usd'), 0.903 + (0.003625 + 0.435 + 0.435 + 0.87) + 0.95 + 4)
   })
 
-  test('peak buckets price at twice the book rate for DeepSeek only', () => {
+  test('peak buckets price at twice the book rate for official DeepSeek faces only', () => {
     const split = { peak: bucket(0, M, 0, 0), off: bucket(0, M, 0, 0) }
     close(estimateSessionCost({ 'deepseek-official': { 'deepseek-v4-flash': split } }, BOOK_B, 'usd'), 0.3 + 0.15)
     close(
@@ -808,7 +808,7 @@ describe('timelineOf — host cost reads', () => {
         usd: 1.25,
         ready: true,
         faces: [
-          { provider: 'deepseek', model: 'deepseek-v4-flash', rate, via: 'direct', confidence: 'high', canonical: 'deepseek/deepseek-v4-flash' },
+          { provider: 'deepseek', model: 'deepseek-v4-flash', rate, via: 'direct', confidence: 'high', canonical: 'deepseek/deepseek-v4-flash', deepseekPeak: true },
           { provider: 'zhipuai', model: 'glm-5.3-flash', rate, via: 'family', confidence: 'medium', canonical: 7 },
           { provider: 7, model: 'bad', rate },
           'junk',
@@ -825,7 +825,7 @@ describe('timelineOf — host cost reads', () => {
     assert.equal(read?.usd, 1.25)
     assert.equal(read?.ready, true)
     assert.equal(read?.faces?.length, 2)
-    assert.deepEqual(read?.faces?.[0], { provider: 'deepseek', model: 'deepseek-v4-flash', rate, via: 'direct', confidence: 'high', canonical: 'deepseek/deepseek-v4-flash' })
+    assert.deepEqual(read?.faces?.[0], { provider: 'deepseek', model: 'deepseek-v4-flash', rate, via: 'direct', confidence: 'high', canonical: 'deepseek/deepseek-v4-flash', deepseekPeak: true })
     assert.equal(read?.faces?.[1].via, 'family')
     assert.equal(read?.faces?.[1].confidence, 'medium')
     assert.equal(read?.faces?.[1].canonical, undefined, 'a hostile canonical is dropped, the face survives')
@@ -878,6 +878,11 @@ describe('timelineOf — host cost reads', () => {
       },
     })
     assert.deepEqual(hostileFaces?.costRead, { usd: 1, ready: true })
+    const badPeak = timelineOf({
+      ...base,
+      costRead: { usd: 7, ready: true, faces: [{ provider: 'p', model: 'm', rate: { hit: 1, miss: 1, write: 1, out: 1 }, via: 'direct', confidence: 'high', deepseekPeak: false }] },
+    })
+    assert.equal(badPeak?.costRead?.faces?.[0].deepseekPeak, undefined)
     const fastMisses = timelineOf({
       ...base,
       costRead: { usd: 2, ready: true, misses: [{ provider: 'a', model: 'b', reason: 'ambiguous', candidates: 2 }] },

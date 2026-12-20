@@ -253,6 +253,7 @@ const costFaceSchema = z.object({
   via: z.string(),
   confidence: z.enum(['high', 'medium', 'low']),
   canonical: z.string().optional(),
+  deepseekPeak: z.literal(true).optional(),
 }).strict()
 
 const costMissSchema = z.object({
@@ -402,7 +403,7 @@ const timelineStateSchema = z.object({
   commandCallsOverflow: z.boolean().optional(),
 }) as unknown as z.ZodType<TimelineState>
 
-export const TIMELINE_STATE_VERSION = 52
+export const TIMELINE_STATE_VERSION = 53
 
 export function createContextTimelineDefinition(
   config: Config,

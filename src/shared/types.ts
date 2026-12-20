@@ -305,6 +305,7 @@ export interface CostPriceFace {
   via: string
   confidence: CostConfidence
   canonical?: string
+  deepseekPeak?: true
 }
 
 export interface CostPriceMiss {

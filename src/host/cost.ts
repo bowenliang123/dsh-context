@@ -23,6 +23,7 @@ function faceOf(provider: string, model: string, face: PriceFace): CostPriceFace
     via: face.via,
     confidence: face.confidence,
     ...(face.canonical === undefined ? {} : { canonical: face.canonical }),
+    ...(face.pid === 'deepseek' ? { deepseekPeak: true } : {}),
   }
 }
 

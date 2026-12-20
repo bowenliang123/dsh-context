@@ -342,7 +342,7 @@ export function applyActivity(state: ActivityState, event: SessionEvent): Activi
   return newTurn ? { ...next, lastTurn: turn } : next
 }
 
-export const ACTIVITY_STATE_VERSION = 7
+export const ACTIVITY_STATE_VERSION = 8
 
 export function createContextActivityDefinition(): WiredProjection<'contextActivity', ActivityState> {
   return {

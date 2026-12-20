@@ -25,6 +25,8 @@ const BANDS: readonly (readonly [keyof CostPriceFace['rate'], string])[] = [
   ['out', 'stats.costOut'],
 ]
 
+const INFERRED_VIAS: ReadonlySet<string> = new Set(['canonical-maker', 'deepseek-family', 'family', 'index'])
+
 function facesStateOf(reads: readonly (SessionCostRead | null | undefined)[]): { rows: PriceRow[]; misses: PriceMissRow[] } {
   const rows = new Map<string, PriceRow>()
   const misses = new Map<string, PriceMissRow>()
@@ -53,6 +55,12 @@ function costUsdOf(reads: readonly (SessionCostRead | null | undefined)[]): numb
     any = true
   }
   return any ? total : null
+}
+
+function hasDeepSeekPeak(usage: SessionCostUsage | null | undefined, rows: readonly PriceRow[]): boolean {
+  const fromUsage = usage !== null && usage !== undefined
+    && Object.keys(usage).some(p => isDeepSeekProvider(p))
+  return fromUsage || rows.some(r => r.face.deepseekPeak === true)
 }
 
 export interface SubagentStats {
@@ -340,8 +348,8 @@ export function makeStatsContext(
     const priceState = facesStateOf([ownRead, subRead])
     const subPriceState = facesStateOf([subRead])
     const rows = priceState.rows
-    const deepseek = usage !== undefined && Object.keys(usage).some(p => isDeepSeekProvider(p))
-    const subDeepseek = subUsage !== null && Object.keys(subUsage).some(p => isDeepSeekProvider(p))
+    const deepseek = hasDeepSeekPeak(usage, rows)
+    const subDeepseek = hasDeepSeekPeak(subUsage, subPriceState.rows)
     const pricesBlock = (blocks: PriceRow[]): ReactNode =>
       blocks.length > 0 ? (
         <span key="prices" className="lc-stat-tip-prices">
@@ -373,7 +381,7 @@ export function makeStatsContext(
         </span>
       ) : null
     const inferredNote = (blocks: PriceRow[]): ReactNode =>
-      blocks.some(r => r.face.via === 'canonical-maker' || r.face.via === 'family' || r.face.via === 'index')
+      blocks.some(r => INFERRED_VIAS.has(r.face.via))
         ? <span key="inferred">{t('stats.costInferredNote')}</span>
         : null
     const notes = (deep: boolean): ReactElement[] =>
@@ -393,7 +401,7 @@ export function makeStatsContext(
     const costTip: ReactNode = tipFor(priceState, t('stats.costTip'), deepseek)
     const subTip: ReactNode = tipFor(subPriceState, t('stats.subCostTip'), subDeepseek)
     const ownPriceState = facesStateOf([ownRead])
-    const ownDeepseek = props.cost !== undefined && Object.keys(props.cost).some(p => isDeepSeekProvider(p))
+    const ownDeepseek = hasDeepSeekPeak(props.cost, ownPriceState.rows)
     const ownTip: ReactNode = tipFor(ownPriceState, t('stats.ownCostTip'), ownDeepseek)
     const onJump = props.onJump
     const jumpWire = (key: StatsJump, hint = true): JumpWire | undefined => {

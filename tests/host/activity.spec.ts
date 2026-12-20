@@ -28,7 +28,7 @@ describe('contextActivity unit: shape', () => {
   test('the definition contract holds and both schemas accept every folded field', () => {
     const def = createContextActivityDefinition()
     assert.equal(def.key, 'contextActivity')
-    assert.equal(def.stateVersion, 7, 'the PTC dispatch pair books its own tool run and skill load over the transport row')
+    assert.equal(def.stateVersion, 8, 'the PTC dispatch pair books its own tool run and skill load over the transport row; 8 re-buckets DeepSeek-family ids under any provider')
     assert.deepEqual(def.init(), { days: {} })
     let state = applyActivity(def.init(), requestHeader('deepseek-v4', 'deepseek-official'))
     state = applyActivity(state, stepStart(at(0)))
@@ -732,7 +732,7 @@ describe('createContextTimelineDefinition', () => {
   test('carries the pinned projection contract; the wire and state schemas accept a real fold', () => {
     const def = createContextTimelineDefinition({}, () => false)
     assert.equal(def.key, 'contextTimeline')
-  assert.equal(def.stateVersion, 52, 'pinned: the cumulative event and model-switch totals cannot be backfilled from the retained window; 47 added agent-spawn and workflow milestones plus their todo/task transition maps, 48 summed system prompts, 49 adds section metadata and replacement archives, 50 adds the CUA milestone marker, 51 adds request-start daily timing and token composition ledgers, and 52 discards rows written under 51')
+  assert.equal(def.stateVersion, 53, 'pinned: the cumulative event and model-switch totals cannot be backfilled from the retained window; 47 added agent-spawn and workflow milestones plus their todo/task transition maps, 48 summed system prompts, 49 adds section metadata and replacement archives, 50 adds the CUA milestone marker, 51 adds request-start daily timing and token composition ledgers, 52 discards rows written under 51, and 53 re-buckets DeepSeek-family ids under any provider')
     const drive = driveTimeline(realLog(), {}, true)
     assert.equal(def.wire.viewSchema.safeParse(drive.view).success, true, 'a real folded view validates')
     const view = drive.view
