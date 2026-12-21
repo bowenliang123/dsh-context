@@ -59,6 +59,7 @@
     "coverage": "vitest run --coverage",
     "release": "node scripts/run-bash.mjs scripts/publish.sh",
     "social-preview": "node scripts/social-preview/generate.ts",
+    "jsdelivr:purge": "node scripts/purge-jsdelivr.mjs",
     "prepare": "husky && tsdown"
   },
   "dsh": {
