@@ -115,9 +115,8 @@ function coverageOf(value: unknown): BackfillCoverage | null {
   for (const field of fields) {
     if (field === 'complete' || field === 'running') {
       if (typeof data[field] !== 'boolean') return null
-    } else if (nonNegativeOf(data[field]) === null) {
+    } else if (nonNegativeOf(data[field]) === null)
       return null
-    }
   }
   const unreadableSessions = issuesOf(data.unreadableSessions)
   const failedSessions = issuesOf(data.failedSessions)

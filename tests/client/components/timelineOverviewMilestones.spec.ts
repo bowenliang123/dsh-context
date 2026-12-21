@@ -14,9 +14,8 @@ const originalRect = Reflect.get(HTMLElement.prototype, 'getBoundingClientRect')
 
 beforeAll(() => {
   HTMLElement.prototype.getBoundingClientRect = function (this: HTMLElement): DOMRect {
-    if (this.classList.contains('lc-chart')) {
+    if (this.classList.contains('lc-chart'))
       return { top: 0, left: 0, right: chartWidth, bottom: 148, width: chartWidth, height: 148, x: 0, y: 0, toJSON: () => null }
-    }
     return originalRect.call(this)
   }
 })

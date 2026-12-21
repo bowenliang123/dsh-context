@@ -84,9 +84,8 @@ export function makeSubagentCost(
     useEffect(() => subscribeInvalidations((event) => {
       if (event.kind !== 'pricing') return
       setLanded((prev) => {
-        for (const head of prev.values()) {
+        for (const head of prev.values())
           if (head.costRead?.ready !== true) return new Map()
-        }
         return prev
       })
     }), [])
@@ -224,9 +223,8 @@ function useFittedChips(items: readonly (readonly [string, number])[]) {
     if (cached?.items === items) {
       const first = gauge.children[0] as HTMLElement | undefined
       if (first === undefined || first.getBoundingClientRect().width !== cached.widths[0]) cached = null
-    } else {
+    } else
       cached = null
-    }
     if (cached === null) {
       cached = {
         items,

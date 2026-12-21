@@ -15,9 +15,8 @@ export interface UsageLike {
 export type BilledUsage = CostBucketTotals
 
 export function tokenCountOf(value: unknown): number | null {
-  if (typeof value === 'number') {
+  if (typeof value === 'number')
     return Number.isFinite(value) ? Math.max(0, Math.round(value)) : null
-  }
   if (typeof value === 'string' && value.trim() !== '') {
     const parsed = Number(value)
     return Number.isFinite(parsed) ? Math.max(0, Math.round(parsed)) : null
@@ -124,9 +123,8 @@ export function bumpToolTotals(timing: TimingTotals, name: string, ms: number): 
         }
       }
       const kept: Record<string, ToolTimingTotals> = {}
-      for (const k in timing.tools) {
+      for (const k in timing.tools)
         if (k !== minKey) kept[k] = timing.tools[k]
-      }
       timing.tools = kept
     }
     timing.tools[name] = { calls: 1, ms }
@@ -158,9 +156,8 @@ export function idleGapWindows(beats: readonly number[], from: number, to: numbe
 
 function pushIdleGap(windows: IdleWindow[], from: number, to: number, zoneStart: number): void {
   const idleFrom = Math.max(from, zoneStart)
-  if (Number.isFinite(idleFrom) && to - idleFrom >= IDLE_MIN_MS) {
+  if (Number.isFinite(idleFrom) && to - idleFrom >= IDLE_MIN_MS)
     windows.push({ start: idleFrom, end: to })
-  }
 }
 
 export function mergeWindows(list: readonly IdleWindow[]): IdleWindow[] {

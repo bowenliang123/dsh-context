@@ -25,9 +25,8 @@ describe('trimToLastTurns', () => {
       { requests: [req(1, 1), req(2, 1), req(3, 2)], maxTurns: 2, kept: [1, 2, 3] },
       { requests: [req(1, 1), req(2, 1), req(3, 2), req(4, 2), req(5, 3), req(6, 3)], maxTurns: 2, kept: [3, 4, 5, 6] },
     ]
-    for (const { requests, maxTurns, kept } of cases) {
+    for (const { requests, maxTurns, kept } of cases)
       assert.deepEqual(trimToLastTurns(requests, maxTurns).map(r => r.seq), kept, `cap ${maxTurns} over ${requests.length} records`)
-    }
     assert.deepEqual(trimToLastTurns([], 2), [])
     const straddling = [req(1, 1), req(2, 2), req(3, 2), req(4, 2), req(5, 3)]
     const kept = trimToLastTurns(straddling, 2)
@@ -268,9 +267,8 @@ describe('the full-session head counters', () => {
     assert.equal(buildTimelineHead(drive.state).counts?.skills, 2)
     assert.deepEqual(buildTimelineHead(drive.state).skillNames, ['alpha', 'beta'])
     const many: TimelineEvent[] = []
-    for (let i = 0; i < 501; i++) {
+    for (let i = 0; i < 501; i++)
       many.push(userMessage(i + 1, [{ type: 'text', text: 'run' }], { kind: 'skill-invocation', name: `skill-${i}` }))
-    }
     const bounded = driveTimeline(many, { maxEvents: 5 })
     assert.equal(buildTimelineHead(bounded.state).counts?.skills, 500)
   })
@@ -594,9 +592,8 @@ describe('spans — retention, wire, and schema faces', () => {
     for (let i = 0; i < 41; i++) {
       const start = i * 10_000
       const stream: unknown[] = [chunkRec(start + 100, { type: 'text-delta', text: 'x' })]
-      for (let m = 0; m < 48; m++) {
+      for (let m = 0; m < 48; m++)
         stream.push(chunkRec(start + 100 + m * 10, { type: 'block-start', index: 0, blockType: m % 2 === 0 ? 'text' : 'reasoning' }))
-      }
       events.push(
         stepStart(i * 3 + 1, { time: start }),
         assistantMessage(i * 3 + 2, { time: start + 1_000, stream }),
@@ -762,9 +759,8 @@ describe('system/message — the system prompt as a surface node', () => {
 
   test('every surviving node prices into systemTokens', () => {
     const events: TimelineEvent[] = []
-    for (let i = 1; i <= 12; i++) {
+    for (let i = 1; i <= 12; i++)
       events.push({ type: 'system/message', seq: i, time: i * 1000, data: { message: { content: text(`p${String(i)}`) } }, surfaceOp: 'append' })
-    }
     const { state } = driveTimeline(events)
     assert.deepEqual(state.systems?.map(n => n.seq), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])
     const expected = events.reduce((sum, _, index) => sum + estimateSystemContent(text(`p${String(index + 1)}`)), 0)

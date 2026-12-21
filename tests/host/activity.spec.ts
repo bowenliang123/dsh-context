@@ -78,9 +78,8 @@ describe('applyActivity: event filtering', () => {
   test('non-assistant events and settlements with unreadable times return the state unchanged (same reference)', () => {
     const def = createContextActivityDefinition()
     const state = def.init()
-    for (const type of ['user/message', 'request/header', 'turn/start', 'bogus/event']) {
+    for (const type of ['user/message', 'request/header', 'turn/start', 'bogus/event'])
       assert.ok(applyActivity(state, { type, seq: 1, time: at(0), data: {} } as never) === state, type)
-    }
     assert.ok(applyActivity(state, assistantMessage(Number.NaN, { inputTokens: 1 })) === state, 'NaN time')
     assert.ok(applyActivity(state, assistantMessage(1e30, { inputTokens: 1 })) === state, 'out-of-range time')
     assert.ok(applyActivity(state, assistantMessage(-2 * 86_400_000, { inputTokens: 1 })) === state, 'pre-epoch time')
@@ -93,9 +92,8 @@ describe('applyActivity: event filtering', () => {
     const seeded = state
     assert.ok(seeded.stepStart !== undefined)
 
-    for (const data of [undefined, null, {}, { inherited: 'yes' }]) {
+    for (const data of [undefined, null, {}, { inherited: 'yes' }])
       assert.ok(applyActivity(seeded, { type: 'session/end-seed', seq: 3, time: at(0), data } as never) === seeded, `data ${JSON.stringify(data)} must not reset`)
-    }
     assert.deepEqual(seeded.days, { '2026-01-01': { tokens: 10, requests: 1 } })
 
     let cursored = applyActivity(seeded, turnMessage(at(0), 1, {}))
@@ -153,9 +151,8 @@ describe('applyActivity: the ledger', () => {
   test('the retention cap evicts the oldest day keys with their priced record', () => {
     let state: ReturnType<typeof applyActivity> = { days: {} }
     state = applyActivity(state, requestHeader('deepseek-v4', 'deepseek-official'))
-    for (let d = 0; d < 401; d++) {
+    for (let d = 0; d < 401; d++)
       state = applyActivity(state, assistantMessage(at(d), { inputTokens: 1 }))
-    }
     const keys = Object.keys(state.days)
     assert.equal(keys.length, 400)
     assert.equal(keys.includes('2026-01-01'), false, 'the oldest day dropped with its fee')
@@ -237,9 +234,8 @@ describe('applyActivity: skill loads', () => {
     let state: ReturnType<typeof applyActivity> = { days: {} }
     state = applyActivity(state, toolCall(at(0), 'c1', 'skill'))
     assert.ok(applyActivity(state, toolCall(at(0), 'c1', 'skill')) === state, 're-arming the same id is a no-op')
-    for (let i = 0; i < 120; i++) {
+    for (let i = 0; i < 120; i++)
       state = applyActivity(state, toolCall(at(0), `x${i}`, 'skill'))
-    }
     assert.equal(state.skillCalls?.length, 100, 'the oldest pending claims drop first')
     assert.equal(state.skillCalls?.includes('c1'), false)
     for (const ev of [
@@ -248,9 +244,8 @@ describe('applyActivity: skill loads', () => {
       toolCall(at(0), '', 'skill'),
       toolCall(at(0), undefined, 'skill'),
       { type: 'tool/call', seq: 1, time: at(0), data: null } as never,
-    ]) {
+    ])
       assert.deepEqual(applyActivity(state, ev).skillCalls, state.skillCalls, JSON.stringify(ev.data))
-    }
   })
 
   test('loads tally per name; the last instant never walks back on a disordered replay', () => {
@@ -283,9 +278,8 @@ describe('applyActivity: skill loads', () => {
       { type: 'tool/result', seq: 1, time: at(0), data: { message: { source: { callId: 9 } } } } as never,
       { type: 'tool/result', seq: 1, time: at(0), data: { message: { source: 'x' } } } as never,
     ]
-    for (const event of cases) {
+    for (const event of cases)
       assert.ok(applyActivity(state, event) === state, JSON.stringify(event.data))
-    }
   })
 
   test('a skill load on a priced day keeps the day’s tokens and fee', () => {
@@ -303,9 +297,8 @@ describe('applyActivity: skill loads', () => {
 
   test('a day’s name table is capped: new names drop, booked names keep tallying', () => {
     let state: ReturnType<typeof applyActivity> = { days: {} }
-    for (let i = 0; i < 100; i++) {
+    for (let i = 0; i < 100; i++)
       state = applyActivity(state, skillInvocation(at(0), { kind: 'skill-invocation', name: `skill-${i}` }))
-    }
     const capped = applyActivity(state, skillInvocation(at(0), { kind: 'skill-invocation', name: 'skill-100' }))
     assert.ok(capped === state, 'the 101st distinct name books nothing')
     const again = applyActivity(state, skillInvocation(at(0), { kind: 'skill-invocation', name: 'skill-0' }))
@@ -347,9 +340,8 @@ describe('applyActivity: the route in force', () => {
       { type: 'request/header', seq: 1, time: at(0), data: { header: null } },
       { type: 'request/header', seq: 1, time: at(0), data: { header: { config: 'x' } } },
       { type: 'request/header', seq: 1, time: at(0), data: { header: { config: { model: 7, provider: true } } } },
-    ] as never as SessionEvent[]) {
+    ] as never as SessionEvent[])
       assert.ok(applyActivity(state, ev) === state)
-    }
     const routed = applyActivity(state, requestHeader('deepseek-v4', 'deepseek-official'))
     assert.ok(applyActivity(routed, requestHeader('deepseek-v4', 'deepseek-official')) === routed, 'an identical header is no change, no copy')
   })
@@ -530,17 +522,15 @@ describe('applyActivity: the per-day command table', () => {
       ({ type: 'tool/ptc-dispatch-start', seq: 1, time, data } as never)
     const state = applyActivity({ days: {} }, dispatch({ name: 'bash', arguments: { command: 'node build.js' } }))
     assert.deepEqual(state.days['2026-01-01'].cmds, { node: { n: 1, last: at(0) } })
-    for (const data of [null, {}, { name: 7, arguments: {} }, { name: 'bash' }, { name: 'read', arguments: { path: '/x' } }]) {
+    for (const data of [null, {}, { name: 7, arguments: {} }, { name: 'bash' }, { name: 'read', arguments: { path: '/x' } }])
       assert.ok(applyActivity(state, dispatch(data)) === state, JSON.stringify(data))
-    }
     assert.ok(applyActivity(state, { type: 'tool/ptc-dispatch-start', seq: 1, time: Number.NaN, data: { name: 'bash', arguments: { command: 'git' } } } as never) === state, 'an unreadable instant books nothing')
   })
 
   test('a day’s command table is capped: new programs drop, booked programs keep tallying', () => {
     let state: ReturnType<typeof applyActivity> = { days: {} }
-    for (let i = 0; i < 64; i++) {
+    for (let i = 0; i < 64; i++)
       state = applyActivity(state, commandCall(at(0), `c${i}`, 'bash', { command: `prog${i} --flag` }))
-    }
     const capped = applyActivity(state, commandCall(at(0), 'x', 'bash', { command: 'prog64' }))
     assert.deepEqual(capped.days['2026-01-01'].cmds, state.days['2026-01-01'].cmds, 'the 65th distinct program books nothing')
     const again = applyActivity(capped, commandCall(at(0), 'y', 'bash', { command: 'prog0' }))
@@ -641,9 +631,8 @@ describe('applyActivity: the PTC dispatch pair', () => {
       ptcDispatch(at(0), {}),
       ptcDispatch(at(0), { name: 'read' }),
       ptcDispatch(at(0), { subCallId: 'ghost', name: 'read' }),
-    ]) {
+    ])
       assert.ok(applyActivity(state, event) === state, JSON.stringify(event.data))
-    }
     const unpaired = applyActivity(state, ptcDispatch(at(0), { subCallId: 'ghost', name: 'skill', arguments: { name: 'tdd' } }))
     assert.deepEqual(unpaired.days['2026-01-01'].skills, { tdd: { n: 1, last: at(0) } }, 'a lost start still leaves the load record')
     assert.equal(unpaired.days['2026-01-01'].toolCalls, undefined, 'but no run without a start')
@@ -745,9 +734,8 @@ describe('createContextTimelineDefinition', () => {
     assert.ok(view.nodes.every(node => !('text' in node)), 'the fallback surface carries no detail text')
     assert.equal(view.requests.length, 0, 'slim request records stay off the fallback wire')
     assert.equal(view.events.length, 0, 'events are refold-only: the head-only state persists no window')
-    for (const state of drive.states) {
+    for (const state of drive.states)
       def.stateSchema.parse(structuredClone(state))
-    }
     assert.equal(def.wire.viewSchema.safeParse(def.wire.view(drive.state)).success, true)
   })
 
@@ -806,9 +794,8 @@ describe('FIRST_PARTY_SOURCES', () => {
     for (const name of ['read', 'write', 'edit', 'apply_patch', 'bash', 'pwsh', 'glob', 'grep',
       'web_search', 'web_fetch', 'job_kill', 'ask_user_question', 'plan', 'skill',
       'todo_write', 'subagent', 'send_message', 'ralph', 'workflow', 'run_code',
-      'schedule_view', 'schedule_edit', 'schedule_update', 'working_directory']) {
+      'schedule_view', 'schedule_edit', 'schedule_update', 'working_directory'])
       assert.ok(name in FIRST_PARTY_SOURCES, `expected ${name} in the first-party map`)
-    }
     assert.equal(FIRST_PARTY_SOURCES.apply_patch, '@deepseek-ai/dsh-tool-fs')
     assert.equal(FIRST_PARTY_SOURCES.working_directory, '@deepseek-ai/dsh-tool-working-directory')
     assert.equal(FIRST_PARTY_SOURCES.schedule_view, '@deepseek-ai/dsh-tool-schedule')

@@ -827,9 +827,8 @@ describe('Multi-Agent Fleet', () => {
     })
     vi.stubGlobal('fetch', (_url: unknown, init: { body: string }) => {
       const body = JSON.parse(init.body) as { sessionId?: string; ids?: string[] }
-      if (body.ids !== undefined) {
+      if (body.ids !== undefined)
         return Promise.resolve({ ok: true, json: () => Promise.resolve({ ok: true, value: {} }) } as Response)
-      }
       const sessionId = body.sessionId as string
       const index = Number(sessionId.slice(6))
       const value = Number.isInteger(index) && index > 0
@@ -871,9 +870,8 @@ describe('Multi-Agent Fleet', () => {
     assert.ok(queryAll(m.container, '.lc-pulse-event').length < 241)
     assertElementExists(m.container, '[data-lane-label="large-30"]')
     await act(async () => {
-      for (const observer of observers) {
+      for (const observer of observers)
         if (observer.elements.has(scroller)) observer.callback([], {} as ResizeObserver)
-      }
     })
     assertElementExists(m.container, '[data-lane-label="large-30"]')
     await m.unmount()

@@ -694,9 +694,8 @@ describe('cold sessions', () => {
   test('evicts the oldest cached states once the bound is exceeded', async () => {
     const { fake, calls } = coldCtx({ revision: 'r0' })
     watchFactsChannel(fake.ctx, BOUNDS, { coldReads: OPEN_GATE })
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < 5; i++)
       assert.equal((await call(fake.captured, { sessionId: `s${i}` })).value !== null, true)
-    }
     assert.equal(calls(), 5)
   })
 
@@ -827,9 +826,8 @@ describe('createContextHeadersDefinition', () => {
     const def = createContextHeadersDefinition()
     const state = fold(def, [header(1, { tools: [] })])
     assert.equal(def.apply(state, foreign(2) as never), state)
-    for (const [seq, raw] of [[2, null], [3, undefined], [4, 42]] as const) {
+    for (const [seq, raw] of [[2, null], [3, undefined], [4, 42]] as const)
       assert.equal(def.apply(state, headerEvent(seq, raw) as never), state, `header ${String(raw)} is not an epoch`)
-    }
     assert.equal(def.apply(state, { type: 'request/header', seq: 5, time: 5000 } as never), state)
     assert.equal(def.apply(state, header(1, { tools: [] }) as never), state, 'duplicate epoch suppressed')
     assert.equal(state.headers.length, 1)

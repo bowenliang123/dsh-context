@@ -241,11 +241,10 @@ describe('useOverviewSummary', () => {
       const probe = await mountSummary(mod, { range: '30d' })
       await advance(0)
       const resolved = lastOf(probe.states).data?.summary.window
-      if (typeof window === 'object' && window.start === 1 && window.end === null) {
+      if (typeof window === 'object' && window.start === 1 && window.end === null)
         assert.deepEqual(resolved, window)
-      } else {
+      else
         assert.equal(resolved, undefined)
-      }
       await probe.m.unmount()
     }
   })

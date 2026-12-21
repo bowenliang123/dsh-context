@@ -220,9 +220,8 @@ function storeSessions(fs: FakeFs, root: string, records: { session: HostSession
     rows.push(canonicalOf(record.session, record.identity, record.versions))
     shards.set(shard, rows)
   }
-  for (const [shard, sessions] of shards) {
+  for (const [shard, sessions] of shards)
     storeRaw(fs, join(root, `shard-${String(shard).padStart(2, '0')}.json`), sessions)
-  }
 }
 
 function savedRecord(id: string, identity: DurableIdentity | null = identityOf(`/logs/${id}`, 1, 1)): CachedSession {

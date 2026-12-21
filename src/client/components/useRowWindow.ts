@@ -170,9 +170,8 @@ export function useSurfaceWindow(
 
   const offsets = useMemo(() => {
     const out = new Float64Array(keys.length + 1)
-    for (let index = 0; index < keys.length; index++) {
+    for (let index = 0; index < keys.length; index++)
       out[index + 1] = out[index] + heightOf(heights.current, estimateSize, keys[index], index)
-    }
     return out
   }, [estimateSize, keys, version])
 
@@ -217,9 +216,8 @@ export function useSurfaceWindow(
     const leading = measureLeading(el)
     const totalContent = leading + offsets[count]
     const previous = last.current
-    if (!force && previous !== null && Math.abs(scrollTop - previous.scrollTop) < hysteresis && viewport === previous.viewport) {
+    if (!force && previous !== null && Math.abs(scrollTop - previous.scrollTop) < hysteresis && viewport === previous.viewport)
       return
-    }
     if (previous?.keys === keys && previous.leadingEl === leadingEl) {
       const anchorIndex = anchorKey !== null && indexOf.has(anchorKey)
         ? indexOf.get(anchorKey) as number
@@ -234,9 +232,9 @@ export function useSurfaceWindow(
       }
     }
     if (!inited.current) {
-      if (initial === 'start') {
+      if (initial === 'start')
         inited.current = true
-      } else if (viewport > 0) {
+      else if (viewport > 0) {
         const maxTop = Math.max(0, totalContent - viewport)
         scrollTop = maxTop
         writeScroll(el, maxTop)
@@ -393,13 +391,12 @@ export function useSurfaceWindow(
     const current = readScroll(el)
     const total = leading + offsets[count]
     let next = current
-    if (align === 'start') {
+    if (align === 'start')
       next = top
-    } else if (align === 'center') {
+    else if (align === 'center')
       next = top + size / 2 - viewport / 2
-    } else if (viewport > 0 && (top < current || top + size > current + viewport)) {
+    else if (viewport > 0 && (top < current || top + size > current + viewport))
       next = top + size > current + viewport ? top + size - viewport : top
-    }
     const maxTop = Math.max(0, total - viewport)
     next = next < 0 ? 0 : next > maxTop ? maxTop : next
     if (next !== current) writeScroll(el, next)

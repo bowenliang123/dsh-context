@@ -244,9 +244,8 @@ describe('timing — PTC sub-dispatches', () => {
 
   test('dispatched starts stay bounded when the program never settles them', () => {
     const events: TimelineEvent[] = [runCode(1, 0)]
-    for (let i = 0; i < 210; i++) {
+    for (let i = 0; i < 210; i++)
       events.push(codeDispatchStart(10 + i, { rootCallId: 'rc1', subCallId: `rc1:ptc:${i}`, name: 'read', arguments: {}, time: 10 + i }))
-    }
     const { state } = driveTimeline(events)
     assert.equal(Object.keys(state.pendingCodeStarts ?? {}).length, 200)
     assert.equal(Object.hasOwn(state.pendingCodeStarts ?? {}, 'rc1:ptc:9'), false, 'the oldest start was evicted')
@@ -261,9 +260,8 @@ describe('timing — PTC sub-dispatches', () => {
       { type: 'tool/ptc-dispatch-start', seq: 2, time: 1, data: { rootCallId: 7, subCallId: 's', name: 'read' } },
       { type: 'tool/ptc-dispatch', seq: 2, time: 1, data: null },
       { type: 'tool/ptc-dispatch', seq: 2, time: 1, data: { rootCallId: 7, name: 'read' } },
-    ] as TimelineEvent[]) {
+    ] as TimelineEvent[])
       assertStable(state, event, def)
-    }
     const fresh = driveTimeline([])
     assertStable(fresh.state, { type: 'tool/ptc-dispatch-start', seq: 1, time: Number.NaN, data: { rootCallId: 'rc1', subCallId: 's', name: 'read', arguments: {} } }, fresh.def)
     const buffered = fresh.def.apply(fresh.state, {
@@ -721,9 +719,8 @@ describe('timing — the idle carve (eventless stretches price out of the active
 
   test('a heartbeat flood skips the carve and keeps the wall figure whole', () => {
     const events: TimelineEvent[] = [stepStart(1, { time: 0 })]
-    for (let i = 0; i < 1_030; i++) {
+    for (let i = 0; i < 1_030; i++)
       events.push(toolCall(i + 2, { callId: `c${i}`, name: 'bash', time: 1_000 + i }))
-    }
     events.push(stepEnd(1_100, { time: 800_000 }))
     const { state } = driveTimeline(events)
     assert.equal(state.stepBeatsFull, undefined, 'the flood flag is step-transient too')

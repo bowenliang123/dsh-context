@@ -742,9 +742,8 @@ describe('makeAttachmentLocator', () => {
   test('the cache is bounded: the oldest path is dropped first', async () => {
     const calls = stubFetch(call => jsonReply({ ok: true, value: { path: `${ALIAS}#${(call.body as { attachmentId: string }).attachmentId}` } }))
     const locate = makeAttachmentLocator('s1')!
-    for (let i = 0; i < 33; i++) {
+    for (let i = 0; i < 33; i++)
       await locate({ kind: 'file', attachmentId: `sha256:f${String(i)}`, name: 'x.md' })
-    }
     assert.equal(calls.length, 33)
     await locate({ kind: 'file', attachmentId: 'sha256:f0', name: 'x.md' })
     assert.equal(calls.length, 34)

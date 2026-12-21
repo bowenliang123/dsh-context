@@ -255,9 +255,9 @@ async function bootDirect(options: DirectOptions = {}): Promise<{
     snapshot: (session: unknown, keys: Set<string>) => (options.snapshot === undefined ? undefined : options.snapshot(session, keys)),
     ...(options.fromCache === undefined ? {} : { getProjectionsFromCache: options.fromCache }),
   })
-  if (options.noCachedSnapshot === true) {
+  if (options.noCachedSnapshot === true)
     ctx.provide('sessionProjectionCache', {})
-  } else {
+  else {
     ctx.provide('sessionProjectionCache', {
       cachedSnapshot: (header: unknown, keys: Set<string>) => {
         calls.cachedHeaders.push(header)
@@ -539,9 +539,9 @@ async function bootWithRoutes(options: { noColdFaces?: boolean } = {}): Promise<
   const listed: { header: unknown }[] = []
   ctx.provide('sessionQuery', { listSessions: () => Promise.resolve(listed) })
   const cacheMode: { throws: boolean; empty: boolean; requested: string[]; values?: Record<string, unknown> } = { throws: false, empty: false, requested: [] }
-  if (options.noColdFaces === true) {
+  if (options.noColdFaces === true)
     ctx.provide('sessionProjectionCache', {})
-  } else {
+  else {
     ctx.provide('sessionProjectionCache', {
       cachedSnapshot: (_header: unknown, keys: unknown) => {
         if (cacheMode.throws) throw new Error('cache read failed')

@@ -132,9 +132,8 @@ function applySystem(
     if (section.state === 'retired') {
       active.delete(section.name)
       removed.push(next)
-    } else {
+    } else
       active.set(section.name, next)
-    }
   }
   return true
 }
@@ -147,13 +146,11 @@ export function effectivePromptOf(
   const active = new Map<string, EffectiveSection>()
   const removed: EffectiveSection[] = []
   const notices: PromptNotice[] = []
-  for (const system of [...removedSystems].sort(compareSystems)) {
+  for (const system of [...removedSystems].sort(compareSystems))
     if (!applySystem(system, contents.get(system.seq), active, removed)) return null
-  }
   removed.length = 0
-  for (const system of [...systems].sort(compareSystems)) {
+  for (const system of [...systems].sort(compareSystems))
     if (!applySystem(system, contents.get(system.seq), active, removed, notices)) return null
-  }
   for (const system of removedSystems) {
     const content = contents.get(system.seq) as HeaderEpochContent
     if (system.sections === undefined) {

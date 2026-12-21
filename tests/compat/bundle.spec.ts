@@ -49,9 +49,8 @@ describe.skipIf(staging.artifactsMissing())('bundle smoke — the built lib/clie
       if (spec === 'react') return React
       if (spec === 'react/jsx-runtime') return jsxRuntime
       if (spec === 'react-dom') return ReactDOM
-      if (spec === '@deepseek-ai/dsh-client-ui-primitives') {
+      if (spec === '@deepseek-ai/dsh-client-ui-primitives')
         return new Proxy({}, { get: (_t, key) => (typeof key === 'string' ? inert(key) : undefined) })
-      }
       throw new Error(`bundle required a non-platform module: ${spec}`)
     }
 
@@ -113,9 +112,8 @@ describe.skipIf(staging.artifactsMissing())('bundle smoke — the built lib/clie
     assert.ok(tagIds.every(id => typeof id === 'string' && id.startsWith('dsh-context/')), 'official data-plugin-css tag ids')
     assert.equal(new Set(tagIds).size, tagIds.length, 'one tag per stylesheet, no duplicate tag ids')
     const css = styleTags().map(tag => tag.textContent).join('\n')
-    for (const marker of ['.lc-root', '.lc-br-elem-row', '.lc-stacked-seg', '.lc-bar-tip-on', '.lc-stat-tip', '.lc-occupied-box-on']) {
+    for (const marker of ['.lc-root', '.lc-br-elem-row', '.lc-stacked-seg', '.lc-bar-tip-on', '.lc-stat-tip', '.lc-occupied-box-on'])
       assert.ok(css.includes(marker), `styles carry ${marker}`)
-    }
     assert.ok(!css.includes('120ms ease'), 'lightningcss minified the sheet')
   })
 
@@ -135,9 +133,8 @@ describe.skipIf(staging.artifactsMissing())('bundle smoke — the built lib/clie
       const owner = new RegExp(`${className.replaceAll('.', '\\.')}(?![-\\w])`)
       const touching = rules.filter(([selector]) => owner.test(selector))
       assert.ok(touching.some(([, body]) => body.includes('display:flex')), `styles carry the ${className} row rule`)
-      for (const [selector, body] of touching) {
+      for (const [selector, body] of touching)
         assert.ok(!body.includes('content-visibility'), `${selector.trim()} never skips its layout`)
-      }
     }
   })
 
@@ -212,24 +209,20 @@ describe('supported-set lockstep', () => {
   test('engines.dsh and the dsh peer floors admit every floor release and its line finals, and refuse the dropped 0.1.7 line', () => {
     const finals = versions.map(version => version.replace(/-(?:alpha|beta|rc)(?:\.\d+)?$/, ''))
     for (const range of [manifest.engines.dsh, ...['@deepseek-ai/dsh-client-ui-primitives', '@deepseek-ai/dsh-session'].map(name => manifest.peerDependencies[name])]) {
-      for (const version of [...versions, ...finals, '0.2.2-alpha.3', '0.3.0-alpha.1']) {
+      for (const version of [...versions, ...finals, '0.2.2-alpha.3', '0.3.0-alpha.1'])
         assert.ok(satisfies(version, range), `${version} inside ${range}`)
-      }
-      for (const refused of ['0.1.7', '0.1.7-rc.2', '0.2.0-rc.1']) {
+      for (const refused of ['0.1.7', '0.1.7-rc.2', '0.2.0-rc.1'])
         assert.equal(satisfies(refused, range), false, `${refused} outside ${range}`)
-      }
     }
   })
 
   test('the React peer admits each supported shell major', () => {
     for (const name of ['react', 'react-dom'] as const) {
       const range = manifest.peerDependencies[name]
-      for (const version of ['18.3.1', '19.3.1']) {
+      for (const version of ['18.3.1', '19.3.1'])
         assert.ok(satisfies(version, range), `${version} inside ${range}`)
-      }
-      for (const refused of ['17.0.2', '20.0.0']) {
+      for (const refused of ['17.0.2', '20.0.0'])
         assert.equal(satisfies(refused, range), false, `${refused} outside ${range}`)
-      }
       assert.equal(satisfies('19.3.1', manifest.devDependencies[name]), false, `the ${name} test tree stays on 18`)
     }
   })
@@ -238,9 +231,8 @@ describe('supported-set lockstep', () => {
     const floors = floorsOf(manifest.engines.dsh)
     const lowest = floors.reduce((min, floor) => (meetsBaseline(floor, min) ? min : floor))
     assert.equal(BASELINE_DSH_VERSION, lowest)
-    for (const name of ['@deepseek-ai/dsh-client-store', '@deepseek-ai/dsh-client-ui-primitives', '@deepseek-ai/dsh-session', '@deepseek-ai/dsh-session-projection', '@deepseek-ai/dsh-util-code-language', '@deepseek-ai/dsh-util-workspace-path']) {
+    for (const name of ['@deepseek-ai/dsh-client-store', '@deepseek-ai/dsh-client-ui-primitives', '@deepseek-ai/dsh-session', '@deepseek-ai/dsh-session-projection', '@deepseek-ai/dsh-util-code-language', '@deepseek-ai/dsh-util-workspace-path'])
       assert.equal(manifest.devDependencies[name], lowest, `${name} is pinned to the floor surface`)
-    }
   })
 })
 })

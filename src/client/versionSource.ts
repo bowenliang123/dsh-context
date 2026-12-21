@@ -77,9 +77,8 @@ export function useNewerVersion(): string | null {
         if (!on) return
         if (entry?.ready === true && entry.latest !== undefined) {
           if (entry.updateAvailable === true
-            || (entry.updateAvailable === null && isNewerRelease(entry.latest, PLUGIN_VERSION))) {
+            || (entry.updateAvailable === null && isNewerRelease(entry.latest, PLUGIN_VERSION)))
             setLatest(entry.latest)
-          }
           return
         }
         attempts++

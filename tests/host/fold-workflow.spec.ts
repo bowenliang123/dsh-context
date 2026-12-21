@@ -199,9 +199,8 @@ describe('workflow context events', () => {
     assert.equal(clipped.events[1].name?.length, 120)
     assert.equal(Object.keys(clipped.teamTasks ?? {})[0].length, 120)
     const events: TimelineEvent[] = []
-    for (let i = 0; i < 258; i++) {
+    for (let i = 0; i < 258; i++)
       events.push(task(i + 1, { id: `t-${String(i)}`, subject: 's', status: 'pending' }))
-    }
     const capped = driveTimeline(events).state
     assert.equal(Object.keys(capped.teamTasks ?? {}).length, 256)
     assert.equal(capped.teamTasks?.['t-0'], undefined)
@@ -236,9 +235,8 @@ describe('workflow context events', () => {
       toolCall(1, { callId: 'c1', name: 'ask_user_question', arguments: '{"questions":[null]}' }),
       toolCall(1, { callId: 'c1', name: 'other', arguments: '{"questions":[{"question":"x"}]}' }),
       event('tool/call', 1, { callId: 'c1', name: 'ask_user_question' }),
-    ]) {
+    ])
       assert.equal(timelineDef().apply(state, ev).events.length, 0)
-    }
     assertStable(state, event('tool/call', 1, { name: 'ask_user_question', arguments: '{"questions":[{"question":"x"}]}' }))
   })
 

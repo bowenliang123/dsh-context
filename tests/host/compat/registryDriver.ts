@@ -52,9 +52,8 @@ export class RegistryDriver {
   private readonly listeners = new Set<ChangeListener>()
 
   register(definition: DefinitionLike): () => void {
-    if (!Number.isSafeInteger(definition.stateVersion) || definition.stateVersion < 0) {
+    if (!Number.isSafeInteger(definition.stateVersion) || definition.stateVersion < 0)
       throw new RegistryViolationError(`stateVersion must be a non-negative integer, got ${String(definition.stateVersion)}`)
-    }
     const rawWire = definition.wire
     const wire = rawWire === undefined ? undefined : { viewSchema: rawWire.viewSchema, view: (state: unknown) => rawWire.view(state) }
     const def: ErasedDefinition = {
@@ -66,11 +65,10 @@ export class RegistryDriver {
       stateVersion: definition.stateVersion,
     }
     const existing = this.registrations.get(def.key)
-    if (existing === undefined) {
+    if (existing === undefined)
       this.registrations.set(def.key, { def, cells: new Map() })
-    } else if (existing.def.stateVersion !== def.stateVersion) {
+    else if (existing.def.stateVersion !== def.stateVersion)
       throw new RegistryViolationError(`key ${JSON.stringify(def.key)} is already registered at stateVersion ${String(existing.def.stateVersion)}`)
-    }
     return () => {
       this.registrations.delete(def.key)
     }
@@ -174,14 +172,12 @@ export class RegistryDriver {
         && row.ver === def.stateVersion
         && row.seq >= baseSeq - 1
         && row.seq <= endSeq
-      if (!usable && baseSeq > 0) {
+      if (!usable && baseSeq > 0)
         throw new RegistryViolationError(`${def.key} cannot restore from seq ${baseSeq}: re-read from seq 0`)
-      }
       let state = usable ? def.stateSchema.parse(row.val) : def.init(header, inheritedEventCount)
       const from = usable ? row.seq : baseSeq - 1
-      for (let index = from - baseSeq + 1; index < events.length; index++) {
+      for (let index = from - baseSeq + 1; index < events.length; index++)
         state = def.apply(state, events[index])
-      }
       if (def.wire !== undefined) values[def.key] = def.wire.viewSchema.parse(def.wire.view(state))
     }
     return { asOfSeq: endSeq, values }
@@ -191,9 +187,8 @@ export class RegistryDriver {
     if (cell.observedSeq >= throughSeq) return
     for (let seq = cell.observedSeq + 1; seq <= throughSeq; seq++) {
       const event = events[seq]
-      if (event === undefined || (event as { seq: number }).seq !== seq) {
+      if (event === undefined || (event as { seq: number }).seq !== seq)
         throw new RegistryViolationError(`${def.key} cannot advance across missing seq ${seq}`)
-      }
       cell.state = def.apply(cell.state, event)
       cell.observedSeq = seq
     }

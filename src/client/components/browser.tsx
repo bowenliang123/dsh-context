@@ -267,9 +267,8 @@ export function makeContextBrowser(
     }
 
     const toolHits = new Map<string, number>()
-    for (const n of view.nodes) {
+    for (const n of view.nodes)
       if ((n.cat === 'tool' || n.cat === 'skill') && n.tool !== undefined) toolHits.set(n.tool, (toolHits.get(n.tool) ?? 0) + 1)
-    }
     const toolHitsOf = (tool: HeaderTool): number => toolHits.get(tool.name) ?? 0
 
     const nodeRowOf = useMemo(
@@ -434,9 +433,9 @@ export function makeContextBrowser(
     }
 
     const pickMapBlock = (c: string, b: MapBlock): void => {
-      if (b.elem !== undefined) {
+      if (b.elem !== undefined)
         openRow(c, b.elem)
-      } else {
+      else {
         setCat(c)
         setRowKind(null)
         setOpenElem(null)
@@ -544,9 +543,8 @@ export function makeContextBrowser(
 
     const catBody = (c: string): ReactNode => {
       if (c === 'system') {
-        if (systemRows.length === 0 && (inc?.removedSystems.length ?? 0) === 0) {
+        if (systemRows.length === 0 && (inc?.removedSystems.length ?? 0) === 0)
           return <div className="lc-br-note">{t(headers === null ? 'browser.noHeader' : 'browser.noEpoch')}</div>
-        }
         return systemRowsElement({
           rows: systemRows,
           promptRows: inc === null ? systemRows : view.systems,
@@ -693,9 +691,8 @@ export function makeContextBrowser(
             </span>
           </RowToolbar>
         )
-      if (shown.length === 0) {
+      if (shown.length === 0)
         return <div>{rowctl}<div className="lc-br-note">{t('browser.rowNoMatch')}</div></div>
-      }
       const keys = shown.map(row => `n${String(row.n.seq)}`)
       return (
         <div>

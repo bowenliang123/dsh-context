@@ -120,9 +120,8 @@ function bumpTally(
   cap: number,
 ): Record<string, ActivityTally> | null {
   const prev = table !== undefined && Object.hasOwn(table, name) ? table[name] : undefined
-  if (prev !== undefined) {
+  if (prev !== undefined)
     return { ...table, [name]: { n: prev.n + 1, last: Math.max(prev.last, time) } }
-  }
   if (table !== undefined && Object.keys(table).length >= cap) return null
   return { ...(table ?? {}), [name]: { n: 1, last: time } }
 }
@@ -319,9 +318,8 @@ export function applyActivity(state: ActivityState, event: SessionEvent): Activi
   const byKey: Record<string, ActivityDay | undefined> = state.days
   const prev = byKey[key]
   let cost = prev?.cost
-  if (buckets !== null && state.model !== undefined) {
+  if (buckets !== null && state.model !== undefined)
     cost = addBilledUsage(cost, state.provider ?? '', state.model, initiated, buckets)
-  }
   const turn = typeof data?.turn === 'number' && Number.isFinite(data.turn) ? data.turn : undefined
   const newTurn = turn !== undefined && turn !== state.lastTurn
   const turns = (prev?.turns ?? 0) + (newTurn ? 1 : 0)

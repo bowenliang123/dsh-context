@@ -52,9 +52,8 @@ export function officialParts(
       if (current[cat as Category] > current[largest]) largest = cat as Category
     }
     shares[largest] = Math.max(0, shares[largest] + messages - assigned)
-  } else {
+  } else
     for (const cat of MESSAGE_CATS) shares[cat] = 0
-  }
   return CATS.map(c => ({
     key: c.key,
     color: c.color,
@@ -151,11 +150,10 @@ export function billedLedger(
   if (genNonThinking > 0) {
     outAnswers = Math.round(nonThinking * genAnswers / genNonThinking)
     outCalls = nonThinking - outAnswers
-  } else if (genThinking > 0) {
+  } else if (genThinking > 0)
     outThinking = output
-  } else {
+  else
     outCalls = nonThinking
-  }
   const parts: PartsPart[] = [
     ...promptParts.map(p => p.key === 'tool' ? { ...p, key: 'toolCalls', value: promptToolResults + promptCalls + outCalls } : p),
     { key: 'thinking', color: THINKING_COLOR, value: promptThinking + outThinking },

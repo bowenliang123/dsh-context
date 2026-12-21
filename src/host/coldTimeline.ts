@@ -52,9 +52,8 @@ function headersOfEvents(events: readonly unknown[], resolve?: (name: string) =>
   const definition = createContextHeadersDefinition(resolve)
   let state = definition.init()
   for (const event of events) {
-    if (event !== null && typeof event === 'object' && typeof (event as { type?: unknown }).type === 'string') {
+    if (event !== null && typeof event === 'object' && typeof (event as { type?: unknown }).type === 'string')
       state = definition.apply(state, event as never)
-    }
   }
   return headerRecordsOf(state, resolve)
 }

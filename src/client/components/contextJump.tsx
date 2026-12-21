@@ -54,9 +54,8 @@ export function makeContextJumpButton(
     const seq = seqOfMessageId(nodes, messageId)
     const jump = (): void => {
       const sessionId = props.sessionId
-      if (seq !== null && typeof sessionId === 'string' && sessionId !== '') {
+      if (seq !== null && typeof sessionId === 'string' && sessionId !== '')
         requestContextFocus(sessionId, seq)
-      }
       if (!openContextSidebar(ctx)) activateViewTab(t('tab.context'))
     }
     return (

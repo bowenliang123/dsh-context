@@ -162,25 +162,21 @@ export function attentionOf(views: readonly CommandView[]): CommandAttention {
   for (const view of views) {
     const rec = view.rec
     const d = durationOf(rec)
-    if (rec.status !== 'running' && d !== undefined && d >= 1000 && (slowest === undefined || d > slowest.ms)) {
+    if (rec.status !== 'running' && d !== undefined && d >= 1000 && (slowest === undefined || d > slowest.ms))
       slowest = { cmd: rec.cmd ?? '', ms: d }
-    }
-    if (rec.status === 'failed' || rec.status === 'killed') {
+    if (rec.status === 'failed' || rec.status === 'killed')
       for (const program of new Set(view.programs)) failByProgram.set(program, (failByProgram.get(program) ?? 0) + 1)
-    }
     if (rec.background === true) background++
     if (rec.status !== 'running') repeats.set(rec.cmd ?? '', (repeats.get(rec.cmd ?? '') ?? 0) + 1)
   }
   if (slowest !== undefined) out.slowest = slowest
   let failing: { program: string; count: number } | undefined
-  for (const [program, count] of failByProgram) {
+  for (const [program, count] of failByProgram)
     if (failing === undefined || count > failing.count) failing = { program, count }
-  }
   if (failing !== undefined) out.failing = failing
   let top: { cmd: string; count: number } | undefined
-  for (const [cmd, count] of repeats) {
+  for (const [cmd, count] of repeats)
     if (count >= 2 && (top === undefined || count > top.count)) top = { cmd, count }
-  }
   if (top !== undefined) out.repeats = top
   if (background > 0) out.background = background
   return out

@@ -16,9 +16,8 @@ export function NodeContent(props: {
 }): ReactElement {
   const { node, conv, rich, att, labels } = props
   if (conv === undefined) {
-    if (node.text === undefined || node.text === '') {
+    if (node.text === undefined || node.text === '')
       return <div className="lc-br-note">{props.hint}</div>
-    }
     return (
       <>
         <TextSection label={labels.content} text={node.text} rich={rich} lines={labels.lines} />
@@ -26,9 +25,8 @@ export function NodeContent(props: {
       </>
     )
   }
-  if (conv.kind === 'assistant' && Array.isArray(conv.blocks)) {
+  if (conv.kind === 'assistant' && Array.isArray(conv.blocks))
     return <BlocksBody blocks={conv.blocks} textLabel={labels.answer} rich={rich} att={att} labels={labels} />
-  }
   if (conv.kind === 'tool-result') {
     const { err, exit } = toolErrOf(node, conv)
     return (
@@ -53,9 +51,8 @@ export function NodeContent(props: {
       ? <div className="lc-br-note">{props.hint}</div>
       : <TextSection label={labels.summary} text={summary} rich={rich} lines={labels.lines} />
   }
-  if (Array.isArray(conv.content) && conv.content.length > 0) {
+  if (Array.isArray(conv.content) && conv.content.length > 0)
     return <BlocksBody blocks={conv.content} textLabel={labels.content} rich={rich} att={att} labels={labels} />
-  }
   return <div className="lc-br-note">{props.hint}</div>
 }
 

@@ -71,20 +71,18 @@ export function callerPackageFrom(stack: string | undefined): string | undefined
     const position = FRAME_POSITION.exec(line)
     if (!position) continue
     let target = line.slice(0, -position[0].length)
-    if (target.includes('(')) {
+    if (target.includes('('))
       target = target.slice(target.lastIndexOf('(') + 1)
-    }
     if (target.startsWith('file://')) {
       try {
         target = normalize(fileURLToPath(target))
       } catch {
         continue
       }
-    } else if (!/^[A-Za-z]:[\\/]/.test(target) && !target.startsWith('/') && !target.startsWith('\\\\')) {
+    } else if (!/^[A-Za-z]:[\\/]/.test(target) && !target.startsWith('/') && !target.startsWith('\\\\'))
       continue
-    } else {
+    else
       target = normalize(target)
-    }
     if (target === selfUrl) continue
     const name = packageNameFrom(target)
     if (name !== undefined && name !== selfPackage) return name
@@ -120,9 +118,8 @@ export function createToolAttribution(ctx: Context, harnessVersion?: string): To
     const wrappedRegister = function (this: unknown, definition?: { name?: unknown }, ...args: unknown[]) {
       const toolName = definition?.name
       let owner = receiverFiberNameOf(this) ?? lastReader
-      if (!owner || owner === 'root' || owner === self) {
+      if (!owner || owner === 'root' || owner === self)
         owner = callerPackageFrom(new Error().stack)
-      }
       const dispose: unknown = Reflect.apply(original, this, [definition, ...args])
       if (typeof toolName === 'string' && owner && owner !== 'root' && owner !== self && owner !== selfPackage) {
         live.set(toolName, owner)
@@ -162,9 +159,8 @@ export function createToolAttribution(ctx: Context, harnessVersion?: string): To
   const boot = new Set<string>()
   try {
     const toolEntries = toolsService?.layers?.global?.tools
-    if (toolEntries !== undefined && typeof toolEntries.entries === 'function') {
+    if (toolEntries !== undefined && typeof toolEntries.entries === 'function')
       for (const [name] of toolEntries.entries()) boot.add(name)
-    }
   } catch {
   }
   return {

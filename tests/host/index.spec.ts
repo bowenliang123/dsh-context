@@ -431,9 +431,8 @@ describe('decodeKindOfBlock', () => {
     assert.equal(decodeKindOfBlock('reasoning'), 'reasoning')
     assert.equal(decodeKindOfBlock('text'), 'text')
     assert.equal(decodeKindOfBlock('tool-call'), 'toolarg')
-    for (const value of [undefined, null, '', 'image', 7, {}]) {
+    for (const value of [undefined, null, '', 'image', 7, {}])
       assert.equal(decodeKindOfBlock(value), undefined, JSON.stringify(value))
-    }
   })
 })
 

@@ -580,9 +580,8 @@ export function watchActivityBackfill(
               const persist = async (
                 snapshot: unknown,
               ): Promise<'done' | 'stale' | 'unaccepted'> => {
-                if (resources === null) {
+                if (resources === null)
                   return 'done'
-                }
                 if (!await sourceIsCurrent()) return 'stale'
                 const facts = headerFactsOf(log.header as unknown as Record<string, unknown>)
                 if (facts !== null) {
@@ -619,9 +618,8 @@ export function watchActivityBackfill(
                 return sliced.outcome === 'done' ? await persist(sliced.snapshot) : sliced.outcome
               }
               if (!await sourceIsCurrent()) return 'stale' as const
-              if (coldSnapshot !== undefined) {
+              if (coldSnapshot !== undefined)
                 return await persist(coldSnapshot(log.header, log.inheritedEventCount, log.events))
-              }
               return await persist(overviewSnapshotOf(foldOverview(options.config as Config, log.events), log.events))
             }, { priority: 'background' })
             if (admitted === undefined) {
@@ -668,29 +666,23 @@ export function watchActivityBackfill(
           if (complete) {
             retryAttempt = 0
             clearRetry()
-          } else {
+          } else
             queueRetry()
-          }
-          if (changed) {
+          if (changed)
             try { options.onChange?.() } catch {}
-          }
         }
       }
       if (folded > 0) ctx.logger.info(`dsh-context: projection rows backfilled for ${folded} session(s)`)
-      if (cacheLimited) {
+      if (cacheLimited)
         ctx.logger.info('dsh-context: projection backfill paused because the overview cache could not accept a record; another pass is required')
-      } else if (paused && !sourceChanged) {
+      else if (paused && !sourceChanged)
         ctx.logger.info(`dsh-context: projection backfill stopped early under heap pressure (${options.autoStart === true ? 'remaining sessions retry in the background' : 'remaining sessions refold on their next live activity'})`)
-      }
-      if (sourceChanged) {
+      if (sourceChanged)
         ctx.logger.info('dsh-context: projection backfill stopped after a durable source changed during a fold')
-      }
-      if (pass.unsupported > 0) {
+      if (pass.unsupported > 0)
         ctx.logger.info(`dsh-context: projection backfill skipped ${pass.unsupported} session(s) (legacy log format is not migratable; sources left unchanged)`)
-      }
-      if (pass.unreadable > 0) {
+      if (pass.unreadable > 0)
         ctx.logger.info(`dsh-context: projection backfill left ${pass.unreadable} session(s) unreadable by the host; the next pass retries them`)
-      }
     }
     launch = () => {
       void run().catch((error: unknown) => {
@@ -709,26 +701,27 @@ export function watchActivityBackfill(
     }
   })
 
-  if (options.autoStart === true) ctx.effect(() => {
-    cancelDisposed = ctx.on('session/disposed', requestFreshPass)
-    const ready = asRecord(ctx.get('appReady'))
-    if (ready !== null && typeof ready.onReady === 'function') {
-      try {
-        const disposer = (ready.onReady as (listener: () => void) => unknown)(requestFreshPass)
-        if (typeof disposer === 'function') cancelStartup = disposer as () => void
-      } catch {
+  if (options.autoStart === true) {
+    ctx.effect(() => {
+      cancelDisposed = ctx.on('session/disposed', requestFreshPass)
+      const ready = asRecord(ctx.get('appReady'))
+      if (ready !== null && typeof ready.onReady === 'function') {
+        try {
+          const disposer = (ready.onReady as (listener: () => void) => unknown)(requestFreshPass)
+          if (typeof disposer === 'function') cancelStartup = disposer as () => void
+        } catch {
+          requestFreshPass()
+        }
+      } else
         requestFreshPass()
+      return () => {
+        cancelDisposed?.()
+        cancelDisposed = null
+        cancelStartup?.()
+        cancelStartup = null
       }
-    } else {
-      requestFreshPass()
-    }
-    return () => {
-      cancelDisposed?.()
-      cancelDisposed = null
-      cancelStartup?.()
-      cancelStartup = null
-    }
-  }, 'dsh-context: startup backfill')
+    }, 'dsh-context: startup backfill')
+  }
 
   function disposeAll(): void {
     disposed = true

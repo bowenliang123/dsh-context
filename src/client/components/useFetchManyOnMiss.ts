@@ -29,9 +29,8 @@ export function useFetchManyOnMiss<T>(
   const scopeKey = scope ?? ''
   const signature = keys.join(',')
   const [store, setStore] = useState<MissStore<T>>(() => ({ scope: scopeKey, fetcher, values: new Map(), state: 'idle' }))
-  if (store.scope !== scopeKey || store.fetcher !== fetcher) {
+  if (store.scope !== scopeKey || store.fetcher !== fetcher)
     setStore({ scope: scopeKey, fetcher, values: new Map(), state: 'idle' })
-  }
   const [attempt, setAttempt] = useState(0)
   useEffect(() => {
     setStore((prev) => {

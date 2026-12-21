@@ -74,12 +74,10 @@ export function makeStatsTiming(kit: ViewKit, Donut: (props: DonutProps) => Reac
     ]
     const split = buckets.some(([, , , ms]) => ms > 0)
     if (split) {
-      for (const [key, color, label, ms, times] of buckets) {
+      for (const [key, color, label, ms, times] of buckets)
         modelSlices.push({ key, color, label, ms, ...(times !== undefined ? { times } : {}) })
-      }
-    } else {
+    } else
       modelSlices.push({ key: 'gen', color: COLOR.reasoning, label: t('timing.gen'), ms: timing.genMs })
-    }
     const ttftRing = Math.min(timing.ttftMs, active)
     const genRing = Math.max(0, Math.min(timing.genMs, active - ttftRing))
     const modelRings: number[] = [ttftRing]

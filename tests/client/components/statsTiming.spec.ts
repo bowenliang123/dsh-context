@@ -183,9 +183,8 @@ describe('StatsTiming — the generation split', () => {
     const borrowed = await mount(h(StatsTiming, { timing: { ...SPLIT, calls: 236, toolCalls: 302 } }))
     const sub = (i: number): string => queryAll(borrowed.container, '.lc-sl-sub')[i]?.textContent ?? ''
     assert.equal(sub(0), '1m40s · 236 calls', 'TTFT keeps its per-call count')
-    for (const i of [1, 2, 3]) {
+    for (const i of [1, 2, 3])
       assert.deepEqual(['236 calls', '302'].filter(token => sub(i).includes(token)), [], `decode row ${i} must not borrow a call or tool count: ${sub(i)}`)
-    }
     assert.equal(sub(4), '5m0s · 302 runs', 'tools keep their own per-run count')
     await borrowed.unmount()
 
@@ -427,9 +426,8 @@ describe('StatsTokens', () => {
       assertElementText(m.container, '.lc-donut-center b', center)
       assertElementText(m.container, '.lc-donut-center span', 'Usage')
       assertElementCount(m.container, '.lc-sl-row', 8)
-      for (const row of queryAll(m.container, '.lc-sl-row')) {
+      for (const row of queryAll(m.container, '.lc-sl-row'))
         assert.equal(row.querySelector('.lc-sl-pct')?.textContent, '—')
-      }
       const counts = textsOfElements(m.container, '.lc-sl-sub')
       assert.deepEqual(counts, ['≈0', '≈0', '≈0', '≈0', '≈0', '≈0', '≈0', '≈0'])
       assertElementExists(m.container, '.lc-donut-track', 'an all-zero ring draws the neutral track')

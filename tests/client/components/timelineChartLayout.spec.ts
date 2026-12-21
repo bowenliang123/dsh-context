@@ -326,9 +326,8 @@ describe('TimelineChart metric curve', () => {
 describe('TimelineChart scroll anchoring', () => {
   function manySteps(): RequestRecord[] {
     const out: RequestRecord[] = []
-    for (let i = 0; i < 40; i++) {
+    for (let i = 0; i < 40; i++)
       out.push(req(i + 1, { turn: 1 + Math.floor(i / 10), step: i % 10 }))
-    }
     return out
   }
 
@@ -524,9 +523,8 @@ describe('TimelineChart scroll anchoring', () => {
 describe('TimelineChart hover tip overlay', () => {
   function manySteps(): RequestRecord[] {
     const out: RequestRecord[] = []
-    for (let i = 0; i < 40; i++) {
+    for (let i = 0; i < 40; i++)
       out.push(req(i + 1, { turn: 1 + Math.floor(i / 10), step: i % 10 }))
-    }
     return out
   }
 

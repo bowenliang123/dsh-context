@@ -59,11 +59,10 @@ export function useCommandLog(
   const scopeKey = scope ?? ''
   const [store, setStore] = useState<LogStore>(() => ({ scope: scopeKey, fetcher: fetchOlder, known: new Map(), fill: { status: 'idle' } }))
   const sourceChanged = store.fetcher !== undefined && fetchOlder !== undefined && store.fetcher !== fetchOlder
-  if (store.scope !== scopeKey || sourceChanged) {
+  if (store.scope !== scopeKey || sourceChanged)
     setStore({ scope: scopeKey, fetcher: fetchOlder, known: new Map(), fill: { status: 'idle' } })
-  } else if (store.fetcher !== fetchOlder) {
+  else if (store.fetcher !== fetchOlder)
     setStore({ ...store, fetcher: fetchOlder })
-  }
   const cursorTarget = useRef(0)
   useEffect(() => {
     if (served.length === 0 || floor === undefined) return

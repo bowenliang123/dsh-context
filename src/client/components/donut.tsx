@@ -20,9 +20,8 @@ export interface DonutProps {
 export function Donut(props: DonutProps): ReactElement {
   const size = props.size ?? 118
   let total = 0
-  for (const s of props.segments) {
+  for (const s of props.segments)
     if (Number.isFinite(s.value) && s.value > 0) total += s.value
-  }
   const arcs: { key: string; color: string; len: number; offset: number }[] = []
   let acc = 0
   if (total > 0) {

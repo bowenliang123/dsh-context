@@ -87,9 +87,8 @@ export function placePanelTip(
   const maxTop = viewport.height - box.height - TIP_MARGIN
   const centredLeft = clampPlacement(anchor.left + anchor.width / 2 - box.width / 2, TIP_MARGIN, viewport.width - box.width - TIP_MARGIN)
   const alignedTop = align === 'start' ? anchor.top : anchor.top + anchor.height / 2 - box.height / 2
-  if (panel.left - TIP_GAP - box.width >= TIP_MARGIN) {
+  if (panel.left - TIP_GAP - box.width >= TIP_MARGIN)
     return { left: Math.round(panel.left - TIP_GAP - box.width), top: clampPlacement(alignedTop, TIP_MARGIN, maxTop) }
-  }
   const above = anchor.top - TIP_GAP - box.height
   if (above >= TIP_MARGIN && above <= maxTop) return { left: centredLeft, top: Math.round(above) }
   const below = anchor.bottom + TIP_GAP

@@ -38,9 +38,8 @@ describe('package meta localization', () => {
     for (const locale of locales.filter(locale => locale !== 'en')) {
       const dict = JSON.parse(await readFile(`locale/${locale}.json`, 'utf8')) as { meta: Record<string, string> }
       assert.deepEqual(Object.keys(dict.meta).sort(), Object.keys(en.meta).sort(), locale)
-      for (const field of Object.keys(en.meta).filter(field => field !== 'detail')) {
+      for (const field of Object.keys(en.meta).filter(field => field !== 'detail'))
         assert.notEqual(dict.meta[field], en.meta[field], `${locale} ${field} is translated`)
-      }
     }
   })
 

@@ -311,9 +311,8 @@ describe('the command log — Code Mode (PTC) sub-dispatches', () => {
     const events: TimelineEvent[] = [toolCall(1, { callId: 'rc1', name: 'run_code', arguments: '{}' })]
     events.push(codeDispatchStart(2, { rootCallId: 'rc1', subCallId: 'rc1:ptc:r', name: 'read', arguments: { file_path: 'a' } }))
     events.push(codeDispatchStart(3, { rootCallId: 'rc1', subCallId: 'rc1:ptc:b', name: 'bash', arguments: '{}' }))
-    for (let i = 0; i < 210; i++) {
+    for (let i = 0; i < 210; i++)
       events.push(codeDispatchStart(10 + i, { rootCallId: 'rc1', subCallId: `rc1:ptc:${i}`, name: 'bash', arguments: { command: `c${i}` } }))
-    }
     const { state } = driveTimeline(events)
     assert.equal((state.pendingCodeCmds?.rc1 ?? []).length, 200, 'the cap holds')
   })
@@ -678,9 +677,8 @@ describe('head-only retention (issue #217)', () => {
       { surface: [], requests: [{ seq: 'x' }], commands: [], events: [], sums: { user: 0, inject: 0, skill: 0, assistant: 0, tool: 0 } },
       { surface: [], requests: ['junk'], commands: [], events: [], sums: { user: 0, inject: 0, skill: 0, assistant: 0, tool: 0 } },
       { surface: [], requests: [], commands: [], events: [], sums: null },
-    ]) {
+    ])
       assert.equal(deriveHeadState(bad), undefined, JSON.stringify(bad) ?? 'undefined')
-    }
   })
 
   test('the head fold keeps the command tallies and surfaces but never parses or retains file-op arguments', () => {
@@ -858,9 +856,8 @@ describe('the file-op log — Code Mode (PTC) sub-dispatches', () => {
 
   test('the buffer stays bounded when the run_code never settles', () => {
     const events: TimelineEvent[] = [toolCall(1, { callId: 'rc1', name: 'run_code', arguments: '{}' })]
-    for (let i = 0; i < 210; i++) {
+    for (let i = 0; i < 210; i++)
       events.push(codeDispatch(10 + i, { rootCallId: 'rc1', name: 'read', arguments: { file_path: `f${i}.ts` } }))
-    }
     const { state } = driveTimeline(events)
     const buffered = state.pendingCodeOps?.rc1 ?? []
     assert.equal(buffered.length, 200, 'the cap holds (the 201st+ batch drops wholesale)')

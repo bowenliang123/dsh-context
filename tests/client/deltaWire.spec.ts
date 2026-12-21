@@ -96,8 +96,7 @@ describe('deltaOf', () => {
       { removedCounts: {} },
       { items: -1 },
       { total: -1 },
-    ]) {
+    ])
       assert.equal(deltaOf(payload(over)), null, `${JSON.stringify(over)} rejects the delta`)
-    }
   })
 })

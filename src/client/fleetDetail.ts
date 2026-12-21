@@ -311,9 +311,8 @@ export interface FleetDelegationRow extends FleetDelegation {
 export function mergeDelegations(details: ReadonlyMap<string, FleetDetail>): FleetDelegationRow[] {
   const rows: FleetDelegationRow[] = []
   for (const [from, detail] of details) {
-    for (const delegation of detail.delegations ?? []) {
+    for (const delegation of detail.delegations ?? [])
       rows.push({ ...delegation, key: `${from}:${delegation.seq}:${delegation.to}`, from })
-    }
   }
   return rows
 }
@@ -334,9 +333,8 @@ export function settledVariantOf(text: string): SettledVariant | null {
 export function mergeComms(details: ReadonlyMap<string, FleetDetail>): CommsRow[] {
   const rows: CommsRow[] = []
   for (const [to, detail] of details) {
-    for (const message of detail.messages) {
+    for (const message of detail.messages)
       rows.push({ ...message, key: `${to}:${message.seq}:${message.time}:${message.kind}`, to })
-    }
   }
   rows.sort((a, b) => (b.time - a.time) || (a.key < b.key ? -1 : 1))
   return rows

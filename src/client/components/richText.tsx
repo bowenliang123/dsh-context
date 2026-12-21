@@ -96,9 +96,8 @@ export function markMatches(root: HTMLElement, query: string, active: number, sk
     offset += char.length
   }
   const ranges: { from: number; to: number }[] = []
-  for (let at = lower.indexOf(needle); at !== -1 && ranges.length <= FIND_MAX_MATCHES; at = lower.indexOf(needle, at + needle.length)) {
+  for (let at = lower.indexOf(needle); at !== -1 && ranges.length <= FIND_MAX_MATCHES; at = lower.indexOf(needle, at + needle.length))
     ranges.push({ from: lowerStarts[at], to: lowerEnds[at + needle.length - 1] })
-  }
   const capped = ranges.length > FIND_MAX_MATCHES
   if (capped) ranges.pop()
   const full = new Map<Text, string>()
@@ -335,12 +334,10 @@ export function makeRichText(kit: ViewKit): RichKit {
       copyButtonTitle: action => t('rich.json.copyOptions', { action }),
     }), [t])
     const json = useMemo(() => (props.mode === 'json' ? jsonOf(props.text) : null), [props.text, props.mode])
-    if (props.mode === 'json' && json !== null) {
+    if (props.mode === 'json' && json !== null)
       return <JsonBody data={json} labels={jsonLabels} />
-    }
-    if (props.mode !== 'raw') {
+    if (props.mode !== 'raw')
       return <div className="lc-ts-desc-md"><Markdown text={props.text} labels={mdLabels} /></div>
-    }
     return <RawText text={props.text} />
   }
 

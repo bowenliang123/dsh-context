@@ -17,9 +17,8 @@ const ITEMS_MAX = 8
 function sameStatuses<T extends string>(a: Record<string, T>, b: Record<string, T>): boolean {
   const keys = Object.keys(a)
   if (keys.length !== Object.keys(b).length) return false
-  for (const key of keys) {
+  for (const key of keys)
     if (a[key] !== b[key]) return false
-  }
   return true
 }
 
@@ -131,21 +130,17 @@ export function applyTeamTask(
   const previous = state.teamTasks ?? {}
   const prev = Object.hasOwn(previous, id) ? previous[id] : undefined
   const records: ContextEventRecord[] = []
-  if (prev === undefined && status !== 'deleted') {
+  if (prev === undefined && status !== 'deleted')
     records.push({ seq, time, kind: 'team-task-create', count: 1 })
-  }
-  if (prev !== undefined && prev !== 'completed' && status === 'completed') {
+  if (prev !== undefined && prev !== 'completed' && status === 'completed')
     records.push({ seq, time, kind: 'team-task-complete', name: subject, count: 1 })
-  }
   let current: Record<string, WorkflowTeamTaskStatus> = {}
-  for (const [key, value] of Object.entries(previous)) {
+  for (const [key, value] of Object.entries(previous))
     if (key !== id) current[key] = value
-  }
   if (status !== 'deleted') current[id] = status
   const keys = Object.keys(current)
-  if (keys.length > TEAM_TASKS_MAX) {
+  if (keys.length > TEAM_TASKS_MAX)
     current = Object.fromEntries(keys.slice(keys.length - TEAM_TASKS_MAX).map(key => [key, current[key]]))
-  }
   const nextStatus = status === 'deleted' ? undefined : status
   if (records.length === 0 && nextStatus === prev) return undefined
   return withEvents(state, records, { teamTasks: current })

@@ -33,9 +33,8 @@ export function useFetchOnMiss<T>(
 ): FetchOnMiss<T> {
   const scopeKey = scope ?? ''
   const [store, setStore] = useState<MissStore<T>>(() => ({ scope: scopeKey, fetcher, values: new Map(), state: 'idle' }))
-  if (store.scope !== scopeKey || store.fetcher !== fetcher) {
+  if (store.scope !== scopeKey || store.fetcher !== fetcher)
     setStore({ scope: scopeKey, fetcher, values: new Map(), state: 'idle' })
-  }
   const [attempt, setAttempt] = useState(0)
   useEffect(() => {
     if (key === null || fetcher === undefined || store.values.has(key)) return

@@ -26,9 +26,8 @@ export interface RouteBox {
 }
 
 export async function trigger(route: RouteBox): Promise<Response> {
-  for (let i = 0; i < 300 && route.fetch === undefined; i++) {
+  for (let i = 0; i < 300 && route.fetch === undefined; i++)
     await new Promise(resolve => setTimeout(resolve, 1))
-  }
   assert.ok(route.fetch !== undefined, 'the backfill route registered')
   return route.fetch(new Request(`http://dsh.test${BACKFILL_ROUTE}`, { method: 'POST' }))
 }

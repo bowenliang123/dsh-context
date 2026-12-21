@@ -15,8 +15,7 @@ export function remoteStateOf(
 ): RemoteState {
   if (count > 0) return { kind: 'idle' }
   if (state === 'loading') return { kind: 'loading' }
-  if (state === 'failed' && (!requireRetryForFailure || retry !== undefined)) {
+  if (state === 'failed' && (!requireRetryForFailure || retry !== undefined))
     return retry === undefined ? { kind: 'failed' } : { kind: 'failed', retry }
-  }
   return { kind: 'empty' }
 }

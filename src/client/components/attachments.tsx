@@ -76,9 +76,8 @@ function factsOf(ref: AttachmentRef, t: ViewKit['t'], fmt: ViewKit['fmt']): Fact
     const rows: Fact[] = []
     if (ref.bytes !== undefined) rows.push({ label: t('attach.size'), value: fmtBytes(ref.bytes) })
     const tokens = estimateFileTokens(ref)
-    if (tokens !== null) {
+    if (tokens !== null)
       rows.push({ label: t('attach.token'), value: `≈${fmt(tokens)}`, tip: t('attach.fileTokensTip') })
-    }
     return rows
   }
   const rows: Fact[] = []
@@ -87,15 +86,13 @@ function factsOf(ref: AttachmentRef, t: ViewKit['t'], fmt: ViewKit['fmt']): Fact
     : null
   if (rawDims !== null) rows.push({ label: t('attach.raw'), value: rawDims })
   const sent = dimsOf(ref.width, ref.height)
-  if (sent !== null) {
+  if (sent !== null)
     rows.push({ label: t('attach.sent'), value: ref.bytes !== undefined ? `${sent} · ${fmtBytes(ref.bytes)}` : sent })
-  }
   const tokens = ref.width !== undefined && ref.height !== undefined
     ? estimateImageTokens(ref.width, ref.height)
     : null
-  if (tokens !== null) {
+  if (tokens !== null)
     rows.push({ label: t('attach.token'), value: `≈${fmt(tokens)}`, tip: t('attach.imageTokensTip', { cap: MAX_IMAGE_TOKENS }) })
-  }
   return rows
 }
 

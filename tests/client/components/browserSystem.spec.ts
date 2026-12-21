@@ -544,9 +544,8 @@ describe('continuous system prompt document', () => {
       await until(() => queryAll(m.container, 'mark.lc-find-mark').length === 1, 'code match marked')
       await act(async () => {
         for (const observer of observers) {
-          for (const target of observer.targets) {
+          for (const target of observer.targets)
             observer.callback([{ isIntersecting: true, target } as IntersectionObserverEntry], observer as unknown as IntersectionObserver)
-          }
         }
       })
       await until(() => queryAll(m.container, '.shiki').length === 1, 'the code block highlighted')

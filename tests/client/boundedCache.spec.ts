@@ -524,9 +524,8 @@ describe('reserveGeometry', () => {
 
   test('an unknown, non-positive, or non-finite output cap reserves no output', () => {
     const expected = { threshold: 800_000, headroom: COMPACT_HEADROOM_TOKENS, output: 0 }
-    for (const cap of [undefined, 0, -8_000, Number.NaN, Number.POSITIVE_INFINITY] as const) {
+    for (const cap of [undefined, 0, -8_000, Number.NaN, Number.POSITIVE_INFINITY] as const)
       assert.deepEqual(reserveGeometry(1_000_000, cap), expected, String(cap))
-    }
     assert.deepEqual(reserveGeometry(1_000_000, 'junk' as unknown as number), expected)
   })
 
@@ -711,9 +710,8 @@ describe('resolveIcon', () => {
   })
 
   test('the module-level exports resolve against the pinned generation', () => {
-    for (const icon of [IconBranch, IconPlus, IconCheck, IconCopy, IconClose, IconSettings, IconChevronDown]) {
+    for (const icon of [IconBranch, IconPlus, IconCheck, IconCopy, IconClose, IconSettings, IconChevronDown])
       assert.equal(typeof icon, 'function', 'every seam resolves to a component')
-    }
     assert.equal(typeof FileTypeGlyph, 'function', 'the file-type glyph resolves too')
   })
 })
@@ -737,9 +735,8 @@ const t = makeTranslate()
 
 describe('formLabelOf', () => {
   test('maps every harness form to its dictionary label', () => {
-    for (const form of ['instructions', 'catalog', 'snapshot', 'notice', 'relay', 'recall', 'context']) {
+    for (const form of ['instructions', 'catalog', 'snapshot', 'notice', 'relay', 'recall', 'context'])
       assert.equal(formLabelOf(t, form), DICT_EN[`form.${form}` as DictKey], form)
-    }
   })
 
   test('an unknown or absent form falls back to the generic context label', () => {
@@ -821,9 +818,8 @@ describe('dictionaries', () => {
 
   test('interpolation placeholders agree between every locale and English', () => {
     for (const key of Object.keys(DICT_EN) as DictKey[]) {
-      for (const [locale, dict] of Object.entries(DICTS)) {
+      for (const [locale, dict] of Object.entries(DICTS))
         assert.deepEqual(placeholders(dict[key]), placeholders(DICT_EN[key]), `${locale}:${key}`)
-      }
     }
   })
 })

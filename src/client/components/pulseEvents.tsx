@@ -199,9 +199,8 @@ export const PulseEvents = memo((props: PulseEventsProps): ReactElement => {
     settleReveal(list, align)
   }, [geometry, props.events, rows.from, rows.pitch, selectedKey])
   useEffect(() => {
-    if (selectedKey !== null) {
+    if (selectedKey !== null)
       scrollIntoViewIfPossible(inspectorRef.current, { block: 'nearest', behavior: 'smooth' })
-    }
   }, [selectedKey])
   return (
     <section className="lc-card lc-pulse-events">

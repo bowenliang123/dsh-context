@@ -261,18 +261,17 @@ export function makeTimelineChart(kit: ViewKit): (props: TimelineChartProps) => 
         if (m !== null) metricValues.push(m)
         if (delta) {
           let bu = 0
-          if (dnaDeltaOn) {
+          if (dnaDeltaOn)
             for (const b of deltaAt(i).up) bu += b.tokens
-          } else {
+          else {
             for (const c of CATS) {
               const d = req[c.key] || 0
               if (d > 0) bu += d
             }
           }
           if (bu > up) up = bu
-        } else if (req.total > total) {
+        } else if (req.total > total)
           total = req.total
-        }
       }
       const metricMax = metricCeilingOf(metricValues, metric)
       setVisMax(prev => prev?.total === total && prev.up === up && prev.metricMax === metricMax
@@ -296,9 +295,9 @@ export function makeTimelineChart(kit: ViewKit): (props: TimelineChartProps) => 
     }, [requests, dnaDeltaOn, dnaAt, dnaArray, adaptive, visMax, props.deltaMaxima])
     let maxTotal = 1
     let maxUp: number
-    if (dnaDeltaOn) {
+    if (dnaDeltaOn)
       maxUp = dnaMaxUp
-    } else {
+    else {
       const maxima = timelineMaxima(requests, delta)
       maxTotal = maxima.maxTotal
       maxUp = maxima.maxUp
@@ -488,9 +487,8 @@ export function makeTimelineChart(kit: ViewKit): (props: TimelineChartProps) => 
       } else if (!scrolledOnce.current) {
         scrolledOnce.current = true
         el.scrollLeft = el.scrollWidth
-      } else if (grew && el.scrollLeft + el.clientWidth >= widthBeforeAppend - 24) {
+      } else if (grew && el.scrollLeft + el.clientWidth >= widthBeforeAppend - 24)
         el.scrollLeft = el.scrollWidth
-      }
       clampSpacerScroll(el)
       lastSeqRef.current = newestSeq
       prevScrollWidthRef.current = el.scrollWidth
@@ -562,9 +560,8 @@ export function makeTimelineChart(kit: ViewKit): (props: TimelineChartProps) => 
         const byKey = new Map<string, Slice>()
         if (dnaDeltaOn) {
           const d = deltaAt(i)
-          for (const b of d.up) {
+          for (const b of d.up)
             byKey.set(b.key, { bottom: Math.round(b.off * deltaScale), height: Math.max(1, Math.round(b.tokens * deltaScale)) })
-          }
         } else {
           for (const b of bandAt(i)) {
             if (b.tokens <= 0) continue

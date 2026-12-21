@@ -211,9 +211,8 @@ export function makeContextSection(ctx: ClientCtx, kit: ViewKit): (props: Contex
     }
     const openStep = (seq: number): (() => void) => () => {
       openTab(() => {
-        if (sessionId !== '') {
+        if (sessionId !== '')
           requestContextFocus(sessionId, seq, 'step', { timelineMode: 'delta', overview: false })
-        }
       })
     }
     const openView = (target: ContextViewTarget): (() => void) => () => {

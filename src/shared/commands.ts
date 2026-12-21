@@ -212,14 +212,14 @@ function readAssignment(text: string): { name: string; value: string | null; end
     }
     i = j < text.length ? j + 1 : text.length
     value = first === "'" || !/[$`]/.test(raw) ? raw : null
-  } else if (text.startsWith('$(', i)) {
+  } else if (text.startsWith('$(', i))
     i = scanParens(text, i + 1)
-  } else if (first === '`') {
+  else if (first === '`') {
     const end = text.indexOf('`', i + 1)
     i = end === -1 ? text.length : end + 1
-  } else if (first === '(') {
+  } else if (first === '(')
     i = scanParens(text, i)
-  } else {
+  else {
     const start = i
     while (i < text.length && !/[\s;&|]/.test(text[i])) i++
     const raw = text.slice(start, i)
@@ -442,9 +442,8 @@ function readPwshAssignment(text: string): { name: string; value: string | null;
       end = skipPwshStatement(text, end)
       value = null
     }
-  } else {
+  } else
     end = skipPwshStatement(text, i)
-  }
   return { name: head[1], value: compound ? null : value, end }
 }
 

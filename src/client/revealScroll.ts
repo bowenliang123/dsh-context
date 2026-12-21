@@ -92,9 +92,8 @@ export function revealInScrollParent(anchor: Element, behavior: ScrollBehavior =
 
 function scrollerInCard(card: Element, row: Element): HTMLElement | null {
   let scroller: HTMLElement | null = row.parentElement
-  while (scroller !== null && scroller !== card && scroller.scrollHeight <= scroller.clientHeight) {
+  while (scroller !== null && scroller !== card && scroller.scrollHeight <= scroller.clientHeight)
     scroller = scroller.parentElement
-  }
   return scroller === null || scroller === card ? null : scroller
 }
 

@@ -361,9 +361,8 @@ function queryOf(observation: unknown, opts: { throws?: boolean; disposed?: stri
       opts.log?.push(options)
       if (opts.throws === true) throw new Error('no such session')
       const obs = observation as Record<string, unknown>
-      if (obs !== null && typeof obs === 'object' && opts.disposed !== undefined && !(Symbol.dispose in obs)) {
+      if (obs !== null && typeof obs === 'object' && opts.disposed !== undefined && !(Symbol.dispose in obs))
         (obs as unknown as Record<symbol, unknown>)[Symbol.dispose] = () => { opts.disposed?.push('disposed') }
-      }
       return observation
     },
   }
@@ -515,9 +514,8 @@ describe('skills route: the session-addressed resolution', () => {
   })
 
   test('an absent, unusable, or throwing registry and a broken body answer typed values, never a transport throw', async () => {
-    for (const skills of [undefined, {}, { list: 42 }]) {
+    for (const skills of [undefined, {}, { list: 42 }])
       assert.deepEqual(await serve(armed(skills === undefined ? {} : { skills })), { ok: true, value: null })
-    }
     assert.deepEqual(await serve(armed({ skills: registryOf(new Error('disk down')) })), { ok: true, value: null })
     assert.deepEqual(await serve(armed({ skills: registryOf('not an array') })), { ok: true, value: { skills: [] } })
     const captured = armed({ skills: registryOf(ROWS) })

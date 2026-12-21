@@ -47,9 +47,8 @@ function walk(rows: readonly { seq: number }[], first: HistoryPage): void {
 describe('history route', () => {
   test('history bounds remove every session collection cap', () => {
     const full = historyBounds(BOUNDS)
-    for (const key of ['maxRequestSteps', 'maxKeptTurns', 'maxEvents', 'maxNodes', 'maxArchiveNodes', 'maxFileOps', 'maxSpans'] as const) {
+    for (const key of ['maxRequestSteps', 'maxKeptTurns', 'maxEvents', 'maxNodes', 'maxArchiveNodes', 'maxFileOps', 'maxSpans'] as const)
       assert.equal(full[key], Number.MAX_SAFE_INTEGER)
-    }
   })
 
   test('mounts only with a connection', () => {

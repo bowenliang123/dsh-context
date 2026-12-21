@@ -33,9 +33,8 @@ function agentEventLabel(t: ViewKit['t'], ev: ContextEventRecord): string {
 
 function agentEntryLabel(t: ViewKit['t'], events: ContextEventRecord[]): string {
   const first = agentEventLabel(t, events[0])
-  for (let i = 1; i < events.length; i++) {
+  for (let i = 1; i < events.length; i++)
     if (agentEventLabel(t, events[i]) !== first) return t('timeline.ms.agent')
-  }
   return first
 }
 
@@ -43,9 +42,8 @@ export function milestoneEntryRows(kit: TextKit, granularity: 'step' | 'turn', e
   const label = !isMetricEntry(entry) && entry.kind === 'agent'
     ? agentEntryLabel(kit.t, entry.events)
     : milestoneKindLabel(kit.t, granularity, entry.kind)
-  if (isMetricEntry(entry)) {
+  if (isMetricEntry(entry))
     return [`${label} · ${entry.kind === 'longest' ? kit.fmtDuration(entry.value) : `+${kit.fmt(entry.value)}`}`]
-  }
   const first = entry.events[0]
   const more = entry.events.length > 1 ? ` ×${String(entry.events.length)}` : ''
   if (entry.kind === 'goal-create' || entry.kind === 'goal-complete'
@@ -69,9 +67,8 @@ export function milestoneEntryRows(kit: TextKit, granularity: 'step' | 'turn', e
     let count = 0
     for (const ev of entry.events) {
       count += milestoneItemCount(ev)
-      for (const item of ev.items ?? []) {
+      for (const item of ev.items ?? [])
         if (!items.includes(item)) items.push(item)
-      }
     }
     if (count > 1) {
       const head = `${label} · ×${String(count)}`

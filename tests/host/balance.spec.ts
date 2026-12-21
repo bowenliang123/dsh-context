@@ -664,9 +664,8 @@ describe('account balance', () => {
       { status: 'ready', value: [], bonusWallets: [] },
       { status: 'ready', value: 'CNY', bonusWallets: 'USD' },
       { status: 'ready', value: [null, 'CNY', {}, { currency: '' }, { currency: 'CNY', balance: 'abc' }, { currency: 'CNY', balance: '-1' }] },
-    ]) {
+    ])
       assert.equal(accountBalanceOf(value), null, JSON.stringify(value))
-    }
     const hostile = new Proxy({}, { get() { throw new Error('hostile') } })
     assert.equal(accountBalanceOf({ status: 'ready', value: [hostile], bonusWallets: [] }), null)
     assert.deepEqual(accountBalanceOf({ status: 'ready', value: [hostile, { currency: 'CNY', balance: '5' }], bonusWallets: [hostile] })?.balances, [{ currency: 'CNY', total: 5, granted: 0, toppedUp: 5 }])

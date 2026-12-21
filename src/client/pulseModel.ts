@@ -179,9 +179,8 @@ export function pulseLaneVisibility(
     }
     return { visible: lanes.filter(lane => matched.has(lane.agent.id) || linked.has(lane.agent.id)).map(lane => lane.agent.id), matched }
   }
-  if (related !== null) {
+  if (related !== null)
     return { visible: lanes.filter(lane => related.has(lane.agent.id)).map(lane => lane.agent.id), matched: new Set() }
-  }
   if (showQuiet || lanes.length <= 8) return { visible: lanes.map(lane => lane.agent.id), matched: new Set() }
   const communicating = new Set<string>()
   for (const row of rows) {

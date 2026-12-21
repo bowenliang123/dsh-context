@@ -35,9 +35,8 @@ export function makeFoldCache<V>(ctx: Context, options: FoldCacheOptions<V>): Fo
   }
   const trim = (keep: string): void => {
     let bytes = 0
-    if (options.maxBytes !== undefined && bytesOf !== undefined) {
+    if (options.maxBytes !== undefined && bytesOf !== undefined)
       for (const value of store.values()) bytes += bytesOf(value)
-    }
     for (const key of store.keys()) {
       if (store.size <= options.maxEntries && (options.maxBytes === undefined || bytes <= options.maxBytes)) break
       if (key === keep) continue

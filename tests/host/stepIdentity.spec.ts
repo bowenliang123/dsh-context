@@ -30,9 +30,8 @@ describe('identifiedMessages', () => {
     ]
     const fixed = identifiedMessages(broken)!
     assert.equal(fixed.length, broken.length)
-    for (const [index, message] of fixed.entries()) {
+    for (const [index, message] of fixed.entries())
       assert.match((message as { id: string }).id, /^dshctx-[0-9a-f-]{36}$/, `entry ${index} minted`)
-    }
     assert.deepEqual(fixed.map(message => ({ ...(message as object), id: undefined })), broken.map(message => ({ ...(message as object), id: undefined })), 'every non-id field passes through')
     const good = identified('keep')
     const mixed = identifiedMessages([good, {}, good])!
@@ -148,9 +147,8 @@ function writeScratchHome(
     const entryPath = join(dir, entry.path)
     mkdirSync(dirname(entryPath), { recursive: true })
     writeFileSync(entryPath, '')
-    if (entry.decoyManifest !== undefined) {
+    if (entry.decoyManifest !== undefined)
       writeFileSync(join(dirname(entryPath), 'package.json'), entry.decoyManifest)
-    }
   }
   return join(scratch, home)
 }
@@ -240,9 +238,8 @@ describe('detectHarnessVersion — home anchor', () => {
       ['entry-primitive', '0.1.1-rc.7'],
       ['entry-gone', undefined],
     ]
-    for (const [home, expected] of cases) {
+    for (const [home, expected] of cases)
       assert.equal(detectHarnessVersion(ctxWithHome(scratchResolver(home)), NO_RUNNING), expected, home)
-    }
   })
 })
 

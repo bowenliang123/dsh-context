@@ -210,9 +210,8 @@ afterEach(() => {
 describe('skillColorOf', () => {
   test('the palette pick is stable and palette-bound', () => {
     assert.equal(skillColorOf('tdd'), 'var(--color-green-500)')
-    for (const name of ['tdd', 'grill-me', 'ponytail', 'ask-matt', 'a']) {
+    for (const name of ['tdd', 'grill-me', 'ponytail', 'ask-matt', 'a'])
       assert.ok(skillColorOf(name).startsWith('var(--color-'), name)
-    }
   })
 })
 

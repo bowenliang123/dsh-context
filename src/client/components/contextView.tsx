@@ -503,9 +503,8 @@ export function makeContextView(
     for (let i = 0; i < displayRequests.length; i++) if (displayRequests[i].seq === selectedSeq) pinnedIdx = i
     const pinnedReq = pinnedIdx >= 0 ? displayRequests[pinnedIdx] : null
     let activeIdx = -1
-    if (hoveredSeq !== null) {
+    if (hoveredSeq !== null)
       for (let i = 0; i < displayRequests.length; i++) if (displayRequests[i].seq === hoveredSeq) { activeIdx = i; break }
-    }
     if (activeIdx < 0) activeIdx = pinnedIdx
     if (activeIdx < 0 && displayRequests.length > 0) activeIdx = displayRequests.length - 1
     const activeReq = activeIdx >= 0 ? displayRequests[activeIdx] : null
@@ -645,9 +644,8 @@ export function makeContextView(
     const head = headlineOf(data, pressure, breakdown)
 
     let activeTurn: number | null = hoverTurn
-    if (activeTurn === null && hoveredSeq !== null) {
+    if (activeTurn === null && hoveredSeq !== null)
       for (const req of displayRequests) if (req.seq === hoveredSeq) { activeTurn = req.turn ?? null; break }
-    }
 
     const timelineHoverCat = hoverCat !== null && hoverCat !== 'free' ? hoverCat : null
 

@@ -103,9 +103,8 @@ function inGroup(row: HostRow, group: string | null): boolean {
 function hasTally(row: HostRow, pick: OverviewPick, admit: (key: string) => boolean): boolean {
   const days = row.activity?.days
   if (days === undefined) return false
-  for (const key of Object.keys(days)) {
+  for (const key of Object.keys(days))
     if (admit(key) && days[key][pick.field]?.[pick.name] !== undefined) return true
-  }
   return false
 }
 
@@ -332,11 +331,10 @@ export function daysOf(allRows: readonly HostRow[], cost: CostSource): OverviewD
 export function sortOf(rows: readonly HostRow[], sort: OverviewSort): HostRow[] {
   const copy = [...rows]
   if (sort === 'tokens') copy.sort((left, right) => right.totals.tokens - left.totals.tokens)
-  else if (sort === 'context') {
+  else if (sort === 'context')
     copy.sort((left, right) => (right.session.timeline?.total ?? -1) - (left.session.timeline?.total ?? -1))
-  } else {
+  else
     copy.sort((left, right) => right.session.updatedAt - left.session.updatedAt)
-  }
   return copy
 }
 
@@ -406,9 +404,8 @@ export function projectStatsOf(rows: readonly HostRow[]): OverviewProjectStat[] 
     const days = row.activity?.days
     let tokens = 0
     if (days !== undefined) {
-      for (const day of Object.keys(days)) {
+      for (const day of Object.keys(days))
         tokens += days[day].tokens
-      }
     }
     const prev = stats.get(key)
     if (prev === undefined) stats.set(key, { key, tokens, sessions: 1 })

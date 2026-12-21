@@ -71,9 +71,8 @@ function hintFieldsOf(hint: string | undefined): Pick<TokenSequenceSlice, 'hint'
 }
 
 export function tokenSequenceModelOf(input: TokenSequenceInput): TokenSequenceModel {
-  if (input.usage === null || input.nodes === undefined || input.nodes.length === 0) {
+  if (input.usage === null || input.nodes === undefined || input.nodes.length === 0)
     return { slices: [], turnEnds: new Map() }
-  }
   const nodes = input.nodes
   const requests = input.requests ?? []
   const ledger = billedLedger(input.current, input.breakdown, input.usage, input.generated ?? {})

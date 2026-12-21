@@ -16,11 +16,10 @@ export function useLazyMount(force = false): [(el: HTMLElement | null) => void, 
     /* v8 ignore start */
     let idle = 0
     const reveal = (): void => {
-      if (typeof requestIdleCallback === 'function') {
+      if (typeof requestIdleCallback === 'function')
         idle = requestIdleCallback(() => { setMounted(true) }, { timeout: IDLE_TIMEOUT_MS })
-      } else {
+      else
         idle = window.setTimeout(() => { setMounted(true) }, 0)
-      }
     }
     const root = node.closest('[data-conversation-scroll]')
     const observer = new IntersectionObserver(([entry]) => {

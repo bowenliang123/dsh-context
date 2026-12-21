@@ -247,9 +247,8 @@ describe('DetailStore over the facts protocol', () => {
     const calls: FactPart[] = []
     const store = storeOf(async () => core(2), async (part) => {
       calls.push(part)
-      if (part === 'nodes') {
+      if (part === 'nodes')
         return { rev: 2, parts: { nodes: { nodes: [{ seq: 2, cat: 'user', tokens: 1 }], archive: [], droppedNodes: 0 } } }
-      }
       if (part === 'requests') return { rev: 2, parts: { requests: [{ seq: 2, time: T0, system: 1, tools: 0, user: 0, inject: 0, assistant: 0, tool: 0, total: 1 }] } }
       return { rev: 2, parts: {} }
     })
@@ -329,9 +328,8 @@ describe('DetailStore over the facts protocol', () => {
     let filesFloor: number | undefined = 2
     const store = storeOf(async () => ({ rev: 1, live: true, parts: { head: head(1) as never } }), async (part) => {
       if (part === 'events') return { rev: 1, parts: { events: [{ seq: 1, time: T0, kind: 'inject', form: 'context' }] } }
-      if (part === 'files') {
+      if (part === 'files')
         return { rev: 1, parts: { files: { fileOps: [], ...(filesFloor === undefined ? {} : { fileOpsFloor: filesFloor }) } } }
-      }
       if (part === 'commands') return { rev: 1, parts: { commands: { commands: [], commandsFloor: 3, commandStats: { runs: 2, failed: 0, ms: 1, bg: 0 } } } }
       if (part === 'spans') return { rev: 1, parts: { spans: [{ kind: 'text', start: 1, end: 2 }] } }
       return {
@@ -737,9 +735,8 @@ describe('makeFactsFetchers over HTTP', () => {
       const url = String(input)
       const body = JSON.parse(init?.body ?? '{}') as Record<string, unknown>
       requests.push({ url, body })
-      if (body.parts !== undefined && Array.isArray(body.parts) && (body.parts as string[]).includes('head')) {
+      if (body.parts !== undefined && Array.isArray(body.parts) && (body.parts as string[]).includes('head'))
         return { ok: true, status: 200, json: async () => factsResponse(5, { head: head(5), series: series(5) }) }
-      }
       if (body.part !== undefined) {
         return {
           ok: true,

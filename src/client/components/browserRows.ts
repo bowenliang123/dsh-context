@@ -52,21 +52,18 @@ export function makeNodeRowOf(
         preview = (n.text !== undefined && n.text !== '' ? n.text : null)
           ?? blockSummaryOf(conv, workspace)
           ?? t('node.empty')
-      } else if (n.text === undefined || n.text === '') {
+      } else if (n.text === undefined || n.text === '')
         preview = blockSummaryOf(conv, workspace) ?? preview
-      }
     } else if (n.cat === 'user') {
       const attCount = attachmentsIn(conv?.content).length
-      if (attCount > 0 && openElem !== `n${n.seq}`) {
+      if (attCount > 0 && openElem !== `n${n.seq}`)
         tag = t('attach.title') + (attCount > 1 ? ` ×${String(attCount)}` : '')
-      }
     } else {
       tag = formLabelOf(t, n.form)
-      if (id !== '') {
+      if (id !== '')
         preview = id
-      } else if (n.text !== undefined && n.text !== '') {
+      else if (n.text !== undefined && n.text !== '')
         preview = n.form === 'snapshot' ? t('node.snapshot') + n.text : n.text
-      }
       if (n.agent !== undefined) preview = `${preview} · ${n.agent}`
     }
     return {

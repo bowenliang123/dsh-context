@@ -96,9 +96,8 @@ interface ReadState {
 
 function entryBytesOf(entry: AgentEntry): number {
   let bytes = WIRE_BYTES.base + textBytes(entry.id)
-  for (const op of entry.ops) {
+  for (const op of entry.ops)
     bytes += WIRE_BYTES.fileOp + textBytes(op.path) + textBytes(op.tool) + textBytes(op.detail) + textBytes(op.program)
-  }
   return bytes
 }
 

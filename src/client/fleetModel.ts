@@ -611,15 +611,15 @@ export function useFleetDetails(cache?: FleetDetailCache, options: { scopeKey?: 
       ? { pending: markPending(prev.pending, task.ids) }
       : { historyPending: markPending(prev.historyPending, task.ids) })
     let batch: FleetBatch | null
-    if (legacy.current) {
+    if (legacy.current)
       batch = await singlesOf(task)
-    } else {
+    else {
       try {
         batch = await ledger.fetchBatch(task.ids, task.kind, root.current?.id, controller.signal)
       } catch {
-        if (controller.signal.aborted) {
+        if (controller.signal.aborted)
           batch = null
-        } else {
+        else {
           legacy.current = true
           batch = await singlesOf(task)
         }
@@ -667,9 +667,8 @@ export function useFleetDetails(cache?: FleetDetailCache, options: { scopeKey?: 
       const rootEntry: PayloadEntry = { detail, updatedAt: rootStamp, bytes: detailBytes(detail) }
       landedStamp.current.set(rootId, rootStamp)
       factsRef.current.set(rootId, factOf(detail, rootStamp))
-      if (summary !== null) {
+      if (summary !== null)
         for (const id of Object.keys(summary.counts)) countsRef.current.set(id, summary.counts[id])
-      }
       trimFacts(factsRef.current)
       update((prev) => {
         const landedMap = new Map(prev.landed)
@@ -730,15 +729,12 @@ export function useFleetDetails(cache?: FleetDetailCache, options: { scopeKey?: 
       }
     }
     desired.current = next
-    for (const key of [...retryAt.current.keys()]) {
+    for (const key of [...retryAt.current.keys()])
       if (staleStampKey(key, next)) retryAt.current.delete(key)
-    }
-    for (const key of [...attempts.current.keys()]) {
+    for (const key of [...attempts.current.keys()])
       if (staleStampKey(key, next)) attempts.current.delete(key)
-    }
-    for (const key of [...failed.current]) {
+    for (const key of [...failed.current])
       if (staleStampKey(key.replace('@', ':'), next)) failed.current.delete(key)
-    }
     recordCounts()
     if (summaryStamp.current > Number.NEGATIVE_INFINITY) {
       clearSummaryTimer()
@@ -746,9 +742,8 @@ export function useFleetDetails(cache?: FleetDetailCache, options: { scopeKey?: 
         summaryTimer.current = null
         requestSummary(request.rootId, request.rootStamp)
       }, REFRESH_DELAY_MS)
-    } else {
+    } else
       requestSummary(request.rootId, request.rootStamp)
-    }
     if (changed) publish()
     schedule(0)
   }

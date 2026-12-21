@@ -84,9 +84,8 @@ async function readPage(
       if (++folded % FOLD_YIELD_EVENTS === 0) await new Promise(resolve => setTimeout(resolve, 0))
     }
   }
-  if (keyed) {
+  if (keyed)
     cache.set(sessionId, { live, persistence, ...(revision !== undefined ? { revision } : {}), cursor: cut, state })
-  }
   return pageOf(state, beforeSeq, limit)
 }
 
@@ -113,12 +112,10 @@ export function watchCommandPageChannel(
         const sessionId = body !== null && typeof body === 'object' ? (body as { sessionId?: unknown }).sessionId : undefined
         const beforeSeq = body !== null && typeof body === 'object' ? (body as { beforeSeq?: unknown }).beforeSeq : undefined
         const limit = body !== null && typeof body === 'object' ? (body as { limit?: unknown }).limit : undefined
-        if (typeof sessionId !== 'string' || sessionId === '') {
+        if (typeof sessionId !== 'string' || sessionId === '')
           return failure('dsh-context/bad-request', 'missing sessionId')
-        }
-        if (beforeSeq !== undefined && (typeof beforeSeq !== 'number' || !Number.isFinite(beforeSeq) || beforeSeq < 0)) {
+        if (beforeSeq !== undefined && (typeof beforeSeq !== 'number' || !Number.isFinite(beforeSeq) || beforeSeq < 0))
           return failure('dsh-context/bad-request', 'beforeSeq must be a non-negative number')
-        }
         const pageSize = typeof limit === 'number' && Number.isFinite(limit)
           ? Math.min(PAGE_LIMIT_MAX, Math.max(1, Math.floor(limit)))
           : PAGE_LIMIT

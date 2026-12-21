@@ -87,9 +87,8 @@ function partsOf(body: unknown, caps: FactWindow): FactPartRequest | null {
   const requested = data.parts
   if (!Array.isArray(requested)) return { sessionId, parts: FACT_PARTS, window }
   const parts = new Set<string>()
-  for (const entry of requested) {
+  for (const entry of requested)
     if (typeof entry === 'string' && FACT_PARTS.has(entry)) parts.add(entry)
-  }
   return { sessionId, parts: parts.size > 0 ? parts : FACT_PARTS, window }
 }
 
@@ -102,9 +101,8 @@ function pickedValuesOf(block: unknown): Record<string, unknown> | undefined {
   const values = asRecord(asRecord(block)?.values)
   if (values === null) return undefined
   const picked: Record<string, unknown> = {}
-  for (const key of KERNEL_KEYS) {
+  for (const key of KERNEL_KEYS)
     if (values[key] !== undefined) picked[key] = values[key]
-  }
   return Object.keys(picked).length > 0 ? picked : undefined
 }
 

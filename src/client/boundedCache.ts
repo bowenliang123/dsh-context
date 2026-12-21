@@ -161,9 +161,8 @@ export class BoundedCache<K, V> {
 
   private nextExpiry(): number {
     let next = NO_TIMER
-    for (const [key, entry] of this.store) {
+    for (const [key, entry] of this.store)
       if (entry.expiresAt < next && this.evictableAt(entry.value, key)) next = entry.expiresAt
-    }
     return next
   }
 

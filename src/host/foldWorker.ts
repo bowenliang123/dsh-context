@@ -69,9 +69,8 @@ class OverviewFolder {
       }
       const source = asRecord(data?.source)
       if (eventType === 'user/message' && source?.kind === 'user'
-        && typeof event.time === 'number' && Number.isFinite(event.time)) {
+        && typeof event.time === 'number' && Number.isFinite(event.time))
         this.lastPromptAt = event.time
-      }
     }
   }
 
@@ -95,9 +94,9 @@ export function startFoldWorkerChannel(port: FoldPort | null = parentPort): void
     const data = asRecord(message)
     if (data === null) return
     try {
-      if (data.kind === 'begin') {
+      if (data.kind === 'begin')
         folder = new OverviewFolder(asRecord(data.config) ?? {})
-      } else if (data.kind === 'chunk' && folder !== null && Array.isArray(data.events)) {
+      else if (data.kind === 'chunk' && folder !== null && Array.isArray(data.events)) {
         folder.apply(data.events as SessionEvent[])
         port.postMessage({ kind: 'ack' })
       } else if (data.kind === 'end' && folder !== null) {

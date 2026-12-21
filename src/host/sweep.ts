@@ -62,10 +62,8 @@ async function sweep(ctx: Context, table: TableLike): Promise<void> {
       stalled++
     }
   }
-  if (migrated > 0) {
+  if (migrated > 0)
     ctx.logger.info(`dsh-context: compacted ${migrated} persisted contextTimeline row(s) to the head-only shape`)
-  }
-  if (stalled > 0) {
+  if (stalled > 0)
     ctx.logger.warn(`dsh-context: ${stalled} legacy contextTimeline row(s) stayed behind (their sessions refold on the next read)`)
-  }
 }

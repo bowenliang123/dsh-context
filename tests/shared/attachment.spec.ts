@@ -382,9 +382,8 @@ describe('estimateImageTokens', () => {
       [300, 50, 200],
       [8192, 100, 593],
       [16, 8192, 590],
-    ] as const) {
+    ] as const)
       assert.equal(estimateImageTokens(width, height), expected, `${width}x${height}`)
-    }
   })
 
   test('caps every image at 1024 tokens', () => {
@@ -500,9 +499,8 @@ describe('parseVersion', () => {
   })
 
   test('rejects non-semver strings', () => {
-    for (const bad of ['', 'abc', '1.2', '1.2.3.4', '1.2.3-nightly', '1.2.3-rc.x', '0.0.0-dev', 'v1.2.3.4-something']) {
+    for (const bad of ['', 'abc', '1.2', '1.2.3.4', '1.2.3-nightly', '1.2.3-rc.x', '0.0.0-dev', 'v1.2.3.4-something'])
       assert.equal(parseVersion(bad), null, bad)
-    }
   })
 })
 

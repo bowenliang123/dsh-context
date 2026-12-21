@@ -231,9 +231,8 @@ function rpcCallOf(ctx: ClientCtx): ((channel: string, endpoint: string, payload
   try {
     const rpc = asRecord((ctx.get('connection') as ConnectionFace | undefined)?.rpc)
     const fn = rpc?.call
-    if (rpc !== null && typeof fn === 'function') {
+    if (rpc !== null && typeof fn === 'function')
       return (fn as (channel: string, endpoint: string, payload: unknown) => Promise<unknown>).bind(rpc)
-    }
   } catch {}
   return undefined
 }
@@ -275,9 +274,8 @@ export function sessionAddressOf(ctx: ClientCtx, sessionId: string): SessionAddr
     const snapshot = typeof getSnapshot === 'function' ? asRecord((getSnapshot as () => unknown).call(list)) : null
     const row = asRecord(asRecord(snapshot?.byId)?.[sessionId])
     const parentId = row?.parentId
-    if (row?.origin === 'subagent' && typeof parentId === 'string' && parentId !== '' && parentId !== sessionId) {
+    if (row?.origin === 'subagent' && typeof parentId === 'string' && parentId !== '' && parentId !== sessionId)
       return { kind: 'subagent', parentSessionId: parentId, childSessionId: sessionId, mode: 'unknown' }
-    }
   } catch {}
   return plain
 }
@@ -316,9 +314,8 @@ export function openPathVia(ctx: ClientCtx): ((path: string) => void) | undefine
     return (path: string): void => {
       try {
         const out = remote.open({ path })
-        if (out !== null && typeof out === 'object' && typeof (out as { then?: unknown }).then === 'function') {
+        if (out !== null && typeof out === 'object' && typeof (out as { then?: unknown }).then === 'function')
           void (out as Promise<unknown>).catch(() => {})
-        }
       } catch {}
     }
   }

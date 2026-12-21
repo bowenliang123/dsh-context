@@ -268,9 +268,8 @@ describe('history pages', () => {
       atEnd: boolean
       beforeSeq?: number
     } => {
-      if (rev === 1) {
+      if (rev === 1)
         return { rows: all.slice(0, 2), first: 0, last: 1, total: 2, atStart: true, atEnd: true }
-      }
       const end = beforeSeq === undefined ? all.length : all.findIndex(row => row.seq >= beforeSeq)
       const start = Math.max(0, end - 1_000)
       return {

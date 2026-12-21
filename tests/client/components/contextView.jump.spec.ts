@@ -582,9 +582,8 @@ describe('ContextView — the events card\'s boundary rows', () => {
     })
     const originalRect = Reflect.get(Element.prototype, 'getBoundingClientRect')
     const rect = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
-      if (this.classList.contains('lc-chart')) {
+      if (this.classList.contains('lc-chart'))
         return { top: 0, left: 0, right: 400, bottom: 148, width: 400, height: 148, x: 0, y: 0, toJSON: () => null }
-      }
       return originalRect.call(this)
     })
     const ownClientWidth = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'clientWidth')

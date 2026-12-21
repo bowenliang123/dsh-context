@@ -100,9 +100,8 @@ export function watchDetailChannel(
           ? (body as { sessionId?: unknown }).sessionId
           : undefined
         const headOnly = body !== null && typeof body === 'object' && (body as { head?: unknown }).head === true
-        if (typeof sessionId !== 'string' || sessionId === '') {
+        if (typeof sessionId !== 'string' || sessionId === '')
           return failure('dsh-context/bad-request', 'missing sessionId')
-        }
         try {
           const session = getSession(sessionId)
           if (session !== undefined && session !== null) {

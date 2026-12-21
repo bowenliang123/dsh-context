@@ -202,16 +202,14 @@ describe('injection agent labels', () => {
       { type: 'team/member', seq: 1, time: at(), data: { member: { id: '__proto__', name: 'x' } } },
       { type: 'team/member', seq: 1, time: at(), data: { member: { id: 7, name: 'x' } } },
       { type: 'team/member', seq: 1, time: at(), data: { member: { id: 'sid' } } },
-    ] as TimelineEvent[]) {
+    ] as TimelineEvent[])
       assertStable(state, event)
-    }
   })
 
   test('alias ids cap at 512 and head-only rows drop the map', () => {
     const events: TimelineEvent[] = []
-    for (let i = 0; i < 513; i++) {
+    for (let i = 0; i < 513; i++)
       events.push(catalogEvent(i + 1, `agent-${String(i)}`, { mode: 'continuable', label: `task ${String(i)}` }))
-    }
     const capped = driveTimeline(events).state
     assert.equal(capped.agents?.['agent-0']?.catalogLabel, 'task 0')
     assert.equal(capped.agents?.['agent-512'], undefined)

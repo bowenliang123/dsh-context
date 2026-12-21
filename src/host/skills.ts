@@ -85,9 +85,8 @@ async function resolveRegistry(
   }
   if (live !== undefined && live !== null && typeof presets?.serviceFor === 'function') {
     const scoped = asRecord((presets.serviceFor as (agent: unknown, name: string) => unknown).call(presets, live, 'skills'))
-    if (scoped !== null && typeof scoped.list === 'function') {
+    if (scoped !== null && typeof scoped.list === 'function')
       return { registry: scoped as unknown as SkillRegistryLike, scope: live, lease: undefined }
-    }
   }
   const registry = asRecord(ctx.get('skills'))
   if (registry === null || typeof registry.list !== 'function') return null

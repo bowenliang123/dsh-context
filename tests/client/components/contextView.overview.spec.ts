@@ -172,9 +172,8 @@ describe('ContextView — projection guards', () => {
       assertElementCount(m.container, '.lc-deferred-skeleton', 0)
       assert.ok(queryAll(m.container, '.lc-loading-lane').length >= 2, 'the event and file lanes reserve their rows')
       assert.ok(query(m.container, '.lc-cols-main').children.length >= 2)
-      for (const key of ['overview.title', 'stats.title', 'tokens.title', 'timing.title', 'timeline.title', 'browser.title', 'events.title', 'files.title'] as const) {
+      for (const key of ['overview.title', 'stats.title', 'tokens.title', 'timing.title', 'timeline.title', 'browser.title', 'events.title', 'files.title'] as const)
         assert.ok(text(m.container).includes(DICT_EN[key]), `the ${key} card keeps its frame`)
-      }
       await m.unmount()
     }
 

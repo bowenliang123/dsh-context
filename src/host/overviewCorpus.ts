@@ -222,9 +222,8 @@ export function workspaceOf(ctx: Context): WorkspaceState {
         const title = typeof workspace?.title === 'string' && workspace.title !== '' ? workspace.title : undefined
         if (title === undefined || !Array.isArray(workspace?.sessionIds)) continue
         titles.push(title)
-        for (const id of workspace.sessionIds) {
+        for (const id of workspace.sessionIds)
           if (typeof id === 'string' && id !== '' && !groups.has(id)) groups.set(id, title)
-        }
       }
     }
   } catch {
@@ -234,9 +233,8 @@ export function workspaceOf(ctx: Context): WorkspaceState {
   try {
     const value: unknown = registry.archivedSessionIds
     if (Array.isArray(value)) {
-      for (const id of value) {
+      for (const id of value)
         if (typeof id === 'string' && id !== '') archived.add(id)
-      }
     }
   } catch {
     return { archived, groups, titles, signature: revisionOf([titles.join('\u0001'), [...groups].map(([id, title]) => `${id}\u0000${title}`).join('\u0001')]) }
@@ -462,9 +460,8 @@ function mergeActivity(members: readonly (ContextActivity | null)[]): ContextAct
         if (entry[field] === undefined && prev[field] === undefined) continue
         prev[field] = (prev[field] ?? 0) + (entry[field] ?? 0)
       }
-      if (entry.cost !== undefined) {
+      if (entry.cost !== undefined)
         prev.cost = mergeCostUsage(prev.cost, entry.cost) ?? entry.cost
-      }
       if (entry.skills !== undefined) prev.skills = mergeTallies(prev.skills, entry.skills)
       if (entry.tools !== undefined) prev.tools = mergeTallies(prev.tools, entry.tools)
       if (entry.cmds !== undefined) prev.cmds = mergeTallies(prev.cmds, entry.cmds)
@@ -531,9 +528,8 @@ function createdDayOf(activity: ContextActivity | null): string | undefined {
   const days = activity?.days
   if (days === undefined) return undefined
   let first: string | undefined
-  for (const key of Object.keys(days)) {
+  for (const key of Object.keys(days))
     if (first === undefined || key < first) first = key
-  }
   return first
 }
 

@@ -20,12 +20,10 @@ export function artifactsMissing(): boolean {
 
 export function skipReasons(): string[] {
   const reasons: string[] = []
-  if (checkoutMissing()) {
+  if (checkoutMissing())
     reasons.push(`no dsh checkout at ${DSH_REPO} (set DSH_REPO to a deepseek-harness clone with the baseline tags)`)
-  }
-  if (artifactsMissing()) {
+  if (artifactsMissing())
     reasons.push('lib/ is not built — the matrix exercises the BUILT plugin, run `pnpm run build` first')
-  }
   return reasons
 }
 

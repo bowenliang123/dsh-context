@@ -43,9 +43,8 @@ function headFieldsOf(state: TimelineState, skillNames: string[]): Snapshot {
     droppedNodes: 0,
     archive: [],
   }
-  if (state.cost !== undefined) {
+  if (state.cost !== undefined)
     result.cost = copyCostUsage(state.cost)
-  }
   if (state.timing !== undefined) {
     const tools: Record<string, ToolTimingTotals> = {}
     for (const k in state.timing.tools) tools[k] = { ...state.timing.tools[k] }
@@ -61,9 +60,8 @@ function headFieldsOf(state: TimelineState, skillNames: string[]): Snapshot {
     for (const key in state.tokenDays) days[key] = { ...state.tokenDays[key] }
     result.tokenDays = days
   }
-  if (state.systems !== undefined && state.systems.length > 0) {
+  if (state.systems !== undefined && state.systems.length > 0)
     result.systems = state.systems.map(n => ({ ...n }))
-  }
   return result
 }
 
@@ -121,9 +119,8 @@ function skillNamesOf(state: TimelineState): string[] {
   const names = state.totals?.skills
   if (names !== undefined) return Object.keys(names)
   const skills = new Set<string>()
-  for (const e of state.events) {
+  for (const e of state.events)
     if (e.sub === 'skill' && typeof e.name === 'string' && e.name !== '') skills.add(e.name)
-  }
   return [...skills]
 }
 
@@ -173,9 +170,8 @@ export function buildTimelineHead(state: TimelineState): Snapshot {
   const result = headFieldsOf(state, skillNames)
   result.counts = countsOf(state, skillNames.length)
   const last = state.requests.at(-1)
-  if (last !== undefined) {
+  if (last !== undefined)
     result.last = { seq: last.seq, total: last.total, ...(typeof last.prompt === 'number' ? { prompt: last.prompt } : {}) }
-  }
   result.detailRev = state.detailRev ?? 0
   return result
 }

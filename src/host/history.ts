@@ -276,9 +276,8 @@ export function watchHistoryChannel(ctx: Context, bounds: FoldBounds, deps: Hist
           const statRevision = await statRevisionOf(persistence, wanted.sessionId)
           if (statRevision === undefined) {
             const fresh = stateCache.get(wanted.sessionId, entry => entry.persistence === identity)
-            if (fresh !== undefined && Date.now() - fresh.checkedAt < COLD_FRESH_MS) {
+            if (fresh !== undefined && Date.now() - fresh.checkedAt < COLD_FRESH_MS)
               return reply({ ok: true, value: pageValue(fresh.state, false, wanted, fresh) })
-            }
           } else {
             const hit = stateCache.get(wanted.sessionId, entry => entry.persistence === identity && entry.statRevision === statRevision)
             if (hit !== undefined) {

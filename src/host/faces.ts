@@ -33,13 +33,11 @@ export interface CacheProjectionsFace {
 }
 
 export function cachedFaceOf(cache: unknown, registry: unknown): CachedSnapshotFace | undefined {
-  if (cache !== null && typeof cache === 'object' && typeof (cache as CachedSnapshotFace).cachedSnapshot === 'function') {
+  if (cache !== null && typeof cache === 'object' && typeof (cache as CachedSnapshotFace).cachedSnapshot === 'function')
     return cache as CachedSnapshotFace
-  }
   const projections = registry as CacheProjectionsFace | null | undefined
-  if (projections === null || typeof projections !== 'object' || typeof projections.getProjectionsFromCache !== 'function') {
+  if (projections === null || typeof projections !== 'object' || typeof projections.getProjectionsFromCache !== 'function')
     return undefined
-  }
   return {
     cachedSnapshot: (header, keys) => projections.getProjectionsFromCache(header, keys, { acceptLowerFormatVersion: true }),
   }

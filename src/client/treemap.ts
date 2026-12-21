@@ -86,9 +86,8 @@ export function mapOf(view: Assembled, t: Translate, catLabel: (key: string) => 
       if (acc !== undefined) {
         acc.tokens += n.tokens
         acc.count += 1
-      } else {
+      } else
         groups.set(g.gkey, { key: g.gkey, label: g.label, tokens: n.tokens, count: 1, seq: n.seq })
-      }
     }
     for (const g of groups.values()) {
       blocks.push(g.count === 1

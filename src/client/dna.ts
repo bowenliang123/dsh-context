@@ -11,17 +11,14 @@ export type DnaItem =
 
 export function dnaOf(view: Assembled): DnaItem[] {
   const items: DnaItem[] = []
-  if (view.system !== null) {
+  if (view.system !== null)
     items.push({ key: 'sys', cat: 'system', tokens: view.system.tokens, time: view.system.time })
-  }
   if (view.header !== null) {
-    for (const tool of view.header.tools) {
+    for (const tool of view.header.tools)
       items.push({ key: `tool:${tool.name}`, cat: 'tools', tokens: tool.tokens })
-    }
   }
-  for (const n of view.nodes) {
+  for (const n of view.nodes)
     items.push({ key: `n${String(n.seq)}`, cat: n.cat, tokens: n.tokens, node: n, ...(n.time !== undefined ? { time: n.time } : {}) })
-  }
   return items
 }
 
@@ -33,11 +30,10 @@ export function timelineBandsOf(view: Assembled): TimelineBand[] {
   const bands: TimelineBand[] = []
   let off = 0
   for (const it of dnaOf(view)) {
-    if ('node' in it) {
+    if ('node' in it)
       bands.push({ key: it.key, cat: it.cat, tokens: it.tokens, off, color: CAT_COLOR[it.cat], node: it.node })
-    } else {
+    else
       bands.push({ key: it.key, cat: it.cat, tokens: it.tokens, off, color: CAT_COLOR[it.cat] })
-    }
     off += it.tokens
   }
   return bands
@@ -129,9 +125,8 @@ function surfaceMaximaOf(data: ContextTimeline, headers: ContextHeaders | null, 
       const system = systemAt(data, headerAt(headers, seq), seq)
       prevSys = system === null ? undefined : system.tokens
       const header = headerAt(headers, seq)
-      if (header !== null) {
+      if (header !== null)
         prevTools = new Map(header.tools.map(tool => [`tool:${tool.name}`, tool.tokens] as const))
-      }
       continue
     }
     let stepUp = 0
@@ -147,9 +142,8 @@ function surfaceMaximaOf(data: ContextTimeline, headers: ContextHeaders | null, 
     else if (sysDelta < 0) stepDown -= sysDelta
     const header = headerAt(headers, seq)
     const tools = new Map<string, number>()
-    if (header !== null) {
+    if (header !== null)
       for (const tool of header.tools) tools.set(`tool:${tool.name}`, tool.tokens)
-    }
     if (prevTools !== null || tools.size > 0) {
       const before = prevTools ?? new Map<string, number>()
       for (const [key, tokens] of tools) {
@@ -193,9 +187,8 @@ export function dnaDeltaMaximaOf(
     }
   }
   if (!sorted) return fallback()
-  for (let i = 1; i < requests.length; i++) {
+  for (let i = 1; i < requests.length; i++)
     if (requests[i].seq < requests[i - 1].seq) return fallback()
-  }
   if (headers !== null) {
     for (const entry of headers.headers) {
       const names = new Set<string>()

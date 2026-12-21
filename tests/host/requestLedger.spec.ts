@@ -14,9 +14,8 @@ describe('requestLedger timing days', () => {
     assert.deepEqual(days['2026-01-01'], {
       wallMs: 15, ttftMs: 0, genMs: 0, calls: 2, toolsMs: 0, toolBusyMs: 4, toolCalls: 0, idleMs: 2, reasoningMs: 3,
     })
-    for (let index = 0; index < 401; index++) {
+    for (let index = 0; index < 401; index++)
       days = updateTimingDay(days, `day-${String(index).padStart(3, '0')}`, day => { day.calls = 1 })
-    }
     assert.equal(Object.keys(days).length, 400)
     assert.equal(Object.hasOwn(days, 'day-000'), false)
     assert.equal(Object.hasOwn(days, 'day-400'), true)

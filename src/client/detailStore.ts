@@ -340,9 +340,8 @@ export class DetailStore {
       if (old !== null && state === 'ready') {
         const tail = await this.refreshCollection(history, part, old, options)
         rows = tail === 'reload' ? await loadAllHistory<HistoryRow>(history, part, options) : tail
-      } else {
+      } else
         rows = await loadAllHistory<HistoryRow>(history, part, options)
-      }
     } catch {
       rows = null
     }
@@ -399,9 +398,8 @@ export class DetailStore {
   private retryCollections(): void {
     for (const part of ['archive', 'nodes', 'files', 'spans'] as const) {
       const state = this.collectionStates.get(part)
-      if (state === 'failed' || (state === 'ready' && this.collectionRevs.get(part) !== this.acceptedRev)) {
+      if (state === 'failed' || (state === 'ready' && this.collectionRevs.get(part) !== this.acceptedRev))
         this.pendingCollections.add(part)
-      }
     }
     this.runCollectionQueue()
   }
@@ -416,9 +414,8 @@ export class DetailStore {
   private queueCollectionRefresh(): void {
     this.archiveKnownRev = -1
     this.archiveChangedAt = -1
-    for (const part of ['archive', 'nodes', 'files', 'spans'] as const) {
+    for (const part of ['archive', 'nodes', 'files', 'spans'] as const)
       if (this.collectionRevs.has(part) || this.collectionStates.get(part) === 'failed') this.pendingCollections.add(part)
-    }
     this.runCollectionQueue()
   }
 
@@ -699,9 +696,8 @@ export class DetailStore {
         read = await facts.core()
       } catch (error: unknown) {
         threw = true
-        if (error instanceof RouteError && error.status === 404) {
+        if (error instanceof RouteError && error.status === 404)
           return { detail: await this.legacyRead(), disable: true }
-        }
       }
       if (!threw) {
         if (read === null) {
@@ -709,9 +705,8 @@ export class DetailStore {
           return { detail, disable: detail === null }
         }
         if (!('parts' in read)) return { detail: read, disable: true }
-        if ('missing' in read && read.missing?.includes('series') === true) {
+        if ('missing' in read && read.missing?.includes('series') === true)
           return { detail: await this.legacyRead(), disable: true }
-        }
         return { detail: this.withHistory(detailFromFacts(read, this.detail)), disable: false }
       }
     }
@@ -893,9 +888,8 @@ export function detailBytesOf(detail: ContextTimelineDetail): number {
     + (detail.spans?.length ?? 0) * WIRE_BYTES.span
   for (const event of detail.events) {
     bytes += textBytes(event.name) + textBytes(event.detail) + textBytes(event.agent)
-    if (event.items !== undefined) {
+    if (event.items !== undefined)
       for (const item of event.items) bytes += textBytes(item)
-    }
   }
   return bytes
 }

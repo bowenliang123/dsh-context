@@ -7,9 +7,8 @@ import { TOKEN_CURRENT as CURRENT, TOKEN_GENERATED as GENERATED, TOKEN_NODES as 
 
 function totalsOf(input: TokenSequenceInput): Record<string, number> {
   const totals: Record<string, number> = {}
-  for (const slice of tokenSequenceModelOf(input).slices) {
+  for (const slice of tokenSequenceModelOf(input).slices)
     totals[slice.key] = (totals[slice.key] ?? 0) + slice.value
-  }
   return totals
 }
 

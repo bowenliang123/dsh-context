@@ -209,9 +209,8 @@ export function timelineOf(value: unknown): ContextTimeline | null {
     && systemsFastOk(data.systemArchive)
     && timingFastOk(data.timing)
     && costFastOk(data.cost)
-    && costReadFastOk(data.costRead)) {
+    && costReadFastOk(data.costRead))
     return data as unknown as ContextTimeline
-  }
   const safeCurrent: Record<string, unknown> = current !== null && typeof current === 'object' ? current as Record<string, unknown> : {}
   const cost = costOf(data.cost)
   const costRead = costReadOf(data.costRead)
@@ -283,9 +282,8 @@ export function systemsOf(value: unknown): SystemPromptNode[] {
     const node: SystemPromptNode = { seq, time, tokens }
     if (typeof entry.position === 'number' && Number.isFinite(entry.position)) node.position = entry.position
     if (typeof entry.gone === 'number' && Number.isFinite(entry.gone)) node.gone = entry.gone
-    for (const key of ['reset', 'complete', 'rebuilt'] as const) {
+    for (const key of ['reset', 'complete', 'rebuilt'] as const)
       if (entry[key] === true) node[key] = true
-    }
     const sections = systemSectionsOf(entry.sections)
     if (sections !== undefined) node.sections = sections
     out.push(node)
@@ -394,9 +392,8 @@ function timingFastOk(value: unknown): boolean {
   if (value === undefined) return true
   if (value === null || typeof value !== 'object' || Array.isArray(value)) return false
   const t = value as Record<string, unknown>
-  for (const k of ['wallMs', 'ttftMs', 'genMs', 'calls', 'toolsMs', 'toolCalls']) {
+  for (const k of ['wallMs', 'ttftMs', 'genMs', 'calls', 'toolsMs', 'toolCalls'])
     if (typeof t[k] !== 'number') return false
-  }
   for (const k of ['reasoningMs', 'textMs', 'toolArgMs', 'reasoningBlocks', 'textBlocks', 'toolArgBlocks', 'toolBusyMs', 'idleMs', 'speedTokens', 'speedMs']) {
     const v = t[k]
     if (v !== undefined && (typeof v !== 'number' || !Number.isFinite(v) || v < 0)) return false
@@ -532,9 +529,8 @@ function dayEntryOf(key: string, raw: unknown): ActivityDay | undefined {
   if (!DAY_KEY.test(key)
     || entry === null || Array.isArray(entry)
     || typeof tokens !== 'number' || !Number.isFinite(tokens) || tokens < 0
-    || typeof requests !== 'number' || !Number.isFinite(requests) || requests < 0) {
+    || typeof requests !== 'number' || !Number.isFinite(requests) || requests < 0)
     return undefined
-  }
   const turns = nonNegativeOf(entry.turns)
   const toolCalls = nonNegativeOf(entry.toolCalls)
   const toolsMs = nonNegativeOf(entry.toolsMs)

@@ -143,9 +143,8 @@ describe('DetailShadow', () => {
       },
     }, () => observeOf(log(1, 1), reads, disposed))
     const pending = shadow.stateOf('s1')
-    for (let i = 0; i < 600; i++) {
+    for (let i = 0; i < 600; i++)
       harness.emit('session/event', { id: 's1' }, log(1, 1)[1])
-    }
     release!()
     const state = await pending
     assert.equal(state, null, 'the flooded entry dropped; the seed aborted')

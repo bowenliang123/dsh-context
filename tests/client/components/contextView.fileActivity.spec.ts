@@ -760,9 +760,8 @@ describe('ContextView — command panel', () => {
     const head = timeline({ counts: { turns: 1, steps: 2, injects: 0, compactions: 0, prunes: 0 }, detailRev: 2 })
     vi.stubGlobal('fetch', async (_url: string, init?: RequestInit) => {
       const body = typeof init?.body === 'string' ? JSON.parse(init.body) as Record<string, unknown> : {}
-      if ('beforeSeq' in body) {
+      if ('beforeSeq' in body)
         return { ok: true, status: 200, json: async () => ({ ok: true, value: { commands: [], atStart: true, total: 1 } }) }
-      }
       return {
         ok: true,
         status: 200,

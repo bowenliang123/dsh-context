@@ -543,9 +543,8 @@ describe('AgentGraph — cold-relative composition fetch', () => {
       const sessionId = (JSON.parse(init?.body) as { sessionId?: unknown }).sessionId
       calls.push(`${String(url)}:${String(sessionId)}`)
       if (options.reject) throw new Error('transport down')
-      if (options.defer) {
+      if (options.defer)
         return await new Promise((resolve) => { release = resolve })
-      }
       return { ok: true, status: 200, json: async () => ({ ok: true, value: options.nullValue ? null : detailValue(options.head) }) }
     })
     return { calls, release: (value: unknown) => release?.(value) }

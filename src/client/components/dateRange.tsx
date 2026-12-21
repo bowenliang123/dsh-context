@@ -101,7 +101,10 @@ export function makeDateRange(kit: ViewKit): (props: DateRangeProps) => ReactEle
           aria-haspopup="dialog"
           aria-expanded={grid !== null}
           aria-label={t('ov.date.open')}
-          onClick={() => { if (open) { close() } else { show() } }}
+          onClick={() => {
+            if (open) close()
+            else show()
+          }}
         >
           <span className={`lc-dp-half${from === undefined ? ' lc-dp-half-empty' : ''}`}>{from ?? t('ov.date.from')}</span>
           <span className="lc-dp-sep">→</span>

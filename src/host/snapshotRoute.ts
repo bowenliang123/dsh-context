@@ -110,9 +110,8 @@ export function watchSnapshotRoute(
           ? read.body as Record<string, unknown>
           : undefined
         const wanted = body === undefined ? undefined : wantedIdsOf(body)
-        if (wanted === null) {
+        if (wanted === null)
           return failure('dsh-context/bad-request', `at most ${String(SNAPSHOT_IDS_MAX)} ids per request`)
-        }
         const requestedRevision = typeof body?.revision === 'string' && body.revision !== '' ? body.revision : undefined
         const servedKey = wanted === undefined ? 'all' : [...wanted].sort().join('\u0000')
         try {
@@ -140,9 +139,8 @@ export function watchSnapshotRoute(
           const pricingKey = cost === undefined ? '' : cost.ready() ? `ready${cost.version?.() ?? 0}` : 'cold'
           const revision = revisionOf([baseRevision, sourceKey, pricingKey])
           if (requestedRevision !== undefined && requestedRevision === revision
-            && servedRequests?.revision === revision && servedRequests.keys.has(servedKey)) {
+            && servedRequests?.revision === revision && servedRequests.keys.has(servedKey))
             return reply({ ok: true, value: {}, revision, unchanged: true })
-          }
           const values: Record<string, Record<string, unknown>> = {}
           for (const record of records as (ListRecordLike | null)[]) {
             const header = asRecord(record?.header)
@@ -151,16 +149,15 @@ export function watchSnapshotRoute(
             let served: Record<string, unknown> | null = null
             try {
               const session = getSession(id)
-              if (session !== undefined) {
+              if (session !== undefined)
                 served = asRecord(snapshotOf(session, SNAPSHOT_KEYS)?.values)
-              } else {
+              else {
                 const materialization = materialized.get(id)?.materialization
                 if (materialization !== undefined) {
                   const timeline = asRecord(materialization.values.contextTimeline)
                   served = { ...materialization.values, ...(timeline === null ? {} : { contextTimeline: withCost(cost, timeline) }) }
-                } else if (!stale.has(id) && cachedOf !== undefined) {
+                } else if (!stale.has(id) && cachedOf !== undefined)
                   served = asRecord(cachedOf(header, SNAPSHOT_KEYS)?.values)
-                }
               }
             } catch {
               continue

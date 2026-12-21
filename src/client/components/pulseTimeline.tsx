@@ -187,9 +187,8 @@ export const PulseTimeline = memo((props: PulseTimelineProps): ReactElement => {
   )
   const taskHueAt = useMemo(() => {
     const map = new Map<string, string>()
-    for (const [ownerId, tasks] of tasksByAgent) {
+    for (const [ownerId, tasks] of tasksByAgent)
       for (const task of tasks) map.set(task.id, hueOf(ownerId))
-    }
     return map
   }, [hueOf, tasksByAgent])
   const pointsAt = useMemo(() => {

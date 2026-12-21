@@ -115,9 +115,8 @@ export class DetailShadow {
 
   private sweep(): void {
     const now = Date.now()
-    for (const [id, entry] of this.entries) {
+    for (const [id, entry] of this.entries)
       if (this.expiryOf(entry) <= now) this.entries.delete(id)
-    }
     this.scheduleSweep()
   }
 

@@ -377,9 +377,8 @@ describe('session/end-seed', () => {
     const { def, state } = driveTimeline(inherited)
     const before = state.cost
     assert.ok(before !== undefined)
-    for (const data of [undefined, null, {}, { inherited: 'yes' }, { inherited: 1 }, { inherited: null }]) {
+    for (const data of [undefined, null, {}, { inherited: 'yes' }, { inherited: 1 }, { inherited: null }])
       assert.equal(def.apply(state, endSeed(3, data)), state, `data ${JSON.stringify(data)} must not reset`)
-    }
     assert.equal(state.cost, before)
   })
 })

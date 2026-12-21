@@ -68,9 +68,8 @@ export function stripBandAt(bands: readonly { leftPct: number; widthPct: number 
     if (bands[mid].leftPct <= pct) {
       hit = mid
       lo = mid + 1
-    } else {
+    } else
       hi = mid - 1
-    }
   }
   return hit
 }

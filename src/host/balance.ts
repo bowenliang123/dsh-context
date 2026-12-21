@@ -181,9 +181,8 @@ export function accountBalanceOf(value: unknown): PlatformBalance | null {
   const granted = walletAmountsOf(result.bonusWallets)
   if (toppedUp === null || granted === null) return null
   const currencies: string[] = []
-  for (const currency of [...toppedUp.keys(), ...granted.keys()]) {
+  for (const currency of [...toppedUp.keys(), ...granted.keys()])
     if (!currencies.includes(currency)) currencies.push(currency)
-  }
   const balances = currencies.map((currency) => {
     const grantedAmount = granted.get(currency) ?? 0
     const toppedUpAmount = toppedUp.get(currency) ?? 0

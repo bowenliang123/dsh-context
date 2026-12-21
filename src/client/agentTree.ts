@@ -148,9 +148,9 @@ export function agentStatsOf(values: Record<string, unknown> | undefined): Agent
   const breakdown = contextBreakdownOf(values?.contextBreakdown)
   const usage = tokenUsageOf(values?.tokenUsage)
   let head: Headline | null = null
-  if (timeline !== null) {
+  if (timeline !== null)
     head = headlineOf(timeline, pressure, breakdown)
-  } else if (pressure !== null) {
+  else if (pressure !== null) {
     const tokens = typeof pressure.projectedTokens === 'number' ? pressure.projectedTokens
       : typeof pressure.pressureTokens === 'number' ? pressure.pressureTokens
         : null
@@ -287,9 +287,8 @@ export function agentForestOf(
   const rows = familyRowsOf(snapshot, currentId)
   if (rows === null || currentId === undefined || currentId === '') return null
 
-  if (!rows.has(currentId)) {
+  if (!rows.has(currentId))
     rows.set(currentId, { running: false, blank: false, updatedAt: 0 })
-  }
 
   let root = currentId
   const chain = new Set<string>([currentId])
@@ -408,9 +407,8 @@ export function subagentCostFoldOf(
   landed?: ReadonlyMap<string, ContextTimeline>,
 ): SubagentCostFold {
   const rows = familyRowsOf(snapshot)
-  if (rows === null || currentId === undefined || currentId === '') {
+  if (rows === null || currentId === undefined || currentId === '')
     return { usage: null, cold: [], count: 0, costRead: null }
-  }
   const descendants = familyDescendantsOf(rows, currentId)
   const parts: SessionCostUsage[] = []
   const cold: string[] = []
@@ -426,9 +424,8 @@ export function subagentCostFoldOf(
     if (values?.contextTimeline === undefined) {
       if (head === undefined) cold.push(kid.id)
       else timeline = head
-    } else {
+    } else
       timeline = timelineOf(values.contextTimeline)
-    }
     if (timeline?.cost !== undefined) parts.push(timeline.cost)
     const read = timeline?.costRead
     if (read !== undefined) {
@@ -614,9 +611,8 @@ export function neighborhoodOf(forest: AgentForest, id: string | null): Set<stri
     if (n.id === id) {
       found = true
       if (n.parentId !== undefined) related.add(n.parentId)
-    } else if (n.parentId === id) {
+    } else if (n.parentId === id)
       related.add(n.id)
-    }
   }
   return found ? related : null
 }
@@ -627,9 +623,8 @@ export function runningOnlyForestOf(forest: AgentForest): AgentForest {
   const keepChainOf = (id: string | undefined): void => {
     for (let cur = id; cur !== undefined && !keep.has(cur); cur = parentOf.get(cur)) keep.add(cur)
   }
-  for (const node of forest.nodes) {
+  for (const node of forest.nodes)
     if (node.running) keepChainOf(node.id)
-  }
   keepChainOf(forest.nodes.find(node => node.isCurrent)?.id)
   return {
     nodes: forest.nodes.filter(node => keep.has(node.id)),
@@ -674,9 +669,8 @@ export function barSegments(parts: PartsPart[], pct: number | null, fallbackColo
     segs.push({ key: 'fill', color: fallbackColor, share: occ, free: false })
     acc = occ
   }
-  if (pct !== null && acc < 1) {
+  if (pct !== null && acc < 1)
     segs.push({ key: 'free', color: '', share: 1 - acc, free: true })
-  }
   return segs
 }
 

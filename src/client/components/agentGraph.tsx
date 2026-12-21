@@ -159,9 +159,8 @@ export function makeAgentGraph(
       const point = graph.points.get(heardFocus)
       const el = stageRef.current
       /* v8 ignore next 1 */
-      if (point !== undefined && el !== null && (point.y < el.scrollTop || point.y + cardHeight > el.scrollTop + el.clientHeight)) {
+      if (point !== undefined && el !== null && (point.y < el.scrollTop || point.y + cardHeight > el.scrollTop + el.clientHeight))
         scrollToPos(el, { top: Math.max(0, point.y - 24) })
-      }
       /* v8 ignore next 1 */
       const card = stageRef.current?.querySelector<HTMLElement>(`[data-agent="${CSS.escape(heardFocus)}"]`) ?? null
       scrollIntoViewIfPossible(card, { block: 'center', behavior: 'smooth' })

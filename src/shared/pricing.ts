@@ -261,9 +261,8 @@ function catalogCandidates(book: ModelBook, model: string): PriceCandidate[] {
 
 function labsOf(candidates: readonly PriceCandidate[]): Set<string> {
   const labs = new Set<string>()
-  for (const candidate of candidates) {
+  for (const candidate of candidates)
     if (candidate.lab !== undefined) labs.add(candidate.lab)
-  }
   return labs
 }
 
@@ -464,9 +463,8 @@ function mergeInto(out: SessionCostUsage, usage: SessionCostUsage | null | undef
 export function mergeCostUsage(...usages: (SessionCostUsage | null | undefined)[]): SessionCostUsage | null {
   const out: SessionCostUsage = {}
   let any = false
-  for (const usage of usages) {
+  for (const usage of usages)
     if (mergeInto(out, usage)) any = true
-  }
   return any ? out : null
 }
 

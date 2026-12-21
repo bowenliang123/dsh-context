@@ -95,9 +95,8 @@ export function makeFleetView(
     }, [detailNodes, details.landed, details.historyLanded])
     const delegationSource = useMemo(() => {
       const map = new Map<string, FleetDetail>()
-      for (const [id, fact] of details.facts) {
+      for (const [id, fact] of details.facts)
         map.set(id, { messages: [], delegations: [...fact.delegations], truncated: false })
-      }
       return map
     }, [details.facts])
     const comms = useMemo(() => mergeComms(landedDetails), [landedDetails])

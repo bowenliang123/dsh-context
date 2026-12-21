@@ -110,9 +110,8 @@ describe('mapOf grouping', () => {
       ],
     }), kit.t, kit.catLabel)
     assert.deepEqual(cats.map(c => c.cat), ['system', 'tools', 'user', 'assistant', 'tool'])
-    for (const c of cats) {
+    for (const c of cats)
       assert.equal(c.tokens, c.blocks.reduce((acc, b) => acc + b.tokens, 0))
-    }
   })
 
   test('a category past the fold cap keeps its top blocks and folds the tail into one “more” block; exactly at the cap no fold happens', () => {

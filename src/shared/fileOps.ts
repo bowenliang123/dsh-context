@@ -112,14 +112,12 @@ function searchFilesOf(meta: unknown): { path: string; hits: number }[] | null {
     for (const f of m.files) {
       if (f === null || typeof f !== 'object') continue
       const group = f as { path?: unknown; matches?: unknown }
-      if (typeof group.path === 'string' && group.path !== '' && Array.isArray(group.matches)) {
+      if (typeof group.path === 'string' && group.path !== '' && Array.isArray(group.matches))
         files.push({ path: group.path, hits: group.matches.length })
-      }
     }
   } else if (m.shape === 'paths' && Array.isArray(m.paths)) {
-    for (const p of m.paths) {
+    for (const p of m.paths)
       if (typeof p === 'string' && p !== '') files.push({ path: p, hits: 0 })
-    }
   }
   return files.length > 0 ? files : null
 }

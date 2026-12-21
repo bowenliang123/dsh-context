@@ -233,9 +233,8 @@ function capsOf(mode: FleetDetailMode): FleetCaps {
       listMax: Number.POSITIVE_INFINITY,
     }
   }
-  if (mode === 'history') {
+  if (mode === 'history')
     return { promptMax: PROMPT_TEXT_MAX, replyMax: REPLY_TEXT_MAX, messageMax: MESSAGE_TEXT_MAX, listMax: Number.POSITIVE_INFINITY }
-  }
   return { promptMax: PROMPT_TEXT_MAX, replyMax: REPLY_TEXT_MAX, messageMax: MESSAGE_TEXT_MAX, listMax: MESSAGES_MAX }
 }
 
@@ -615,9 +614,8 @@ export function watchFleetChannel(
       }
       const serveBatch = async (request: FleetBatchRequest): Promise<Response> => {
         const observe = observeOf(ctx)
-        if (observe === undefined) {
+        if (observe === undefined)
           return reply({ ok: true, value: { rows: {}, missing: request.ids, total: request.ids.length } })
-        }
         const rows: Record<string, FleetDetail> = {}
         const missing: string[] = []
         const admitted = await coldReads.admit(async () => {
@@ -678,9 +676,8 @@ export function watchFleetChannel(
         }
         const sessionId = record?.sessionId
         const mode = detailModeOf(body)
-        if (typeof sessionId !== 'string' || sessionId === '') {
+        if (typeof sessionId !== 'string' || sessionId === '')
           return failure('dsh-context/bad-request', 'missing sessionId')
-        }
         try {
           if (record?.summary === true) return await serveSummary(sessionId)
           const observe = observeOf(ctx)

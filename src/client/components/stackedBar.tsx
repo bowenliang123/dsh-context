@@ -60,9 +60,8 @@ export function makeStackedBar(kit: ViewKit): (props: StackedBarProps) => ReactE
       const floor = Math.min(minBand, 100 / visible.length)
       let pinned = 0
       let pinnedRaw = 0
-      for (const s of shares) {
+      for (const s of shares)
         if (s < floor) { pinned += 1; pinnedRaw += s }
-      }
       if (pinned === 0) return visible.map(p => p.value / scale * 100)
       const restRoom = 100 - pinned * floor
       const restRaw = 100 - pinnedRaw

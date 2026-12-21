@@ -31,9 +31,8 @@ describe('tokenTurnTicksOf', () => {
       [req(1)],
       [req(1), req(undefined)],
       [req(1), req(Number.NaN)],
-    ] as (RequestRecord[] | undefined)[]) {
+    ] as (RequestRecord[] | undefined)[])
       assert.deepEqual(tokenTurnTicksOf(model, requests, 1_000), [])
-    }
     assert.deepEqual(tokenTurnTicksOf({ slices: [], turnEnds: new Map([[1, 200], [2, 500]]) }, [req(1), req(2)], 1_000), [])
     assert.deepEqual(tokenTurnTicksOf(model, [req(1), req(2)], 0), [])
     assert.deepEqual(tokenTurnTicksOf(modelOf([[1, 500]]), [req(1), req(2)], 1_000), [])

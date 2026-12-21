@@ -140,9 +140,8 @@ describe('Session panel stat previews', () => {
     const plot = query(m.container, '.lc-psec-plot')
     Object.defineProperty(plot, 'getBoundingClientRect', { configurable: true, value: () => domRect(820, 300, 336, 52) })
     const stats = statsOf(m.container)
-    for (const stat of stats) {
+    for (const stat of stats)
       Object.defineProperty(stat, 'getBoundingClientRect', { configurable: true, value: () => domRect(820, 380, 60, 18) })
-    }
     const tips = tipsOf()
     for (const tip of tips) {
       Object.defineProperty(tip, 'offsetWidth', { configurable: true, get: () => 200 })

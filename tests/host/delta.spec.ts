@@ -17,12 +17,10 @@ function archiveState(count: number, options: { rev?: boolean; systems?: boolean
   const state = createTimelineState()
   if (options.rev !== false) state.detailRev = 7
   if (options.systems === true) state.systems = [{ seq: 0, time: 0, tokens: 5 }]
-  for (let seq = 1; seq <= count; seq++) {
+  for (let seq = 1; seq <= count; seq++)
     state.archived.push({ seq, time: seq, cat: 'assistant', tokens: 10, gone: 1001 })
-  }
-  for (let seq = count + 1; seq <= 1000; seq++) {
+  for (let seq = count + 1; seq <= 1000; seq++)
     state.surface.push({ seq, time: seq, cat: 'user', tokens: 10 })
-  }
   return state
 }
 

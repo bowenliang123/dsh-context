@@ -53,9 +53,8 @@ describe('estimateMessage', () => {
     for (const block of [
       { type: 'tool-result', content: [{ type: 'text', text: 'ok' }] },
       { type: 'mystery', payload: { a: 1 } },
-    ]) {
+    ])
       assert.equal(estimateMessage({ content: [block] }), 4 + Math.ceil(JSON.stringify(block).length / 4) + 4)
-    }
   })
 
   test('image blocks price through the vision calculator only with two finite dimensions', () => {
@@ -125,9 +124,8 @@ describe('injectionSourceName', () => {
       { kind: 'agent-instructions', changes: [null] },
       { kind: 'agent-instructions', changes: [] },
       { kind: 'agent-instructions' },
-    ]) {
+    ])
       assert.equal(injectionSourceName(source), 'agent-instructions')
-    }
     assert.equal(injectionSourceName({ kind: 'plugin', plugin: 'dsh-agent-presets' }), 'dsh-agent-presets')
     assert.equal(injectionSourceName({ kind: 'plugin', plugin: '' }), 'plugin')
     assert.equal(injectionSourceName({ kind: 'goal' }), 'goal')

@@ -76,12 +76,10 @@ export function makeEventText(t: Translate): {
     if (ev.kind === 'prune') return { lead: '', tail: t('ev.prune') }
     if (ev.kind === 'model') return { lead: '', tail: t('ev.model', { a: ev.from || '?', b: ev.to || '?' }) }
     if (ev.kind === 'mode') return { lead: '', tail: modeLabelOf(t, ev.name) }
-    if (ev.kind === 'agent') {
+    if (ev.kind === 'agent')
       return { lead: t('ev.agentSpawn'), tail: (ev.name ? ` · ${ev.name}` : '') + (ev.detail ? ` · ${ev.detail}` : '') }
-    }
-    if (ev.kind === 'goal-create' || ev.kind === 'goal-complete' || ev.kind === 'team-task-complete') {
+    if (ev.kind === 'goal-create' || ev.kind === 'goal-complete' || ev.kind === 'team-task-complete')
       return { lead: t(`timeline.ms.${ev.kind}`), tail: ev.name ? ` · ${ev.name}` : '' }
-    }
     if (ev.kind === 'todo-add') {
       const count = ev.count ?? 1
       return { lead: t('timeline.ms.todo-add'), tail: count > 1 ? ` · ×${String(count)}` : '' }
@@ -125,9 +123,8 @@ export function makeEventText(t: Translate): {
       }
       return null
     }
-    if (typeof ev.turn === 'number' && typeof ev.step === 'number') {
+    if (typeof ev.turn === 'number' && typeof ev.step === 'number')
       return t('events.at', { t: ev.turn, s: ev.step })
-    }
     return null
   }
 
@@ -137,12 +134,10 @@ export function makeEventText(t: Translate): {
 function syncTitles(root: HTMLElement): void {
   const labels = root.querySelectorAll<HTMLElement>('.lc-event-label')
   const clipped: HTMLElement[] = []
-  for (const el of labels) {
+  for (const el of labels)
     if (el.scrollWidth > el.clientWidth) clipped.push(el)
-  }
-  for (const el of labels) {
+  for (const el of labels)
     el.title = el.getAttribute('data-tip') ?? ''
-  }
   for (const el of clipped) {
     const tip = el.getAttribute('data-tip')
     const label = el.textContent || ''

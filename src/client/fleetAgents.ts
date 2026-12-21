@@ -16,9 +16,8 @@ import type { FleetMemberInfo } from '../shared/types'
 export function attestedNamesOf(rows: readonly CommsRow[]): Map<string, string> {
   const names = new Map<string, string>()
   for (const row of rows) {
-    if (row.from !== undefined && row.fromName !== undefined && !names.has(row.from)) {
+    if (row.from !== undefined && row.fromName !== undefined && !names.has(row.from))
       names.set(row.from, row.fromName)
-    }
   }
   return names
 }
@@ -97,9 +96,8 @@ export function fallbackAgentOf(
   const known = attested.get(party)
   if (known !== undefined) return { id: party, name: known, role: 'other', self: false, hue: NEUTRAL_HUE }
   const title = titles.get(party)
-  if (title !== undefined) {
+  if (title !== undefined)
     return { id: party, name: title, role: 'other', self: false, hue: NEUTRAL_HUE, description: party }
-  }
   return {
     id: party,
     name: party === UNKNOWN_PARTY ? t('fleet.comms.unknown') : t('fleet.comms.agentId', { id: shortIdOf(party) }),

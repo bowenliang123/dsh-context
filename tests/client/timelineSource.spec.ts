@@ -487,9 +487,8 @@ describe('useTimelineSource', () => {
     const first = new Promise<ReturnType<typeof response>>(res => { resolve = res })
     const second = new Promise<ReturnType<typeof response>>(res => { resolveSecond = res })
     vi.stubGlobal('fetch', (input: unknown) => {
-      if (isWatchUrl(input)) {
+      if (isWatchUrl(input))
         return Promise.resolve({ ok: true, json: async () => ({ ok: true, value: null }) })
-      }
       calls++
       return calls === 1 ? first : second
     })

@@ -159,9 +159,8 @@ describe('CommandPanel — filtering, search, sort', () => {
       if (hit === undefined) throw new Error(`chip not found: ${label}`)
       return hit
     }
-    for (const [label, cls] of [['All', 'all'], ['Failed', 'failed'], ['Slow', 'slow'], ['Background', 'background']] as const) {
+    for (const [label, cls] of [['All', 'all'], ['Failed', 'failed'], ['Slow', 'slow'], ['Background', 'background']] as const)
       assert.ok(chip(label).className.includes(`lc-cmd-chip-${cls}`), `the ${label} chip carries its tone class`)
-    }
     assert.ok(chip('All').className.includes('lc-gran-on'), 'All starts active')
     await click(chip('Failed'))
     assert.equal(rowTexts(m.container).length, 1)
@@ -578,9 +577,8 @@ describe('CommandPanel — empty and channel states', () => {
     const row = query(m.container, '.lc-cmd-row')
     await click(row)
     const detail = textOfElement(m.container, '.lc-cmd-detail')
-    for (const part of ['fetch it', 'exit 28', '40.0s', '/repo/deep', 'timeout 40.0s', '30.0k chars', 'truncated', 'stderr', 'timed out', 'sandbox denied', 'signal SIGTERM', 'asked full']) {
+    for (const part of ['fetch it', 'exit 28', '40.0s', '/repo/deep', 'timeout 40.0s', '30.0k chars', 'truncated', 'stderr', 'timed out', 'sandbox denied', 'signal SIGTERM', 'asked full'])
       assert.ok(detail.includes(part), `detail shows: ${part}`)
-    }
     assert.ok(textOfElement(m.container, '.lc-cmd-full').includes('curl -s https://x'), 'the full command lands verbatim')
     const reveal = query(m.container, '.lc-cmd-detail .lc-find-btn')
     assert.ok((reveal.getAttribute('title') ?? '').includes('T3 S2'), 'the action carries the step stamp')

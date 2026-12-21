@@ -58,9 +58,8 @@ export async function postRouteEnvelope<T>(
 ): Promise<RouteEnvelope<T>> {
   const envelope = await readEnvelope(route, body, options)
   const revision = revisionOf(envelope)
-  if (envelope.unchanged === true) {
+  if (envelope.unchanged === true)
     return { value: null, unchanged: true, ...(revision === undefined ? {} : { revision }) }
-  }
   if (envelope.value === null) return { value: null, unchanged: false, ...(revision === undefined ? {} : { revision }) }
   const value = decode(envelope.value)
   if (value === null) throw new RouteError(`${PLUGIN_NAME}: ${options.label ?? route} read malformed`)

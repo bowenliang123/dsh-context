@@ -392,9 +392,8 @@ describe('timingOf', () => {
   test('optional split and block fields stay ABSENT when absent, pass through when well-formed, and drop alone when hostile', () => {
     const bare = timingOf(wellFormed)
     assert.ok(bare !== null)
-    for (const k of ['reasoningMs', 'textMs', 'toolArgMs', 'reasoningBlocks', 'textBlocks', 'toolArgBlocks']) {
+    for (const k of ['reasoningMs', 'textMs', 'toolArgMs', 'reasoningBlocks', 'textBlocks', 'toolArgBlocks'])
       assert.equal(Object.hasOwn(bare, k), false, `${k} stays absent`)
-    }
     const split = { reasoningMs: 5_000, textMs: 2_000, toolArgMs: 3_000, reasoningBlocks: 3, textBlocks: 1, toolArgBlocks: 9 }
     assert.deepEqual(timingOf({ ...wellFormed, ...split }), { ...wellFormed, ...split })
     const out = timingOf({ ...wellFormed, reasoningMs: 'x', textMs: -5, toolArgMs: 1_000, reasoningBlocks: 'x', textBlocks: -1, toolArgBlocks: 4 })
@@ -556,9 +555,8 @@ describe('timelineOf — timing integration', () => {
       return out.timing as TimingTotals
     }
     assert.deepEqual(sanitized({ ...timing, wallMs: 'x' }), { ...timing, wallMs: 0 })
-    for (const tools of [null, [{ calls: 1, ms: 1 }], 5]) {
+    for (const tools of [null, [{ calls: 1, ms: 1 }], 5])
       assert.deepEqual(sanitized({ ...timing, tools }), { ...timing, tools: {} })
-    }
     assert.deepEqual(sanitized({ ...timing, tools: { bash: null } }), { ...timing, tools: {} })
     assert.deepEqual(sanitized({ ...timing, tools: { bash: 5 } }), { ...timing, tools: {} })
     assert.deepEqual(sanitized({ ...timing, tools: { bash: { calls: 'x', ms: 1 } } }), { ...timing, tools: {} })

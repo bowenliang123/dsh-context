@@ -5,9 +5,8 @@ import type { ViewKit } from '../viewkit'
 export function makeNodeText(kit: ViewKit): (n: SurfaceNode) => string {
   const { t } = kit
   return function nodeText(n: SurfaceNode): string {
-    if (n.cat === 'tool') {
+    if (n.cat === 'tool')
       return t('node.toolResult') + (n.tool ? ` ← ${n.tool}` : '') + (n.err ? ' ⚠' : '')
-    }
     if (n.skill) return `Skill: ${n.skill}`
     if (n.calls) return t('node.calls') + n.calls.join(', ')
     if (n.text) return n.form === 'snapshot' ? t('node.snapshot') + n.text : n.text

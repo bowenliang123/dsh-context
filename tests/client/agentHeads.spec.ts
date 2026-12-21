@@ -552,9 +552,8 @@ describe('makeAgentHeads per-id detail fallback', () => {
     const gate = new Promise<void>((resolve) => { release = resolve })
     let detailCalls = 0
     vi.stubGlobal('fetch', async (url: unknown) => {
-      if (String(url).includes('heads')) {
+      if (String(url).includes('heads'))
         return { ok: true, status: 200, json: async () => ({ ok: true, value: {} }) }
-      }
       detailCalls++
       await gate
       return {

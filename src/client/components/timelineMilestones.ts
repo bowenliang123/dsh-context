@@ -163,9 +163,8 @@ export function milestonesOf(
 }
 
 export function milestoneJumpSeq(group: MilestoneGroup): number {
-  for (const entry of group.entries) {
+  for (const entry of group.entries)
     if (!isMetricEntry(entry) && entry.events.length > 0) return entry.events[0].seq
-  }
   return group.targetSeq
 }
 
@@ -282,9 +281,8 @@ export function fitBandItemsOf(
     if (last !== null && item.x - last.to < FIT_CLUSTER_PX) {
       last.members.push(item.group)
       last.to = item.x
-    } else {
+    } else
       buckets.push({ members: [item.group], from: item.x, to: item.x })
-    }
   }
   const items: MilestoneBandItem[] = buckets.map((bucket) => {
     const group = bucket.members.length === 1 ? bucket.members[0] : mergeCluster(bucket.members)

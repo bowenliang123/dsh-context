@@ -786,9 +786,8 @@ describe('apiRoutePairing', () => {
       [HOST_BACKFILL_ROUTE, BACKFILL_ROUTE],
       [HOST_ATTACHMENT_ROUTE, ATTACHMENT_ROUTE],
       [HOST_OVERVIEW_ROUTE, OVERVIEW_ROUTE],
-    ]) {
+    ])
       assert.equal(client, host.slice(1), `${host} and ${client} lost their pairing`)
-    }
   })
 })
 })
@@ -867,12 +866,10 @@ describe('Config validator (cordis Standard Schema face)', () => {
 describe('preference fields (the Config-form generation surface)', () => {
   test('every preference is volatile-marked; the bounds are not', () => {
     const dict = Config.dict ?? {}
-    for (const pref of ['defaultPlacement', 'defaultGranularity', 'defaultTimelineMode', 'defaultTimelineMetric', 'defaultDeltaBase', 'defaultToolSort', 'defaultFileSort', 'insightsEntry', 'overviewAutoSteps', 'defaultOverviewRange', 'fleetTab', 'sessionPanelCard', 'balanceSource', 'promptPrefix', 'promptSuffix']) {
+    for (const pref of ['defaultPlacement', 'defaultGranularity', 'defaultTimelineMode', 'defaultTimelineMetric', 'defaultDeltaBase', 'defaultToolSort', 'defaultFileSort', 'insightsEntry', 'overviewAutoSteps', 'defaultOverviewRange', 'fleetTab', 'sessionPanelCard', 'balanceSource', 'promptPrefix', 'promptSuffix'])
       assert.equal((dict[pref] as z['dict'] extends undefined ? never : { meta?: { volatile?: boolean } }).meta?.volatile, true, pref)
-    }
-    for (const bound of ['maxRequestSteps', 'maxKeptTurns', 'maxEvents', 'maxNodes', 'maxArchiveNodes', 'maxFileOps']) {
+    for (const bound of ['maxRequestSteps', 'maxKeptTurns', 'maxEvents', 'maxNodes', 'maxArchiveNodes', 'maxFileOps'])
       assert.notEqual((dict[bound] as { meta?: { volatile?: boolean } }).meta?.volatile, true, bound)
-    }
   })
 
   test('preferences resolve to defaults, stale values degrade, and stored values survive', () => {

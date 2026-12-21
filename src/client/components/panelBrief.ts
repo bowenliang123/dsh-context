@@ -110,15 +110,13 @@ export function briefTipRowsOf(
 ): TipBriefLine[] {
   const lines: TipBriefLine[] = []
   const opener = row.opener
-  if (opener !== undefined && opener.text !== undefined && opener.text !== '') {
+  if (opener !== undefined && opener.text !== undefined && opener.text !== '')
     lines.push({ color: CAT_COLOR.user, tag: t('brief.turn'), text: opener.text })
-  }
   const inputs = row.inputs
     .map(node => briefInputLine(node, convOf(node.seq), t, workspace))
     .filter((line): line is TipBriefLine => line !== null)
-  if (row.hiddenInputs !== undefined && inputs.length > 0) {
+  if (row.hiddenInputs !== undefined && inputs.length > 0)
     inputs[inputs.length - 1] = { ...inputs[inputs.length - 1], more: t('brief.more', { n: row.hiddenInputs }) }
-  }
   lines.push(...inputs)
   const response = row.response
   if (response !== undefined) {

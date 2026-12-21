@@ -175,9 +175,8 @@ function rowsOf(response: unknown): readonly unknown[] {
   let payload: unknown = response
   if (payload !== null && typeof payload === 'object' && 'ok' in payload) {
     const r = payload as { ok?: unknown; value?: unknown }
-    if (r.ok !== true || r.value === null || typeof r.value !== 'object') {
+    if (r.ok !== true || r.value === null || typeof r.value !== 'object')
       throw new Error('history rpc failed')
-    }
     payload = r.value
   }
   if (payload === null || typeof payload !== 'object') throw new Error('history rpc failed')

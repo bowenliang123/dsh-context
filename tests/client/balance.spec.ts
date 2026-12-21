@@ -144,9 +144,8 @@ describe('platformBalancesOf', () => {
   })
 
   test('a malformed or hostile non-null arm degrades to absent while the other arm survives', () => {
-    for (const bad of [undefined, null, 'balances', [], {}, { account: ACCOUNT_BALANCE }, { api: API_BALANCE }]) {
+    for (const bad of [undefined, null, 'balances', [], {}, { account: ACCOUNT_BALANCE }, { api: API_BALANCE }])
       assert.equal(platformBalancesOf(bad), null, JSON.stringify(bad))
-    }
     assert.deepEqual(platformBalancesOf({ account: { isAvailable: true }, api: API_BALANCE }), { account: null, api: API_BALANCE }, 'a malformed account arm never blanks a readable API arm')
     assert.deepEqual(platformBalancesOf({ account: ACCOUNT_BALANCE, api: { balances: 'CNY' } }), { account: ACCOUNT_BALANCE, api: null })
     const hostile = new Proxy({}, { get() { throw new Error('hostile') } })
@@ -369,9 +368,8 @@ describe('overviewValue', () => {
 
 describe('overviewValueOf', () => {
   test('garbage, a missing revision, and a payload without a part reject', () => {
-    for (const bad of [null, undefined, 7, 'x', [], {}, { revision: '' }, { revision: 7 }, { revision: 'r1' }]) {
+    for (const bad of [null, undefined, 7, 'x', [], {}, { revision: '' }, { revision: 7 }, { revision: 'r1' }])
       assert.equal(overviewValueOf(bad), null, `${JSON.stringify(bad)} decodes to null`)
-    }
     assert.equal(overviewValueOf({ revision: 'r1', pricingReady: true }), null, 'no part selects nothing')
     assert.equal(overviewValueOf({ revision: 'r1', pricingReady: true, other: 1 }), null)
     assert.equal(overviewValueOf({ revision: 'r1', pricingReady: 'yes', days: [] }), null, 'pricingReady must be a boolean')
@@ -498,9 +496,8 @@ describe('overviewValueOf', () => {
       ['coverage unreadable', { coverage: { ...BASE_COVERAGE, unreadable: 'x' } }],
       ['coverage garbage', { coverage: 7 }],
     ]
-    for (const [label, over] of cases) {
+    for (const [label, over] of cases)
       assert.equal(overviewValueOf(summaryValue({ summary: summaryRaw(over) })), null, `${label} rejects`)
-    }
   })
 
   test('summary coverage keeps the unreadable sessions it can decode', () => {
@@ -627,9 +624,8 @@ describe('overviewValueOf', () => {
       ['total', { page: { items: [], index: 0, count: 1, total: null } }],
       ['page record', { page: 7 }],
     ]
-    for (const [label, over] of bads) {
+    for (const [label, over] of bads)
       assert.equal(overviewValueOf(pageValue(over)), null, `${label} rejects`)
-    }
     const hostileGroups = overviewValueOf(pageValue({
       page: { items: [], index: 0, count: 1, total: 0, scopeTotal: 0, groups: [null, { key: '' }, { key: 'w' }, { key: 'w', count: -1 }, { key: 'ok', count: 2 }] },
     }))
@@ -664,9 +660,8 @@ describe('overviewValueOf', () => {
       ['stats list', { tally: { field: 'tools', stats: {} } }],
       ['field', { tally: { field: 'other', stats: [] } }],
     ]
-    for (const [label, over] of bads) {
+    for (const [label, over] of bads)
       assert.equal(overviewValueOf(tallyValue(over)), null, `${label} rejects`)
-    }
   })
 
   test('a malformed selected part rejects instead of falling through to another part', () => {

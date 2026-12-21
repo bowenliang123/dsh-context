@@ -80,9 +80,8 @@ export function watchDeltaChannel(
         const sessionId = body?.sessionId
         const seq = seqOf(body?.seq)
         const baseSeq = seqOf(body?.baseSeq)
-        if (typeof sessionId !== 'string' || sessionId === '' || seq === undefined || baseSeq === undefined) {
+        if (typeof sessionId !== 'string' || sessionId === '' || seq === undefined || baseSeq === undefined)
           return failure('dsh-context/bad-request', 'sessionId, seq and baseSeq are required')
-        }
 
         try {
           const session = getSession?.(sessionId)

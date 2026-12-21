@@ -47,9 +47,8 @@ function metricOf(el: HTMLElement, name: 'clientWidth' | 'clientHeight'): number
 }
 
 function rectFor(el: HTMLElement): DOMRect | null {
-  if (listRectConfig !== null && el.classList.contains(listRectConfig.className)) {
+  if (listRectConfig !== null && el.classList.contains(listRectConfig.className))
     return makeRect(0, listRectConfig.width, listRectConfig.height)
-  }
   if (rectConfig === null || !el.classList.contains(rectConfig.selector)) return null
   const parent = el.parentElement
   const siblings = parent === null

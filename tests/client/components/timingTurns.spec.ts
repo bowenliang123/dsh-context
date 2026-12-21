@@ -44,9 +44,8 @@ describe('timingTurnTicksOf', () => {
       [req(1, 1_000), req(undefined, 2_000)],
       [req(1, 1_000), req(Number.NaN, 2_000)],
       [req(1, 1_000), { ...req(2, 2_000), time: Number.NaN }],
-    ] as (RequestRecord[] | undefined)[]) {
+    ] as (RequestRecord[] | undefined)[])
       assert.deepEqual(timingTurnTicksOf(spans, requests, 2_000), [])
-    }
     assert.deepEqual(timingTurnTicksOf([], [req(1, 1_000), req(2, 2_000)], 2_000), [])
     assert.deepEqual(timingTurnTicksOf(spans, [req(1, 1_000), req(2, 2_000)], 0), [])
   })

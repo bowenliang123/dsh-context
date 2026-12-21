@@ -63,9 +63,8 @@ describe('ContextBrowser live surface', () => {
     await clickDeltaBase(m, 'prev step')
     assertElementCount(m.container, '.lc-br-cat-row', 7)
     const cats = queryAll(m.container, '.lc-br-cat')
-    for (const [index, c] of CATS.entries()) {
+    for (const [index, c] of CATS.entries())
       assert.equal(cats[index].style.getPropertyValue('--lc-cat-hue'), c.color, 'category rows carry their cat color as the tint hue')
-    }
     assert.ok(text(catRow(m, 'user')).includes('1 Items'))
     assert.ok(queryAll(m.container, '.lc-br-cat')[ROW.inject].className.includes('lc-br-cat-empty'), 'empty category is marked')
     await pickStep(m, '7')

@@ -166,9 +166,8 @@ export function makeRequestDetail(
     const prev = props.prev ?? null
     const deltas = CATS.map(c => delta ? (req[c.key] || 0) - (prev !== null ? prev[c.key] || 0 : 0) : 0)
     let net = 0
-    if (delta) {
+    if (delta)
       for (const d of deltas) net += d
-    }
     const parts = delta
       ? CATS.map((c, i) => ({ key: c.key, color: c.color, value: Math.abs(deltas[i]) }))
       : partsOf(req)

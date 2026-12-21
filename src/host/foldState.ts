@@ -110,14 +110,12 @@ export function deriveHeadState(val: unknown): TimelineState | undefined {
     fileOps: [],
     archived: [],
   } as unknown as TimelineState
-  for (const rec of commands) {
+  for (const rec of commands)
     if (typeof rec.call === 'string') noteCommandCall(state, rec.call)
-  }
   if (pendingCodeCmds !== undefined) {
     for (const records of Object.values(pendingCodeCmds)) {
-      for (const rec of records) {
+      for (const rec of records)
         if (typeof rec.call === 'string') noteCommandCall(state, rec.call)
-      }
     }
   }
   trimHeadState(state)
@@ -277,15 +275,13 @@ export function stateBytesOf(state: TimelineState): number {
   for (const node of state.archived) bytes += nodeBytesOf(node)
   for (const node of state.systems ?? []) bytes += systemBytesOf(node)
   for (const node of state.systemArchive ?? []) bytes += systemBytesOf(node)
-  for (const op of state.fileOps) {
+  for (const op of state.fileOps)
     bytes += WIRE_BYTES.fileOp + textBytes(op.path) + textBytes(op.tool) + textBytes(op.detail) + textBytes(op.program)
-  }
   for (const rec of state.commands) bytes += commandBytesOf(rec)
   for (const event of state.events) {
     bytes += WIRE_BYTES.event + textBytes(event.name) + textBytes(event.detail) + textBytes(event.agent)
-    if (event.items !== undefined) {
+    if (event.items !== undefined)
       for (const item of event.items) bytes += textBytes(item)
-    }
   }
   for (const key in state.callNames) {
     const entry = state.callNames[key]
@@ -326,14 +322,12 @@ export function archiveWindowOf(
       && (state.archived[drop].gone ?? Infinity) <= oldestReq) drop++
   }
   if (state.archived.length - drop > tail) drop = state.archived.length - tail
-  if (drop === 0) {
+  if (drop === 0)
     return { archive: state.archived, ...(state.archiveFloor !== undefined ? { archiveFloor: state.archiveFloor } : {}) }
-  }
   const stateFloor = state.archiveFloor
   const dropFloor = state.archived[drop - 1].gone
-  if (stateFloor === undefined && dropFloor === undefined) {
+  if (stateFloor === undefined && dropFloor === undefined)
     return { archive: state.archived.slice(drop) }
-  }
   return { archive: state.archived.slice(drop), archiveFloor: Math.max(stateFloor ?? 0, dropFloor ?? 0) }
 }
 
@@ -348,9 +342,8 @@ export function surfaceWindowOf(state: TimelineState, tail: number, archiveTail:
   const window: SurfaceNodeWindow = { nodes, droppedNodes, archive: archive.archive }
   if (droppedNodes > 0) {
     let floor = 0
-    for (const node of overflow) {
+    for (const node of overflow)
       if (node.cat !== 'inject' && node.cat !== 'skill') floor = Math.max(floor, node.seq)
-    }
     window.surfaceFloor = floor
   }
   if (archive.archiveFloor !== undefined) window.archiveFloor = archive.archiveFloor

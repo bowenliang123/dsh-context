@@ -780,9 +780,8 @@ const props = { activity: activityOf(60), state: 'ready' as const, onRetry: unde
 
 async function measureRows(height = MEASURED): Promise<void> {
   const observer = ControlledResizeObserver.rowObserver(target => target.classList.contains('lc-fa-slot'))
-  for (const target of [...observer.targets]) {
+  for (const target of [...observer.targets])
     await act(async () => { observer.settle(height, target) })
-  }
 }
 
 function activeRowTitle(): string | null {

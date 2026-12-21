@@ -244,9 +244,8 @@ function fakeOverviewCache(state: Harness['state']): FakeOverviewCache {
     },
     probe: async (ids) => {
       const warm = new Set<string>()
-      for (const id of ids) {
+      for (const id of ids)
         if (state.cachedSessions.has(id)) warm.add(id)
-      }
       return { warm, identities: new Map(state.cachedIdentities), rebuild: new Set(state.diskRebuild) }
     },
     refresh: async (ids, known, host) => {
@@ -435,9 +434,9 @@ export function boot(options: BootOptions = {}): Promise<Harness> {
       return options.listSessions === undefined ? state.records : options.listSessions()
     },
   })
-  if (options.noColdFaces === true) {
+  if (options.noColdFaces === true)
     ctx.provide('sessionProjectionCache', {})
-  } else {
+  else {
     ctx.provide('sessionProjectionCache', {
       cachedSnapshot: (header: { id?: string }) => {
         if (cacheMode.throwCached) throw new Error('cache read failed')
@@ -448,11 +447,11 @@ export function boot(options: BootOptions = {}): Promise<Harness> {
       },
     })
   }
-  if (options.sessionsWithoutGet === true) {
+  if (options.sessionsWithoutGet === true)
     ctx.provide('sessions', {})
-  } else if (options.sessionsGetThrows === true) {
+  else if (options.sessionsGetThrows === true)
     ctx.provide('sessions', { get: () => { throw new Error('registry broke') } })
-  } else {
+  else {
     ctx.provide('sessions', {
       get: (id: string) => (state.liveSeq[id] === undefined
         ? undefined
@@ -488,9 +487,8 @@ export function boot(options: BootOptions = {}): Promise<Harness> {
   }
   const dispose = watchOverviewRoute(ctx, fakeCost(() => state.costReady), fakeBackfill(state), routeOptions)
   return (async () => {
-    for (let index = 0; index < 300 && !routes.has(OVERVIEW_ROUTE); index++) {
+    for (let index = 0; index < 300 && !routes.has(OVERVIEW_ROUTE); index++)
       await new Promise(resolve => setTimeout(resolve, 1))
-    }
     assert.ok(routes.has(OVERVIEW_ROUTE), 'the overview route registered')
     return { ctx, routes, dispose, warm: () => dispose.warm(), cache: cache as FakeOverviewCache, calls, cacheMode, state }
   })()

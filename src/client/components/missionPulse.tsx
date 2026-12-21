@@ -208,9 +208,8 @@ function workSegmentsOf(groups: readonly PulseWorkGroup[]): WorkSegment[] {
       segments.push({ key: group.key, group, from: 0, to: group.items.length - 1 })
       continue
     }
-    for (let from = 0; from < group.items.length; from += WORK_SEGMENT_MAX) {
+    for (let from = 0; from < group.items.length; from += WORK_SEGMENT_MAX)
       segments.push({ key: `${group.key}#${from}`, group, from, to: Math.min(from + WORK_SEGMENT_MAX, group.items.length) - 1 })
-    }
   }
   return segments
 }

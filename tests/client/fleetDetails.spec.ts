@@ -449,9 +449,8 @@ describe('useFleetDetails — defaults and degradation', () => {
   test('an owned cache and the default options load through the real fetchers', async () => {
     vi.stubGlobal('fetch', (_url: unknown, init: { body: string }) => {
       const body = JSON.parse(init.body) as { summary?: boolean; batch?: { ids: string[] } }
-      if (body.summary === true) {
+      if (body.summary === true)
         return Promise.resolve({ ok: true, json: () => Promise.resolve({ ok: true, value: { rootId: 'root', detail: { messages: [], truncated: false }, members: [], familySize: 1, counts: {} } }) } as Response)
-      }
       const rows: Record<string, unknown> = {}
       for (const id of body.batch?.ids ?? []) rows[id] = { messages: [], messagesTotal: 1, truncated: false }
       return Promise.resolve({ ok: true, json: () => Promise.resolve({ ok: true, value: { rows, missing: [], total: Object.keys(rows).length } }) } as Response)

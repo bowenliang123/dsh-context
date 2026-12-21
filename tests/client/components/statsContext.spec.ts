@@ -571,9 +571,8 @@ describe('StatsContext — the subagent split (injected seat)', () => {
         assert.ok(ownTip.includes('for deepseek · deepseek-v4-flash.'))
         assert.ok(!ownTip.includes('glm-5.3-flash'), 'the own tip never borrows a subagent face')
         const subTip = costTipOf(m.container, 'sub')
-        for (const part of ['every descendant subagent session', 'all levels', 'for zhipuai · glm-5.3-flash.']) {
+        for (const part of ['every descendant subagent session', 'all levels', 'for zhipuai · glm-5.3-flash.'])
           assert.ok(subTip.includes(part), `the sub tip carries: ${part}`)
-        }
       }
       await m.unmount()
     }

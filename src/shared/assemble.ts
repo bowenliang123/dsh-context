@@ -23,9 +23,8 @@ export interface AssembleSource {
 export function headerAt(headers: ContextHeaders | null, seq: number | null): HeaderRecord | null {
   if (headers === null || headers.headers.length === 0) return null
   if (seq === null) return headers.headers[headers.headers.length - 1]
-  for (let i = headers.headers.length - 1; i >= 0; i--) {
+  for (let i = headers.headers.length - 1; i >= 0; i--)
     if (headers.headers[i].seq < seq) return headers.headers[i]
-  }
   return null
 }
 
@@ -80,25 +79,22 @@ export function systemAt(
 export function assemble(data: AssembleSource, headers: ContextHeaders | null, seq: number | null): Assembled {
   const live = seq === null
   let nodes: SurfaceNode[]
-  if (live) {
+  if (live)
     nodes = data.nodes.slice()
-  } else {
+  else {
     const picked: SurfaceNode[] = []
-    for (const n of data.nodes) {
+    for (const n of data.nodes)
       if (n.seq < seq) picked.push(n)
-    }
-    for (const n of data.archive) {
+    for (const n of data.archive)
       if (n.seq < seq && n.gone !== undefined && n.gone > seq) picked.push(n)
-    }
     nodes = picked
   }
   nodes.sort((a, b) => a.seq - b.seq)
 
   const droppedNodes = data.droppedNodes ?? 0
   let missingLive = 0
-  if (droppedNodes > 0 && (live || (data.surfaceFloor !== undefined && seq > data.surfaceFloor))) {
+  if (droppedNodes > 0 && (live || (data.surfaceFloor !== undefined && seq > data.surfaceFloor)))
     missingLive = droppedNodes
-  }
   const approximate = !live
     && data.archiveFloor !== undefined
     && seq < data.archiveFloor

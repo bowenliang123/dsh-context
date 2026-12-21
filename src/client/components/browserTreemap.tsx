@@ -173,9 +173,8 @@ export function makeBrowserTreemap(kit: ViewKit): (props: BrowserTreemapProps) =
       if (props.onHoverKey !== undefined) props.onHoverKey(null)
     }
 
-    if (cats.length === 0) {
+    if (cats.length === 0)
       return <div className="lc-map-empty">{props.emptyLabel ?? t('browser.mapEmpty')}</div>
-    }
 
     return (
       <div className={`lc-map${tip !== null ? ' lc-map-dim' : ''}`} ref={wrapRef} onMouseLeave={leave}>

@@ -93,9 +93,8 @@ export function makeHeatmap(kit: ViewKit): (props: HeatmapProps) => ReactElement
                   {column.map((cell) => {
                     if (cell.future) return <span key={cell.key} className="lc-heat-cell lc-heat-future" aria-hidden="true" />
                     const level = cell.entry === undefined ? 0 : levelOf(metricValueOf(cell.entry), max)
-                    if (cell.entry === undefined) {
+                    if (cell.entry === undefined)
                       return <span key={cell.key} className="lc-heat-cell lc-heat-0" data-lc-tip={cell.key} />
-                    }
                     const picked = props.selected === cell.key
                     const label = `${cell.key}\n${t('ov.heat.sessions', { n: cell.entry.sessions })}\n${t('ov.heat.tokens', { n: fmt(cell.entry.tokens) })}`
                     return (

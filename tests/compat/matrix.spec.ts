@@ -105,13 +105,11 @@ describe.skipIf(reasons.length > 0)('compat matrix — real dsh sources per base
       assert.equal(service, true, 'the deepseekAccount getBalance face')
       assert.equal(accountProvider, true, 'the account getBalance implementation')
       assert.equal(bundle, true, 'the base bundle mounts the account service')
-      for (const [index, id] of balance.stockIds.ids.entries()) {
+      for (const [index, id] of balance.stockIds.ids.entries())
         assert.equal(stockHits[index], true, `the DeepSeek stock entry id: ${id}`)
-      }
       for (const [pIndex, provider] of balance.providerFiles.entries()) {
-        for (const [nIndex, needle] of provider.needles.entries()) {
+        for (const [nIndex, needle] of provider.needles.entries())
           assert.equal(providerHits[pIndex][nIndex], true, `provider seam: ${needle}`)
-        }
       }
     })
 
@@ -133,9 +131,8 @@ describe.skipIf(reasons.length > 0)('compat matrix — real dsh sources per base
       const hits = await Promise.all(needles.map(([file, needle]) =>
         staging.dshHasString(baseline.tag, needle, file),
       ))
-      for (const [index, [file, needle]] of needles.entries()) {
+      for (const [index, [file, needle]] of needles.entries())
         assert.equal(hits[index], true, `sliced-fold seam: ${needle} in ${file}`)
-      }
     })
 
     for (const slot of staging.SLOT_SEAMS) {
@@ -212,9 +209,8 @@ describe.skipIf(reasons.length > 0)('compat matrix — real dsh sources per base
       const hits = await Promise.all(guide.fields.map(field =>
         staging.dshHasString(baseline.tag, field, guide.file),
       ))
-      for (const [index, field] of guide.fields.entries()) {
+      for (const [index, field] of guide.fields.entries())
         assert.equal(hits[index], true, `guide-entry field: ${field}`)
-      }
     })
 
     test('client: the session-jump seam of this generation (issue #90)', async () => {
@@ -273,27 +269,24 @@ describe.skipIf(reasons.length > 0)('compat matrix — real dsh sources per base
       const hits = await Promise.all(tree.needles.map(needle =>
         staging.dshHasString(baseline.tag, needle, tree.file),
       ))
-      for (const [index, needle] of tree.needles.entries()) {
+      for (const [index, needle] of tree.needles.entries())
         assert.equal(hits[index], true, `JsonTree seam: ${needle}`)
-      }
     })
 
     test('client: the command panel\'s coloring seam', async () => {
       const hits = await Promise.all(baseline.client.codeHighlight.map(({ file, needle }) =>
         staging.dshHasString(baseline.tag, needle, file),
       ))
-      for (const [index, { needle, what }] of baseline.client.codeHighlight.entries()) {
+      for (const [index, { needle, what }] of baseline.client.codeHighlight.entries())
         assert.equal(hits[index], true, `${what} (${needle})`)
-      }
     })
 
     test('client: the icon seams resolve on this generation (primitives.ts)', async () => {
       const hits = await Promise.all(staging.ICON_SEAMS.map(name =>
         staging.dshHasString(baseline.tag, name, 'packages/client/ui-primitives/src/**'),
       ))
-      for (const [index, name] of staging.ICON_SEAMS.entries()) {
+      for (const [index, name] of staging.ICON_SEAMS.entries())
         assert.equal(hits[index], true, `icon seam: ${name}`)
-      }
     })
 
     test('host: the fold\'s event vocabulary for this generation exists in the durable log', async () => {
@@ -308,9 +301,8 @@ describe.skipIf(reasons.length > 0)('compat matrix — real dsh sources per base
         Promise.all(sg.loopNeedles.map(needle => staging.dshHasString(baseline.tag, needle, sg.loopFile))),
         staging.dshHasString(baseline.tag, 'prepend: true', sg.prependProofFile),
       ])
-      for (const [index, needle] of sg.loopNeedles.entries()) {
+      for (const [index, needle] of sg.loopNeedles.entries())
         assert.equal(loops[index], true, `loop seam: ${needle}`)
-      }
       assert.equal(prepend, true, 'the prepend listener option the guard rides')
     })
 
@@ -322,9 +314,8 @@ describe.skipIf(reasons.length > 0)('compat matrix — real dsh sources per base
         staging.dshHasString(baseline.tag, prompt.loaderVolatileNeedle, prompt.loaderVolatileFile),
       ])
       assert.equal(section, true, 'the ordered-section face')
-      for (const [index, anchor] of prompt.orderAnchors.entries()) {
+      for (const [index, anchor] of prompt.orderAnchors.entries())
         assert.equal(anchors[index], true, `order anchor: ${anchor}`)
-      }
       assert.equal(loaderVolatile, true, 'the loader volatile-only commit')
     })
 

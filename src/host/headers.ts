@@ -68,9 +68,8 @@ function recordOf(event: SessionEvent): StoredHeaderRecord | null {
     tools: tools.map((t): StoredHeaderTool => {
       const tool = (t !== null && typeof t === 'object' ? t : {}) as { name?: unknown; plugin?: unknown }
       const entry: StoredHeaderTool = { name: typeof tool.name === 'string' ? tool.name : '?', tokens: estimateToolSchema(t) }
-      if (typeof tool.plugin === 'string' && tool.plugin !== '') {
+      if (typeof tool.plugin === 'string' && tool.plugin !== '')
         entry.plugin = tool.plugin
-      }
       return entry
     }),
   }

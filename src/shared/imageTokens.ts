@@ -64,9 +64,8 @@ function safeResize(height: number, width: number, paddedHeight: number, paddedW
   if (direct.numTokens <= MAX_IMAGE_TOKENS) return direct
   const solved = solveResizeRatio(height, width, MAX_IMAGE_TOKENS)
   /* v8 ignore next 3 */
-  if (solved.numTokens > MAX_IMAGE_TOKENS) {
+  if (solved.numTokens > MAX_IMAGE_TOKENS)
     throw new Error(`image tokens: no grid fits ${width}x${height}`)
-  }
   return solved
 }
 

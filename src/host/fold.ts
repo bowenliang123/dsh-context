@@ -130,9 +130,8 @@ function removeSurfaceSeqs(st: TimelineState, claimed: ReadonlySet<number>, gone
       st.sums[n.cat] -= n.tokens
       applyLiveSubsets(st, n, -1)
       removed.push(n)
-    } else {
+    } else
       kept.push(n)
-    }
   }
   archiveRemoved(st, removed, goneSeq, bounds)
   st.surface = kept
@@ -192,19 +191,18 @@ function applySurface(
     }
     if (typeof srcId === 'string') {
       const kept: Record<string, { name: string; start: number; day?: string; argsRaw?: string; transport?: true }> = {}
-      for (const k in st.callNames) {
+      for (const k in st.callNames)
         if (k !== srcId) kept[k] = st.callNames[k]
-      }
       st.callNames = kept
     }
     if (message?.isError === true) node.err = true
-  } else if (source?.kind === 'skill-invocation') {
+  } else if (source?.kind === 'skill-invocation')
     node.skill = typeof source.name === 'string' ? source.name : '?'
-  } else if (source?.kind === 'plugin') {
+  else if (source?.kind === 'plugin') {
     if (source.form === 'notice' && typeof source.summary === 'string') node.text = source.summary
-    else if (source.form === 'snapshot' && Array.isArray(source.sections)) {
+    else if (source.form === 'snapshot' && Array.isArray(source.sections))
       node.text = source.sections.map(s => s?.name).filter(Boolean).join(', ').slice(0, 80)
-    } else {
+    else {
       const ptext = firstText(message?.content)
       if (ptext !== '') node.text = ptext
     }
@@ -275,9 +273,8 @@ const STEP_BEATS_MAX = 1024
 export function applyTimeline(state: TimelineState, event: TimelineEvent, bounds: FoldBounds): TimelineState {
   if (event.type === 'subagent/catalog' || event.type === 'team/member'
     || state.stepStart === undefined || state.stepBeatsFull === true
-    || !Number.isFinite(event.time) || event.time < 0) {
+    || !Number.isFinite(event.time) || event.time < 0)
     return applyTimelineEvent(state, event, bounds)
-  }
   const beats = state.stepBeats
   const next = beats !== undefined && beats.length >= STEP_BEATS_MAX
     ? { ...state, stepBeats: [], stepBeatsFull: true }
@@ -325,17 +322,15 @@ function applyTimelineEvent(state: TimelineState, event: TimelineEvent, bounds: 
         s.toolsTokens = estimateToolsTotal(tools)
         if (header.config && typeof header.config.model === 'string') s.model = header.config.model
         if (header.config && typeof header.config.provider === 'string') s.provider = header.config.provider
-        if (header.config && typeof header.config.reasoningEffort === 'string' && header.config.reasoningEffort !== '') {
+        if (header.config && typeof header.config.reasoningEffort === 'string' && header.config.reasoningEffort !== '')
           s.reasoningEffort = header.config.reasoningEffort
-        } else {
+        else
           delete s.reasoningEffort
-        }
         const maxOutputTokens = header.config?.maxTokens
-        if (typeof maxOutputTokens === 'number' && Number.isFinite(maxOutputTokens) && maxOutputTokens > 0) {
+        if (typeof maxOutputTokens === 'number' && Number.isFinite(maxOutputTokens) && maxOutputTokens > 0)
           s.maxOutputTokens = maxOutputTokens
-        } else {
+        else
           delete s.maxOutputTokens
-        }
         if ((data?.reason === 'change' || data?.reason === 'resume') && s.model && s.lastModel && s.model !== s.lastModel) {
           pushEvent(s, { seq: event.seq, time: event.time, kind: 'model', from: s.lastModel, to: s.model })
           countModelSwitch(s)
@@ -352,9 +347,8 @@ function applyTimelineEvent(state: TimelineState, event: TimelineEvent, bounds: 
         if (op !== null) {
           dropSystems(s, n => n.seq < op.start || n.seq > op.end, event.seq)
           const claimed = new Set<number>()
-          for (const n of s.surface) {
+          for (const n of s.surface)
             if (n.seq >= op.start && n.seq <= op.end) claimed.add(n.seq)
-          }
           if (removeSurfaceSeqs(s, claimed, event.seq, bounds).removed.length > 0) bumpDetailRev(s)
         }
         pushSystem(s, {
@@ -437,9 +431,8 @@ function applyTimelineEvent(state: TimelineState, event: TimelineEvent, bounds: 
         }
         if (state.pendingCodeCmds === undefined) return bumpTrimmedCommand(callId) ?? state
         const s = ensure([])
-        if (!patchBufferedCommand(s, state.pendingCodeCmds, callId, rec => ({ ...rec, start: startedAt }))) {
+        if (!patchBufferedCommand(s, state.pendingCodeCmds, callId, rec => ({ ...rec, start: startedAt })))
           return bumpTrimmedCommand(callId) ?? state
-        }
         break
       }
       case 'job/settled': {
@@ -458,9 +451,8 @@ function applyTimelineEvent(state: TimelineState, event: TimelineEvent, bounds: 
         const pendingCmds = state.pendingCodeCmds
         if (pendingCmds === undefined) return bumpTrimmedCommand(callId) ?? state
         const s = ensure([])
-        if (!patchBufferedCommand(s, pendingCmds, callId, rec => jobOutcomePatch(rec, status, finishedAt, data?.detail))) {
+        if (!patchBufferedCommand(s, pendingCmds, callId, rec => jobOutcomePatch(rec, status, finishedAt, data?.detail)))
           return bumpTrimmedCommand(callId) ?? state
-        }
         break
       }
       case 'tool/ptc-dispatch-start': {
@@ -489,9 +481,8 @@ function applyTimelineEvent(state: TimelineState, event: TimelineEvent, bounds: 
         if (!buffered && transportParent === undefined && bounded === starts) return state
         const s = ensure(buffered && bounds.headOnly === true ? ['commandCalls'] : [])
         if (bounded !== starts) s.pendingCodeStarts = bounded
-        if (transportParent !== undefined) {
+        if (transportParent !== undefined)
           s.callNames = { ...state.callNames, [transportParent]: { ...state.callNames[transportParent], transport: true } }
-        }
         if (!buffered) break
         const rec: CommandStateRecord = commandRecordOf({
           seq: event.seq,
@@ -607,9 +598,8 @@ function applyTimelineEvent(state: TimelineState, event: TimelineEvent, bounds: 
         const activeMs = durOf(start.time, event.time) - waitMs
         const last = state.requests.at(-1)
         const responseTime = last !== undefined && last.seq === state.stepRequestSeq ? last.time : undefined
-        if (responseTime !== undefined && last !== undefined) {
+        if (responseTime !== undefined && last !== undefined)
           s.requests[s.requests.length - 1] = { ...last, activeMs }
-        }
         const painted: TimingSpan[] = []
         for (const span of state.stepSpans ?? []) {
           const from = Math.max(start.time, span.start)
@@ -634,9 +624,8 @@ function applyTimelineEvent(state: TimelineState, event: TimelineEvent, bounds: 
         idleMs += carveWindows(flushed, 'other', cursor, event.time, residueIdle)
         if (bounds.headOnly !== true) s.spans = [...state.spans, ...flushed]
         let toolBusyMs = 0
-        for (const span of flushed) {
+        for (const span of flushed)
           if (span.kind === 'tools') toolBusyMs += span.end - span.start
-        }
         if (timing.toolBusyMs !== undefined) timing.toolBusyMs += toolBusyMs
         if (idleMs > 0) timing.idleMs = (timing.idleMs ?? 0) + idleMs
         const day = dayKeyOf(start.time)
@@ -708,9 +697,8 @@ function applyTimelineEvent(state: TimelineState, event: TimelineEvent, bounds: 
               rec.name = label
               node.name = label
             }
-            if (source?.form === 'notice' && typeof source.summary === 'string' && source.summary !== '') {
+            if (source?.form === 'notice' && typeof source.summary === 'string' && source.summary !== '')
               rec.detail = source.summary
-            }
           }
           pushEvent(s, rec)
           countInject(s)
@@ -734,9 +722,8 @@ function applyTimelineEvent(state: TimelineState, event: TimelineEvent, bounds: 
         bumpDetailRev(s)
         const node = applySurface(s, event, event.type, toolMsg, bounds)
         if (node.tool === ASK_USER_TOOL) s.humanInputs = (s.humanInputs ?? 0) + 1
-        if (pendingEntry?.name === ASK_USER_TOOL && state.stepStart !== undefined) {
+        if (pendingEntry?.name === ASK_USER_TOOL && state.stepStart !== undefined)
           s.stepWaits = [...(state.stepWaits ?? []), { start: pendingEntry.start, end: event.time }]
-        }
         if (pendingEntry !== undefined) {
           if (bounds.headOnly !== true) {
             const ops = opsOfCall({
@@ -785,9 +772,8 @@ function applyTimelineEvent(state: TimelineState, event: TimelineEvent, bounds: 
             ...(typeof program === 'string' && program !== '' ? { program } : {}),
           })))
           const kept: Record<string, FileOpRecord[]> = {}
-          for (const k in s.pendingCodeOps) {
+          for (const k in s.pendingCodeOps)
             if (k !== srcId) kept[k] = s.pendingCodeOps[k]
-          }
           if (Object.keys(kept).length > 0) s.pendingCodeOps = kept
           else delete s.pendingCodeOps
         }
@@ -798,9 +784,8 @@ function applyTimelineEvent(state: TimelineState, event: TimelineEvent, bounds: 
             if (next.status !== 'running') tallyRun(s, next)
           }
           const kept: Record<string, CommandStateRecord[]> = {}
-          for (const k in s.pendingCodeCmds) {
+          for (const k in s.pendingCodeCmds)
             if (k !== srcId) kept[k] = s.pendingCodeCmds[k]
-          }
           if (Object.keys(kept).length > 0) s.pendingCodeCmds = kept
           else delete s.pendingCodeCmds
         }
@@ -822,9 +807,8 @@ function applyTimelineEvent(state: TimelineState, event: TimelineEvent, bounds: 
             }
           }
         }
-        if ((node.cat === 'tool' || node.cat === 'skill') && node.tool !== undefined && node.tool !== '') {
+        if ((node.cat === 'tool' || node.cat === 'skill') && node.tool !== undefined && node.tool !== '')
           tallyTool(s, node.tool)
-        }
         break
       }
       case 'assistant/message': {
@@ -908,9 +892,8 @@ function applyTimelineEvent(state: TimelineState, event: TimelineEvent, bounds: 
             if (output !== null) addOutputSpeed(timing, full, output, genMs)
             const decoded = decodeSpans.map(span => ({ kind: span.kind, ms: durOf(span.start, span.end) }))
             for (const span of decoded) addDecodeSpan(timing, span.kind, span.ms)
-            if (ledgerDay !== null) {
+            if (ledgerDay !== null)
               s.timingDays = addDecodeTimingDay(s.timingDays, ledgerDay, { ttftMs, genMs, outputTokens: output, spans: decoded })
-            }
           }
         }
         const currentBefore = currentContextOf(state)
@@ -926,9 +909,11 @@ function applyTimelineEvent(state: TimelineState, event: TimelineEvent, bounds: 
         if (generatedAnswers > 0) s.generatedAnswerTokens = (s.generatedAnswerTokens ?? 0) + generatedAnswers
         const generatedCalls = asstNode.callTokens ?? 0
         if (generatedCalls > 0) s.generatedCallTokens = (s.generatedCallTokens ?? 0) + generatedCalls
-        if (usageIn !== null && ledgerDay !== null) s.tokenDays = addRequestTokens(s.tokenDays, ledgerDay, currentBefore, usageIn, {
-          reasoning: generated, answers: generatedAnswers, calls: generatedCalls,
-        })
+        if (usageIn !== null && ledgerDay !== null) {
+          s.tokenDays = addRequestTokens(s.tokenDays, ledgerDay, currentBefore, usageIn, {
+            reasoning: generated, answers: generatedAnswers, calls: generatedCalls,
+          })
+        }
         break
       }
       case 'session/end-seed': {

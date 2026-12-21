@@ -109,9 +109,8 @@ export function timelineMaxima(requests: RequestRecord[], delta: boolean): { max
       }
       if (up > maxUp) maxUp = up
     }
-  } else {
+  } else
     for (const req of requests) if (req.total > maxTotal) maxTotal = req.total
-  }
   return { maxTotal, maxUp }
 }
 
