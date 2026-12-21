@@ -83,6 +83,7 @@ Complete ALL of these before ANY commit(except only version code changes):
   - Load and run the [code-review](https://github.com/mattpocock/skills/blob/main/skills/engineering/code-review/SKILL.md) skill on all changes.
   - Subagent prompts
     - Replace "Under 400 words" with "Under 1500 words".
+    - Also consider `docs/host-client-principles.md`.
     - Give background to skip re-collection: intent, untouched related files with line numbers, dsh facts and evidence.
     - Skip typecheck, lint, and coverage; the main agent covers them.
   - Wait for all subagents before changing code.
