@@ -134,6 +134,9 @@ describe('PulseIncrement', () => {
     assertElementExists(m.container, '.lc-inc-loading-plot .lc-skel-plot')
     assertElementAttribute(m.container, '.lc-inc.lc-inc-loading', 'aria-busy', 'true')
     assertElementText(m.container, '.lc-inc-window', kit.t('fleet.increment.loading'))
+    await m.update(h(PulseIncrement, { ...props, series: SERIES, pending: true }))
+    assertElementExists(m.container, '.lc-inc.lc-inc-loading')
+    assertElementMissing(m.container, '.lc-inc-empty')
     await m.update(h(PulseIncrement, { ...props, pending: false }))
     assertElementExists(m.container, '.lc-inc.lc-inc-empty')
     assertElementMissing(m.container, '.lc-inc-loading')
@@ -233,6 +236,24 @@ describe('PulseIncrement', () => {
     assert.equal(queryAll(root, '.lc-inc-tick')[0].className, 'lc-inc-tick start')
     assert.equal(queryAll(root, '.lc-inc-tick')[1].className, 'lc-inc-tick end')
     assert.deepEqual(ticksText(root), ['0:00', '0:01'])
+    await m.unmount()
+  })
+
+  test('active axes compress idle time and label the window as active time', async () => {
+    const series = new Map<string, readonly IncrementRequest[]>([
+      ['root', [{ time: 0, total: 10 }, { time: 600_000, total: 20 }]],
+      ['p1', [{ time: 300_000, total: 5 }]],
+    ])
+    const spans = new Map([
+      ['root', [{ start: -30_000, end: 30_000 }, { start: 570_000, end: 630_000 }]],
+      ['p1', [{ start: 270_000, end: 330_000 }]],
+    ])
+    const props = makeProps({ series, spans, delegations: [], comms: [] })
+    const m = await mount(h(PulseIncrement, props))
+    const root = m.container
+    assertElementText(root, '.lc-inc-window', kit.t('fleet.increment.activeWindow', { n: '3m' }))
+    assert.deepEqual(ticksText(root), ['0:00', '0:03'])
+    assertElementExists(root, '.lc-inc-plot-bottom')
     await m.unmount()
   })
 

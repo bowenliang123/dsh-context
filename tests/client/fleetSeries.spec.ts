@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { act, createElement as h } from 'react'
 import { afterEach, describe, test, vi } from 'vitest'
 import { FACTS_ROUTE } from '../../src/client/apiRoutes'
-import { fetchFleetSeries, useFleetSeries, type FleetSeriesState } from '../../src/client/fleetSeries'
+import { fetchFleetActivity, fetchFleetSeries, useFleetActivity, useFleetIncrement, useFleetSeries, type FleetActivityState, type FleetIncrementState, type FleetSeriesState } from '../../src/client/fleetSeries'
 import { flush, mount, until } from './helpers/kit'
 
 function factsReply(requests: readonly { time: number; total: number }[]): Response {
@@ -20,10 +20,16 @@ function missingReply(): Response {
   return { ok: true, status: 200, json: () => Promise.resolve({ ok: true, value: null }) } as Response
 }
 
-function historyReply(
-  rows: readonly { seq: number; time: number; total: number }[],
-  options: { rev?: number; first?: number; total?: number; atStart?: boolean; beforeSeq?: number } = {},
-): Response {
+interface PageOptions {
+  rev?: number
+  first?: number
+  total?: number
+  atStart?: boolean
+  beforeSeq?: number
+  beforeIndex?: number
+}
+
+function historyPageReply(part: 'requests' | 'spans', rows: readonly unknown[], options: PageOptions = {}): Response {
   const first = options.first ?? 0
   const total = options.total ?? rows.length
   return {
@@ -34,7 +40,7 @@ function historyReply(
       value: {
         rev: options.rev ?? 1,
         live: true,
-        part: 'requests',
+        part,
         rows,
         first,
         last: first + rows.length - 1,
@@ -42,9 +48,24 @@ function historyReply(
         atStart: options.atStart ?? true,
         atEnd: true,
         ...options.beforeSeq === undefined ? {} : { beforeSeq: options.beforeSeq },
+        ...options.beforeIndex === undefined ? {} : { beforeIndex: options.beforeIndex },
       },
     }),
   } as Response
+}
+
+function historyReply(
+  rows: readonly { seq: number; time: number; total: number }[],
+  options: Omit<PageOptions, 'beforeIndex'> = {},
+): Response {
+  return historyPageReply('requests', rows, options)
+}
+
+function spansReply(
+  rows: readonly { kind: 'tools' | 'other'; start: number; end: number }[],
+  options: Omit<PageOptions, 'beforeSeq'> = {},
+): Response {
+  return historyPageReply('spans', rows, options)
 }
 
 afterEach(() => {
@@ -267,5 +288,172 @@ describe('useFleetSeries', () => {
       lateFailure(new Error('late failure'))
       await new Promise(resolve => setTimeout(resolve, 0))
     })
+  })
+})
+
+describe('fetchFleetActivity', () => {
+
+  test('empty targets stay local without a request', async () => {
+    const fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+    const spans = await fetchFleetActivity([])
+    assert.equal(spans.size, 0)
+    assert.equal(fetchMock.mock.calls.length, 0)
+  })
+
+  test('loads the complete span history with index cursors', async () => {
+    const older = Array.from({ length: 1000 }, (_, index) => ({ kind: 'tools' as const, start: index * 10, end: index * 10 + 5 }))
+    const newer = Array.from({ length: 1000 }, (_, index) => ({ kind: 'tools' as const, start: 10_000 + index * 10, end: 10_000 + index * 10 + 5 }))
+    const calls: { route: 'history'; body: Record<string, unknown> }[] = []
+    vi.stubGlobal('fetch', async (url: unknown, init: { body: string }) => {
+      assert.ok(String(url).includes('history'))
+      const body = JSON.parse(init.body) as Record<string, unknown>
+      calls.push({ route: 'history', body })
+      return body.beforeIndex === undefined
+        ? spansReply(newer, { first: 1000, total: 2000, beforeIndex: 1000, atStart: false })
+        : spansReply(older, { first: 0, total: 2000 })
+    })
+    const spans = await fetchFleetActivity([{ id: 'a', updatedAt: 1 }])
+    const rows = spans.get('a') ?? []
+    assert.equal(rows.length, 2000)
+    assert.deepEqual(rows[0], { start: 0, end: 5 })
+    assert.deepEqual(rows[1999], { start: 19_990, end: 19_995 })
+    assert.deepEqual(calls.map(call => call.route), ['history', 'history'])
+    assert.deepEqual(calls[0]?.body, { sessionId: 'a', part: 'spans', limit: 1000 })
+    assert.deepEqual(calls[1]?.body, { sessionId: 'a', part: 'spans', limit: 1000, beforeIndex: 1000 })
+  })
+
+  test('a missing first span page rejects the read', async () => {
+    vi.stubGlobal('fetch', async () => ({ ok: true, status: 200, json: () => Promise.resolve({ ok: true, value: null }) } as Response))
+    await assert.rejects(fetchFleetActivity([{ id: 'a', updatedAt: 1 }]), /fleet-series history read failed/)
+  })
+
+  test('an empty session id rejects the span read', async () => {
+    const fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+    await assert.rejects(fetchFleetActivity([{ id: '', updatedAt: 1 }]), /fleet-series history read failed/)
+    assert.equal(fetchMock.mock.calls.length, 0)
+  })
+})
+
+describe('useFleetActivity', () => {
+
+  test('loads spans, exposes pending while reading, and refetches when the target revision changes', async () => {
+    let release: (() => void) | null = null
+    let calls = 0
+    vi.stubGlobal('fetch', async () => {
+      calls += 1
+      if (calls === 1) {
+        return await new Promise<Response>(resolve => {
+          release = () => { resolve(spansReply([{ kind: 'tools', start: 1000, end: 2000 }])) }
+        })
+      }
+      return calls === 2
+        ? spansReply([{ kind: 'tools', start: 2000, end: 3000 }])
+        : spansReply([{ kind: 'tools', start: 3000, end: 4000 }])
+    })
+    const box: { current: FleetActivityState | null } = { current: null }
+    function Probe(props: { targets: { id: string; updatedAt: number; detailRev?: number }[] }): null {
+      box.current = useFleetActivity(props.targets, true)
+      return null
+    }
+    const m = await mount(h(Probe, { targets: [{ id: 'a', updatedAt: 1 }] }))
+    await until(() => box.current?.pending === true, 'pending never appeared')
+    await act(async () => { release?.() })
+    await until(() => box.current?.pending === false && box.current.spans.size === 1, 'spans never landed')
+    assert.deepEqual(box.current?.spans.get('a'), [{ start: 1000, end: 2000 }])
+    await m.update(h(Probe, { targets: [{ id: 'a', updatedAt: 2 }] }))
+    await until(() => box.current?.pending === false && box.current.spans.get('a')?.[0]?.start === 2000, 'revision never refetched')
+    assert.equal(calls, 2)
+    await m.update(h(Probe, { targets: [{ id: 'a', updatedAt: 2, detailRev: 7 }] }))
+    await until(() => box.current?.pending === false && box.current.spans.get('a')?.[0]?.start === 3000, 'detail revision never refetched')
+    assert.equal(calls, 3)
+    await m.unmount()
+  })
+
+  test('a failed read reports failure and retry loads spans', async () => {
+    let calls = 0
+    vi.stubGlobal('fetch', async () => {
+      calls += 1
+      return calls === 1
+        ? { ok: false, status: 503 } as Response
+        : spansReply([{ kind: 'tools', start: 1000, end: 2000 }])
+    })
+    const box: { current: FleetActivityState | null } = { current: null }
+    function Probe(): null {
+      box.current = useFleetActivity(targetsOf(['a', 1]), true)
+      return null
+    }
+    const m = await mount(h(Probe))
+    await until(() => box.current?.pending === false, 'failure never settled')
+    assert.equal(box.current?.spans.size, 0)
+    assert.equal(box.current?.failed, true)
+    await act(async () => { box.current?.retry() })
+    await until(() => box.current?.pending === false && !box.current.failed && box.current.spans.size === 1, 'retry never loaded spans')
+    assert.equal(calls, 2)
+    assert.deepEqual(box.current?.spans.get('a'), [{ start: 1000, end: 2000 }])
+    await m.unmount()
+  })
+})
+
+describe('useFleetIncrement', () => {
+
+  test('combines series and spans and retries both reads', async () => {
+    let failSeries = true
+    let seriesCalls = 0
+    let activityCalls = 0
+    vi.stubGlobal('fetch', async (url: unknown, init: { body: string }) => {
+      const body = JSON.parse(init.body) as { parts?: string[] }
+      if (String(url).includes('facts') || body.parts?.includes('series') === true) {
+        seriesCalls += 1
+        return failSeries
+          ? { ok: false, status: 503 } as Response
+          : factsReply([{ time: 1000, total: 5 }])
+      }
+      activityCalls += 1
+      return spansReply([{ kind: 'tools', start: 1000, end: 2000 }])
+    })
+    const box: { current: FleetIncrementState | null } = { current: null }
+    function Probe(): null {
+      box.current = useFleetIncrement(targetsOf(['a', 1]), true)
+      return null
+    }
+    const m = await mount(h(Probe))
+    await until(() => box.current?.pending === false && box.current?.failed, 'failure never settled')
+    assert.equal(box.current?.series.size, 0)
+    assert.equal(box.current?.spans?.size, 1)
+    failSeries = false
+    await act(async () => { box.current?.retry() })
+    await until(() => box.current?.pending === false && !box.current?.failed && box.current?.series.size === 1, 'retry never landed')
+    assert.equal(box.current?.spans?.size, 1)
+    assert.ok(seriesCalls >= 2)
+    assert.ok(activityCalls >= 2)
+    await m.unmount()
+  })
+
+  test('reports an activity failure while series succeeds and retries both', async () => {
+    let failActivity = true
+    vi.stubGlobal('fetch', async (url: unknown, init: { body: string }) => {
+      const body = JSON.parse(init.body) as { parts?: string[] }
+      if (String(url).includes('facts') || body.parts?.includes('series') === true)
+        return factsReply([{ time: 1000, total: 5 }])
+      return failActivity
+        ? { ok: false, status: 503 } as Response
+        : spansReply([{ kind: 'tools', start: 1000, end: 2000 }])
+    })
+    const box: { current: FleetIncrementState | null } = { current: null }
+    function Probe(): null {
+      box.current = useFleetIncrement(targetsOf(['a', 1]), true)
+      return null
+    }
+    const m = await mount(h(Probe))
+    await until(() => box.current?.pending === false && box.current?.failed, 'failure never settled')
+    assert.equal(box.current?.series.size, 1)
+    assert.equal(box.current?.spans.size, 0)
+    failActivity = false
+    await act(async () => { box.current?.retry() })
+    await until(() => box.current?.pending === false && !box.current?.failed && box.current?.spans.size === 1, 'retry never loaded spans')
+    assert.equal(box.current?.series.size, 1)
+    await m.unmount()
   })
 })

@@ -1,7 +1,7 @@
 import type { SessionCostUsage } from '../shared/types'
 import { billedTokensOf } from './cost'
 import type { CommsRow, FleetDelegationRow } from './fleetDetail'
-import type { IncrementRequest } from './fleetSeries'
+import type { FleetActiveSpan, IncrementRequest } from './fleetSeries'
 
 export interface PulseIncrementAgent {
   id: string
@@ -35,6 +35,7 @@ export interface PulseIncrementFlag {
 export interface PulseIncrementModel {
   current: PulseIncrementAgent
   others: PulseIncrementAgent[]
+  activeAxis: boolean
   bucketCount: number
   bucketSize: number
   bucketLabels: string[]
@@ -54,6 +55,7 @@ export interface PulseIncrementModel {
 export interface PulseIncrementInput {
   currentId: string
   series: ReadonlyMap<string, readonly IncrementRequest[]>
+  spans?: ReadonlyMap<string, readonly FleetActiveSpan[]>
   delegations: readonly FleetDelegationRow[]
   comms: readonly CommsRow[]
 }
@@ -113,12 +115,52 @@ export function incrementTicksOf(bucketCount: number): number[] {
   return ticks
 }
 
+interface ActiveSegment extends FleetActiveSpan {
+  activeStart: number
+}
+
+function activeSegmentsOf(spans: ReadonlyMap<string, readonly FleetActiveSpan[]>): ActiveSegment[] {
+  const intervals: FleetActiveSpan[] = []
+  for (const values of spans.values()) {
+    for (const span of values)
+      if (span.end > span.start) intervals.push({ start: span.start, end: span.end })
+  }
+  intervals.sort((a, b) => a.start - b.start || a.end - b.end)
+  const merged: FleetActiveSpan[] = []
+  for (const interval of intervals) {
+    const last = merged.at(-1)
+    if (last !== undefined && interval.start <= last.end) last.end = Math.max(last.end, interval.end)
+    else
+      merged.push({ start: interval.start, end: interval.end })
+  }
+  let activeStart = 0
+  return merged.map(interval => {
+    const segment = { ...interval, activeStart }
+    activeStart += interval.end - interval.start
+    return segment
+  })
+}
+
+function activeClockOf(segments: readonly ActiveSegment[]): (time: number) => number {
+  return time => {
+    let low = 0
+    let high = segments.length
+    while (low < high) {
+      const mid = low + high >> 1
+      if (segments[mid].start <= time) low = mid + 1
+      else high = mid
+    }
+    if (low === 0) return 0
+    const segment = segments[low - 1]
+    return segment.activeStart + Math.min(segment.end, Math.max(segment.start, time)) - segment.start
+  }
+}
+
 function agentOf(
   id: string,
   requests: readonly IncrementRequest[],
-  originMs: number,
+  bucketOf: (time: number) => number,
   bucketCount: number,
-  bucketSize: number,
 ): PulseIncrementAgent {
   const values = new Array<number>(bucketCount).fill(0)
   let previous: number | null = null
@@ -127,7 +169,7 @@ function agentOf(
   let firstIdx = -1
   let lastIdx = -1
   for (const request of [...requests].sort((a, b) => a.time - b.time)) {
-    const bucket = Math.floor((request.time - originMs) / MINUTE_MS / bucketSize)
+    const bucket = bucketOf(request.time)
     const delta = previous === null ? request.total : Math.max(0, request.total - previous)
     previous = request.total
     values[bucket] += delta
@@ -143,9 +185,7 @@ function agentOf(
 function wavesOf(
   others: readonly PulseIncrementAgent[],
   delegations: readonly FleetDelegationRow[],
-  originMs: number,
-  bucketCount: number,
-  bucketSize: number,
+  bucketOf: (time: number) => number | null,
   labels: readonly string[],
   endLabels: readonly string[],
 ): PulseIncrementWave[] {
@@ -153,8 +193,8 @@ function wavesOf(
   const memberIds = new Set(others.map(agent => agent.id))
   for (const delegation of delegations) {
     if (!memberIds.has(delegation.to)) continue
-    const bucket = Math.floor((delegation.time - originMs) / MINUTE_MS / bucketSize)
-    if (bucket < 0 || bucket >= bucketCount) continue
+    const bucket = bucketOf(delegation.time)
+    if (bucket === null) continue
     const known = delegatedAt.get(delegation.to)
     if (known === undefined || bucket < known) delegatedAt.set(delegation.to, bucket)
   }
@@ -188,14 +228,12 @@ function flagsOf(
   ids: ReadonlySet<string>,
   delegations: readonly FleetDelegationRow[],
   comms: readonly CommsRow[],
-  originMs: number,
-  bucketCount: number,
-  bucketSize: number,
+  bucketOf: (time: number) => number | null,
 ): PulseIncrementFlag[] {
   const byBucket = new Map<number, PulseIncrementFlagEvent[]>()
   const add = (event: PulseIncrementFlagEvent): void => {
-    const bucket = Math.floor((event.time - originMs) / MINUTE_MS / bucketSize)
-    if (bucket < 0 || bucket >= bucketCount) return
+    const bucket = bucketOf(event.time)
+    if (bucket === null) return
     const events = byBucket.get(bucket)
     if (events === undefined) byBucket.set(bucket, [event])
     else events.push(event)
@@ -217,6 +255,8 @@ export function buildPulseIncrement(input: PulseIncrementInput): PulseIncrementM
   const entries = [...input.series.entries()].filter(([, requests]) => requests.length > 0)
   const currentRequests = input.series.get(input.currentId)
   if (currentRequests === undefined || currentRequests.length === 0 || entries.length === 0) return null
+  const segments = activeSegmentsOf(input.spans ?? new Map())
+  const activeAxis = segments.length > 0
   let originMs = Number.POSITIVE_INFINITY
   let lastMs = Number.NEGATIVE_INFINITY
   for (const [, requests] of entries) {
@@ -225,21 +265,46 @@ export function buildPulseIncrement(input: PulseIncrementInput): PulseIncrementM
       if (request.time > lastMs) lastMs = request.time
     }
   }
-  const spanMinutes = Math.floor((lastMs - originMs) / MINUTE_MS) + 1
-  const bucketSize = Math.ceil(spanMinutes / MAX_BUCKETS)
-  const bucketCount = Math.ceil(spanMinutes / bucketSize)
+  let bucketSize: number
+  let bucketCount: number
+  let requestBucketOf: (time: number) => number
+  let eventBucketOf: (time: number) => number | null
+  if (activeAxis) {
+    let totalMs = 0
+    for (const segment of segments) totalMs += segment.end - segment.start
+    const spanMinutes = totalMs / MINUTE_MS
+    bucketSize = Math.max(1, Math.ceil(spanMinutes / MAX_BUCKETS))
+    const bucketMs = MINUTE_MS * bucketSize
+    bucketCount = Math.max(1, Math.floor(totalMs / bucketMs))
+    const clock = activeClockOf(segments)
+    const bucketOfTime = (time: number): number =>
+      Math.min(bucketCount - 1, Math.max(0, Math.floor(clock(time) / bucketMs)))
+    requestBucketOf = bucketOfTime
+    eventBucketOf = bucketOfTime
+  } else {
+    const spanMinutes = Math.floor((lastMs - originMs) / MINUTE_MS) + 1
+    bucketSize = Math.ceil(spanMinutes / MAX_BUCKETS)
+    bucketCount = Math.ceil(spanMinutes / bucketSize)
+    const rawBucketOf = (time: number): number => Math.floor((time - originMs) / MINUTE_MS / bucketSize)
+    requestBucketOf = time => Math.min(bucketCount - 1, Math.max(0, rawBucketOf(time)))
+    eventBucketOf = time => {
+      const bucket = rawBucketOf(time)
+      return bucket < 0 || bucket >= bucketCount ? null : bucket
+    }
+  }
   const bucketLabels = Array.from({ length: bucketCount }, (_, index) => elapsedLabel(index * bucketSize))
   const bucketEndLabels = Array.from({ length: bucketCount }, (_, index) => elapsedLabel((index + 1) * bucketSize))
-  const current = agentOf(input.currentId, currentRequests, originMs, bucketCount, bucketSize)
+  const current = agentOf(input.currentId, currentRequests, requestBucketOf, bucketCount)
   const others = entries
     .filter(([id]) => id !== input.currentId)
-    .map(([id, requests]) => agentOf(id, requests, originMs, bucketCount, bucketSize))
+    .map(([id, requests]) => agentOf(id, requests, requestBucketOf, bucketCount))
   const minuteTotals = Array.from({ length: bucketCount }, (_, index) => others.reduce((sum, agent) => sum + agent.values[index], 0))
   const totalSteps = current.stepsCount + others.reduce((sum, agent) => sum + agent.stepsCount, 0)
   const otherTotal = others.reduce((sum, agent) => sum + agent.total, 0)
   return {
     current,
     others,
+    activeAxis,
     bucketCount,
     bucketSize,
     bucketLabels,
@@ -252,14 +317,12 @@ export function buildPulseIncrement(input: PulseIncrementInput): PulseIncrementM
     totalSteps,
     currentTotal: current.total,
     otherTotal,
-    waves: wavesOf(others, input.delegations, originMs, bucketCount, bucketSize, bucketLabels, bucketEndLabels),
+    waves: wavesOf(others, input.delegations, eventBucketOf, bucketLabels, bucketEndLabels),
     flags: flagsOf(
       new Set([input.currentId, ...others.map(agent => agent.id)]),
       input.delegations,
       input.comms,
-      originMs,
-      bucketCount,
-      bucketSize,
+      eventBucketOf,
     ),
   }
 }

@@ -3,7 +3,7 @@ import { LEAD_HUE } from '../agentTree'
 import type { CommsAgent } from '../commsModel'
 import { fmt } from '../format'
 import type { CommsRow, FleetDelegationRow } from '../fleetDetail'
-import type { IncrementRequest } from '../fleetSeries'
+import type { FleetActiveSpan, IncrementRequest } from '../fleetSeries'
 import type { Translate } from '../i18n'
 import { buildPulseIncrement, compactSpanOf, type PulseIncrementAgent, type PulseIncrementFlagEvent, type PulseIncrementModel } from '../pulseIncrementModel'
 import { SkeletonBar, SkeletonPlot, SkeletonRows } from './skeleton'
@@ -40,6 +40,7 @@ export function incrementRangeKeysOf(bucketSize: number) {
 export interface PulseIncrementProps {
   currentId: string
   series: ReadonlyMap<string, readonly IncrementRequest[]>
+  spans?: ReadonlyMap<string, readonly FleetActiveSpan[]>
   pending: boolean
   failed: boolean
   onRetry: () => void
@@ -155,14 +156,17 @@ function PendingIncrement(props: { t: Translate }): ReactElement {
 
 export function PulseIncrement(props: PulseIncrementProps): ReactElement {
   const model = useMemo(
-    () => buildPulseIncrement({ currentId: props.currentId, series: props.series, delegations: props.delegations, comms: props.comms }),
-    [props.comms, props.currentId, props.delegations, props.series],
+    () => buildPulseIncrement({
+      currentId: props.currentId,
+      series: props.series,
+      spans: props.spans ?? new Map<string, readonly FleetActiveSpan[]>(),
+      delegations: props.delegations,
+      comms: props.comms,
+    }),
+    [props.comms, props.currentId, props.delegations, props.series, props.spans],
   )
-  if (model === null) {
-    return props.pending
-      ? <PendingIncrement t={props.t} />
-      : <EmptyIncrement failed={props.failed} onRetry={props.onRetry} t={props.t} />
-  }
+  if (props.pending) return <PendingIncrement t={props.t} />
+  if (model === null) return <EmptyIncrement failed={props.failed} onRetry={props.onRetry} t={props.t} />
   return <IncrementBody model={model} {...props} />
 }
 
@@ -367,7 +371,7 @@ function IncrementBody(props: PulseIncrementProps & { model: PulseIncrementModel
           <div className="lc-inc-head-side">
             <span className="lc-inc-hint">{t(rangeKeys.hint)}</span>
             <button type="button" className="lc-inc-info" aria-label={t('fleet.increment.definition')} data-tip={t('fleet.increment.definition')}>i</button>
-            <span className="lc-inc-window">{t('tip.duration', { n: compactSpanOf(n * model.bucketSize) })}</span>
+            <span className="lc-inc-window">{t(model.activeAxis ? 'fleet.increment.activeWindow' : 'tip.duration', { n: compactSpanOf(n * model.bucketSize) })}</span>
           </div>
         </div>
         <div className="lc-inc-chart">

@@ -72,6 +72,7 @@ describe('pulseIncrementModel', () => {
     ]
     const model = buildPulseIncrement({ currentId: 'root', series, delegations, comms })
     assert.ok(model !== null)
+    assert.equal(model.activeAxis, false)
     assert.equal(model.bucketCount, 5)
     assert.equal(model.windowEndLabel, '0:05')
     assert.deepEqual(model.tickOffsets, [0, 5])
@@ -192,5 +193,99 @@ describe('pulseIncrementModel', () => {
     assert.deepEqual([...usage], [['root', 2_600_000], ['p1', 100]])
     assert.equal(agentUsageOf(null).size, 0)
     assert.equal(agentUsageOf(undefined).size, 0)
+  })
+
+  test('active steps compress globally idle gaps while other agents keep waiting windows', () => {
+    const series = new Map<string, readonly IncrementRequest[]>([
+      ['root', [request(0, 1), request(600_000, 2)]],
+      ['p1', [request(300_000, 3)]],
+      ['p2', [request(900_000, 4)]],
+    ])
+    const spans = new Map<string, readonly { start: number; end: number }[]>([
+      ['root', [{ start: -30_000, end: 30_000 }, { start: 570_000, end: 630_000 }]],
+      ['p1', [{ start: 270_000, end: 330_000 }]],
+      ['p2', [{ start: 870_000, end: 930_000 }]],
+    ])
+    const model = buildPulseIncrement({
+      currentId: 'root',
+      series,
+      spans,
+      delegations: [delegation('d1', 'p1', 300_000), delegation('d2', 'p2', 900_000)],
+      comms: [settled('r0', 'p1', -100_000), settled('r1', 'p1', 800_000)],
+    })
+    assert.ok(model !== null)
+    assert.equal(model.activeAxis, true)
+    assert.equal(model.bucketCount, 4)
+    assert.equal(model.windowEndLabel, '0:04')
+    assert.deepEqual(model.bucketLabels, ['0:00', '0:01', '0:02', '0:03'])
+    assert.deepEqual(model.bucketEndLabels, ['0:01', '0:02', '0:03', '0:04'])
+    assert.deepEqual(model.tickOffsets, [0, 4])
+    assert.deepEqual(model.current.values, [1, 0, 1, 0])
+    assert.deepEqual(model.others.map(agent => agent.values), [[0, 3, 0, 0], [0, 0, 0, 4]])
+    assert.deepEqual(model.minuteTotals, [0, 3, 0, 4])
+    assert.deepEqual(model.waves.map(wave => ({
+      startIdx: wave.startIdx,
+      endIdx: wave.endIdx,
+      startLabel: wave.startLabel,
+      endLabel: wave.endLabel,
+      agentIds: wave.agentIds,
+    })), [
+      { startIdx: 1, endIdx: 1, startLabel: '0:01', endLabel: '0:02', agentIds: ['p1'] },
+      { startIdx: 3, endIdx: 3, startLabel: '0:03', endLabel: '0:04', agentIds: ['p2'] },
+    ])
+    assert.deepEqual(model.flags.map(flag => ({
+      bucket: flag.bucket,
+      events: flag.events.map(event => `${event.kind}:${event.key}`),
+    })), [
+      { bucket: 0, events: ['report:r0'] },
+      { bucket: 1, events: ['delegation:d1'] },
+      { bucket: 3, events: ['report:r1', 'delegation:d2'] },
+    ])
+  })
+
+  test('a fractional active total rounds the axis down without leaving an extra bucket', () => {
+    const model = buildPulseIncrement({
+      currentId: 'root',
+      series: new Map<string, readonly IncrementRequest[]>([['root', [
+        request(0, 1),
+        request(60_000, 2),
+        request(200_000, 3),
+        request(330_000, 4),
+        request(600_000, 5),
+      ]]]),
+      spans: new Map([['root', [{ start: 0, end: 120_000 }, { start: 200_000, end: 340_000 }, { start: 500_000, end: 500_000 }]]]),
+      delegations: [],
+      comms: [],
+    })
+    assert.ok(model !== null)
+    assert.equal(model.activeAxis, true)
+    assert.equal(model.bucketCount, 4)
+    assert.equal(model.windowEndLabel, '0:04')
+    assert.deepEqual(model.tickOffsets, [0, 4])
+    assert.deepEqual(model.current.values, [1, 1, 1, 2])
+    assert.equal(model.current.total, 5)
+    assert.equal(model.current.stepsCount, 5)
+    assert.equal(model.current.firstIdx, 0)
+    assert.equal(model.current.lastIdx, 3)
+    assert.equal(model.current.peak, 2)
+  })
+
+  test('active spans with the same start merge by their end', () => {
+    const model = buildPulseIncrement({
+      currentId: 'root',
+      series: new Map<string, readonly IncrementRequest[]>([
+        ['root', [request(0, 1)]],
+        ['p1', [request(-15_000, 2)]],
+      ]),
+      spans: new Map([['root', [{ start: 0, end: 60_000 }]], ['p1', [{ start: 0, end: 30_000 }]]]),
+      delegations: [],
+      comms: [],
+    })
+    assert.ok(model !== null)
+    assert.equal(model.activeAxis, true)
+    assert.equal(model.bucketCount, 1)
+    assert.equal(model.windowEndLabel, '0:01')
+    assert.deepEqual(model.current.values, [1])
+    assert.deepEqual(model.others.map(agent => agent.values), [[2]])
   })
 })
