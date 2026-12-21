@@ -15,7 +15,7 @@ const HIGH: HeapReading = { used: 800, limit: 1000 }
 
 function deferred<T>(): { promise: Promise<T>; resolve: (value: T) => void } {
   let resolve!: (value: T) => void
-  const promise = new Promise<T>((r) => { resolve = r })
+  const promise = new Promise<T>(r => { resolve = r })
   return { promise, resolve }
 }
 

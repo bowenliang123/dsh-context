@@ -386,7 +386,7 @@ describe('CommandPanel — the result block', () => {
   const RESULT: ConversationNodeLike = { kind: 'tool', seq: 52, content: [{ type: 'text', text: 'progress 21:40\nVERDICT: PASS' }] }
 
   test('the result block reads the target node through fetchContent; a cached re-expand skips the loading note', async () => {
-    const m = await mount(h(Panel, { commands: richCommands(), fetchContent: async (seq) => (seq === 52 ? RESULT : null) }))
+    const m = await mount(h(Panel, { commands: richCommands(), fetchContent: async seq => (seq === 52 ? RESULT : null) }))
     await click(queryAll(m.container, '.lc-cmd-row')[2])
     const cards = queryAll(m.container, '.lc-cmd-detail .lc-ts-card')
     assert.equal(cards.length, 2, 'one card for the command, one for the result')
@@ -414,7 +414,7 @@ describe('CommandPanel — the result block', () => {
     for (let seq = 100; seq < 112; seq++) outputs.set(seq, `output-${seq}`)
     const m = await mount(h(Panel, {
       commands,
-      fetchContent: async (seq) => {
+      fetchContent: async seq => {
         calls.push(seq)
         const text = outputs.get(seq)
         return { kind: 'tool', seq, content: [{ type: 'text', text: text ?? '' }] }
@@ -439,7 +439,7 @@ describe('CommandPanel — the result block', () => {
       value: { writeText: (t: string) => { writes.push(t); return Promise.resolve() } },
       configurable: true,
     })
-    const m = await mount(h(Panel, { commands: richCommands(), fetchContent: async (seq) => (seq === 52 ? RESULT : null) }))
+    const m = await mount(h(Panel, { commands: richCommands(), fetchContent: async seq => (seq === 52 ? RESULT : null) }))
     await click(queryAll(m.container, '.lc-cmd-row')[2])
     const cards = queryAll(m.container, '.lc-cmd-detail .lc-ts-card')
     assert.equal(cards.length, 2)

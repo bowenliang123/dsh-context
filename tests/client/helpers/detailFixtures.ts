@@ -28,7 +28,7 @@ export function slimHead(rev: number, over: Record<string, unknown> = {}): Recor
 }
 
 export function stubDetailFetch(behavior: () => { status?: number; body?: unknown }): void {
-  stubFetch((call) => {
+  stubFetch(call => {
     if (isWatchUrl(call.url)) return jsonReply({ ok: true, value: null })
     const outcome = behavior()
     return jsonReply(outcome.body, outcome.status ?? 200)

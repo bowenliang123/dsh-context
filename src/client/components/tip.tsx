@@ -202,7 +202,7 @@ export function useTipShift(
     const wrapW = wrapRef.current?.getBoundingClientRect().width ?? 0
     const tipW = tipRef.current?.getBoundingClientRect().width ?? 0
     const current = anchorRef.current
-    setShift((prev) => {
+    setShift(prev => {
       if (current === null || wrapW <= 0 || tipW <= 0) return prev === 0 ? prev : 0
       const next = tipShiftOf(current.unit === 'pct' ? current.value / 100 * wrapW : current.value, tipW, wrapW)
       return next === prev ? prev : next

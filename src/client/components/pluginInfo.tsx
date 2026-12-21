@@ -22,7 +22,7 @@ export function makePluginInfo(kit: ViewKit, ctx: ClientCtx): () => ReactElement
       href={href}
       target="_blank"
       rel="noreferrer"
-      onClick={jump === undefined ? undefined : (event) => { if (jump()) event.preventDefault() }}
+      onClick={jump === undefined ? undefined : event => { if (jump()) event.preventDefault() }}
     >
       <div className="lc-pi-label">{icon}{label}</div>
       <div className="lc-pi-value group-hover/pi:underline" title={hint}>{value}</div>

@@ -383,7 +383,7 @@ export function watchActivityBackfill(
     },
   })
 
-  const runnerFiber = ctx.inject(['sessionQuery', 'sessionProjectionCache', 'sessionPersistence', 'sessions'], (raw) => {
+  const runnerFiber = ctx.inject(['sessionQuery', 'sessionProjectionCache', 'sessionPersistence', 'sessions'], raw => {
     const injected = raw as unknown as {
       sessionQuery?: unknown
       sessionProjectionCache?: unknown
@@ -456,7 +456,7 @@ export function watchActivityBackfill(
         try {
           await Promise.race([
             pacing.sleep(ms),
-            new Promise<void>((resolve) => {
+            new Promise<void>(resolve => {
               onAbort = () => { resolve() }
               abort.signal.addEventListener('abort', onAbort, { once: true })
             }),

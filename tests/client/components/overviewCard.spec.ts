@@ -249,7 +249,7 @@ describe('OverviewSkills', () => {
     const m = await mount(h(Skills, {
       stats: [statOf('tdd', 2, NOW), statOf('grill-me', 1, NOW)],
       selected: 'tdd',
-      onSelect: (name) => { picks.push(name) },
+      onSelect: name => { picks.push(name) },
     }))
     const rows = queryAll<HTMLButtonElement>(m.container, 'button.lc-ov-tally')
     assert.ok((rows[0].parentElement as HTMLElement).className.includes('lc-ov-skill-unit'), 'the pinned row’s wrapper carries the ring')
@@ -369,7 +369,7 @@ describe('OverviewSkills', () => {
     vi.useFakeTimers()
     try {
       const writes: string[] = []
-      setSkillCopier(async (path) => { writes.push(path) })
+      setSkillCopier(async path => { writes.push(path) })
       const m = await mount(h(Skills, {
         stats: [statOf('tdd', 2, NOW, 2), statOf('grill-me', 1, NOW)],
         selected: 'tdd',
@@ -644,7 +644,7 @@ describe('OverviewTally', () => {
       kind: 'tool',
       stats: [statOf('read', 3, NOW), statOf('grep', 1, NOW)],
       selected: 'read',
-      onSelect: (name) => { picks.push(name) },
+      onSelect: name => { picks.push(name) },
     }))
     const rows = queryAll<HTMLButtonElement>(m.container, 'button.lc-ov-tally')
     assert.equal(rows[0].getAttribute('aria-pressed'), 'true')

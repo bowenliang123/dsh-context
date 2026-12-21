@@ -81,9 +81,9 @@ export function makeSubagentCost(
       () => subagentCostFoldOf(snapshot, sessionId, landed),
       [snapshot, sessionId, landed],
     )
-    useEffect(() => subscribeInvalidations((event) => {
+    useEffect(() => subscribeInvalidations(event => {
       if (event.kind !== 'pricing') return
-      setLanded((prev) => {
+      setLanded(prev => {
         for (const head of prev.values())
           if (head.costRead?.ready !== true) return new Map()
         return prev
@@ -97,13 +97,13 @@ export function makeSubagentCost(
         if (head !== null && head !== undefined) setLanded(prev => prev.get(id) === head ? prev : new Map(prev).set(id, head))
       }
       if (cold.length > 1) {
-        void readHeads(heads, cold).then((reads) => {
+        void readHeads(heads, cold).then(reads => {
           for (const id of cold) land(reads.get(id), id)
         }).catch(() => {})
         return
       }
       const [only] = cold
-      void heads.headOf(only).then((head) => { land(head, only) }).catch(() => {})
+      void heads.headOf(only).then(head => { land(head, only) }).catch(() => {})
     }, [fold, heads])
     return { usage: fold.usage, count: fold.count, costRead: fold.costRead }
   }
@@ -156,7 +156,7 @@ function pickWire(title: string | undefined, fire: () => void): JumpWire {
 }
 
 function rowJump(fire: () => void): (ev: MouseEvent) => void {
-  return (ev) => {
+  return ev => {
     if ((ev.target as HTMLElement).closest('a, button, [role="button"]') !== null) return
     fire()
   }

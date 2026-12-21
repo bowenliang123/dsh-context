@@ -131,7 +131,7 @@ describe('ContextBrowser block map', () => {
     const hovers: (string | null)[] = []
     const Harness = (p2: Omit<ContextBrowserProps, 'hoverKey' | 'onHoverKey'>) => {
       const [hoverKey, setHoverKey] = useState<string | null>(null)
-      return h(Browser, props({ ...p2, hoverKey, onHoverKey: (k) => { setHoverKey(k); hovers.push(k) } }))
+      return h(Browser, props({ ...p2, hoverKey, onHoverKey: k => { setHoverKey(k); hovers.push(k) } }))
     }
     const m = await mount(h(Harness, { data: mapData(), headers: mapHeaders }))
     await click(mapBtn(m))
@@ -173,7 +173,7 @@ describe('ContextBrowser block map', () => {
     const hovers: (string | null)[] = []
     const wired = (over: Partial<ContextBrowserProps>) => h(Browser, props({
       data: mapData(), headers: mapHeaders, dna: true, onDnaChange: () => {},
-      hoverKey: null, onHoverKey: (k) => { hovers.push(k) },
+      hoverKey: null, onHoverKey: k => { hovers.push(k) },
       ...over,
     }))
     const dna = await mount(wired({}))
@@ -284,7 +284,7 @@ const CONTENT: AttachmentRef[] = [
   { kind: 'image', attachmentId: 'sha256:i1', name: 'result-image-1.jpg', mediaType: 'image/jpeg', bytes: 146227, width: 1568, height: 1350, originalDimensions: { width: 3462, height: 1211 } },
 ]
 
-const loadImage: ImageLoader = async (att) => {
+const loadImage: ImageLoader = async att => {
   if (att.attachmentId === 'sha256:i1') return 'blob:image-1'
   throw new Error('denied')
 }
@@ -356,7 +356,7 @@ describe('the attachment block', () => {
 
   test('a row re-render never re-reads the bytes (the reference is re-proven each render)', async () => {
     let reads = 0
-    const counting: ImageLoader = async (att) => {
+    const counting: ImageLoader = async att => {
       reads += 1
       return `blob:${att.attachmentId}`
     }
@@ -380,7 +380,7 @@ describe('the attachment block', () => {
 describe('the card click', () => {
   test('hands every kind to the preview column at once, with no intermediate surface', async () => {
     const opened: string[] = []
-    const open: AttachmentOpener = async (att) => {
+    const open: AttachmentOpener = async att => {
       opened.push(att.attachmentId)
       return true
     }
@@ -396,7 +396,7 @@ describe('the card click', () => {
 
   test('an open in flight shows on its own card, and a refusal leaves the note there', async () => {
     let settle: ((taken: boolean) => void) | undefined
-    const open: AttachmentOpener = () => new Promise((resolve) => { settle = resolve })
+    const open: AttachmentOpener = () => new Promise(resolve => { settle = resolve })
     const m = await mountSection({ open })
     await click(queryAll(m.container, '.lc-att-item')[2])
     const opening = queryAll(m.container, '.lc-att-item')[2]
@@ -427,7 +427,7 @@ describe('the card click', () => {
 
   test('a content swap drops stale card states, even for an open still in flight', async () => {
     let settle: ((taken: boolean) => void) | undefined
-    const m = await mountSection({ open: () => new Promise((resolve) => { settle = resolve }) })
+    const m = await mountSection({ open: () => new Promise(resolve => { settle = resolve }) })
     await click(queryAll(m.container, '.lc-att-item')[0])
     settle?.(false)
     await flush()
@@ -462,7 +462,7 @@ describe('the card click', () => {
 
   test('two opens in flight keep their own cards marked, in landing order', async () => {
     const settles = new Map<string, (taken: boolean) => void>()
-    const open: AttachmentOpener = (att) => new Promise((resolve) => { settles.set(att.attachmentId, resolve) })
+    const open: AttachmentOpener = att => new Promise(resolve => { settles.set(att.attachmentId, resolve) })
     const m = await mountSection({ open })
     const cards = queryAll(m.container, '.lc-att-item')
     await click(cards[0])

@@ -186,7 +186,7 @@ function costFastOk(value: unknown): boolean {
   if (value === undefined) return true
   const data = asRecord(value)
   if (data === null || Array.isArray(data)) return false
-  return Object.keys(data).every((provider) => {
+  return Object.keys(data).every(provider => {
     const models = asRecord(data[provider])
     return models !== null && !Array.isArray(models)
   })
@@ -294,7 +294,7 @@ export function systemsOf(value: unknown): SystemPromptNode[] {
 function systemsFastOk(value: unknown): boolean {
   if (value === undefined) return true
   if (!Array.isArray(value)) return false
-  return value.every((entry) => {
+  return value.every(entry => {
     if (entry === null || typeof entry !== 'object') return false
     const { seq, time, tokens } = entry as Record<string, unknown>
     if (!Object.keys(entry as Record<string, unknown>).every(key => key === 'seq' || key === 'time' || key === 'tokens')) return false
@@ -491,7 +491,7 @@ export function headersOf(value: unknown): ContextHeaders | null {
   }
   if (!legacy) return headers as unknown as ContextHeaders
   return {
-    headers: (headers.headers as { systemTokens?: number; system?: unknown }[]).map((entry) => {
+    headers: (headers.headers as { systemTokens?: number; system?: unknown }[]).map(entry => {
       if (entry.systemTokens !== undefined) return entry
       return { ...entry, systemTokens: estimateSystemTokens(entry.system) || undefined }
     }),

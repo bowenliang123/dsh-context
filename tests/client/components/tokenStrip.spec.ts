@@ -107,7 +107,7 @@ describe('TokenStrip — the token sequence band', () => {
 
   test('a hovered slice floats its tip and relays its key; leaving the bar clears both', async () => {
     let relayed: string | null = 'unset'
-    const m = await mount(h(Strip, { ...STRIP, onHoverKey: (key) => { relayed = key } }))
+    const m = await mount(h(Strip, { ...STRIP, onHoverKey: key => { relayed = key } }))
     const slices = tokenSequenceModelOf(TOKEN_INPUT).slices
     const targetIndex = slices.findIndex(slice => slice.hint === 'pwsh')
     assert.ok(targetIndex >= 0)

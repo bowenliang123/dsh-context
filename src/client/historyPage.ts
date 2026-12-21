@@ -160,7 +160,7 @@ export function useHistoryFace(): SessionPageFace['page'] | undefined {
 }
 
 export function watchHistoryFaces(ctx: ClientCtx): void {
-  ctx.inject(['remote', 'remote.session'], (c) => {
+  ctx.inject(['remote', 'remote.session'], c => {
     try {
       const session = (c as ClientCtx & { remote?: { session?: SessionPageFace } }).remote?.session
       setPageFace(session !== undefined ? readPageOf(session) : undefined)
@@ -198,7 +198,7 @@ export function makeContentFetcher(
   const read = pageReaderOf(addressOf)
   if (read === undefined) return undefined
   const cache = makeRetentionCache<number, ConversationNodeLike>('historyContent')
-  return async (seq) => {
+  return async seq => {
     const hit = cache.get(seq)
     if (hit !== undefined) return hit
     const node = pageNodesOf(rowsOf(await read(seq))).get(seq) ?? null
@@ -244,7 +244,7 @@ export function makeHeaderFetcher(
   const read = pageReaderOf(addressOf)
   if (read === undefined) return undefined
   const cache = makeRetentionCache<number, HeaderEpochContent>('historyHeader')
-  return async (seq) => {
+  return async seq => {
     const hit = cache.get(seq)
     if (hit !== undefined) return hit
     const rows = rowsOf(await read(seq))

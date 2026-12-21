@@ -463,7 +463,7 @@ describe('dsh-context heads route cold fallback', () => {
     const harness = await bootDirect({
       listed: [],
       cached: () => {},
-      observeSession: (id) => Promise.resolve(id === 'bad-shape' ? observationOf('junk') : observationOf(HEAD_EVENTS)),
+      observeSession: id => Promise.resolve(id === 'bad-shape' ? observationOf('junk') : observationOf(HEAD_EVENTS)),
     })
     assert.deepEqual((await callRoute(harness.routes, { ids: ['bad-shape'] })).value, {})
     const rejecting = await bootDirect({ listed: [], cached: () => {}, observeSession: () => Promise.reject(new Error('down')) })

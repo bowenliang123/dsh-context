@@ -18,7 +18,7 @@ export interface AtomicFs {
 }
 
 export const NODE_ATOMIC_FS: AtomicFs = {
-  mkdir: async (path) => {
+  mkdir: async path => {
     await mkdir(path, { recursive: true })
   },
   writeFile: (path, data) => writeFile(path, data, 'utf8'),

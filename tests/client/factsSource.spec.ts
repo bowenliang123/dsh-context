@@ -183,7 +183,7 @@ describe('factsOf decoding', () => {
 describe('DetailStore over the facts protocol', () => {
   test('the core read lands the head and series; collections wait for an explicit part request', async () => {
     const parts: FactPart[] = []
-    const store = storeOf(async () => core(4), async (part) => {
+    const store = storeOf(async () => core(4), async part => {
       parts.push(part)
       if (part === 'files') return { rev: 4, parts: { files: { fileOps: [] } } }
       if (part === 'spans') return { rev: 4, parts: { spans: [] } }
@@ -245,7 +245,7 @@ describe('DetailStore over the facts protocol', () => {
 
   test('ensurePart fetches once per revision and merges collections', async () => {
     const calls: FactPart[] = []
-    const store = storeOf(async () => core(2), async (part) => {
+    const store = storeOf(async () => core(2), async part => {
       calls.push(part)
       if (part === 'nodes')
         return { rev: 2, parts: { nodes: { nodes: [{ seq: 2, cat: 'user', tokens: 1 }], archive: [], droppedNodes: 0 } } }
@@ -281,7 +281,7 @@ describe('DetailStore over the facts protocol', () => {
   test('marks a missing part unavailable until the next core revision', async () => {
     let rev = 1
     const partCalls: string[] = []
-    const store = storeOf(async () => core(rev), async (part) => {
+    const store = storeOf(async () => core(rev), async part => {
       partCalls.push(part)
       return { rev, parts: {}, missing: part === 'commands' ? ['commands'] : undefined }
     })
@@ -326,7 +326,7 @@ describe('DetailStore over the facts protocol', () => {
 
   test('merges every collection part with its floor watermarks', async () => {
     let filesFloor: number | undefined = 2
-    const store = storeOf(async () => ({ rev: 1, live: true, parts: { head: head(1) as never } }), async (part) => {
+    const store = storeOf(async () => ({ rev: 1, live: true, parts: { head: head(1) as never } }), async part => {
       if (part === 'events') return { rev: 1, parts: { events: [{ seq: 1, time: T0, kind: 'inject', form: 'context' }] } }
       if (part === 'files')
         return { rev: 1, parts: { files: { fileOps: [], ...(filesFloor === undefined ? {} : { fileOpsFloor: filesFloor }) } } }
@@ -530,7 +530,7 @@ describe('DetailStore over the facts protocol', () => {
     const calls: FactPart[] = []
     const slim = { seq: 1, time: 1, total: 5, turn: 1, step: 0 }
     const full = { ...slim, system: 1, tools: 2, user: 1, inject: 0, assistant: 1, tool: 0 }
-    const store = storeOf(async () => ({ rev: 1, live: true, parts: { head: head(1) as never, series: [slim as never] } }), async (part) => {
+    const store = storeOf(async () => ({ rev: 1, live: true, parts: { head: head(1) as never, series: [slim as never] } }), async part => {
       calls.push(part)
       if (part === 'requests') return { rev: 1, parts: { requests: [full as never] } }
       return { rev: 1, parts: {} }

@@ -216,14 +216,14 @@ describe('ContextBrowser live surface', () => {
       nodes: [surfaceNode({ seq: 1, text: 'hi' })],
     })
     const hovers: (string | null)[] = []
-    const el = h(Browser, props({ data, hoverKey: null, onHoverKey: (k) => { hovers.push(k) } }))
+    const el = h(Browser, props({ data, hoverKey: null, onHoverKey: k => { hovers.push(k) } }))
     const m = await mount(el)
     await hover(catRow(m, 'user'))
     await unhover(catRow(m, 'user'))
     assert.deepEqual(hovers, ['user', null])
-    await m.update(h(Browser, props({ data, hoverKey: 'user', onHoverKey: (k) => { hovers.push(k) } })))
+    await m.update(h(Browser, props({ data, hoverKey: 'user', onHoverKey: k => { hovers.push(k) } })))
     assert.ok(catRow(m, 'user').className.includes('lc-br-cat-on'))
-    await m.update(h(Browser, props({ data, hoverKey: 'free', onHoverKey: (k) => { hovers.push(k) } })))
+    await m.update(h(Browser, props({ data, hoverKey: 'free', onHoverKey: k => { hovers.push(k) } })))
     assert.ok(!catRow(m, 'user').className.includes('lc-br-cat-on'))
     await pickStep(m, '10')
     const before = hovers.length
@@ -763,7 +763,7 @@ describe('ContextBrowser targeted content fetch', () => {
     let release: (() => void) | null = null
     const fetchContent = async (seq: number) => {
       calls += 1
-      return new Promise<void>((resolve) => { release = resolve })
+      return new Promise<void>(resolve => { release = resolve })
         .then(() => ({ kind: 'user', seq, content: [{ type: 'text', text: 'FULL BODY' }] }))
     }
     const m = await mount(h(Browser, props({ data, convNodes: [], fetchContent })))
@@ -808,7 +808,7 @@ describe('ContextBrowser targeted content fetch', () => {
       nodes: [surfaceNode({ seq: 8, cat: 'inject', tokens: 10, name: 'compact-checkpoint', text: 'checkpoint preview' })],
     })
     let release: ((value: ConversationNodeLike | null) => void) | undefined
-    const fetchContent = () => new Promise<ConversationNodeLike | null>((resolve) => { release = resolve })
+    const fetchContent = () => new Promise<ConversationNodeLike | null>(resolve => { release = resolve })
     const m = await mount(h(Browser, props({
       data: injectData,
       convNodes: [{ kind: 'compaction', seq: 8, summary: null }],

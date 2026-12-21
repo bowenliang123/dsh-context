@@ -480,7 +480,7 @@ export function makeTimelineOverview(kit: ViewKit): (props: TimelineOverviewProp
           <div
             className={`lc-chart-scroll lc-chart-fit${props.activeTurn !== null ? ' lc-chart-dim' : ''}`}
             ref={scrollRef}
-            onScroll={(e) => {
+            onScroll={e => {
               if (e.currentTarget.clientWidth === viewRef.current.w) viewRef.current.sl = e.currentTarget.scrollLeft
               syncTip()
             }}
@@ -569,7 +569,7 @@ export function makeTimelineOverview(kit: ViewKit): (props: TimelineOverviewProp
                     tabIndex={0}
                     aria-label={kit.t('tip.turn1', { t: grp.turn })}
                     aria-pressed={on}
-                    onKeyDown={(ev) => {
+                    onKeyDown={ev => {
                       if (ev.key !== 'Enter' && ev.key !== ' ') return
                       ev.preventDefault()
                       props.onPickTurn(grp.turn)

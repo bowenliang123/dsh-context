@@ -27,7 +27,7 @@ export async function readSkillCatalog(
   return postRouteQuietly(
     SKILLS_ROUTE,
     { ...(cwd === undefined ? {} : { cwd }), ...(sessionId === undefined ? {} : { sessionId }) },
-    (value) => {
+    value => {
       const list = skillInfoListOf(value)
       if (list === null || list.length === 0) return null
       return new Map(list.map(info => [info.name, info]))
@@ -37,7 +37,7 @@ export async function readSkillCatalog(
 
 type TextCopier = (text: string) => Promise<void>
 
-const defaultCopier: TextCopier = async (text) => {
+const defaultCopier: TextCopier = async text => {
   const clipboard = (globalThis.navigator as { clipboard?: { writeText?: unknown } } | undefined)?.clipboard
   if (typeof clipboard?.writeText !== 'function') throw new Error('clipboard unavailable')
   await (clipboard.writeText as (text: string) => Promise<void>).call(clipboard, text)

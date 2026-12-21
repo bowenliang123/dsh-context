@@ -18,7 +18,7 @@ export function tokenLabelOf(kit: ViewKit, key: string): string {
 
 export function tokenRowsOf(kit: ViewKit, parts: readonly PartsPart[], total: number): SliceRow[] {
   const { t, fmt, fmtShare } = kit
-  return parts.map((p) => {
+  return parts.map(p => {
     const tipKey = RING_TIP[p.key]
     return {
       key: p.key,

@@ -50,7 +50,7 @@ export function createDetailGate(ctx: Context): DetailChannelGate {
       const then = (registration as { then?: unknown }).then
       if (typeof then !== 'function') return
       void Promise.resolve(registration as Promise<unknown>).then(
-        (handle) => {
+        handle => {
           const retained = handleOf(handle)
           if (retained !== undefined) handles.set(key, retained)
         },
@@ -86,7 +86,7 @@ export function watchDetailChannel(
     path: DETAIL_ROUTE,
     label: 'dsh-context: detail route',
     gate,
-    handler: (c) => {
+    handler: c => {
       const sessions = c.get('sessions') as SessionsHostFace | undefined
       const getSession = typeof sessions?.get === 'function' ? sessions.get.bind(sessions) : undefined
       if (getSession === undefined) return

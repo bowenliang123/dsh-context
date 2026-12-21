@@ -57,10 +57,10 @@ describe('TimelineOverview milestone bands', () => {
     const spies = { pick: [] as number[], select: [] as (number | null)[], hover: [] as (number | null)[], cat: [] as string[] }
     const m = await mount(h(TimelineOverview, propsOf(reqs, {
       events,
-      onPickMilestone: (seq) => { spies.pick.push(seq) },
-      onSelect: (seq) => { spies.select.push(seq) },
-      onHover: (seq) => { spies.hover.push(seq) },
-      onPickCat: (cat) => { spies.cat.push(cat) },
+      onPickMilestone: seq => { spies.pick.push(seq) },
+      onSelect: seq => { spies.select.push(seq) },
+      onHover: seq => { spies.hover.push(seq) },
+      onPickCat: cat => { spies.cat.push(cat) },
     })))
     const masts = queryAll(m.container, '.lc-ms')
     assert.equal(masts.length, 4)
@@ -114,7 +114,7 @@ describe('TimelineOverview milestone bands', () => {
     const picks: number[] = []
     const m = await mount(h(TimelineOverview, propsOf(reqs, {
       events,
-      onPickMilestone: (seq) => { picks.push(seq) },
+      onPickMilestone: seq => { picks.push(seq) },
     })))
     assertElementCount(m.container, '.lc-ms', 1)
     const mast = query(m.container, '.lc-ms')
@@ -143,7 +143,7 @@ describe('TimelineOverview milestone bands', () => {
     const picks: number[] = []
     const m = await mount(h(TimelineOverview, propsOf(reqs, {
       events,
-      onPickMilestone: (seq) => { picks.push(seq) },
+      onPickMilestone: seq => { picks.push(seq) },
     })))
     const masts = queryAll(m.container, '.lc-ms')
     assert.equal(masts.length, 2)
@@ -189,7 +189,7 @@ describe('TimelineOverview milestone bands', () => {
     const hovered: (number | null)[] = []
     const m = await mount(h(TimelineOverview, propsOf(reqs, {
       events,
-      onHover: (seq) => { hovered.push(seq) },
+      onHover: seq => { hovered.push(seq) },
     })))
     await hover(headOf(m.container, 1))
     assertElementCount(m.container, '.lc-chart-tip', 1)
@@ -209,7 +209,7 @@ describe('TimelineOverview milestone bands', () => {
     const selected: (number | null)[] = []
     const m = await mount(h(TimelineOverview, propsOf(reqs, {
       events,
-      onSelect: (seq) => { selected.push(seq) },
+      onSelect: seq => { selected.push(seq) },
     })))
     await hover(headOf(m.container, 1))
     assert.ok(tipRows(m.container).includes(kit.t('timeline.ms.open')))
@@ -229,7 +229,7 @@ describe('TimelineOverview milestone bands', () => {
     const selected: (number | null)[] = []
     const m = await mount(h(TimelineOverview, propsOf(reqs, {
       events,
-      onSelect: (seq) => { selected.push(seq) },
+      onSelect: seq => { selected.push(seq) },
     })))
     await click(headOf(m.container, 1))
     assert.deepEqual(selected, [2])

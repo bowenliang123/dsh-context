@@ -654,7 +654,7 @@ describe('dsh-context overview route', () => {
 
   test('a short scan TTL shares one listSessions across parts and concurrent requests, and a backfill write invalidates it', async () => {
     let release!: () => void
-    const gate = new Promise<void>((resolve) => { release = () => { resolve() } })
+    const gate = new Promise<void>(resolve => { release = () => { resolve() } })
     let listed = 0
     const gateAt = 2
     const harness = await boot({
@@ -866,7 +866,7 @@ describe('scan window', () => {
     const window = makeScanWindow(1_000, () => 0)
     const load = (): Promise<ScanResult> => {
       loads++
-      return new Promise((resolve) => { release = resolve })
+      return new Promise(resolve => { release = resolve })
     }
     const first = window.read(load, () => 1)
     const second = window.read(load, () => 1)
@@ -883,7 +883,7 @@ describe('scan window', () => {
     const window = makeScanWindow(1_000, () => 0)
     const load = (): Promise<ScanResult> => {
       loads++
-      return new Promise((resolve) => { release = resolve })
+      return new Promise(resolve => { release = resolve })
     }
     const pending = window.read(load, () => 1)
     window.reset()
@@ -905,7 +905,7 @@ describe('scan window', () => {
     const window = makeScanWindow(1_000, () => 0)
     const pending = window.read(() => {
       loads++
-      return new Promise((resolve) => { release = resolve })
+      return new Promise(resolve => { release = resolve })
     }, () => version)
     version = 2
     release(result('a'))

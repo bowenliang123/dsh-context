@@ -34,7 +34,7 @@ function tableOf(ctx: Context): TableLike | undefined {
 }
 
 export function watchTimelineRowSweep(ctx: Context): void {
-  ctx.inject(['sessionProjectionCache', 'storageDomain'], (c) => {
+  ctx.inject(['sessionProjectionCache', 'storageDomain'], c => {
     const table = tableOf(c)
     if (table === undefined) return
     void sweep(ctx, table).catch((error: unknown) => {
@@ -52,7 +52,7 @@ async function sweep(ctx: Context, table: TableLike): Promise<void> {
     const slim = deriveHeadState(row.val)
     if (slim === undefined) continue
     try {
-      await table.update(id, (current) => {
+      await table.update(id, current => {
         const currentRow = current.rows?.[ROW_KEY]
         if (currentRow === undefined || currentRow.ver !== LEGACY_VERSION) return current
         return { ...current, rows: { ...current.rows, [ROW_KEY]: { ver: HEAD_ONLY_STATE_VERSION, seq: currentRow.seq, val: slim } } }

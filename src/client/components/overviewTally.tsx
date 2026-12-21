@@ -142,7 +142,7 @@ export function makeOverviewTally(kit: ViewKit): (props: OverviewTallyProps) => 
             : <div className="lc-empty">{t(face.empty)}</div>
         ) : (
           <div className="lc-ov-tallies" role="group" aria-label={title}>
-            {shown.map((s) => {
+            {shown.map(s => {
               const pinned = props.selected === s.name
               return (
                 <TallyRow

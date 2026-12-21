@@ -434,7 +434,7 @@ describe('the version route', () => {
     let release: (res: Envelope) => void = () => {}
     vi.stubGlobal('fetch', (_input: unknown, init: { body: string; method?: string }) => {
       calls.push({ body: JSON.parse(init.body) as unknown, method: init.method })
-      return new Promise<Envelope>((resolve) => { release = resolve })
+      return new Promise<Envelope>(resolve => { release = resolve })
     })
     const a = await probe(module)
     const b = await probe(module)
@@ -487,7 +487,7 @@ describe('the version route', () => {
     let release: (res: Envelope) => void = () => {}
     vi.stubGlobal('fetch', (_input: unknown, init: { body: string }) => {
       pendingCalls.push(JSON.parse(init.body))
-      return new Promise<Envelope>((resolve) => { release = resolve })
+      return new Promise<Envelope>(resolve => { release = resolve })
     })
     const late = await probe(module)
     await late.unmount()
@@ -513,7 +513,7 @@ describe('the version route', () => {
   test('resetVersionSource clears an in-flight read so a later mount refetches', async () => {
     const module = await fresh('1.0.0')
     const releases: ((res: Envelope) => void)[] = []
-    vi.stubGlobal('fetch', () => new Promise<Envelope>((resolve) => { releases.push(resolve) }))
+    vi.stubGlobal('fetch', () => new Promise<Envelope>(resolve => { releases.push(resolve) }))
     const first = await probe(module)
     assert.equal(releases.length, 1)
     module.resetVersionSource()

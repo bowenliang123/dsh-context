@@ -392,7 +392,7 @@ async function open(over: Partial<DateRangeProps> = {}): Promise<Harness> {
   let props: DateRangeProps = {
     value: null,
     picked: false,
-    onChange: (range) => { changes.push(range) },
+    onChange: range => { changes.push(range) },
     today: TODAY,
     locale: 'en',
     ...over,

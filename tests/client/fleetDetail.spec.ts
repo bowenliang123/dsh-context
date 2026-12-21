@@ -180,7 +180,7 @@ describe('the fleet fetchers', () => {
   })
 
   test('summary and batch post their kinds and decode their values', async () => {
-    const bodies = stubRoute((body) => body.summary === true
+    const bodies = stubRoute(body => body.summary === true
       ? { ok: true, value: { rootId: 'root', detail: { messages: [], truncated: false }, members: [], familySize: 1, counts: {} } }
       : { ok: true, value: { rows: {}, missing: ['x'], total: 1 } })
     const summary = await makeFleetSummaryFetcher('root')!()
@@ -203,7 +203,7 @@ describe('FleetDetailCache', () => {
     const releases: Array<() => void> = []
     vi.stubGlobal('fetch', () => {
       reads += 1
-      return new Promise((resolve) => {
+      return new Promise(resolve => {
         releases.push(() => { resolve({ ok: true, json: () => Promise.resolve({ ok: true, value: null }) }) })
       })
     })
@@ -233,7 +233,7 @@ describe('FleetDetailCache', () => {
     const release: Array<() => void> = []
     vi.stubGlobal('fetch', () => {
       reads += 1
-      return new Promise((resolve) => {
+      return new Promise(resolve => {
         release.push(() => { resolve({ ok: true, json: () => Promise.resolve({ ok: true, value: { rows: {}, missing: [], total: 0 } }) }) })
       })
     })
@@ -357,7 +357,7 @@ describe('fleetDetail decoders — hostile edges', () => {
 describe('FleetDetailCache — clearing in-flight reads', () => {
   test('a cleared scope lets the in-flight finally skip the map touch', async () => {
     let release: () => void = () => {}
-    vi.stubGlobal('fetch', () => new Promise((resolve) => {
+    vi.stubGlobal('fetch', () => new Promise(resolve => {
       release = () => { resolve({ ok: true, json: () => Promise.resolve({ ok: true, value: null }) }) }
     }))
     const cache = new FleetDetailCache()

@@ -92,7 +92,7 @@ function usePanelRecent(sessionId: string, series: PanelHeadRows): RecentFacts |
           setState({ sessionId, seq, recent: { requests: read.requests, events: read.events } })
           return
         }
-        if (attempt < RETRIES) await new Promise<void>((resolve) => { setTimeout(resolve, RETRY_MS) })
+        if (attempt < RETRIES) await new Promise<void>(resolve => { setTimeout(resolve, RETRY_MS) })
       }
       setState(current => ({
         sessionId,
@@ -328,7 +328,7 @@ export function makeContextSection(ctx: ClientCtx, kit: ViewKit): (props: Contex
               onHoverKey={setHoverKey}
               reserve={line.reserve}
               floatTip
-              onPickKey={(cat) => { openView({ cat })() }}
+              onPickKey={cat => { openView({ cat })() }}
               onPickRest={openView('current')}
             />
             <button type="button" className="lc-psec-steps" title={t('timeline.title')} onClick={openView('timeline')}>
@@ -352,7 +352,7 @@ export function makeContextSection(ctx: ClientCtx, kit: ViewKit): (props: Contex
                     {flags.length > 0
                       ? (
                         <div className="lc-psec-flags" role="group" aria-label={t('timeline.ms.band')}>
-                          {flags.map((group) => {
+                          {flags.map(group => {
                             const lead = group.entries[0]
                             const linked = hoverFlag === group.key || hoverIndex === group.targetIdx
                             return (

@@ -317,7 +317,7 @@ export function useSurfaceWindow(
     if (rowObserver.current !== null) return rowObserver.current
     /* v8 ignore next 1 */
     if (typeof ResizeObserver !== 'function') return null
-    rowObserver.current = new ResizeObserver((entries) => {
+    rowObserver.current = new ResizeObserver(entries => {
       let changed = false
       for (const entry of entries) {
         const key = watched.current.get(entry.target)

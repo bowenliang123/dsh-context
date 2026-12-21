@@ -334,7 +334,7 @@
           "error",
           "as-needed",
           {
-            "requireForBlockBody": true
+            "requireForBlockBody": false
           }
         ],
         "@stylistic/member-delimiter-style": [
@@ -439,6 +439,13 @@
         "@stylistic/eslint-plugin"
       ],
       "rules": {
+        "@stylistic/arrow-parens": [
+          "error",
+          "as-needed",
+          {
+            "requireForBlockBody": false
+          }
+        ],
         "@stylistic/max-len": [
           "error",
           {

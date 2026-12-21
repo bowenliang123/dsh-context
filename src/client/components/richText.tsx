@@ -133,7 +133,7 @@ export function markMatches(root: HTMLElement, query: string, active: number, sk
   return {
     count: ranges.length,
     capped,
-    restore: (changed) => {
+    restore: changed => {
       for (const [node, data] of full) {
         if (changed?.has(node) === true) continue
         if (!node.isConnected || expected.get(node) !== node.data) continue
@@ -192,7 +192,7 @@ export function useMarkSession(options: MarkSessionOptions): ReactElement {
     let current = markMatches(root, needle, active, skip, true)
     restoreRef.current = current.restore
     onFoundRef.current(current.count, current.capped)
-    const observer = new MutationObserver((records) => {
+    const observer = new MutationObserver(records => {
       const changed = new Set<Node>(records.map(record => record.target))
       const old = current
       restoreRef.current = NO_RESTORE
@@ -272,7 +272,7 @@ export function makeRichText(kit: ViewKit): RichKit {
     }, [])
     const onCopy = useCallback(() => {
       if (copied) return
-      void writeClipboard(props.text).then((ok) => {
+      void writeClipboard(props.text).then(ok => {
         if (!ok || !alive.current) return
         setCopied(true)
         timer.current = window.setTimeout(() => { setCopied(false) }, 1200)
@@ -364,7 +364,7 @@ export function makeRichText(kit: ViewKit): RichKit {
     const onFound = useCallback((nextCount: number, nextCapped: boolean): void => {
       setCount(prev => (prev === nextCount ? prev : nextCount))
       setCapped(prev => (prev === nextCapped ? prev : nextCapped))
-      setActive((current) => {
+      setActive(current => {
         const next = clampActive(current, nextCount)
         return current === next ? current : next
       })

@@ -11,7 +11,7 @@ export function textDiff(before: string, after: string): DiffOp[] {
       ...after.split('\n').map(text => ({ type: 'ins' as const, text })),
     ]
   }
-  return parts.flatMap((part) => {
+  return parts.flatMap(part => {
     const type = part.added ? 'ins' : part.removed ? 'del' : 'same'
     const lines = part.value.split('\n')
     if (lines.at(-1) === '') lines.pop()

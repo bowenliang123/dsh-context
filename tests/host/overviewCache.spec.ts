@@ -573,8 +573,8 @@ describe('overviewCache', () => {
     const writeFile = Reflect.get(fs, 'writeFile')
     let release!: () => void
     let entered!: () => void
-    const waiting = new Promise<void>((resolve) => { entered = resolve })
-    const gate = new Promise<void>((resolve) => { release = resolve })
+    const waiting = new Promise<void>(resolve => { entered = resolve })
+    const gate = new Promise<void>(resolve => { release = resolve })
     let first = true
     fs.writeFile = async (path, data) => {
       if (first) {

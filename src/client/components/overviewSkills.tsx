@@ -217,7 +217,7 @@ export function makeOverviewSkills(kit: ViewKit): (props: OverviewSkillsProps) =
             : <div className="lc-empty">{t('ov.skills.empty')}</div>
         ) : (
           <div className="lc-ov-tallies" role="group" aria-label={t('stats.skills')}>
-            {stats.slice(0, MAX_ROWS).map((s) => {
+            {stats.slice(0, MAX_ROWS).map(s => {
               const color = skillColorOf(s.name)
               const pinned = props.selected === s.name
               const rowButton = (
@@ -229,7 +229,7 @@ export function makeOverviewSkills(kit: ViewKit): (props: OverviewSkillsProps) =
                   selected={pinned}
                   describedBy={hoverRow?.name === s.name ? TIP_ID : undefined}
                   onSelect={() => { props.onSelect?.(pinned ? null : s.name) }}
-                  onAnchor={(el) => {
+                  onAnchor={el => {
                     const r = el.getBoundingClientRect()
                     setHoverRow({ name: s.name, rect: { left: r.left, top: r.top, width: r.width, bottom: r.bottom } })
                   }}

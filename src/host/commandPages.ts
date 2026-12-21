@@ -101,7 +101,7 @@ export function watchCommandPageChannel(
     deps: ['connection', 'sessionQuery'],
     path: COMMANDS_ROUTE,
     label: 'dsh-context: command page route',
-    handler: (c) => {
+    handler: c => {
       const observe = observeOf(c)
       if (observe === undefined) return
       return async (request: Request): Promise<Response> => {

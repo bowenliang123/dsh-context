@@ -181,7 +181,7 @@ describe('RichCopy', () => {
   test('an accepted write flips to the check glyph, ignores a repeat click, then resets', async () => {
     vi.useFakeTimers()
     const writes: string[] = []
-    stubClipboard(async (text) => { writes.push(text) })
+    stubClipboard(async text => { writes.push(text) })
     const m = await mount(h(RichCopy, { text: SAMPLE }))
     const button = query(m.container, '.lc-rich-copy')
     assert.ok(!button.className.includes('lc-rich-copy-on'))
@@ -210,7 +210,7 @@ describe('RichCopy', () => {
   test('a write settling after unmount schedules no reset timer', async () => {
     vi.useFakeTimers()
     let resolveWrite: (() => void) | undefined
-    stubClipboard(() => new Promise<void>((resolve) => { resolveWrite = resolve }))
+    stubClipboard(() => new Promise<void>(resolve => { resolveWrite = resolve }))
     const m = await mount(h(RichCopy, { text: SAMPLE }))
     await click(query(m.container, '.lc-rich-copy'))
     await m.unmount()

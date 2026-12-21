@@ -85,7 +85,7 @@ describe('useCommandLog scope isolation', () => {
 
   test('an in-flight page from the previous session never lands', async () => {
     let resolveOld: ((value: CommandPage | null) => void) | undefined
-    const oldPage = (): Promise<CommandPage | null> => new Promise((resolve) => { resolveOld = resolve })
+    const oldPage = (): Promise<CommandPage | null> => new Promise(resolve => { resolveOld = resolve })
     const fetchB = async (): Promise<CommandPage | null> => page([cmd(8, 'B8')], true, 1)
     const m = await mount(h(Probe, { commands: [cmd(10, 'A10')], floor: 9, fetchOlder: oldPage, scope: 'A' }))
     try {
@@ -361,7 +361,7 @@ describe('useCommandLog stale results after a lost pager', () => {
 
   test('losing the pager together with the scope keeps the reset ledger idle instead of failed', async () => {
     let resolvePage: ((value: CommandPage | null) => void) | undefined
-    const pending = (): Promise<CommandPage | null> => new Promise((resolve) => { resolvePage = resolve })
+    const pending = (): Promise<CommandPage | null> => new Promise(resolve => { resolvePage = resolve })
     const m = await mount(h(Probe, { commands: [cmd(10, 'A10')], floor: 9, fetchOlder: pending, scope: 'A' }))
     try {
       await until(() => resolvePage !== undefined, 'the fill never started')

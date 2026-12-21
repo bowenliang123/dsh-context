@@ -111,7 +111,7 @@ export function makeOverviewPanel(
     useEffect(() => {
       let alive = true
       setCatalog(null)
-      void readSkillCatalog(currentCwd, currentId).then((next) => { if (alive && next !== null) setCatalog(next) })
+      void readSkillCatalog(currentCwd, currentId).then(next => { if (alive && next !== null) setCatalog(next) })
       return () => { alive = false }
     }, [currentCwd, currentId])
 
@@ -279,7 +279,7 @@ export function makeOverviewPanel(
                 <DateRange
                   value={span}
                   picked={custom !== null}
-                  onChange={(next) => { setCustom(next); setDay(null) }}
+                  onChange={next => { setCustom(next); setDay(null) }}
                   today={hostToday}
                   locale={activeLocale()}
                 />
@@ -377,7 +377,7 @@ export function makeOverviewPanel(
                         stats={skillStats}
                         scope={t('ov.scope.lifetime')}
                         selected={pick !== null && pick.field === 'skills' ? pick.name : null}
-                        onSelect={(name) => { setPick(name === null ? null : { field: 'skills', name }) }}
+                        onSelect={name => { setPick(name === null ? null : { field: 'skills', name }) }}
                         catalog={catalog}
                         pending={awaitingValueOf(skillsState)}
                       />
@@ -388,7 +388,7 @@ export function makeOverviewPanel(
                           stats={card.stats}
                           scope={t('ov.scope.lifetime')}
                           selected={pick !== null && pick.field === card.field ? pick.name : null}
-                          onSelect={(name) => { setPick(name === null ? null : { field: card.field, name }) }}
+                          onSelect={name => { setPick(name === null ? null : { field: card.field, name }) }}
                           pending={card.kind === 'tool' ? awaitingValueOf(toolsState) : awaitingValueOf(cmdsState)}
                         />
                       ))}
@@ -415,7 +415,7 @@ export function makeOverviewPanel(
                           value={coverage}
                           options={COVERAGE.map(c => ({ value: c, label: t(`ov.cover.${c}`) }))}
                           ariaLabel={t('ov.cover.label')}
-                          onChange={(next) => { setCoverage(next as OverviewCoverage) }}
+                          onChange={next => { setCoverage(next as OverviewCoverage) }}
                         />
                         <div className="lc-gran" role="group" aria-label={t('ov.list.sortLabel')}>
                           {SORTS.map(s => (

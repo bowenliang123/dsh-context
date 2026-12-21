@@ -49,7 +49,7 @@ export async function readVersion(): Promise<VersionRead | null> {
   if (cached !== null && Date.now() - cached.at < ttlOf(cached.read)) return cached.read
   if (inflight !== null) return inflight
   inflight = postRoute(VERSION_ROUTE, {}, versionOf, { label: 'version' })
-    .then((read) => {
+    .then(read => {
       cached = { at: Date.now(), read }
       return read
     }, () => {
@@ -73,7 +73,7 @@ export function useNewerVersion(): string | null {
     let timer: ReturnType<typeof setTimeout> | null = null
     let attempts = 0
     const read = (): void => {
-      void readVersion().then((entry) => {
+      void readVersion().then(entry => {
         if (!on) return
         if (entry?.ready === true && entry.latest !== undefined) {
           if (entry.updateAvailable === true

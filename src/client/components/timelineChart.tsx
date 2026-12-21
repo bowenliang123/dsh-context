@@ -118,7 +118,7 @@ export function makeTimelineChart(kit: ViewKit): (props: TimelineChartProps) => 
         aria-label={`${label} · ${t('tip.total', { n: fmt(req.total) })}`}
         aria-pressed={props.selected}
         onClick={() => { props.onSelect(props.selected ? null : req.seq) }}
-        onKeyDown={(ev) => {
+        onKeyDown={ev => {
           if (ev.key !== 'Enter' && ev.key !== ' ') return
           ev.preventDefault()
           props.onSelect(props.selected ? null : req.seq)
@@ -154,7 +154,7 @@ export function makeTimelineChart(kit: ViewKit): (props: TimelineChartProps) => 
           )
         ) : deltaBar ? (
           <div className={`lc-bar-up${riseCls}`} style={{ bottom: 0, ...enterStyle }}>
-            {CATS.map((c) => {
+            {CATS.map(c => {
               const d = req[c.key] || 0
               if (d <= 0) return null
               return <div key={c.key} data-cat={c.key} className="lc-cat-seg" style={{ height: `${Math.max(1, Math.round(d * (props.deltaScale as number)))}px`, background: c.color }} />
@@ -162,7 +162,7 @@ export function makeTimelineChart(kit: ViewKit): (props: TimelineChartProps) => 
           </div>
         ) : (
           <div className={`lc-bar-stack${riseCls}`} style={enterStyle}>
-            {CATS.map((c) => {
+            {CATS.map(c => {
               const v = req[c.key] || 0
               if (!v) return null
               return <div key={c.key} data-cat={c.key} className="lc-cat-seg" style={{ height: `${Math.max(1, Math.round(v / props.maxTotal * CHART_H))}px`, background: c.color }} />
@@ -728,7 +728,7 @@ export function makeTimelineChart(kit: ViewKit): (props: TimelineChartProps) => 
                     tabIndex={0}
                     aria-label={t('tip.turn1', { t: grp.turn })}
                     aria-pressed={on}
-                    onKeyDown={(ev) => {
+                    onKeyDown={ev => {
                       if (ev.key !== 'Enter' && ev.key !== ' ') return
                       ev.preventDefault()
                       props.onPickTurn(grp.turn)

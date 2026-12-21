@@ -35,7 +35,7 @@ export function makeOverviewProjects(kit: ViewKit): (props: OverviewProjectsProp
             : <div className="lc-empty">{t('ov.projects.empty')}</div>
         ) : (
           <div className="lc-ov-tallies" role="group" aria-label={title}>
-            {stats.map((stat) => {
+            {stats.map(stat => {
               const label = stat.key === UNGROUPED_KEY ? t('ov.group.ungrouped') : stat.key
               const pinned = props.selected === stat.key
               return (

@@ -66,7 +66,7 @@ describe('TimingStrip', () => {
 
   test('a span hover floats its tip and relays the kind; hairline ends pin 10% inward; an inert strip still floats its own tip', async () => {
     let relayed: string | null = 'unset'
-    const m = await mount(h(Strip, { spans: SPANS, hoverKey: null, onHoverKey: (k) => { relayed = k } }))
+    const m = await mount(h(Strip, { spans: SPANS, hoverKey: null, onHoverKey: k => { relayed = k } }))
     await hover(segsOf(m.container)[1])
     assert.equal(relayed, 'reasoning')
     const tip = query(m.container, '.lc-bar-tip')
@@ -108,7 +108,7 @@ describe('TimingStrip', () => {
     const spans: TimingSpan[] = []
     for (let i = 0; i < 700; i++) spans.push({ kind: i % 2 === 0 ? 'ttft' : 'tools', start: i * 1_000, end: i * 1_000 + 500 })
     let relayed: string | null = 'unset'
-    const m = await mount(h(Strip, { spans, onHoverKey: (k) => { relayed = k } }))
+    const m = await mount(h(Strip, { spans, onHoverKey: k => { relayed = k } }))
     assert.equal(segsOf(m.container).length, 0)
     const bar = query(m.container, '.lc-tstrip-bar')
     await act(async () => { bar.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX: 10 })) })

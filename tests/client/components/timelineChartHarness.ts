@@ -74,10 +74,10 @@ function makeSpies(): { spies: Spies; handlers: Pick<TimelineChartProps, 'onSele
   return {
     spies,
     handlers: {
-      onSelect: (s) => { spies.select.push(s) },
-      onHover: (s) => { spies.hover.push(s) },
-      onHoverTurn: (t) => { spies.hoverTurn.push(t) },
-      onPickTurn: (t) => { spies.pickTurn.push(t) },
+      onSelect: s => { spies.select.push(s) },
+      onHover: s => { spies.hover.push(s) },
+      onHoverTurn: t => { spies.hoverTurn.push(t) },
+      onPickTurn: t => { spies.pickTurn.push(t) },
       onFocusTurnHandled: () => { spies.focusHandled++ },
       onFocusSeqHandled: () => { spies.seqFocusHandled++ },
     },

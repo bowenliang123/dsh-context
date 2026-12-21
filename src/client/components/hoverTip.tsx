@@ -54,12 +54,12 @@ function createTipStore(): TipStore {
     emit()
   }
   return {
-    subscribe: (listener) => {
+    subscribe: listener => {
       listeners.add(listener)
       return () => { listeners.delete(listener) }
     },
     getSnapshot: () => tip,
-    show: (anchor) => {
+    show: anchor => {
       if (tip?.anchor === anchor) return
       const next = tipOf(anchor)
       if (next === null) {

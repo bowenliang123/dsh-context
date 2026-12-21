@@ -76,7 +76,7 @@ export function makeBalanceCapsule(kit: ViewKit, settings: ContextSettings): () 
   const { t } = kit
   const subscribeSettings = settings.store.subscribe.bind(settings.store)
   return function BalanceCapsule(): ReactElement | null {
-    const [balances, setBalances] = useState<PlatformBalances | null>(() => readPlatformBalances((v) => { setBalances(v) }))
+    const [balances, setBalances] = useState<PlatformBalances | null>(() => readPlatformBalances(v => { setBalances(v) }))
     const configured = useSyncExternalStore(subscribeSettings, () => settings.balanceSource())
     const [picked, setPicked] = useState<BalanceSource | null>(null)
     const [open, setOpen] = useState(false)

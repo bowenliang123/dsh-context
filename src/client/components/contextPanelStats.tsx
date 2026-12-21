@@ -93,7 +93,7 @@ export function makeContextPanelStat(kit: ViewKit): (props: ContextPanelStatProp
         {empty ? <div className="lc-psec-stat-tip-empty">{tip.empty}</div> : null}
         {rows.length > 0 ? (
           <div className="lc-psec-rank-rows">
-            {rows.map((row) => {
+            {rows.map(row => {
               const color = nameColorOf(row.name)
               return (
                 <div className="lc-psec-rank" key={row.name}>

@@ -311,7 +311,7 @@ export function mergeByDisplay(entries: readonly FileEntry[], workspace: string 
 export function activityOfOps(ops: readonly FileOpRecord[], archive: readonly SurfaceNode[], before: number | null): FileActivity {
   const goneBySeq = new Map<number, number>()
   for (const n of archive) if (n.gone !== undefined) goneBySeq.set(n.seq, n.gone)
-  const joined = ops.map((op) => {
+  const joined = ops.map(op => {
     const gone = goneBySeq.get(surfaceSeqOf(op))
     return gone !== undefined && op.gone === undefined ? { ...op, gone } : op
   })

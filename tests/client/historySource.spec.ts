@@ -115,7 +115,7 @@ describe('history pages', () => {
       atStart: true,
       atEnd: true,
     }) as never
-    const store = historyStoreOf(async (part) => {
+    const store = historyStoreOf(async part => {
       if (part === 'events' && !triggered) {
         triggered = true
         rev = 2
@@ -146,7 +146,7 @@ describe('history pages', () => {
 
     let resolvePage: ((value: unknown) => void) | undefined
     const blocked = new Promise(resolve => { resolvePage = resolve })
-    const store = historyStoreOf(async (part) => {
+    const store = historyStoreOf(async part => {
       await blocked
       return pageOf(part, part === 'requests' ? [request(1)] : [injectEvent(1)])
     })
@@ -212,7 +212,7 @@ describe('history pages', () => {
 
   test('a tail refresh released mid-flight leaves no half-merged history', async () => {
     let rev = 1
-    const store = historyStoreOf(async (part) => {
+    const store = historyStoreOf(async part => {
       if (rev === 2) await new Promise(resolve => setTimeout(resolve, 5))
       return pageOf(part, part === 'requests' ? [request(1)] : [injectEvent(1)], rev)
     }, { rev: () => rev })
@@ -237,7 +237,7 @@ describe('history pages', () => {
       { seq: 9, ord: 0, time: T0, kind: 'todo-add', count: 1 },
       { seq: 9, ord: 1, time: T0, kind: 'todo-done', count: 1, items: ['a'] },
     ]
-    const store = historyStoreOf(async (part) => {
+    const store = historyStoreOf(async part => {
       if (part === 'events') eventCalls++
       return pageOf(part, part === 'events' ? events : [request(9)], rev)
     }, { rev: () => rev })
@@ -309,7 +309,7 @@ describe('history pages', () => {
       let releasePage: (() => void) | undefined
       const gate = new Promise<void>(resolve => { releasePage = resolve })
       let calls = 0
-      const store = historyStoreOf(async (part) => {
+      const store = historyStoreOf(async part => {
         calls++
         if (part === cancelPart) await gate
         return pageOf(part, part === 'requests' ? [request(1)] : [injectEvent(1)])
@@ -331,7 +331,7 @@ describe('history pages', () => {
 
   test('a stalled cursor fails the walk instead of looping', async () => {
     let calls = 0
-    const store = historyStoreOf(async (part) => {
+    const store = historyStoreOf(async part => {
       calls++
       return { ...pageOf(part, [request(1)]), atStart: false, atEnd: false, beforeSeq: 1 }
     })
@@ -348,7 +348,7 @@ describe('history pages', () => {
   test('a stalled refresh cursor keeps the loaded history', async () => {
     let rev = 1
     let calls = 0
-    const store = historyStoreOf(async (part) => {
+    const store = historyStoreOf(async part => {
       calls++
       return {
         rev,
@@ -381,7 +381,7 @@ describe('history pages', () => {
 
   test('a null page retries automatically and then lands', async () => {
     const calls = new Map<string, number>()
-    const store = historyStoreOf(async (part) => {
+    const store = historyStoreOf(async part => {
       const count = (calls.get(part) ?? 0) + 1
       calls.set(part, count)
       if (count === 1) return null
@@ -401,7 +401,7 @@ describe('history pages', () => {
     let blocked = false
     let releaseRefresh: (() => void) | undefined
     const gate = new Promise<void>(resolve => { releaseRefresh = resolve })
-    const store = historyStoreOf(async (part) => {
+    const store = historyStoreOf(async part => {
       if (rev === 2 && !blocked) {
         blocked = true
         await gate
@@ -434,7 +434,7 @@ describe('history pages', () => {
     const partGate = new Promise<void>(resolve => { releasePart = resolve })
     let partCalls = 0
     const store = historyStoreOf(historyPagesOf({ requests: [request(1)], events: [injectEvent(1), injectEvent(2, { kind: 'prune' })] }), {
-      part: async (part) => {
+      part: async part => {
         partCalls++
         await partGate
         return { rev: 1, live: true, parts: part === 'requests' ? { requests: [request(1)] } : { events: [injectEvent(1)] } }
@@ -459,7 +459,7 @@ describe('history pages', () => {
       let releasePage: (() => void) | undefined
       const gate = new Promise<void>(resolve => { releasePage = resolve })
       let calls = 0
-      const store = historyStoreOf(async (part) => {
+      const store = historyStoreOf(async part => {
         calls++
         if (part === cancelPart) {
           await gate
@@ -483,7 +483,7 @@ describe('history pages', () => {
     let rev = 1
     let failing = false
     let eventCalls = 0
-    const store = historyStoreOf(async (part) => {
+    const store = historyStoreOf(async part => {
       if (part === 'events') eventCalls++
       if (failing && part === 'events') throw new Error('refresh failed')
       return pageOf(part, part === 'requests' ? [request(1)] : [injectEvent(1)])
@@ -508,7 +508,7 @@ describe('history pages', () => {
     let rev = 1
     let releaseRefresh: (() => void) | undefined
     const gate = new Promise<void>(resolve => { releaseRefresh = resolve })
-    const store = historyStoreOf(async (part) => {
+    const store = historyStoreOf(async part => {
       if (rev === 2 && part === 'events') {
         await gate
         throw new Error('released refresh')

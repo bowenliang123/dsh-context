@@ -183,7 +183,7 @@ export function accountBalanceOf(value: unknown): PlatformBalance | null {
   const currencies: string[] = []
   for (const currency of [...toppedUp.keys(), ...granted.keys()])
     if (!currencies.includes(currency)) currencies.push(currency)
-  const balances = currencies.map((currency) => {
+  const balances = currencies.map(currency => {
     const grantedAmount = granted.get(currency) ?? 0
     const toppedUpAmount = toppedUp.get(currency) ?? 0
     return { currency, total: grantedAmount + toppedUpAmount, granted: grantedAmount, toppedUp: toppedUpAmount }

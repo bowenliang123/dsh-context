@@ -450,7 +450,7 @@ describe('continuous system prompt document', () => {
     let release: ((value: HeaderEpochContent) => void) | undefined
     const fetchHeader = (seq: number): Promise<HeaderEpochContent | null> => seq === 7
       ? Promise.resolve(header('Current UNIQUE guidance'))
-      : new Promise((resolve) => { release = resolve })
+      : new Promise(resolve => { release = resolve })
     const render = () => h(Browser, props({ data: data(systems), fetchHeader }))
     const m = await mount(render())
     try {
@@ -675,7 +675,7 @@ describe('continuous system prompt document', () => {
     let resolveWrite: (() => void) | undefined
     Object.defineProperty(navigator, 'clipboard', {
       configurable: true,
-      value: { writeText: () => new Promise<void>((resolve) => { resolveWrite = resolve }) },
+      value: { writeText: () => new Promise<void>(resolve => { resolveWrite = resolve }) },
     })
     const m = await mountPrompt()
     await click(query(m.container, '.lc-sys-document .lc-rich-copy'))

@@ -98,7 +98,7 @@ afterEach(() => {
 describe('availability and labels', () => {
   test('nothing renders while the first read is pending', async () => {
     let release!: () => void
-    const gate = new Promise<void>((resolve) => { release = resolve })
+    const gate = new Promise<void>(resolve => { release = resolve })
     vi.stubGlobal('fetch', async () => {
       await gate
       return { ok: true, json: async () => ({ ok: true, value: REPORT }) }
@@ -397,7 +397,7 @@ describe('data freshness', () => {
     globalThis.localStorage.setItem(PLATFORM_BALANCES_STORAGE_KEY, JSON.stringify({ at: Date.now(), balances: REPORT }))
     const fresh = { account: null, api: { isAvailable: true, balances: [{ currency: 'USD', total: 9.99, granted: 0.99, toppedUp: 9 }] } }
     let release!: () => void
-    const gate = new Promise<void>((resolve) => { release = resolve })
+    const gate = new Promise<void>(resolve => { release = resolve })
     vi.stubGlobal('fetch', async () => {
       await gate
       return { ok: true, json: async () => ({ ok: true, value: fresh }) }
@@ -414,7 +414,7 @@ describe('data freshness', () => {
 
   test('a reopen inside the read window joins it and settles on the landing figure (issue #82)', async () => {
     let release!: () => void
-    const gate = new Promise<void>((resolve) => { release = resolve })
+    const gate = new Promise<void>(resolve => { release = resolve })
     vi.stubGlobal('fetch', async () => {
       await gate
       return { ok: true, json: async () => ({ ok: true, value: REPORT }) }
@@ -435,7 +435,7 @@ describe('data freshness', () => {
   test('the report emptying while the panel is open hides the pill on the next landing', async () => {
     globalThis.localStorage.setItem(PLATFORM_BALANCES_STORAGE_KEY, JSON.stringify({ at: Date.now(), balances: REPORT }))
     let release!: () => void
-    const gate = new Promise<void>((resolve) => { release = resolve })
+    const gate = new Promise<void>(resolve => { release = resolve })
     vi.stubGlobal('fetch', async () => {
       await gate
       return { ok: true, json: async () => ({ ok: true, value: { account: null, api: null } }) }

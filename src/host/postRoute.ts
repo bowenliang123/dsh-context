@@ -60,7 +60,7 @@ export function leaseOf(observation: unknown): () => void {
 
 export function mountPostRoute(mount: PostRouteMount): unknown {
   const { ctx, deps, path, label, gate } = mount
-  return ctx.inject(deps, (c) => {
+  return ctx.inject(deps, c => {
     const fetch = mount.handler(c)
     if (fetch === undefined) return
     const connection = c.get('connection') as ConnectionHostFace | undefined

@@ -226,7 +226,7 @@ describe('rowGeometryOf and the legacy row helpers', () => {
       const rows = last as unknown as WindowedRows
       assert.equal(geometry, null, 'rows without a stubbed rect measure no pitch')
       assert.equal(rows.pitch, 1, 'an unmeasured geometry keeps the unit pitch')
-      await m.update(h(GeometryProbe, { count: 60, signature: 'b', onScope: (next) => { last = next } }))
+      await m.update(h(GeometryProbe, { count: 60, signature: 'b', onScope: next => { last = next } }))
       await act(async () => {})
       await m.unmount()
     } finally {

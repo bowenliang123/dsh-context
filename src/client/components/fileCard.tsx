@@ -310,7 +310,7 @@ export function makeFileCard(kit: ViewKit, settings: ContextSettings): Component
                           aria-expanded={open}
                           {...(open ? { 'aria-controls': bodyId } : {})}
                           aria-label={t(open ? 'fleet.collapse' : 'fleet.expand')}
-                          onClick={(ev) => {
+                          onClick={ev => {
                             ev.stopPropagation()
                             setOpenPath(open ? null : e.path)
                           }}
@@ -335,7 +335,7 @@ export function makeFileCard(kit: ViewKit, settings: ContextSettings): Component
                                 className="lc-fa-file hover:underline"
                                 title={t(previewable ? 'files.preview' : 'files.open')}
                                 aria-label={`${t(previewable ? 'files.preview' : 'files.open')} ${base}`}
-                                onClick={(ev) => {
+                                onClick={ev => {
                                   ev.stopPropagation()
                                   if (previewable && props.onPreview?.(e) === true) return
                                   if (abs !== undefined) props.onOpen?.(abs)

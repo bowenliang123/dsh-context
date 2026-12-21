@@ -46,7 +46,7 @@ describe('UpdatePill', () => {
     assert.equal(pill.getAttribute('data-lc-tip-side'), 'bottom')
     assert.equal(pill.getAttribute('aria-label'), pill.getAttribute('data-lc-tip'))
     let prevented: boolean | null = null
-    m.container.addEventListener('click', (event) => { prevented = (event as MouseEvent).defaultPrevented })
+    m.container.addEventListener('click', event => { prevented = (event as MouseEvent).defaultPrevented })
     fireClick(pill)
     assert.deepEqual(opened, ['dsh-context'], 'the pill jumps through the Plugins panel navigator')
     assert.equal(prevented, true, 'the GitHub release-notes link stays unpainted')
@@ -60,7 +60,7 @@ describe('UpdatePill', () => {
     await flush()
     const pill = query(m.container, '.lc-ov-update')
     let prevented: boolean | null = null
-    m.container.addEventListener('click', (event) => { prevented = (event as MouseEvent).defaultPrevented })
+    m.container.addEventListener('click', event => { prevented = (event as MouseEvent).defaultPrevented })
     fireClick(pill)
     assert.equal(prevented, false, 'the release-notes link keeps its default action')
     await m.unmount()

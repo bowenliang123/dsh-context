@@ -631,7 +631,7 @@ beforeEach(() => {
   resetCostRefresh()
   resetInvalidations()
   kinds = []
-  subscribeInvalidations((event) => { kinds.push(event.kind) })
+  subscribeInvalidations(event => { kinds.push(event.kind) })
 })
 
 afterEach(() => {

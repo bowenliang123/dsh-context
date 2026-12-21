@@ -9,7 +9,7 @@ export function useLinkedToggle(
   const accept = controlled ? onChange : undefined
   return [
     controlled && linked ? true : local,
-    (on) => {
+    on => {
       if (accept !== undefined) accept(on)
       else setLocal(on)
     },

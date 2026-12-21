@@ -300,7 +300,7 @@ export function makeAgentGraph(
                   height={layout.height}
                   viewBox={`0 0 ${layout.width} ${layout.height}`}
                 >
-                  {graph.links.map((link) => {
+                  {graph.links.map(link => {
                     const d = linkPath(link.x1, link.y1, link.x2, link.y2)
                     const parentId = graph.nodes.get(link.to)?.parentId
                     const on = lit !== null && parentId !== undefined && lit.has(link.to) && lit.has(parentId)

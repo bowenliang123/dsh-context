@@ -99,7 +99,7 @@ export function watchHeadsChannel(ctx: Context, options: HeadsRouteOptions = {})
     deps: ['connection', 'sessionQuery', 'sessions', 'sessionProjectionCache', 'sessionProjections'],
     path: HEADS_ROUTE,
     label: 'dsh-context: heads route',
-    handler: (c) => {
+    handler: c => {
       const observe = observeOf(c)
       const query = c.get('sessionQuery') as SessionQueryFace
       const cache = cachedFaceOf(c.get('sessionProjectionCache'), c.get('sessionProjections'))

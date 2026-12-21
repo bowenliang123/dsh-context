@@ -43,7 +43,7 @@ function stubRoute(body: unknown, mode: 'ok' | 'reject' | 'status' = 'ok'): { ca
 
 function gatedRoute(): { release: () => void; calls: () => number } {
   let release!: () => void
-  const gate = new Promise<void>((resolve) => { release = resolve })
+  const gate = new Promise<void>(resolve => { release = resolve })
   let n = 0
   vi.stubGlobal('fetch', async () => {
     n++
@@ -75,7 +75,7 @@ async function drain(): Promise<void> {
 
 function collector(): { seen: PlatformBalances[]; onRefresh: (v: PlatformBalances) => void } {
   const seen: PlatformBalances[] = []
-  return { seen, onRefresh: (v) => seen.push(v) }
+  return { seen, onRefresh: v => seen.push(v) }
 }
 
 function seededStorage(): FakeStorage {

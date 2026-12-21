@@ -403,7 +403,7 @@ describe('the cold fold (issue #145)', () => {
 
   test('the cache holds four sessions; the evicted oldest refolds, the kept newest re-serves', async () => {
     const reads = new Map<string, number>()
-    const { ctx, captured } = coldCtx((id) => Promise.resolve({
+    const { ctx, captured } = coldCtx(id => Promise.resolve({
       revision: `r-${id}`,
       get events() {
         reads.set(id, (reads.get(id) ?? 0) + 1)

@@ -189,7 +189,7 @@ function FileScopePicker(props: FileScopePickerProps): ReactElement {
                     type="checkbox"
                     className="lc-pf-check"
                     checked={checked}
-                    onChange={(ev) => { toggle(agent.id, ev.target.checked) }}
+                    onChange={ev => { toggle(agent.id, ev.target.checked) }}
                   />
                   {agent.hue !== undefined ? (
                     <span className="lc-pf-hue" style={{ background: agent.hue }} aria-hidden="true" />

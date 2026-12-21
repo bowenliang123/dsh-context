@@ -230,14 +230,14 @@ describe('monthGridOf', () => {
     assert.deepEqual(grid[0].slice(0, 3), [null, null, '2026-09-01'])
     assert.equal(grid[0][6], '2026-09-05')
     const last = grid[grid.length - 1]
-    assert.deepEqual(last.filter((k) => k !== null), ['2026-09-27', '2026-09-28', '2026-09-29', '2026-09-30'], 'the open week is padded, never half-filled')
-    const days = grid.flat().filter((k) => k !== null)
+    assert.deepEqual(last.filter(k => k !== null), ['2026-09-27', '2026-09-28', '2026-09-29', '2026-09-30'], 'the open week is padded, never half-filled')
+    const days = grid.flat().filter(k => k !== null)
     assert.equal(days.length, 30)
-    assert.equal(days.every((k) => k.startsWith('2026-09')), true)
+    assert.equal(days.every(k => k.startsWith('2026-09')), true)
     const nov = monthGridOf('2026-11')
     assert.ok(nov !== null)
     assert.equal(nov[0][0], '2026-11-01')
-    assert.equal(nov[0].filter((k) => k !== null).length, 7)
+    assert.equal(nov[0].filter(k => k !== null).length, 7)
   })
 
   test('malformed months and a month that leaves the key range yield null', () => {
@@ -451,7 +451,7 @@ describe('recom payload', () => {
     const source = await readFile(new URL('../../data/recoms.json', import.meta.url), 'utf8')
     const payload = JSON.parse(source) as { id: string }[]
     const rows = recomsOfPayload(payload)
-    assert.deepEqual(rows.map((row) => row.id), payload.map((item) => item.id))
+    assert.deepEqual(rows.map(row => row.id), payload.map(item => item.id))
   })
 
   test('relative icons resolve against the repository root and absolute links keep their form', () => {

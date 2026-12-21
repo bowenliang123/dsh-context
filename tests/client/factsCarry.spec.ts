@@ -21,7 +21,7 @@ describe('DetailStore carries the accepted parts across a core refresh', () => {
     let rev = 1
     let holdEvents = false
     let releaseEvents: (value: unknown) => void = () => {}
-    const store = storeOf(async () => core(rev), async (part) => {
+    const store = storeOf(async () => core(rev), async part => {
       if (part !== 'events') return { rev, parts: {} }
       if (holdEvents) return new Promise(resolve => { releaseEvents = resolve })
       return { rev, parts: { events: [{ seq: rev, time: T0, kind: 'inject', form: 'context' }] } }
@@ -45,7 +45,7 @@ describe('DetailStore carries the accepted parts across a core refresh', () => {
   test('a part reply that omits the requested part drops the carried rows', async () => {
     let rev = 1
     let omit = false
-    const store = storeOf(async () => core(rev), async (part) => {
+    const store = storeOf(async () => core(rev), async part => {
       if (part !== 'events') return { rev, parts: {} }
       return omit ? { rev, parts: {} } : { rev, parts: { events: [{ seq: 1, time: T0, kind: 'inject', form: 'context' }] } }
     })
@@ -67,7 +67,7 @@ describe('DetailStore carries the accepted parts across a core refresh', () => {
     try {
       let rev = 1
       let attempts = 0
-      const store = storeOf(async () => core(rev), async (part) => {
+      const store = storeOf(async () => core(rev), async part => {
         if (part !== 'nodes') return { rev, parts: {} }
         attempts++
         throw new Error('offline')
@@ -99,7 +99,7 @@ describe('DetailStore carries the accepted parts across a core refresh', () => {
     let drop = false
     let holdPart = false
     let releasePart: (value: unknown) => void = () => {}
-    const store = storeOf(async () => core(rev), async (part) => {
+    const store = storeOf(async () => core(rev), async part => {
       if (part !== 'events') return { rev, parts: {} }
       if (holdPart) return new Promise(resolve => { releasePart = resolve })
       return drop
@@ -128,7 +128,7 @@ describe('DetailStore carries the accepted parts across a core refresh', () => {
     let rev = 1
     let holdSpans = false
     let releaseSpans: (value: unknown) => void = () => {}
-    const store = storeOf(async () => core(rev), async (part) => {
+    const store = storeOf(async () => core(rev), async part => {
       if (part !== 'spans') return { rev, parts: {} }
       if (holdSpans) return new Promise(resolve => { releaseSpans = resolve })
       return { rev, parts: { spans: [] } }
@@ -152,7 +152,7 @@ describe('DetailStore carries the accepted parts across a core refresh', () => {
     let rev = 1
     let calls = 0
     let release: (value: unknown) => void = () => {}
-    const store = storeOf(async () => core(rev), async (part) => {
+    const store = storeOf(async () => core(rev), async part => {
       if (part !== 'events') return { rev, parts: {} }
       calls++
       if (calls === 1) return new Promise(resolve => { release = resolve })
@@ -183,7 +183,7 @@ describe('DetailStore carries the accepted parts across a core refresh', () => {
       commands: { commands: { commands: [{ seq: 1, time: T0, tool: 'bash', cmd: 'ls', start: T0, status: 'completed', err: false }], commandsFloor: 1, commandStats: { runs: 1, failed: 0, ms: 1, bg: 0 } } },
       spans: { spans: [{ kind: 'text', start: 1, end: 2 }] },
     }
-    const store = storeOf(async () => core(rev), async (part) => (dropAll
+    const store = storeOf(async () => core(rev), async part => (dropAll
       ? { rev, parts: {}, missing: [part] }
       : { rev, parts: landed[part] }))
     store.subscribe(() => {})
@@ -221,7 +221,7 @@ describe('DetailStore carries the accepted parts across a core refresh', () => {
     try {
       let rev = 1
       let attempts = 0
-      const store = storeOf(async () => core(rev), async (part) => {
+      const store = storeOf(async () => core(rev), async part => {
         if (part !== 'nodes') return { rev, parts: {} }
         attempts++
         if (rev === 1) return { rev, parts: { nodes: { nodes: [{ seq: 1, cat: 'user', tokens: 1 }], archive: [], droppedNodes: 0 } } }

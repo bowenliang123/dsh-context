@@ -67,7 +67,7 @@ export function makeColdReadGate(reading: () => HeapReading = v8Reading): ColdRe
         queue.push({
           read,
           priority: options.priority ?? 'foreground',
-          resolve: (value) => { resolve(value as T | undefined) },
+          resolve: value => { resolve(value as T | undefined) },
           reject,
         })
         pump()

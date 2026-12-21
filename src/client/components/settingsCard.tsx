@@ -62,7 +62,7 @@ function PrefRow(props: PrefRowProps): ReactElement {
         onClose={() => { setOpen(false) }}
         items={props.options}
         selectedId={props.value}
-        onSelect={(id) => { setOpen(false); props.onPick(id) }}
+        onSelect={id => { setOpen(false); props.onPick(id) }}
         align="end"
         side={side}
         anchor={(
@@ -127,8 +127,8 @@ function PromptTextRow(props: PromptTextRowProps): ReactElement {
             setFocused(false)
             if (draft !== props.value) props.onCommit(draft)
           }}
-          onChange={(event) => { setDraft(event.target.value) }}
-          onKeyDown={(event) => { clearOnEscape(event, clear) }}
+          onChange={event => { setDraft(event.target.value) }}
+          onKeyDown={event => { clearOnEscape(event, clear) }}
         />
         {!props.disabled && draft !== '' ? (
           <ClearButton label={props.clearLabel} className="lc-settings-textx" onClick={clear} />
@@ -178,14 +178,14 @@ function PreferenceRows(props: { t: Translate; state: SettingsState; set?: Setti
             { id: 'sidebar', label: t('placement.sidebar') },
             { id: 'hide', label: t('placement.hide') },
           ]}
-          onPick={(id) => { set?.('defaultPlacement', id) }}
+          onPick={id => { set?.('defaultPlacement', id) }}
         />
         <ShowHideRow t={t} label={t('settings.insightsEntry')} value={state.insightsEntry} disabled={disabled}
-          onPick={(id) => { set?.('insightsEntry', id) }} />
+          onPick={id => { set?.('insightsEntry', id) }} />
         <ShowHideRow t={t} label={t('settings.fleetTab')} value={state.fleetTab} disabled={disabled}
-          onPick={(id) => { set?.('fleetTab', id) }} />
+          onPick={id => { set?.('fleetTab', id) }} />
         <ShowHideRow t={t} label={t('settings.sessionPanelCard')} value={state.sessionPanelCard} disabled={disabled}
-          onPick={(id) => { set?.('sessionPanelCard', id) }} />
+          onPick={id => { set?.('sessionPanelCard', id) }} />
       </Group>
       <Group title={t('settings.group.view')}>
         <PrefRow
@@ -197,7 +197,7 @@ function PreferenceRows(props: { t: Translate; state: SettingsState; set?: Setti
             { id: '7d', label: t('ov.range.7d') },
             { id: '30d', label: t('ov.range.30d') },
           ]}
-          onPick={(id) => { set?.('defaultOverviewRange', id) }}
+          onPick={id => { set?.('defaultOverviewRange', id) }}
         />
         <PrefRow
           label={t('settings.gran')}
@@ -207,7 +207,7 @@ function PreferenceRows(props: { t: Translate; state: SettingsState; set?: Setti
             { id: 'step', label: t('gran.step') },
             { id: 'turn', label: t('gran.turn') },
           ]}
-          onPick={(id) => { set?.('defaultGranularity', id) }}
+          onPick={id => { set?.('defaultGranularity', id) }}
         />
         <PrefRow
           label={t('settings.mode')}
@@ -217,7 +217,7 @@ function PreferenceRows(props: { t: Translate; state: SettingsState; set?: Setti
             { id: 'total', label: t('gran.total') },
             { id: 'delta', label: t('gran.delta') },
           ]}
-          onPick={(id) => { set?.('defaultTimelineMode', id) }}
+          onPick={id => { set?.('defaultTimelineMode', id) }}
         />
         <PrefRow
           label={t('settings.metric')}
@@ -229,7 +229,7 @@ function PreferenceRows(props: { t: Translate; state: SettingsState; set?: Setti
             { id: 'cache', label: t('timeline.cacheAxis') },
             { id: 'none', label: t('timeline.none') },
           ]}
-          onPick={(id) => { set?.('defaultTimelineMetric', id) }}
+          onPick={id => { set?.('defaultTimelineMetric', id) }}
         />
         <PrefRow
           label={t('settings.overviewAuto')}
@@ -241,7 +241,7 @@ function PreferenceRows(props: { t: Translate; state: SettingsState; set?: Setti
             { id: '300', label: t('settings.overviewAutoSteps', { n: 300 }) },
             { id: 'off', label: t('settings.overviewAutoOff') },
           ]}
-          onPick={(id) => { set?.('overviewAutoSteps', id) }}
+          onPick={id => { set?.('overviewAutoSteps', id) }}
         />
         <PrefRow
           label={t('settings.deltaBase')}
@@ -251,7 +251,7 @@ function PreferenceRows(props: { t: Translate; state: SettingsState; set?: Setti
             { id: 'step', label: t('browser.base.step') },
             { id: 'turn', label: t('browser.base.turn') },
           ]}
-          onPick={(id) => { set?.('defaultDeltaBase', id) }}
+          onPick={id => { set?.('defaultDeltaBase', id) }}
         />
         <PrefRow
           label={t('settings.toolSort')}
@@ -262,7 +262,7 @@ function PreferenceRows(props: { t: Translate; state: SettingsState; set?: Setti
             { id: 'count', label: t('tool.sort.count') },
             { id: 'name', label: t('tool.sort.name') },
           ]}
-          onPick={(id) => { set?.('defaultToolSort', id) }}
+          onPick={id => { set?.('defaultToolSort', id) }}
         />
         <PrefRow
           label={t('settings.fileSort')}
@@ -275,7 +275,7 @@ function PreferenceRows(props: { t: Translate; state: SettingsState; set?: Setti
             { id: 'path', label: t('files.sort.path') },
             { id: 'name', label: t('files.sort.name') },
           ]}
-          onPick={(id) => { set?.('defaultFileSort', id) }}
+          onPick={id => { set?.('defaultFileSort', id) }}
         />
         <PrefRow
           label={t('settings.balanceSource')}
@@ -285,7 +285,7 @@ function PreferenceRows(props: { t: Translate; state: SettingsState; set?: Setti
             { id: 'account', label: t('balance.account') },
             { id: 'api', label: t('balance.api') },
           ]}
-          onPick={(id) => { set?.('balanceSource', id) }}
+          onPick={id => { set?.('balanceSource', id) }}
         />
       </Group>
       <Group title={t('settings.group.prompt')}>
@@ -296,7 +296,7 @@ function PreferenceRows(props: { t: Translate; state: SettingsState; set?: Setti
           value={state.promptPrefix}
           disabled={disabled}
           clearLabel={t('field.clear')}
-          onCommit={(text) => { set?.('promptPrefix', text) }}
+          onCommit={text => { set?.('promptPrefix', text) }}
         />
         <PromptTextRow
           label={t('settings.promptSuffix')}
@@ -304,7 +304,7 @@ function PreferenceRows(props: { t: Translate; state: SettingsState; set?: Setti
           value={state.promptSuffix}
           disabled={disabled}
           clearLabel={t('field.clear')}
-          onCommit={(text) => { set?.('promptSuffix', text) }}
+          onCommit={text => { set?.('promptSuffix', text) }}
         />
       </Group>
     </>

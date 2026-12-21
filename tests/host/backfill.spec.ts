@@ -534,7 +534,7 @@ describe('watchActivityBackfill', () => {
           read: async () => {
             opens++
             if (opens > 1) return { events: [] }
-            return new Promise((resolve) => {
+            return new Promise(resolve => {
               gate = () => { resolve({ events: [] }) }
             })
           },

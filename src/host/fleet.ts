@@ -568,7 +568,7 @@ export function watchFleetChannel(
     deps: ['connection'],
     path: FLEET_ROUTE,
     label: 'dsh-context: fleet route',
-    handler: (c) => {
+    handler: c => {
       const persistence = serviceIdentityOf(c.get('sessionPersistence'))
       const sessions = c.get('sessions') as { get(id: string): unknown } | undefined
       const liveCreatedAtOf = (rootId: string): number | undefined => {

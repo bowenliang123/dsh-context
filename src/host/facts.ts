@@ -279,7 +279,7 @@ export function watchFactsChannel(ctx: Context, bounds: FoldBounds, deps: FactsC
     deps: ['connection'],
     path: FACTS_ROUTE,
     label: 'dsh-context: facts route',
-    handler: (c) => {
+    handler: c => {
       const gates = deps.gates
 
       const stateOfLive = (session: unknown): unknown => {

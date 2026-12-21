@@ -288,7 +288,7 @@ describe('StatsContext', () => {
       onTeamClick: () => {},
     }))
     await flush()
-    const expected = [IconCompareSplitOutlineRegular, IconSparkleRegular, IconApiOutlineRegular, IconAgentPresetOutlineRegular].map((Icon) => {
+    const expected = [IconCompareSplitOutlineRegular, IconSparkleRegular, IconApiOutlineRegular, IconAgentPresetOutlineRegular].map(Icon => {
       const markup = renderToStaticMarkup(h(Icon, { size: 12, className: 'lc-pi-labelicon' }))
       return markup.slice(markup.indexOf('>') + 1, markup.lastIndexOf('</svg>'))
     })
@@ -314,8 +314,8 @@ describe('StatsContext', () => {
       cost: COST,
       costRead: OWN_READ,
       locale: 'en',
-      onToolPick: (tool) => { toolPicks.push(tool) },
-      onCommandPick: (program) => { picks.push(program) },
+      onToolPick: tool => { toolPicks.push(tool) },
+      onCommandPick: program => { picks.push(program) },
     }))
     await flush()
     assertElementTexts(m.container, '.lc-ledger-total', ['0', '8', '626', '3.0M/$0.45'])
@@ -477,7 +477,7 @@ describe('StatsContext', () => {
     const m = await mount(h(StatsContext, {
       counts: { turns: 1, steps: 2, injects: 3, compactions: 2, prunes: 1, skills: 0 },
       files: NO_FILES, tools: [], locale: 'en',
-      onEventsClick: (kind) => { opened.push(kind) },
+      onEventsClick: kind => { opened.push(kind) },
     }))
     await flush()
     const tile = query(m.container, '.lc-core-kv-events')
@@ -510,7 +510,7 @@ describe('StatsContext', () => {
 
   test('the hinge figures fire their jump on click and keyboard', async () => {
     const calls: string[] = []
-    const m = await mount(h(StatsContext, { counts: NO_COUNTS, answers: 1, files: NO_FILES, tools: [], locale: 'en', onJump: (j) => { calls.push(j) } }))
+    const m = await mount(h(StatsContext, { counts: NO_COUNTS, answers: 1, files: NO_FILES, tools: [], locale: 'en', onJump: j => { calls.push(j) } }))
     await flush()
     const cells = queryAll(m.container, '.lc-core-kv-btn')
     assert.equal(cells.length, 4)
@@ -533,7 +533,7 @@ describe('StatsContext', () => {
 
   test('the I/O chips fire their jumps on click and keyboard, and the band wedges pick the same jump', async () => {
     const calls: string[] = []
-    const m = await mount(h(StatsContext, { counts: NO_COUNTS, humanInputs: 2, files: { reads: 18, writes: 13, searches: 4, images: 9 }, tools: [], locale: 'en', onJump: (j) => { calls.push(j) } }))
+    const m = await mount(h(StatsContext, { counts: NO_COUNTS, humanInputs: 2, files: { reads: 18, writes: 13, searches: 4, images: 9 }, tools: [], locale: 'en', onJump: j => { calls.push(j) } }))
     await flush()
     const chips = queryAll(m.container, '.lc-ledger-in-chips .lc-ledger-chip')
     assert.deepEqual(chips.map(el => el.getAttribute('title')), [null, DICT_EN['stats.filesJump'], DICT_EN['stats.filesJump'], DICT_EN['stats.filesJump'], DICT_EN['stats.filesJump']])
@@ -684,7 +684,7 @@ describe('StatsContext — the real subagent-cost seat (makeSubagentCost)', () =
     let release: ((value: unknown) => void) | undefined
     vi.stubGlobal('fetch', async (_url: unknown, init: { body: string }) => {
       calls.push(String((JSON.parse(init?.body) as { sessionId?: unknown }).sessionId))
-      return await new Promise((resolve) => { release = resolve })
+      return await new Promise(resolve => { release = resolve })
     })
     const SUB_WARM: SessionCostUsage = {
       'zai-coding-cn': { 'glm-5.3-flash': { peak: { uncached: 2_000_000, cacheRead: 0, cacheWrite: 0, output: 0 } } },

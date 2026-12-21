@@ -265,7 +265,7 @@ function agentStateOf(node: AgentNode | undefined): PulseWorkAgentState | undefi
 
 export function pulseWorkItemsOf(forest: AgentForest | null, team: FleetTeam | null): PulseWorkItem[] {
   const nodeOf = new Map((forest?.nodes ?? []).map(node => [node.id, node]))
-  const teamRows: PulseWorkItem[] = (team?.tasks ?? []).map((task) => {
+  const teamRows: PulseWorkItem[] = (team?.tasks ?? []).map(task => {
     const ownerId = taskOwnerIdOf(team, task)
     const ownerNode = ownerId !== undefined ? nodeOf.get(ownerId) : undefined
     const ownerState = agentStateOf(ownerNode)
@@ -288,7 +288,7 @@ export function pulseWorkItemsOf(forest: AgentForest | null, team: FleetTeam | n
       ready: task.ready,
     }
   })
-  const agentRows: PulseWorkItem[] = familyOthersOf(forest, team).map((node) => {
+  const agentRows: PulseWorkItem[] = familyOthersOf(forest, team).map(node => {
     const ownerState = agentStateOf(node)
     const ownerModel = modelLabelOf(node.model, node.reasoningEffort)
     return {

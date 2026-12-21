@@ -217,7 +217,7 @@ function desktopFilesFaceOf(face: unknown): DesktopFilesRemote | undefined {
 }
 
 export function watchDesktopFiles(ctx: ClientCtx): void {
-  ctx.inject(['remote', 'remote.desktopFiles'], (c) => {
+  ctx.inject(['remote', 'remote.desktopFiles'], c => {
     try {
       declaredDesktopFiles = desktopFilesFaceOf((c as ClientCtx & { remote?: { desktopFiles?: unknown } }).remote?.desktopFiles)
     } catch {

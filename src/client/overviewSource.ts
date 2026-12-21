@@ -405,7 +405,7 @@ function useOverviewPart<T>(options: PartOptions<T>): PartState<T> {
       clearTimer()
       timers.refresh = setTimeout(() => { timers.refresh = null; void fetchNow() }, delay)
     }
-    const off = subscribeInvalidations((event) => {
+    const off = subscribeInvalidations(event => {
       if (stopped()) return
       if (event.kind === 'overview' || event.kind === 'sessions' || event.kind === 'pricing') schedule(REFRESH_COALESCE_MS)
     })

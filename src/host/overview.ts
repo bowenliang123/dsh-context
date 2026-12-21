@@ -317,7 +317,7 @@ export function watchOverviewRoute(
     deps: ['connection', 'sessionQuery', 'sessions', 'sessionProjectionCache', 'sessionProjections'],
     path: OVERVIEW_ROUTE,
     label: 'dsh-context: overview route',
-    handler: (c) => {
+    handler: c => {
       const query = c.get('sessionQuery') as SessionQueryFace
       const cacheFace = cachedFaceOf(c.get('sessionProjectionCache'), c.get('sessionProjections'))
       const projections = c.get('sessionProjections') as SnapshotProjectionsFace

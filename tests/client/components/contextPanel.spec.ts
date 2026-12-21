@@ -442,7 +442,7 @@ describe('ContextSection', () => {
     vi.stubGlobal('fetch', (input: unknown, init?: { body?: string }) => {
       if (isWatchUrl(input)) return Promise.resolve(fetchOk(null))
       bodies.push(JSON.parse(init?.body ?? '{}') as Record<string, unknown>)
-      return new Promise((resolve) => {
+      return new Promise(resolve => {
         if (release === undefined) release = resolve
         else releaseNext = resolve
       })
@@ -565,7 +565,7 @@ describe('ContextSection', () => {
     vi.stubGlobal('fetch', (input: unknown) => {
       if (isWatchUrl(input)) return Promise.resolve(fetchOk(null))
       calls += 1
-      return new Promise((resolve) => { release = resolve })
+      return new Promise(resolve => { release = resolve })
     })
     const Section = section()
     const m = await mount(h(Section, { sessionId: 's1', useProjection: projectionsOf(slimHead(3)) }))
@@ -593,7 +593,7 @@ describe('ContextSection', () => {
     vi.stubGlobal('fetch', (input: unknown, init?: { signal?: AbortSignal }) => {
       if (isWatchUrl(input)) return Promise.resolve(fetchOk(null))
       if (init?.signal !== undefined) signals.push(init.signal)
-      return new Promise((resolve) => { release = resolve })
+      return new Promise(resolve => { release = resolve })
     })
     const Section = section()
     const m = await mount(h(Section, { sessionId: 's1', useProjection: projectionsOf(slimHead(3)) }))

@@ -47,7 +47,7 @@ async function requestRecoms(): Promise<RecomsRead | null> {
 
 function loadRecom(): Promise<RecomRead> {
   if (inFlight !== null) return inFlight
-  const request = requestRecoms().then((next) => {
+  const request = requestRecoms().then(next => {
     const read: RecomsRead = next ?? { recoms: [DEFAULT_RECOM], degraded: true }
     pool = read.degraded ? null : read.recoms
     const recom = read.recoms[Math.floor(Math.random() * read.recoms.length)]
@@ -80,7 +80,7 @@ export function makeRecomCard(kit: ViewKit, ctx: ClientCtx): () => ReactElement 
       latest = state
       if (pool !== null && !state.degraded && Date.now() - latestAt < RECOM_TTL_MS) return
       let active = true
-      void loadRecom().then((next) => {
+      void loadRecom().then(next => {
         if (!active) return
         if (shapeOf(cached ?? UNCACHED_STATE) !== shapeOf(next)) {
           setIconState('loading')

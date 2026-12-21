@@ -451,7 +451,7 @@ describe('StackedBar DNA bands', () => {
 
   test('onPickKey: segments gain the pick cursor and report their key on click', async () => {
     const picks: string[] = []
-    const m = await mount(h(StackedBar, { parts: [part('a', 40), part('b', 60)], onPickKey: (k) => { picks.push(k) } }))
+    const m = await mount(h(StackedBar, { parts: [part('a', 40), part('b', 60)], onPickKey: k => { picks.push(k) } }))
     const segs = queryAll(m.container, '.lc-stacked-seg')
     assert.ok(segs[0].className.includes('lc-stacked-seg-pick'))
     assert.ok(segs[1].className.includes('lc-stacked-seg-pick'))
@@ -625,7 +625,7 @@ describe('RequestDetail header', () => {
     assert.ok(head.includes('Duration 45.2s'), 'the step duration in the shared formatter')
     const duration = queryAll(m.container, '.lc-detail-head .lc-detail-metric').find(el => text(el).startsWith('Duration'))
     assert.ok(duration?.getAttribute('title')?.includes('Step start to end'), 'the duration chip names its step window')
-    const ms = await mount(h(RequestDetail, { request: req({}), stepsOf: (turn) => (turn === 1 ? 7 : 1) }))
+    const ms = await mount(h(RequestDetail, { request: req({}), stepsOf: turn => (turn === 1 ? 7 : 1) }))
     assert.ok(textOfElement(ms.container, '.lc-detail-head').includes('Turn 1 · Step 1 of 7'))
     await ms.unmount()
     const chips = queryAll(m.container, '.lc-legend .lc-chip')
@@ -816,7 +816,7 @@ describe('RequestDetail brief section', () => {
       ],
       response: surfaceNode({ seq: 25, cat: 'assistant', calls: ['bash', 'write'], text: 'done' }),
     }
-    const m = await mount(h(RequestDetail, { request: req({}), brief, convOf: (seq) => seq === 21 ? convOk : undefined }))
+    const m = await mount(h(RequestDetail, { request: req({}), brief, convOf: seq => seq === 21 ? convOk : undefined }))
     const rows = queryAll(m.container, '.lc-brief-row')
     assert.equal(rows.length, 3)
     assertTextIncludesAll(text(rows[0]), ['please refactor this', 'User'], 'the opener row carries the user text under its tag')
@@ -861,7 +861,7 @@ describe('RequestDetail brief section', () => {
       ],
       response: surfaceNode({ seq: 25, cat: 'assistant', text: 'reply text' }),
     }
-    const m = await mount(h(RequestDetail, { request: req({}), brief, onLocate, convOf: (seq) => seq === 21 ? convOk : undefined }))
+    const m = await mount(h(RequestDetail, { request: req({}), brief, onLocate, convOf: seq => seq === 21 ? convOk : undefined }))
     const rows = queryAll(m.container, '.lc-brief-row')
     assert.equal(rows[0].tagName, 'BUTTON', 'rows become buttons when locate is wired')
     assertElementCount(rows[1], '.lc-br-err-dot', 1)
@@ -901,7 +901,7 @@ describe('RequestDetail brief section', () => {
       44: { kind: 'assistant', seq: 44, blocks: [{ kind: 'tool-call', name: 'write', argsRaw: '{"file_path":"a.ts"}' }] },
     }
     const render = async (list: SurfaceNode[]) => {
-      const m = await mount(h(RequestDetail, { request: req({}), brief: { inputs: list }, convOf: (seq) => convs[seq] }))
+      const m = await mount(h(RequestDetail, { request: req({}), brief: { inputs: list }, convOf: seq => convs[seq] }))
       return m
     }
     const chipText = (m: Awaited<ReturnType<typeof render>>, i: number) =>

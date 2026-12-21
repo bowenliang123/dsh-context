@@ -121,7 +121,7 @@ export function makeCommandPanel(kit: ViewKit): ComponentType<CommandPanelProps>
     type ResultRead = { state: 'loading' } | { state: 'miss' } | { state: 'empty' } | { state: 'failed' } | { state: 'ready'; text: string }
     const [results, setResults] = useState<ReadonlyMap<number, ResultRead>>(() => new Map())
     const remember = (seq: number, read: ResultRead): void => {
-      setResults((cur) => {
+      setResults(cur => {
         const next = new Map(cur)
         next.delete(seq)
         next.set(seq, read)
@@ -135,7 +135,7 @@ export function makeCommandPanel(kit: ViewKit): ComponentType<CommandPanelProps>
       const fetchContent = props.fetchContent
       if (openTarget === undefined || fetchContent === undefined) return
       let live = true
-      setResults((cur) => {
+      setResults(cur => {
         if (cur.has(openTarget)) return cur
         const next = new Map(cur)
         next.set(openTarget, { state: 'loading' })
@@ -143,7 +143,7 @@ export function makeCommandPanel(kit: ViewKit): ComponentType<CommandPanelProps>
         return next
       })
       void fetchContent(openTarget).then(
-        (node) => {
+        node => {
           if (!live) return
           const text = node === null ? null : resultTextOf(node)
           remember(openTarget, node === null ? { state: 'miss' } : text === null ? { state: 'empty' } : { state: 'ready', text })
@@ -341,7 +341,7 @@ export function makeCommandPanel(kit: ViewKit): ComponentType<CommandPanelProps>
               ) : null}
             </div>
             <div className="lc-cmd-progs-list" role="group" aria-label={t('cmds.rail.top', { n: programs.length })}>
-              {shownPrograms.map((p) => {
+              {shownPrograms.map(p => {
                 const color = nameColorOf(p.name)
                 return (
                   <button
@@ -484,7 +484,7 @@ export function makeCommandPanel(kit: ViewKit): ComponentType<CommandPanelProps>
               aria-expanded={open}
               {...(open ? { 'aria-controls': bodyId } : {})}
               aria-label={t(open ? 'fleet.collapse' : 'fleet.expand')}
-              onClick={(ev) => { ev.stopPropagation(); toggle() }}
+              onClick={ev => { ev.stopPropagation(); toggle() }}
             >
               <span className={`lc-br-chev${open ? ' lc-br-chev-on' : ''}`} />
               <span className={`lc-cmd-st lc-cmd-st-${st.cls}`} title={st.tip}>{st.glyph}</span>
@@ -520,7 +520,7 @@ export function makeCommandPanel(kit: ViewKit): ComponentType<CommandPanelProps>
                   className="lc-cmd-time lc-cmd-time-link"
                   title={t('cmds.revealTip') + stampSuffix}
                   aria-label={t('cmds.act.reveal') + stampSuffix}
-                  onClick={(ev) => {
+                  onClick={ev => {
                     ev.stopPropagation()
                     props.onLocate?.(rec)
                   }}

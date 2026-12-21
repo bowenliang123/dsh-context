@@ -130,7 +130,7 @@ export function StepPick(props: StepPickProps): ReactElement {
               value={query}
               placeholder={props.search.placeholder}
               clearLabel={props.search.clearLabel}
-              onChange={(value) => { setQuery(value); setActive(0) }}
+              onChange={value => { setQuery(value); setActive(0) }}
               onKeyDown={onListKeyDown}
               inputRef={searchRef}
               combobox={{ controls: listId, active: activeOf >= 0 ? optionId(activeOf) : undefined }}

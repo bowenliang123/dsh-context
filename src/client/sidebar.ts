@@ -14,7 +14,7 @@ export function watchSidebarContextTab(
   t: Translate,
   ns: string,
 ): () => void {
-  const fiber = ctx.inject(['sidebarRightTabs'], (raw) => {
+  const fiber = ctx.inject(['sidebarRightTabs'], raw => {
     const injected = raw as unknown as ClientCtx & { sidebarRightTabs?: SidebarTabsFace }
     const disposers: (() => void)[] = []
     const own = (result: unknown): void => {

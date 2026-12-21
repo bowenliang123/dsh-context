@@ -184,7 +184,7 @@ describe('detailStoreOf — pricing invalidation', () => {
     let release!: () => void
     vi.stubGlobal('fetch', () => {
       calls++
-      return new Promise((resolve) => {
+      return new Promise(resolve => {
         release = () => { resolve({ ok: true, status: 200, json: async () => ({ ok: true, value: detail(1) }) }) }
       })
     })

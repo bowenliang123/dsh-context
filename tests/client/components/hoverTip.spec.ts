@@ -295,7 +295,7 @@ describe('useFetchOnMiss scope isolation', () => {
 
   test('a response from the previous session never lands after the switch', async () => {
     let resolveOld!: (value: string | null) => void
-    const oldFetcher = (): Promise<string | null> => new Promise((resolve) => { resolveOld = resolve })
+    const oldFetcher = (): Promise<string | null> => new Promise(resolve => { resolveOld = resolve })
     const newFetcher = vi.fn(async () => 'B body')
     const m = await mount(h(Probe, { missKey: 9, fetcher: oldFetcher, scope: 'A' }))
     try {

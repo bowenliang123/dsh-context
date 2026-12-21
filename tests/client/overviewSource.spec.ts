@@ -80,7 +80,7 @@ function stubFailing(failure: 'thrown' | 'http' | 'envelope' | 'malformed'): voi
 
 function stubServed(payload: (scope: OverviewScope) => Record<string, unknown>): Call[] {
   const served = new Set<string>()
-  return stubRoutes((call) => {
+  return stubRoutes(call => {
     const scope = call.body.scope as OverviewScope
     const key = JSON.stringify([call.body.part, scope])
     if (call.body.revision === 'r1' && served.has(key)) return { revision: 'r1', unchanged: true }
@@ -94,7 +94,7 @@ function stubDeferred(): { bodies: Record<string, unknown>[]; releases: ((value:
   const releases: ((value: unknown) => void)[] = []
   vi.stubGlobal('fetch', async (_input: unknown, init: { body: string }) => {
     bodies.push(JSON.parse(init.body) as Record<string, unknown>)
-    const value = await new Promise<unknown>((resolve) => { releases.push(resolve) })
+    const value = await new Promise<unknown>(resolve => { releases.push(resolve) })
     return { ok: true, json: async () => ({ ok: true, value }) }
   })
   return { bodies, releases }
@@ -500,7 +500,7 @@ describe('useOverviewSummary', () => {
     vi.useFakeTimers()
     const mod = await fresh()
     let release: ((value: unknown) => void) | null = null
-    const calls = stubRoutes(() => new Promise<unknown>((resolve) => { release = resolve }))
+    const calls = stubRoutes(() => new Promise<unknown>(resolve => { release = resolve }))
     const probe = await mountSummary(mod, { range: '30d' })
     await advance(0)
     assert.equal(calls.length, 1)
@@ -726,7 +726,7 @@ describe('summary coverage host continuation', () => {
     const mod = await fresh()
     const calls = stubRoutes(() => summaryValue())
     const kinds: string[] = []
-    mod.invalidation.subscribeInvalidations((event) => { kinds.push(event.kind) })
+    mod.invalidation.subscribeInvalidations(event => { kinds.push(event.kind) })
     await mod.source.retryBackfill()
     assert.deepEqual(calls, [{ route: BACKFILL_ROUTE, body: {}, method: 'POST' }])
     assert.deepEqual(kinds, ['overview'], 'the retried pass repaints the panel')
@@ -736,7 +736,7 @@ describe('summary coverage host continuation', () => {
     const mod = await fresh()
     vi.stubGlobal('fetch', async () => { throw new Error('offline') })
     const kinds: string[] = []
-    mod.invalidation.subscribeInvalidations((event) => { kinds.push(event.kind) })
+    mod.invalidation.subscribeInvalidations(event => { kinds.push(event.kind) })
     await mod.source.retryBackfill()
     assert.deepEqual(kinds, ['overview'])
   })

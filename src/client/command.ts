@@ -7,7 +7,7 @@ const COMMAND = 'context'
 const LINE = `/${COMMAND}`
 
 export function registerContextCommand(ctx: ClientCtx, kit: ViewKit): void {
-  ctx.inject(['inputTriggers'], (ictx) => {
+  ctx.inject(['inputTriggers'], ictx => {
     const inputTriggers = (ictx as ClientCtx).get('inputTriggers') as InputTriggersFace | undefined
     if (inputTriggers === undefined || typeof inputTriggers.registerSource !== 'function') return
     ictx.effect(() => inputTriggers.registerSource({
@@ -26,7 +26,7 @@ export function registerContextCommand(ctx: ClientCtx, kit: ViewKit): void {
           description: kit.t('cmd.desc'),
         }])
       },
-      onPick: (pick) => {
+      onPick: pick => {
         setPendingConsume(pick.session.sessionId, { kind: 'span', span: pick.span })
         modalStoreOf(pick.session.sessionId).set(true)
         return 'handled'

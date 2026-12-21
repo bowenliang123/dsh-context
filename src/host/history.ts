@@ -245,7 +245,7 @@ export function watchHistoryChannel(ctx: Context, bounds: FoldBounds, deps: Hist
     deps: ['connection'],
     path: HISTORY_ROUTE,
     label: 'dsh-context: history route',
-    handler: (c) => {
+    handler: c => {
       const live = async (sessionId: string): Promise<TimelineState | null> => {
         if (deps.detailState === undefined) return null
         try {

@@ -65,8 +65,8 @@ beforeEach(async () => {
     blockWrite: () => {
       let entered!: () => void
       let release!: () => void
-      const enteredPromise = new Promise<void>((resolve) => { entered = resolve })
-      const gate = new Promise<void>((resolve) => { release = resolve })
+      const enteredPromise = new Promise<void>(resolve => { entered = resolve })
+      const gate = new Promise<void>(resolve => { release = resolve })
       gated = { entered, gate, release }
       return { entered: enteredPromise, release }
     },
@@ -253,8 +253,8 @@ describe('overview cache shards and capacity', () => {
     const originalRm = Reflect.get(rig.fs, 'rm')
     let entered!: () => void
     let release!: () => void
-    const enteredPromise = new Promise<void>((resolve) => { entered = resolve })
-    const gate = new Promise<void>((resolve) => { release = resolve })
+    const enteredPromise = new Promise<void>(resolve => { entered = resolve })
+    const gate = new Promise<void>(resolve => { release = resolve })
     let first = true
     rig.fs.rm = async path => {
       if (first && path === legacy) {
@@ -288,8 +288,8 @@ describe('overview cache shards and capacity', () => {
     const originalRead = Reflect.get(rig.fs, 'readFile')
     let releaseRead!: () => void
     let readStarted!: () => void
-    const readGate = new Promise<void>((resolve) => { releaseRead = resolve })
-    const readStartedPromise = new Promise<void>((resolve) => { readStarted = resolve })
+    const readGate = new Promise<void>(resolve => { releaseRead = resolve })
+    const readStartedPromise = new Promise<void>(resolve => { readStarted = resolve })
     let pause = true
     rig.fs.readFile = async path => {
       if (pause) {

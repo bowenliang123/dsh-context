@@ -16,7 +16,7 @@ export function surfaceSeqOf(rec: CommandRecord): number | undefined {
 export function commandsOf(records: readonly CommandRecord[], archive: readonly SurfaceNode[]): Command[] {
   const goneBySeq = new Map<number, number>()
   for (const n of archive) if (n.gone !== undefined) goneBySeq.set(n.seq, n.gone)
-  return records.map((rec) => {
+  return records.map(rec => {
     const key = surfaceSeqOf(rec)
     const gone = key === undefined ? undefined : goneBySeq.get(key)
     return gone !== undefined && rec.gone === undefined ? { ...rec, gone } : rec

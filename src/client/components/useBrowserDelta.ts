@@ -35,7 +35,7 @@ export function useBrowserDelta(input: BrowserDeltaInput): BrowserDelta {
     let cancelled = false
     setDeltaRead(null)
     void fetchDelta(seq, baseSeq).then(
-      (value) => { if (!cancelled) setDeltaRead({ key: deltaKey, value }) },
+      value => { if (!cancelled) setDeltaRead({ key: deltaKey, value }) },
       () => { if (!cancelled) setDeltaRead({ key: deltaKey, value: null }) },
     )
     return () => { cancelled = true }

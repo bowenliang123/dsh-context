@@ -67,7 +67,7 @@ export function makeOverviewUsage(kit: ViewKit): (props: OverviewUsageProps) => 
                         aria-hidden="true"
                       />
                     ))}
-                    {items.map((item) => {
+                    {items.map(item => {
                       const span = item.from === item.to ? item.from : `${item.from} – ${item.to}`
                       const cost = item.cost
                       const label = `${span}\n${t('ov.usage.tokens')} ${fmt(item.tokens)}\n${t('ov.usage.costTip')} ${cost === null ? '—' : formatCost(cost, props.currency)}`

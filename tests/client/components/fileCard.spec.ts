@@ -919,7 +919,7 @@ describe('FileCard row windowing', () => {
     ControlledResizeObserver.reset()
     const previewed: string[] = []
     try {
-      const m = await mount(h(FileCard, { ...props, onPreview: (e) => { previewed.push(e.path); return true } }))
+      const m = await mount(h(FileCard, { ...props, onPreview: e => { previewed.push(e.path); return true } }))
       await measureRows()
       const roving = queryAll(m.container, '.lc-fa-toggle').filter(toggle => toggle.tabIndex === 0)
       assert.equal(roving.length, 1, 'one tab stop for the row enumeration')

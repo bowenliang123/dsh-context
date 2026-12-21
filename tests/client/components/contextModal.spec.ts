@@ -512,7 +512,7 @@ function pendingRequest(): { calls: number; release(value: Response): void } {
   const request = { calls: 0, release: (value: Response) => { release(value) } }
   vi.stubGlobal('fetch', () => {
     request.calls++
-    return new Promise<Response>((resolve) => { release = resolve })
+    return new Promise<Response>(resolve => { release = resolve })
   })
   return request
 }
@@ -531,7 +531,7 @@ afterEach(() => {
 describe('RecomCard', () => {
   test('the default paints immediately, then the validated remote pool replaces it', async () => {
     let release!: (value: Response) => void
-    const pending = new Promise<Response>((resolve) => { release = resolve })
+    const pending = new Promise<Response>(resolve => { release = resolve })
     const calls: { url: string; init?: RequestInit }[] = []
     vi.stubGlobal('fetch', (url: string, init?: RequestInit) => {
       calls.push({ url, init })
@@ -649,7 +649,7 @@ describe('RecomCard', () => {
 
   test('reset during a pending read keeps a later request shared and independent', async () => {
     const releases: ((value: Response) => void)[] = []
-    vi.stubGlobal('fetch', () => new Promise<Response>((resolve) => { releases.push(resolve) }))
+    vi.stubGlobal('fetch', () => new Promise<Response>(resolve => { releases.push(resolve) }))
     const RecomCard = card('en')
     const first = await mount(h(RecomCard))
     resetRecomCache()
@@ -687,7 +687,7 @@ describe('RecomCard', () => {
     assertElementExists(first.container, '.lc-recom-degraded')
     await first.unmount()
     let release!: (value: Response) => void
-    vi.stubGlobal('fetch', () => new Promise<Response>((resolve) => { release = resolve }))
+    vi.stubGlobal('fetch', () => new Promise<Response>(resolve => { release = resolve }))
     const second = await mount(h(RecomCard))
     assertElementExists(second.container, '.lc-recom-degraded', 'the cached degrade paints at once')
     release(reply({ ok: true, value: [remoteRecom()], degraded: false }))

@@ -61,7 +61,7 @@ function useImageSrc(attachment: AttachmentRef, load: ImageLoader | undefined): 
     let live = true
     setState({ src: null, failed: false })
     void load(imageRefOf(latest.current)).then(
-      (url) => { if (live) setState({ src: url, failed: false }) },
+      url => { if (live) setState({ src: url, failed: false }) },
       () => { if (live) setState({ src: null, failed: true }) },
     )
     return () => { live = false }
@@ -176,7 +176,7 @@ export function makeAttachmentSection(kit: ViewKit): AttachmentKit['Section'] {
       }
       setPending(ref.attachmentId)
       setFailed(null)
-      void open(ref).then((taken) => {
+      void open(ref).then(taken => {
         setPending(cur => (cur === ref.attachmentId ? null : cur))
         setFailed(taken ? null : ref.attachmentId)
       })

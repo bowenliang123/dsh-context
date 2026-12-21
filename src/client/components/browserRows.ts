@@ -153,7 +153,7 @@ export function catToolsModelOf(
   const contentByName = new Map(content?.tools.map(row => [row.name, row] as const) ?? [])
   const q = query.trim().toLowerCase()
   const shown = tools
-    .filter((tool) => {
+    .filter(tool => {
       if (q === '') return true
       if (tool.name.toLowerCase().includes(q)) return true
       if ((tool.plugin ?? '').toLowerCase().includes(q)) return true

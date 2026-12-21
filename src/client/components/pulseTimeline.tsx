@@ -373,7 +373,7 @@ export const PulseTimeline = memo((props: PulseTimelineProps): ReactElement => {
                 </div>
               ) : null}
               {laneTopPad > 0 ? <div aria-hidden="true" style={{ height: laneTopPad }} /> : null}
-              {shownLanes.map((lane) => {
+              {shownLanes.map(lane => {
                 /* v8 ignore next 1 */
                 const agent = agentAt.get(lane.id) ?? props.agentOf(lane.id)
                 const count = trafficAt.get(lane.id) ?? 0
@@ -452,7 +452,7 @@ export const PulseTimeline = memo((props: PulseTimelineProps): ReactElement => {
               <div className="lc-pulse-track-stack" style={{ height: (hasTaskLane ? PULSE_TASK_LANE_HEIGHT : 0) + layout.height, width: `max(100%, ${layout.width}px)` }}>
                 {hasTaskLane ? (
                   <div className="lc-pulse-task-track" style={{ height: PULSE_TASK_LANE_HEIGHT }}>
-                    {layout.points.map((point) => {
+                    {layout.points.map(point => {
                       const task = taskAt.get(point.item.key)
                       if (task === undefined) return null
                       const tip = `${task.id} · ${task.subject}`
@@ -495,7 +495,7 @@ export const PulseTimeline = memo((props: PulseTimelineProps): ReactElement => {
                         <line className="lc-pulse-lane-baseline" x1="0" x2="100%" y1={lane.center} y2={lane.center} />
                       </g>
                     ))}
-                    {layout.points.filter(point => shownLaneIds.has(point.item.to)).map((point) => {
+                    {layout.points.filter(point => shownLaneIds.has(point.item.to)).map(point => {
                       const item = point.item
                       const source = laneAt.get(item.from)
                       if (source === undefined || item.from === item.to || (item.kind === 'message' && item.row.kind === 'settled')) return null
@@ -522,7 +522,7 @@ export const PulseTimeline = memo((props: PulseTimelineProps): ReactElement => {
                           tabIndex={0}
                           aria-label={label}
                           onClick={() => { selectItem(item) }}
-                          onKeyDown={(ev) => { keySelect(item, ev) }}
+                          onKeyDown={ev => { keySelect(item, ev) }}
                           onMouseEnter={() => { hoverRecord(item) }}
                           onMouseLeave={() => { unhoverRecord(item) }}
                           onFocus={() => { hoverRecord(item) }}
@@ -535,7 +535,7 @@ export const PulseTimeline = memo((props: PulseTimelineProps): ReactElement => {
                       )
                     })}
                   </svg>
-                  {layout.points.filter(point => shownLaneIds.has(point.item.to)).map((point) => {
+                  {layout.points.filter(point => shownLaneIds.has(point.item.to)).map(point => {
                     const item = point.item
                     const source = laneAt.get(item.from)
                     if (source === undefined || item.from === item.to || (item.kind === 'message' && item.row.kind === 'settled')) return null
@@ -554,11 +554,11 @@ export const PulseTimeline = memo((props: PulseTimelineProps): ReactElement => {
                       className={`lc-pulse-lane-track${laneHovered(lane.id) ? ' lc-pulse-lane-hover' : ''}${matchedIds.has(lane.id) ? ' lc-pulse-lane-track-match' : ''}`}
                       style={{ height: lane.height, '--lc-lane-hue': hueOf(lane.id) } as CSSProperties}
                       data-lane={lane.id}
-                      onClick={(ev) => { if (ev.target === ev.currentTarget) props.onSelectAgent(lane.id) }}
+                      onClick={ev => { if (ev.target === ev.currentTarget) props.onSelectAgent(lane.id) }}
                       onMouseEnter={() => { setHoveredLane(lane.id) }}
                       onMouseLeave={() => { setHoveredLane(current => current === lane.id ? null : current) }}
                     >
-                      {(pointsAt.get(lane.id) ?? []).map((point) => {
+                      {(pointsAt.get(lane.id) ?? []).map(point => {
                         const item = point.item
                         const from = props.agentOf(item.from)
                         const to = props.agentOf(item.to)

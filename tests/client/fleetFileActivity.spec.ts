@@ -124,7 +124,7 @@ describe('useFleetFileActivity', () => {
     const a = deferred<unknown>()
     const b = deferred<unknown>()
     const calls = stubRoutes({
-      facts: (body) => {
+      facts: body => {
         if (body.sessionId === 'subset-a') return a.promise
         if (body.sessionId === 'subset-b') return b.promise
         throw new Error(`unexpected session ${String(body.sessionId)}`)
@@ -159,7 +159,7 @@ describe('useFleetFileActivity', () => {
 
   test('sums totals and deltas across agents and orders ops chronologically', async () => {
     stubRoutes({
-      facts: (body) => {
+      facts: body => {
         if (body.sessionId === 'agg-a') {
           return factsBody(1, [
             op(1, 'src/a.ts', { time: T0 + 100, added: 2, removed: 1, read: { start: 1, count: 10 } }),
@@ -452,7 +452,7 @@ describe('useFleetFileActivity', () => {
   test('unmounting or narrowing scope cancels late results', async () => {
     const late = deferred<unknown>()
     const calls = stubRoutes({
-      facts: (body) => {
+      facts: body => {
         if (body.sessionId === 'scope-a') return late.promise
         return factsBody(1, [op(1, 'b.ts', { time: T0 + 20 })])
       },
@@ -552,7 +552,7 @@ describe('useFleetFileActivity', () => {
   test('target changes reuse cached agents and the cache stays bounded', async () => {
     const perAgent = new Map<string, number>()
     const calls = stubRoutes({
-      facts: (body) => {
+      facts: body => {
         const id = String(body.sessionId)
         perAgent.set(id, (perAgent.get(id) ?? 0) + 1)
         return factsBody(1, [op(1, `${id}.ts`, { time: T0 + 10 })])
@@ -590,7 +590,7 @@ describe('useFleetFileActivity', () => {
     let fail = true
     let retryCalls = 0
     const calls = stubRoutes({
-      facts: (body) => {
+      facts: body => {
         const id = String(body.sessionId)
         if (id === 'retry-a') {
           retryCalls += 1

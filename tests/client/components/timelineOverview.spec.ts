@@ -313,10 +313,10 @@ describe('TimelineOverview pointer interaction', () => {
   test('mousemove picks the nearest record, dedupes repeats, lights the band under the pointer, and clears on leave', async () => {
     const spies = { select: [] as (number | null)[], hover: [] as (number | null)[], hoverTurn: [] as (number | null)[], pickTurn: [] as number[] }
     const m = await mount(h(TimelineOverview, overviewPropsOf(reqs, {
-      onSelect: (s) => { spies.select.push(s) },
-      onHover: (s) => { spies.hover.push(s) },
-      onHoverTurn: (t) => { spies.hoverTurn.push(t) },
-      onPickTurn: (t) => { spies.pickTurn.push(t) },
+      onSelect: s => { spies.select.push(s) },
+      onHover: s => { spies.hover.push(s) },
+      onHoverTurn: t => { spies.hoverTurn.push(t) },
+      onPickTurn: t => { spies.pickTurn.push(t) },
     })))
     const surface = query(m.container, '.lc-chart')
     stubSurfaceRect(surface)
@@ -330,15 +330,15 @@ describe('TimelineOverview pointer interaction', () => {
     await m.unmount()
 
     const unmeasured = { hover: [] as (number | null)[] }
-    const zeroWidth = await mount(h(TimelineOverview, overviewPropsOf(reqs, { onHover: (s) => { unmeasured.hover.push(s) } })))
+    const zeroWidth = await mount(h(TimelineOverview, overviewPropsOf(reqs, { onHover: s => { unmeasured.hover.push(s) } })))
     await moveX(query(zeroWidth.container, '.lc-chart'), 300)
     assert.deepEqual(unmeasured.hover, [1], 'a zero-width rect picks the first record')
     await zeroWidth.unmount()
 
     const lone = { hover: [] as (number | null)[], select: [] as (number | null)[] }
     const single = await mount(h(TimelineOverview, overviewPropsOf([req(1)], {
-      onHover: (s) => { lone.hover.push(s) },
-      onSelect: (s) => { lone.select.push(s) },
+      onHover: s => { lone.hover.push(s) },
+      onSelect: s => { lone.select.push(s) },
     })))
     const loneSurface = query(single.container, '.lc-chart')
     stubSurfaceRect(loneSurface)
@@ -349,7 +349,7 @@ describe('TimelineOverview pointer interaction', () => {
     await single.unmount()
 
     const band = { hover: [] as (number | null)[] }
-    const banded = await mount(h(TimelineOverview, overviewPropsOf(reqs, { onHover: (s) => { band.hover.push(s) } })))
+    const banded = await mount(h(TimelineOverview, overviewPropsOf(reqs, { onHover: s => { band.hover.push(s) } })))
     const bandSurface = query(banded.container, '.lc-chart')
     stubSurfaceRect(bandSurface)
     await moveXY(bandSurface, 200, 48)
@@ -384,7 +384,7 @@ describe('TimelineOverview pointer interaction', () => {
     const spies = { cat: [] as string[], select: [] as (number | null)[] }
     const m = await mount(h(TimelineOverview, overviewPropsOf(reqs, {
       onPickCat: (c, seq) => { spies.cat.push(`${c}:${seq}`) },
-      onSelect: (s) => { spies.select.push(s) },
+      onSelect: s => { spies.select.push(s) },
     })))
     const surface = query(m.container, '.lc-chart')
     stubSurfaceRect(surface)
@@ -398,13 +398,13 @@ describe('TimelineOverview pointer interaction', () => {
     await m.update(h(TimelineOverview, overviewPropsOf(reqs, {
       selectedSeq: 3,
       onPickCat: (c, seq) => { spies.cat.push(`${c}:${seq}`) },
-      onSelect: (s) => { spies.select.push(s) },
+      onSelect: s => { spies.select.push(s) },
     })))
     await clickXY(surface, 200, 30)
     assert.deepEqual(spies.select, [3, 3, null])
     await m.update(h(TimelineOverview, overviewPropsOf(reqs, {
       onPickCat: (c, seq) => { spies.cat.push(`${c}:${seq}`) },
-      onSelect: (s) => { spies.select.push(s) },
+      onSelect: s => { spies.select.push(s) },
     })))
     await clickXY(surface, 10, 0)
     assert.deepEqual(spies.select, [3, 3, null, 1], 'a fresh record pins')

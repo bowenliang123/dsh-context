@@ -111,7 +111,7 @@ export const nodeEstimateSize = (): number => 30
 
 export function stepStampOf(requests: RequestRecord[]): (itemSeq: number) => { turn: number; step: number } | null {
   const sorted = requests.slice().sort((a, b) => a.seq - b.seq)
-  return (itemSeq) => {
+  return itemSeq => {
     for (const r of sorted) {
       if (r.seq > itemSeq)
         return typeof r.turn === 'number' && typeof r.step === 'number' ? { turn: r.turn, step: r.step } : null

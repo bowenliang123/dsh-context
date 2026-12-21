@@ -271,7 +271,7 @@ export function fitBandItemsOf(
 ): MilestoneBandItem[] {
   if (width <= 0) return []
   const span = Math.max(1, denominator)
-  const placed = mergeSameTarget(groups).map((group) => {
+  const placed = mergeSameTarget(groups).map(group => {
     const fraction = (group.targetIdx + (group.anchor === 'bar' ? 0 : -0.5)) / span
     return { group, x: Math.min(width, Math.max(0, fraction * width)) }
   }).sort((a, b) => a.x - b.x)
@@ -284,7 +284,7 @@ export function fitBandItemsOf(
     } else
       buckets.push({ members: [item.group], from: item.x, to: item.x })
   }
-  const items: MilestoneBandItem[] = buckets.map((bucket) => {
+  const items: MilestoneBandItem[] = buckets.map(bucket => {
     const group = bucket.members.length === 1 ? bucket.members[0] : mergeCluster(bucket.members)
     const x = (bucket.from + bucket.to) / 2
     return {

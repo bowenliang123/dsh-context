@@ -18,7 +18,7 @@ describe('compat matrix — the per-baseline fold vocabularies', () => {
 })
 
 describe.skipIf(staging.artifactsMissing())('compat matrix — bundle requires vs the declared module tables', () => {
-  test.each(BASELINES)('$id: the declared table answers every bundle require', (baseline) => {
+  test.each(BASELINES)('$id: the declared table answers every bundle require', baseline => {
     assert.deepEqual(staging.bundleRequires().filter(spec => !baseline.client.platformModules.includes(spec)), [])
   })
 })
@@ -28,7 +28,7 @@ describe.skipIf(reasons.length > 0)('compat matrix — real dsh sources per base
     staging.primeBaselines(BASELINES)
   }, 60_000)
 
-  describe.each(BASELINES)('$id (tag $tag, cordis $cordis)', (baseline) => {
+  describe.each(BASELINES)('$id (tag $tag, cordis $cordis)', baseline => {
     let report: staging.DriverReport
     beforeAll(async () => {
       report = await staging.runDriver(baseline)

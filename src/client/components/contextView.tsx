@@ -454,7 +454,7 @@ export function makeContextView(
       return subscribeContextFocus(take)
     }, [sessionId])
 
-    useContextViewRelay(sessionId, (target) => {
+    useContextViewRelay(sessionId, target => {
       if (target === 'commands') {
         setCommandReveal(n => n + 1)
         return
@@ -732,7 +732,7 @@ export function makeContextView(
                 { value: 'none', label: t('timeline.none'), title: t('timeline.noneTip'), ariaLabel: t('timeline.noneAria') },
               ]}
               ariaLabel={t('timeline.metric')}
-              onChange={(next) => { setMetric(metricOfChoice(next)) }}
+              onChange={next => { setMetric(metricOfChoice(next)) }}
             />
           </span>
           <div className="lc-timeline-ctl">
@@ -780,7 +780,7 @@ export function makeContextView(
                     events={events}
                     onPickMilestone={pickMilestone}
                     onPickCat={revealCat}
-                    onPickTurn={(turn) => {
+                    onPickTurn={turn => {
                       setGranularity('turn')
                       let seq: number | null = null
                       for (const req of displayRequests) if ((req.turn ?? 0) === turn) seq = req.seq
@@ -801,7 +801,7 @@ export function makeContextView(
                     dnaAt={dnaAt}
                     deltaMaxima={deltaMaxima}
                     onPickBand={revealBand}
-                    onPickTurn={(turn) => { setGranularity('turn'); setFocusTurn(turn) }}
+                    onPickTurn={turn => { setGranularity('turn'); setFocusTurn(turn) }}
                     onFocusTurnHandled={() => { setFocusTurn(null) }}
                     onFocusSeqHandled={() => { setFocusSeq(null) }}
                   />
@@ -847,7 +847,7 @@ export function makeContextView(
         dna={dna}
         onDnaChange={setDna}
         delta={timelineMode === 'delta'}
-        onDeltaChange={(on) => { switchTimelineMode(on ? 'delta' : 'total') }}
+        onDeltaChange={on => { switchTimelineMode(on ? 'delta' : 'total') }}
         locale={activeLocale}
         session={sessionKey}
         workspace={workspace}
@@ -899,7 +899,7 @@ export function makeContextView(
                   {t('events.title')}
                 </span>
                 <div className="lc-kinds @max-[380px]/lc-card:flex-wrap">
-                  {EVENT_FILTERS.map((k) => {
+                  {EVENT_FILTERS.map(k => {
                     const n = kindCounts[k]
                     const active = kindFilter === k
                     return (

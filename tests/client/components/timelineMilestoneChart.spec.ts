@@ -285,7 +285,7 @@ describe('TimelineMilestoneBand', () => {
       selectedSeq: 2,
       activeTurn: 1,
       bandLabel: 'Milestones',
-      labelOf: (it) => labels.get(it.key) ?? '',
+      labelOf: it => labels.get(it.key) ?? '',
       onHoverItem: () => {},
       onLeaveItem: () => {},
       onPickItem: () => {},
@@ -327,9 +327,9 @@ describe('TimelineMilestoneBand', () => {
       activeTurn: 2,
       bandLabel: 'Milestones',
       labelOf: () => 'label',
-      onHoverItem: (x) => { hovered.push(x.key) },
+      onHoverItem: x => { hovered.push(x.key) },
       onLeaveItem: () => { left.push('leave') },
-      onPickItem: (x) => { picked.push(x.key) },
+      onPickItem: x => { picked.push(x.key) },
     }))
     const head = query(m.container, '.lc-ms-head')
     const mast = query(m.container, '.lc-ms')

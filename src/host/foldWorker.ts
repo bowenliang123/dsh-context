@@ -231,7 +231,7 @@ export function createFoldPool(spawnWorker: () => Worker = spawnFoldWorker, opti
       })
       pump()
     })
-    next.on('error', (error) => {
+    next.on('error', error => {
       fail(error instanceof Error ? error : new Error(String(error)), next)
     })
     next.on('exit', () => {

@@ -66,7 +66,7 @@ export function useCommandLog(
   const cursorTarget = useRef(0)
   useEffect(() => {
     if (served.length === 0 || floor === undefined) return
-    setStore((prev) => {
+    setStore(prev => {
       const known = knownWithServed(prev.known, served)
       return known === prev.known ? prev : { ...prev, known }
     })
@@ -90,9 +90,9 @@ export function useCommandLog(
     let live = true
     const timer = setTimeout(() => {
       void fetchOlder(cursor).then(
-        (result) => {
+        result => {
           if (!live) return
-          setStore((prev) => {
+          setStore(prev => {
             if (result === null) return { ...prev, fill: { status: 'failed', cursor } }
             const known = result.commands.length > 0 ? knownWithPage(prev.known, result.commands) : prev.known
             let oldest = cursor
@@ -122,14 +122,14 @@ export function useCommandLog(
     setStore(prev => ({ ...prev, fill: { status: 'failed', cursor } }))
   }, [store.fill, fetchOlder, scopeKey])
   const retry = useCallback(() => {
-    setStore((prev) => {
+    setStore(prev => {
       if (prev.fill.status !== 'failed') return prev
       cursorTarget.current = prev.fill.cursor
       return { ...prev, fill: { status: 'loading', cursor: prev.fill.cursor, budget: FILL_PAGE_BUDGET } }
     })
   }, [])
   const resume = useCallback(() => {
-    setStore((prev) => {
+    setStore(prev => {
       if (prev.fill.status !== 'paused' || fetchOlder === undefined) return prev
       cursorTarget.current = prev.fill.cursor
       return { ...prev, fill: { status: 'loading', cursor: prev.fill.cursor, total: prev.fill.total, budget: FILL_PAGE_BUDGET } }

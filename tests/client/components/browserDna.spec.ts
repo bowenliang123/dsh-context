@@ -59,7 +59,7 @@ describe('ContextBrowser DNA mode and the open-category bar pin', () => {
     const calls: boolean[] = []
     await m.update(h(Browser, props({
       data: dnaData, headers: dnaHeaders, dna: true,
-      onDnaChange: (on) => { calls.push(on) },
+      onDnaChange: on => { calls.push(on) },
     })))
     await click(dnaButton(m))
     assert.deepEqual(calls, [false])
@@ -110,7 +110,7 @@ describe('ContextBrowser DNA mode and the open-category bar pin', () => {
 
   test('band hover floats the per-item tooltip locally; a mirrored category key lights that category\'s bands', async () => {
     const hovers: (string | null)[] = []
-    const wired = (hoverKey: string | null) => h(Browser, props({ data: dnaData, headers: dnaHeaders, hoverKey, onHoverKey: (k) => { hovers.push(k) } }))
+    const wired = (hoverKey: string | null) => h(Browser, props({ data: dnaData, headers: dnaHeaders, hoverKey, onHoverKey: k => { hovers.push(k) } }))
     const m = await mount(wired(null))
     await click(dnaButton(m))
 

@@ -730,12 +730,12 @@ export function makeContextBrowser(
         false,
         null,
         stampFor(header.seq),
-        { open, onHover: (over) => { setRowDnaKey(over ? 'tools' : null) } },
+        { open, onHover: over => { setRowDnaKey(over ? 'tools' : null) } },
       )
     }
 
     const systemRow = (sys: SystemPromptNode, index: number): ReactElement =>
-      elemRow(systemKeyOf(sys), catChip('system'), systemText.previewOf(headerContent, sys, index), sys.tokens, undefined, systemText.bodyOf(headerContent, headerNote, sys), false, null, stampFor(sys.seq), { onHover: (over) => { setRowDnaKey(over ? 'system' : null) } })
+      elemRow(systemKeyOf(sys), catChip('system'), systemText.previewOf(headerContent, sys, index), sys.tokens, undefined, systemText.bodyOf(headerContent, headerNote, sys), false, null, stampFor(sys.seq), { onHover: over => { setRowDnaKey(over ? 'system' : null) } })
 
     const flatQ = rowQuery.trim().toLowerCase()
     const flatHeader = shownView.header
@@ -920,7 +920,7 @@ export function makeContextBrowser(
                       <span className="lc-br-pos">#{fmt(pos)}</span>
                       {rowTagNode(r.tag, r.tagNames)}
                     </>
-                  ), (over) => { setRowDnaKey(over ? `n${String(r.n.seq)}` : null) },
+                  ), over => { setRowDnaKey(over ? `n${String(r.n.seq)}` : null) },
                   { tabIndex: flatScope.tabIndexFor(key), rowRef: flatScope.measure(key) })
                 })}
                 {flatScope.bottomPad > 0
@@ -934,7 +934,7 @@ export function makeContextBrowser(
             )
             : (
               <div className="lc-br-cats">
-                {CATS.map((c) => {
+                {CATS.map(c => {
                   const count = toolCount(c.key)
                   const v = catTokensOf(c.key)
                   const countUp = badges !== null ? badges.counts[c.key] : 0

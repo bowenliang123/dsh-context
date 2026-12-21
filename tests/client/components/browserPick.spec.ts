@@ -23,7 +23,7 @@ function Harness(props: { initial?: string; onChange?: (next: string) => void })
     options: OPTIONS,
     search: { filter: searchOptions, placeholder: 'Filter steps…', emptyLabel: 'No matching steps', clearLabel: 'Clear input' },
     ariaLabel: 'Pick a step',
-    onChange: (next) => { setValue(next); props.onChange?.(next) },
+    onChange: next => { setValue(next); props.onChange?.(next) },
   })
 }
 
@@ -39,7 +39,7 @@ function NoSearchHarness(props: { onChange?: (next: string) => void }): ReactEle
     value,
     options: METRICS,
     ariaLabel: 'Timeline metric',
-    onChange: (next) => { setValue(next); props.onChange?.(next) },
+    onChange: next => { setValue(next); props.onChange?.(next) },
   })
 }
 
@@ -66,7 +66,7 @@ function labels(): string[] {
 describe('StepPick', () => {
   test('opens a searchable list, marks the current step, and picks a row', async () => {
     const changed: string[] = []
-    const m = await mount(h(Harness, { onChange: (next) => { changed.push(next) } }))
+    const m = await mount(h(Harness, { onChange: next => { changed.push(next) } }))
     try {
       assert.equal(trigger(m).dataset.value, 'live')
       assert.equal(text(trigger(m)), 'Live')
@@ -159,7 +159,7 @@ describe('StepPick', () => {
 
   test('walks the highlighted row with the arrow keys and settles it with Enter', async () => {
     const changed: string[] = []
-    const m = await mount(h(Harness, { onChange: (next) => { changed.push(next) } }))
+    const m = await mount(h(Harness, { onChange: next => { changed.push(next) } }))
     try {
       await click(trigger(m))
       await keydown('ArrowUp', search())
@@ -177,7 +177,7 @@ describe('StepPick', () => {
 
   test('an empty filter ignores the arrow keys and Enter, and Tab leaves the list', async () => {
     const changed: string[] = []
-    const m = await mount(h(Harness, { onChange: (next) => { changed.push(next) } }))
+    const m = await mount(h(Harness, { onChange: next => { changed.push(next) } }))
     try {
       await click(trigger(m))
       await typeText(search(), 'zzz')
@@ -239,7 +239,7 @@ describe('StepPick', () => {
 
   test('without a search field the list takes the keyboard and settles with Enter', async () => {
     const changed: string[] = []
-    const m = await mount(h(NoSearchHarness, { onChange: (next) => { changed.push(next) } }))
+    const m = await mount(h(NoSearchHarness, { onChange: next => { changed.push(next) } }))
     try {
       assert.equal(trigger(m).getAttribute('title'), 'Duration tip')
       assert.equal(trigger(m).getAttribute('aria-controls'), null)

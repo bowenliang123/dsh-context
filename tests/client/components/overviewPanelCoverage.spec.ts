@@ -181,7 +181,7 @@ describe('OverviewPanel coverage state', () => {
     const pill = m.container.querySelector('.lc-ov-folding')
     assert.ok(pill instanceof HTMLButtonElement)
     let release: (() => void) | null = null
-    vi.stubGlobal('fetch', () => new Promise((resolve) => {
+    vi.stubGlobal('fetch', () => new Promise(resolve => {
       release = () => { resolve({ ok: true, json: async () => ({ ok: true, coverage: STALLED }) }) }
     }))
     await click(pill)
@@ -288,7 +288,7 @@ describe('OverviewPanel host day axis', () => {
       return { from, to: from, tokens: from === hostToday ? 70 : 0, costUsd: null }
     })
     stubRoutes({
-      summary: (body) => ({
+      summary: body => ({
         ...summaryValueFor(body),
         summary: summaryRaw({ window: { start: 0, end: null, from: hostFrom, to: hostToday }, series }),
       }),

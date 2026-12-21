@@ -98,9 +98,9 @@ export const DnaBar = function DnaBar(props: DnaBarProps): ReactElement | null {
         background,
         '--lc-i': Math.min(props.enterIndex, STAGGER_CAP),
       } as CSSProperties}
-      onMouseMove={(e) => { props.onHit(hitAt(e).key) }}
+      onMouseMove={e => { props.onHit(hitAt(e).key) }}
       onMouseLeave={() => { props.onHit(null) }}
-      onClick={(e) => {
+      onClick={e => {
         if (props.onPick !== undefined) props.onPick(props.seq, hitAt(e))
       }}
     />
@@ -155,9 +155,9 @@ export const DnaDeltaBar = function DnaDeltaBar(props: DnaDeltaBarProps): ReactE
         background: `linear-gradient(to top, ${stops.map(r => `${r.color} ${r.from}%, ${r.color} ${r.to}%`).join(', ')})`,
         '--lc-i': Math.min(props.enterIndex, STAGGER_CAP),
       } as CSSProperties}
-      onMouseMove={(e) => { props.onHit(hitAt(e).key) }}
+      onMouseMove={e => { props.onHit(hitAt(e).key) }}
       onMouseLeave={() => { props.onHit(null) }}
-      onClick={(e) => { if (props.onPick !== undefined) props.onPick(props.seq, hitAt(e)) }}
+      onClick={e => { if (props.onPick !== undefined) props.onPick(props.seq, hitAt(e)) }}
     />
   )
 }

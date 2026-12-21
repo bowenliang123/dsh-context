@@ -71,7 +71,7 @@ export function makeAgentHeads(): AgentHeads {
   const heads = makeRetentionCache<string, HeadEntry>('agentHeads', { sizeOf: entry => entry.bytes })
   const inflight = new Map<string, HeadEntry>()
   let generation = 0
-  const offInvalidation = subscribeInvalidations((event) => {
+  const offInvalidation = subscribeInvalidations(event => {
     if (event.kind === 'pricing') {
       generation++
       heads.clear()
@@ -102,7 +102,7 @@ export function makeAgentHeads(): AgentHeads {
       const entry: HeadEntry = { promise: Promise.resolve(null), bytes: 0 }
       const pending = fetcher !== undefined ? fetcher() : Promise.resolve(null)
       const startedAt = generation
-      entry.promise = pending.then((head) => {
+      entry.promise = pending.then(head => {
         if (inflight.get(id) === entry) inflight.delete(id)
         if (startedAt === generation) {
           entry.bytes = head === null ? 0 : byteSizeOf(head)
@@ -145,7 +145,7 @@ export function makeAgentHeads(): AgentHeads {
         for (const id of chunk) {
           const entry: HeadEntry = { promise: Promise.resolve(null), bytes: 0 }
           const startedAt = generation
-          entry.promise = pending.then((batch) => {
+          entry.promise = pending.then(batch => {
             if (inflight.get(id) === entry) inflight.delete(id)
             const head = batch?.get(id) ?? null
             if (startedAt === generation) {
@@ -176,7 +176,7 @@ export function makeAgentHeads(): AgentHeads {
       const fallbacks = missing.slice(0, HEAD_DETAIL_FALLBACK_MAX)
       for (let offset = 0; offset < fallbacks.length; offset += HEAD_DETAIL_FALLBACK_CONCURRENCY) {
         const chunk = fallbacks.slice(offset, offset + HEAD_DETAIL_FALLBACK_CONCURRENCY)
-        const reads = await Promise.allSettled(chunk.map(async (id) => {
+        const reads = await Promise.allSettled(chunk.map(async id => {
           const startedAt = generation
           const head = await (makeHeadFetcher(id) as () => Promise<ContextTimeline | null>)()
           if (head === null) return { id, head: null }

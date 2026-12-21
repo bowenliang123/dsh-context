@@ -898,12 +898,12 @@ const stores = makeRetentionCache<string, DetailStore>('detailStores', {
   sizeOf: store => store.byteSize,
   weightOf: store => (store.hasPayload ? 1 : 0),
   evictable: store => !store.active,
-  onEvict: (store) => { store.release() },
+  onEvict: store => { store.release() },
 })
 
-subscribeInvalidations((event) => {
+subscribeInvalidations(event => {
   if (event.kind !== 'pricing') return
-  stores.forEach((store) => { store.refresh() })
+  stores.forEach(store => { store.refresh() })
 })
 
 export function detailStoreOf(sessionId: string): DetailStore {

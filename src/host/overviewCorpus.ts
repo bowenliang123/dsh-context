@@ -610,7 +610,7 @@ export async function buildRows(
   options: BuildRowsOptions = {},
 ): Promise<BuildRowsResult> {
   const yieldEvery = options.yieldEvery ?? YIELD_EVERY
-  const yieldTo = options.yieldTo ?? (() => new Promise<void>((resolve) => { setImmediate(resolve) }))
+  const yieldTo = options.yieldTo ?? (() => new Promise<void>(resolve => { setImmediate(resolve) }))
   const current = new Map<string, HostSession>()
   const reusable = new Map<string, HostSession>()
   let rebuilt = 0

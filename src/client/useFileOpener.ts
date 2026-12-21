@@ -6,7 +6,7 @@ export function useFileOpener(ctx: ClientCtx): ((path: string) => void) | undefi
   const [canOpenPaths, setCanOpenPaths] = useState(false)
   useEffect(() => {
     let live = true
-    void canOpenPathsOf(ctx).then((can) => { if (live) setCanOpenPaths(can) })
+    void canOpenPathsOf(ctx).then(can => { if (live) setCanOpenPaths(can) })
     return () => { live = false }
   }, [ctx])
   return useMemo(() => (canOpenPaths ? openPathVia(ctx) : undefined), [canOpenPaths, ctx])

@@ -86,7 +86,7 @@ describe('makeAgentHeads', () => {
     let calls = 0
     vi.stubGlobal('fetch', () => {
       calls++
-      return new Promise((resolve) => {
+      return new Promise(resolve => {
         release = () => { resolve(headResponse()) }
       })
     })
@@ -312,7 +312,7 @@ describe('headsOf and the batch heads channel', () => {
     let calls = 0
     vi.stubGlobal('fetch', () => {
       calls++
-      return new Promise((resolve) => {
+      return new Promise(resolve => {
         release = () => { resolve(batchResponse(['x'])) }
       })
     })
@@ -330,7 +330,7 @@ describe('headsOf and the batch heads channel', () => {
 
   test('a batch joins a single in-flight read and drops a null head', async () => {
     let release!: () => void
-    vi.stubGlobal('fetch', () => new Promise((resolve) => {
+    vi.stubGlobal('fetch', () => new Promise(resolve => {
       release = () => { resolve({ ok: true, status: 200, json: async () => ({ ok: true, value: null }) }) }
     }))
     const heads = makeAgentHeads()
@@ -379,7 +379,7 @@ describe('readHeads — the batch-or-single seam', () => {
     const calls: string[][] = []
     const reads = await readHeads({
       headOf: () => { throw new Error('single reads must not run') },
-      headOfMany: (ids) => { calls.push([...ids]); return Promise.resolve(new Map(ids.map(id => [id, timeline()] as const))) },
+      headOfMany: ids => { calls.push([...ids]); return Promise.resolve(new Map(ids.map(id => [id, timeline()] as const))) },
     }, ['a', 'b'])
     assert.deepEqual(calls, [['a', 'b']])
     assert.equal(reads.size, 2)
@@ -534,7 +534,7 @@ describe('makeAgentHeads per-id detail fallback', () => {
   })
 
   test('a null, failed or capped fallback drops only what cannot land', async () => {
-    stubRoutes(async (id) => {
+    stubRoutes(async id => {
       if (id === 'null') return null
       if (id === 'throw') throw new Error('down')
       return { rev: 1, head: { ok: true, current: { system: 1, tools: 0, user: 0, inject: 0, skill: 0, assistant: 0, tool: 0, total: 1 } } }
@@ -549,7 +549,7 @@ describe('makeAgentHeads per-id detail fallback', () => {
 
   test('an invalidation while a fallback head is in flight never poisons the cache', async () => {
     let release!: () => void
-    const gate = new Promise<void>((resolve) => { release = resolve })
+    const gate = new Promise<void>(resolve => { release = resolve })
     let detailCalls = 0
     vi.stubGlobal('fetch', async (url: unknown) => {
       if (String(url).includes('heads'))

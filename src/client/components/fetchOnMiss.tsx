@@ -43,13 +43,13 @@ export function useFetchOnMiss<T>(
     let failures = 0
     const attemptRead = (): void => {
       setStore(prev => ({ ...prev, state: 'loading' }))
-      fetcher(key).then((value) => {
+      fetcher(key).then(value => {
         if (!live) return
         if (value === null) {
           setStore(prev => ({ ...prev, state: 'absent' }))
           return
         }
-        setStore((prev) => {
+        setStore(prev => {
           const values = new Map(prev.values)
           values.set(key, value)
           trimRetentionMap(values, MISS_VALUES_SCOPE)

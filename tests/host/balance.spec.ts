@@ -108,7 +108,7 @@ describe('balance reads across credentials', () => {
     watchBalanceChannel(beta.ctx)
     const log: { url: string; auth: string }[] = []
     let release!: () => void
-    const gate = new Promise<void>((resolve) => { release = resolve })
+    const gate = new Promise<void>(resolve => { release = resolve })
     setBalanceFetcher(async (url, init) => {
       const headers = (init.headers ?? {}) as Record<string, string>
       log.push({ url, auth: headers.authorization })
@@ -540,7 +540,7 @@ describe('balance reads', () => {
     watchBalanceChannel(ctx)
     let entries = 0
     let release!: () => void
-    const gate = new Promise<void>((resolve) => { release = resolve })
+    const gate = new Promise<void>(resolve => { release = resolve })
     setBalanceFetcher(async () => {
       entries++
       await gate

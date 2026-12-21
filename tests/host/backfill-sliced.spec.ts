@@ -199,7 +199,7 @@ describe('the sliced cold fold (issue #145)', () => {
     let clock = 0
     const dispose = watchActivityBackfill(ctx, undefined, {
       now: () => (clock += 400),
-      sleep: async (ms) => { sleeps.push(ms) },
+      sleep: async ms => { sleeps.push(ms) },
       minRestMs: 25,
       workBudgetMs: 1_000,
       roundPauseMs: 1_000,
@@ -220,7 +220,7 @@ describe('the sliced cold fold (issue #145)', () => {
     const floorSleeps: number[] = []
     const disposeFloor = watchActivityBackfill(floorCtx, undefined, {
       now: () => 0,
-      sleep: async (ms) => { floorSleeps.push(ms) },
+      sleep: async ms => { floorSleeps.push(ms) },
       minRestMs: 25,
       workBudgetMs: 60_000,
       roundPauseMs: 2_000,
@@ -238,7 +238,7 @@ describe('the sliced cold fold (issue #145)', () => {
     let clock = 0
     const dispose = watchActivityBackfill(ctx, undefined, {
       now: () => (clock += 400),
-      sleep: async (ms) => { sleeps.push(ms) },
+      sleep: async ms => { sleeps.push(ms) },
       minRestMs: 25,
       workBudgetMs: 60_000,
       roundPauseMs: 2_000,
@@ -284,7 +284,7 @@ describe('the sliced cold fold (issue #145)', () => {
     const laterSleeps: number[] = []
     disposeLater = watchActivityBackfill(laterCtx, gate, {
       now: () => 0,
-      sleep: async (ms) => { laterSleeps.push(ms) },
+      sleep: async ms => { laterSleeps.push(ms) },
       minRestMs: 25,
       workBudgetMs: 60_000,
       roundPauseMs: 2_000,
@@ -304,7 +304,7 @@ describe('the sliced cold fold (issue #145)', () => {
     let clock = 0
     const dispose = watchActivityBackfill(ctx, undefined, {
       now: () => (clock += 400),
-      sleep: async (ms) => { sleeps.push(ms) },
+      sleep: async ms => { sleeps.push(ms) },
       minRestMs: 25,
       workBudgetMs: 800,
       roundPauseMs: 2_000,
@@ -713,7 +713,7 @@ describe('the sliced cold fold (issue #145)', () => {
     assert.deepEqual(state.coldSnapshots, ['stale'])
   })
   test('a SQLite stat revision keeps a folded session warm on the next pass', async () => {
-    await withTempHome('dsh-context-sqlite-cache-', async (home) => {
+    await withTempHome('dsh-context-sqlite-cache-', async home => {
       const ctx = new Context()
       const state = fakeState([{ header: { id: 'sqlite', cwd: '/repo/sqlite' } }])
       const header = { id: 'sqlite', version: 1, createdAt: 1, cwd: '/repo/sqlite', isSeeded: false }

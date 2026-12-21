@@ -460,7 +460,7 @@ function SystemDocument(props: {
     onFound: (count, capped) => {
       setMatchCount(prev => (prev === count ? prev : count))
       setMatchCapped(prev => (prev === capped ? prev : capped))
-      setActive((current) => {
+      setActive(current => {
         const next = clampActive(current, count)
         return current === next ? current : next
       })
@@ -496,7 +496,7 @@ function SystemDocument(props: {
     ...visibleRemoved.flatMap(block => [block.notice ?? '', visibleTextOf(block, format)]),
   ].filter(text => text !== ''), [visibleNotices, visibleBlocks, visibleRemoved, format])
   const copy = (): void => {
-    void writeClipboard(visibleTexts.join('\n\n')).then((ok) => {
+    void writeClipboard(visibleTexts.join('\n\n')).then(ok => {
       if (!alive.current) return
       setCopyState(ok ? 'copied' : 'failed')
       if (copyTimer.current !== null) clearTimeout(copyTimer.current)

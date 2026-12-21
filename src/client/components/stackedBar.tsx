@@ -98,7 +98,7 @@ export function makeStackedBar(kit: ViewKit): (props: StackedBarProps) => ReactE
       role: 'button',
       tabIndex: 0,
       'aria-label': label,
-      onKeyDown: (ev) => {
+      onKeyDown: ev => {
         if (ev.key !== 'Enter' && ev.key !== ' ') return
         ev.preventDefault()
         pick()
@@ -264,7 +264,7 @@ export function makeLegend(kit: ViewKit): (props: LegendProps) => ReactElement {
     for (const p of props.parts) total += p.raw ?? p.value
     return (
       <div className="lc-legend">
-        {props.parts.map((p) => {
+        {props.parts.map(p => {
           const count = p.raw ?? p.value
           const on = props.hoverKey !== undefined && props.hoverKey === p.key
           const sign = props.delta === true && count !== 0 ? ` lc-chip-nums-${count > 0 ? 'up' : 'down'}` : ''

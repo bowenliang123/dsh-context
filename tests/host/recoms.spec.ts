@@ -68,7 +68,7 @@ describe('recom reads', () => {
 
   test('a CDN failure falls back to the raw source before the default', async () => {
     const urls: string[] = []
-    setRecomFetcher(async (url) => {
+    setRecomFetcher(async url => {
       urls.push(url)
       return url === RECOM_CDN_URL ? Promise.reject(new Error('cdn down')) : response([recom('raw')])
     })
@@ -111,7 +111,7 @@ describe('recom reads', () => {
 
   test('a warm start refreshes in the background and the first request joins it', async () => {
     let release!: (value: Response) => void
-    const pending = new Promise<Response>((resolve) => { release = resolve })
+    const pending = new Promise<Response>(resolve => { release = resolve })
     const calls: string[] = []
     setRecomFetcher(async () => {
       calls.push('warm')
@@ -229,7 +229,7 @@ describe('recom cache', () => {
     const route = mount({ now: () => clock, cachePath: CACHE_PATH, cacheIo: io })
     assert.deepEqual(await (await route.fetch()).json(), { ok: true, value: [recom('cached')], degraded: false })
     await until(() => (calls.length >= 2 ? true : undefined), 'the failed refresh never ran')
-    await new Promise((resolve) => setTimeout(resolve, 0))
+    await new Promise(resolve => setTimeout(resolve, 0))
     assert.deepEqual(await (await route.fetch()).json(), { ok: true, value: [recom('cached')], degraded: false }, 'a failed refresh keeps the fresh list non-degraded')
   })
 
@@ -352,7 +352,7 @@ describe('recom cache', () => {
   test('a late disk read leaves a concurrent fresh slot in place', async () => {
     let release!: (value: string) => void
     const io: RecomCacheIo = {
-      read: () => new Promise<string>((resolve) => { release = resolve }),
+      read: () => new Promise<string>(resolve => { release = resolve }),
       write: async () => {},
     }
     setRecomFetcher(async () => response([recom('fresh')]))
@@ -370,7 +370,7 @@ describe('recom cache', () => {
   })
 
   test('defaults the cache path to the harness storage directory', async () => {
-    await withTempHome('dsh-context-recom-home-', async (home) => {
+    await withTempHome('dsh-context-recom-home-', async home => {
       setRecomFetcher(async () => response([recom('default-path')]))
       const route = mount({ now: () => 5_000 })
       assert.deepEqual(await (await route.fetch()).json(), { ok: true, value: [recom('default-path')], degraded: false })

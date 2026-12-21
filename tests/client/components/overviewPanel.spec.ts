@@ -51,7 +51,7 @@ function writableSettings(range: DefaultOverviewRange = '30d', writable = true):
   const settings = createContextSettings()
   settings.attach({
     getSnapshot: () => ({ status: 'ready', value, writable }),
-    subscribe: (listener) => { listeners.add(listener); return () => { listeners.delete(listener) } },
+    subscribe: listener => { listeners.add(listener); return () => { listeners.delete(listener) } },
     set: async (field, next) => {
       sets.push({ field, value: next })
       value = { ...value, [field]: next }
@@ -129,7 +129,7 @@ describe('OverviewPanel', () => {
 
   test('the KPI band dashes until the summary lands; the page drives the list and its cost labels meanwhile', async () => {
     let releaseSummary: ((value: unknown) => void) | null = null
-    stubRoutes({ summary: () => new Promise<unknown>((resolve) => { releaseSummary = resolve }) })
+    stubRoutes({ summary: () => new Promise<unknown>(resolve => { releaseSummary = resolve }) })
     const { m } = await openPanel(makeCtx())
     const page = query(m.container, '.lc-ov-page')
     assert.equal(page.getAttribute('aria-busy'), 'true')
@@ -282,7 +282,7 @@ describe('OverviewPanel', () => {
       getSnapshot: () => ready
         ? { status: 'ready', value: { defaultOverviewRange: '7d' }, writable: true }
         : { status: 'loading', value: {}, writable: false },
-      subscribe: (listener) => { notify = listener; return () => { notify = undefined } },
+      subscribe: listener => { notify = listener; return () => { notify = undefined } },
       set: () => Promise.resolve(),
     })
     const late = await openPanel(makeCtx(), {}, settings)
@@ -427,7 +427,7 @@ describe('OverviewPanel', () => {
 
   test('the head names the window the host reports, so the span matches the billed days', async () => {
     stubRoutes({
-      summary: (body) => ({
+      summary: body => ({
         ...summaryValueFor(body),
         summary: summaryRaw({ window: { start: 0, end: 1, from: '2026-11-23', to: '2026-11-29' } }),
       }),
@@ -499,7 +499,7 @@ describe('OverviewPanel', () => {
     const skillsCalls: unknown[] = []
     const calls = stubRoutes({
       tallies: { ...talliesValue(), skills: [{ name: 'tdd', n: 2, sessions: 1, last: NOW - 1000 }] },
-      skills: (body) => {
+      skills: body => {
         skillsCalls.push(body)
         return { skills: [{ name: 'tdd', description: 'Test-driven.', path: '/p/tdd/SKILL.md', source: 'user-agents' }] }
       },
@@ -542,7 +542,7 @@ describe('OverviewPanel', () => {
   test('a skill catalog that lands after unmount never paints, and a current id without a cwd reads the catalog by session', async () => {
     let releaseSkills: ((value: unknown) => void) | null = null
     const gatedCalls = stubRoutes({
-      skills: () => new Promise<unknown>((resolve) => { releaseSkills = resolve }),
+      skills: () => new Promise<unknown>(resolve => { releaseSkills = resolve }),
     })
     const { m } = await openPanel(makeCtx())
     assert.deepEqual(skillsBodyOf(gatedCalls), { cwd: '/repo/alpha', sessionId: 'a' })
@@ -722,11 +722,11 @@ describe('OverviewPanel', () => {
     let pageCalls = 0
     const rows = panelRows()
     stubRoutes({
-      page: (body) => {
+      page: body => {
         pageCalls++
         if (pageCalls === 1) return pageValueFor(body, rows)
         pendingBody = body
-        return new Promise<unknown>((resolve) => { release = resolve })
+        return new Promise<unknown>(resolve => { release = resolve })
       },
     })
     const { m } = await openPanel(makeCtx())
@@ -862,7 +862,7 @@ describe('OverviewPanel', () => {
 
   test('busy flags follow the days and page parts as well as the summary', async () => {
     let releaseDays: ((value: unknown) => void) | null = null
-    stubRoutes({ days: () => new Promise<unknown>((resolve) => { releaseDays = resolve }) })
+    stubRoutes({ days: () => new Promise<unknown>(resolve => { releaseDays = resolve }) })
     const daysPending = await openPanel(makeCtx())
     assertElementAttribute(daysPending.m.container, '.lc-ov-page', 'aria-busy', 'true', 'a pending days part keeps the page busy')
     await act(async () => { releaseDays?.(daysValueFor()) })
@@ -872,7 +872,7 @@ describe('OverviewPanel', () => {
     await daysPending.m.unmount()
 
     let releasePage: ((value: unknown) => void) | null = null
-    stubRoutes({ page: () => new Promise<unknown>((resolve) => { releasePage = resolve }) })
+    stubRoutes({ page: () => new Promise<unknown>(resolve => { releasePage = resolve }) })
     const pagePending = await openPanel(makeCtx())
     assertElementAttribute(pagePending.m.container, '.lc-ov-page', 'aria-busy', 'true', 'a pending page part keeps the page busy')
     assertElementTexts(pagePending.m.container, '.lc-stat-value', ['2', '1.8k', '$1.50', '33.33%', '14', '3m0s'], 'the KPI band paints without the page')

@@ -447,7 +447,7 @@ describe('PluginInfo', () => {
     await flush()
     const rows = queryAll(m.container, '.lc-pi-row')
     let prevented: boolean | null = null
-    m.container.addEventListener('click', (event) => { prevented = (event as MouseEvent).defaultPrevented })
+    m.container.addEventListener('click', event => { prevented = (event as MouseEvent).defaultPrevented })
     rows[0].dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
     assert.deepEqual(opened, ['dsh-context'], 'the name row jumps through the Plugins panel navigator')
     assert.equal(prevented, true, 'the GitHub repo link stays unpainted')
@@ -463,7 +463,7 @@ describe('PluginInfo', () => {
     await flush()
     const rows = queryAll(m.container, '.lc-pi-row')
     let prevented: boolean | null = null
-    m.container.addEventListener('click', (event) => { prevented = (event as MouseEvent).defaultPrevented })
+    m.container.addEventListener('click', event => { prevented = (event as MouseEvent).defaultPrevented })
     rows[0].dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
     assert.equal(prevented, false, 'the GitHub repo link keeps its default action')
     await m.unmount()

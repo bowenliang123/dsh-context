@@ -68,7 +68,7 @@ export function watchDeltaChannel(
     path: DELTA_ROUTE,
     label: 'dsh-context: delta route',
     gate,
-    handler: (c) => {
+    handler: c => {
       const sessions = c.get('sessions') as { get?(id: string): unknown } | undefined
       const getSession = typeof sessions?.get === 'function' ? sessions.get.bind(sessions) : undefined
 

@@ -2,7 +2,7 @@ import type { SystemPromptSection } from './types'
 
 export function systemSectionsOf(value: unknown): SystemPromptSection[] | undefined {
   if (!Array.isArray(value)) return undefined
-  return value.flatMap((section) => {
+  return value.flatMap(section => {
     if (section === null || typeof section !== 'object') return []
     const raw = section as Record<string, unknown>
     const name = raw.name

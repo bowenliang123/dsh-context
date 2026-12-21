@@ -45,7 +45,7 @@ export function ClearButton(props: { label: string; onClick: () => void; classNa
       className={`lc-searchbox-x${props.className !== undefined ? ` ${props.className}` : ''}`}
       title={props.label}
       aria-label={props.label}
-      onMouseDown={(ev) => { ev.preventDefault() }}
+      onMouseDown={ev => { ev.preventDefault() }}
       onClick={props.onClick}
     >
       <IconClose size={10} />
@@ -81,7 +81,7 @@ export function ClearableInput(props: ClearableInputProps): ReactElement {
         aria-controls={props.combobox?.controls}
         aria-activedescendant={props.combobox?.active}
         aria-autocomplete={props.combobox === undefined ? undefined : 'list'}
-        onChange={(ev) => { props.onChange(ev.target.value) }}
+        onChange={ev => { props.onChange(ev.target.value) }}
         onKeyDown={handleKeyDown}
       />
       {hasTrailing

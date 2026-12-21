@@ -102,7 +102,7 @@ export function AgentInspector(props: AgentInspectorProps): ReactElement {
 
       {parts.length > 0 ? (
         <div className="lc-agents-inspector-parts">
-          {parts.map((p) => {
+          {parts.map(p => {
             const count = p.raw ?? p.value
             return (
               <span key={p.key} className="lc-agents-part">
@@ -196,7 +196,7 @@ export function AgentInspector(props: AgentInspectorProps): ReactElement {
         <div className="lc-inspector-section">
           <div className="lc-inspector-caption">{t('fleet.messages')}</div>
           <ul className="lc-inspector-comms">
-            {props.comms.slice(0, 6).map((row) => {
+            {props.comms.slice(0, 6).map(row => {
               const text = commsTextOf(row, t)
               return (
                 <li key={row.key} className="lc-inspector-comm">

@@ -814,7 +814,7 @@ describe('DetailStore — warm while a read is in flight', () => {
     let release!: (d: ContextTimelineDetail | null) => void
     const store = new DetailStore(() => {
       calls++
-      return new Promise<ContextTimelineDetail | null>((resolve) => { release = resolve })
+      return new Promise<ContextTimelineDetail | null>(resolve => { release = resolve })
     }, 300, true)
     store.warm(1)
     await until(() => calls === 1, 'the first warm read never started')

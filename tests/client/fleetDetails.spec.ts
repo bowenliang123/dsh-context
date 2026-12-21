@@ -111,7 +111,7 @@ describe('useFleetDetails — progressive family loading', () => {
     const cache = new FleetDetailCache()
     vi.spyOn(cache, 'fetchSummary').mockResolvedValue(rootSummary())
     const calls: string[][] = []
-    vi.spyOn(cache, 'fetchBatch').mockImplementation((ids) => {
+    vi.spyOn(cache, 'fetchBatch').mockImplementation(ids => {
       calls.push([...ids])
       const rows: Record<string, FleetDetail> = {}
       for (const id of ids) {
@@ -340,7 +340,7 @@ describe('useFleetDetails — progressive family loading', () => {
   test('a fleet invalidation refreshes the family without a user action', async () => {
     const cache = new FleetDetailCache()
     vi.spyOn(cache, 'fetchSummary').mockResolvedValue(rootSummary())
-    const batch = vi.spyOn(cache, 'fetchBatch').mockImplementation((ids) => {
+    const batch = vi.spyOn(cache, 'fetchBatch').mockImplementation(ids => {
       const rows: Record<string, FleetDetail> = {}
       for (const id of ids) rows[id] = detailWith({ messagesTotal: 1 })
       return Promise.resolve(batchOf(rows))
@@ -364,7 +364,7 @@ describe('useFleetDetails — progressive family loading', () => {
     let fullReads = 0
     let serve: FleetDetail | null = null
     vi.spyOn(cache, 'fetchSummary').mockResolvedValue(rootSummary())
-    vi.spyOn(cache, 'fetchBatch').mockImplementation((ids) => {
+    vi.spyOn(cache, 'fetchBatch').mockImplementation(ids => {
       const rows: Record<string, FleetDetail> = {}
       for (const id of ids) rows[id] = detailWith({ messagesTotal: 1, initialPrompt: 'preview' })
       return Promise.resolve(batchOf(rows))
@@ -404,14 +404,14 @@ describe('useFleetDetails — progressive family loading', () => {
   test('history reads respect the entry bound and a landing after unmount is inert', async () => {
     const cache = new FleetDetailCache()
     vi.spyOn(cache, 'fetchSummary').mockResolvedValue(rootSummary())
-    vi.spyOn(cache, 'fetchBatch').mockImplementation((ids) => {
+    vi.spyOn(cache, 'fetchBatch').mockImplementation(ids => {
       const rows: Record<string, FleetDetail> = {}
       for (const id of ids) rows[id] = detailWith({ messagesTotal: 2, messages: [{ seq: 1, time: 1, kind: 'relay', text: 'x' }] })
       return Promise.resolve(batchOf(rows))
     })
     let releaseHistory: (batch: FleetBatch | null) => void = () => {}
     vi.spyOn(cache, 'fetchBatch').mockImplementation((ids, mode) => {
-      if (mode === 'history') return new Promise((resolve) => { releaseHistory = resolve })
+      if (mode === 'history') return new Promise(resolve => { releaseHistory = resolve })
       const rows: Record<string, FleetDetail> = {}
       for (const id of ids) rows[id] = detailWith({ messagesTotal: 2, messages: [{ seq: 1, time: 1, kind: 'relay', text: 'x' }] })
       return Promise.resolve(batchOf(rows))
@@ -430,7 +430,7 @@ describe('useFleetDetails — progressive family loading', () => {
   test('a family with a single member releases an oversized fact without crashing', async () => {
     const cache = new FleetDetailCache()
     vi.spyOn(cache, 'fetchSummary').mockResolvedValue(rootSummary())
-    vi.spyOn(cache, 'fetchBatch').mockImplementation((ids) => {
+    vi.spyOn(cache, 'fetchBatch').mockImplementation(ids => {
       const rows: Record<string, FleetDetail> = {}
       for (const id of ids) rows[id] = detailWith({ messagesTotal: 1, initialPrompt: 'p'.repeat(5 * 1024 * 1024) })
       return Promise.resolve(batchOf(rows))
@@ -492,9 +492,9 @@ describe('useFleetDetails — defaults and degradation', () => {
   test('a fallback single read resolving after unmount updates nothing', async () => {
     const cache = new FleetDetailCache()
     let resolveSummary: (summary: FleetSummary | null) => void = () => {}
-    vi.spyOn(cache, 'fetchSummary').mockImplementation(() => new Promise((resolve) => { resolveSummary = resolve }))
+    vi.spyOn(cache, 'fetchSummary').mockImplementation(() => new Promise(resolve => { resolveSummary = resolve }))
     let release: (detail: FleetDetail | null) => void = () => {}
-    vi.spyOn(cache, 'fetch').mockImplementation(() => new Promise((resolve) => { release = resolve }))
+    vi.spyOn(cache, 'fetch').mockImplementation(() => new Promise(resolve => { release = resolve }))
     const { box, Probe } = probeDetails(cache)
     const m = await mount(h(Probe))
     act(() => { (box.current as FleetDetailState).requestFamily(familyRequest(familyOf(1))) })
@@ -576,7 +576,7 @@ describe('useFleetDetails — facts, ordering and edge states', () => {
   test('compact facts keep replies and rosters, and the entry bound drops the oldest member', async () => {
     const cache = new FleetDetailCache()
     vi.spyOn(cache, 'fetchSummary').mockResolvedValue(rootSummary())
-    vi.spyOn(cache, 'fetchBatch').mockImplementation((ids) => {
+    vi.spyOn(cache, 'fetchBatch').mockImplementation(ids => {
       const rows: Record<string, FleetDetail> = {}
       for (const id of ids) {
         rows[id] = detailWith({
@@ -599,7 +599,7 @@ describe('useFleetDetails — facts, ordering and edge states', () => {
   test('more than the facts bound keeps the newest entries and reports unknown totals', async () => {
     const cache = new FleetDetailCache()
     vi.spyOn(cache, 'fetchSummary').mockResolvedValue(rootSummary())
-    vi.spyOn(cache, 'fetchBatch').mockImplementation((ids) => {
+    vi.spyOn(cache, 'fetchBatch').mockImplementation(ids => {
       const rows: Record<string, FleetDetail> = {}
       for (const id of ids) rows[id] = detailWith({ messagesTotal: 1 })
       return Promise.resolve(batchOf(rows))
@@ -693,7 +693,7 @@ describe('useFleetDetails — facts, ordering and edge states', () => {
   test('a full landing after unmount updates nothing', async () => {
     const cache = new FleetDetailCache()
     let release: (detail: FleetDetail | null) => void = () => {}
-    vi.spyOn(cache, 'fetch').mockImplementation(() => new Promise((resolve) => { release = resolve }))
+    vi.spyOn(cache, 'fetch').mockImplementation(() => new Promise(resolve => { release = resolve }))
     const { box, Probe } = probeDetails(cache)
     const m = await mount(h(Probe))
     act(() => { (box.current as FleetDetailState).requestFull('a') })
@@ -744,7 +744,7 @@ describe('useFleetDetails — facts, ordering and edge states', () => {
   test('a summary landing after unmount or an aborted scope updates nothing', async () => {
     const cache = new FleetDetailCache()
     let release: (summary: FleetSummary | null) => void = () => {}
-    vi.spyOn(cache, 'fetchSummary').mockImplementation(() => new Promise((resolve) => { release = resolve }))
+    vi.spyOn(cache, 'fetchSummary').mockImplementation(() => new Promise(resolve => { release = resolve }))
     const options: { scopeKey?: string } = { scopeKey: 'one' }
     const { box, Probe } = probeDetails(cache, options)
     const m = await mount(h(Probe))
@@ -757,7 +757,7 @@ describe('useFleetDetails — facts, ordering and edge states', () => {
 
     const aborting = new FleetDetailCache()
     let settle: (summary: FleetSummary | null) => void = () => {}
-    vi.spyOn(aborting, 'fetchSummary').mockImplementation(() => new Promise((resolve) => { settle = resolve }))
+    vi.spyOn(aborting, 'fetchSummary').mockImplementation(() => new Promise(resolve => { settle = resolve }))
     const scope: { scopeKey?: string } = { scopeKey: 'one' }
     const probe = probeDetails(aborting, scope)
     const aborted = await mount(h(probe.Probe))
@@ -794,7 +794,7 @@ describe('useFleetDetails — in-flight scope and family changes', () => {
     const cache = new FleetDetailCache()
     vi.spyOn(cache, 'fetchSummary').mockResolvedValue(rootSummary())
     let resolvePreview: (batch: FleetBatch | null) => void = () => {}
-    vi.spyOn(cache, 'fetchBatch').mockImplementation(() => new Promise((resolve) => { resolvePreview = resolve }))
+    vi.spyOn(cache, 'fetchBatch').mockImplementation(() => new Promise(resolve => { resolvePreview = resolve }))
     const { box, Probe } = probeDetails(cache)
     const m = await mount(h(Probe))
     act(() => { (box.current as FleetDetailState).requestFamily(familyRequest(familyOf(1))) })
@@ -812,7 +812,7 @@ describe('useFleetDetails — in-flight scope and family changes', () => {
     vi.spyOn(cache, 'fetchSummary').mockResolvedValue(rootSummary())
     let resolveHistory: (batch: FleetBatch | null) => void = () => {}
     vi.spyOn(cache, 'fetchBatch').mockImplementation((ids, mode) => {
-      if (mode === 'history') return new Promise((resolve) => { resolveHistory = resolve })
+      if (mode === 'history') return new Promise(resolve => { resolveHistory = resolve })
       const rows: Record<string, FleetDetail> = {}
       for (const id of ids) rows[id] = detailWith({ messagesTotal: 2, messages: [{ seq: 1, time: 1, kind: 'relay', text: 'p' }] })
       return Promise.resolve(batchOf(rows))

@@ -167,7 +167,7 @@ const ev = (type: string, seq: number, data: unknown) => ({ type, seq, time: seq
 
 const plainOf = (sessionId: string) => (): SessionAddressLike => ({ kind: 'session', sessionId })
 
-const pageFace = (events: unknown[], calls: unknown[] = [], envelope: (records: unknown[]) => unknown = (r) => ({ ok: true, value: { records: r } })) => ({
+const pageFace = (events: unknown[], calls: unknown[] = [], envelope: (records: unknown[]) => unknown = r => ({ ok: true, value: { records: r } })) => ({
   page: (request: unknown) => {
     calls.push(request)
     return Promise.resolve(envelope(events.map(event => ({ type: 'event', event }))))
@@ -841,7 +841,7 @@ describe('readSkillCatalog', () => {
 describe('copySkillPath', () => {
   test('the seam’s write resolves true; a throwing write resolves false', async () => {
     const seen: string[] = []
-    setSkillCopier(async (text) => { seen.push(text) })
+    setSkillCopier(async text => { seen.push(text) })
     assert.equal(await copySkillPath('/p/tdd/SKILL.md'), true)
     assert.deepEqual(seen, ['/p/tdd/SKILL.md'])
     setSkillCopier(async () => { throw new Error('denied') })

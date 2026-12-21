@@ -59,7 +59,7 @@ export function usePanelBrief(sessionId: string, headSeq: number | null, wantedS
           setLoading(false)
           return
         }
-        if (attempt < RETRIES) await new Promise<void>((resolve) => { setTimeout(resolve, RETRY_MS) })
+        if (attempt < RETRIES) await new Promise<void>(resolve => { setTimeout(resolve, RETRY_MS) })
       }
       loadedKey.current = key
       setState({ sessionId, rows: [] })

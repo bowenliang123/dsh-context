@@ -36,7 +36,7 @@ function fetcherOf(
   routes: readonly { match: (url: string) => boolean; body?: unknown; status?: number; reject?: boolean }[],
   calls: FetchCall[] = [],
 ): CatalogFetcher {
-  return (url) => {
+  return url => {
     calls.push({ url })
     const route = routes.find(candidate => candidate.match(url))
     if (route === undefined) return Promise.reject(new Error(`unexpected ${url}`))
@@ -247,10 +247,10 @@ describe('catalog price cache', () => {
     const io = cacheIoOf()
     io.files.set(CACHE_PATH, cachedBook(PRICES, 0))
     let release!: (body: unknown) => void
-    const pending = new Promise<unknown>((resolve) => { release = resolve })
+    const pending = new Promise<unknown>(resolve => { release = resolve })
     const calls: FetchCall[] = []
     const service = createCatalogService({
-      fetch: (url) => {
+      fetch: url => {
         calls.push({ url })
         return pending.then(body => ({ ok: true, status: 200, json: async () => body }) as unknown as Response)
       },
@@ -372,7 +372,7 @@ describe('catalog price cache', () => {
   })
 
   test('the default cache path writes and reads the book on disk', async () => {
-    await withTempHome('dsh-context-price-book-', async (home) => {
+    await withTempHome('dsh-context-price-book-', async home => {
       const path = join(home, 'storages', 'dsh-context', PRICE_BOOK_FILE)
       const firstCalls: FetchCall[] = []
       const first = createCatalogService({

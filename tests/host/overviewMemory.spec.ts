@@ -67,7 +67,7 @@ function gatedBoot(ids: readonly string[], options: { idleMs?: number; tokens?: 
 }> {
   let count = 0
   let release!: () => void
-  const gate = new Promise<void>((resolve) => { release = () => { resolve() } })
+  const gate = new Promise<void>(resolve => { release = () => { resolve() } })
   return (async () => {
     const values = Object.fromEntries(ids.map((id, index) => [id, valuesOf(options.tokens?.[index] ?? 10)]))
     const harness = await boot({
@@ -775,7 +775,7 @@ describe('overview memory: disk cache, idle release, incremental updates', () =>
   test('a rejected cache save preserves the complete response and requests another backfill', async () => {
     const harness = await identityBoot()
     seedIdentities(harness)
-    harness.cache.save = async (records) => {
+    harness.cache.save = async records => {
       harness.cache.saveCalls++
       harness.state.savedRecords = [...records]
       return false

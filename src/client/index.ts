@@ -174,7 +174,7 @@ function apply(ctx: ClientCtx): void {
     set: (field, value) => { settings.set(field, value) },
   })
 
-  ctx.inject(['configForms'], (raw) => {
+  ctx.inject(['configForms'], raw => {
     const c = raw as ClientCtx & { configForms?: ConfigFormsFace }
     const forms = c.configForms
     if (forms === undefined || typeof forms.get !== 'function' || typeof forms.whileServed !== 'function') return

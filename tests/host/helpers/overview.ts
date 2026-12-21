@@ -159,12 +159,12 @@ export function fakeCost(ready: boolean | (() => boolean)): CostSource {
   const readyOf = (): boolean => (typeof ready === 'function' ? ready() : ready)
   return {
     ready: readyOf,
-    read: (usage) => {
+    read: usage => {
       const readyNow = readyOf()
       return { usd: readyNow ? costOfUsage(usage) : null, ready: readyNow }
     },
-    usd: (usage) => (readyOf() ? costOfUsage(usage) : null),
-    complete: (usage) => readyOf() && usage !== null && costOfUsage(usage) !== null,
+    usd: usage => (readyOf() ? costOfUsage(usage) : null),
+    complete: usage => readyOf() && usage !== null && costOfUsage(usage) !== null,
   }
 }
 
@@ -242,7 +242,7 @@ function fakeOverviewCache(state: Harness['state']): FakeOverviewCache {
       }
       return { sessions, identities, rebuild }
     },
-    probe: async (ids) => {
+    probe: async ids => {
       const warm = new Set<string>()
       for (const id of ids)
         if (state.cachedSessions.has(id)) warm.add(id)
@@ -268,7 +268,7 @@ function fakeOverviewCache(state: Harness['state']): FakeOverviewCache {
       }
       return out
     },
-    save: async (records) => {
+    save: async records => {
       cache.saveCalls++
       state.savedRecords = [...records]
       return true

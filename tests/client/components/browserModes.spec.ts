@@ -278,7 +278,7 @@ describe('ContextBrowser incremental mode', () => {
 
   test('a controlled pair follows the parent, a lone prop is ignored, and a local toggle works standalone', async () => {
     const calls: boolean[] = []
-    const linked = (on: boolean) => h(Browser, props({ data, headers, delta: on, onDeltaChange: (next) => { calls.push(next) } }))
+    const linked = (on: boolean) => h(Browser, props({ data, headers, delta: on, onDeltaChange: next => { calls.push(next) } }))
     const m = await mount(linked(true))
     await pickStep(m, '20')
     assert.ok(modeButton(m, 'delta').className.includes('lc-gran-on'))
@@ -423,7 +423,7 @@ describe('ContextBrowser incremental mode', () => {
       data,
       headers,
       delta: true,
-      onDeltaChange: (on) => { calls.push(on) },
+      onDeltaChange: on => { calls.push(on) },
       nodeFocus: { step: 20, key, cat: 'user' },
       onNodeFocusHandled: () => {},
     }))
@@ -438,7 +438,7 @@ describe('ContextBrowser incremental mode', () => {
       data,
       headers,
       delta: true,
-      onDeltaChange: (on) => { catCalls.push(on) },
+      onDeltaChange: on => { catCalls.push(on) },
       catFocus: { cat: 'user' },
       onCatFocusHandled: () => {},
     })))
@@ -450,7 +450,7 @@ describe('ContextBrowser incremental mode', () => {
       data,
       headers,
       delta: true,
-      onDeltaChange: (on) => { liveCalls.push(on) },
+      onDeltaChange: on => { liveCalls.push(on) },
       nodeFocus: { step: 'live', key: 'n25', cat: 'assistant' },
       onNodeFocusHandled: () => {},
     })))
@@ -462,7 +462,7 @@ describe('ContextBrowser incremental mode', () => {
       data,
       headers,
       delta: true,
-      onDeltaChange: (on) => { unknownCalls.push(on) },
+      onDeltaChange: on => { unknownCalls.push(on) },
       nodeFocus: { step: 999, key: 'n1', cat: 'user' },
       onNodeFocusHandled: () => {},
     })))
@@ -478,7 +478,7 @@ describe('ContextBrowser incremental mode', () => {
       data: fresh,
       headers: null,
       delta: true,
-      onDeltaChange: (on) => { noBaseCalls.push(on) },
+      onDeltaChange: on => { noBaseCalls.push(on) },
       nodeFocus: { step: 'live', key: 'n1', cat: 'user' },
       onNodeFocusHandled: () => {},
     })))
@@ -643,7 +643,7 @@ describe('ContextBrowser host delta', () => {
     let release: (value: ContextDelta | null) => void = () => {}
     const m = await mount(h(Browser, props({
       data,
-      fetchDelta: () => new Promise<ContextDelta | null>((resolve) => { release = resolve }),
+      fetchDelta: () => new Promise<ContextDelta | null>(resolve => { release = resolve }),
     })))
     await flush()
     const slot = query(m.container, '.lc-br-pending')
@@ -703,7 +703,7 @@ describe('ContextBrowser host delta', () => {
     let rejected = false
     let reject: (reason: unknown) => void = () => {}
     const pending = new Promise<ContextDelta | null>((_, rejectIt) => {
-      reject = (reason) => {
+      reject = reason => {
         rejected = true
         rejectIt(reason)
       }

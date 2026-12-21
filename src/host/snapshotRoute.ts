@@ -92,7 +92,7 @@ export function watchSnapshotRoute(
     deps: ['connection', 'sessionQuery', 'sessions', 'sessionProjectionCache', 'sessionProjections'],
     path: SNAPSHOT_ROUTE,
     label: 'dsh-context: snapshot route',
-    handler: (c) => {
+    handler: c => {
       const query = c.get('sessionQuery') as SessionQueryFace
       const cache = cachedFaceOf(c.get('sessionProjectionCache'), c.get('sessionProjections'))
       const projections = c.get('sessionProjections') as SnapshotProjectionsFace
