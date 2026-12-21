@@ -54,7 +54,7 @@
     "watch": "node scripts/watch.mjs",
     "web": "node scripts/web.mjs",
     "register": "node scripts/run-bash.mjs scripts/register.sh",
-    "typecheck": "tsc --noEmit -p tsconfig.tests.json --incremental",
+    "typecheck": "bun check --no-script -p tsconfig.tests.json --incremental",
     "test": "vitest run --coverage",
     "coverage": "vitest run --coverage",
     "release": "node scripts/run-bash.mjs scripts/publish.sh",
