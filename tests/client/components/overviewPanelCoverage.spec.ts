@@ -242,7 +242,7 @@ describe('OverviewPanel — session-store subscription', () => {
     pinCurrentSession('b')
     let snapshot: Record<string, unknown> = { byId: { a: { cwd: '/repo/a' }, b: {} }, ids: ['a', 'b'] }
     const listeners = new Set<() => void>()
-    const subscribe = (fn: () => void): (() => void) => {
+    const subscribe = (fn: () => void): () => void => {
       listeners.add(fn)
       return () => { listeners.delete(fn) }
     }

@@ -35,10 +35,10 @@ export interface StatsCardLink {
 export function useStatsCardLink(): StatsCardLink {
   const [hover, setHover] = useState<CardHover | null>(null)
   const onTokenHover = useCallback((key: string | null): void => {
-    setHover(prev => (key !== null ? { side: 'tokens', key } : prev?.side === 'tokens' ? null : prev))
+    setHover(prev => key !== null ? { side: 'tokens', key } : prev?.side === 'tokens' ? null : prev)
   }, [])
   const onTimingHover = useCallback((key: string | null): void => {
-    setHover(prev => (key !== null ? { side: 'timing', key } : prev?.side === 'timing' ? null : prev))
+    setHover(prev => key !== null ? { side: 'timing', key } : prev?.side === 'timing' ? null : prev)
   }, [])
   return {
     tokenLink: hover?.side === 'timing' ? tokenKeyOfTiming(hover.key) : null,

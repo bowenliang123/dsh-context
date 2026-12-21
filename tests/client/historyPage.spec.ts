@@ -425,9 +425,9 @@ describe('subagent sessions — the read carries the durable parent address (iss
     const calls: unknown[] = []
     const ctx = armHistoryFaces({ session: pageFace([ev('user/message', 3, { content: [] })], calls) })
     ctx.setService('sessions', {
-      subagentAddress: (id: string) => (id === 'grandchild'
+      subagentAddress: (id: string) => id === 'grandchild'
         ? { parentSessionId: 'child', childSessionId: 'grandchild', mode: 'one-shot' }
-        : undefined),
+        : undefined,
     })
     await makeContentFetcher(resolverFor(ctx, 'grandchild'))!(3)
     assert.deepEqual((calls[0] as { address: unknown }).address, { kind: 'subagent', parentSessionId: 'child', childSessionId: 'grandchild', mode: 'one-shot' })

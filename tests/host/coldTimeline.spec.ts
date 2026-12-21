@@ -29,10 +29,10 @@ function ownerCtx(spec: OwnerSpec = {}): ReturnType<typeof fakeCtx> {
     connection: connectionOf(),
     sessions: { get: () => {} },
     sessionQuery: { observeSession: () => Promise.resolve(observationOf((spec.events ?? EVENTS) as never[], {
-      ...(spec.revision === undefined ? {} : { revision: spec.revision }),
-      ...(spec.header === undefined ? {} : { header: spec.header }),
+      ...spec.revision === undefined ? {} : { revision: spec.revision },
+      ...spec.header === undefined ? {} : { header: spec.header },
     })) },
-    ...(spec.persistence === undefined ? {} : { sessionPersistence: spec.persistence }),
+    ...spec.persistence === undefined ? {} : { sessionPersistence: spec.persistence },
   })
 }
 

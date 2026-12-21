@@ -46,11 +46,11 @@ function slimSurfaceVal(node: unknown): SurfaceNode | undefined {
     seq: n.seq,
     cat: n.cat as Category,
     tokens: n.tokens,
-    ...(finiteOf(n.reasoning) ? { reasoning: n.reasoning } : {}),
-    ...(finiteOf(n.answerTokens) ? { answerTokens: n.answerTokens } : {}),
-    ...(finiteOf(n.callTokens) ? { callTokens: n.callTokens } : {}),
-    ...(finiteOf(n.imgs) ? { imgs: n.imgs } : {}),
-    ...(typeof n.tool === 'string' ? { tool: n.tool } : {}),
+    ...finiteOf(n.reasoning) ? { reasoning: n.reasoning } : {},
+    ...finiteOf(n.answerTokens) ? { answerTokens: n.answerTokens } : {},
+    ...finiteOf(n.callTokens) ? { callTokens: n.callTokens } : {},
+    ...finiteOf(n.imgs) ? { imgs: n.imgs } : {},
+    ...typeof n.tool === 'string' ? { tool: n.tool } : {},
   })
 }
 
@@ -105,7 +105,7 @@ export function deriveHeadState(val: unknown): TimelineState | undefined {
     surface,
     requests,
     commands,
-    ...(pendingCodeCmds === undefined ? {} : { pendingCodeCmds }),
+    ...pendingCodeCmds === undefined ? {} : { pendingCodeCmds },
     spans: [],
     fileOps: [],
     archived: [],
@@ -323,7 +323,7 @@ export function archiveWindowOf(
   }
   if (state.archived.length - drop > tail) drop = state.archived.length - tail
   if (drop === 0)
-    return { archive: state.archived, ...(state.archiveFloor !== undefined ? { archiveFloor: state.archiveFloor } : {}) }
+    return { archive: state.archived, ...state.archiveFloor !== undefined ? { archiveFloor: state.archiveFloor } : {} }
   const stateFloor = state.archiveFloor
   const dropFloor = state.archived[drop - 1].gone
   if (stateFloor === undefined && dropFloor === undefined)

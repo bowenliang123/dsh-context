@@ -21,7 +21,7 @@ export function isBilledInput(billed: number): boolean {
 
 export function cacheHitRate(reads: number, billed: number): number | null {
   if (!isBilledInput(billed)) return null
-  return (reads / billed) * 100
+  return reads / billed * 100
 }
 
 export function cachePercentText(rate: number): string {

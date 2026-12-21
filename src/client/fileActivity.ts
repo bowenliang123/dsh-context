@@ -87,7 +87,7 @@ const CODE_LANGS: (readonly [readonly string[], string, string, string])[] = [
 
 function badgeTextColor(hex: string): string {
   const n = parseInt(hex.slice(1), 16)
-  const luminance = (0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255
+  const luminance = (0.299 * (n >> 16 & 255) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255)) / 255
   return luminance < 0.6 ? '#ffffff' : '#1f2328'
 }
 
@@ -224,7 +224,7 @@ type DisplayStyle = 'windows' | 'posix'
 
 export function displayStyleOf(path: string, workspace: string | undefined): DisplayStyle {
   if (path.startsWith('/')) return 'posix'
-  if (isWindowsPath(path) || (workspace !== undefined && isWindowsPath(workspace))) return 'windows'
+  if (isWindowsPath(path) || workspace !== undefined && isWindowsPath(workspace)) return 'windows'
   return workspace === undefined && path.includes('\\') ? 'windows' : 'posix'
 }
 
@@ -270,7 +270,7 @@ function aggregateOps(ops: readonly FileOp[], before: number | null): FileActivi
         added: 0,
         removed: 0,
         ops: [],
-        ...(op.pattern === true ? { pattern: true as const } : {}),
+        ...op.pattern === true ? { pattern: true as const } : {},
       }
       byPath.set(op.path, entry)
     }
@@ -338,9 +338,9 @@ function subCallOf(block: unknown): SubCall | null {
     name: call.name,
     argsRaw: call.argsRaw,
     seq: b.seq,
-    ...(typeof b.time === 'number' ? { time: b.time } : {}),
-    ...(b.isError === true ? { err: true } : { err: false }),
-    ...(Array.isArray(b.subCalls) ? { subCalls: b.subCalls } : {}),
+    ...typeof b.time === 'number' ? { time: b.time } : {},
+    ...b.isError === true ? { err: true } : { err: false },
+    ...Array.isArray(b.subCalls) ? { subCalls: b.subCalls } : {},
   }
 }
 
@@ -370,10 +370,10 @@ function foldSubCalls(
         tool: sub.name,
         argsRaw: sub.argsRaw,
         err: sub.err,
-        ...(sub.time !== undefined ? { time: sub.time } : {}),
-        ...(parent.gone !== undefined ? { gone: parent.gone } : {}),
+        ...sub.time !== undefined ? { time: sub.time } : {},
+        ...parent.gone !== undefined ? { gone: parent.gone } : {},
         parent: parent.seq,
-        ...(program !== undefined ? { program } : {}),
+        ...program !== undefined ? { program } : {},
       }))
       if (sub.subCalls !== undefined) foldSubCalls(sub.subCalls, parent, program, ops, seen, depth + 1)
     }
@@ -399,8 +399,8 @@ export function activityOf(
         argsRaw: conv?.call?.argsRaw,
         meta: conv?.meta,
         err: n.err === true || conv?.isError === true,
-        ...(n.time !== undefined ? { time: n.time } : {}),
-        ...(n.gone !== undefined ? { gone: n.gone } : {}),
+        ...n.time !== undefined ? { time: n.time } : {},
+        ...n.gone !== undefined ? { gone: n.gone } : {},
       }))
       const subCalls = conv?.subCalls
       if (subCalls !== undefined && subCalls.length > 0)

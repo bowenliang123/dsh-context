@@ -22,7 +22,7 @@ describe('layoutForest', () => {
     const nodes = ids.map(([id, parent], i) => ({
       id,
       label: id,
-      ...(parent !== undefined ? { parentId: parent } : {}),
+      ...parent !== undefined ? { parentId: parent } : {},
       depth: 0,
       family: 0,
       isCurrent: i === 0,

@@ -104,10 +104,10 @@ function armSliced(ctx: Context, eventsById: Map<string, SessionEvent[]>, opts: 
     return realRestore(...args)
   }) as typeof registry.restore
   const realViewCheckpoint = registry.viewCheckpoint.bind(registry)
-  registry.viewCheckpoint = ((...args: Parameters<typeof realViewCheckpoint>) => {
+  registry.viewCheckpoint = (...args: Parameters<typeof realViewCheckpoint>) => {
     rig.viewed++
     return realViewCheckpoint(...args)
-  })
+  }
   if (opts.noViewCheckpoint === true) (registry as unknown as { viewCheckpoint?: unknown }).viewCheckpoint = undefined
   ctx.provide('connection', connectionOf(route))
   ctx.provide('sessionQuery', { listSessions: async () => state.listed })
@@ -119,7 +119,7 @@ function armSliced(ctx: Context, eventsById: Map<string, SessionEvent[]>, opts: 
     },
   })
   ctx.provide('sessionPersistence', {
-    ...(opts.stat === true ? { stat: async (id: string) => ({ path: `/repo/${id}.jsonl`, sizeBytes: 10, mtimeMs: 3 }) } : {}),
+    ...opts.stat === true ? { stat: async (id: string) => ({ path: `/repo/${id}.jsonl`, sizeBytes: 10, mtimeMs: 3 }) } : {},
     open: async (id: string) => {
       state.coldReads.push(id)
       return {
@@ -130,7 +130,7 @@ function armSliced(ctx: Context, eventsById: Map<string, SessionEvent[]>, opts: 
       }
     },
   })
-  ctx.provide('sessions', { get: (id: string) => (state.live.has(id) ? { id } : undefined) })
+  ctx.provide('sessions', { get: (id: string) => state.live.has(id) ? { id } : undefined })
   return rig
 }
 
@@ -142,7 +142,7 @@ describe('the sliced cold fold (issue #145)', () => {
     const ownCache = ownCacheStub()
     const handle = watchActivityBackfill(ctx, undefined, undefined, { ownCache, config: {} })
     await trigger(rig.route)
-    await until(() => (ownCache.saved.length === 1 ? true : undefined), 'the plugin-cache row landed')
+    await until(() => ownCache.saved.length === 1 ? true : undefined, 'the plugin-cache row landed')
     handle()
     assert.deepEqual(rig.coldSnapshots, [], 'the sliced path never calls coldSnapshot')
     assert.equal(rig.viewed, 1, 'the sliced rows are viewed once')
@@ -162,7 +162,7 @@ describe('the sliced cold fold (issue #145)', () => {
     const rig = armSliced(ctx, new Map([['monster', fakeEvents(4_001)]]), { noViewCheckpoint: true })
     const dispose = watchActivityBackfill(ctx)
     await trigger(rig.route)
-    await until(() => (rig.coldSnapshots.length === 1 ? true : undefined), 'the single-shot fold ran')
+    await until(() => rig.coldSnapshots.length === 1 ? true : undefined, 'the single-shot fold ran')
     dispose()
     assert.deepEqual(rig.coldSnapshots, ['monster'])
   })
@@ -172,7 +172,7 @@ describe('the sliced cold fold (issue #145)', () => {
     const small = armSliced(smallCtx, new Map([['small', fakeEvents(2_000)]]))
     const disposeSmall = watchActivityBackfill(smallCtx)
     await trigger(small.route)
-    await until(() => (small.coldSnapshots.length === 1 ? true : undefined), 'the coldSnapshot ran')
+    await until(() => small.coldSnapshots.length === 1 ? true : undefined, 'the coldSnapshot ran')
     disposeSmall()
     assert.deepEqual(small.coldSnapshots, ['small'])
   })
@@ -183,7 +183,7 @@ describe('the sliced cold fold (issue #145)', () => {
     const lines = captureLogs(ctx)
     const dispose = watchActivityBackfill(ctx)
     await trigger(rig.route)
-    await until(() => (rig.restoreCalls.length >= 1 ? true : undefined), 'the first slice folded')
+    await until(() => rig.restoreCalls.length >= 1 ? true : undefined, 'the first slice folded')
     dispose()
     await new Promise(resolve => setTimeout(resolve, 250))
     assert.equal(rig.viewed, 0, 'nothing durable lands mid-fold')
@@ -198,14 +198,14 @@ describe('the sliced cold fold (issue #145)', () => {
     const sleeps: number[] = []
     let clock = 0
     const dispose = watchActivityBackfill(ctx, undefined, {
-      now: () => (clock += 400),
+      now: () => clock += 400,
       sleep: async ms => { sleeps.push(ms) },
       minRestMs: 25,
       workBudgetMs: 1_000,
       roundPauseMs: 1_000,
     })
     await trigger(route)
-    await until(() => (state.coldSnapshots.length === 4 ? true : undefined), 'all four sessions folded')
+    await until(() => state.coldSnapshots.length === 4 ? true : undefined, 'all four sessions folded')
     await new Promise(resolve => setTimeout(resolve, 30))
     dispose()
     assert.deepEqual(state.coldSnapshots.sort(), ['s1', 's2', 's3', 's4'])
@@ -226,7 +226,7 @@ describe('the sliced cold fold (issue #145)', () => {
       roundPauseMs: 2_000,
     })
     await trigger(floorRoute)
-    await until(() => (floorState.coldSnapshots.length === 2 ? true : undefined), 'both sessions folded')
+    await until(() => floorState.coldSnapshots.length === 2 ? true : undefined, 'both sessions folded')
     disposeFloor()
     assert.deepEqual(floorSleeps, [25, 25], 'a zero-cost session rests exactly the floor')
   })
@@ -237,7 +237,7 @@ describe('the sliced cold fold (issue #145)', () => {
     const sleeps: number[] = []
     let clock = 0
     const dispose = watchActivityBackfill(ctx, undefined, {
-      now: () => (clock += 400),
+      now: () => clock += 400,
       sleep: async ms => { sleeps.push(ms) },
       minRestMs: 25,
       workBudgetMs: 60_000,
@@ -245,7 +245,7 @@ describe('the sliced cold fold (issue #145)', () => {
       sliceBudgetMs: 10_000,
     })
     await trigger(rig.route)
-    await until(() => (rig.viewed === 1 ? true : undefined), 'the viewed rows landed')
+    await until(() => rig.viewed === 1 ? true : undefined, 'the viewed rows landed')
     dispose()
     assert.deepEqual(sleeps, [400, 400, 1_600])
   })
@@ -263,7 +263,7 @@ describe('the sliced cold fold (issue #145)', () => {
       roundPauseMs: 2_000,
     })
     await trigger(route)
-    await until(() => (sleeping ? true : undefined), 'the first rest is pending')
+    await until(() => sleeping ? true : undefined, 'the first rest is pending')
     dispose()
     await new Promise(resolve => setTimeout(resolve, 30))
     assert.deepEqual(state.coldSnapshots, ['a'], 'the abort woke the pending rest; the pass stopped without hanging')
@@ -290,7 +290,7 @@ describe('the sliced cold fold (issue #145)', () => {
       roundPauseMs: 2_000,
     })
     await trigger(laterRoute)
-    await until(() => (laterState.coldSnapshots.length === 2 ? true : undefined), 'both sessions folded')
+    await until(() => laterState.coldSnapshots.length === 2 ? true : undefined, 'both sessions folded')
     await new Promise(resolve => setTimeout(resolve, 30))
     assert.deepEqual(laterSleeps, [25], 'a rest armed after dispose returns at once')
   })
@@ -303,7 +303,7 @@ describe('the sliced cold fold (issue #145)', () => {
     const sleeps: number[] = []
     let clock = 0
     const dispose = watchActivityBackfill(ctx, undefined, {
-      now: () => (clock += 400),
+      now: () => clock += 400,
       sleep: async ms => { sleeps.push(ms) },
       minRestMs: 25,
       workBudgetMs: 800,
@@ -311,7 +311,7 @@ describe('the sliced cold fold (issue #145)', () => {
       sliceBudgetMs: 10_000,
     })
     await trigger(rig.route)
-    await until(() => (rig.viewed === 1 ? true : undefined), 'the viewed rows landed')
+    await until(() => rig.viewed === 1 ? true : undefined, 'the viewed rows landed')
     dispose()
     assert.deepEqual(sleeps, [400, 2_000, 2_000])
     const pauses = lines.filter(l => l.level === 'info' && l.text.includes('pausing after'))
@@ -325,7 +325,7 @@ describe('the sliced cold fold (issue #145)', () => {
     const rig = armSliced(ctx, new Map([['monster', events]]))
     let clock = 0
     const dispose = watchActivityBackfill(ctx, undefined, {
-      now: () => (clock += 400),
+      now: () => clock += 400,
       sleep: async () => {},
       minRestMs: 25,
       workBudgetMs: 60_000,
@@ -333,7 +333,7 @@ describe('the sliced cold fold (issue #145)', () => {
       sliceBudgetMs: 150,
     })
     await trigger(rig.route)
-    await until(() => (rig.viewed === 1 ? true : undefined), 'the viewed rows landed')
+    await until(() => rig.viewed === 1 ? true : undefined, 'the viewed rows landed')
     dispose()
     assert.deepEqual(rig.restoreCalls.slice(0, 11), [2_000, 2_750, 3_031, 3_159, 3_287, 3_415, 3_543, 3_671, 3_799, 3_927, 4_001])
   })
@@ -378,7 +378,7 @@ describe('the sliced cold fold (issue #145)', () => {
     const ownCache = ownCacheStub()
     const handle = watchActivityBackfill(ctx, undefined, undefined, { ownCache, config: {} })
     await trigger(rig.route)
-    await until(() => (rig.viewed === 1 ? true : undefined), 'the sliced rows landed')
+    await until(() => rig.viewed === 1 ? true : undefined, 'the sliced rows landed')
     await new Promise(resolve => setTimeout(resolve, 20))
     handle()
     assert.equal(ownCache.saved.length, 1)
@@ -399,7 +399,7 @@ describe('the sliced cold fold (issue #145)', () => {
       const ownCache = ownCacheStub()
       const handle = watchActivityBackfill(ctx, undefined, undefined, { ownCache, config: {} })
       await trigger(rig.route)
-      await until(() => (rig.coldSnapshots.length === 1 ? true : undefined), 'the cold read completed')
+      await until(() => rig.coldSnapshots.length === 1 ? true : undefined, 'the cold read completed')
       await new Promise(resolve => setTimeout(resolve, 10))
       handle()
       assert.deepEqual(ownCache.saved, [])
@@ -424,7 +424,7 @@ describe('the sliced cold fold (issue #145)', () => {
     const ownCache = ownCacheStub()
     const handle = watchActivityBackfill(ctx, undefined, undefined, { ownCache, config: {} })
     await trigger(rig.route)
-    await until(() => (rig.coldSnapshots.length === 1 ? true : undefined), 'the single-shot fold completed')
+    await until(() => rig.coldSnapshots.length === 1 ? true : undefined, 'the single-shot fold completed')
     await new Promise(resolve => setTimeout(resolve, 20))
     handle()
     assert.equal(ownCache.saved.length, 1)
@@ -451,7 +451,7 @@ describe('the sliced cold fold (issue #145)', () => {
     const pool = inProcessPool()
     const dispose = watchActivityBackfill(ctx, undefined, undefined, { ownCache, config: {}, pool })
     await trigger(rig.route)
-    await until(() => (ownCache.saved.length === 1 ? true : undefined), 'the plugin-cache row landed')
+    await until(() => ownCache.saved.length === 1 ? true : undefined, 'the plugin-cache row landed')
     dispose()
     assert.deepEqual(rig.restoreCalls, [], 'the host thread never folds')
     const record = ownCache.saved[0]
@@ -478,7 +478,7 @@ describe('the sliced cold fold (issue #145)', () => {
     const pool = inProcessPool()
     const dispose = watchActivityBackfill(ctx, undefined, undefined, { ownCache, config: {}, pool })
     await trigger(rig.route)
-    await until(() => (ownCache.saved.length === 1 ? true : undefined), 'the plugin-cache row landed')
+    await until(() => ownCache.saved.length === 1 ? true : undefined, 'the plugin-cache row landed')
     dispose()
     assert.equal(ownCache.saved[0].identity, null)
     assert.ok(ownCache.saved[0].session.signature.startsWith('C'))
@@ -500,7 +500,7 @@ describe('the sliced cold fold (issue #145)', () => {
     }
     const handle = watchActivityBackfill(ctx, undefined, undefined, { ownCache, config: {}, pool })
     await trigger(rig.route)
-    await until(() => (captures >= 2 || ownCache.saved.length > 0 ? true : undefined), 'the worker reached its commit check')
+    await until(() => captures >= 2 || ownCache.saved.length > 0 ? true : undefined, 'the worker reached its commit check')
     await new Promise(resolve => setTimeout(resolve, 20))
     handle()
     assert.equal(captures, 2, 'identity is captured before the read and again before the commit')
@@ -520,7 +520,7 @@ describe('the sliced cold fold (issue #145)', () => {
     }
     const handle = watchActivityBackfill(ctx, undefined, undefined, { ownCache, config: {} })
     await trigger(rig.route)
-    await until(() => (captures >= 2 ? true : undefined), 'the small fold reached its preflight check')
+    await until(() => captures >= 2 ? true : undefined, 'the small fold reached its preflight check')
     await new Promise(resolve => setTimeout(resolve, 20))
     handle()
     assert.deepEqual(rig.coldSnapshots, [])
@@ -540,7 +540,7 @@ describe('the sliced cold fold (issue #145)', () => {
     }
     const handle = watchActivityBackfill(ctx, undefined, undefined, { ownCache, config: {} })
     await trigger(rig.route)
-    await until(() => (captures >= 2 ? true : undefined), 'the sliced fold reached its commit check')
+    await until(() => captures >= 2 ? true : undefined, 'the sliced fold reached its commit check')
     await new Promise(resolve => setTimeout(resolve, 20))
     handle()
     assert.deepEqual(ownCache.saved, [])
@@ -558,7 +558,7 @@ describe('the sliced cold fold (issue #145)', () => {
       roundPauseMs: 1_000,
     })
     await trigger(rig.route)
-    await until(() => (rig.viewed === 1 ? true : undefined), 'the host-thread fold landed')
+    await until(() => rig.viewed === 1 ? true : undefined, 'the host-thread fold landed')
     dispose()
     assert.ok(rig.restoreCalls.length > 1, 'the sliced fold ran')
   })
@@ -575,7 +575,7 @@ describe('the sliced cold fold (issue #145)', () => {
     } as unknown as FoldPool
     const handle = watchActivityBackfill(ctx, undefined, undefined, { ownCache, config: {}, pool })
     await trigger(rig.route)
-    await until(() => (rejectFold !== undefined ? true : undefined), 'the worker fold started')
+    await until(() => rejectFold !== undefined ? true : undefined, 'the worker fold started')
     handle()
     rejectFold(new Error('worker died'))
     await new Promise(resolve => setTimeout(resolve, 40))
@@ -596,7 +596,7 @@ describe('the sliced cold fold (issue #145)', () => {
       roundPauseMs: 1_000,
     }, { ownCache, config: {} })
     await trigger(rig.route)
-    await until(() => (rig.viewed === 1 ? true : undefined), 'the sliced fallback landed')
+    await until(() => rig.viewed === 1 ? true : undefined, 'the sliced fallback landed')
     dispose()
     assert.equal(ownCache.saved.length, 1, 'the host fallback lands the same canonical cache record')
     assert.deepStrictEqual(ownCache.saved[0].session.activity, activityOf(activityReference(events)))
@@ -621,7 +621,7 @@ describe('the sliced cold fold (issue #145)', () => {
     const ownCache = ownCacheStub(new Map(), [], new Set(), [false])
     const handle = watchActivityBackfill(ctx, undefined, undefined, { ownCache, config: {} })
     await trigger(rig.route)
-    await until(() => (!handle.coverage().running && handle.coverage().total === 1 ? true : undefined), 'the rejected pass settled')
+    await until(() => !handle.coverage().running && handle.coverage().total === 1 ? true : undefined, 'the rejected pass settled')
     handle()
     assert.equal(handle.coverage().complete, false)
     assert.equal(handle.coverage().remaining, 1)
@@ -638,7 +638,7 @@ describe('the sliced cold fold (issue #145)', () => {
     const pool = inProcessPool()
     const dispose = watchActivityBackfill(ctx, undefined, undefined, { ownCache, config: {}, pool })
     await trigger(rig.route)
-    await until(() => (ownCache.saved.length === 1 ? true : undefined), 'the host fallback row landed')
+    await until(() => ownCache.saved.length === 1 ? true : undefined, 'the host fallback row landed')
     dispose()
     assert.equal(ownCache.saveAttempts(), 2)
     assert.ok(rig.restoreCalls.length > 1, 'the rejected worker result fell back to the sliced host fold')
@@ -657,7 +657,7 @@ describe('the sliced cold fold (issue #145)', () => {
     const ownCache = ownCacheStub(new Map([['warm', warm]]))
     const dispose = watchActivityBackfill(ctx, undefined, undefined, { ownCache })
     await trigger(route)
-    await until(() => (state.coldSnapshots.length === 1 ? true : undefined), 'only the cold session folded')
+    await until(() => state.coldSnapshots.length === 1 ? true : undefined, 'only the cold session folded')
     dispose()
     assert.deepEqual(state.coldReads, ['cold'])
     assert.deepEqual(state.coldSnapshots, ['cold'])
@@ -677,9 +677,9 @@ describe('the sliced cold fold (issue #145)', () => {
     }
     const handle = watchActivityBackfill(ctx, undefined, undefined, { ownCache, config: {} })
     await trigger(route)
-    await until(() => (handle.coverage().complete ? true : undefined), 'the warm pass finished')
+    await until(() => handle.coverage().complete ? true : undefined, 'the warm pass finished')
     await trigger(route)
-    await until(() => (state.coldReads.length === 1 ? true : undefined), 'the changed cold source was read')
+    await until(() => state.coldReads.length === 1 ? true : undefined, 'the changed cold source was read')
     handle()
     assert.equal(loads, 2, 'a verified pass still validates durable identities')
     assert.deepEqual(state.coldSnapshots, ['a'])
@@ -693,7 +693,7 @@ describe('the sliced cold fold (issue #145)', () => {
     const ownCache = ownCacheStub()
     const handle = watchActivityBackfill(ctx, undefined, undefined, { ownCache })
     await trigger(route)
-    await until(() => (handle.coverage().complete ? true : undefined), 'the verification pass finished')
+    await until(() => handle.coverage().complete ? true : undefined, 'the verification pass finished')
     handle()
     assert.deepEqual(state.coldReads, ['cold'])
     assert.deepEqual(state.coldSnapshots, ['cold'])
@@ -707,7 +707,7 @@ describe('the sliced cold fold (issue #145)', () => {
     const ownCache = ownCacheStub(new Map(), [], new Set(['stale']))
     const handle = watchActivityBackfill(ctx, undefined, undefined, { ownCache })
     await trigger(route)
-    await until(() => (handle.coverage().complete ? true : undefined), 'the rebuild pass finished')
+    await until(() => handle.coverage().complete ? true : undefined, 'the rebuild pass finished')
     handle()
     assert.deepEqual(state.coldReads, ['stale'])
     assert.deepEqual(state.coldSnapshots, ['stale'])
@@ -756,13 +756,13 @@ describe('the sliced cold fold (issue #145)', () => {
       const cache = createOverviewCache({ path: join(home, 'overview-cache.v3'), debounceMs: 1 })
       const handle = watchActivityBackfill(ctx, undefined, undefined, { ownCache: cache, config: {} })
       await trigger(route)
-      await until(() => (handle.coverage().complete ? true : undefined), 'the first pass finished')
+      await until(() => handle.coverage().complete ? true : undefined, 'the first pass finished')
       await cache.flush()
       assert.deepEqual(state.coldReads, ['sqlite'])
       const probed = await cache.probe(new Set(['sqlite']), { stat })
       assert.deepEqual([...probed.warm], ['sqlite'])
       await trigger(route)
-      await until(() => (!handle.coverage().running ? true : undefined), 'the second pass settled')
+      await until(() => !handle.coverage().running ? true : undefined, 'the second pass settled')
       handle()
       assert.deepEqual(state.coldReads, ['sqlite'], 'the unchanged revision stays warm')
       assert.deepEqual(state.coldSnapshots, ['sqlite'])

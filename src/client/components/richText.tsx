@@ -333,7 +333,7 @@ export function makeRichText(kit: ViewKit): RichKit {
       expandNode: t('rich.json.expand'),
       copyButtonTitle: action => t('rich.json.copyOptions', { action }),
     }), [t])
-    const json = useMemo(() => (props.mode === 'json' ? jsonOf(props.text) : null), [props.text, props.mode])
+    const json = useMemo(() => props.mode === 'json' ? jsonOf(props.text) : null, [props.text, props.mode])
     if (props.mode === 'json' && json !== null)
       return <JsonBody data={json} labels={jsonLabels} />
     if (props.mode !== 'raw')
@@ -362,8 +362,8 @@ export function makeRichText(kit: ViewKit): RichKit {
     }, [open])
 
     const onFound = useCallback((nextCount: number, nextCapped: boolean): void => {
-      setCount(prev => (prev === nextCount ? prev : nextCount))
-      setCapped(prev => (prev === nextCapped ? prev : nextCapped))
+      setCount(prev => prev === nextCount ? prev : nextCount)
+      setCapped(prev => prev === nextCapped ? prev : nextCapped)
       setActive(current => {
         const next = clampActive(current, nextCount)
         return current === next ? current : next

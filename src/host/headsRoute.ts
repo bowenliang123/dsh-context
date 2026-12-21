@@ -37,7 +37,7 @@ function blockOf(
   const head = served?.contextTimeline
   if (head === undefined) return null
   const asOfSeq = typeof block?.asOfSeq === 'number' && Number.isSafeInteger(block.asOfSeq) ? block.asOfSeq : undefined
-  return { head, ...(asOfSeq === undefined ? {} : { asOfSeq }) }
+  return { head, ...asOfSeq === undefined ? {} : { asOfSeq } }
 }
 
 async function storedHeaderOf(stat: StatSource['stat'], id: string): Promise<unknown> {
@@ -83,7 +83,7 @@ async function coldHeadOf(
       if (!Array.isArray(events)) return null
       const folded = await foldLog(events, bounds)
       const head = withCost(cost, buildTimelineHead(folded.state))
-      return { head, ...(folded.lastSeq >= 0 ? { asOfSeq: folded.lastSeq } : {}) }
+      return { head, ...folded.lastSeq >= 0 ? { asOfSeq: folded.lastSeq } : {} }
     } finally {
       release()
     }

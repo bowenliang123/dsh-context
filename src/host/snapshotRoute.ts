@@ -145,7 +145,7 @@ export function watchSnapshotRoute(
           for (const record of records as (ListRecordLike | null)[]) {
             const header = asRecord(record?.header)
             const id = typeof header?.id === 'string' ? header.id : undefined
-            if (id === undefined || (wanted !== undefined && !wanted.has(id))) continue
+            if (id === undefined || wanted !== undefined && !wanted.has(id)) continue
             let served: Record<string, unknown> | null = null
             try {
               const session = getSession(id)
@@ -155,7 +155,7 @@ export function watchSnapshotRoute(
                 const materialization = materialized.get(id)?.materialization
                 if (materialization !== undefined) {
                   const timeline = asRecord(materialization.values.contextTimeline)
-                  served = { ...materialization.values, ...(timeline === null ? {} : { contextTimeline: withCost(cost, timeline) }) }
+                  served = { ...materialization.values, ...timeline === null ? {} : { contextTimeline: withCost(cost, timeline) } }
                 } else if (!stale.has(id) && cachedOf !== undefined)
                   served = asRecord(cachedOf(header, SNAPSHOT_KEYS)?.values)
               }

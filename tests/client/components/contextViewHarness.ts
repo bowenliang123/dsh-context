@@ -179,8 +179,8 @@ export async function mountRich(sessionId: string) {
     useProjection: projectionsFor(richTimeline(), {
       contextHeaders: { headers: [{ seq: 1, time: T0, system: 'SYS', tools: [{ name: 'bash', tokens: 12, description: 'run' }] }] },
     }),
-    useChat: (sel =>
-        sel({ legacy: { nodes: [] } })),
+    useChat: sel =>
+        sel({ legacy: { nodes: [] } }),
   }))
   return m
 }

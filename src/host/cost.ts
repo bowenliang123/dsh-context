@@ -22,13 +22,13 @@ function faceOf(provider: string, model: string, face: PriceFace): CostPriceFace
     rate: face.rate,
     via: face.via,
     confidence: face.confidence,
-    ...(face.canonical === undefined ? {} : { canonical: face.canonical }),
-    ...(face.pid === 'deepseek' ? { deepseekPeak: true } : {}),
+    ...face.canonical === undefined ? {} : { canonical: face.canonical },
+    ...face.pid === 'deepseek' ? { deepseekPeak: true } : {},
   }
 }
 
 function missOf(provider: string, model: string, miss: PriceMiss): CostPriceMiss {
-  return { provider, model, reason: miss.reason, ...(miss.reason === 'ambiguous' ? { candidates: miss.candidates } : {}) }
+  return { provider, model, reason: miss.reason, ...miss.reason === 'ambiguous' ? { candidates: miss.candidates } : {} }
 }
 
 export function createCostSource(catalog: CatalogService): CostSource {
@@ -48,7 +48,7 @@ export function createCostSource(catalog: CatalogService): CostSource {
         if (lookup.face !== null) faces.push(faceOf(lookup.provider, lookup.model, lookup.face))
         else misses.push(missOf(lookup.provider, lookup.model, lookup.miss))
       }
-      return { usd, ready: true, ...(faces.length === 0 ? {} : { faces }), ...(misses.length === 0 ? {} : { misses }) }
+      return { usd, ready: true, ...faces.length === 0 ? {} : { faces }, ...misses.length === 0 ? {} : { misses } }
     },
     usd(usage: SessionCostUsage | null | undefined): number | null {
       if (usage === null || usage === undefined) return null

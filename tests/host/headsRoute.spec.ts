@@ -66,7 +66,7 @@ async function boot(options: { queryThrows?: boolean | string } = {}): Promise<H
       assert.ok(keys.has('contextTimeline'))
       cacheMode.requested.push(header?.id ?? '')
       if (cacheMode.empty) return { values: {} }
-      return { ...(cacheMode.asOf === undefined ? {} : { asOfSeq: cacheMode.asOf }), values: { contextTimeline: { ok: true, model: 'cached' } } }
+      return { ...cacheMode.asOf === undefined ? {} : { asOfSeq: cacheMode.asOf }, values: { contextTimeline: { ok: true, model: 'cached' } } }
     },
   })
   await ctx.plugin(SessionStore)
@@ -248,12 +248,12 @@ async function bootDirect(options: DirectOptions = {}): Promise<{
       if (options.listThrows === true) return Promise.reject(new Error('list failed'))
       return Promise.resolve(options.listed ?? [])
     },
-    ...(options.observeSession === undefined ? {} : { observeSession: options.observeSession }),
+    ...options.observeSession === undefined ? {} : { observeSession: options.observeSession },
   })
   ctx.provide('sessions', options.sessions ?? { get: () => {} })
   ctx.provide('sessionProjections', {
-    snapshot: (session: unknown, keys: Set<string>) => (options.snapshot === undefined ? undefined : options.snapshot(session, keys)),
-    ...(options.fromCache === undefined ? {} : { getProjectionsFromCache: options.fromCache }),
+    snapshot: (session: unknown, keys: Set<string>) => options.snapshot === undefined ? undefined : options.snapshot(session, keys),
+    ...options.fromCache === undefined ? {} : { getProjectionsFromCache: options.fromCache },
   })
   if (options.noCachedSnapshot === true)
     ctx.provide('sessionProjectionCache', {})
@@ -271,9 +271,9 @@ async function bootDirect(options: DirectOptions = {}): Promise<{
   }
   if (options.persistence !== undefined) ctx.provide('sessionPersistence', options.persistence as never)
   watchHeadsChannel(ctx, {
-    ...(options.coldReads === undefined ? {} : { coldReads: options.coldReads }),
-    ...(options.cost === undefined ? {} : { cost: options.cost as never }),
-    ...(options.ownCache === undefined ? {} : { cache: options.ownCache }),
+    ...options.coldReads === undefined ? {} : { coldReads: options.coldReads },
+    ...options.cost === undefined ? {} : { cost: options.cost as never },
+    ...options.ownCache === undefined ? {} : { cache: options.ownCache },
   })
   for (let index = 0; index < 300 && !routes.has(HEADS_ROUTE); index++) await new Promise(resolve => setTimeout(resolve, 1))
   return { routes, calls }
@@ -355,7 +355,7 @@ describe('dsh-context heads route per-id resolution', () => {
         'cold-junk': () => Promise.resolve('junk'),
         'cold-no-header': () => Promise.resolve({ header: null }),
       }),
-      sessions: { get: (id: string) => (id === 'live' ? { id, seq: 3 } : undefined) },
+      sessions: { get: (id: string) => id === 'live' ? { id, seq: 3 } : undefined },
       snapshot: () => ({ values: { contextTimeline: { ok: true, model: 'live' } } }),
     })
     const read = await callRoute(harness.routes, { ids: ['live', 'cold-ok', 'cold-throw', 'cold-junk', 'cold-no-header'] })
@@ -369,7 +369,7 @@ describe('dsh-context heads route per-id resolution', () => {
     const base = { version: 4, createdAt: 1, cwd: '/tmp', isSeeded: false }
     const throwingSnapshot = await bootDirect({
       persistence: statOf({ stat: [] }, { 'cold-a': { id: 'cold-a', ...base } }),
-      sessions: { get: (id: string) => (id === 'live' ? { id } : undefined) },
+      sessions: { get: (id: string) => id === 'live' ? { id } : undefined },
       snapshot: () => { throw new Error('snapshot broke') },
     })
     const liveFailed = await callRoute(throwingSnapshot.routes, { ids: ['live', 'cold-a'] })
@@ -904,7 +904,7 @@ function mountableCtx(options: { connection?: unknown; noConnection?: boolean; t
         },
       }
   const inner = {
-    get: (name: string) => (name === 'connection' ? connection : undefined),
+    get: (name: string) => name === 'connection' ? connection : undefined,
     effect: (fn: () => unknown, label?: string) => {
       if (label !== undefined) labels.push(label)
       const dispose = fn()

@@ -68,7 +68,7 @@ function linkPath(x1: number, y1: number, x2: number, y2: number): string {
 
 function avatarIdentityOf(team: FleetTeam | null, node: AgentNode, t: ViewKit['t']): { name: string; role: CommsRole } {
   const member = teamMemberOf(team, node.id)
-  const role: CommsRole = member === null ? (node.isCurrent ? 'agent' : 'subagent') : member.role
+  const role: CommsRole = member === null ? node.isCurrent ? 'agent' : 'subagent' : member.role
   return { name: avatarNameOf(member === null ? node.label : member.name, role, t), role }
 }
 
@@ -96,7 +96,7 @@ export function makeAgentGraph(
     }
     useEffect(() => { setShowAll(false); setInternalRunningOnly(false) }, [sessionId])
     const viewForest = useMemo(
-      () => (forest !== null && runningOnly ? runningOnlyForestOf(forest) : forest),
+      () => forest !== null && runningOnly ? runningOnlyForestOf(forest) : forest,
       [forest, runningOnly],
     )
     const hoverId = props.hoverId !== undefined ? props.hoverId : internalHover
@@ -118,7 +118,7 @@ export function makeAgentGraph(
     }, [])
 
     const layout = useMemo(
-      () => (viewForest !== null ? layoutForest(viewForest, stageSize.width, props.compact === true) : null),
+      () => viewForest !== null ? layoutForest(viewForest, stageSize.width, props.compact === true) : null,
       [viewForest, props.compact, stageSize.width],
     )
     const avatarLabels = useMemo(
@@ -168,7 +168,7 @@ export function makeAgentGraph(
 
     if (forest === null || viewForest === null || layout === null || graph === null) return null
     const tallFamily = layout.height > STAGE_H
-    const overflowsStage = showAll || (tallFamily && layout.height > stageSize.height)
+    const overflowsStage = showAll || tallFamily && layout.height > stageSize.height
     const byId = graph.nodes
     /* v8 ignore next 1 */
     const current = viewForest.nodes.find(n => n.isCurrent) ?? viewForest.nodes[0]

@@ -203,7 +203,7 @@ describe('panelSeries: facts read', () => {
   function stubFetch(value: unknown, calls: { body?: Record<string, unknown>; signal?: AbortSignal }[] = []): void {
     vi.stubGlobal('fetch', async (input: unknown, init?: { body?: string; signal?: AbortSignal }) => {
       const body = JSON.parse(init?.body ?? '{}') as Record<string, unknown>
-      calls.push({ body, ...(init?.signal === undefined ? {} : { signal: init.signal }) })
+      calls.push({ body, ...init?.signal === undefined ? {} : { signal: init.signal } })
       return { ok: String(input) === 'api/dsh-context/facts', json: async () => value }
     })
   }

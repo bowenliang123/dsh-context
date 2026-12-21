@@ -25,7 +25,7 @@ describe('makeColdReadGate', () => {
     const order: string[] = []
     let active = 0
     let maxActive = 0
-    const task = (name: string, gate2?: Promise<string>): (() => Promise<string>) => async () => {
+    const task = (name: string, gate2?: Promise<string>): () => Promise<string> => async () => {
       active++
       maxActive = Math.max(maxActive, active)
       order.push(`${name}:start`)

@@ -163,7 +163,7 @@ function baseline(id: BaselineId, tag: string, session: string, line: {
       'subagent/catalog', 'team/member', 'team/task',
       'goal/change', 'todo/write',
       'approval/asked', 'approval/decided', 'session/end-seed',
-      ...(line.extraFoldEvents ?? []),
+      ...line.extraFoldEvents ?? [],
     ],
     client: {
       imageFaceMethod: 'imageUrl',
@@ -288,7 +288,7 @@ function baseline(id: BaselineId, tag: string, session: string, line: {
       sliced: 'viewCheckpoint',
     },
     driver: line.driver ?? 'legacy',
-    ...(line.driverDeps === undefined ? {} : { driverDeps: line.driverDeps }),
+    ...line.driverDeps === undefined ? {} : { driverDeps: line.driverDeps },
   }
 }
 

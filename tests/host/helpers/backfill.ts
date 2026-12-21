@@ -112,7 +112,7 @@ export function coldFaces(ctx: Context, state: FakeState, overrides: ColdFaceOve
       }
     },
   }))
-  ctx.provide('sessions', face('sessions', { get: (id: string) => (state.live.has(id) ? { id } : undefined) }))
+  ctx.provide('sessions', face('sessions', { get: (id: string) => state.live.has(id) ? { id } : undefined }))
 }
 
 export function arm(ctx: Context, state: FakeState, overrides: ColdFaceOverrides = {}): RouteBox {

@@ -399,7 +399,7 @@ describe('FileCard — expansion and locate', () => {
     assertElementCount(m.container, '.lc-fa-ops', 0)
     await m.unmount()
 
-    const stamped = await mount(h(FileCard, { activity: richActivity(), stampOf: seq => (seq === 7 ? { turn: 2, step: 1 } : seq === 3 ? { turn: 3, step: 4 } : null) }))
+    const stamped = await mount(h(FileCard, { activity: richActivity(), stampOf: seq => seq === 7 ? { turn: 2, step: 1 } : seq === 3 ? { turn: 3, step: 4 } : null }))
     await click(rowByTitle(stamped.container, '/src/a.ts'))
     const stampedOps = queryAll(stamped.container, '.lc-fa-op')
     for (const op of stampedOps) assert.equal(op.lastElementChild, query(op, '.lc-fa-op-meta'), 'values and stamp ride the right edge')

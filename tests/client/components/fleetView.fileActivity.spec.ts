@@ -51,7 +51,7 @@ function makeSnapshot(overrides: { w1Revision?: number } = {}) {
         parentId: 'root', origin: 'subagent', running: false, updatedAt: 8, cwd: '/repo',
         projectionValues: {
           subagent: { mode: 'continuable', label: 'worker-bee' },
-          ...(overrides.w1Revision === undefined ? {} : { contextTimeline: { ...richTimeline(), detailRev: overrides.w1Revision } }),
+          ...overrides.w1Revision === undefined ? {} : { contextTimeline: { ...richTimeline(), detailRev: overrides.w1Revision } },
         },
       },
       w2: {

@@ -18,8 +18,8 @@ const listeners = new Set<InvalidationListener>()
 export function invalidate(kind: InvalidationKind, detail: InvalidationDetail = {}): void {
   const event: InvalidationEvent = {
     kind,
-    ...(detail.sessionId === undefined ? {} : { sessionId: detail.sessionId }),
-    ...(detail.revision === undefined ? {} : { revision: detail.revision }),
+    ...detail.sessionId === undefined ? {} : { sessionId: detail.sessionId },
+    ...detail.revision === undefined ? {} : { revision: detail.revision },
   }
   for (const listener of [...listeners]) listener(event)
 }

@@ -187,7 +187,7 @@ export function CommsEventDetail(props: CommsEventDetailProps): ReactElement {
     : props.full?.text ?? row.text
   const structured = props.full?.structured ?? row.structured
   const diagnostic = props.full?.diagnostic ?? row.diagnostic
-  const copyText = body !== '' ? body : (resolvedSummary ?? row.text)
+  const copyText = body !== '' ? body : resolvedSummary ?? row.text
   const view = props.rich.useRichView(body, false)
   const stillClipped = props.full?.clipped === true
   const excerptOnly = row.clipped === true && !props.fullPending && (props.full === null || stillClipped)

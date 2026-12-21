@@ -100,7 +100,7 @@ describe('useFleetModel', () => {
     return {
       list: {
         getSnapshot: (): unknown => snapshot,
-        subscribe: (): (() => void) => () => {},
+        subscribe: (): () => void => () => {},
       },
       refreshSubagents: (id: string) => {
         refreshed.push(id)

@@ -71,9 +71,9 @@ function unassignedNotices(
 
 function lifecycleOf(system: SystemPromptNode): Pick<EffectiveSection, 'reset' | 'complete' | 'rebuilt'> {
   return {
-    ...(system.reset === true ? { reset: true } : {}),
-    ...(system.complete === true ? { complete: true } : {}),
-    ...(system.rebuilt === true ? { rebuilt: true } : {}),
+    ...system.reset === true ? { reset: true } : {},
+    ...system.complete === true ? { complete: true } : {},
+    ...system.rebuilt === true ? { rebuilt: true } : {},
   }
 }
 
@@ -118,16 +118,16 @@ function applySystem(
       text,
       seq: system.seq,
       change: section.state === 'retired' ? 'removed' : previous === undefined ? 'added' : previous.text !== text ? text === '' ? 'cleared' : 'updated' : previous.order !== order ? 'reordered' : 'unchanged',
-      ...(notice === undefined ? {} : { notice }),
+      ...notice === undefined ? {} : { notice },
       ...lifecycleOf(system),
-      ...(previous === undefined ? {} : {
+      ...previous === undefined ? {} : {
         previous: {
           seq: previous.seq,
           text: previous.text,
           order: previous.order,
-          ...(previous.notice === undefined ? {} : { notice: previous.notice }),
+          ...previous.notice === undefined ? {} : { notice: previous.notice },
         },
-      }),
+      },
     }
     if (section.state === 'retired') {
       active.delete(section.name)

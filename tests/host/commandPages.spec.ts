@@ -271,7 +271,7 @@ describe('the command page route', () => {
 
     let served = logOf(2)
     let source: 'live' | 'prepared' = 'prepared'
-    const keyed = routeWith(() => Promise.resolve(observationOf(served, { source, ...(source === 'prepared' ? { revision: 'r1' } : {}) })))
+    const keyed = routeWith(() => Promise.resolve(observationOf(served, { source, ...source === 'prepared' ? { revision: 'r1' } : {} })))
     assert.equal(((await call(keyed.captured, { sessionId: 's2' })) as PageValue).value?.total, 2)
     source = 'live'
     served = logOf(1)
@@ -412,7 +412,7 @@ describe('skills route: the session-addressed resolution', () => {
         { log: observed },
       ),
       agents: { get: () => {} },
-      agentPresets: { acquireScope: async (id?: string) => ({ key: 'scope-key', ...(id === undefined ? {} : {}) }) },
+      agentPresets: { acquireScope: async (id?: string) => ({ key: 'scope-key', ...id === undefined ? {} : {} }) },
     })
     const reply = await serve(captured, { sessionId: 'cold-1' })
     assert.deepEqual(observed, [{ projectionMode: 'none' }], 'the observation skips every projection fold')
@@ -451,9 +451,9 @@ describe('skills route: the session-addressed resolution', () => {
     const captured = armed({
       skills: registryOf([], globalLog),
       sessionQuery: queryOf({ header: { cwd: '/repo/x' }, projections: { values: {} } }),
-      agents: { get: (id: string) => (id === 's1' ? agent : undefined) },
+      agents: { get: (id: string) => id === 's1' ? agent : undefined },
       agentPresets: {
-        serviceFor: (a: unknown, name: string) => (a === agent && name === 'skills' ? registryOf(ROWS, scopedLog) : undefined),
+        serviceFor: (a: unknown, name: string) => a === agent && name === 'skills' ? registryOf(ROWS, scopedLog) : undefined,
         acquireScope: async () => { throw new Error('must not lease for a live agent') },
       },
     })
@@ -503,7 +503,7 @@ describe('skills route: the session-addressed resolution', () => {
     const bodies: unknown[] = [{ sessionId: 's1', cwd: '/repo/body' }, { sessionId: '', cwd: '/repo/body' }, { sessionId: 7, cwd: '/repo/body' }]
     for (const query of [undefined, {}, { observeSession: 42 }, queryOf(null, { throws: true }), queryOf(null)]) {
       const log: unknown[] = []
-      const captured = armed({ skills: registryOf([], log), ...(query === undefined ? {} : { sessionQuery: query }) })
+      const captured = armed({ skills: registryOf([], log), ...query === undefined ? {} : { sessionQuery: query } })
       for (const body of bodies) await serve(captured, body)
       assert.deepEqual(log, bodies.map(() => ({ cwd: '/repo/body' })))
     }

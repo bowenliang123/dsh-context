@@ -44,5 +44,5 @@ export function headlineOf(
     occupancyTokens !== null && tokens > 0 ? tokens : null,
   )
   const reserve = reserveGeometry(window, data.maxOutputTokens)
-  return { tokens, window, pct, parts, ...(reserve !== undefined ? { reserve } : {}) }
+  return { tokens, window, pct, parts, ...reserve !== undefined ? { reserve } : {} }
 }

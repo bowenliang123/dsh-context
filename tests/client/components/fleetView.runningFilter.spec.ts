@@ -36,7 +36,7 @@ function familySessions() {
       },
     },
   }
-  return { list: { getSnapshot: (): unknown => snapshot, subscribe: (): (() => void) => () => {} } }
+  return { list: { getSnapshot: (): unknown => snapshot, subscribe: (): () => void => () => {} } }
 }
 
 function makeView(ctx: TestClientCtx) {

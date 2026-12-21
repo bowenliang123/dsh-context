@@ -21,7 +21,7 @@ function assistantMessage(time: number, usage?: unknown): SessionEvent {
 }
 
 function turnMessage(time: number, turn: number, usage?: unknown): SessionEvent {
-  return { type: 'assistant/message', seq: 1, time, data: { turn, ...(usage === undefined ? {} : { usage }) } } as never
+  return { type: 'assistant/message', seq: 1, time, data: { turn, ...usage === undefined ? {} : { usage } } } as never
 }
 
 describe('contextActivity unit: shape', () => {
@@ -432,7 +432,7 @@ describe('applyActivity: turn, tool-run, and step-time attribution', () => {
     const walledSettled = applyActivity(walled, assistantMessage(late, { inputTokens: 1 }))
     assert.equal(walledSettled.days['2026-01-01'].wallMs, early - late, 'a later settlement keeps the wall tally')
     const walledAgain = applyActivity(applyActivity(walled, stepStart(late + 1000)), stepEnd(late + 2000))
-    assert.equal(walledAgain.days['2026-01-01'].wallMs, (early - late) + 1000, 'wall time accumulates across steps on the day')
+    assert.equal(walledAgain.days['2026-01-01'].wallMs, early - late + 1000, 'wall time accumulates across steps on the day')
   })
 
   test('an unreadable or undatable tool start never arms', () => {
@@ -748,7 +748,7 @@ describe('createContextTimelineDefinition', () => {
     assert.equal(def.wire.viewSchema.safeParse(extra).success, false, 'strict: unknown keys rejected')
 
     const badCat = structuredClone(drive.view)
-    ;(badCat.nodes[0]).cat = 'weird' as SurfaceNode['cat']
+    ;badCat.nodes[0].cat = 'weird' as SurfaceNode['cat']
     assert.equal(def.wire.viewSchema.safeParse(badCat).success, false, 'the cat enum rejects unknown categories')
 
     const badTokens = structuredClone(drive.view)

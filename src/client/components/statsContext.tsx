@@ -216,7 +216,7 @@ function useFittedChips(items: readonly (readonly [string, number])[]) {
     if (row === null || gauge === null || chipGauge === null) return
     const width = row.getBoundingClientRect().width
     if (!(width > 0)) {
-      setShown(prev => (prev === count ? prev : count))
+      setShown(prev => prev === count ? prev : count)
       return
     }
     let cached = widthsRef.current
@@ -237,7 +237,7 @@ function useFittedChips(items: readonly (readonly [string, number])[]) {
     let whole = 0
     for (let i = 0; i < count; i++) whole += widths[i] + (i === 0 ? 0 : CHIP_GAP)
     if (whole <= width) {
-      setShown(prev => (prev === count ? prev : count))
+      setShown(prev => prev === count ? prev : count)
       return
     }
     let pills = 0
@@ -249,7 +249,7 @@ function useFittedChips(items: readonly (readonly [string, number])[]) {
         break
       }
     }
-    setShown(prev => (prev === pills ? prev : pills))
+    setShown(prev => prev === pills ? prev : pills)
   }, [])
 
   const rowSize = useElementSize(rowRef)
@@ -313,7 +313,7 @@ function ChipLane(props: ChipLaneProps): ReactElement {
     <div className={`lc-ledger-chips ${rowClass}`} ref={rowRef}>
       {items.slice(0, shown).map(([name, n], i) => chip(name, n, i, onPick !== undefined))}
       {empty && zeroWhenEmpty !== true ? none() : null}
-      {folds > 0 || (empty && zeroWhenEmpty === true) ? more(folds, undefined, true) : null}
+      {folds > 0 || empty && zeroWhenEmpty === true ? more(folds, undefined, true) : null}
       <span className="lc-ledger-gauge" aria-hidden="true">
         <div className="lc-ledger-chips" ref={gaugeRef}>{items.map(([name, n], i) => chip(name, n, i))}</div>
         <div className="lc-ledger-chips" ref={chipGaugeRef}>
@@ -453,22 +453,22 @@ export function makeStatsContext(
     const familyTokens = billedTokensOf(usage)
     const ownTokens = billedTokensOf(props.cost)
     const subTokens = billedTokensOf(subUsage)
-    const pair = (tokens: number | null, costText: string): ReactElement => (
+    const pair = (tokens: number | null, costText: string): ReactElement =>
       tokens === null
         ? <span className="lc-strip-pair">{fmt(tokens)}<i>/</i>{costText}</span>
         : <span className="lc-strip-pair"><b>{fmt(tokens)}</b><i>/</i><b>{costText}</b></span>
-    )
+
     const costText = cost === null ? '—' : formatCost(cost, currency)
     const ownText = ownCost === null ? '—' : formatCost(ownCost, currency)
     const subText = subCost === null ? '—' : formatCost(subCost, currency)
     const teamPair = pair(familyTokens, costText)
     const openTeam = props.onTeamClick
     const onTeamClick = openTeam === undefined ? undefined : rowJump(openTeam)
-    const costRow = (key: string, content: ReactNode): ReactElement => (
+    const costRow = (key: string, content: ReactNode): ReactElement =>
       openTeam === undefined
         ? <span key={key} className="lc-strip-cell lc-ledger-cost-row lc-stat-tipped group/tip">{content}</span>
         : <button key={key} type="button" className="lc-strip-cell lc-ledger-cost-row lc-ledger-cost-row-btn lc-stat-tipped group/tip" onClick={openTeam}>{content}</button>
-    )
+
     const openEvents = props.onEventsClick
     const eventsJump = openEvents === undefined ? undefined : (): void => { openEvents(null) }
     const onEventsTile = eventsJump === undefined ? undefined : rowJump(eventsJump)

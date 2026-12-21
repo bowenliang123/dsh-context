@@ -47,7 +47,7 @@ function reusable(
   persistence: unknown,
 ): boolean {
   if (entry.live !== live || entry.cursor > cursor) return false
-  return live || (entry.revision === revision && entry.persistence === persistence)
+  return live || entry.revision === revision && entry.persistence === persistence
 }
 
 function pageOf(state: TimelineState, beforeSeq: number | undefined, limit: number): CommandPage {
@@ -85,7 +85,7 @@ async function readPage(
     }
   }
   if (keyed)
-    cache.set(sessionId, { live, persistence, ...(revision !== undefined ? { revision } : {}), cursor: cut, state })
+    cache.set(sessionId, { live, persistence, ...revision !== undefined ? { revision } : {}, cursor: cut, state })
   return pageOf(state, beforeSeq, limit)
 }
 

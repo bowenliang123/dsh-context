@@ -6,7 +6,7 @@ import { at, header, toolCall } from './helpers/events'
 import { assertStable, driveTimeline, timelineDef } from './helpers/projection'
 
 const event = (type: string, seq: number, data?: Record<string, unknown>): TimelineEvent =>
-  ({ type, seq, time: at(), ...(data === undefined ? {} : { data }) })
+  ({ type, seq, time: at(), ...data === undefined ? {} : { data } })
 
 const goal = (seq: number, operation: unknown, objective?: unknown, extra: Record<string, unknown> = {}): TimelineEvent =>
   event('goal/change', seq, { operation, goal: { objective, ...extra } })

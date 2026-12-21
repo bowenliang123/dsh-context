@@ -121,7 +121,7 @@ function apply(ctx: ClientCtx): void {
       props => h(ContextJump, props),
     ))
 
-  const installSection = (): (() => void) => {
+  const installSection = (): () => void => {
     try {
       const ContextSection = makeContextSection(ctx, kit)
       const dispose = ctx.slots.inject('conversation.session.panel.section', () => {

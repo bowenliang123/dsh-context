@@ -18,7 +18,7 @@ function catalogOf(size: number) {
 
 function projectionSeat(values: Record<string, unknown>) {
   const listeners = new Set<() => void>()
-  const subscribe = (listener: () => void): (() => void) => {
+  const subscribe = (listener: () => void): () => void => {
     listeners.add(listener)
     return () => { listeners.delete(listener) }
   }

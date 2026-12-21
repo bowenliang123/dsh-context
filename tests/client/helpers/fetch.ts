@@ -41,7 +41,7 @@ export function stubFetch(handler: FetchHandler): FetchCall[] {
       method: init?.method,
       raw,
       body: raw === undefined ? {} : JSON.parse(raw) as Record<string, unknown>,
-      ...(init?.signal === undefined ? {} : { signal: init.signal }),
+      ...init?.signal === undefined ? {} : { signal: init.signal },
     }
     calls.push(call)
     return handler(call, calls.length - 1)

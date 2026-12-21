@@ -27,11 +27,11 @@ export function makeOverviewUsage(kit: ViewKit): (props: OverviewUsageProps) => 
       if (item.tokens > maxTokens) maxTokens = item.tokens
       if (item.cost !== null && item.cost > maxCost) maxCost = item.cost
     }
-    const heightOf = (value: number, max: number): string => (max <= 0 || value <= 0 ? '0%' : `${Math.max(4, Math.round((value / max) * 100))}%`)
-    const tickOf = (percent: number): string => fmt(Math.round((maxTokens * percent) / 100))
+    const heightOf = (value: number, max: number): string => max <= 0 || value <= 0 ? '0%' : `${Math.max(4, Math.round(value / max * 100))}%`
+    const tickOf = (percent: number): string => fmt(Math.round(maxTokens * percent / 100))
     const costTickOf = (percent: number): string => {
       if (maxCost <= 0) return '—'
-      return percent === 0 ? '0' : formatCost((maxCost * percent) / 100, props.currency)
+      return percent === 0 ? '0' : formatCost(maxCost * percent / 100, props.currency)
     }
     const labelEvery = Math.max(1, Math.ceil(items.length / 7))
     const title = t('ov.usage.title')
@@ -44,13 +44,13 @@ export function makeOverviewUsage(kit: ViewKit): (props: OverviewUsageProps) => 
           </span>
         </div>
         {empty || items.length === 0
-          ? (props.pending === true
+          ? props.pending === true
             ? (
               <div className="lc-ov-usage-plot lc-ov-usage-plot-skel" aria-hidden="true">
                 <div className="lc-ov-usage-grid"><SkeletonPlot /></div>
               </div>
             )
-            : <div className="lc-empty">{t('ov.usage.empty')}</div>)
+            : <div className="lc-empty">{t('ov.usage.empty')}</div>
           : (
             <>
               <div className="lc-ov-usage-plot" role="group" aria-label={title}>

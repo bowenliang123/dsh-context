@@ -74,7 +74,7 @@ function gatedBoot(ids: readonly string[], options: { idleMs?: number; tokens?: 
       persistence: PERSISTENCE,
       records: ids.map(id => recordOf(id)),
       values,
-      ...(options.idleMs === undefined ? {} : { idleMs: options.idleMs }),
+      ...options.idleMs === undefined ? {} : { idleMs: options.idleMs },
       yieldEvery: 1,
       yieldTo: async () => {
         count += 1

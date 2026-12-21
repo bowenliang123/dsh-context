@@ -273,7 +273,7 @@ describe('dnaDeltaMaximaOf randomized parity', () => {
   test('the fast path and the fallback agree across 300 randomized scenarios', () => {
     let seed = 0x2f6e2b1
     const rand = (n: number): number => {
-      seed = Math.imul(seed ^ (seed >>> 15), 0x2c1b3c6d) >>> 0
+      seed = Math.imul(seed ^ seed >>> 15, 0x2c1b3c6d) >>> 0
       return seed % n
     }
     for (let scenario = 0; scenario < 300; scenario++) {
@@ -314,7 +314,7 @@ describe('dnaDeltaMaximaOf randomized parity', () => {
         nodes,
         droppedNodes: archive.length > 0 ? 1 : 0,
         archive,
-        ...(systems.length > 0 ? { systems } : {}),
+        ...systems.length > 0 ? { systems } : {},
       }
       let up = 0
       let down = 0

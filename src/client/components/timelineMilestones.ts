@@ -189,7 +189,7 @@ export function bandItemsOf(groups: MilestoneGroup[], geometry: MilestoneGeometr
     const local = group.targetIdx - geometry.shownFrom
     const base = geometry.leftPad + (geometry.leftPad > 0 ? BAR_GAP : 0)
     const x = base + local * pitch + (group.anchor === 'bar' ? BAR_W / 2 : -BAR_GAP / 2)
-    items.push({ key: group.key, x, maxIcons: 3, group, ...(x < MS_HEAD_PAD ? { align: 'start' as const } : {}) })
+    items.push({ key: group.key, x, maxIcons: 3, group, ...x < MS_HEAD_PAD ? { align: 'start' as const } : {} })
   }
   items.sort((a, b) => a.x - b.x)
   const packed = packNearby(items)
@@ -258,7 +258,7 @@ function packNearby(items: MilestoneBandItem[]): MilestoneBandItem[] {
       x: owner.x,
       maxIcons: 3,
       group,
-      ...(owner.align !== undefined ? { align: owner.align } : {}),
+      ...owner.align !== undefined ? { align: owner.align } : {},
     }
   }
   return packed
@@ -292,7 +292,7 @@ export function fitBandItemsOf(
       x,
       maxIcons: 3,
       group,
-      ...(x < MS_HEAD_PAD ? { align: 'start' as const } : x > width - MS_HEAD_PAD ? { align: 'end' as const } : {}),
+      ...x < MS_HEAD_PAD ? { align: 'start' as const } : x > width - MS_HEAD_PAD ? { align: 'end' as const } : {},
     }
   })
   setIconCapacity(items)

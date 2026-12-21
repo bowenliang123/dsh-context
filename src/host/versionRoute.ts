@@ -25,7 +25,7 @@ export function watchVersionChannel(ctx: Context, catalog: CatalogService): void
             updateAvailable: entry.value !== null && current !== null
               ? isNewerRelease(entry.value, current)
               : null,
-            ...(entry.value === null ? {} : { latest: entry.value }),
+            ...entry.value === null ? {} : { latest: entry.value },
           },
         })
       } catch (err) {

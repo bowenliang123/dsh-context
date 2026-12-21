@@ -826,7 +826,7 @@ describe('TimelineChart entrance rise', () => {
   test('switching total ↔ delta remounts every bar so the entrance rise replays', async () => {
     function ModeHarness(props: { requests: RequestRecord[] }) {
       const [mode, setMode] = useState<'total' | 'delta'>('total')
-      return h('div', null, h('button', { onClick: () => { setMode(m => (m === 'total' ? 'delta' : 'total')) } }, 'flip-mode'), h(TimelineChart, { ...propsOf(props.requests), mode }))
+      return h('div', null, h('button', { onClick: () => { setMode(m => m === 'total' ? 'delta' : 'total') } }, 'flip-mode'), h(TimelineChart, { ...propsOf(props.requests), mode }))
     }
     const reqs = [req(1, { turn: 1, step: 0 }), req(2, { turn: 1, step: 1 })]
     const m = await mount(h(ModeHarness, { requests: reqs }))

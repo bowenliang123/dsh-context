@@ -226,10 +226,10 @@ function overviewSnapshotOf(folded: FoldedOverview, events: readonly SessionEven
     values: {
       contextTimeline: folded.timeline,
       contextActivity: folded.activity,
-      ...(folded.title === undefined ? {} : { title: folded.title }),
+      ...folded.title === undefined ? {} : { title: folded.title },
       sessionListMetadata: {
         blank: folded.blank,
-        ...(folded.lastPromptAt > 0 ? { lastPromptAt: folded.lastPromptAt } : {}),
+        ...folded.lastPromptAt > 0 ? { lastPromptAt: folded.lastPromptAt } : {},
       },
     },
   }

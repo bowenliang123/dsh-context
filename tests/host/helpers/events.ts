@@ -23,7 +23,7 @@ export function header(seq: number, opts: {
 }
 
 export function requestContext(seq: number, data?: Record<string, unknown>): TimelineEvent {
-  return { type: 'request/context', seq, time: at(), ...(data === undefined ? {} : { data }) }
+  return { type: 'request/context', seq, time: at(), ...data === undefined ? {} : { data } }
 }
 
 export function userMessage(seq: number, content: ContentBlock[], source?: MessageSource | null, opts: {
@@ -51,8 +51,8 @@ export function toolCall(seq: number, opts: {
       callId: opts.callId,
       name: opts.name,
       arguments: opts.arguments ?? '{}',
-      ...(opts.turn !== undefined ? { turn: opts.turn } : {}),
-      ...(opts.step !== undefined ? { step: opts.step } : {}),
+      ...opts.turn !== undefined ? { turn: opts.turn } : {},
+      ...opts.step !== undefined ? { step: opts.step } : {},
     },
   }
 }
@@ -135,11 +135,11 @@ export function systemMessage(seq: number, opts: {
 }
 
 export function compaction(seq: number, kind: 'summary' | 'prune', data?: Record<string, unknown>): TimelineEvent {
-  return { type: `compaction/${kind}`, seq, time: at(), ...(data === undefined ? {} : { data }) }
+  return { type: `compaction/${kind}`, seq, time: at(), ...data === undefined ? {} : { data } }
 }
 
 export function planMode(seq: number, data?: Record<string, unknown>): TimelineEvent {
-  return { type: 'plan/mode', seq, time: at(), ...(data === undefined ? {} : { data }) }
+  return { type: 'plan/mode', seq, time: at(), ...data === undefined ? {} : { data } }
 }
 
 export function endSeed(seq: number, data?: unknown): TimelineEvent {

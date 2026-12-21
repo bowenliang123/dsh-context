@@ -18,7 +18,7 @@ export function resultTextsOf(blocks: unknown): string[] {
 }
 
 export function tallyRun(st: TimelineState, rec: CommandStateRecord): void {
-  const stats = { ...(st.commandStats ?? { runs: 0, failed: 0, ms: 0, bg: 0 }) }
+  const stats = { ...st.commandStats ?? { runs: 0, failed: 0, ms: 0, bg: 0 } }
   stats.runs += 1
   if (rec.status === 'failed' || rec.status === 'killed') stats.failed += 1
   /* v8 ignore next 1 */
@@ -27,7 +27,7 @@ export function tallyRun(st: TimelineState, rec: CommandStateRecord): void {
 }
 
 export function bumpBg(st: TimelineState): void {
-  st.commandStats = { ...(st.commandStats ?? { runs: 0, failed: 0, ms: 0, bg: 0 }), bg: (st.commandStats?.bg ?? 0) + 1 }
+  st.commandStats = { ...st.commandStats ?? { runs: 0, failed: 0, ms: 0, bg: 0 }, bg: (st.commandStats?.bg ?? 0) + 1 }
 }
 
 export function setCommand(st: TimelineState, index: number, next: CommandStateRecord): void {
@@ -37,14 +37,14 @@ export function setCommand(st: TimelineState, index: number, next: CommandStateR
 
 export function resultPatchOf(texts: string[], markers: ReturnType<typeof markersOfText>): Partial<CommandStateRecord> {
   return {
-    ...(texts.length > 0 ? { outChars: texts.reduce((n, t) => n + t.length, 0) } : {}),
-    ...(markers.truncated === true ? { outTruncated: true as const } : {}),
-    ...(markers.stderr === true ? { stderr: true as const } : {}),
-    ...(markers.timedOut === true ? { timedOut: true as const } : {}),
-    ...(markers.stopped === true ? { stopped: true as const } : {}),
-    ...(markers.denied === true ? { denied: true as const } : {}),
-    ...(markers.signal !== undefined ? { signal: markers.signal } : {}),
-    ...(markers.exit !== undefined ? { exit: markers.exit } : {}),
+    ...texts.length > 0 ? { outChars: texts.reduce((n, t) => n + t.length, 0) } : {},
+    ...markers.truncated === true ? { outTruncated: true as const } : {},
+    ...markers.stderr === true ? { stderr: true as const } : {},
+    ...markers.timedOut === true ? { timedOut: true as const } : {},
+    ...markers.stopped === true ? { stopped: true as const } : {},
+    ...markers.denied === true ? { denied: true as const } : {},
+    ...markers.signal !== undefined ? { signal: markers.signal } : {},
+    ...markers.exit !== undefined ? { exit: markers.exit } : {},
   }
 }
 
@@ -63,16 +63,16 @@ export function commandRecordOf(input: {
     seq: input.seq,
     time: input.time,
     tool: input.tool,
-    ...(headOnly ? {} : { cmd: parsed.cmd }),
-    ...(headOnly || parsed.truncated !== true ? {} : { cmdTruncated: true as const }),
-    ...(headOnly ? {} : parsed.description !== undefined ? { description: parsed.description } : {}),
-    ...(headOnly ? {} : parsed.cwd !== undefined ? { cwd: parsed.cwd } : {}),
-    ...(parsed.timeoutMs !== undefined ? { timeoutMs: parsed.timeoutMs } : {}),
-    ...(parsed.background === true ? { background: true as const } : {}),
-    ...(parsed.sandbox !== undefined ? { sandbox: parsed.sandbox } : {}),
-    ...(typeof input.turn === 'number' ? { turn: input.turn } : {}),
-    ...(typeof input.step === 'number' ? { step: input.step } : {}),
-    ...(input.codeMode === true ? { codeMode: true as const } : {}),
+    ...headOnly ? {} : { cmd: parsed.cmd },
+    ...headOnly || parsed.truncated !== true ? {} : { cmdTruncated: true as const },
+    ...headOnly ? {} : parsed.description !== undefined ? { description: parsed.description } : {},
+    ...headOnly ? {} : parsed.cwd !== undefined ? { cwd: parsed.cwd } : {},
+    ...parsed.timeoutMs !== undefined ? { timeoutMs: parsed.timeoutMs } : {},
+    ...parsed.background === true ? { background: true as const } : {},
+    ...parsed.sandbox !== undefined ? { sandbox: parsed.sandbox } : {},
+    ...typeof input.turn === 'number' ? { turn: input.turn } : {},
+    ...typeof input.step === 'number' ? { step: input.step } : {},
+    ...input.codeMode === true ? { codeMode: true as const } : {},
     start: input.time,
     status: 'running',
     err: false,
@@ -99,9 +99,9 @@ export function jobOutcomePatch(
   const next: CommandStateRecord = {
     ...prev,
     end: finishedAt,
-    status: status === 'completed' ? (exit !== undefined && exit !== 0 ? 'failed' : 'completed') : status,
-    ...(exit !== undefined ? { exit } : {}),
-    ...(signal !== undefined ? { signal } : {}),
+    status: status === 'completed' ? exit !== undefined && exit !== 0 ? 'failed' : 'completed' : status,
+    ...exit !== undefined ? { exit } : {},
+    ...signal !== undefined ? { signal } : {},
   }
   delete next.derived
   delete next.exitInferred

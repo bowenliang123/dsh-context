@@ -183,7 +183,7 @@ export function makeContextBrowser(
       ? requests.find(r => r.seq === props.previewSeq) ?? null
       : null
     const req = hoverReq ?? (sel === 'live' ? null : requests.find(r => r.seq === sel) ?? null)
-    const actual = req ?? requests.reduce<RequestRecord | null>((a, r) => (a === null || r.seq > a.seq ? r : a), null)
+    const actual = req ?? requests.reduce<RequestRecord | null>((a, r) => a === null || r.seq > a.seq ? r : a, null)
     const seq = req !== null ? req.seq : null
     const pickOption = useMemo(() => {
       const live: StepPickOption = { value: 'live', label: t('browser.live') }
@@ -210,7 +210,7 @@ export function makeContextBrowser(
     const fetchDelta = props.fetchDelta
     const baseSeq = refReq === null ? null : refReq.seq
     const localView = useMemo(() => assembleCached(data, headers, seq), [data, headers, seq])
-    const prevView = useMemo(() => (refReq !== null ? assembleCached(data, headers, refReq.seq) : null), [data, headers, refReq])
+    const prevView = useMemo(() => refReq !== null ? assembleCached(data, headers, refReq.seq) : null, [data, headers, refReq])
     const localDiff = useMemo(() => incrementOf(localView, prevView), [localView, prevView])
     const deltaRead = useBrowserDelta({
       fetchDelta,
@@ -246,10 +246,10 @@ export function makeContextBrowser(
       && (openCat === 'system' || openElem === 'sys' || openSysSeq !== null)
     const toolsOpen = shownView.header !== null && (openCat === 'tools' || toolsElemOpen())
     const contentKeys = [...new Set([
-      ...(sysOpen ? systemRows.map(sys => sys.seq) : []),
-      ...(sysOpen && inc !== null ? view.systems.map(sys => sys.seq) : []),
-      ...(sysOpen && inc !== null ? inc.removedSystems.map(sys => sys.seq) : []),
-      ...(toolsOpen && headerSeq !== null ? [headerSeq] : []),
+      ...sysOpen ? systemRows.map(sys => sys.seq) : [],
+      ...sysOpen && inc !== null ? view.systems.map(sys => sys.seq) : [],
+      ...sysOpen && inc !== null ? inc.removedSystems.map(sys => sys.seq) : [],
+      ...toolsOpen && headerSeq !== null ? [headerSeq] : [],
     ])]
     const epoch = useFetchManyOnMiss(contentKeys, fetchHeader, 'dsh-context: header content fetch failed', sessionScope)
     const headerContent = epoch.values
@@ -276,7 +276,7 @@ export function makeContextBrowser(
       [kit, nodeText, bySeq, openElem, workspace],
     )
     const flatModel = useMemo(
-      () => (dna ? flatNodesModelOf(view.nodes, rowQuery, inc !== null ? inc.seqs : null, nodeRowOf) : { entries: [], tokens: 0 }),
+      () => dna ? flatNodesModelOf(view.nodes, rowQuery, inc !== null ? inc.seqs : null, nodeRowOf) : { entries: [], tokens: 0 },
       [dna, inc, nodeRowOf, rowQuery, view],
     )
     const flatKeyOf = useCallback((index: number): string => `n${String(flatModel.entries[index].r.n.seq)}`, [flatModel])
@@ -454,7 +454,7 @@ export function makeContextBrowser(
       const hover = opts?.onHover
       const bodyId = rowBodyIdOf(key)
       const echo = dna && liveDnaKey !== null
-        && (liveDnaKey === key || (key === 'tools' && liveDnaKey.startsWith('tool:')))
+        && (liveDnaKey === key || key === 'tools' && liveDnaKey.startsWith('tool:'))
       return (
         <div key={key} data-lc-key={key} ref={opts?.rowRef} className={`lc-br-elem${open ? ' lc-br-elem-on' : ''}${echo ? ' lc-br-elem-echo' : ''}`}>
           <button
@@ -536,7 +536,7 @@ export function makeContextBrowser(
             </span>
           ),
         }}
-        hint={r.conv === undefined || (conversationLacksDetail(r.conv) && !miss.values.has(r.n.seq))
+        hint={r.conv === undefined || conversationLacksDetail(r.conv) && !miss.values.has(r.n.seq)
           ? missNote
           : t('browser.noContent')}
       />, r.rowErr, null, stampFor(r.n.seq), { onHover, tabIndex: opts?.tabIndex, rowRef: opts?.rowRef })

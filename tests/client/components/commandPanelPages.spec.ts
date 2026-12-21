@@ -337,7 +337,7 @@ describe('CommandPanel fill pause away from the history tail', () => {
     const fetchOlder = async (beforeSeq: number): Promise<CommandPage> => {
       const seq = beforeSeq - 1
       calls.push(seq)
-      return { commands: [{ seq, time: T0 + (seq % 100) * 1000, tool: 'bash', cmd: `echo old-${String(seq)}`, start: T0 + (seq % 100) * 1000, end: T0 + (seq % 100) * 1000 + 10, status: 'completed' as const, err: false }], atStart: false, total: 5_000 }
+      return { commands: [{ seq, time: T0 + seq % 100 * 1000, tool: 'bash', cmd: `echo old-${String(seq)}`, start: T0 + seq % 100 * 1000, end: T0 + seq % 100 * 1000 + 10, status: 'completed' as const, err: false }], atStart: false, total: 5_000 }
     }
     const served = commandsOf(400).map(cmd => ({ ...cmd, seq: cmd.seq + 100 }))
     const m = await mount(h(PagedWindow, { commands: served, fetchOlder }))
@@ -384,7 +384,7 @@ describe('CommandPanel row windowing', () => {
     ControlledResizeObserver.reset()
     try {
       const m = await mount(h(Panel, { commands: commandsOf(400), workspace: '/repo' }))
-      await measureRows(index => (index % 5 === 0 ? 90 : 30))
+      await measureRows(index => index % 5 === 0 ? 90 : 30)
       assert.ok(queryAll(m.container, '.lc-cmd-item').length < 400, 'mixed heights stay windowed')
       const [first] = queryAll(m.container, '.lc-cmd-toggle')
       assert.ok(first !== undefined)
@@ -471,7 +471,7 @@ const Jump = makeContextJumpButton(asClientCtx(new TestClientCtx()), kit, create
 const SESSION = 'sv-jump'
 
 function chatWith(nodes: unknown): { useChat?: UseChatLike } {
-  return { useChat: (sel => sel({ legacy: { nodes: nodes as readonly ConversationNodeLike[] } })) }
+  return { useChat: sel => sel({ legacy: { nodes: nodes as readonly ConversationNodeLike[] } }) }
 }
 
 const reply = { kind: 'assistant', seq: 4, messageId: 'msg-4' }

@@ -31,10 +31,10 @@ function versionOf(value: unknown): VersionRead | null {
     failed: data.failed,
     checkedAt: data.checkedAt,
     current,
-    ...(typeof data.updateAvailable === 'boolean'
+    ...typeof data.updateAvailable === 'boolean'
       ? { updateAvailable: data.updateAvailable }
-      : { updateAvailable: latest !== undefined && current !== null ? isNewerRelease(latest, current) : null }),
-    ...(latest === undefined ? {} : { latest }),
+      : { updateAvailable: latest !== undefined && current !== null ? isNewerRelease(latest, current) : null },
+    ...latest === undefined ? {} : { latest },
   }
 }
 
@@ -77,7 +77,7 @@ export function useNewerVersion(): string | null {
         if (!on) return
         if (entry?.ready === true && entry.latest !== undefined) {
           if (entry.updateAvailable === true
-            || (entry.updateAvailable === null && isNewerRelease(entry.latest, PLUGIN_VERSION)))
+            || entry.updateAvailable === null && isNewerRelease(entry.latest, PLUGIN_VERSION))
             setLatest(entry.latest)
           return
         }

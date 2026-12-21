@@ -31,7 +31,7 @@ export function isBeijingPeak(time: number): boolean {
   const day = at.getUTCDay()
   if (day === 0 || day === 6) return false
   const h = at.getUTCHours()
-  return (h >= 9 && h < 12) || (h >= 14 && h < 18)
+  return h >= 9 && h < 12 || h >= 14 && h < 18
 }
 
 export function addBilledUsage(
@@ -53,7 +53,7 @@ export function addBilledUsage(
     output: b.output + usage.output,
   }
   const nextModels: Record<string, CostModelUsage> = { ...models, [model]: nextPeriods }
-  return { ...(prev ?? {}), [provider]: nextModels }
+  return { ...prev ?? {}, [provider]: nextModels }
 }
 
 export function copyCostUsage(cost: SessionCostUsage): SessionCostUsage {
@@ -163,7 +163,7 @@ function pushIdleGap(windows: IdleWindow[], from: number, to: number, zoneStart:
 export function mergeWindows(list: readonly IdleWindow[]): IdleWindow[] {
   const sorted = list
     .filter(w => Number.isFinite(w.start) && Number.isFinite(w.end) && w.end > w.start)
-    .sort((a, b) => (a.start - b.start) || (a.end - b.end))
+    .sort((a, b) => a.start - b.start || a.end - b.end)
   const out: IdleWindow[] = []
   for (const window of sorted) {
     const last = out.at(-1)

@@ -80,21 +80,21 @@ function prefsOf(value: unknown): Prefs {
   if (value === null || typeof value !== 'object') return {}
   const v = value as Record<string, unknown>
   return {
-    ...(v.defaultPlacement === 'all' || v.defaultPlacement === 'tab' || v.defaultPlacement === 'sidebar' || v.defaultPlacement === 'hide' ? { placement: v.defaultPlacement } : {}),
-    ...(v.defaultGranularity === 'step' || v.defaultGranularity === 'turn' ? { granularity: v.defaultGranularity } : {}),
-    ...(v.defaultTimelineMode === 'total' || v.defaultTimelineMode === 'delta' ? { mode: v.defaultTimelineMode } : {}),
-    ...(v.defaultTimelineMetric === 'duration' || v.defaultTimelineMetric === 'tps' || v.defaultTimelineMetric === 'cache' || v.defaultTimelineMetric === 'none' ? { metric: v.defaultTimelineMetric } : {}),
-    ...(v.defaultDeltaBase === 'step' || v.defaultDeltaBase === 'turn' ? { deltaBase: v.defaultDeltaBase } : {}),
-    ...(v.defaultToolSort === 'size' || v.defaultToolSort === 'count' || v.defaultToolSort === 'name' ? { toolSort: v.defaultToolSort } : {}),
-    ...(v.defaultFileSort === 'count' || v.defaultFileSort === 'lines' || v.defaultFileSort === 'latest' || v.defaultFileSort === 'path' || v.defaultFileSort === 'name' ? { fileSort: v.defaultFileSort } : {}),
-    ...(v.insightsEntry === 'show' || v.insightsEntry === 'hide' ? { insightsEntry: v.insightsEntry } : {}),
-    ...(v.overviewAutoSteps === '100' || v.overviewAutoSteps === '200' || v.overviewAutoSteps === '300' || v.overviewAutoSteps === 'off' ? { overviewAutoSteps: v.overviewAutoSteps } : {}),
-    ...(v.defaultOverviewRange === 'today' || v.defaultOverviewRange === '7d' || v.defaultOverviewRange === '30d' ? { overviewRange: v.defaultOverviewRange } : {}),
-    ...(v.fleetTab === 'show' || v.fleetTab === 'hide' ? { fleetTab: v.fleetTab } : {}),
-    ...(v.sessionPanelCard === 'show' || v.sessionPanelCard === 'hide' ? { sessionPanelCard: v.sessionPanelCard } : {}),
-    ...(v.balanceSource === 'account' || v.balanceSource === 'api' ? { balanceSource: v.balanceSource } : {}),
-    ...(typeof v.promptPrefix === 'string' ? { promptPrefix: v.promptPrefix } : {}),
-    ...(typeof v.promptSuffix === 'string' ? { promptSuffix: v.promptSuffix } : {}),
+    ...v.defaultPlacement === 'all' || v.defaultPlacement === 'tab' || v.defaultPlacement === 'sidebar' || v.defaultPlacement === 'hide' ? { placement: v.defaultPlacement } : {},
+    ...v.defaultGranularity === 'step' || v.defaultGranularity === 'turn' ? { granularity: v.defaultGranularity } : {},
+    ...v.defaultTimelineMode === 'total' || v.defaultTimelineMode === 'delta' ? { mode: v.defaultTimelineMode } : {},
+    ...v.defaultTimelineMetric === 'duration' || v.defaultTimelineMetric === 'tps' || v.defaultTimelineMetric === 'cache' || v.defaultTimelineMetric === 'none' ? { metric: v.defaultTimelineMetric } : {},
+    ...v.defaultDeltaBase === 'step' || v.defaultDeltaBase === 'turn' ? { deltaBase: v.defaultDeltaBase } : {},
+    ...v.defaultToolSort === 'size' || v.defaultToolSort === 'count' || v.defaultToolSort === 'name' ? { toolSort: v.defaultToolSort } : {},
+    ...v.defaultFileSort === 'count' || v.defaultFileSort === 'lines' || v.defaultFileSort === 'latest' || v.defaultFileSort === 'path' || v.defaultFileSort === 'name' ? { fileSort: v.defaultFileSort } : {},
+    ...v.insightsEntry === 'show' || v.insightsEntry === 'hide' ? { insightsEntry: v.insightsEntry } : {},
+    ...v.overviewAutoSteps === '100' || v.overviewAutoSteps === '200' || v.overviewAutoSteps === '300' || v.overviewAutoSteps === 'off' ? { overviewAutoSteps: v.overviewAutoSteps } : {},
+    ...v.defaultOverviewRange === 'today' || v.defaultOverviewRange === '7d' || v.defaultOverviewRange === '30d' ? { overviewRange: v.defaultOverviewRange } : {},
+    ...v.fleetTab === 'show' || v.fleetTab === 'hide' ? { fleetTab: v.fleetTab } : {},
+    ...v.sessionPanelCard === 'show' || v.sessionPanelCard === 'hide' ? { sessionPanelCard: v.sessionPanelCard } : {},
+    ...v.balanceSource === 'account' || v.balanceSource === 'api' ? { balanceSource: v.balanceSource } : {},
+    ...typeof v.promptPrefix === 'string' ? { promptPrefix: v.promptPrefix } : {},
+    ...typeof v.promptSuffix === 'string' ? { promptSuffix: v.promptSuffix } : {},
   }
 }
 

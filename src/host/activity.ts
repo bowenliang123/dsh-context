@@ -98,14 +98,14 @@ function copyDay(prev: ActivityDay | undefined): ActivityDay {
   return {
     tokens: prev?.tokens ?? 0,
     requests: prev?.requests ?? 0,
-    ...(prev?.cost !== undefined ? { cost: prev.cost } : {}),
-    ...(prev?.turns !== undefined ? { turns: prev.turns } : {}),
-    ...(prev?.toolCalls !== undefined ? { toolCalls: prev.toolCalls } : {}),
-    ...(prev?.toolsMs !== undefined ? { toolsMs: prev.toolsMs } : {}),
-    ...(prev?.wallMs !== undefined ? { wallMs: prev.wallMs } : {}),
-    ...(prev?.skills !== undefined ? { skills: prev.skills } : {}),
-    ...(prev?.tools !== undefined ? { tools: prev.tools } : {}),
-    ...(prev?.cmds !== undefined ? { cmds: prev.cmds } : {}),
+    ...prev?.cost !== undefined ? { cost: prev.cost } : {},
+    ...prev?.turns !== undefined ? { turns: prev.turns } : {},
+    ...prev?.toolCalls !== undefined ? { toolCalls: prev.toolCalls } : {},
+    ...prev?.toolsMs !== undefined ? { toolsMs: prev.toolsMs } : {},
+    ...prev?.wallMs !== undefined ? { wallMs: prev.wallMs } : {},
+    ...prev?.skills !== undefined ? { skills: prev.skills } : {},
+    ...prev?.tools !== undefined ? { tools: prev.tools } : {},
+    ...prev?.cmds !== undefined ? { cmds: prev.cmds } : {},
   }
 }
 
@@ -123,7 +123,7 @@ function bumpTally(
   if (prev !== undefined)
     return { ...table, [name]: { n: prev.n + 1, last: Math.max(prev.last, time) } }
   if (table !== undefined && Object.keys(table).length >= cap) return null
-  return { ...(table ?? {}), [name]: { n: 1, last: time } }
+  return { ...table ?? {}, [name]: { n: 1, last: time } }
 }
 
 function withTally(
@@ -153,7 +153,7 @@ function withToolStart(state: ActivityState, callId: string, name: string | unde
   if (prev?.start === start && prev.day === day && prev.name === name) return state
   const starts: Record<string, ToolStart | undefined> = {
     ...state.toolStarts,
-    [callId]: { start, day, ...(name !== undefined ? { name } : {}) },
+    [callId]: { start, day, ...name !== undefined ? { name } : {} },
   }
   const entries = Object.entries(starts)
   const toolStarts = entries.length > MAX_PENDING_TOOL_CALLS
@@ -229,8 +229,8 @@ export function applyActivity(state: ActivityState, event: SessionEvent): Activi
     if (nextModel === state.model && nextProvider === state.provider) return state
     return {
       ...state,
-      ...(nextModel !== undefined ? { model: nextModel } : {}),
-      ...(nextProvider !== undefined ? { provider: nextProvider } : {}),
+      ...nextModel !== undefined ? { model: nextModel } : {},
+      ...nextProvider !== undefined ? { provider: nextProvider } : {},
     }
   }
   if (event.type === 'step/start') {
@@ -327,14 +327,14 @@ export function applyActivity(state: ActivityState, event: SessionEvent): Activi
     tokens: (prev === undefined ? 0 : prev.tokens)
       + (buckets === null ? 0 : buckets.uncached + buckets.cacheRead + buckets.cacheWrite + buckets.output),
     requests: (prev === undefined ? 0 : prev.requests) + 1,
-    ...(cost !== undefined ? { cost } : {}),
-    ...(turns > 0 ? { turns } : {}),
-    ...(prev?.toolCalls !== undefined ? { toolCalls: prev.toolCalls } : {}),
-    ...(prev?.toolsMs !== undefined ? { toolsMs: prev.toolsMs } : {}),
-    ...(prev?.wallMs !== undefined ? { wallMs: prev.wallMs } : {}),
-    ...(prev?.skills !== undefined ? { skills: prev.skills } : {}),
-    ...(prev?.tools !== undefined ? { tools: prev.tools } : {}),
-    ...(prev?.cmds !== undefined ? { cmds: prev.cmds } : {}),
+    ...cost !== undefined ? { cost } : {},
+    ...turns > 0 ? { turns } : {},
+    ...prev?.toolCalls !== undefined ? { toolCalls: prev.toolCalls } : {},
+    ...prev?.toolsMs !== undefined ? { toolsMs: prev.toolsMs } : {},
+    ...prev?.wallMs !== undefined ? { wallMs: prev.wallMs } : {},
+    ...prev?.skills !== undefined ? { skills: prev.skills } : {},
+    ...prev?.tools !== undefined ? { tools: prev.tools } : {},
+    ...prev?.cmds !== undefined ? { cmds: prev.cmds } : {},
   }
   const next = withDayEntry(state, key, entry)
   return newTurn ? { ...next, lastTurn: turn } : next
@@ -354,10 +354,10 @@ export function createContextActivityDefinition(): WiredProjection<'contextActiv
       view: state => ({
         days: Object.fromEntries(Object.entries(state.days).map(([k, v]) => [k, {
           ...v,
-          ...(v.cost !== undefined ? { cost: copyCostUsage(v.cost) } : {}),
-          ...(v.skills !== undefined ? { skills: copyTallies(v.skills) } : {}),
-          ...(v.tools !== undefined ? { tools: copyTallies(v.tools) } : {}),
-          ...(v.cmds !== undefined ? { cmds: copyTallies(v.cmds) } : {}),
+          ...v.cost !== undefined ? { cost: copyCostUsage(v.cost) } : {},
+          ...v.skills !== undefined ? { skills: copyTallies(v.skills) } : {},
+          ...v.tools !== undefined ? { tools: copyTallies(v.tools) } : {},
+          ...v.cmds !== undefined ? { cmds: copyTallies(v.cmds) } : {},
         }])),
       }),
     },

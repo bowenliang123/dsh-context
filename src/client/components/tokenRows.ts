@@ -26,7 +26,7 @@ export function tokenRowsOf(kit: ViewKit, parts: readonly PartsPart[], total: nu
       label: tokenLabelOf(kit, p.key),
       pct: fmtShare(p.value, total),
       count: `≈${fmt(p.value)}`,
-      ...(tipKey !== undefined ? { tip: t(tipKey) } : {}),
+      ...tipKey !== undefined ? { tip: t(tipKey) } : {},
     }
   })
 }

@@ -47,7 +47,7 @@ export function commsAgentsOf(
         role,
         self: node.isCurrent,
         hue: role === 'lead' || node.isCurrent ? LEAD_HUE : familyHue(node.family),
-        ...(name !== undefined && node.label !== shown ? { description: node.label } : {}),
+        ...name !== undefined && node.label !== shown ? { description: node.label } : {},
       })
       continue
     }
@@ -60,7 +60,7 @@ export function commsAgentsOf(
       role,
       self: node.isCurrent,
       hue: role === 'lead' ? LEAD_HUE : familyHue(entry.index),
-      ...(description !== '' && description !== shown ? { description } : {}),
+      ...description !== '' && description !== shown ? { description } : {},
     })
   }
   for (const [index, member] of members.entries()) {
@@ -73,7 +73,7 @@ export function commsAgentsOf(
       role,
       self: false,
       hue: role === 'lead' ? LEAD_HUE : familyHue(index),
-      ...(description !== undefined && description !== '' ? { description } : {}),
+      ...description !== undefined && description !== '' ? { description } : {},
     })
   }
   const labels = avatarLabelsOf(map.values())

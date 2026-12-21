@@ -42,7 +42,7 @@ function memberOf(value: unknown): FleetTeamMember | null {
     name: rec.name,
     role: rec.role,
     phase: rec.phase,
-    ...(typeof rec.error === 'string' && rec.error !== '' ? { error: rec.error } : {}),
+    ...typeof rec.error === 'string' && rec.error !== '' ? { error: rec.error } : {},
   }
 }
 
@@ -62,8 +62,8 @@ function taskOf(value: unknown): FleetTeamTask | null {
     subject: rec.subject,
     description: typeof rec.description === 'string' ? rec.description : '',
     status: rec.status,
-    ...(typeof rec.ownerId === 'string' && rec.ownerId !== '' ? { ownerId: rec.ownerId } : {}),
-    ...(typeof rec.ownerName === 'string' && rec.ownerName !== '' ? { ownerName: rec.ownerName } : {}),
+    ...typeof rec.ownerId === 'string' && rec.ownerId !== '' ? { ownerId: rec.ownerId } : {},
+    ...typeof rec.ownerName === 'string' && rec.ownerName !== '' ? { ownerName: rec.ownerName } : {},
     blockedBy: stringsOf(rec.blockedBy),
     writeScopes: stringsOf(rec.writeScopes),
     ready: rec.ready === true,
@@ -98,7 +98,7 @@ export function teamOf(value: unknown, catalog?: unknown, rootId?: string): Flee
       if (task !== null) tasks.push(task)
     }
   }
-  return { members, tasks, ...(typeof rec.failure === 'string' && rec.failure !== '' ? { failure: rec.failure } : {}) }
+  return { members, tasks, ...typeof rec.failure === 'string' && rec.failure !== '' ? { failure: rec.failure } : {} }
 }
 
 function teammateOf(id: string, name: string, phase: FleetTeamMember['phase']): FleetTeamMember {

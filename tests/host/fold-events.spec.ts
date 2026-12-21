@@ -857,7 +857,7 @@ describe('developer/message', () => {
     for (const data of [undefined, {}, { message: null }, { message: { content: 'invalid' } }]) {
       const def = timelineDef()
       const initial = def.init()
-      const event: TimelineEvent = { type: 'developer/message', seq: 1, time: at(), ...(data === undefined ? {} : { data }) }
+      const event: TimelineEvent = { type: 'developer/message', seq: 1, time: at(), ...data === undefined ? {} : { data } }
       assert.equal(def.apply(initial, event), initial, JSON.stringify(data))
       def.stateSchema.parse(initial)
     }

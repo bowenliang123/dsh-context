@@ -294,7 +294,7 @@ export class ControlledResizeObserver {
     this.callback(
       [{
         target,
-        ...(border ? { borderBoxSize: [{ blockSize: height, inlineSize }] } : {}),
+        ...border ? { borderBoxSize: [{ blockSize: height, inlineSize }] } : {},
         contentRect: { height },
       } as unknown as ResizeObserverEntry],
       this,

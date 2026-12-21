@@ -106,7 +106,7 @@ export function panelRows(): ServerRow[] {
 }
 
 export function panelRowsWithArchivedBeta(): ServerRow[] {
-  return panelRows().map(row => (row.id === 'b' ? { ...row, archived: true } : row))
+  return panelRows().map(row => row.id === 'b' ? { ...row, archived: true } : row)
 }
 
 export function panelTallies(): ServerTallies {
@@ -130,7 +130,7 @@ export function pinCurrentSession(id: string | null): void {
   else localStorage.setItem('dsh.sessions.current', JSON.stringify({ sessionId: id }))
 }
 
-export const hookOf = (snapshot: unknown) => (<T>(sel: (s: unknown) => T): T => sel(snapshot))
+export const hookOf = (snapshot: unknown) => <T>(sel: (s: unknown) => T): T => sel(snapshot)
 
 export function panelSummaryRaw(over: Record<string, unknown> = {}): Record<string, unknown> {
   return {
@@ -185,7 +185,7 @@ function rangeWindowOfScope(range: OverviewScope['range']): { start: number | nu
 }
 
 function coveredOf(row: ServerRow, coverage: OverviewCoverage): boolean {
-  return coverage === 'all' || (row.archived === true) === (coverage === 'archived')
+  return coverage === 'all' || row.archived === true === (coverage === 'archived')
 }
 
 function matchesFilters(row: ServerRow, scope: OverviewScope, pick: OverviewPick | null | undefined): boolean {
@@ -277,20 +277,20 @@ export function panelPageValue(
       items: sorted.slice(index * 12, (index + 1) * 12).map(row => ({
         id: row.id,
         title: row.title,
-        ...(row.cwd === undefined ? {} : { cwd: row.cwd }),
+        ...row.cwd === undefined ? {} : { cwd: row.cwd },
         updatedAt: row.updatedAt,
         running: row.running === true,
         archived: row.archived === true,
-        ...(row.group === undefined ? {} : { group: row.group }),
+        ...row.group === undefined ? {} : { group: row.group },
         tokens: row.tokens,
         turns: row.turns,
-        ...(row.steps === undefined ? {} : { steps: row.steps }),
+        ...row.steps === undefined ? {} : { steps: row.steps },
         parts: row.parts,
         total: row.total,
-        ...(row.contextWindow === undefined ? {} : { contextWindow: row.contextWindow }),
-        ...(row.costUsd === undefined ? { costUsd: null } : { costUsd: row.costUsd }),
-        ...(row.createdDay === undefined ? {} : { createdDay: row.createdDay }),
-        ...(row.lastUser === undefined ? {} : { lastUser: row.lastUser }),
+        ...row.contextWindow === undefined ? {} : { contextWindow: row.contextWindow },
+        ...row.costUsd === undefined ? { costUsd: null } : { costUsd: row.costUsd },
+        ...row.createdDay === undefined ? {} : { createdDay: row.createdDay },
+        ...row.lastUser === undefined ? {} : { lastUser: row.lastUser },
       })),
       index,
       count,
@@ -322,7 +322,7 @@ export function panelProjectsValue(_body: Record<string, unknown>, rows: readonl
   return {
     revision: 'rev-projects',
     pricingReady: true,
-    projects: [...stats.values()].filter(stat => stat.tokens > 0).sort((left, right) => (right.tokens - left.tokens)
+    projects: [...stats.values()].filter(stat => stat.tokens > 0).sort((left, right) => right.tokens - left.tokens
       || left.key.localeCompare(right.key)),
   }
 }

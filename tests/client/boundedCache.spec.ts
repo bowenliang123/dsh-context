@@ -105,7 +105,7 @@ describe('BoundedCache', () => {
   })
 
   test('the weighted bound and its reserve admit the next payload slot like the old registry', () => {
-    const cache = new BoundedCache<string, number>({ maxEntries: 10, maxWeight: 1, weightOf: value => (value === 1 ? 1 : 0) })
+    const cache = new BoundedCache<string, number>({ maxEntries: 10, maxWeight: 1, weightOf: value => value === 1 ? 1 : 0 })
     cache.set('a', 0)
     cache.set('b', 0)
     cache.trim({ reserveWeight: 1 })

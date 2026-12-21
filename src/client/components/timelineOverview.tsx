@@ -165,7 +165,7 @@ export function makeTimelineOverview(kit: ViewKit): (props: TimelineOverviewProp
     )
     const n = requests.length
     const metricRows = useMemo(
-      () => (delta ? preprocessTimeline(props.requests, false, props.focusCat).requests : requests),
+      () => delta ? preprocessTimeline(props.requests, false, props.focusCat).requests : requests,
       [props.requests, delta, props.focusCat, requests],
     )
     const geo = useMemo(() => ribbonGeometry(requests, metricRows, delta, metric), [requests, metricRows, delta, metric])
@@ -223,7 +223,7 @@ export function makeTimelineOverview(kit: ViewKit): (props: TimelineOverviewProp
       resetPendingRef.current = zoomRef.current > ZOOM_FIT
       anchorRef.current = null
       zoomRef.current = ZOOM_FIT
-      setZoom(prev => (prev === ZOOM_FIT ? prev : ZOOM_FIT))
+      setZoom(prev => prev === ZOOM_FIT ? prev : ZOOM_FIT)
     }, [props.granularity, props.mode, props.focusCat])
     useLayoutEffect(() => {
       if (resetPendingRef.current) {
@@ -316,7 +316,7 @@ export function makeTimelineOverview(kit: ViewKit): (props: TimelineOverviewProp
       grp.count++
     }
     const flagRecords = [...new Set(FLAG_FRACS.map(q => Math.round(q * (n - 1))))].filter(idx => idx > 0)
-    const flagLabel = (idx: number): number => (props.granularity === 'step' ? idx + 1 : requests[idx].turn ?? 0)
+    const flagLabel = (idx: number): number => props.granularity === 'step' ? idx + 1 : requests[idx].turn ?? 0
     const turnLabelFits = (gi: number): boolean => {
       const grp = groups[gi]
       return grp.count / n * contentWidth >= String(grp.turn).length * TURN_LABEL_CHAR_PX + TURN_LABEL_PAD_PX
@@ -434,7 +434,7 @@ export function makeTimelineOverview(kit: ViewKit): (props: TimelineOverviewProp
     if (n === 0) return null
 
     const tipRows = msHoverKey !== null
-      ? (msItem !== null && msReq !== null ? milestoneTipRows(kit, msTextOptions, msItem.group, msReq) : null)
+      ? msItem !== null && msReq !== null ? milestoneTipRows(kit, msTextOptions, msItem.group, msReq) : null
       : hoveredIdx >= 0
         ? timelineTipRows(kit, {
           granularity: props.granularity,

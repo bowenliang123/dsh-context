@@ -69,7 +69,7 @@ describe('useSurfaceWindow — measurement lifecycle', () => {
     vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => { frames.push(callback); return frames.length })
     try {
       const keys = keysOf(60)
-      const estimate = (index: number): number => (index === 1 ? Number.NaN : index === 2 ? 0 : 20)
+      const estimate = (index: number): number => index === 1 ? Number.NaN : index === 2 ? 0 : 20
       const m = await mount(h(Probe, { count: 60, keys, options: { estimateSize: estimate, overscan: 80, hysteresis: 0 } }))
       const el = query(m.container, 'div')
       sizeOf(el, 100)

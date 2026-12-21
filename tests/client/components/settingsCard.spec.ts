@@ -699,8 +699,8 @@ function Field(props: {
     className: 'lc-fa-search',
     placeholder: 'Filter…',
     clearLabel: 'Clear input',
-    ...(props.type !== undefined ? { type: props.type } : {}),
-    ...(props.onKeyDown !== undefined ? { onKeyDown: props.onKeyDown } : {}),
+    ...props.type !== undefined ? { type: props.type } : {},
+    ...props.onKeyDown !== undefined ? { onKeyDown: props.onKeyDown } : {},
   })
 }
 

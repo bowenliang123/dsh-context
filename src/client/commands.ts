@@ -57,7 +57,7 @@ export function resultTextOf(node: unknown): string | null {
       const blk = b !== null && typeof b === 'object'
         ? b as { type?: unknown; kind?: unknown; text?: unknown; content?: unknown }
         : null
-      const kind = blk !== null ? (typeof blk.type === 'string' ? blk.type : typeof blk.kind === 'string' ? blk.kind : '') : ''
+      const kind = blk !== null ? typeof blk.type === 'string' ? blk.type : typeof blk.kind === 'string' ? blk.kind : '' : ''
       if (kind === 'text' && typeof blk?.text === 'string' && blk.text !== '') out.push(blk.text)
       else if (kind === 'tool-result' && Array.isArray(blk?.content)) walk(blk.content)
     }
@@ -93,7 +93,7 @@ export function matchesQuery(rec: CommandRecord, q: string, program: string | re
 }
 
 export function byLatest(a: CommandRecord, b: CommandRecord): number {
-  return (b.time - a.time) || (b.seq - a.seq)
+  return b.time - a.time || b.seq - a.seq
 }
 
 export function bySlowest(a: CommandRecord, b: CommandRecord): number {
@@ -143,7 +143,7 @@ export function programsOf(views: readonly CommandView[]): ProgramCount[] {
   }
   return [...counts.entries()]
     .map(([name, count]) => ({ name, ...count }))
-    .sort((a, b) => (b.n - a.n) || (a.name < b.name ? -1 : 1))
+    .sort((a, b) => b.n - a.n || (a.name < b.name ? -1 : 1))
 }
 
 interface CommandAttention {

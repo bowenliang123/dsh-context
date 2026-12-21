@@ -69,7 +69,7 @@ describe('ContextModal', () => {
       ['sm-load1', undefined],
       ['sm-load2', () => {}],
     ] as const) {
-      const loading = await mount(h(ContextModal, { sessionId: sid, useContextModal: OPEN, ...(useProjection !== undefined ? { useProjection } : {}) }))
+      const loading = await mount(h(ContextModal, { sessionId: sid, useContextModal: OPEN, ...useProjection !== undefined ? { useProjection } : {} }))
       assertTextIncludesAll(text(document.body), [DICT_EN['overview.title'], DICT_EN['browser.title']], 'no projection hook (or an empty one) keeps the zero layout')
       assertElementExists(document.body, '.lc-modal-card')
       assertElementExists(document.body, '.lc-modal-fill', 'the modal block keeps its final size class')
@@ -366,7 +366,7 @@ describe('ContextModal — the split generation', () => {
       last: { seq: 1, total: 21, prompt: 20 },
       detailRev: 1,
     })
-    const m = await mount(h(ContextModal, { sessionId: 'sm-slim', useContextModal: OPEN, useProjection: (key: string) => (key === 'contextTimeline' ? head : undefined) }))
+    const m = await mount(h(ContextModal, { sessionId: 'sm-slim', useContextModal: OPEN, useProjection: (key: string) => key === 'contextTimeline' ? head : undefined }))
     assert.ok(text(document.body).includes(DICT_EN['overview.title']))
     assertElementExists(document.body, '.lc-br-note .lc-skel-note', 'the browser reserves its loading bar')
     await act(async () => { await new Promise(resolve => setTimeout(resolve, 20)) })
@@ -407,9 +407,9 @@ describe('ContextModal — the split generation', () => {
     const subMount = await mount(h(SubModal, {
       sessionId: 'sm-body',
       useContextModal: OPEN,
-      useProjection: (key: string) => (key === 'contextTimeline'
+      useProjection: (key: string) => key === 'contextTimeline'
         ? timeline({ nodes: [{ seq: 1, cat: 'user', tokens: 5, text: 'old msg' }] })
-        : undefined),
+        : undefined,
     }))
     const userRow = queryAll(document.body, '.lc-br-cat-row').find(r => text(r).includes(DICT_EN['cat.user']))
     assert.ok(userRow !== undefined)

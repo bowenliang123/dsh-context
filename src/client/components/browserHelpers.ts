@@ -83,7 +83,7 @@ export function stepPickOptionsOf(
       let high = count - 1
       let idx = count - 1
       while (low <= high) {
-        const mid = (low + high) >> 1
+        const mid = low + high >> 1
         if (requests[mid].seq >= selSeq) { idx = mid; high = mid - 1 } else low = mid + 1
       }
       from = Math.max(0, idx - (STEP_PICK_MAX >> 1))

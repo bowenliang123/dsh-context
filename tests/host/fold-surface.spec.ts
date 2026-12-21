@@ -562,7 +562,7 @@ describe('buildTimelineView serving window', () => {
       userMessage(4, [{ type: 'text', text: 'x3' }]),
       userMessage(5, [{ type: 'text', text: 'x4' }]),
     ], { maxNodes: 2 })
-    assert.deepEqual((view.nodes).map(n => n.seq), [1, 4, 5], 'the out-of-window inject is pinned ahead of the tail')
+    assert.deepEqual(view.nodes.map(n => n.seq), [1, 4, 5], 'the out-of-window inject is pinned ahead of the tail')
     assert.equal(view.droppedNodes, 2, 'pinned injects are not counted as dropped')
     assert.equal(view.surfaceFloor, 3, 'the floor is the newest unserved non-inject seq')
   })
@@ -572,7 +572,7 @@ describe('buildTimelineView serving window', () => {
       userMessage(1, [{ type: 'text', text: 'a' }]),
       userMessage(2, [{ type: 'text', text: 'b' }]),
     ], { maxNodes: 4 })
-    assert.deepEqual((view.nodes).map(n => n.seq), [1, 2])
+    assert.deepEqual(view.nodes.map(n => n.seq), [1, 2])
     assert.notEqual(view.nodes, state.surface, 'the served slice never aliases the surface')
     assert.equal(view.droppedNodes, 0)
     assert.equal('surfaceFloor' in view, false)
@@ -591,7 +591,7 @@ describe('buildTimelineView serving window', () => {
       userMessage(1, [{ type: 'text', text: 'i1' }], { kind: 'plugin', form: 'context', plugin: 'p1' }),
       userMessage(2, [{ type: 'text', text: 'i2' }], { kind: 'goal' }),
     ], { maxNodes: 1 })
-    assert.deepEqual((view.nodes).map(n => n.seq), [1, 2], 'every inject is pinned')
+    assert.deepEqual(view.nodes.map(n => n.seq), [1, 2], 'every inject is pinned')
     assert.equal(view.droppedNodes, 0)
     assert.equal('surfaceFloor' in view, false)
   })
@@ -604,7 +604,7 @@ describe('buildTimelineView serving window', () => {
       toolCall(4, { callId: 'c1', name: 'skill' }),
       toolResult(5, { callId: 'c1', content: [{ type: 'text', text: '<skill_content name="pdf">body</skill_content>' }] }),
     ], { maxNodes: 2 })
-    assert.deepEqual((view.nodes).map(n => n.seq), [1, 3, 5])
+    assert.deepEqual(view.nodes.map(n => n.seq), [1, 3, 5])
     assert.equal(view.droppedNodes, 1)
     assert.equal(view.surfaceFloor, 2, 'the floor is the newest unserved non-skill seq')
   })

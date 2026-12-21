@@ -128,9 +128,9 @@ export function headerFactsOf(header: Record<string, unknown>): HeaderFacts | nu
   return {
     id: header.id,
     createdAt,
-    ...(typeof header.cwd === 'string' && header.cwd !== '' ? { cwd: header.cwd } : {}),
-    ...(typeof header.parentSession === 'string' && header.parentSession !== '' ? { parentSession: header.parentSession } : {}),
-    ...(header.origin === 'subagent' ? { origin: 'subagent' as const } : {}),
+    ...typeof header.cwd === 'string' && header.cwd !== '' ? { cwd: header.cwd } : {},
+    ...typeof header.parentSession === 'string' && header.parentSession !== '' ? { parentSession: header.parentSession } : {},
+    ...header.origin === 'subagent' ? { origin: 'subagent' as const } : {},
   }
 }
 
@@ -183,7 +183,7 @@ export function scanEntriesOf(
     if (!live && facts.cwd === undefined) continue
     entries.push({ id: facts.id, header: rawHeader, facts, live, session, signature: '' })
   }
-  entries.sort((left, right) => (left.id < right.id ? -1 : left.id > right.id ? 1 : 0))
+  entries.sort((left, right) => left.id < right.id ? -1 : left.id > right.id ? 1 : 0)
   return entries
 }
 
@@ -328,9 +328,9 @@ export function hostSessionOf(
     timeline: values === null ? null : timelineOf(values.contextTimeline),
     activity: values === null ? null : activityOf(values.contextActivity),
     signature,
-    ...(facts.cwd === undefined ? {} : { cwd: facts.cwd }),
-    ...(facts.parentSession === undefined ? {} : { parentSession: facts.parentSession }),
-    ...(facts.origin === undefined ? {} : { origin: facts.origin }),
+    ...facts.cwd === undefined ? {} : { cwd: facts.cwd },
+    ...facts.parentSession === undefined ? {} : { parentSession: facts.parentSession },
+    ...facts.origin === undefined ? {} : { origin: facts.origin },
   }
 }
 
@@ -353,7 +353,7 @@ function materializationOf(
   const metadata = asRecord(values.sessionListMetadata)
   if (metadata !== null) {
     const lastPromptAt = optionalNumOf(metadata.lastPromptAt)
-    clean.sessionListMetadata = { blank: metadata.blank === true, ...(lastPromptAt === undefined ? {} : { lastPromptAt }) }
+    clean.sessionListMetadata = { blank: metadata.blank === true, ...lastPromptAt === undefined ? {} : { lastPromptAt } }
   }
   if (typeof asOfSeq !== 'number' || !Number.isSafeInteger(asOfSeq)) return undefined
   return { asOfSeq, facts, signature, values: clean }
@@ -363,9 +363,9 @@ function persistedFactsOf(value: unknown): HeaderFacts | undefined {
   const data = asRecord(value)
   if (data === null || typeof data.id !== 'string' || data.id === ''
     || typeof data.createdAt !== 'number' || !Number.isFinite(data.createdAt)
-    || (data.cwd !== undefined && (typeof data.cwd !== 'string' || data.cwd === ''))
-    || (data.parentSession !== undefined && (typeof data.parentSession !== 'string' || data.parentSession === ''))
-    || (data.origin !== undefined && data.origin !== 'subagent')) return undefined
+    || data.cwd !== undefined && (typeof data.cwd !== 'string' || data.cwd === '')
+    || data.parentSession !== undefined && (typeof data.parentSession !== 'string' || data.parentSession === '')
+    || data.origin !== undefined && data.origin !== 'subagent') return undefined
   return headerFactsOf(data) as HeaderFacts
 }
 
@@ -390,17 +390,17 @@ export function hostSessionFromMaterialization(materialization: SessionMateriali
     current,
     total: current.total,
     turns: numOf(counts?.turns),
-    ...(counts?.steps === undefined ? {} : { steps: numOf(counts.steps) }),
-    ...(value.contextWindow === undefined ? {} : { contextWindow: numOf(value.contextWindow) }),
-    ...(value.maxOutputTokens === undefined ? {} : { maxOutputTokens: numOf(value.maxOutputTokens) }),
-    ...(typeof value.model === 'string' && value.model !== '' ? { model: value.model } : {}),
-    ...(typeof value.lastUser === 'string' && value.lastUser !== '' ? { lastUser: value.lastUser } : {}),
-    ...(timing === null ? {} : { timing }),
-    ...(timingDays === undefined ? {} : { timingDays }),
-    ...(tokenDays === undefined ? {} : { tokenDays }),
-    ...(value.generatedReasoning === undefined ? {} : { generatedReasoning: numOf(value.generatedReasoning) }),
-    ...(value.generatedAnswerTokens === undefined ? {} : { generatedAnswerTokens: numOf(value.generatedAnswerTokens) }),
-    ...(value.generatedCallTokens === undefined ? {} : { generatedCallTokens: numOf(value.generatedCallTokens) }),
+    ...counts?.steps === undefined ? {} : { steps: numOf(counts.steps) },
+    ...value.contextWindow === undefined ? {} : { contextWindow: numOf(value.contextWindow) },
+    ...value.maxOutputTokens === undefined ? {} : { maxOutputTokens: numOf(value.maxOutputTokens) },
+    ...typeof value.model === 'string' && value.model !== '' ? { model: value.model } : {},
+    ...typeof value.lastUser === 'string' && value.lastUser !== '' ? { lastUser: value.lastUser } : {},
+    ...timing === null ? {} : { timing },
+    ...timingDays === undefined ? {} : { timingDays },
+    ...tokenDays === undefined ? {} : { tokenDays },
+    ...value.generatedReasoning === undefined ? {} : { generatedReasoning: numOf(value.generatedReasoning) },
+    ...value.generatedAnswerTokens === undefined ? {} : { generatedAnswerTokens: numOf(value.generatedAnswerTokens) },
+    ...value.generatedCallTokens === undefined ? {} : { generatedCallTokens: numOf(value.generatedCallTokens) },
   }
   return {
     id: facts.id,
@@ -411,9 +411,9 @@ export function hostSessionFromMaterialization(materialization: SessionMateriali
     activity: asRecord(values.contextActivity) as ContextActivity | null,
     signature,
     materialization,
-    ...(facts.cwd === undefined ? {} : { cwd: facts.cwd }),
-    ...(facts.parentSession === undefined ? {} : { parentSession: facts.parentSession }),
-    ...(facts.origin === undefined ? {} : { origin: facts.origin }),
+    ...facts.cwd === undefined ? {} : { cwd: facts.cwd },
+    ...facts.parentSession === undefined ? {} : { parentSession: facts.parentSession },
+    ...facts.origin === undefined ? {} : { origin: facts.origin },
   }
 }
 
@@ -442,14 +442,14 @@ function mergeActivity(members: readonly (ContextActivity | null)[]): ContextAct
         days[key] = {
           tokens: entry.tokens,
           requests: entry.requests,
-          ...(entry.cost === undefined ? {} : { cost: entry.cost }),
-          ...(entry.turns === undefined ? {} : { turns: entry.turns }),
-          ...(entry.toolCalls === undefined ? {} : { toolCalls: entry.toolCalls }),
-          ...(entry.toolsMs === undefined ? {} : { toolsMs: entry.toolsMs }),
-          ...(entry.wallMs === undefined ? {} : { wallMs: entry.wallMs }),
-          ...(entry.skills === undefined ? {} : { skills: entry.skills }),
-          ...(entry.tools === undefined ? {} : { tools: entry.tools }),
-          ...(entry.cmds === undefined ? {} : { cmds: entry.cmds }),
+          ...entry.cost === undefined ? {} : { cost: entry.cost },
+          ...entry.turns === undefined ? {} : { turns: entry.turns },
+          ...entry.toolCalls === undefined ? {} : { toolCalls: entry.toolCalls },
+          ...entry.toolsMs === undefined ? {} : { toolsMs: entry.toolsMs },
+          ...entry.wallMs === undefined ? {} : { wallMs: entry.wallMs },
+          ...entry.skills === undefined ? {} : { skills: entry.skills },
+          ...entry.tools === undefined ? {} : { tools: entry.tools },
+          ...entry.cmds === undefined ? {} : { cmds: entry.cmds },
         }
         continue
       }
@@ -574,12 +574,12 @@ function rowsOf(
     rows.push({
       session,
       archived: workspace.archived.has(session.id),
-      ...(group === undefined ? {} : { group }),
+      ...group === undefined ? {} : { group },
       running: runningOf(ctx, session.id),
       activity,
       family,
       totals: activityTotalsOf(activity),
-      ...(createdDay === undefined ? {} : { createdDay }),
+      ...createdDay === undefined ? {} : { createdDay },
     })
   }
   return rows

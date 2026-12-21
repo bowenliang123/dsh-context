@@ -150,10 +150,10 @@ export function opsOfCall(input: {
     added: 0,
     removed: 0,
     path: '',
-    ...(input.time !== undefined ? { time: input.time } : {}),
-    ...(input.gone !== undefined ? { gone: input.gone } : {}),
-    ...(input.parent !== undefined ? { parent: input.parent } : {}),
-    ...(input.program !== undefined ? { program: input.program } : {}),
+    ...input.time !== undefined ? { time: input.time } : {},
+    ...input.gone !== undefined ? { gone: input.gone } : {},
+    ...input.parent !== undefined ? { parent: input.parent } : {},
+    ...input.program !== undefined ? { program: input.program } : {},
   }
   if (kind === 'search') {
     const files = searchFilesOf(input.meta)
@@ -165,8 +165,8 @@ export function opsOfCall(input: {
         ? [{
           ...stamp,
           path: target,
-          ...(narrowed && detail !== undefined ? { detail } : {}),
-          ...(narrowed ? {} : { pattern: true as const }),
+          ...narrowed && detail !== undefined ? { detail } : {},
+          ...narrowed ? {} : { pattern: true as const },
         }]
         : []
       return [
@@ -174,8 +174,8 @@ export function opsOfCall(input: {
         ...files.map(f => ({
           ...stamp,
           path: f.path,
-          ...(detail !== undefined ? { detail } : {}),
-          ...(f.hits > 0 ? { hits: f.hits } : {}),
+          ...detail !== undefined ? { detail } : {},
+          ...f.hits > 0 ? { hits: f.hits } : {},
         })),
       ]
     }
@@ -192,8 +192,8 @@ export function opsOfCall(input: {
     path,
     added,
     removed,
-    ...(detail !== undefined ? { detail } : {}),
-    ...(read !== undefined ? { read } : {}),
-    ...(kind === 'search' && !narrowed ? { pattern: true as const } : {}),
+    ...detail !== undefined ? { detail } : {},
+    ...read !== undefined ? { read } : {},
+    ...kind === 'search' && !narrowed ? { pattern: true as const } : {},
   }]
 }

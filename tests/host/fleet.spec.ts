@@ -262,7 +262,7 @@ describe('fleetDetailOfEvents — inter-agent messages', () => {
     seq,
     time,
     data: {
-      source: { kind: 'subagent-settled', form: 'notice', ...(summary === undefined ? {} : { summary }), senderSessionId: 'w-2' },
+      source: { kind: 'subagent-settled', form: 'notice', ...summary === undefined ? {} : { summary }, senderSessionId: 'w-2' },
       content: [{ type: 'text', text }],
     },
   })
@@ -759,7 +759,7 @@ describe('the fleet fold cache bounds', () => {
     assert.equal(huge.ok, true)
     const again = await call(captured, { sessionId: 'huge' })
     assert.equal(again.ok, true)
-    assert.equal(((again.value as { delegations?: Array<{ label?: string }> }).delegations?.[0]?.label?.length), 4 * 1024 * 1024 + 1)
+    assert.equal((again.value as { delegations?: Array<{ label?: string }> }).delegations?.[0]?.label?.length, 4 * 1024 * 1024 + 1)
   })
 })
 

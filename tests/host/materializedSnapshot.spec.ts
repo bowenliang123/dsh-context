@@ -55,7 +55,7 @@ async function call(routes: Map<string, RouteBox>, revision?: string) {
   const response = await route.fetch(new Request(`http://dsh.test${SNAPSHOT_ROUTE}`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ ids: ['cold-a'], ...(revision === undefined ? {} : { revision }) }),
+    body: JSON.stringify({ ids: ['cold-a'], ...revision === undefined ? {} : { revision } }),
   }))
   return await response.json() as { value: Record<string, Record<string, unknown>>; revision?: string; unchanged?: boolean }
 }
@@ -95,7 +95,7 @@ test('a price-book change invalidates a held materialized snapshot revision', as
     ready: () => ready,
     version: () => version,
     read: () => ({ usd: ready ? 1 : null, ready }),
-    usd: () => (ready ? 1 : null),
+    usd: () => ready ? 1 : null,
     complete: () => ready,
   }
   const routes = boot(materializedCache(sessionOf()), cost)

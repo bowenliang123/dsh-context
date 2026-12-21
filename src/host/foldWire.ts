@@ -15,28 +15,28 @@ function headFieldsOf(state: TimelineState, skillNames: string[]): Snapshot {
   let toolCalls = 0
   for (const node of state.surface) {
     if (node.imgs !== undefined) images += node.imgs
-    if (node.cat === 'tool' || (node.cat === 'skill' && node.tool !== undefined)) toolCalls++
+    if (node.cat === 'tool' || node.cat === 'skill' && node.tool !== undefined) toolCalls++
   }
   const result: Snapshot = {
     ok: true,
-    ...(state.model !== undefined ? { model: state.model } : {}),
-    ...(state.provider !== undefined ? { provider: state.provider } : {}),
-    ...(state.reasoningEffort !== undefined ? { reasoningEffort: state.reasoningEffort } : {}),
-    ...(state.contextWindow !== undefined ? { contextWindow: state.contextWindow } : {}),
-    ...(state.maxOutputTokens !== undefined ? { maxOutputTokens: state.maxOutputTokens } : {}),
+    ...state.model !== undefined ? { model: state.model } : {},
+    ...state.provider !== undefined ? { provider: state.provider } : {},
+    ...state.reasoningEffort !== undefined ? { reasoningEffort: state.reasoningEffort } : {},
+    ...state.contextWindow !== undefined ? { contextWindow: state.contextWindow } : {},
+    ...state.maxOutputTokens !== undefined ? { maxOutputTokens: state.maxOutputTokens } : {},
     current: currentContextOf(state),
     images,
     toolCalls,
-    ...(state.toolTally === undefined ? {} : { toolTally: { ...state.toolTally } }),
-    ...(state.programTally === undefined ? {} : { programTally: { ...state.programTally } }),
-    ...(skillNames.length > 0 ? { skillNames } : {}),
-    ...(state.commandStats === undefined ? {} : { commandStats: { ...state.commandStats } }),
+    ...state.toolTally === undefined ? {} : { toolTally: { ...state.toolTally } },
+    ...state.programTally === undefined ? {} : { programTally: { ...state.programTally } },
+    ...skillNames.length > 0 ? { skillNames } : {},
+    ...state.commandStats === undefined ? {} : { commandStats: { ...state.commandStats } },
     humanInputs: state.humanInputs ?? 0,
     answers: state.answers ?? 0,
-    ...(state.lastUser !== undefined ? { lastUser: state.lastUser } : {}),
-    ...(state.generatedReasoning !== undefined ? { generatedReasoning: state.generatedReasoning } : {}),
-    ...(state.generatedAnswerTokens !== undefined ? { generatedAnswerTokens: state.generatedAnswerTokens } : {}),
-    ...(state.generatedCallTokens !== undefined ? { generatedCallTokens: state.generatedCallTokens } : {}),
+    ...state.lastUser !== undefined ? { lastUser: state.lastUser } : {},
+    ...state.generatedReasoning !== undefined ? { generatedReasoning: state.generatedReasoning } : {},
+    ...state.generatedAnswerTokens !== undefined ? { generatedAnswerTokens: state.generatedAnswerTokens } : {},
+    ...state.generatedCallTokens !== undefined ? { generatedCallTokens: state.generatedCallTokens } : {},
     requests: [],
     events: [],
     nodes: [],
@@ -101,13 +101,13 @@ function detailCollectionsOf(
     droppedNodes: window.droppedNodes,
     archive: window.archive.map(node => ({ ...node })),
     fileOps: state.fileOps.map(o => ({ ...o })),
-    ...(state.fileOpsFloor !== undefined ? { fileOpsFloor: state.fileOpsFloor } : {}),
+    ...state.fileOpsFloor !== undefined ? { fileOpsFloor: state.fileOpsFloor } : {},
     commands: state.commands.map(serveCommand),
-    ...(state.systemArchive !== undefined && state.systemArchive.length > 0
+    ...state.systemArchive !== undefined && state.systemArchive.length > 0
       ? { systemArchive: state.systemArchive.map(node => ({ ...node })) }
-      : {}),
-    ...(state.commandsFloor !== undefined ? { commandsFloor: state.commandsFloor } : {}),
-    ...(state.commandStats !== undefined ? { commandStats: { ...state.commandStats } } : {}),
+      : {},
+    ...state.commandsFloor !== undefined ? { commandsFloor: state.commandsFloor } : {},
+    ...state.commandStats !== undefined ? { commandStats: { ...state.commandStats } } : {},
     spans: state.spans.map(s => ({ ...s })),
   }
   if (window.surfaceFloor !== undefined) result.surfaceFloor = window.surfaceFloor
@@ -171,7 +171,7 @@ export function buildTimelineHead(state: TimelineState): Snapshot {
   result.counts = countsOf(state, skillNames.length)
   const last = state.requests.at(-1)
   if (last !== undefined)
-    result.last = { seq: last.seq, total: last.total, ...(typeof last.prompt === 'number' ? { prompt: last.prompt } : {}) }
+    result.last = { seq: last.seq, total: last.total, ...typeof last.prompt === 'number' ? { prompt: last.prompt } : {} }
   result.detailRev = state.detailRev ?? 0
   return result
 }

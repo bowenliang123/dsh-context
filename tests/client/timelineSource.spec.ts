@@ -572,7 +572,7 @@ describe('useTimelineSource', () => {
     // oxlint-disable-next-line eslint/prefer-const -- assigned after the cold render; const cannot be reassigned later
     let pushed: unknown
     function PushProbe(): ReactElement {
-      return h(DetailProbe, { sessionId: 's1', useProjection: (key: string) => (key === 'contextTimeline' ? pushed : undefined) })
+      return h(DetailProbe, { sessionId: 's1', useProjection: (key: string) => key === 'contextTimeline' ? pushed : undefined })
     }
     const m = await mount(h(PushProbe, null))
     await until(() => probeRead(m.container, 'state') === 'ready', 'the cold read never landed')

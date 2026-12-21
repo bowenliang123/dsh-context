@@ -60,7 +60,7 @@ describe('ContextView — chat→Context jump', () => {
 
   test('the step relay reveals the timeline card', async () => {
     const scroller = overflowingScroller(900)
-    const gBCR = stubRevealRects(scroller, el => (el.hasAttribute('data-lc-timeline') ? 450 : 0))
+    const gBCR = stubRevealRects(scroller, el => el.hasAttribute('data-lc-timeline') ? 450 : 0)
     try {
       const View = makeView(new TestClientCtx())
       const m = await mountInScroller(h(View, { sessionId: 'sv-steptimeline', useProjection: projectionsFor(richTimeline()) }), scroller)
@@ -169,7 +169,7 @@ describe('ContextView — chat→Context jump', () => {
     const skill = { seq: 7, cat: 'skill' as const, tool: 'skill', skill: 'code-review', tokens: 30, text: 'Skill instructions' }
     const data = richTimeline({ nodes: [...base.nodes, skill] })
     const scroller = overflowingScroller(1200)
-    const gBCR = stubRevealRects(scroller, el => (el.classList.contains('lc-col-browser') ? 450 : 0))
+    const gBCR = stubRevealRects(scroller, el => el.classList.contains('lc-col-browser') ? 450 : 0)
     try {
       const View = makeView(new TestClientCtx())
       const m = await mountInScroller(h(View, { sessionId: 'sv-viewcats', useProjection: projectionsFor(data) }), scroller)
@@ -202,7 +202,7 @@ describe('ContextView — chat→Context jump', () => {
       ],
     })
     const scroller = overflowingScroller(1200)
-    const gBCR = stubRevealRects(scroller, el => (el.classList.contains('lc-cmd-card') ? 700 : 0))
+    const gBCR = stubRevealRects(scroller, el => el.classList.contains('lc-cmd-card') ? 700 : 0)
     try {
       const View = makeView(new TestClientCtx())
       const m = await mountInScroller(h(View, { sessionId: 'sv-viewcmd', useProjection: projectionsFor(data) }), scroller)
@@ -242,7 +242,7 @@ describe('ContextView — the stats board\'s pill jumps', () => {
 
   test('the session figures scroll the timeline card into view', async () => {
     const scroller = overflowingScroller(900)
-    const gBCR = stubRevealRects(scroller, el => (el.hasAttribute('data-lc-timeline') ? 450 : 0))
+    const gBCR = stubRevealRects(scroller, el => el.hasAttribute('data-lc-timeline') ? 450 : 0)
     try {
       const View = makeView(new TestClientCtx())
       const m = await mountInScroller(h(View, { sessionId: 'sv-timelinejump', useProjection: projectionsFor(jumpTimeline()) }), scroller)
@@ -261,7 +261,7 @@ describe('ContextView — the stats board\'s pill jumps', () => {
 
   test('a session-figure jump ignores the hover its own scroll leaves under the pointer', async () => {
     const scroller = overflowingScroller(900)
-    const gBCR = stubRevealRects(scroller, el => (el.hasAttribute('data-lc-timeline') ? 450 : 0))
+    const gBCR = stubRevealRects(scroller, el => el.hasAttribute('data-lc-timeline') ? 450 : 0)
     const now = vi.spyOn(performance, 'now').mockReturnValue(1_000)
     try {
       const View = makeView(new TestClientCtx())
@@ -295,8 +295,8 @@ describe('ContextView — the stats board\'s pill jumps', () => {
     scroller.style.overflowY = 'auto'
     Object.defineProperty(scroller, 'scrollHeight', { value: 900 })
     Object.defineProperty(scroller, 'clientHeight', { value: 300 })
-    const gBCR = stubRevealRects(scroller, el => (el.classList.contains('lc-col-browser') ? 450
-      : el.classList.contains('lc-fa-card') ? 700 : 0))
+    const gBCR = stubRevealRects(scroller, el => el.classList.contains('lc-col-browser') ? 450
+      : el.classList.contains('lc-fa-card') ? 700 : 0)
     try {
       const View = makeView(new TestClientCtx())
       const m = await mountInScroller(h(View, { sessionId: 'sv-pilljump', useProjection: projectionsFor(jumpTimeline()) }), scroller)
@@ -353,7 +353,7 @@ describe('ContextView — the stats board\'s lower-lane jumps', () => {
 
   test('a command chip mounts the lazy card, seeds its lens, and scrolls it in', async () => {
     const scroller = overflowingScroller(1200)
-    const gBCR = stubRevealRects(scroller, el => (el.classList.contains('lc-cmd-card') ? 700 : 0))
+    const gBCR = stubRevealRects(scroller, el => el.classList.contains('lc-cmd-card') ? 700 : 0)
     try {
       const View = makeView(new TestClientCtx())
       const m = await mountInScroller(h(View, { sessionId: 'sv-cmdjump', useProjection: projectionsFor(commandTimeline()) }), scroller)
@@ -433,7 +433,7 @@ describe('ContextView — the stats board\'s lower-lane jumps', () => {
     ]
     for (const c of cases) {
       const scroller = overflowingScroller(1200)
-      const gBCR = stubRevealRects(scroller, el => (el.classList.contains('lc-col-browser') ? 450 : 0))
+      const gBCR = stubRevealRects(scroller, el => el.classList.contains('lc-col-browser') ? 450 : 0)
       try {
         const View = makeView(new TestClientCtx())
         const m = await mountInScroller(h(View, { sessionId: `sv-tooljump-${c.tool}`, useProjection: projectionsFor(c.data) }), scroller)
@@ -458,7 +458,7 @@ describe('ContextView — the stats board\'s lower-lane jumps', () => {
 
   test('the whole tile reveals the events card as-is; a kind narrows it and scrolls it in', async () => {
     const scroller = overflowingScroller(1200)
-    const gBCR = stubRevealRects(scroller, el => (el.classList.contains('lc-events-card') ? 700 : 0))
+    const gBCR = stubRevealRects(scroller, el => el.classList.contains('lc-events-card') ? 700 : 0)
     try {
       const data = richTimeline({ events: [ ...richTimeline().events, { seq: 7, time: T0 + 6000, kind: 'model', from: 'a', to: 'b' } ] })
       const View = makeView(new TestClientCtx())
@@ -492,7 +492,7 @@ describe('ContextView — the events card\'s boundary rows', () => {
 
   test('a click pins the step the compaction landed on, aligns the browser, and reveals the timeline card', async () => {
     const scroller = overflowingScroller(1200)
-    const gBCR = stubRevealRects(scroller, el => (el.hasAttribute('data-lc-timeline') ? 450 : 0))
+    const gBCR = stubRevealRects(scroller, el => el.hasAttribute('data-lc-timeline') ? 450 : 0)
     try {
       const View = makeView(new TestClientCtx())
       const m = await mountInScroller(h(View, { sessionId: 'sv-compactjump', useProjection: projectionsFor(richTimeline()) }), scroller)
@@ -657,7 +657,7 @@ function mountInject(sessionId: string, data: ContextTimeline) {
 describe('ContextView — injection rows reveal their item', () => {
   test('a click opens the browser on the injection\'s own item at its entry step and scrolls the card in', async () => {
     const scroller = overflowingScroller(800)
-    const gBCR = stubRevealRects(scroller, el => (el.classList.contains('lc-col-browser') ? 450 : 0))
+    const gBCR = stubRevealRects(scroller, el => el.classList.contains('lc-col-browser') ? 450 : 0)
     try {
       const View = makeView(new TestClientCtx())
       const m = await mountInScroller(h(View, { sessionId: 'sv-injectfocus', useProjection: projectionsFor(injectTimeline()) }), scroller)

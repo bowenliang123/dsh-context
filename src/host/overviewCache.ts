@@ -222,7 +222,7 @@ function recordOf(value: unknown): CanonicalRecord | undefined {
 }
 
 function shardOf(id: string): number {
-  return stableHashOf([id]) & (SHARD_COUNT - 1)
+  return stableHashOf([id]) & SHARD_COUNT - 1
 }
 
 function shardPath(root: string, shard: number): string {
@@ -414,7 +414,7 @@ export function createOverviewCache(options: OverviewCacheOptions = {}): Overvie
       const bytes = pending.bytes - (previous?.bytes ?? 0) + descriptor.bytes
       const records = pending.records.size - (previous === undefined ? 0 : 1) + 1
       const oversizedAlone = descriptor.bytes > maxPendingBytes && pending.records.size === 0
-      if ((records <= maxPendingRecords && bytes <= maxPendingBytes) || oversizedAlone) {
+      if (records <= maxPendingRecords && bytes <= maxPendingBytes || oversizedAlone) {
         pending.records.set(descriptor.id, descriptor)
         acceptedSequences.set(descriptor.id, descriptor.sequence)
         pending.bytes = bytes

@@ -10,7 +10,7 @@ const FULL: FoldBounds = resolveBounds({})
 const HEAD: FoldBounds = { ...FULL, headOnly: true }
 
 function rec(call?: string, over: Record<string, unknown> = {}) {
-  return { seq: 1, time: 1, tool: 'bash' as const, start: 1, status: 'completed' as const, err: false, ...(call === undefined ? {} : { call }), ...over }
+  return { seq: 1, time: 1, tool: 'bash' as const, start: 1, status: 'completed' as const, err: false, ...call === undefined ? {} : { call }, ...over }
 }
 
 describe('head state slimming', () => {

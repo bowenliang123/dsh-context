@@ -26,7 +26,7 @@ function postJson(route: string, body: unknown, options: RouteOptions = {}): Pro
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(body),
-    ...(options.signal === undefined ? {} : { signal: options.signal }),
+    ...options.signal === undefined ? {} : { signal: options.signal },
   })
 }
 
@@ -59,11 +59,11 @@ export async function postRouteEnvelope<T>(
   const envelope = await readEnvelope(route, body, options)
   const revision = revisionOf(envelope)
   if (envelope.unchanged === true)
-    return { value: null, unchanged: true, ...(revision === undefined ? {} : { revision }) }
-  if (envelope.value === null) return { value: null, unchanged: false, ...(revision === undefined ? {} : { revision }) }
+    return { value: null, unchanged: true, ...revision === undefined ? {} : { revision } }
+  if (envelope.value === null) return { value: null, unchanged: false, ...revision === undefined ? {} : { revision } }
   const value = decode(envelope.value)
   if (value === null) throw new RouteError(`${PLUGIN_NAME}: ${options.label ?? route} read malformed`)
-  return { value, unchanged: false, ...(revision === undefined ? {} : { revision }) }
+  return { value, unchanged: false, ...revision === undefined ? {} : { revision } }
 }
 
 export async function postRoute<T>(

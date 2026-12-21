@@ -638,7 +638,7 @@ afterEach(() => {
 
 function selfOnly(id: string) {
   const snapshot = { byId: { [id]: { displayTitle: 'Main Agent', running: false, blank: false, updatedAt: 1 } } }
-  return { list: { getSnapshot: (): unknown => snapshot, subscribe: (): (() => void) => () => {} } }
+  return { list: { getSnapshot: (): unknown => snapshot, subscribe: (): () => void => () => {} } }
 }
 
 function emptyFleetRoute(): void {
@@ -745,7 +745,7 @@ describe('FleetView Mission Pulse states', () => {
         worker: { parentId: id, origin: 'subagent', running: true, updatedAt: 8, projectionValues: { contextTimeline: richTimeline(), subagent: { mode: 'continuable', label: 'worker-bee' } } },
       },
     }
-    const ctx = new TestClientCtx({ services: { sessions: { list: { getSnapshot: (): unknown => snapshot, subscribe: (): (() => void) => () => {} } } } })
+    const ctx = new TestClientCtx({ services: { sessions: { list: { getSnapshot: (): unknown => snapshot, subscribe: (): () => void => () => {} } } } })
     const View = makeView(ctx)
     const m = await mount(h(View, { sessionId: id, useProjection: projectionsFor(richTimeline()) }))
     await act(async () => { requestFleetMemberFocus(id, 'worker') })

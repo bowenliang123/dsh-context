@@ -117,7 +117,7 @@ describe('history collections', () => {
       if (part === 'requests') return pageOf(part, [request(current)], current)
       if (part === 'events') return pageOf(part, [injectEvent(current)], current)
       if (part === 'archive') return pageOf(part, [], current)
-      const total = part === 'files' ? (current === 1 ? 1 : 2_500) : (current === 1 ? 1_001 : 2_502)
+      const total = part === 'files' ? current === 1 ? 1 : 2_500 : current === 1 ? 1_001 : 2_502
       if (part === 'files') filePages++
       const all = Array.from({ length: total }, (_, index) => part === 'files'
         ? fileOp(index + 1, `f${String(index + 1)}`)
@@ -134,7 +134,7 @@ describe('history collections', () => {
         total,
         atStart: start === 0,
         atEnd: end === total,
-        ...(start > 0 ? { beforeIndex: start } : {}),
+        ...start > 0 ? { beforeIndex: start } : {},
       }
     }, { rev: () => rev })
     store.subscribe(() => {})
@@ -364,7 +364,7 @@ describe('history collections', () => {
         total: rows.length,
         atStart: start === 0,
         atEnd: end === rows.length,
-        ...(start > 0 ? { beforeIndex: start } : {}),
+        ...start > 0 ? { beforeIndex: start } : {},
       }
     }, { rev: () => rev })
     const off = store.subscribe(() => {})

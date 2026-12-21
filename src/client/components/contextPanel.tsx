@@ -115,7 +115,7 @@ function useSubagentList(ctx: ClientCtx, sessionId: string): ReturnType<typeof s
   const face = useMemo(() => sessionsFaceOf(ctx), [ctx])
   const snapshot = useSessionsSnapshot(face, SNAPSHOT_COALESCE_MS)
   return useMemo(
-    () => (face === null ? null : subagentListOf(snapshot, sessionId)),
+    () => face === null ? null : subagentListOf(snapshot, sessionId),
     [face, sessionId, snapshot],
   )
 }
@@ -184,9 +184,9 @@ export function makeContextSection(ctx: ClientCtx, kit: ViewKit): (props: Contex
         composition.dispose()
       }
     }, [activeStat])
-    const steps = useMemo(() => (rows === null ? [] : panelStepsOf(rows)), [rows])
-    const flags = useMemo(() => (rows === null ? [] : panelFlagsOf(rows, events)), [rows, events])
-    const shownRows = useMemo(() => (rows === null ? [] : panelShownRowsOf(rows)), [rows])
+    const steps = useMemo(() => rows === null ? [] : panelStepsOf(rows), [rows])
+    const flags = useMemo(() => rows === null ? [] : panelFlagsOf(rows, events), [rows, events])
+    const shownRows = useMemo(() => rows === null ? [] : panelShownRowsOf(rows), [rows])
     let max = 1
     for (const step of steps) if (step.gross > max) max = step.gross
     const flagHit = hoverFlag === null ? null : flags.find(flag => flag.key === hoverFlag) ?? null
@@ -195,7 +195,7 @@ export function makeContextSection(ctx: ClientCtx, kit: ViewKit): (props: Contex
     const anchorIndex = flagHit === null ? hoverIndex : flagHit.targetIdx
     const panelBrief = usePanelBrief(sessionId, series.seq, hovered?.seq ?? null)
     const convBySeq = useMemo(
-      () => (panelBrief.row === null || convNodes === undefined ? null : conversationBySeqOf(convNodes)),
+      () => panelBrief.row === null || convNodes === undefined ? null : conversationBySeqOf(convNodes),
       [convNodes, panelBrief.row],
     )
     if (data === null || data.unsupported !== undefined) return null
@@ -209,13 +209,13 @@ export function makeContextSection(ctx: ClientCtx, kit: ViewKit): (props: Contex
       if (!activateViewTab(t('tab.context'))) openContextSidebar(ctx)
       dismiss()
     }
-    const openStep = (seq: number): (() => void) => () => {
+    const openStep = (seq: number): () => void => () => {
       openTab(() => {
         if (sessionId !== '')
           requestContextFocus(sessionId, seq, 'step', { timelineMode: 'delta', overview: false })
       })
     }
-    const openView = (target: ContextViewTarget): (() => void) => () => {
+    const openView = (target: ContextViewTarget): () => void => () => {
       openTab(() => {
         if (sessionId !== '') requestContextView(sessionId, target)
       })
@@ -291,8 +291,8 @@ export function makeContextSection(ctx: ClientCtx, kit: ViewKit): (props: Contex
           label: catLabel(part.key),
           value: signed(part.value),
         })),
-        ...(briefTips === undefined ? {} : { brief: briefTips }),
-        ...(panelBrief.loading ? { briefLoading: true } : {}),
+        ...briefTips === undefined ? {} : { brief: briefTips },
+        ...panelBrief.loading ? { briefLoading: true } : {},
       })
     const tipLeftPct = anchorIndex === null ? 0 : (anchorIndex + 0.5) / PANEL_STEP_COUNT * 100
     const flagLabel = (group: MilestoneGroup): string => {

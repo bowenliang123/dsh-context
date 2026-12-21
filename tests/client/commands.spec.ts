@@ -458,7 +458,7 @@ function envelope(value: unknown, status = 200): { ok: boolean; status: number; 
   return jsonReply({ ok: true, value }, status)
 }
 
-const decodeNumber = (value: unknown): number | null => (typeof value === 'number' ? value : null)
+const decodeNumber = (value: unknown): number | null => typeof value === 'number' ? value : null
 
 afterEach(() => {
   vi.unstubAllGlobals()

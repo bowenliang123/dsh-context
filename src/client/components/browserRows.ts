@@ -81,7 +81,7 @@ export function makeNodeRowOf(
 
 export function rowMatches(r: NodeRow, q: string): boolean {
   return (r.tag ?? '').toLowerCase().includes(q) || r.preview.toLowerCase().includes(q)
-    || (typeof r.n.text === 'string' && r.n.text.toLowerCase().includes(q))
+    || typeof r.n.text === 'string' && r.n.text.toLowerCase().includes(q)
     || r.reasoning.toLowerCase().includes(q)
 }
 
@@ -163,10 +163,10 @@ export function catToolsModelOf(
         || schemaText(row.schema).toLowerCase().includes(q)
     })
     .sort((a, b) => sort === 'count'
-      ? (hitsOf(b) - hitsOf(a) || (a.name < b.name ? -1 : 1))
+      ? hitsOf(b) - hitsOf(a) || (a.name < b.name ? -1 : 1)
       : sort === 'size'
         ? b.tokens - a.tokens
-        : (a.name < b.name ? -1 : 1))
+        : a.name < b.name ? -1 : 1)
   const allPrices = tools.reduce((sum, tool) => sum + tool.tokens, 0)
   const shownPrices = shown.reduce((sum, tool) => sum + tool.tokens, 0)
   /* v8 ignore next 1 */

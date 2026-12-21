@@ -31,14 +31,14 @@ export function makeOverviewTokens(kit: ViewKit, Donut: (props: DonutProps) => R
           </span>
         </div>
         {shown.length === 0
-          ? (props.pending === true
+          ? props.pending === true
             ? (
               <div className="lc-donut-row flex items-center justify-start gap-3 min-w-0 @max-[320px]/lc-card:gap-2 @max-[240px]/lc-card:flex-wrap">
                 <span className="lc-skel-donut" aria-hidden="true" />
                 <SkeletonRows rows={6} />
               </div>
             )
-            : <div className="lc-empty">{t('ov.stats.empty')}</div>)
+            : <div className="lc-empty">{t('ov.stats.empty')}</div>
           : (
             <div className="lc-donut-row flex items-center justify-start gap-3 min-w-0 @max-[320px]/lc-card:gap-2 @max-[240px]/lc-card:flex-wrap">
               <Donut

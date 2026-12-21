@@ -85,19 +85,19 @@ export function makeContextModal(
     const historyFace = useHistoryFace()
 
     const fetchContent = useMemo(
-      () => (sessionId !== '' && historyFace !== undefined
+      () => sessionId !== '' && historyFace !== undefined
         ? makeContentFetcher(() => sessionAddressOf(ctx, sessionId))
-        : undefined),
+        : undefined,
       [ctx, sessionId, historyFace],
     )
     const fetchHeader = useMemo(
-      () => (sessionId !== '' && historyFace !== undefined
+      () => sessionId !== '' && historyFace !== undefined
         ? makeHeaderFetcher(() => sessionAddressOf(ctx, sessionId))
-        : undefined),
+        : undefined,
       [ctx, sessionId, historyFace],
     )
     const fetchDelta = useMemo(
-      () => (sessionId !== '' ? makeDeltaFetcher(sessionId) : undefined),
+      () => sessionId !== '' ? makeDeltaFetcher(sessionId) : undefined,
       [sessionId],
     )
 

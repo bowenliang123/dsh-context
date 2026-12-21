@@ -12,7 +12,7 @@ export function MetricAxis({ metric, max, kit }: MetricAxisProps): ReactElement 
   if (metric === null) return null
   const label = (value: number): string =>
     metric === 'duration' ? kit.fmtDuration(value) : metric === 'cache' ? metricPercentLabel(value) : kit.fmt(value)
-  const at = (value: number): string => (max === null ? '—' : label(value))
+  const at = (value: number): string => max === null ? '—' : label(value)
   const top = max ?? 0
   const rows = [
     ['top', at(top)],

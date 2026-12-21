@@ -176,7 +176,7 @@ describe('client entry: Session panel section', () => {
 
     const malformed = new TestClientCtx()
     vi.spyOn(malformed.slots, 'inject').mockImplementation((name, callback) =>
-      (name === slot ? undefined : callback()))
+      name === slot ? undefined : callback())
     assert.doesNotThrow(() => { applyTo(malformed) })
     assert.equal(malformed.slots.of('conversation.view').length, 2)
     malformed.dispose()
@@ -287,7 +287,7 @@ describe('client entry: configForms inject', () => {
     const rec = {
       gets: [] as string[],
       whileServedCalls: [] as string[][],
-      register: (): (() => void) => () => {},
+      register: (): () => void => () => {},
       get(namespace: string): SettingsScopeLike {
         rec.gets.push(namespace)
         return form

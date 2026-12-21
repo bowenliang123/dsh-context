@@ -64,8 +64,8 @@ function requestOf(body: unknown): HistoryRead | null {
   return {
     sessionId,
     part: historyPart,
-    ...(typeof beforeSeq === 'number' && Number.isSafeInteger(beforeSeq) && beforeSeq >= 0 ? { beforeSeq } : {}),
-    ...(typeof beforeIndex === 'number' && Number.isSafeInteger(beforeIndex) && beforeIndex >= 0 ? { beforeIndex } : {}),
+    ...typeof beforeSeq === 'number' && Number.isSafeInteger(beforeSeq) && beforeSeq >= 0 ? { beforeSeq } : {},
+    ...typeof beforeIndex === 'number' && Number.isSafeInteger(beforeIndex) && beforeIndex >= 0 ? { beforeIndex } : {},
     limit: typeof limit === 'number' && Number.isFinite(limit)
       ? Math.min(PAGE_LIMIT_MAX, Math.max(1, Math.floor(limit)))
       : PAGE_LIMIT[historyPart],
@@ -80,7 +80,7 @@ function lowerBound(rows: readonly { seq: number }[], seq: number): number {
   let low = 0
   let high = rows.length
   while (low < high) {
-    const mid = (low + high) >> 1
+    const mid = low + high >> 1
     if (rows[mid].seq < seq) low = mid + 1
     else high = mid
   }
@@ -102,7 +102,7 @@ function pageBySeq(rows: readonly SeqHistoryRow[], beforeSeq: number | undefined
     total: rows.length,
     atStart: start === 0,
     atEnd: end === rows.length,
-    ...(start > 0 ? { beforeSeq: rows[start].seq } : {}),
+    ...start > 0 ? { beforeSeq: rows[start].seq } : {},
   }
 }
 
@@ -116,7 +116,7 @@ function pageByIndex(rows: readonly HistoryRow[], beforeIndex: number | undefine
     total: rows.length,
     atStart: start === 0,
     atEnd: end === rows.length,
-    ...(start > 0 ? { beforeIndex: start } : {}),
+    ...start > 0 ? { beforeIndex: start } : {},
   }
 }
 
@@ -315,7 +315,7 @@ export function watchHistoryChannel(ctx: Context, bounds: FoldBounds, deps: Hist
             const entry: ColdState = {
               persistence: identity,
               revision,
-              ...(statRevision === undefined ? {} : { statRevision }),
+              ...statRevision === undefined ? {} : { statRevision },
               state,
               checkedAt: Date.now(),
             }

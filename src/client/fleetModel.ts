@@ -69,7 +69,7 @@ export function useFleetModel(
   active: boolean,
   coalesceMs = 0,
 ): FleetModel {
-  const face = useMemo(() => (active ? sessionsFaceOf(ctx) : null), [ctx, active])
+  const face = useMemo(() => active ? sessionsFaceOf(ctx) : null, [ctx, active])
   const snapshot = useSessionsSnapshot(face, coalesceMs)
 
   useEffect(() => {
@@ -231,9 +231,9 @@ function factOf(detail: FleetDetail, updatedAt: number): FleetFact {
     messagesTotal: detail.messagesTotal ?? detail.messages.length,
     needsHistory: detail.messagesTotal !== undefined && detail.messagesTotal > detail.messages.length,
     delegations: detail.delegations ?? [],
-    ...(detail.initialPrompt !== undefined ? { initialPrompt: detail.initialPrompt } : {}),
-    ...(detail.lastReply !== undefined ? { lastReply: detail.lastReply } : {}),
-    ...(detail.roster !== undefined ? { roster: detail.roster } : {}),
+    ...detail.initialPrompt !== undefined ? { initialPrompt: detail.initialPrompt } : {},
+    ...detail.lastReply !== undefined ? { lastReply: detail.lastReply } : {},
+    ...detail.roster !== undefined ? { roster: detail.roster } : {},
   }
 }
 
@@ -366,7 +366,7 @@ interface Task {
 }
 
 export function useFleetDetails(cache?: FleetDetailCache, options: { scopeKey?: string } = {}): FleetDetailState {
-  const owned = useMemo(() => (cache === undefined ? new FleetDetailCache() : null), [cache])
+  const owned = useMemo(() => cache === undefined ? new FleetDetailCache() : null, [cache])
   const ledger = cache ?? owned as FleetDetailCache
   const scopeKey = options.scopeKey
   const [store, setStore] = useState<DetailStore>(INITIAL_STORE)
@@ -676,7 +676,7 @@ export function useFleetDetails(cache?: FleetDetailCache, options: { scopeKey?: 
         landedMap.set(rootId, rootEntry)
         trimPayloads(landedMap, LANDED_MAX, LANDED_BYTES_MAX, priority.current)
         return {
-          ...(summary === null ? {} : { summary }),
+          ...summary === null ? {} : { summary },
           landed: landedMap,
           facts: new Map(factsRef.current),
           pending: withoutIds(prev.pending, [rootId]),

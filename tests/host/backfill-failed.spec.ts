@@ -17,7 +17,7 @@ describe('watchActivityBackfill fold failures', () => {
     const handle = watchActivityBackfill(ctx, undefined, FAST_PACING)
     await trigger(route)
     const failed = await until(
-      () => (!handle.coverage().running && handle.coverage().failed === 1 ? handle.coverage() : undefined),
+      () => !handle.coverage().running && handle.coverage().failed === 1 ? handle.coverage() : undefined,
       'the failing pass settled',
     )
     assert.deepEqual(failed, { complete: false, remaining: 0, failed: 1, running: false, total: 2, covered: 1, unsupported: 0, unreadable: 0, failedSessions: [{ id: 'bad', reason: 'Error: projection cache row rejected' }] })
@@ -25,7 +25,7 @@ describe('watchActivityBackfill fold failures', () => {
     state.failReads.delete('bad')
     await trigger(route)
     const healed = await until(
-      () => (handle.coverage().complete && !handle.coverage().running ? handle.coverage() : undefined),
+      () => handle.coverage().complete && !handle.coverage().running ? handle.coverage() : undefined,
       'the retried pass healed the session',
     )
     assert.deepEqual(healed, { complete: true, remaining: 0, failed: 0, running: false, total: 2, covered: 2, unsupported: 0, unreadable: 0 })
@@ -41,7 +41,7 @@ describe('watchActivityBackfill fold failures', () => {
     const handle = watchActivityBackfill(ctx, undefined, FAST_PACING)
     await trigger(route)
     const coverage = await until(
-      () => (!handle.coverage().running && handle.coverage().failed === 17 ? handle.coverage() : undefined),
+      () => !handle.coverage().running && handle.coverage().failed === 17 ? handle.coverage() : undefined,
       'the failing pass settled',
     )
     assert.equal(coverage.covered, 0)

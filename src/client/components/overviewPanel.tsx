@@ -125,19 +125,19 @@ export function makeOverviewPanel(
     }, [custom, preset])
     const redBoxScope = useMemo<OverviewScope>(() => ({
       range: hostRange,
-      ...(custom === null ? {} : { calendar: custom }),
-      ...(day === null ? {} : { day }),
+      ...custom === null ? {} : { calendar: custom },
+      ...day === null ? {} : { day },
     }), [hostRange, custom, day])
     const listScope = useMemo<OverviewScope>(() => ({
       ...redBoxScope,
       coverage,
-      ...(group === null ? {} : { group: group === UNGROUPED_KEY ? '__ungrouped__' : group }),
-      ...(query.trim() === '' ? {} : { query: query.trim() }),
+      ...group === null ? {} : { group: group === UNGROUPED_KEY ? '__ungrouped__' : group },
+      ...query.trim() === '' ? {} : { query: query.trim() },
     }), [redBoxScope, coverage, group, query])
     const summaryState = useOverviewSummary(redBoxScope, true)
     const daysState = useOverviewDays(ALL_DAYS_SCOPE, true)
     const hostToday = daysState.data?.today ?? todayKey()
-    const pageState = useOverviewPage({ part: 'page', scope: listScope, sort, page, ...(pick === null ? {} : { pick }) }, true)
+    const pageState = useOverviewPage({ part: 'page', scope: listScope, sort, page, ...pick === null ? {} : { pick } }, true)
     const skillsState = useOverviewTally({ part: 'tally', tally: 'skills' }, bodyMounted)
     const toolsState = useOverviewTally({ part: 'tally', tally: 'tools' }, bodyMounted)
     const cmdsState = useOverviewTally({ part: 'tally', tally: 'cmds' }, bodyMounted)
@@ -155,14 +155,14 @@ export function makeOverviewPanel(
     const failedCount = backfill?.failed ?? 0
     const coveredCount = backfill?.covered ?? 0
     const totalSessions = backfill?.total ?? 0
-    const retryable = fold === 'stalled' || (fold === 'idle' && unreadable > 0)
-    const issues: BackfillSessionIssue[] = [...(backfill?.failedSessions ?? []), ...(backfill?.unreadableSessions ?? [])]
+    const retryable = fold === 'stalled' || fold === 'idle' && unreadable > 0
+    const issues: BackfillSessionIssue[] = [...backfill?.failedSessions ?? [], ...backfill?.unreadableSessions ?? []]
     const issueTotal = failedCount + unreadable
     const foldTip = [
       fold === 'idle' ? t('ov.fold.unreadableTip') : fold === 'stalled' ? t('ov.fold.stalledTip') : t('ov.fold.tip'),
-      ...(retryable ? [t('ov.fold.retry')] : []),
+      ...retryable ? [t('ov.fold.retry')] : [],
       ...issues.map(entry => `${entry.id} — ${entry.reason}`),
-      ...(issues.length > 0 && issues.length < issueTotal ? [t('ov.fold.more', { n: issues.length, total: issueTotal })] : []),
+      ...issues.length > 0 && issues.length < issueTotal ? [t('ov.fold.more', { n: issues.length, total: issueTotal })] : [],
     ].join('\n')
     const foldLabel = fold === 'stalled'
       ? t('ov.fold.stalled', { n: fmt(failedCount) })
@@ -212,10 +212,10 @@ export function makeOverviewPanel(
       }
       return { parts: shown, total }
     }, [summary])
-    const skillStats = useMemo(() => [...(skillsState.data?.tally.stats ?? [])], [skillsState.data])
-    const toolStats = useMemo(() => [...(toolsState.data?.tally.stats ?? [])], [toolsState.data])
-    const commandStats = useMemo(() => [...(cmdsState.data?.tally.stats ?? [])], [cmdsState.data])
-    const projectStats = useMemo(() => [...(projectsState.data?.projects ?? [])], [projectsState.data])
+    const skillStats = useMemo(() => [...skillsState.data?.tally.stats ?? []], [skillsState.data])
+    const toolStats = useMemo(() => [...toolsState.data?.tally.stats ?? []], [toolsState.data])
+    const commandStats = useMemo(() => [...cmdsState.data?.tally.stats ?? []], [cmdsState.data])
+    const projectStats = useMemo(() => [...projectsState.data?.projects ?? []], [projectsState.data])
     const series = summary?.series ?? null
     const tallyCards: readonly { kind: TallyCardKind; field: TallyField; stats: TallyStat[] }[] = [
       { kind: 'tool', field: 'tools', stats: toolStats },

@@ -187,8 +187,8 @@ function page(over: { rows: FileOpRecord[]; first: number; total: number; before
     total: over.total,
     atStart: over.first === 0,
     atEnd: over.first + over.rows.length === over.total,
-    ...(over.beforeIndex === undefined ? {} : { beforeIndex: over.beforeIndex }),
-    ...(over.beforeSeq === undefined ? {} : { beforeSeq: over.beforeSeq }),
+    ...over.beforeIndex === undefined ? {} : { beforeIndex: over.beforeIndex },
+    ...over.beforeSeq === undefined ? {} : { beforeSeq: over.beforeSeq },
   }
 }
 

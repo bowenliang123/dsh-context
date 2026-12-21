@@ -157,12 +157,12 @@ export function makeCommandPanel(kit: ViewKit): ComponentType<CommandPanelProps>
     const views = useMemo(() => viewsOf(commands, props.workspace), [commands, props.workspace])
     const searched = useMemo(() => views.filter(view => matchesQuery(view.rec, q, view.programs)), [views, q])
     const picked = useMemo(
-      () => (programPick === null ? searched : searched.filter(view => view.programs.includes(programPick))),
+      () => programPick === null ? searched : searched.filter(view => view.programs.includes(programPick)),
       [searched, programPick],
     )
     const scoped = useMemo(() => picked.filter(view => matchesFilter(view.rec, filter)), [picked, filter])
     const shown = useMemo(
-      () => scoped.slice().sort((a, b) => (sort === 'slowest' ? bySlowest(a.rec, b.rec) : byLatest(a.rec, b.rec))),
+      () => scoped.slice().sort((a, b) => sort === 'slowest' ? bySlowest(a.rec, b.rec) : byLatest(a.rec, b.rec)),
       [scoped, sort],
     )
     const fallbackTally = useMemo(() => tallyOfCommands(commands), [commands])
@@ -408,7 +408,7 @@ export function makeCommandPanel(kit: ViewKit): ComponentType<CommandPanelProps>
       const result = target !== undefined ? results.get(target) : undefined
       const factsEl = facts.length > 0 ? <div className="lc-cmd-detail-facts">{facts}</div> : null
       const stampSuffix = stamp !== null ? ` · ${t('browser.stepAt', { t: stamp.turn, s: stamp.step })}` : ''
-      const resultCard = target !== undefined && props.fetchContent !== undefined ? (
+      const resultCard = target !== undefined && props.fetchContent !== undefined ?
         result?.state === 'ready' ? (
           <FindCard
             label={t('block.result')}
@@ -432,7 +432,7 @@ export function makeCommandPanel(kit: ViewKit): ComponentType<CommandPanelProps>
             {factsEl}
           </Section>
         )
-      ) : null
+        : null
       return (
         <div className="lc-cmd-detail" id={bodyId}>
           <FindCard
@@ -549,7 +549,7 @@ export function makeCommandPanel(kit: ViewKit): ComponentType<CommandPanelProps>
                 type="button"
                 className={`lc-gran-btn lc-cmd-chip-${f}${filter === f ? ' lc-gran-on' : ''}`}
                 aria-pressed={filter === f}
-                onClick={() => { setFilter(cur => (cur === f ? 'all' : f)) }}
+                onClick={() => { setFilter(cur => cur === f ? 'all' : f) }}
               >
                 {t(`cmds.filter.${f}`)}
                 <b className="lc-fa-n">{fmt(counts[f])}</b>

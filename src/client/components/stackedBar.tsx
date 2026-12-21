@@ -94,7 +94,7 @@ export function makeStackedBar(kit: ViewKit): (props: StackedBarProps) => ReactE
     }
     const leaveReserve = (): void => { setReserveOn(null) }
 
-    const pickAttrs = (label: string, pick: (() => void) | undefined): HTMLAttributes<HTMLDivElement> => (pick === undefined ? {} : {
+    const pickAttrs = (label: string, pick: (() => void) | undefined): HTMLAttributes<HTMLDivElement> => pick === undefined ? {} : {
       role: 'button',
       tabIndex: 0,
       'aria-label': label,
@@ -104,7 +104,7 @@ export function makeStackedBar(kit: ViewKit): (props: StackedBarProps) => ReactE
         pick()
       },
       onClick: pick,
-    })
+    }
 
     let tip: BarTip | null = null
     const hoveredMask = reserveOn === null ? undefined : masks.find(m => m.key === reserveOn)
@@ -121,7 +121,7 @@ export function makeStackedBar(kit: ViewKit): (props: StackedBarProps) => ReactE
         layout: 'stat',
         metric: fmt(hoveredMask.tokens),
         meta: hoveredMask.key === 'headroom'
-          ? (triggerDetached ? t('overview.reserveHeadroomBuffer') : t('overview.reserveHeadroomTip', { p: triggerPct }))
+          ? triggerDetached ? t('overview.reserveHeadroomBuffer') : t('overview.reserveHeadroomTip', { p: triggerPct })
           : t('overview.reserveOutputTip'),
         leftPct: hoveredMask.left + hoveredMask.width / 2,
       }
@@ -133,7 +133,7 @@ export function makeStackedBar(kit: ViewKit): (props: StackedBarProps) => ReactE
           layout: 'stat',
           metric: fmt(free),
           meta: `${Math.round(pct)}% ${t('overview.ofWindow')}`,
-          leftPct: (total / scale * 100) + pct / 2,
+          leftPct: total / scale * 100 + pct / 2,
         }
       } else {
         let acc = 0
@@ -178,12 +178,12 @@ export function makeStackedBar(kit: ViewKit): (props: StackedBarProps) => ReactE
         >
           {visible.map((p, i) => {
             const on = props.hoverKey !== undefined
-              && (props.hoverKey === p.key || (p.group !== undefined && props.hoverKey === p.group))
+              && (props.hoverKey === p.key || p.group !== undefined && props.hoverKey === p.group)
             return (
               <div
                 key={p.key}
                 className={`lc-stacked-seg${animate ? ' animate-lc-stacked-in motion-reduce:animate-none' : ''}${on ? ' lc-stacked-seg-on' : ''}${pickKey !== undefined ? ' lc-stacked-seg-pick' : ''}`}
-                style={{ width: `${widths[i]}%`, backgroundColor: p.color, ...(animate ? { '--lc-i': Math.min(i, STAGGER_CAP) } : {}) }}
+                style={{ width: `${widths[i]}%`, backgroundColor: p.color, ...animate ? { '--lc-i': Math.min(i, STAGGER_CAP) } : {} }}
                 {...pickAttrs(`${p.label ?? catLabel(p.key)} ${fmt(p.raw ?? p.value)}`, pickKey === undefined ? undefined : () => { pickKey(p.key) })}
                 onMouseEnter={() => { if (props.onHoverKey !== undefined) props.onHoverKey(p.key) }}
               />

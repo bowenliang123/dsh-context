@@ -352,7 +352,7 @@ describe('the version route', () => {
   test('a not-ready reply retries after 30s and paints once the host turns ready', async () => {
     vi.useFakeTimers()
     const module = await fresh('1.0.0')
-    const { calls } = stubVersion(call => (call === 0 ? versionBody({ ready: false, failed: true }) : versionBody()))
+    const { calls } = stubVersion(call => call === 0 ? versionBody({ ready: false, failed: true }) : versionBody())
     const p = await probe(module)
     assert.equal(p.settled(), '')
     assert.equal(calls.length, 1)
@@ -381,7 +381,7 @@ describe('the version route', () => {
     for (const bad of replies) {
       vi.useFakeTimers()
       const module = await fresh('1.0.0')
-      const { calls } = stubVersion(call => (call === 0 ? bad : versionBody()))
+      const { calls } = stubVersion(call => call === 0 ? bad : versionBody())
       const p = await probe(module)
       assert.equal(p.settled(), '', `malformed reply ${JSON.stringify(bad)} paints nothing`)
       assert.equal(calls.length, 1)
@@ -395,9 +395,9 @@ describe('the version route', () => {
   test('a ready reply without usable current/latest fields paints nothing', async () => {
     vi.useFakeTimers()
     const module = await fresh('1.0.0')
-    const { calls } = stubVersion(call => (call === 0
+    const { calls } = stubVersion(call => call === 0
       ? { ready: true, failed: false, checkedAt: 1, current: 42, latest: '' }
-      : versionBody()))
+      : versionBody())
     const p = await probe(module)
     assert.equal(p.settled(), '', 'a ready reply without a latest version cannot paint')
     assert.equal(calls.length, 1)

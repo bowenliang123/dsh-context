@@ -14,7 +14,7 @@ export function aggregateByTurn(requests: RequestRecord[]): RequestRecord[] {
     if (last !== null && (last.turn ?? 0) === (req.turn ?? 0)) {
       runSteps++
       if (req.activeMs !== undefined) { runActiveMs += req.activeMs; runHasActiveMs = true }
-      out[out.length - 1] = { ...req, stepCount: runSteps, ...(runHasActiveMs ? { activeMs: runActiveMs } : {}) }
+      out[out.length - 1] = { ...req, stepCount: runSteps, ...runHasActiveMs ? { activeMs: runActiveMs } : {} }
     } else {
       runSteps = 1
       runActiveMs = req.activeMs ?? 0
@@ -130,7 +130,7 @@ export function timelineTipRows(
   const { t, fmt, fmtDuration, catLabel } = kit
   const n = req.stepCount ?? 1
   const head = opts.granularity === 'turn'
-    ? (n > 1 ? t('tip.turn', { t: req.turn ?? 0, n }) : t('tip.turn1', { t: req.turn ?? 0 }))
+    ? n > 1 ? t('tip.turn', { t: req.turn ?? 0, n }) : t('tip.turn1', { t: req.turn ?? 0 })
     : t('tip.step', { t: req.turn ?? 0, s: req.step ?? 0, n: opts.stepsOf(req.turn) })
   let metric = opts.mainRow
   if (metric === undefined) {

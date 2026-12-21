@@ -110,11 +110,11 @@ function scopeOf(value: unknown): ParsedScope {
     : undefined
   return {
     range,
-    ...(calendar === undefined ? {} : { calendar }),
-    ...(coverage === undefined ? {} : { coverage }),
-    ...(day === undefined ? {} : { day }),
-    ...(group === undefined ? {} : { group }),
-    ...(query === undefined ? {} : { query }),
+    ...calendar === undefined ? {} : { calendar },
+    ...coverage === undefined ? {} : { coverage },
+    ...day === undefined ? {} : { day },
+    ...group === undefined ? {} : { group },
+    ...query === undefined ? {} : { query },
   }
 }
 
@@ -150,7 +150,7 @@ function requestOf(body: unknown): ParsedRequest | null {
     : 'skills'
   return {
     part: data.part as OverviewPart,
-    ...(revision === undefined ? {} : { revision }),
+    ...revision === undefined ? {} : { revision },
     scope: scopeOf(data.scope),
     sort,
     page: pageValue === undefined ? 0 : Math.max(0, Math.floor(pageValue)),
@@ -468,11 +468,11 @@ export function watchOverviewRoute(
         }
         if (dirty.size > 0) foldEpoch++
         const backfillVersion = backfill.version()
-        const corpusRevision = signaturesOf(entries, entry => (identityMode
+        const corpusRevision = signaturesOf(entries, entry => identityMode
           ? `C${identityKey(identities.get(entry.id))}`
-          : `C${backfillVersion}`))
+          : `C${backfillVersion}`)
         const coverage = backfill.coverage()
-        const issueKey = [...(coverage.failedSessions ?? []), ...(coverage.unreadableSessions ?? [])]
+        const issueKey = [...coverage.failedSessions ?? [], ...coverage.unreadableSessions ?? []]
           .map(entry => `${entry.id}\u0000${entry.reason}`).join('\u0001')
         const coverageKey = `${coverage.complete ? 'c' : 'i'}:${coverage.running ? 'r' : 's'}:${coverage.remaining}:${coverage.failed}:${coverage.unsupported}:${coverage.unreadable}:${coverage.total}:${coverage.covered}:${issueKey}`
         const pricingKey = cost.ready() ? `ready${cost.version?.() ?? 0}` : 'cold'
@@ -512,8 +512,8 @@ export function watchOverviewRoute(
           const buildOptions = options.yieldEvery === undefined && options.yieldTo === undefined
             ? {}
             : {
-              ...(options.yieldEvery === undefined ? {} : { yieldEvery: options.yieldEvery }),
-              ...(options.yieldTo === undefined ? {} : { yieldTo: options.yieldTo }),
+              ...options.yieldEvery === undefined ? {} : { yieldEvery: options.yieldEvery },
+              ...options.yieldTo === undefined ? {} : { yieldTo: options.yieldTo },
             }
           const previousSessions = feed.sessions
           const build = options.buildRows ?? buildRows

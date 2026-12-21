@@ -54,8 +54,8 @@ function stepOf(row: RequestRecord): PanelStep {
   }
   return {
     seq: row.seq,
-    ...(row.turn === undefined ? {} : { turn: row.turn }),
-    ...(row.step === undefined ? {} : { step: row.step }),
+    ...row.turn === undefined ? {} : { turn: row.turn },
+    ...row.step === undefined ? {} : { step: row.step },
     up,
     changes,
     gross,

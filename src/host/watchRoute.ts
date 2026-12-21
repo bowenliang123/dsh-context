@@ -26,7 +26,7 @@ export function watchDetailPresence(ctx: Context, targets: DetailWatchTargets): 
       const sessionId = body?.sessionId
       const detail = body?.detail === true
       const recent = body?.recent === true
-      if (typeof sessionId !== 'string' || sessionId === '' || (!detail && !recent))
+      if (typeof sessionId !== 'string' || sessionId === '' || !detail && !recent)
         return failure('dsh-context/bad-request', 'sessionId and a watch target are required')
       if (detail) targets.detail.watch(sessionId)
       if (recent) targets.recent.watch(sessionId)

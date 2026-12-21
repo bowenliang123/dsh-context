@@ -40,7 +40,7 @@ export function wheelScrollVertically(el: HTMLElement, target: HTMLElement): () 
     const max = el.scrollHeight - el.clientHeight
     if (max <= SCROLL_SPACER_PX) return
     const delta = wheelDeltaPx(e.deltaY, e.deltaMode, el.clientHeight)
-    if ((delta < 0 && el.scrollTop <= 0) || (delta > 0 && el.scrollTop >= max - SCROLL_SPACER_PX)) return
+    if (delta < 0 && el.scrollTop <= 0 || delta > 0 && el.scrollTop >= max - SCROLL_SPACER_PX) return
     e.preventDefault()
     el.scrollTop = Math.max(0, Math.min(el.scrollTop + delta, max))
   }

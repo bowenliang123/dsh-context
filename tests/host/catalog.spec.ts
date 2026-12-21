@@ -259,7 +259,7 @@ describe('catalog price cache', () => {
       cacheIo: io,
     })
     service.ensure()
-    await until(() => (service.book() !== null ? true : undefined), 'the cached book never landed')
+    await until(() => service.book() !== null ? true : undefined, 'the cached book never landed')
     assert.equal(calls.length, 1, 'the refresh is already in flight')
     assert.equal(service.pricesVersion(), 1, 'the stale book serves while the refresh is pending')
     assert.equal(priceOf(service.book(), 'deepseek', 'deepseek-v4-flash')?.out, 0.6)

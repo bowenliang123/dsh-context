@@ -115,7 +115,7 @@ function agentAliasEvent(type: string, data: Record<string, unknown> | undefined
     if (name === undefined && label === undefined) return null
     return {
       id: childId,
-      alias: { ...(name !== undefined ? { catalogName: name } : {}), ...(label !== undefined ? { catalogLabel: label } : {}) },
+      alias: { ...name !== undefined ? { catalogName: name } : {}, ...label !== undefined ? { catalogLabel: label } : {} },
     }
   }
   const member = data?.member
@@ -127,7 +127,7 @@ function agentAliasEvent(type: string, data: Record<string, unknown> | undefined
 }
 
 function noteAgentAlias(st: TimelineState, id: string, alias: AgentAlias): boolean {
-  const agents = { ...(st.agents ?? {}) }
+  const agents = { ...st.agents ?? {} }
   if (Object.hasOwn(agents, id)) {
     agents[id] = { ...agents[id], ...alias }
     st.agents = agents
@@ -171,8 +171,8 @@ export function applyCatalogEvent(
     kind: 'agent',
     form: 'spawn',
     name,
-    ...(label !== undefined && label !== name ? { detail: label } : {}),
-    ...(mode === 'one-shot' || mode === 'continuable' || mode === 'external' || mode === 'unknown' ? { sub: mode } : {}),
+    ...label !== undefined && label !== name ? { detail: label } : {},
+    ...mode === 'one-shot' || mode === 'continuable' || mode === 'external' || mode === 'unknown' ? { sub: mode } : {},
   }
   pushEvent(st, record)
   st.detailRev = (st.detailRev ?? 0) + 1

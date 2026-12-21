@@ -127,8 +127,8 @@ describe('balance reads across credentials', () => {
     assert.equal(log.length, 2, 'each credential fetches its own balance')
     assert.equal(log[1]?.auth, 'Bearer sk-beta', 'the second read carries its own key instead of joining the first')
     assert.notDeepEqual(x, y, 'the answers report their own accounts')
-    assert.equal(((x.value as { api: { balances: { total: number }[] } }).api).balances[0]?.total, 1)
-    assert.equal(((y.value as { api: { balances: { total: number }[] } }).api).balances[0]?.total, 2)
+    assert.equal((x.value as { api: { balances: { total: number }[] } }).api.balances[0]?.total, 1)
+    assert.equal((y.value as { api: { balances: { total: number }[] } }).api.balances[0]?.total, 2)
   })
 })
 

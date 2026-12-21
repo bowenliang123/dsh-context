@@ -152,7 +152,7 @@ function postRequest(path: string, body?: unknown): Request {
   return new Request(`http://dsh.test${path}`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    ...(body === undefined ? {} : { body: typeof body === 'string' ? body : JSON.stringify(body) }),
+    ...body === undefined ? {} : { body: typeof body === 'string' ? body : JSON.stringify(body) },
   })
 }
 

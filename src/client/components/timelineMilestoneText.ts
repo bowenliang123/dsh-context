@@ -106,12 +106,12 @@ export function milestoneTipRows(
 ): string[] {
   const n = req.stepCount ?? 1
   const head = opts.granularity === 'turn'
-    ? (n > 1 ? kit.t('tip.turn', { t: req.turn ?? 0, n }) : kit.t('tip.turn1', { t: req.turn ?? 0 }))
+    ? n > 1 ? kit.t('tip.turn', { t: req.turn ?? 0, n }) : kit.t('tip.turn1', { t: req.turn ?? 0 })
     : kit.t('tip.step', { t: req.turn ?? 0, s: req.step ?? 0, n: opts.stepsOf(req.turn) })
   const cluster = group.members?.some(member => member.targetIdx !== group.targetIdx)
   return [
     head,
-    ...(cluster ? [kit.t('timeline.ms.cluster')] : []),
+    ...cluster ? [kit.t('timeline.ms.cluster')] : [],
     ...group.entries.flatMap(entry => milestoneEntryRows(kit, opts.granularity, entry)),
     kit.t('timeline.ms.open'),
   ]

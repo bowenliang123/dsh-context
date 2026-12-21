@@ -19,7 +19,7 @@ function emptyDetail(rev: number): ContextTimelineDetail {
 }
 
 function factsResponse(rev: number, parts: Record<string, unknown>, missing?: string[]): unknown {
-  return { ok: true, value: { rev, live: true, parts, ...(missing === undefined ? {} : { missing }) } }
+  return { ok: true, value: { rev, live: true, parts, ...missing === undefined ? {} : { missing } } }
 }
 
 describe('factsOf decoding', () => {
@@ -329,7 +329,7 @@ describe('DetailStore over the facts protocol', () => {
     const store = storeOf(async () => ({ rev: 1, live: true, parts: { head: head(1) as never } }), async part => {
       if (part === 'events') return { rev: 1, parts: { events: [{ seq: 1, time: T0, kind: 'inject', form: 'context' }] } }
       if (part === 'files')
-        return { rev: 1, parts: { files: { fileOps: [], ...(filesFloor === undefined ? {} : { fileOpsFloor: filesFloor }) } } }
+        return { rev: 1, parts: { files: { fileOps: [], ...filesFloor === undefined ? {} : { fileOpsFloor: filesFloor } } } }
       if (part === 'commands') return { rev: 1, parts: { commands: { commands: [], commandsFloor: 3, commandStats: { runs: 2, failed: 0, ms: 1, bg: 0 } } } }
       if (part === 'spans') return { rev: 1, parts: { spans: [{ kind: 'text', start: 1, end: 2 }] } }
       return {
@@ -745,7 +745,7 @@ describe('makeFactsFetchers over HTTP', () => {
             ok: true,
             value: {
               rev: 5, live: true, part: body.part, rows: [], first: 0, last: -1, total: 0, atStart: true, atEnd: true,
-              ...(body.beforeSeq === undefined ? {} : { beforeSeq: body.beforeSeq }),
+              ...body.beforeSeq === undefined ? {} : { beforeSeq: body.beforeSeq },
             },
           }),
         }

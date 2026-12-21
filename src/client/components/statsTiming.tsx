@@ -75,7 +75,7 @@ export function makeStatsTiming(kit: ViewKit, Donut: (props: DonutProps) => Reac
     const split = buckets.some(([, , , ms]) => ms > 0)
     if (split) {
       for (const [key, color, label, ms, times] of buckets)
-        modelSlices.push({ key, color, label, ms, ...(times !== undefined ? { times } : {}) })
+        modelSlices.push({ key, color, label, ms, ...times !== undefined ? { times } : {} })
     } else
       modelSlices.push({ key: 'gen', color: COLOR.reasoning, label: t('timing.gen'), ms: timing.genMs })
     const ttftRing = Math.min(timing.ttftMs, active)
@@ -91,7 +91,7 @@ export function makeStatsTiming(kit: ViewKit, Donut: (props: DonutProps) => Reac
     const toolMs = timing.toolBusyMs ?? timing.toolsMs
     const toolRing = Math.max(0, Math.min(toolMs, active - ttftRing - genRing))
     const other = Math.max(0, active - used - toolRing)
-    const share = (ms: number): number => (active > 0 ? ms / active : 0)
+    const share = (ms: number): number => active > 0 ? ms / active : 0
     const countOf = (ms: number, times?: string): string => {
       const dur = fmtDuration(ms)
       if (times === undefined) return dur
@@ -111,7 +111,7 @@ export function makeStatsTiming(kit: ViewKit, Donut: (props: DonutProps) => Reac
     const otherSlice: Slice = { key: 'other', color: COLOR.other, label: t('timing.other'), ms: other }
     const slices: TimingSlice[] = [
       ...modelSlices.map((slice, index) => ({ slice, ring: modelRings[index] })),
-      { slice: toolSlice, ring: toolRing, ...(toolTip !== undefined ? { tip: toolTip } : {}) },
+      { slice: toolSlice, ring: toolRing, ...toolTip !== undefined ? { tip: toolTip } : {} },
       { slice: otherSlice, ring: other },
     ]
     segments = slices.map(({ slice, ring }) => ({ key: slice.key, color: slice.color, value: share(ring) }))
@@ -122,7 +122,7 @@ export function makeStatsTiming(kit: ViewKit, Donut: (props: DonutProps) => Reac
       dim: slice.ms === 0,
       pct: fmtShare(ring, active),
       count: hasTiming ? countOf(slice.ms, slice.times) : '—',
-      ...(tip !== undefined ? { tip } : {}),
+      ...tip !== undefined ? { tip } : {},
     }))
     return (
       <div className="lc-card lc-col-donut lc-timing-card flex-1 min-w-[min(360px,100%)]">

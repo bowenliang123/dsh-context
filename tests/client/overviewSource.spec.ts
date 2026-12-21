@@ -253,7 +253,7 @@ describe('useOverviewSummary', () => {
     vi.useFakeTimers()
     const mod = await fresh()
     const probe = await mountSummary(mod, { range: '30d' })
-    const calls = stubRoutes((_call, index) => (index === 0 ? summaryValue() : { revision: 'r1', unchanged: true }))
+    const calls = stubRoutes((_call, index) => index === 0 ? summaryValue() : { revision: 'r1', unchanged: true })
     await advance(0)
     assert.equal(lastOf(probe.states).data?.summary.sessions, 2)
     mod.invalidation.invalidate('overview')

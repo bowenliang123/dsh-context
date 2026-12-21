@@ -561,7 +561,7 @@ describe('StatsContext — the subagent split (injected seat)', () => {
   test('the family figure merges the subagent usage in; the split cells price each share alone', async () => {
     for (const own of [OWN_READ, undefined] as const) {
       const Stats = makeStatsContext(kit, () => ({ usage: SUB, count: 2, costRead: SUB_READ }))
-      const m = await mount(h(Stats, { counts: NO_COUNTS, files: NO_FILES, tools: [], ...(own !== undefined ? { cost: COST, costRead: own } : {}), locale: 'en' }))
+      const m = await mount(h(Stats, { counts: NO_COUNTS, files: NO_FILES, tools: [], ...own !== undefined ? { cost: COST, costRead: own } : {}, locale: 'en' }))
       await flush()
       assert.deepEqual(costCellsOf(m.container), own !== undefined ? ['Fleet?3.0M/$0.45', 'Current Agent?1.0M/$0.30', 'Subagents × 2?2.0M/$0.15'] : ['Fleet?2.0M/$0.15', 'Current Agent?0/—', 'Subagents × 2?2.0M/$0.15'])
       if (own !== undefined) {
@@ -645,8 +645,8 @@ describe('StatsContext — the real subagent-cost seat (makeSubagentCost)', () =
       nodes: [],
       droppedNodes: 0,
       archive: [],
-      ...(cost !== undefined ? { cost } : {}),
-      ...(costRead !== undefined ? { costRead } : {}),
+      ...cost !== undefined ? { cost } : {},
+      ...costRead !== undefined ? { costRead } : {},
     }
   }
 
@@ -658,7 +658,7 @@ describe('StatsContext — the real subagent-cost seat (makeSubagentCost)', () =
     }
     readonly list = {
       getSnapshot: (): unknown => this.state,
-      subscribe: (fn: () => void): (() => void) => {
+      subscribe: (fn: () => void): () => void => {
         this.listeners.add(fn)
         return () => { this.listeners.delete(fn) }
       },
@@ -861,7 +861,7 @@ describe('StatsContext — the real subagent-cost seat (makeSubagentCost)', () =
       [new TestClientCtx({ services: { sessions: face } }), undefined],
     ] as const) {
       const Stats = makeStatsContext(kit, makeSubagentCost(asClientCtx(ctx), makeAgentHeads()))
-      const m = await mount(h(Stats, { counts: NO_COUNTS, files: NO_FILES, tools: [], locale: 'en', ...(sessionId !== undefined ? { sessionId } : {}) }))
+      const m = await mount(h(Stats, { counts: NO_COUNTS, files: NO_FILES, tools: [], locale: 'en', ...sessionId !== undefined ? { sessionId } : {} }))
       await flush()
       assert.deepEqual(calls, [])
       assert.deepEqual(costCellsOf(m.container), ['Fleet?0/—', 'Current Agent?0/—', 'Subagents × 0?—/—'])
@@ -879,7 +879,7 @@ describe('makeSubagentCost — batch head channel', () => {
     }
     readonly list = {
       getSnapshot: (): unknown => this.state,
-      subscribe: (fn: () => void): (() => void) => {
+      subscribe: (fn: () => void): () => void => {
         this.listeners.add(fn)
         return () => { this.listeners.delete(fn) }
       },

@@ -533,8 +533,8 @@ describe('Donut entrance sweep', () => {
       centerTop: 'x',
     }))
     const arcs = queryAll(m.container, '.lc-donut-seg')
-    assert.equal((arcs[0]).style.getPropertyValue('--lc-i'), '0')
-    assert.equal((arcs[1]).style.getPropertyValue('--lc-i'), '1')
+    assert.equal(arcs[0].style.getPropertyValue('--lc-i'), '0')
+    assert.equal(arcs[1].style.getPropertyValue('--lc-i'), '1')
     await m.unmount()
   })
 })

@@ -469,9 +469,9 @@ describe('subagentCostFoldOf', () => {
 
   function costRow(parentId: string | undefined, cost?: SessionCostUsage, costRead?: SessionCostRead): Record<string, unknown> {
     return row({
-      ...(parentId !== undefined ? { parentId, origin: 'subagent' } : {}),
+      ...parentId !== undefined ? { parentId, origin: 'subagent' } : {},
       projectionValues: {
-        contextTimeline: { ...timeline(100), ...(cost !== undefined ? { cost } : {}), ...(costRead !== undefined ? { costRead } : {}) },
+        contextTimeline: { ...timeline(100), ...cost !== undefined ? { cost } : {}, ...costRead !== undefined ? { costRead } : {} },
       },
     })
   }

@@ -33,7 +33,7 @@ describe('watchActivityBackfill host-refused logs', () => {
     const lines = captureLogs(ctx)
     const handle = watchActivityBackfill(ctx, undefined, FAST_PACING)
     await trigger(route)
-    await until(() => (handle.coverage().complete ? true : undefined), 'the unreadable pass settled')
+    await until(() => handle.coverage().complete ? true : undefined, 'the unreadable pass settled')
     assert.deepEqual(handle.coverage(), {
       complete: true,
       remaining: 0,
@@ -55,7 +55,7 @@ describe('watchActivityBackfill host-refused logs', () => {
     refuse = false
     await trigger(route)
     await until(
-      () => (handle.coverage().unreadable === 0 && handle.coverage().covered === 2 ? true : undefined),
+      () => handle.coverage().unreadable === 0 && handle.coverage().covered === 2 ? true : undefined,
       'the next pass retried the log once the host could read it',
     )
     assert.deepEqual(handle.coverage(), { complete: true, remaining: 0, failed: 0, running: false, total: 2, covered: 2, unsupported: 0, unreadable: 0 })
@@ -77,7 +77,7 @@ describe('watchActivityBackfill host-refused logs', () => {
     })
     const handle = watchActivityBackfill(ctx, undefined, FAST_PACING)
     await trigger(route)
-    await until(() => (handle.coverage().complete ? true : undefined), 'the unreadable pass settled')
+    await until(() => handle.coverage().complete ? true : undefined, 'the unreadable pass settled')
     const coverage = handle.coverage()
     assert.equal(coverage.unreadable, 17)
     assertIssueDetail(coverage.unreadableSessions, 'bad0')
@@ -102,7 +102,7 @@ describe('watchActivityBackfill host-refused logs', () => {
     })
     const handle = watchActivityBackfill(ctx, undefined, FAST_PACING)
     await trigger(route)
-    await until(() => (handle.coverage().complete ? true : undefined), 'the SQLite refusal pass settled')
+    await until(() => handle.coverage().complete ? true : undefined, 'the SQLite refusal pass settled')
     const coverage = handle.coverage()
     assert.equal(coverage.unreadable, codes.length)
     assert.equal(coverage.failed, 0)
@@ -127,7 +127,7 @@ describe('watchActivityBackfill host-refused logs', () => {
     const handle = watchActivityBackfill(ctx, undefined, FAST_PACING)
     await trigger(route)
     const failed = await until(
-      () => (!handle.coverage().running && handle.coverage().failed === 1 ? handle.coverage() : undefined),
+      () => !handle.coverage().running && handle.coverage().failed === 1 ? handle.coverage() : undefined,
       'the locked pass settled',
     )
     assert.equal(failed.unreadable, 0)

@@ -41,7 +41,7 @@ describe('ContextView — interactions', () => {
         useProjection: projectionsFor(richTimeline(), {
           contextHeaders: { headers: [{ seq: 1, time: T0, system: 'SYS', tools: [{ name: 'bash', tokens: 12, description: 'run' }] }] },
         }),
-        useChat: (sel => sel({ legacy: { nodes: [] } })),
+        useChat: sel => sel({ legacy: { nodes: [] } }),
       })
       let commits = 0
       const tree = () => h(Profiler, { id: 'cap', onRender: () => { commits++ } }, el())

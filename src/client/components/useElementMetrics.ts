@@ -36,7 +36,7 @@ export function useElementSize(
   const [size, setSize] = useState<ElementSize>(EMPTY_SIZE)
   useLayoutEffect(() => {
     if (!enabled) {
-      setSize(prev => (prev.width === 0 && prev.height === 0 ? prev : EMPTY_SIZE))
+      setSize(prev => prev.width === 0 && prev.height === 0 ? prev : EMPTY_SIZE)
       return
     }
     const el = ref.current
@@ -44,7 +44,7 @@ export function useElementSize(
     if (el === null) return
     const sync = (): void => {
       const next = mode === 'content' ? contentSizeOf(el) : { width: el.clientWidth, height: el.clientHeight }
-      setSize(prev => (prev.width === next.width && prev.height === next.height ? prev : next))
+      setSize(prev => prev.width === next.width && prev.height === next.height ? prev : next)
     }
     sync()
     /* v8 ignore start */
@@ -65,7 +65,7 @@ export function useScrollMetrics(
   const frame = useRef(0)
   useLayoutEffect(() => {
     if (!enabled) {
-      setMetrics(prev => (prev === EMPTY_METRICS ? prev : EMPTY_METRICS))
+      setMetrics(prev => prev === EMPTY_METRICS ? prev : EMPTY_METRICS)
       return
     }
     const el = ref.current
@@ -73,15 +73,15 @@ export function useScrollMetrics(
     if (el === null) return
     const sync = (): void => {
       frame.current = 0
-      setMetrics(prev => (
+      setMetrics(prev =>
         prev.measured
         && prev.width === el.clientWidth
         && prev.height === el.clientHeight
         && prev.scrollTop === el.scrollTop
         && prev.scrollLeft === el.scrollLeft
           ? prev
-          : { width: el.clientWidth, height: el.clientHeight, scrollTop: el.scrollTop, scrollLeft: el.scrollLeft, measured: true }
-      ))
+          : { width: el.clientWidth, height: el.clientHeight, scrollTop: el.scrollTop, scrollLeft: el.scrollLeft, measured: true },
+      )
     }
     const schedule = (): void => { if (frame.current === 0) frame.current = requestAnimationFrame(sync) }
     el.addEventListener('scroll', schedule, { passive: true })

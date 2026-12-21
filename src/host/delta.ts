@@ -33,8 +33,8 @@ function deltaOf(
   const source: AssembleSource = {
     nodes: state.surface,
     archive: state.archived,
-    ...(state.systems !== undefined ? { systems: state.systems } : {}),
-    ...(state.systemArchive !== undefined ? { systemArchive: state.systemArchive } : {}),
+    ...state.systems !== undefined ? { systems: state.systems } : {},
+    ...state.systemArchive !== undefined ? { systemArchive: state.systemArchive } : {},
   }
   const contextHeaders: ContextHeaders = { headers: [...headers] }
   const view = assemble(source, contextHeaders, request.seq)

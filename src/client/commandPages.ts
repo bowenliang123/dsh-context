@@ -63,7 +63,7 @@ export function makeCommandPager(
   if (sessionId === '') return undefined
   return beforeSeq => postRoute(
     COMMANDS_ROUTE,
-    { sessionId, beforeSeq, ...(limit === undefined ? {} : { limit }) },
+    { sessionId, beforeSeq, ...limit === undefined ? {} : { limit } },
     commandPageOf,
     { label: 'command page' },
   )

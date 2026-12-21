@@ -163,7 +163,7 @@ export const PulseTimeline = memo((props: PulseTimelineProps): ReactElement => {
   const scrollMetrics = useScrollMetrics(scrollerRef, laneWrapped)
   const laneScope = !laneWrapped
     ? { from: 0, to: laneCount - 1 }
-    : (laneScopeState ?? { from: 0, to: Math.min(LANE_WINDOW_INIT, laneCount) - 1 })
+    : laneScopeState ?? { from: 0, to: Math.min(LANE_WINDOW_INIT, laneCount) - 1 }
   const shownLanes = layout.lanes.slice(laneScope.from, laneScope.to + 1)
   const shownLaneIds = new Set(shownLanes.map(lane => lane.id))
   const laneTopPad = laneScope.from * PULSE_LANE_HEIGHT
@@ -171,7 +171,7 @@ export const PulseTimeline = memo((props: PulseTimelineProps): ReactElement => {
   useLayoutEffect(() => {
     if (!laneWrapped) return
     const next = laneWindowFor(scrollMetrics.scrollTop, scrollMetrics.height, laneCount, taskOffset) ?? { from: 0, to: laneCount - 1 }
-    setLaneScopeState(current => (current !== null && current.from === next.from && current.to === next.to ? current : next))
+    setLaneScopeState(current => current !== null && current.from === next.from && current.to === next.to ? current : next)
   }, [laneWrapped, laneCount, taskOffset, scrollMetrics.height, scrollMetrics.scrollTop])
   const agentAt = useMemo(() => new Map(props.lanes.map(lane => [lane.agent.id, lane.agent])), [props.lanes])
   const statsAt = useMemo(() => {
@@ -212,7 +212,7 @@ export const PulseTimeline = memo((props: PulseTimelineProps): ReactElement => {
   const searching = props.query.trim() !== ''
   const agentSelected = props.selectedAgent !== null
   const hidden = searching || agentSelected || taskFiltered ? 0 : laneCandidates.length - visibleIds.length
-  const recordTotal = props.totalRecords ?? (props.scopedRows.length + props.scopedDelegations.length)
+  const recordTotal = props.totalRecords ?? props.scopedRows.length + props.scopedDelegations.length
   const shownRecords = laneItems.length
   const hasWaterfall = visibleIds.length > 0 || hidden > 0
   useEffect(() => {
@@ -498,7 +498,7 @@ export const PulseTimeline = memo((props: PulseTimelineProps): ReactElement => {
                     {layout.points.filter(point => shownLaneIds.has(point.item.to)).map(point => {
                       const item = point.item
                       const source = laneAt.get(item.from)
-                      if (source === undefined || item.from === item.to || (item.kind === 'message' && item.row.kind === 'settled')) return null
+                      if (source === undefined || item.from === item.to || item.kind === 'message' && item.row.kind === 'settled') return null
                       const from = props.agentOf(item.from)
                       const to = props.agentOf(item.to)
                       const x = point.x
@@ -538,7 +538,7 @@ export const PulseTimeline = memo((props: PulseTimelineProps): ReactElement => {
                   {layout.points.filter(point => shownLaneIds.has(point.item.to)).map(point => {
                     const item = point.item
                     const source = laneAt.get(item.from)
-                    if (source === undefined || item.from === item.to || (item.kind === 'message' && item.row.kind === 'settled')) return null
+                    if (source === undefined || item.from === item.to || item.kind === 'message' && item.row.kind === 'settled') return null
                     return (
                       <i
                         key={`source-${point.key}`}

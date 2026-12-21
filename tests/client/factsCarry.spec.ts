@@ -183,9 +183,9 @@ describe('DetailStore carries the accepted parts across a core refresh', () => {
       commands: { commands: { commands: [{ seq: 1, time: T0, tool: 'bash', cmd: 'ls', start: T0, status: 'completed', err: false }], commandsFloor: 1, commandStats: { runs: 1, failed: 0, ms: 1, bg: 0 } } },
       spans: { spans: [{ kind: 'text', start: 1, end: 2 }] },
     }
-    const store = storeOf(async () => core(rev), async part => (dropAll
+    const store = storeOf(async () => core(rev), async part => dropAll
       ? { rev, parts: {}, missing: [part] }
-      : { rev, parts: landed[part] }))
+      : { rev, parts: landed[part] })
     store.subscribe(() => {})
     store.request(1)
     await until(() => store.hasPayload, 'the core never landed')

@@ -564,7 +564,7 @@ describe('useLazyMount', () => {
 function Probe(props: { attachRef?: boolean; wrap?: boolean; force?: boolean }) {
   const [ref, mounted] = useLazyMount(props.force === true)
   const body = mounted ? h('span', { 'data-mounted': 'yes' }) : h('span', { 'data-mounted': 'no' })
-  const inner = h('div', { ...(props.attachRef === false ? {} : { ref }), 'data-probe': '' }, body)
+  const inner = h('div', { ...props.attachRef === false ? {} : { ref }, 'data-probe': '' }, body)
   return props.wrap === true
     ? h('div', { 'data-conversation-scroll': '' }, inner)
     : inner
@@ -708,7 +708,7 @@ const MODAL_ATTR = 'data-lc-modal'
 function Probe(props: { kind?: ConversationSurfaceKind; attach?: boolean }) {
   const ref = useRef<HTMLDivElement | null>(null)
   useConversationSurface(ref, props.kind)
-  return h('div', { ...(props.attach === false ? {} : { ref }), 'data-probe': '' })
+  return h('div', { ...props.attach === false ? {} : { ref }, 'data-probe': '' })
 }
 
 function Scene(props: { kind?: ConversationSurfaceKind; attach?: boolean; second?: boolean }) {

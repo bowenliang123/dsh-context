@@ -144,7 +144,7 @@ describe('history route', () => {
         const current = await page(fake, {
           part,
           limit: 1,
-          ...(cursor === undefined ? {} : seq ? { beforeSeq: cursor } : { beforeIndex: cursor }),
+          ...cursor === undefined ? {} : seq ? { beforeSeq: cursor } : { beforeIndex: cursor },
         })
         assert.equal(current.total, total)
         all.unshift(...current.rows)

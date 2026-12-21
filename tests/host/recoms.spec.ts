@@ -118,7 +118,7 @@ describe('recom reads', () => {
       return pending
     })
     const route = mount({ warm: true, cachePath: null })
-    await until(() => (calls.length > 0 ? true : undefined), 'the warm read never started')
+    await until(() => calls.length > 0 ? true : undefined, 'the warm read never started')
     const reply = route.fetch()
     release(response([recom('warm')]))
     assert.deepEqual(await (await reply).json(), { ok: true, value: [recom('warm')], degraded: false })
@@ -189,7 +189,7 @@ describe('recom cache', () => {
     const first = await route.fetch()
     assert.deepEqual(await first.json(), { ok: true, value: [recom('cached')], degraded: false }, 'the persisted list serves before the network')
     assert.equal(calls.length, 1, 'the refresh starts behind the reply')
-    await until(() => (io.writes > 0 ? true : undefined), 'the refreshed list never persisted')
+    await until(() => io.writes > 0 ? true : undefined, 'the refreshed list never persisted')
     const text = io.files.get(CACHE_PATH) ?? '{}'
     assert.ok(text.startsWith('{\n  "format": '), 'the persisted file is indented across lines')
     const saved = JSON.parse(text) as { format?: unknown; fetchedAt?: unknown; recoms?: Recom[]; sourceUrl?: unknown }
@@ -228,7 +228,7 @@ describe('recom cache', () => {
     })
     const route = mount({ now: () => clock, cachePath: CACHE_PATH, cacheIo: io })
     assert.deepEqual(await (await route.fetch()).json(), { ok: true, value: [recom('cached')], degraded: false })
-    await until(() => (calls.length >= 2 ? true : undefined), 'the failed refresh never ran')
+    await until(() => calls.length >= 2 ? true : undefined, 'the failed refresh never ran')
     await new Promise(resolve => setTimeout(resolve, 0))
     assert.deepEqual(await (await route.fetch()).json(), { ok: true, value: [recom('cached')], degraded: false }, 'a failed refresh keeps the fresh list non-degraded')
   })
@@ -375,7 +375,7 @@ describe('recom cache', () => {
       const route = mount({ now: () => 5_000 })
       assert.deepEqual(await (await route.fetch()).json(), { ok: true, value: [recom('default-path')], degraded: false })
       const file = join(home, 'storages', 'dsh-context', RECOM_CACHE_FILE)
-      await until(() => (existsSync(file) ? true : undefined), 'the default cache path never wrote')
+      await until(() => existsSync(file) ? true : undefined, 'the default cache path never wrote')
       const saved = JSON.parse(readFileSync(file, 'utf8')) as { format?: unknown }
       assert.equal(saved.format, RECOM_CACHE_FORMAT)
     })

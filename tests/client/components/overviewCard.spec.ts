@@ -312,7 +312,7 @@ describe('OverviewSkills', () => {
     const chipOf = async (row: Element): Promise<string> => {
       await hover(row)
       const chip = bubble()?.querySelector('.lc-skilld-chip')
-      return chip === null || chip === undefined ? '' : (chip.textContent ?? '')
+      return chip === null || chip === undefined ? '' : chip.textContent ?? ''
     }
     assert.equal(await chipOf(rows[0]), 'Project')
     assertElementText(bubble()!, '.lc-skilld-hint', 'Click again to release the filter', 'the pinned row’s hint')

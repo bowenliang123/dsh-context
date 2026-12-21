@@ -212,7 +212,7 @@ describe('ContextBrowser block map', () => {
 
     await hover(blockByText(m, 'bash'))
     assert.ok(/translateX\(calc\(-50% \+ \d+px\)\)/.test(tip.style.transform), `left-clamped: ${tip.style.transform}`)
-    const rightmost = regions(m).reduce((a, b) => (parseFloat(a.style.left) > parseFloat(b.style.left) ? a : b))
+    const rightmost = regions(m).reduce((a, b) => parseFloat(a.style.left) > parseFloat(b.style.left) ? a : b)
     await hover(query(rightmost, '.lc-map-block'))
     assert.ok(/translateX\(calc\(-50% - \d+px\)\)/.test(tip.style.transform), `right-clamped: ${tip.style.transform}`)
     await unhover(wrap)
@@ -296,8 +296,8 @@ async function mountSection(over: {
 } = {}): Promise<Awaited<ReturnType<typeof mount>>> {
   return await mount(h(Attachments, {
     attachments: over.attachments ?? CONTENT,
-    ...(over.load !== undefined ? { load: over.load } : {}),
-    ...(over.open !== undefined ? { open: over.open } : {}),
+    ...over.load !== undefined ? { load: over.load } : {},
+    ...over.open !== undefined ? { open: over.open } : {},
   }))
 }
 

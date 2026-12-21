@@ -28,15 +28,15 @@ export function systemMetadataOf(event: SessionEvent<'system/message'>, position
   const sections = systemSectionsOf(messageOf(event.data)?.source?.sections)
   return {
     position,
-    ...(sections === undefined ? {} : { sections }),
-    ...(reset ? { reset: true } : {}),
-    ...(source?.complete === true ? { complete: true } : {}),
-    ...(op !== null && reset ? { rebuilt: true } : {}),
+    ...sections === undefined ? {} : { sections },
+    ...reset ? { reset: true } : {},
+    ...source?.complete === true ? { complete: true } : {},
+    ...op !== null && reset ? { rebuilt: true } : {},
   }
 }
 
 export function pushSystem(st: TimelineState, node: SystemPromptNode): void {
-  st.systems = [...(st.systems ?? []), node]
+  st.systems = [...st.systems ?? [], node]
     .sort(compareSystems)
   st.systemTokens += node.tokens
 }
@@ -47,7 +47,7 @@ export function dropSystems(st: TimelineState, keep: (node: SystemPromptNode) =>
   const kept = systems.filter(keep)
   if (kept.length === systems.length) return 0
   const removed = systems.filter(node => !keep(node))
-  st.systemArchive = [...(st.systemArchive ?? []), ...removed.map(node => ({ ...node, gone }))]
+  st.systemArchive = [...st.systemArchive ?? [], ...removed.map(node => ({ ...node, gone }))]
     .sort(compareSystems)
   const keptTokens = sumSystemTokens(kept)
   const dropped = sumSystemTokens(systems) - keptTokens

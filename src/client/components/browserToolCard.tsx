@@ -115,7 +115,7 @@ export function ToolSchema(props: {
     const props = (params as { properties?: unknown }).properties
     if (props === null || typeof props !== 'object') return []
     const req = Array.isArray((params as { required?: unknown }).required)
-      ? new Set(((params as { required: unknown[] }).required)
+      ? new Set((params as { required: unknown[] }).required
         .filter((x): x is string => typeof x === 'string'))
       : new Set<string>()
     const out: { name: string; schema: ParamSchema; required: boolean }[] = []

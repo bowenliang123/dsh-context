@@ -78,8 +78,8 @@ function nodesPartOf(value: unknown): SurfaceNodeWindow | undefined {
     nodes,
     archive,
     droppedNodes: numOf(data.droppedNodes) ?? 0,
-    ...(numOf(data.surfaceFloor) === undefined ? {} : { surfaceFloor: numOf(data.surfaceFloor) }),
-    ...(numOf(data.archiveFloor) === undefined ? {} : { archiveFloor: numOf(data.archiveFloor) }),
+    ...numOf(data.surfaceFloor) === undefined ? {} : { surfaceFloor: numOf(data.surfaceFloor) },
+    ...numOf(data.archiveFloor) === undefined ? {} : { archiveFloor: numOf(data.archiveFloor) },
   }
 }
 
@@ -92,10 +92,10 @@ function briefNodeFactsOf(value: unknown): BriefNodeFacts | undefined {
   return {
     seq,
     cat,
-    ...(typeof data.tag === 'string' && data.tag !== '' ? { tag: data.tag } : {}),
-    ...(typeof data.text === 'string' && data.text !== '' ? { text: data.text } : {}),
-    ...(typeof data.form === 'string' ? { form: data.form } : {}),
-    ...(data.err === true ? { err: true } : {}),
+    ...typeof data.tag === 'string' && data.tag !== '' ? { tag: data.tag } : {},
+    ...typeof data.text === 'string' && data.text !== '' ? { text: data.text } : {},
+    ...typeof data.form === 'string' ? { form: data.form } : {},
+    ...data.err === true ? { err: true } : {},
   }
 }
 
@@ -114,10 +114,10 @@ function briefRowsOf(value: unknown): BriefRowFacts[] | undefined {
     const hiddenInputs = numOf(row.hiddenInputs)
     out.push({
       seq,
-      ...(opener === undefined ? {} : { opener }),
+      ...opener === undefined ? {} : { opener },
       inputs,
-      ...(hiddenInputs === undefined ? {} : { hiddenInputs }),
-      ...(response === undefined ? {} : { response }),
+      ...hiddenInputs === undefined ? {} : { hiddenInputs },
+      ...response === undefined ? {} : { response },
     })
   }
   return out
@@ -152,28 +152,28 @@ export function factsOf(value: unknown): FactsRead | null {
   return {
     rev,
     live: data.live === true,
-    ...(numOf(data.asOfSeq) === undefined ? {} : { asOfSeq: numOf(data.asOfSeq) }),
+    ...numOf(data.asOfSeq) === undefined ? {} : { asOfSeq: numOf(data.asOfSeq) },
     parts: {
-      ...(head === null || head === undefined ? {} : { head }),
-      ...(systemArchive === undefined ? {} : { systemArchive }),
-      ...(series === undefined ? {} : { series }),
-      ...(recentRows === undefined || recentEvents === undefined
+      ...head === null || head === undefined ? {} : { head },
+      ...systemArchive === undefined ? {} : { systemArchive },
+      ...series === undefined ? {} : { series },
+      ...recentRows === undefined || recentEvents === undefined
         ? {}
-        : { recent: { requests: recentRows, events: recentEvents } }),
-      ...(brief === undefined ? {} : { brief }),
-      ...(requests === undefined ? {} : { requests }),
-      ...(nodes === undefined ? {} : { nodes }),
-      ...(events === undefined ? {} : { events }),
-      ...(fileOps === undefined
+        : { recent: { requests: recentRows, events: recentEvents } },
+      ...brief === undefined ? {} : { brief },
+      ...requests === undefined ? {} : { requests },
+      ...nodes === undefined ? {} : { nodes },
+      ...events === undefined ? {} : { events },
+      ...fileOps === undefined
         ? {}
-        : { files: { fileOps, ...(fileOpsFloor === undefined ? {} : { fileOpsFloor }) } }),
-      ...(commandRows === undefined
+        : { files: { fileOps, ...fileOpsFloor === undefined ? {} : { fileOpsFloor } } },
+      ...commandRows === undefined
         ? {}
         : {
           commands: {
             commands: commandRows,
-            ...(commandsFloor === undefined ? {} : { commandsFloor }),
-            ...(stats === null
+            ...commandsFloor === undefined ? {} : { commandsFloor },
+            ...stats === null
               ? {}
               : {
                 commandStats: {
@@ -182,12 +182,12 @@ export function factsOf(value: unknown): FactsRead | null {
                   ms: numOf(stats.ms) ?? 0,
                   bg: numOf(stats.bg) ?? 0,
                 },
-              }),
+              },
           },
-        }),
-      ...(spans === undefined ? {} : { spans }),
+        },
+      ...spans === undefined ? {} : { spans },
     },
-    ...(missing === undefined || missing.length === 0 ? {} : { missing }),
+    ...missing === undefined || missing.length === 0 ? {} : { missing },
   }
 }
 
@@ -196,7 +196,7 @@ export function detailOf(value: unknown): ContextTimelineDetail | null {
   if (data === null) return null
   if (typeof data.rev !== 'number' || !Number.isFinite(data.rev) || data.rev < 0) return null
   const head = timelineOf(data.head)
-  return { rev: data.rev, ...(head !== null ? { head } : {}), ...collectionsOf(data) }
+  return { rev: data.rev, ...head !== null ? { head } : {}, ...collectionsOf(data) }
 }
 
 const HISTORY_PART_SET = new Set<HistoryPart>(HISTORY_PARTS)
@@ -225,8 +225,8 @@ export function historyOf(value: unknown): HistoryPage | null {
     total,
     atStart: data.atStart,
     atEnd: data.atEnd,
-    ...(beforeSeq === undefined ? {} : { beforeSeq }),
-    ...(beforeIndex === undefined ? {} : { beforeIndex }),
+    ...beforeSeq === undefined ? {} : { beforeSeq },
+    ...beforeIndex === undefined ? {} : { beforeIndex },
   }
 }
 

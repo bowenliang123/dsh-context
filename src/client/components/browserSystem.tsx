@@ -458,8 +458,8 @@ function SystemDocument(props: {
     skip: SEARCH_SKIP,
     deps: [format, prompt, deltaPrompt, layout, delta],
     onFound: (count, capped) => {
-      setMatchCount(prev => (prev === count ? prev : count))
-      setMatchCapped(prev => (prev === capped ? prev : capped))
+      setMatchCount(prev => prev === count ? prev : count)
+      setMatchCapped(prev => prev === capped ? prev : capped)
       setActive(current => {
         const next = clampActive(current, count)
         return current === next ? current : next

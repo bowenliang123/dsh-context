@@ -29,7 +29,7 @@ const AGENTS: readonly PulseFileScopeOption[] = [
 const MANY_AGENTS: readonly PulseFileScopeOption[] = Array.from({ length: 6 }, (_, index) => ({
   id: `agent-${index}`,
   name: `Agent ${index}`,
-  ...(index === 0 ? { hue: '#334455' } : {}),
+  ...index === 0 ? { hue: '#334455' } : {},
 }))
 
 function fileOp(seq: number, kind: FileOp['kind'], tool: string, over: Partial<FileOp> = {}): FileOp {

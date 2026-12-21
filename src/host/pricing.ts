@@ -155,6 +155,6 @@ export function injectionSourceName(source: MessageSource | null | undefined): s
 
 export function isInjection(source: MessageSource | null | undefined): source is MessageSource {
   return source !== null && source !== undefined
-    && ((typeof source.kind === 'string' && source.kind !== '' && source.kind !== 'user')
+    && (typeof source.kind === 'string' && source.kind !== '' && source.kind !== 'user'
       || typeof source.form === 'string')
 }

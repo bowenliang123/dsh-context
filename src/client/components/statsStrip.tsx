@@ -64,7 +64,7 @@ export function stripBandAt(bands: readonly { leftPct: number; widthPct: number 
   let hi = bands.length - 1
   let hit = 0
   while (lo <= hi) {
-    const mid = (lo + hi) >>> 1
+    const mid = lo + hi >>> 1
     if (bands[mid].leftPct <= pct) {
       hit = mid
       lo = mid + 1
@@ -109,13 +109,13 @@ export function StatsStrip(props: StripProps): ReactElement {
   const dense = bands.length > STRIP_DOM_MAX
   const hoverKey = props.hoverKey
   const baseGradient = useMemo(
-    () => (dense ? stripGradientOf(bands, null) : ''),
+    () => dense ? stripGradientOf(bands, null) : '',
     [dense, bands],
   )
   const hotGradient = useMemo(
-    () => (dense && hoverKey !== null && hoverKey !== undefined
+    () => dense && hoverKey !== null && hoverKey !== undefined
       ? stripGradientOf(bands, hoverKey)
-      : ''),
+      : '',
     [dense, bands, hoverKey],
   )
   const hovering = hoverKey !== null && hoverKey !== undefined && bands.some(band => band.key === hoverKey)

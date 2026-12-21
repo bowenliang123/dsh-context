@@ -36,7 +36,7 @@ function factsBody(
     rev,
     live: true,
     parts: {
-      files: { fileOps: files, ...(filesFloor === undefined ? {} : { fileOpsFloor: filesFloor }) },
+      files: { fileOps: files, ...filesFloor === undefined ? {} : { fileOpsFloor: filesFloor } },
     },
   }
 }

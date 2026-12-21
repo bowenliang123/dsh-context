@@ -80,7 +80,7 @@ class OverviewFolder {
       activity: this.activity.wire.viewSchema.parse(this.activity.wire.view(this.activityState)),
       lastPromptAt: this.lastPromptAt,
       blank: this.blank,
-      ...(this.title === null ? {} : { title: this.title }),
+      ...this.title === null ? {} : { title: this.title },
     }
   }
 }
@@ -227,7 +227,7 @@ export function createFoldPool(spawnWorker: () => Worker = spawnFoldWorker, opti
         activity: data.activity,
         lastPromptAt: typeof data.lastPromptAt === 'number' && Number.isFinite(data.lastPromptAt) ? data.lastPromptAt : 0,
         blank: data.blank === true,
-        ...(typeof data.title === 'string' && data.title !== '' ? { title: data.title } : {}),
+        ...typeof data.title === 'string' && data.title !== '' ? { title: data.title } : {},
       })
       pump()
     })

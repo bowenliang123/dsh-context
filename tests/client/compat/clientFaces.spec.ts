@@ -60,7 +60,7 @@ function mountTab(ctx: TestClientCtx) {
   const nodes = convNodes()
   const props: SessionStandardProps = {
     sessionId: 's-face',
-    useProjection: (key: string) => (key === 'contextTimeline' ? timeline() : undefined),
+    useProjection: (key: string) => key === 'contextTimeline' ? timeline() : undefined,
     useChat: chatSeat(nodes),
   }
   return mount(h(View, props))

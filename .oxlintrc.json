@@ -337,6 +337,13 @@
             "requireForBlockBody": false
           }
         ],
+        "@stylistic/no-extra-parens": [
+          "error",
+          "all",
+          {
+            "ignoreJSX": "all"
+          }
+        ],
         "@stylistic/member-delimiter-style": [
           "error",
           {
@@ -444,6 +451,13 @@
           "as-needed",
           {
             "requireForBlockBody": false
+          }
+        ],
+        "@stylistic/no-extra-parens": [
+          "error",
+          "all",
+          {
+            "ignoreJSX": "all"
           }
         ],
         "@stylistic/max-len": [

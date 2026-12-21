@@ -37,7 +37,7 @@ function familySessions(team: unknown = TEAM) {
       },
     },
   }
-  return { list: { getSnapshot: (): unknown => snapshot, subscribe: (): (() => void) => () => {} } }
+  return { list: { getSnapshot: (): unknown => snapshot, subscribe: (): () => void => () => {} } }
 }
 
 function stubFleetRoute(): void {
@@ -467,7 +467,7 @@ describe('Multi-Agent Fleet', () => {
       tasks: [{ id: 'task-2', subject: 'burst task', description: '', status: 'in_progress', ownerId: 'q2', blockedBy: [], writeScopes: [], ready: true, writeScopeWarnings: [] }],
     }
     const byId = Object.fromEntries(Array.from({ length: 10 }, (_, index) => [`q${index}`, {
-      ...(index > 0 ? { parentId: 'q0', origin: 'subagent' } : {}),
+      ...index > 0 ? { parentId: 'q0', origin: 'subagent' } : {},
       displayTitle: `Agent ${index}`,
       running: index === 1,
       updatedAt: 10 - index,
@@ -817,7 +817,7 @@ describe('Multi-Agent Fleet', () => {
       byId: Object.fromEntries(Array.from({ length: count }, (_, index) => {
         const id = index === 0 ? 'root' : `large-${index}`
         return [id, {
-          ...(index > 0 ? { parentId: 'root', origin: 'subagent' } : {}),
+          ...index > 0 ? { parentId: 'root', origin: 'subagent' } : {},
           displayTitle: `Agent ${index}`,
           running: true,
           updatedAt: 300 - index,
@@ -841,7 +841,7 @@ describe('Multi-Agent Fleet', () => {
     const face = {
       list: {
         getSnapshot: (): unknown => snapshot,
-        subscribe: (fn: () => void): (() => void) => {
+        subscribe: (fn: () => void): () => void => {
           listeners.add(fn)
           return () => { listeners.delete(fn) }
         },

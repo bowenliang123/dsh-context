@@ -38,7 +38,7 @@ type CollectionPart = 'nodes' | 'archive' | 'files' | 'spans'
 type CollectionState = 'loading' | 'ready' | 'failed'
 
 function emptyDetail(rev: number, head?: ContextTimeline, requests?: RequestRecord[]): ContextTimelineDetail {
-  return { rev, ...(head === undefined ? {} : { head }), requests: requests ?? [], events: [], nodes: [], droppedNodes: 0, archive: [] }
+  return { rev, ...head === undefined ? {} : { head }, requests: requests ?? [], events: [], nodes: [], droppedNodes: 0, archive: [] }
 }
 
 function seriesHasBreakdown(series: readonly RequestRecord[]): boolean {
@@ -95,10 +95,10 @@ function mergeFactsInto(detail: ContextTimelineDetail, facts: FactsRead): Contex
   const parts = facts.parts
   const next: ContextTimelineDetail = {
     ...detail,
-    ...(parts.requests === undefined ? {} : { requests: parts.requests }),
-    ...(parts.systemArchive === undefined ? {} : { systemArchive: parts.systemArchive }),
-    ...(parts.events === undefined ? {} : { events: parts.events }),
-    ...(parts.nodes === undefined
+    ...parts.requests === undefined ? {} : { requests: parts.requests },
+    ...parts.systemArchive === undefined ? {} : { systemArchive: parts.systemArchive },
+    ...parts.events === undefined ? {} : { events: parts.events },
+    ...parts.nodes === undefined
       ? {}
       : {
         nodes: parts.nodes.nodes,
@@ -106,14 +106,14 @@ function mergeFactsInto(detail: ContextTimelineDetail, facts: FactsRead): Contex
         archive: parts.nodes.archive,
         surfaceFloor: parts.nodes.surfaceFloor,
         archiveFloor: parts.nodes.archiveFloor,
-      }),
-    ...(parts.files === undefined
+      },
+    ...parts.files === undefined
       ? {}
-      : { fileOps: parts.files.fileOps, fileOpsFloor: parts.files.fileOpsFloor }),
-    ...(parts.commands === undefined
+      : { fileOps: parts.files.fileOps, fileOpsFloor: parts.files.fileOpsFloor },
+    ...parts.commands === undefined
       ? {}
-      : { commands: parts.commands.commands, commandsFloor: parts.commands.commandsFloor, commandStats: parts.commands.commandStats }),
-    ...(parts.spans === undefined ? {} : { spans: parts.spans }),
+      : { commands: parts.commands.commands, commandsFloor: parts.commands.commandsFloor, commandStats: parts.commands.commandStats },
+    ...parts.spans === undefined ? {} : { spans: parts.spans },
   }
   return next
 }
@@ -398,7 +398,7 @@ export class DetailStore {
   private retryCollections(): void {
     for (const part of ['archive', 'nodes', 'files', 'spans'] as const) {
       const state = this.collectionStates.get(part)
-      if (state === 'failed' || (state === 'ready' && this.collectionRevs.get(part) !== this.acceptedRev))
+      if (state === 'failed' || state === 'ready' && this.collectionRevs.get(part) !== this.acceptedRev)
         this.pendingCollections.add(part)
     }
     this.runCollectionQueue()
@@ -495,7 +495,7 @@ export class DetailStore {
     this.fetchWantedParts()
   }
 
-  readonly subscribe = (fn: () => void): (() => void) => {
+  readonly subscribe = (fn: () => void): () => void => {
     this.listeners.add(fn)
     if (this.parked) {
       this.parked = false
@@ -896,7 +896,7 @@ export function detailBytesOf(detail: ContextTimelineDetail): number {
 
 const stores = makeRetentionCache<string, DetailStore>('detailStores', {
   sizeOf: store => store.byteSize,
-  weightOf: store => (store.hasPayload ? 1 : 0),
+  weightOf: store => store.hasPayload ? 1 : 0,
   evictable: store => !store.active,
   onEvict: store => { store.release() },
 })

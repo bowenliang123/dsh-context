@@ -144,7 +144,7 @@ export function useCommandLog(
   return {
     records,
     status: fill.status,
-    ...(fill.status === 'loading' && fill.total !== undefined ? { total: fill.total } : {}),
+    ...fill.status === 'loading' && fill.total !== undefined ? { total: fill.total } : {},
     retry,
     resume,
   }

@@ -49,7 +49,7 @@ export function makeFactsFetchers(sessionId: string, signal?: AbortSignal): Fact
   if (sessionId === '') return undefined
   const read = (parts: readonly (FactPart | 'head' | 'series' | 'systemArchive')[], window?: FactWindow): Promise<CoreRead | null> => postRoute(
     FACTS_ROUTE,
-    { sessionId, parts, ...(window === undefined ? {} : { window }) },
+    { sessionId, parts, ...window === undefined ? {} : { window } },
     value => factsOf(value) ?? detailOf(value),
     { label: 'facts', signal },
   )
@@ -58,9 +58,9 @@ export function makeFactsFetchers(sessionId: string, signal?: AbortSignal): Fact
     {
       sessionId,
       part,
-      ...(cursor?.beforeSeq === undefined ? {} : { beforeSeq: cursor.beforeSeq }),
-      ...(cursor?.beforeIndex === undefined ? {} : { beforeIndex: cursor.beforeIndex }),
-      ...(limit === undefined ? {} : { limit }),
+      ...cursor?.beforeSeq === undefined ? {} : { beforeSeq: cursor.beforeSeq },
+      ...cursor?.beforeIndex === undefined ? {} : { beforeIndex: cursor.beforeIndex },
+      ...limit === undefined ? {} : { limit },
     },
     historyOf,
     { label: 'history', signal },

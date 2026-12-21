@@ -21,11 +21,11 @@ export interface AttachmentKit {
 function imageRefOf(ref: AttachmentRef): ImageRefLike {
   return {
     attachmentId: ref.attachmentId,
-    ...(ref.name !== undefined ? { name: ref.name } : {}),
-    ...(ref.bytes !== undefined ? { bytes: ref.bytes } : {}),
-    ...(ref.width !== undefined ? { width: ref.width } : {}),
-    ...(ref.height !== undefined ? { height: ref.height } : {}),
-    ...(ref.originalDimensions !== undefined ? { originalDimensions: ref.originalDimensions } : {}),
+    ...ref.name !== undefined ? { name: ref.name } : {},
+    ...ref.bytes !== undefined ? { bytes: ref.bytes } : {},
+    ...ref.width !== undefined ? { width: ref.width } : {},
+    ...ref.height !== undefined ? { height: ref.height } : {},
+    ...ref.originalDimensions !== undefined ? { originalDimensions: ref.originalDimensions } : {},
   }
 }
 
@@ -177,7 +177,7 @@ export function makeAttachmentSection(kit: ViewKit): AttachmentKit['Section'] {
       setPending(ref.attachmentId)
       setFailed(null)
       void open(ref).then(taken => {
-        setPending(cur => (cur === ref.attachmentId ? null : cur))
+        setPending(cur => cur === ref.attachmentId ? null : cur)
         setFailed(taken ? null : ref.attachmentId)
       })
     }, [open])

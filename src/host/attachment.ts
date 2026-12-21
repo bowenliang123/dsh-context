@@ -86,11 +86,11 @@ async function imageAliasOf(store: AttachmentStoreFace | undefined, ref: Attachm
   try {
     objectPath = store.imageHostPath({
       attachmentId: ref.attachmentId,
-      ...(ref.mediaType !== undefined ? { mediaType: ref.mediaType } : {}),
-      ...(ref.bytes !== undefined ? { bytes: ref.bytes } : {}),
-      ...(ref.width !== undefined ? { width: ref.width } : {}),
-      ...(ref.height !== undefined ? { height: ref.height } : {}),
-      ...(ref.name !== undefined ? { name: ref.name } : {}),
+      ...ref.mediaType !== undefined ? { mediaType: ref.mediaType } : {},
+      ...ref.bytes !== undefined ? { bytes: ref.bytes } : {},
+      ...ref.width !== undefined ? { width: ref.width } : {},
+      ...ref.height !== undefined ? { height: ref.height } : {},
+      ...ref.name !== undefined ? { name: ref.name } : {},
     })
   } catch {
     return null

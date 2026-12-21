@@ -136,32 +136,32 @@ export function makeOverviewTally(kit: ViewKit): (props: OverviewTallyProps) => 
         scope={props.scope}
         summary={t(face.summary, { n: fmt(stats.length), runs: fmt(total) })}
       >
-        {stats.length === 0 ? (
+        {stats.length === 0 ?
           props.pending === true
             ? <SkeletonRows rows={6} className="lc-ov-tallies-skel" />
             : <div className="lc-empty">{t(face.empty)}</div>
-        ) : (
-          <div className="lc-ov-tallies" role="group" aria-label={title}>
-            {shown.map(s => {
-              const pinned = props.selected === s.name
-              return (
-                <TallyRow
-                  key={s.name}
-                  name={s.name}
-                  count={fmt(s.n)}
-                  share={shareOf(s.n, max)}
-                  color={nameColorOf(s.name)}
-                  selected={pinned}
-                  title={`${t(face.count, { n: fmt(s.n) })} · ${t(face.sessions, { n: fmt(s.sessions) })}`}
-                  onSelect={() => { props.onSelect?.(pinned ? null : s.name) }}
-                />
-              )
-            })}
-            {hidden > 0 && (
-              <div className="lc-ov-tally-more">{t(face.more, { n: fmt(hidden) })}</div>
-            )}
-          </div>
-        )}
+          : (
+            <div className="lc-ov-tallies" role="group" aria-label={title}>
+              {shown.map(s => {
+                const pinned = props.selected === s.name
+                return (
+                  <TallyRow
+                    key={s.name}
+                    name={s.name}
+                    count={fmt(s.n)}
+                    share={shareOf(s.n, max)}
+                    color={nameColorOf(s.name)}
+                    selected={pinned}
+                    title={`${t(face.count, { n: fmt(s.n) })} · ${t(face.sessions, { n: fmt(s.sessions) })}`}
+                    onSelect={() => { props.onSelect?.(pinned ? null : s.name) }}
+                  />
+                )
+              })}
+              {hidden > 0 && (
+                <div className="lc-ov-tally-more">{t(face.more, { n: fmt(hidden) })}</div>
+              )}
+            </div>
+          )}
       </TallyCard>
     )
   }

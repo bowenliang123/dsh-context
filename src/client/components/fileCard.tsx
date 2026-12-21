@@ -117,7 +117,7 @@ export function makeFileCard(kit: ViewKit, settings: ContextSettings): Component
       [agentIndex],
     )
     const displayOf = useCallback(
-      (e: FileEntry): string => (e.pattern === true ? e.path : displayPathOf(e.path, workspace)),
+      (e: FileEntry): string => e.pattern === true ? e.path : displayPathOf(e.path, workspace),
       [workspace],
     )
     const entries = useMemo(() => mergeByDisplay(activity.entries, workspace), [activity.entries, workspace])
@@ -128,14 +128,14 @@ export function makeFileCard(kit: ViewKit, settings: ContextSettings): Component
     }, [displayOf, entries, query])
     const shown = useMemo(() => {
       const byLatest = (a: FileEntry, b: FileEntry): number => (b.ops[0]?.seq ?? 0) - (a.ops[0]?.seq ?? 0)
-      const byPath = (a: FileEntry, b: FileEntry): number => (a.path < b.path ? -1 : 1)
+      const byPath = (a: FileEntry, b: FileEntry): number => a.path < b.path ? -1 : 1
       const linesOf = (e: FileEntry): number => e.added + e.removed
       const keyOf = (e: FileEntry): number =>
         filter === 'read' ? e.reads : filter === 'write' ? e.writes : filter === 'search' ? e.searches : e.ops.length
       const byName = (a: FileEntry, b: FileEntry): number => {
         const an = baseNameOf(displayOf(a))
         const bn = baseNameOf(displayOf(b))
-        return an !== bn ? (an < bn ? -1 : 1) : byPath(a, b)
+        return an !== bn ? an < bn ? -1 : 1 : byPath(a, b)
       }
       const byVolume = (key: (e: FileEntry) => number, tie: (a: FileEntry, b: FileEntry) => number) =>
         (a: FileEntry, b: FileEntry): number => key(b) - key(a) || tie(a, b)
@@ -230,7 +230,7 @@ export function makeFileCard(kit: ViewKit, settings: ContextSettings): Component
                 className={`lc-gran-btn${filter === c.key ? ' lc-gran-on' : ''}${c.key === 'image' ? '' : ` lc-fa-chip-${c.key}`}`}
                 aria-pressed={filter === c.key}
                 title={t('files.chipTip', { files: c.files, ops: c.ops })}
-                onClick={() => { setFilter(cur => (cur === c.key ? 'all' : c.key)) }}
+                onClick={() => { setFilter(cur => cur === c.key ? 'all' : c.key) }}
               >
                 {t(`files.kind.${c.key}`)}
                 <b className="lc-fa-n">{fmt(c.ops)}</b>
@@ -285,7 +285,7 @@ export function makeFileCard(kit: ViewKit, settings: ContextSettings): Component
                 const glyph = glyphOf(e.path, e.form)
                 const abs = e.pattern === true ? undefined : absPathOf(e.path, workspace)
                 const previewable = props.onPreview !== undefined && e.pattern !== true && e.form !== 'dir'
-                const openable = previewable || (abs !== undefined && props.onOpen !== undefined)
+                const openable = previewable || abs !== undefined && props.onOpen !== undefined
                 const bodyId = bodyIdOf(index)
                 const involvedAgents: FileAgentIdentity[] = []
                 const seenAgents = new Set<string>()

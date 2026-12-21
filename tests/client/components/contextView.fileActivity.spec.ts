@@ -52,8 +52,8 @@ describe('ContextView — file activity card', () => {
     const m = await mount(h(View, {
       sessionId,
       useProjection: projectionsFor(fileTimeline()),
-      useChat: (sel =>
-        sel({ legacy: { nodes: fileConv } })),
+      useChat: sel =>
+        sel({ legacy: { nodes: fileConv } }),
     }))
     const card = queryAll(m.container, '.lc-card').find(c => text(c).includes(DICT_EN['files.title']))
     assert.ok(card !== undefined)
@@ -142,8 +142,8 @@ describe('ContextView — file activity card', () => {
     const m = await mount(h(View, {
       sessionId: 'sv-ptc-locate',
       useProjection: projectionsFor(ptcTimeline),
-      useChat: (sel =>
-        sel({ legacy: { nodes: ptcConv } })),
+      useChat: sel =>
+        sel({ legacy: { nodes: ptcConv } }),
     }))
     const card = queryAll(m.container, '.lc-card').find(c => text(c).includes(DICT_EN['files.title']))
     assert.ok(card !== undefined)
@@ -172,7 +172,7 @@ describe('ContextView — file activity card', () => {
             },
           },
         },
-        ...(sidebarRight === undefined ? {} : { sidebarRight }),
+        ...sidebarRight === undefined ? {} : { sidebarRight },
       },
     })
     return { ctx, opened, calls }
@@ -186,8 +186,8 @@ describe('ContextView — file activity card', () => {
     const m = await mount(h(View, {
       sessionId,
       useProjection: projectionsFor(fileTimeline()),
-      useChat: (sel =>
-        sel({ legacy: { nodes: conv } })),
+      useChat: sel =>
+        sel({ legacy: { nodes: conv } }),
     }))
     await flush()
     const card = queryAll(m.container, '.lc-card').find(c => text(c).includes(DICT_EN['files.title']))
@@ -537,8 +537,8 @@ describe('ContextView — targeted content fetch and image loading', () => {
     const m = await mount(h(View, {
       sessionId: 'sv-page',
       useProjection: projectionsFor(timeline({ nodes: [{ seq: 1, cat: 'user', tokens: 5, text: 'old msg' }] })),
-      useChat: (sel =>
-        sel({ legacy: { nodes: [] } })),
+      useChat: sel =>
+        sel({ legacy: { nodes: [] } }),
     }))
     const catRow = queryAll(m.container, '.lc-br-cat-row').find(r => text(r).includes(DICT_EN['cat.user']))
     assert.ok(catRow !== undefined)
@@ -595,8 +595,8 @@ describe('ContextView — targeted content fetch and image loading', () => {
     const m = await mount(h(View, {
       sessionId: 'sv-nopage',
       useProjection: projectionsFor(timeline({ nodes: [{ seq: 1, cat: 'user', tokens: 5, text: 'old msg' }] })),
-      useChat: (sel =>
-        sel({ legacy: { nodes: [] } })),
+      useChat: sel =>
+        sel({ legacy: { nodes: [] } }),
     }))
     const catRow = queryAll(m.container, '.lc-br-cat-row').find(r => text(r).includes(DICT_EN['cat.user']))
     assert.ok(catRow !== undefined)
@@ -621,14 +621,14 @@ describe('ContextView — targeted content fetch and image loading', () => {
     const m = await mount(h(View, {
       sessionId: 'sv-img',
       useProjection: projectionsFor(timeline({ images: 1, nodes: [{ seq: 1, cat: 'user', tokens: 400, text: 'see this', imgs: 1 }] })),
-      useChat: (sel =>
+      useChat: sel =>
         sel({
           legacy: { nodes: [{
             kind: 'user',
             seq: 1,
             content: [{ type: 'image', attachment: { attachmentId: 'att-1', name: 'pic.png', bytes: 2048, width: 640, height: 480 } }],
           }] },
-        })),
+        }),
     }))
     const catRow = queryAll(m.container, '.lc-br-cat-row').find(r => text(r).includes(DICT_EN['cat.user']))
     assert.ok(catRow !== undefined)
@@ -715,8 +715,8 @@ async function mountCommands(sessionId: string, commands: CommandRecord[]) {
   const m = await mount(h(View, {
     sessionId,
     useProjection: projectionsFor(commandTimeline(commands)),
-    useChat: (sel =>
-      sel({ legacy: { nodes: [] } })),
+    useChat: sel =>
+      sel({ legacy: { nodes: [] } }),
   }))
   const card = queryAll(m.container, '.lc-card').find(c => c.className.includes('lc-cmd-card'))
   assert.ok(card !== undefined)
@@ -805,8 +805,8 @@ describe('ContextView — command panel', () => {
     const m = await mount(h(View, {
       sessionId: 'sv-cmds-gone',
       useProjection: projectionsFor(goneTimeline),
-      useChat: (sel =>
-        sel({ legacy: { nodes: [] } })),
+      useChat: sel =>
+        sel({ legacy: { nodes: [] } }),
     }))
     try {
       const card = queryAll(m.container, '.lc-card').find(c => c.className.includes('lc-cmd-card'))

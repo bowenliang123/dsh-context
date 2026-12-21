@@ -81,7 +81,7 @@ describe('useFleetDetails — progressive family loading', () => {
     vi.spyOn(cache, 'fetchSummary').mockResolvedValue(summary)
     const calls: { ids: readonly string[]; mode: string; rootId?: string }[] = []
     vi.spyOn(cache, 'fetchBatch').mockImplementation((ids, mode, rootId) => {
-      calls.push({ ids: [...ids], mode, ...(rootId === undefined ? {} : { rootId }) })
+      calls.push({ ids: [...ids], mode, ...rootId === undefined ? {} : { rootId } })
       const rows: Record<string, FleetDetail> = {}
       for (const id of ids) {
         rows[id] = detailWith({

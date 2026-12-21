@@ -16,7 +16,7 @@ import {
 import type { TimingTotals } from '../../src/shared/types'
 import { ctxWith } from './helpers/servicesCtx'
 
-const useChatOf = (snapshot: unknown) => (<T>(sel: (s: unknown) => T) => sel(snapshot))
+const useChatOf = (snapshot: unknown) => <T>(sel: (s: unknown) => T) => sel(snapshot)
 describe('conversationNodesOf — the chat-seat window join', () => {
   const nodes: ConversationNodeLike[] = [{ kind: 'user', seq: 1 }, { kind: 'assistant', seq: 2 }]
 

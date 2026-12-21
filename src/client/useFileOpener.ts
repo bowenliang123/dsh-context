@@ -9,7 +9,7 @@ export function useFileOpener(ctx: ClientCtx): ((path: string) => void) | undefi
     void canOpenPathsOf(ctx).then(can => { if (live) setCanOpenPaths(can) })
     return () => { live = false }
   }, [ctx])
-  return useMemo(() => (canOpenPaths ? openPathVia(ctx) : undefined), [canOpenPaths, ctx])
+  return useMemo(() => canOpenPaths ? openPathVia(ctx) : undefined, [canOpenPaths, ctx])
 }
 
 export function useFilePreview(

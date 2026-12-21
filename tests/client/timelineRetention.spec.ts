@@ -598,7 +598,7 @@ function registry(): { definitions: SidebarTabDefinitionLike[]; disposed: number
   const rec = {
     definitions: [] as SidebarTabDefinitionLike[],
     disposed: 0,
-    register: (definition: SidebarTabDefinitionLike): (() => void) => {
+    register: (definition: SidebarTabDefinitionLike): () => void => {
       rec.definitions.push(definition)
       return () => { rec.disposed += 1 }
     },
@@ -700,7 +700,7 @@ describe('watchSidebarContextTab — the optional registration', () => {
         sessions: {
           list: {
             getSnapshot: (): unknown => snapshot,
-            subscribe: (): (() => void) => () => {},
+            subscribe: (): () => void => () => {},
           },
         },
       },
@@ -711,9 +711,9 @@ describe('watchSidebarContextTab — the optional registration', () => {
     const component = ctx.slots.of('sidebar.right.pane.tab')[0].component
     const m = await mount(component({
       sessionId: 's-1',
-      useProjection: (key: string) => (key === 'contextTimeline'
+      useProjection: (key: string) => key === 'contextTimeline'
         ? { ok: true, current: { system: 10, tools: 20, user: 30, inject: 0, skill: 0, assistant: 0, tool: 0, total: 60 }, requests: [], events: [], nodes: [], droppedNodes: 0, archive: [] }
-        : undefined),
+        : undefined,
     }) as ReactElement)
     assertElementExists(m.container, '.lc-agents', 'the panel keeps the family card')
     assert.ok(text(m.container).includes(DICT_EN['agents.solo']), 'and renders it with real data')

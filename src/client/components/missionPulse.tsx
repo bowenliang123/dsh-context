@@ -222,7 +222,7 @@ const PulseTasks = memo((props: PulseTasksProps): ReactElement => {
   const revealedRef = useRef<string | null>(null)
   const pendingRevealRef = useRef<string | null>(null)
   const shownItems = useMemo(
-    () => (phase === 'all' ? props.visibleItems : props.visibleItems.filter(item => pulseWorkPhaseOf(item) === phase)),
+    () => phase === 'all' ? props.visibleItems : props.visibleItems.filter(item => pulseWorkPhaseOf(item) === phase),
     [phase, props.visibleItems],
   )
   const groups: readonly PulseWorkGroup[] = useMemo(() => pulseWorkGroupsOf(shownItems), [shownItems])
@@ -569,7 +569,7 @@ export function MissionPulse(props: MissionPulseProps): ReactElement {
   const [laneQuery, setLaneQuery] = useState('')
   const [workQuery, setWorkQuery] = useState('')
   const runningOnlyIds = useMemo(
-    () => (runningOnly ? runningOnlyNodeIdsOf(props.forest) : null),
+    () => runningOnly ? runningOnlyNodeIdsOf(props.forest) : null,
     [props.forest, runningOnly],
   )
   const agentOf = useMemo(
@@ -654,7 +654,7 @@ export function MissionPulse(props: MissionPulseProps): ReactElement {
         return {
           agent,
           active: running.has(agent.id) || communicating.has(agent.id) || structural.has(agent.id),
-          ...(stats !== undefined ? { stats } : {}),
+          ...stats !== undefined ? { stats } : {},
         }
       }),
       links,
@@ -740,7 +740,7 @@ export function MissionPulse(props: MissionPulseProps): ReactElement {
     return null
   }, [selectedAgent, taskFilterId, taskOwnerId])
   const visibleFileAgents = useMemo<readonly string[] | null>(
-    () => (fileAgents === null ? null : fileAgents.filter(id => fleetAgentIds.has(id))),
+    () => fileAgents === null ? null : fileAgents.filter(id => fleetAgentIds.has(id)),
     [fileAgents, fleetAgentIds],
   )
   const effectiveAgents = scopedAgents ?? visibleFileAgents
@@ -758,14 +758,14 @@ export function MissionPulse(props: MissionPulseProps): ReactElement {
         label: taskFilterTask === undefined
           ? t('fleet.pulse.taskFilter', { id: pulseTaskBadgeOf(taskFilterId) })
           : `${t('fleet.pulse.taskFilter', { id: pulseTaskBadgeOf(taskFilterTask.id) })} · ${taskFilterTask.subject}`,
-        ...(taskOwnerScope !== null ? { hue: taskOwnerScope.hue, agentIds: [taskOwnerScope.id] } : { agentIds: [] }),
+        ...taskOwnerScope !== null ? { hue: taskOwnerScope.hue, agentIds: [taskOwnerScope.id] } : { agentIds: [] },
         onClear: clearTaskFilter,
       }
       : null
   const effectiveAgentIds = useMemo<readonly string[]>(
-    () => (effectiveAgents === null
+    () => effectiveAgents === null
       ? fileScopeOptions.map(agent => agent.id)
-      : effectiveAgents.filter(id => fleetAgentIds.has(id))),
+      : effectiveAgents.filter(id => fleetAgentIds.has(id)),
     [effectiveAgents, fileScopeOptions, fleetAgentIds],
   )
   const revisionOf = useMemo(

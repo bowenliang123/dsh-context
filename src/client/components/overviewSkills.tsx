@@ -127,7 +127,7 @@ export function makeOverviewSkills(kit: ViewKit): (props: OverviewSkillsProps) =
     const pinnedInfo = selected === null || selected === undefined
       ? undefined
       : props.catalog?.get(selected)
-    const detail = selected === null || selected === undefined || (pinnedInfo === undefined && pinnedStat === undefined)
+    const detail = selected === null || selected === undefined || pinnedInfo === undefined && pinnedStat === undefined
       ? null
       : {
         name: selected,
@@ -211,40 +211,40 @@ export function makeOverviewSkills(kit: ViewKit): (props: OverviewSkillsProps) =
         summary={t('ov.skills.summary', { skills: fmt(stats.length), loads: fmt(total) })}
       >
         {!pinnedRowVisible && detailBlock}
-        {stats.length === 0 ? (
+        {stats.length === 0 ?
           props.pending === true
             ? <SkeletonRows rows={6} className="lc-ov-tallies-skel" />
             : <div className="lc-empty">{t('ov.skills.empty')}</div>
-        ) : (
-          <div className="lc-ov-tallies" role="group" aria-label={t('stats.skills')}>
-            {stats.slice(0, MAX_ROWS).map(s => {
-              const color = skillColorOf(s.name)
-              const pinned = props.selected === s.name
-              const rowButton = (
-                <TallyRow
-                  name={s.name}
-                  count={fmt(s.n)}
-                  share={shareOf(s.n, max)}
-                  color={color}
-                  selected={pinned}
-                  describedBy={hoverRow?.name === s.name ? TIP_ID : undefined}
-                  onSelect={() => { props.onSelect?.(pinned ? null : s.name) }}
-                  onAnchor={el => {
-                    const r = el.getBoundingClientRect()
-                    setHoverRow({ name: s.name, rect: { left: r.left, top: r.top, width: r.width, bottom: r.bottom } })
-                  }}
-                  onRelease={() => { setHoverRow(null) }}
-                />
-              )
-              return pinned
-                ? <div key={s.name} className="lc-ov-skill-unit">{rowButton}{detailBlock}</div>
-                : <Fragment key={s.name}>{rowButton}</Fragment>
-            })}
-            {stats.length > MAX_ROWS && (
-              <div className="lc-ov-tally-more">{t('ov.skills.more', { n: stats.length - MAX_ROWS })}</div>
-            )}
-          </div>
-        )}
+          : (
+            <div className="lc-ov-tallies" role="group" aria-label={t('stats.skills')}>
+              {stats.slice(0, MAX_ROWS).map(s => {
+                const color = skillColorOf(s.name)
+                const pinned = props.selected === s.name
+                const rowButton = (
+                  <TallyRow
+                    name={s.name}
+                    count={fmt(s.n)}
+                    share={shareOf(s.n, max)}
+                    color={color}
+                    selected={pinned}
+                    describedBy={hoverRow?.name === s.name ? TIP_ID : undefined}
+                    onSelect={() => { props.onSelect?.(pinned ? null : s.name) }}
+                    onAnchor={el => {
+                      const r = el.getBoundingClientRect()
+                      setHoverRow({ name: s.name, rect: { left: r.left, top: r.top, width: r.width, bottom: r.bottom } })
+                    }}
+                    onRelease={() => { setHoverRow(null) }}
+                  />
+                )
+                return pinned
+                  ? <div key={s.name} className="lc-ov-skill-unit">{rowButton}{detailBlock}</div>
+                  : <Fragment key={s.name}>{rowButton}</Fragment>
+              })}
+              {stats.length > MAX_ROWS && (
+                <div className="lc-ov-tally-more">{t('ov.skills.more', { n: stats.length - MAX_ROWS })}</div>
+              )}
+            </div>
+          )}
         {hoverTip}
       </TallyCard>
     )

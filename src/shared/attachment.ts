@@ -55,8 +55,8 @@ export function attachmentOf(block: unknown): AttachmentRef | null {
     return {
       kind: 'file',
       attachmentId: a.attachmentId,
-      ...(name !== undefined ? { name } : {}),
-      ...(bytes !== undefined ? { bytes } : {}),
+      ...name !== undefined ? { name } : {},
+      ...bytes !== undefined ? { bytes } : {},
     }
   }
   const origDims = dimensionsOf(a.originalDimensions)
@@ -66,12 +66,12 @@ export function attachmentOf(block: unknown): AttachmentRef | null {
   return {
     kind: 'image',
     attachmentId: a.attachmentId,
-    ...(name !== undefined ? { name } : {}),
-    ...(mediaType !== undefined ? { mediaType } : {}),
-    ...(bytes !== undefined ? { bytes } : {}),
-    ...(width !== undefined ? { width } : {}),
-    ...(height !== undefined ? { height } : {}),
-    ...(origDims !== undefined ? { originalDimensions: origDims } : {}),
+    ...name !== undefined ? { name } : {},
+    ...mediaType !== undefined ? { mediaType } : {},
+    ...bytes !== undefined ? { bytes } : {},
+    ...width !== undefined ? { width } : {},
+    ...height !== undefined ? { height } : {},
+    ...origDims !== undefined ? { originalDimensions: origDims } : {},
   }
 }
 

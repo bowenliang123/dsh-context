@@ -375,7 +375,7 @@ describe('the full-session head counters', () => {
     ])
     const parsed = drive.def.stateSchema.parse(structuredClone(drive.state))
     assert.deepEqual(parsed, structuredClone(drive.state))
-    assert.equal((parsed).totals?.turns, 1)
+    assert.equal(parsed.totals?.turns, 1)
   })
 })
 })

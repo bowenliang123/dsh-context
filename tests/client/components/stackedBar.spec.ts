@@ -19,7 +19,7 @@ const Legend = makeLegend(kit)
   afterEach(() => { vi.unstubAllGlobals() })
 
 function part(key: string, value: number, raw?: number): PartsPart {
-  return { key, color: '#123456', value, ...(raw !== undefined ? { raw } : {}) }
+  return { key, color: '#123456', value, ...raw !== undefined ? { raw } : {} }
 }
 
 function HoverHarness(props: { parts: PartsPart[]; max?: number; minBand?: number; reserve?: ContextReserve }) {
@@ -625,7 +625,7 @@ describe('RequestDetail header', () => {
     assert.ok(head.includes('Duration 45.2s'), 'the step duration in the shared formatter')
     const duration = queryAll(m.container, '.lc-detail-head .lc-detail-metric').find(el => text(el).startsWith('Duration'))
     assert.ok(duration?.getAttribute('title')?.includes('Step start to end'), 'the duration chip names its step window')
-    const ms = await mount(h(RequestDetail, { request: req({}), stepsOf: turn => (turn === 1 ? 7 : 1) }))
+    const ms = await mount(h(RequestDetail, { request: req({}), stepsOf: turn => turn === 1 ? 7 : 1 }))
     assert.ok(textOfElement(ms.container, '.lc-detail-head').includes('Turn 1 · Step 1 of 7'))
     await ms.unmount()
     const chips = queryAll(m.container, '.lc-legend .lc-chip')

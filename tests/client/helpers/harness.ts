@@ -30,11 +30,11 @@ class TestSlots implements SlotsService {
     return this.of(name).map(e => ({
       component: e.component,
       options: {
-        ...(e.registration.key !== undefined ? { key: e.registration.key } : {}),
-        ...(e.registration.id !== undefined ? { id: e.registration.id } : {}),
-        ...(e.registration.order !== undefined ? { order: e.registration.order } : {}),
+        ...e.registration.key !== undefined ? { key: e.registration.key } : {},
+        ...e.registration.id !== undefined ? { id: e.registration.id } : {},
+        ...e.registration.order !== undefined ? { order: e.registration.order } : {},
       },
-      ...(e.registration.locale !== undefined ? { locale: e.registration.locale } : {}),
+      ...e.registration.locale !== undefined ? { locale: e.registration.locale } : {},
     }))
   }
 

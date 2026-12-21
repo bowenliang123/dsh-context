@@ -22,7 +22,7 @@ interface CtxSpec {
 
 function ctxOf(spec: CtxSpec): FakeCtx {
   const { stateOf, logger, ...services } = spec
-  return fakeCtx(services, { ...(logger === undefined ? {} : { logger }), sessionProjections: { stateOf: stateOf ?? (() => {}) } })
+  return fakeCtx(services, { ...logger === undefined ? {} : { logger }, sessionProjections: { stateOf: stateOf ?? (() => {}) } })
 }
 
 const call = (captured: FakeRoute, body: unknown): Promise<Record<string, unknown>> => postJson(captured, DETAIL_ROUTE, body)
@@ -30,7 +30,7 @@ const call = (captured: FakeRoute, body: unknown): Promise<Record<string, unknow
 const callRaw = (captured: FakeRoute, body: string): Promise<Record<string, unknown>> => postJson(captured, DETAIL_ROUTE, body)
 
 function sessionsWith(session: unknown): { get(id: string): unknown } {
-  return { get: (id: string) => (id === 's1' ? session : undefined) }
+  return { get: (id: string) => id === 's1' ? session : undefined }
 }
 
 function okSession(): object {
@@ -74,9 +74,9 @@ describe('the detail route', () => {
       connection: { fetch: { register: () => () => {} } },
       sessions: sessionsWith(okSession()),
       stateOf: () => state,
-      ...(events === null ? {} : {
+      ...events === null ? {} : {
         sessionQuery: { observeSession: () => Promise.resolve({ events, [Symbol.dispose]: () => {} }) },
-      }),
+      },
     })
   }
 
@@ -463,7 +463,7 @@ describe('createDetailGate projection reads', () => {
     const registry = vi.fn(() => 'registry')
     const gate = createDetailGate(ctxOf({ stateOf: registry }).ctx)
     const session = {}
-    gate.retain('contextTimeline', Promise.resolve({ stateOf: (s: unknown) => (s === session ? 'handle' : 'other') }))
+    gate.retain('contextTimeline', Promise.resolve({ stateOf: (s: unknown) => s === session ? 'handle' : 'other' }))
     await flush()
     assert.equal(gate.stateOf(session, 'contextTimeline'), 'handle')
     assert.equal(registry.mock.calls.length, 0)

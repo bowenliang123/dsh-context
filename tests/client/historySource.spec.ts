@@ -23,7 +23,7 @@ describe('history pages', () => {
   test('loads every request and event page into the detail payload and appends a tail refresh', async () => {
     const event = (seq: number): ContextEventRecord => injectEvent(seq, { time: T0 + seq })
     const page = <T>(rows: T[], first: number, total: number, atStart: boolean, beforeSeq: number | undefined, revision: number) =>
-      ({ rev: revision, live: true, part: 'requests' as const, rows, first, last: first + rows.length - 1, total, atStart, atEnd: !beforeSeq, ...(beforeSeq === undefined ? {} : { beforeSeq }) })
+      ({ rev: revision, live: true, part: 'requests' as const, rows, first, last: first + rows.length - 1, total, atStart, atEnd: !beforeSeq, ...beforeSeq === undefined ? {} : { beforeSeq } })
     const calls: string[] = []
     let rev = 1
     const store = historyStoreOf(async (part, cursor) => {
@@ -279,7 +279,7 @@ describe('history pages', () => {
         total: all.length,
         atStart: start === 0,
         atEnd: end === all.length,
-        ...(start > 0 ? { beforeSeq: all[start].seq } : {}),
+        ...start > 0 ? { beforeSeq: all[start].seq } : {},
       }
     }
     const store = historyStoreOf(async (part, cursor) => {
@@ -360,7 +360,7 @@ describe('history pages', () => {
         total: rev === 1 ? 1 : 100,
         atStart: rev === 1,
         atEnd: rev === 1,
-        ...(rev === 1 ? {} : { beforeSeq: rev }),
+        ...rev === 1 ? {} : { beforeSeq: rev },
       }
     }, { rev: () => rev })
     store.subscribe(() => {})

@@ -122,7 +122,7 @@ describe('TimelineOverview milestone bands', () => {
     assertElementText(mast, '.lc-ms-flag[data-kind="compaction"] .lc-ms-count', '2')
     assertElementCount(mast, '.lc-ms-count', 1, 'each flag carries its own badge')
     assert.equal(mast.getAttribute('data-target-idx'), '1')
-    near(mast.style.left, (400 * (0.5 + 1.5 + 2.5 + 3.5) / 4) / 39)
+    near(mast.style.left, 400 * (0.5 + 1.5 + 2.5 + 3.5) / 4 / 39)
 
     await hover(query(mast, '.lc-ms-head'))
     assert.deepEqual(tipRows(m.container), [kit.t('tip.step', { t: 1, s: 1, n: 5 }), kit.t('timeline.ms.cluster'), `Compacted ×2 · −${kit.fmt(150)}`, 'Pruned', `${kit.t('timeline.ms.spawn')} · worker`, kit.t('timeline.ms.open')])

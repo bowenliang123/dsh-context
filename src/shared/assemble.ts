@@ -57,7 +57,7 @@ export function pricedSystemsOf(systems: readonly SystemPromptNode[]): SystemPro
 export function listedSystemsOf(systems: readonly SystemPromptNode[]): SystemPromptNode[] {
   return systems.filter(node => node.tokens > 0
     || node.reset === true || node.complete === true || node.rebuilt === true
-    || (node.sections !== undefined && node.sections.length > 0))
+    || node.sections !== undefined && node.sections.length > 0)
 }
 
 function headerSystemOf(header: HeaderRecord | null): SystemPromptNode | null {
@@ -93,7 +93,7 @@ export function assemble(data: AssembleSource, headers: ContextHeaders | null, s
 
   const droppedNodes = data.droppedNodes ?? 0
   let missingLive = 0
-  if (droppedNodes > 0 && (live || (data.surfaceFloor !== undefined && seq > data.surfaceFloor)))
+  if (droppedNodes > 0 && (live || data.surfaceFloor !== undefined && seq > data.surfaceFloor))
     missingLive = droppedNodes
   const approximate = !live
     && data.archiveFloor !== undefined

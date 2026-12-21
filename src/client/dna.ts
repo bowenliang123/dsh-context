@@ -18,7 +18,7 @@ export function dnaOf(view: Assembled): DnaItem[] {
       items.push({ key: `tool:${tool.name}`, cat: 'tools', tokens: tool.tokens })
   }
   for (const n of view.nodes)
-    items.push({ key: `n${String(n.seq)}`, cat: n.cat, tokens: n.tokens, node: n, ...(n.time !== undefined ? { time: n.time } : {}) })
+    items.push({ key: `n${String(n.seq)}`, cat: n.cat, tokens: n.tokens, node: n, ...n.time !== undefined ? { time: n.time } : {} })
   return items
 }
 
@@ -205,7 +205,7 @@ export function dnaBaseLabel(b: DnaItem | TimelineBand | DeltaBand, t: Translate
   if (!('node' in b)) return b.cat === 'system' ? catLabel('system') : b.key.slice('tool:'.length)
   const n = b.node
   return n.skill !== undefined ? t('node.skillTag', { name: n.skill })
-    : n.cat === 'tool' ? (n.tool ?? '?')
+    : n.cat === 'tool' ? n.tool ?? '?'
       : n.cat === 'inject' ? formLabelOf(t, n.form)
         : catLabel(n.cat)
 }

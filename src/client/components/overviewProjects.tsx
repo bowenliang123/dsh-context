@@ -29,30 +29,30 @@ export function makeOverviewProjects(kit: ViewKit): (props: OverviewProjectsProp
         scope={props.scope}
         summary={t('ov.projects.summary', { n: fmt(stats.length), tokens: fmt(total) })}
       >
-        {stats.length === 0 ? (
+        {stats.length === 0 ?
           props.pending === true
             ? <SkeletonRows rows={6} className="lc-ov-tallies-skel" />
             : <div className="lc-empty">{t('ov.projects.empty')}</div>
-        ) : (
-          <div className="lc-ov-tallies" role="group" aria-label={title}>
-            {stats.map(stat => {
-              const label = stat.key === UNGROUPED_KEY ? t('ov.group.ungrouped') : stat.key
-              const pinned = props.selected === stat.key
-              return (
-                <TallyRow
-                  key={stat.key}
-                  name={label}
-                  count={`${fmt(stat.sessions)} · ${fmt(stat.tokens)}`}
-                  share={shareOf(stat.tokens, max)}
-                  color={stat.key === UNGROUPED_KEY ? 'var(--color-gray-400)' : nameColorOf(stat.key)}
-                  selected={pinned}
-                  title={`${t('ov.projects.sessions', { n: fmt(stat.sessions) })} · ${t('ov.projects.tokens', { n: fmt(stat.tokens) })}`}
-                  onSelect={() => { props.onSelect?.(pinned ? null : stat.key) }}
-                />
-              )
-            })}
-          </div>
-        )}
+          : (
+            <div className="lc-ov-tallies" role="group" aria-label={title}>
+              {stats.map(stat => {
+                const label = stat.key === UNGROUPED_KEY ? t('ov.group.ungrouped') : stat.key
+                const pinned = props.selected === stat.key
+                return (
+                  <TallyRow
+                    key={stat.key}
+                    name={label}
+                    count={`${fmt(stat.sessions)} · ${fmt(stat.tokens)}`}
+                    share={shareOf(stat.tokens, max)}
+                    color={stat.key === UNGROUPED_KEY ? 'var(--color-gray-400)' : nameColorOf(stat.key)}
+                    selected={pinned}
+                    title={`${t('ov.projects.sessions', { n: fmt(stat.sessions) })} · ${t('ov.projects.tokens', { n: fmt(stat.tokens) })}`}
+                    onSelect={() => { props.onSelect?.(pinned ? null : stat.key) }}
+                  />
+                )
+              })}
+            </div>
+          )}
       </TallyCard>
     )
   }

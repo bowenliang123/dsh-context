@@ -50,7 +50,7 @@ describe.skipIf(staging.artifactsMissing())('bundle smoke — the built lib/clie
       if (spec === 'react/jsx-runtime') return jsxRuntime
       if (spec === 'react-dom') return ReactDOM
       if (spec === '@deepseek-ai/dsh-client-ui-primitives')
-        return new Proxy({}, { get: (_t, key) => (typeof key === 'string' ? inert(key) : undefined) })
+        return new Proxy({}, { get: (_t, key) => typeof key === 'string' ? inert(key) : undefined })
       throw new Error(`bundle required a non-platform module: ${spec}`)
     }
 
@@ -229,7 +229,7 @@ describe('supported-set lockstep', () => {
 
   test('the runtime floor is the lowest engines floor and the compiled dsh pins', () => {
     const floors = floorsOf(manifest.engines.dsh)
-    const lowest = floors.reduce((min, floor) => (meetsBaseline(floor, min) ? min : floor))
+    const lowest = floors.reduce((min, floor) => meetsBaseline(floor, min) ? min : floor)
     assert.equal(BASELINE_DSH_VERSION, lowest)
     for (const name of ['@deepseek-ai/dsh-client-store', '@deepseek-ai/dsh-client-ui-primitives', '@deepseek-ai/dsh-session', '@deepseek-ai/dsh-session-projection', '@deepseek-ai/dsh-util-code-language', '@deepseek-ai/dsh-util-workspace-path'])
       assert.equal(manifest.devDependencies[name], lowest, `${name} is pinned to the floor surface`)

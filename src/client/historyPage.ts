@@ -43,9 +43,9 @@ function assistantBlockOf(block: unknown): Record<string, unknown> {
   const b = block !== null && typeof block === 'object' ? block as { type?: unknown; text?: unknown; attachment?: unknown; name?: unknown; arguments?: unknown } : null
   switch (b?.type) {
     case 'text': case 'reasoning':
-      return { kind: b.type, ...(typeof b.text === 'string' ? { text: b.text } : {}) }
+      return { kind: b.type, ...typeof b.text === 'string' ? { text: b.text } : {} }
     case 'image':
-      return { kind: 'image', ...(b.attachment !== undefined ? { attachment: b.attachment } : {}) }
+      return { kind: 'image', ...b.attachment !== undefined ? { attachment: b.attachment } : {} }
     case 'tool-call':
       return { kind: 'tool-call', name: typeof b.name === 'string' ? b.name : '?', argsRaw: b.arguments }
     default:
@@ -229,9 +229,9 @@ function headerContentOf(event: { type: string; data: Record<string, unknown> })
     const tool = t !== null && typeof t === 'object' ? t as Record<string, unknown> : null
     tools.push({
       name: tool !== null && typeof tool.name === 'string' ? tool.name : '?',
-      ...(tool !== null && typeof tool.description === 'string' && tool.description !== ''
+      ...tool !== null && typeof tool.description === 'string' && tool.description !== ''
         ? { description: tool.description }
-        : {}),
+        : {},
       schema: t,
     })
   }
@@ -251,7 +251,7 @@ export function makeHeaderFetcher(
     let picked: HeaderEpochContent | null = null
     for (const entry of rows) {
       const ev = eventOf(entry)
-      if (ev === null || (ev.type !== 'request/header' && ev.type !== 'system/message')) continue
+      if (ev === null || ev.type !== 'request/header' && ev.type !== 'system/message') continue
       const content = headerContentOf(ev)
       if (content === null) continue
       cache.set(ev.seq, content)

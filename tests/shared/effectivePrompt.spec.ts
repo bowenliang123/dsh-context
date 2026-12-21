@@ -282,7 +282,7 @@ test('sorts same-order structured sections by name', () => {
   ])
   const prompt = effectivePromptOf([system], new Map([[1, content('a', 'B')]]))
   assert.deepEqual(prompt?.blocks.map(block => block.name), ['B', 'a'])
-  const reversed = effectivePromptOf([{ ...system, sections: [...(system.sections ?? [])].reverse() }], new Map([[1, content('a', 'B')]]))
+  const reversed = effectivePromptOf([{ ...system, sections: [...system.sections ?? []].reverse() }], new Map([[1, content('a', 'B')]]))
   assert.deepEqual(reversed?.blocks.map(block => block.name), ['B', 'a'])
 })
 

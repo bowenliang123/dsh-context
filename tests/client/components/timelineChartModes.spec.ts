@@ -533,7 +533,7 @@ describe('TimelineChart DNA mode', () => {
 
 describe('timelineChartLazyDna', () => {
 
-const bandOf = (seq: number): TimelineBand[] => [{ key: 'a', cat: 'system', tokens: 10 + (seq % 7), off: 0, color: '#8b5cf6' }]
+const bandOf = (seq: number): TimelineBand[] => [{ key: 'a', cat: 'system', tokens: 10 + seq % 7, off: 0, color: '#8b5cf6' }]
 
 function requestList(n: number) {
   return Array.from({ length: n }, (_, i) => req(i + 1, {

@@ -89,14 +89,14 @@ export function agentRowOf(value: unknown): AgentRow | null {
   if (cached !== undefined) return cached
   const projections = asRecord(rec.projectionValues)
   const row: AgentRow = {
-    ...(typeof rec.displayTitle === 'string' ? { displayTitle: rec.displayTitle } : {}),
-    ...(typeof rec.title === 'string' ? { title: rec.title } : {}),
-    ...(typeof rec.parentId === 'string' ? { parentId: rec.parentId } : {}),
-    ...(rec.origin === 'subagent' || rec.origin === 'side' ? { origin: rec.origin } : {}),
+    ...typeof rec.displayTitle === 'string' ? { displayTitle: rec.displayTitle } : {},
+    ...typeof rec.title === 'string' ? { title: rec.title } : {},
+    ...typeof rec.parentId === 'string' ? { parentId: rec.parentId } : {},
+    ...rec.origin === 'subagent' || rec.origin === 'side' ? { origin: rec.origin } : {},
     running: rec.running === true,
     blank: rec.blank === true,
     updatedAt: numOf(rec.updatedAt),
-    ...(projections !== null ? { projections } : {}),
+    ...projections !== null ? { projections } : {},
   }
   rowCache.set(rec, row)
   return row
@@ -125,7 +125,7 @@ export function agentIdentityOf(value: unknown): AgentIdentity | null {
   const rec = asRecord(value)
   if (rec === null) return null
   if (rec.mode !== 'one-shot' && rec.mode !== 'continuable') return null
-  return { mode: rec.mode, ...(typeof rec.label === 'string' && rec.label !== '' ? { label: rec.label } : {}) }
+  return { mode: rec.mode, ...typeof rec.label === 'string' && rec.label !== '' ? { label: rec.label } : {} }
 }
 
 export function agentDurationOf(value: unknown): number | null {
@@ -163,15 +163,15 @@ export function agentStatsOf(values: Record<string, unknown> | undefined): Agent
   }
   return {
     head,
-    requests: timeline !== null ? (timeline.counts?.steps ?? timeline.requests.length) : 0,
+    requests: timeline !== null ? timeline.counts?.steps ?? timeline.requests.length : 0,
     billed: billedOf(usage),
     costUsage: timeline?.cost ?? null,
     costRead: timeline?.costRead ?? null,
-    ...(timeline?.detailRev === undefined ? {} : { detailRev: timeline.detailRev }),
+    ...timeline?.detailRev === undefined ? {} : { detailRev: timeline.detailRev },
     durationMs: agentDurationOf(values?.subagentTiming),
     identity: agentIdentityOf(values?.subagent),
-    ...(timeline !== null && typeof timeline.model === 'string' ? { model: timeline.model } : {}),
-    ...(timeline !== null && typeof timeline.reasoningEffort === 'string' ? { reasoningEffort: timeline.reasoningEffort } : {}),
+    ...timeline !== null && typeof timeline.model === 'string' ? { model: timeline.model } : {},
+    ...timeline !== null && typeof timeline.reasoningEffort === 'string' ? { reasoningEffort: timeline.reasoningEffort } : {},
   }
 }
 
@@ -193,7 +193,7 @@ export function agentSelfOf(
     requests: timeline.counts?.steps ?? timeline.requests.length,
     costUsage: timeline.cost ?? null,
     costRead: timeline.costRead ?? null,
-    ...(timeline.detailRev === undefined ? {} : { detailRev: timeline.detailRev }),
+    ...timeline.detailRev === undefined ? {} : { detailRev: timeline.detailRev },
     durationMs: timeline.timing != null && timeline.timing.wallMs > 0 ? activeMsOf(timeline.timing) : null,
   }
 }
@@ -342,13 +342,13 @@ export function agentForestOf(
       ...stats,
       id,
       label: identity?.label ?? row.title ?? row.displayTitle ?? id,
-      ...(parentId !== undefined ? { parentId } : {}),
+      ...parentId !== undefined ? { parentId } : {},
       depth,
       family,
       isCurrent: id === currentId,
       running: row.running,
       completed: !row.running
-        && (agentTurnCompletedOf(values?.subagentTiming) || (!subagent && stats.requests > 0)),
+        && (agentTurnCompletedOf(values?.subagentTiming) || !subagent && stats.requests > 0),
       subagent,
       updatedAt: row.updatedAt,
     }
@@ -442,8 +442,8 @@ export function subagentCostFoldOf(
     ? {
       usd: usdAny ? usd : null,
       ready: complete && cold.length === 0,
-      ...(reads.some(read => read.faces !== undefined) ? { faces: reads.flatMap(read => read.faces ?? []) } : {}),
-      ...(reads.some(read => read.misses !== undefined) ? { misses: reads.flatMap(read => read.misses ?? []) } : {}),
+      ...reads.some(read => read.faces !== undefined) ? { faces: reads.flatMap(read => read.faces ?? []) } : {},
+      ...reads.some(read => read.misses !== undefined) ? { misses: reads.flatMap(read => read.misses ?? []) } : {},
     }
     : null
   return { usage: parts.length > 0 ? mergeCostUsage(...parts) : null, cold, count: descendants.length, costRead }
@@ -660,7 +660,7 @@ export function barSegments(parts: PartsPart[], pct: number | null, fallbackColo
   if (total > 0) {
     for (const p of parts) {
       if (p.value <= 0) continue
-      const share = (p.value / total) * occ
+      const share = p.value / total * occ
       if (share <= 0) continue
       segs.push({ key: p.key, color: p.color, share, free: false })
       acc += share

@@ -24,11 +24,11 @@ export interface BrowserDelta {
 
 export function useBrowserDelta(input: BrowserDeltaInput): BrowserDelta {
   const { fetchDelta, seq, baseSeq, session, revision, localView, prevView, localDiff } = input
-  const noFetch = fetchDelta === undefined || (seq === null && baseSeq === null)
+  const noFetch = fetchDelta === undefined || seq === null && baseSeq === null
   const deltaKey = `${session ?? ''}:${revision}:${seq === null ? 'live' : String(seq)}:${baseSeq === null ? 'none' : String(baseSeq)}`
   const [deltaRead, setDeltaRead] = useState<{ key: string; value: ContextDelta | null } | null>(null)
   useEffect(() => {
-    if (fetchDelta === undefined || (seq === null && baseSeq === null)) {
+    if (fetchDelta === undefined || seq === null && baseSeq === null) {
       setDeltaRead(null)
       return
     }
@@ -42,8 +42,8 @@ export function useBrowserDelta(input: BrowserDeltaInput): BrowserDelta {
   }, [fetchDelta, seq, baseSeq, noFetch, deltaKey])
   const settled = deltaRead?.key === deltaKey
   const hostDelta = settled ? deltaRead.value : null
-  const inc = useMemo(() => (hostDelta === null ? null : incrementOfDelta(hostDelta)), [hostDelta])
-  const view = useMemo<Assembled | null>(() => (hostDelta === null || seq === null
+  const inc = useMemo(() => hostDelta === null ? null : incrementOfDelta(hostDelta), [hostDelta])
+  const view = useMemo<Assembled | null>(() => hostDelta === null || seq === null
     ? null
     : {
       live: false,
@@ -53,7 +53,7 @@ export function useBrowserDelta(input: BrowserDeltaInput): BrowserDelta {
       nodes: hostDelta.viewNodes,
       missingLive: 0,
       approximate: false,
-    }), [hostDelta, seq])
+    }, [hostDelta, seq])
   return {
     view,
     pending: !noFetch && !settled,
