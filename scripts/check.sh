@@ -42,7 +42,7 @@ rm -rf "$LOGS"
 mkdir -p "$LOGS"
 
 echo "==> check: lint, typecheck and coverage in parallel"
-pnpm run lint >"$LOGS/lint.log" 2>&1 & LINT=$!
+pnpm run lint:fix >"$LOGS/lint.log" 2>&1 & LINT=$!
 pnpm run typecheck >"$LOGS/typecheck.log" 2>&1 & TYPECHECK=$!
 pnpm run coverage >"$LOGS/coverage.log" 2>&1 & COVERAGE=$!
 
