@@ -121,9 +121,10 @@ function useSubagentList(ctx: ClientCtx, sessionId: string): ReturnType<typeof s
 }
 
 export function makeContextSection(ctx: ClientCtx, kit: ViewKit): (props: ContextSectionProps) => ReactElement | null {
-  const { t, fmt, catLabel } = kit
+  const { t, fmt, fmtDuration, catLabel } = kit
   const signed = (value: number): string => value > 0 ? `+${fmt(value)}` : fmt(value)
   const stepHead = (turn?: number, step?: number): string => t('tip.stepAt', { t: turn ?? 0, s: step ?? 0 })
+  const stepTime = (activeMs?: number): string | undefined => activeMs !== undefined && activeMs > 0 ? fmtDuration(activeMs) : undefined
   const StackedBar = makeStackedBar(kit)
   const ContextPanelStat = makeContextPanelStat(kit)
   function ContextSectionBody(props: ContextSectionProps): ReactElement | null {
@@ -271,6 +272,7 @@ export function makeContextSection(ctx: ClientCtx, kit: ViewKit): (props: Contex
         const target = shownRows[flagHit.targetIdx]
         return {
           head: stepHead(target.turn, target.step),
+          headAside: stepTime(target.activeMs),
           headColor: MILESTONE_COLOR[flagHit.entries[0].kind],
           figure: entryRows[0],
           note: [...entryRows.slice(1), t('timeline.ms.open')].join('\n'),
@@ -283,6 +285,7 @@ export function makeContextSection(ctx: ClientCtx, kit: ViewKit): (props: Contex
       ? null
       : {
         head: stepHead(hovered.turn, hovered.step),
+        headAside: stepTime(hovered.activeMs),
         figure: t('tip.delta', { n: signed(hovered.net) }),
         layout: 'delta',
         tone: hovered.net === 0 ? undefined : hovered.net < 0 ? 'down' : 'up',

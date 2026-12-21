@@ -392,6 +392,35 @@ describe('ContextSection', () => {
     await m.unmount()
   })
 
+  test('a step duration sits quietly beside its step count in step and milestone tips', async () => {
+    const Section = section()
+    const data = head({
+      requests: [
+        request(1),
+        request(3, { activeMs: 4_200, user: 310, assistant: 410, total: 1220 }),
+        request(5, { activeMs: 0, turn: 2, step: 1, total: 1220 }),
+        request(7, { turn: 2, step: 2, total: 1220 }),
+      ],
+      events: [{ seq: 2, time: T0, kind: 'compaction', tokens: 900 }],
+      last: { seq: 7, total: 1220 },
+    })
+    const m = await mount(h(Section, { sessionId: 's1', useProjection: projectionsOf(data) }))
+    await flush()
+    const cols = queryAll(m.container, '.lc-psec-col')
+    const tip = query(document.body, '.lc-psec-tip')
+    await hover(query(m.container, '.lc-psec-flag'))
+    assertElementText(tip, '.lc-bar-tip-head', 'Turn 1 · Step 3 4.2s', 'the milestone tip names the step duration too')
+    await hover(cols[0])
+    assertElementText(tip, '.lc-bar-tip-head-aside', '4.2s')
+    await hover(cols[1])
+    assertElementText(tip, '.lc-bar-tip-head', 'Turn 2 · Step 1')
+    assertElementCount(tip, '.lc-bar-tip-head-aside', 0, 'zero active time stays out of the head')
+    await hover(cols[2])
+    assertElementText(tip, '.lc-bar-tip-head', 'Turn 2 · Step 2')
+    assertElementCount(tip, '.lc-bar-tip-head-aside', 0, 'a missing active time stays out of the head')
+    await m.unmount()
+  })
+
   test('floats the step content preview under the delta rows', async () => {
     const Section = section(new TestClientCtx({ services: { sessions: new FakeSessions({ s1: { cwd: 'C:\\repo' } }) } }))
     const useChat = <T>(selector: (snapshot: unknown) => T): T => selector({
@@ -933,7 +962,6 @@ describe('ContextSection', () => {
     assert.match(css, /@media \(prefers-reduced-motion: reduce\)\s*\{[^}]*\.lc-psec-collapsible/, 'reduced motion drops the row transition')
     assert.match(css, /@media \(prefers-reduced-motion: reduce\)\s*\{[^}]*\.lc-psec-foot-fold/, 'reduced motion drops the stats row transition')
   })
-
   test('the stats row keeps its separators at every width and anchors the fold arrow outside the flow', () => {
     const css = readFileSync(join(process.cwd(), 'src/client/styles/contextPanel.css'), 'utf8')
     const sepRules = [...css.matchAll(/\.lc-psec-sep[^{]*\{([^}]*)\}/g)].map(match => match[1])
@@ -955,7 +983,6 @@ describe('ContextSection', () => {
     assert.match(css, /\.lc-psec-steps\s*\{[^}]*margin:\s*0 -4px;\s*padding:\s*2px 4px;/, 'the timeline row keeps its four-pixel content inset')
     assert.match(css, /\.lc-psec-foot\s*\{[^}]*padding:\s*0 calc\(var\(--lc-psec-fold\) \+ 2px\) 0 4px;/, 'the foot reserves the same lane for the fold button')
   })
-
   test('the floating panel tip keeps a stable width and scoped chrome', () => {
     const css = readFileSync(join(process.cwd(), 'src/client/styles/base.css'), 'utf8')
     assert.match(css, /\.lc-tip\.lc-tip-fixed\s*\{[^}]*[;{]\s*width:\s*min\(240px, calc\(100vw - 16px\)\);/, 'a fixed width stops the bubble resizing per hovered row')
@@ -966,5 +993,7 @@ describe('ContextSection', () => {
     const tipCss = readFileSync(join(process.cwd(), 'src/client/styles/stackedBar.css'), 'utf8')
     assert.match(tipCss, /\.lc-bar-tip \.lc-bar-tip-head\s*\{[^}]*display:\s*flex;/, 'the flex head stays on bar tips')
     assert.match(tipCss, /\.lc-bar-tip \.lc-bar-tip-note\s*\{[^}]*font-size:\s*11px;/, 'the smaller note stays on bar tips')
+    assert.match(tipCss, /\.lc-bar-tip-head > \.lc-bar-tip-dot\s*\{[^}]*align-self:\s*center;/, 'the head dot centers against the baseline-aligned label')
+    assert.doesNotMatch(tipCss, /^\.lc-bar-tip-dot\s*\{[^}]*align-self:/m, 'preview dots keep their own alignment')
   })
 })
