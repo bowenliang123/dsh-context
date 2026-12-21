@@ -63,6 +63,7 @@ A DeepSeek Harness plugin for context insight, actions, and management.
 ### Temporary Files
 
 - Put all temp files and folders at `./.tmp`, naming with`YYYYMMDD-HHmm-...`.
+- Put prototypes, probes, draft reports etc. at `./.tmp/`.
 - Delete them immediately after use.
 
 ### File Size
