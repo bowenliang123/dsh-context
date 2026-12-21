@@ -89,7 +89,7 @@ function stubRoutes(options: { factFailures?: Set<string> } = {}) {
     } as Response)
     if (target.includes('facts')) {
       const sessionId = body.sessionId ?? ''
-      factsCalls.push(sessionId)
+      if (body.parts?.includes('series') !== true) factsCalls.push(sessionId)
       if (options.factFailures?.has(sessionId) === true) return Promise.resolve({ ok: false, status: 503 } as Response)
       return reply({
         rev: 1,

@@ -17,6 +17,7 @@ import { billedTokensOf, toCurrency, type CostCurrency } from '../cost'
 import { agentResolverOf } from '../fleetAgents'
 import type { FileEntry } from '../fileActivity'
 import type { CommsRow, FleetDelegationRow } from '../fleetDetail'
+import type { FleetSeriesState } from '../fleetSeries'
 import { agentPromptOf, agentReplyOf, type FleetDetailState } from '../fleetModel'
 import { taskOwnerIdOf, type FleetTeam } from '../fleetTeam'
 import { useFleetFileActivity } from '../fleetFileActivity'
@@ -55,6 +56,8 @@ import type { RichKit } from './richText'
 import { Section } from './section'
 import { createContextSettings, type ContextSettings } from '../settings'
 import { useLazyMount } from './useLazyMount'
+import { PulseIncrement } from './pulseIncrement'
+import { agentUsageOf, type PulseIncrementFlagEvent } from '../pulseIncrementModel'
 
 const DEFAULT_SETTINGS = createContextSettings()
 
@@ -548,6 +551,7 @@ export interface MissionPulseProps {
   onPreviewFile?: (entry: FileEntry) => boolean
   locale?: LocaleService
   rich: RichKit
+  increment?: FleetSeriesState
   t: ViewKit['t']
 }
 
@@ -581,6 +585,7 @@ export function MissionPulse(props: MissionPulseProps): ReactElement {
     [props.agents],
   )
   const fleetAgentIds = useMemo(() => new Set(fileScopeOptions.map(agent => agent.id)), [fileScopeOptions])
+  const incrementUsage = useMemo(() => agentUsageOf(props.forest?.nodes), [props.forest])
   const workItems = useMemo(() => pulseWorkItemsOf(props.forest, props.team), [props.forest, props.team])
   const scopedRows = useMemo(
     () => selectedAgent === null ? [...props.comms] : props.comms.filter(row => includesAgent(row, selectedAgent)),
@@ -709,6 +714,27 @@ export function MissionPulse(props: MissionPulseProps): ReactElement {
     setSelectedEventKey(null)
     if (opening) props.details.requestFull(delegation.to)
   }, [props.details, selectedDelegationKey])
+  const pickTeamEvent = useCallback((event: PulseIncrementFlagEvent): void => {
+    setKind('all')
+    setQuery('')
+    if (event.kind === 'delegation') {
+      const delegation = event.delegation
+      setSelectedEventKey(null)
+      setSelectedDelegationKey(delegation.key)
+      setSelectedAgent(delegation.to)
+      setTaskFilterId(null)
+      props.details.prioritize(delegation.to)
+      props.details.requestFull(delegation.to)
+      return
+    }
+    const row = event.row
+    setSelectedDelegationKey(null)
+    setSelectedEventKey(row.key)
+    setSelectedAgent(event.agentId)
+    setTaskFilterId(null)
+    props.details.prioritize(event.agentId)
+    if (row.clipped === true) props.details.requestFull(row.to)
+  }, [props.details])
   const focusTask = useCallback((item: PulseWorkItem): void => {
     const opening = focusedTaskKey !== item.key
     setFocusedTaskKey(opening ? item.key : null)
@@ -794,6 +820,27 @@ export function MissionPulse(props: MissionPulseProps): ReactElement {
         onRetry={() => { props.details.retryFamily() }}
         t={t}
       />
+      {props.increment !== undefined ? (
+        <PulseIncrement
+          currentId={props.sessionId ?? ''}
+          series={props.increment.series}
+          pending={props.increment.pending}
+          failed={props.increment.failed}
+          onRetry={props.increment.retry}
+          agents={props.agents}
+          usage={incrementUsage}
+          delegations={props.delegations}
+          comms={props.comms}
+          selectedAgent={selectedAgent}
+          hoveredAgent={hoveredAgent}
+          selectedEventKey={selectedEventKey}
+          selectedDelegationKey={selectedDelegationKey}
+          t={t}
+          onSelectAgent={selectAgent}
+          onHoverAgent={setHoveredAgent}
+          onPickTeamEvent={pickTeamEvent}
+        />
+      ) : null}
       <div className={`lc-pulse-main${props.forest !== null ? ' lc-pulse-main-graph' : ''}`}>
         {props.forest !== null ? (
           <div className="lc-col-graph">

@@ -1,0 +1,165 @@
+import assert from 'node:assert/strict'
+import { act, createElement as h } from 'react'
+import { describe, test } from 'vitest'
+import { MissionPulse } from '../../../src/client/components/missionPulse'
+import { makeRichText } from '../../../src/client/components/richText'
+import type { AgentForest, AgentNode } from '../../../src/client/agentTree'
+import type { CommsAgent } from '../../../src/client/commsModel'
+import type { CommsRow, FleetDelegationRow } from '../../../src/client/fleetDetail'
+import type { IncrementRequest } from '../../../src/client/fleetSeries'
+import { makeDetails } from './missionPulseFixtures'
+import { assertElementCount, assertElementExists, assertTextIncludesAll, click, makeKit, mount, query, queryAll, textOfElement, until } from '../helpers/kit'
+
+const kit = makeKit()
+
+const SERIES = new Map<string, readonly IncrementRequest[]>([
+  ['root', [{ time: 0, total: 10 }, { time: 120_000, total: 20 }]],
+  ['p1', [{ time: 0, total: 4 }, { time: 240_000, total: 8 }]],
+  ['p2', [{ time: 180_000, total: 6 }]],
+])
+
+const DELEGATIONS: FleetDelegationRow[] = [
+  { key: 'd1', from: 'root', to: 'p1', time: 0, seq: 1, mode: 'continuable', label: 'Alpha task' },
+  { key: 'd2', from: 'root', to: 'p2', time: 180_000, seq: 2, mode: 'one-shot', label: 'Beta task' },
+]
+
+const COMMS: CommsRow[] = [
+  { key: 'r1', to: 'root', from: 'p1', seq: 3, time: 120_000, kind: 'settled', text: 'alpha done', summary: 'alpha report', clipped: true },
+  { key: 'r2', to: 'root', from: 'p2', seq: 4, time: 120_000, kind: 'settled', text: 'beta done', summary: 'beta report' },
+  { key: 'r3', to: 'root', from: 'p1', seq: 5, time: 180_000, kind: 'settled', text: 'alpha more', summary: 'alpha more' },
+]
+
+const AGENTS = new Map<string, CommsAgent>([
+  ['root', { id: 'root', name: 'Root Agent', role: 'lead', self: true, hue: 'rgb(10, 20, 30)' }],
+  ['p1', { id: 'p1', name: 'Alpha Worker', role: 'subagent', self: false, hue: 'rgb(40, 50, 60)' }],
+  ['p2', { id: 'p2', name: 'Beta Worker', role: 'subagent', self: false, hue: 'rgb(70, 80, 90)' }],
+])
+
+function flagOf(container: HTMLElement, minute: string): HTMLButtonElement {
+  const found = queryAll<HTMLButtonElement>(container, '.lc-inc-flag-head').find(button => (button.getAttribute('aria-label') ?? '').startsWith(minute))
+  if (found === undefined) throw new Error(`flag not found: ${minute}`)
+  return found
+}
+
+function makePulse(details: ReturnType<typeof makeDetails>, overrides: Record<string, unknown> = {}) {
+  return h(MissionPulse, {
+    sessionId: 'root',
+    graph: () => null,
+    forest: null,
+    team: null,
+    details,
+    landedDetails: new Map(),
+    comms: COMMS,
+    delegations: DELEGATIONS,
+    agents: AGENTS,
+    titles: new Map([['p1', 'Alpha Worker'], ['p2', 'Beta Worker']]),
+    attested: new Map(),
+    focusMember: null,
+    currency: 'usd',
+    onOpen: () => {},
+    onEnter: () => {},
+    rich: makeRichText(kit),
+    increment: { series: SERIES, pending: false, failed: false, retry: () => {} },
+    t: kit.t,
+    ...overrides,
+  })
+}
+
+describe('PulseIncrement in MissionPulse', () => {
+
+  test('a delegation flag opens its event, selects the target agent, and links the ledger', async () => {
+    const details = makeDetails()
+    const m = await mount(makePulse(details))
+    assertElementExists(m.container, '.lc-inc-main')
+    await click(flagOf(m.container, '0:00 ·'))
+    await until(() => details.requestFull.mock.calls.some(call => call[0] === 'p1'), 'delegation never requested its full log')
+    assert.deepEqual(details.prioritize.mock.calls, [['p1']])
+    assert.deepEqual(details.requestFull.mock.calls, [['p1']])
+    assertElementCount(m.container, '.lc-inc-flag.is-active', 1)
+    assertElementExists(m.container, '.lc-inc-row.is-selected')
+    assert.ok(textOfElement(m.container, '.lc-pulse-selection').includes('Alpha Worker'))
+    await until(() => textOfElement(m.container, '.lc-pulse-inspector').includes('Alpha task'), 'delegation inspector never opened')
+    assertTextIncludesAll(textOfElement(m.container, '.lc-pulse-inspector'), ['Alpha task'], 'the delegated duty stays visible')
+    assert.ok(textOfElement(m.container, '.lc-inc-side-title h3').includes(kit.t('fleet.increment.ledgerMinute')))
+    await m.unmount()
+  })
+
+  test('a report flag opens its event and only requests the full log when the row is clipped', async () => {
+    const details = makeDetails()
+    const m = await mount(makePulse(details))
+    const flag = flagOf(m.container, '0:02 ·')
+    await click(flag)
+    await until(() => textOfElement(m.container, '.lc-pulse-inspector').includes('alpha report'), 'clipped report never opened')
+    assert.deepEqual(details.requestFull.mock.calls, [['root']])
+    assert.ok(textOfElement(m.container, '.lc-pulse-selection').includes('Alpha Worker'))
+    assertElementCount(m.container, '.lc-inc-flag.is-active', 1)
+    await click(flagOf(m.container, '0:02 ·'))
+    await until(() => textOfElement(m.container, '.lc-pulse-inspector').includes('beta report'), 'second report never opened')
+    assert.deepEqual(details.requestFull.mock.calls, [['root']], 'an unclipped report must not refetch')
+    assert.ok(textOfElement(m.container, '.lc-pulse-selection').includes('Beta Worker'))
+    await m.unmount()
+  })
+
+  test('an undefined session keeps the empty card instead of building a chart', async () => {
+    const details = makeDetails()
+    const m = await mount(makePulse(details, {
+      sessionId: undefined,
+      increment: { series: new Map<string, readonly IncrementRequest[]>(), pending: false, failed: false, retry: () => {} },
+    }))
+    assertElementExists(m.container, '.lc-inc-empty')
+    assertElementCount(m.container, '.lc-inc-flag', 0)
+    await m.unmount()
+  })
+
+  test('the unhovered ledger shows each agent token usage from the agent cards', async () => {
+    const node = (id: string, label: string, over: Partial<AgentNode> = {}): AgentNode => ({
+      id,
+      label,
+      depth: 1,
+      family: 1,
+      isCurrent: false,
+      running: false,
+      completed: true,
+      subagent: true,
+      updatedAt: 1,
+      head: null,
+      requests: 1,
+      billed: null,
+      costUsage: null,
+      durationMs: null,
+      identity: null,
+      ...over,
+    })
+    const forest: AgentForest = {
+      nodes: [
+        node('root', 'Root Agent', { billed: 2_000_000, isCurrent: true, subagent: false }),
+        node('p1', 'Alpha Worker', {
+          costUsage: { provider: { model: { peak: { uncached: 200_000, cacheRead: 200_000, cacheWrite: 50_000, output: 50_000 } } } },
+        }),
+        node('p2', 'Beta Worker', { billed: 300_000 }),
+      ],
+      edges: [],
+      solo: false,
+    }
+    const details = makeDetails()
+    const m = await mount(makePulse(details, { forest }))
+    assert.equal(textOfElement(m.container, '.lc-inc-side-title h3'), kit.t('fleet.increment.ledgerFull'))
+    assert.equal(textOfElement(m.container, '.lc-inc-side-total b'), '2.8M')
+    assert.deepEqual(queryAll(m.container, '.lc-inc-row .lc-inc-value').map(el => el.textContent), ['2.0M', '500.0k', '300.0k'])
+    assert.deepEqual(queryAll(m.container, '.lc-inc-row .lc-inc-row-name').map(el => el.textContent), [kit.t('stats.currentAgent'), 'Alpha Worker', 'Beta Worker'])
+    await m.unmount()
+  })
+
+  test('clicking a stacked other-agent layer filters the fleet cards', async () => {
+    const details = makeDetails()
+    const m = await mount(makePulse(details))
+    await act(async () => {
+      query(m.container, '.lc-inc-layer[data-agent="p1"]').dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    })
+    await until(() => queryAll(m.container, '.lc-inc-row.is-selected').length === 1, 'layer never selected its agent')
+    assert.deepEqual(details.prioritize.mock.calls, [['p1']])
+    assert.equal(queryAll(m.container, '.lc-inc-row.is-selected .lc-inc-row-name')[0]?.textContent, 'Alpha Worker')
+    assert.ok(textOfElement(m.container, '.lc-pulse-selection').includes('Alpha Worker'))
+    await m.unmount()
+  })
+})

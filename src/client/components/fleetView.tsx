@@ -5,6 +5,7 @@ import { displayCurrencyOf } from '../cost'
 import { mergeComms, mergeDelegations } from '../fleetDetail'
 import { attestedNamesOf, commsAgentsOf } from '../fleetAgents'
 import { mergedDetailOf, useFleetDetails, useFleetModel } from '../fleetModel'
+import { useFleetSeries } from '../fleetSeries'
 import { teamOfProjection, teamWithSummaryRosterOf } from '../fleetTeam'
 import {
   CONTEXT_VIEW_ID, openChildAsideVia, openSessionVia, seatKeyOf,
@@ -71,6 +72,13 @@ export function makeFleetView(
       () => forest?.nodes ?? (team?.members ?? []).map(member => ({ id: member.id, updatedAt: 0 })),
       [forest, team],
     )
+    const seriesTargets = useMemo(
+      () => forest !== null
+        ? forest.nodes.map(node => ({ id: node.id, updatedAt: node.updatedAt, requests: node.requests }))
+        : (team?.members ?? []).map(member => ({ id: member.id, updatedAt: 0 })),
+      [forest, team],
+    )
+    const increment = useFleetSeries(seriesTargets, data !== null)
     const detailStamp = detailNodes.map(node => `${node.id}@${node.updatedAt}`).join(',')
     const rootNode = forest !== null ? forest.nodes[0] : undefined
     const rootId = rootNode?.id ?? sessionId ?? ''
@@ -206,6 +214,7 @@ export function makeFleetView(
           onOpen={open}
           onEnter={enter}
           rich={rich}
+          increment={increment}
           t={t}
         />
         {gate !== null ? <UpgradeGate sessionId={sessionId} current={gate.current} minimum={gate.minimum} /> : null}
