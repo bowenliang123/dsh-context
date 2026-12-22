@@ -402,7 +402,6 @@ export const DICT_ZH = {
   'fleet.increment.definition': '左图：每次请求的提示上下文 Token 总量相对上次请求的新增（首请求计全额，压缩回落不计），不是计费用量。右侧默认：各 Agent 的总 Token 用量，与 Agent 卡片同口径（每次请求重复计入上下文，并包含输出与缓存等）；悬停或固定某个时间点后，右侧切换为该分钟的新增上下文。Agent 网络的“上下文合计”是当前上下文占用估值，与两者都不是同一口径。 左侧的“峰值”指单个时间桶内新增上下文的最大值（正常按 1 分钟一桶，跨度极长时会合并多个分钟）。 点击底部的其他 Agent 色块，可像右侧账本行一样筛选对应 Agent。 页头的活跃时长是团队共享活跃时间：各 Agent 的活跃步骤区间取并集，并发只计一次；Agent 卡片与“耗时统计”显示的是当前 Agent 自己的活跃时长。横轴只累计这段共享活跃时间，所有 Agent 都空闲的时间会从横轴移除；某个 Agent 活跃时，其他 Agent 的等待区间仍会保留。横轴按完整分钟向下取整（不足 1 分钟按 1 分钟显示；跨度极长时使用更大的时间桶；末尾不足一分钟的增量计入最后一个桶）。未读取到活跃步骤区间时，横轴退回自然耗时轴。',
   'fleet.increment.currentAdded': '当前 Agent 新增',
   'fleet.increment.subtitle': '左图新增上下文（非计费用量） · 右侧总 Token 用量',
-  'fleet.increment.soloNote': '其他 Agent 暂无数据，仅显示当前 Agent',
   'fleet.increment.hint': '悬停分钟 → 账本切换为该分钟',
   'fleet.increment.hintRange': '悬停时间点 → 账本切换为对应时段',
   'fleet.increment.others': '其他 Agent 新增',

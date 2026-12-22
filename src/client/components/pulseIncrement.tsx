@@ -580,7 +580,6 @@ function IncrementBody(props: PulseIncrementProps & { model: PulseIncrementModel
               </button>
             )
           })}
-          {solo ? <div className="lc-inc-solo-note">{t('fleet.increment.soloNote')}</div> : null}
         </div>
       </aside>
     </section>

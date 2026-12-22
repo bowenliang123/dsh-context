@@ -241,7 +241,7 @@ describe('PulseIncrement', () => {
     assertElementCount(root, '.lc-inc-wave', 0)
     assertElementCount(root, '.lc-inc-flag', 0)
     assertElementCount(root, '.lc-inc-row', 1)
-    assertElementText(root, '.lc-inc-solo-note', kit.t('fleet.increment.soloNote'))
+    assertElementMissing(root, '.lc-inc-solo-note')
     assertElementText(root, '.lc-inc-label-top b', '+5')
     assertElementText(root, '.lc-inc-row .lc-inc-value', '—')
     assertElementText(root, '.lc-inc-side-total b', '—')
