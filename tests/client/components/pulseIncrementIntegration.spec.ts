@@ -115,6 +115,61 @@ describe('PulseIncrement in MissionPulse', () => {
     await m.unmount()
   })
 
+  test('flag hover shows the plugin rich tooltip and click links Event Inspection and Cross-Agent Collaboration', async () => {
+    const details = makeDetails()
+    const comms: CommsRow[] = [
+      {
+        key: 'r1',
+        to: 'root',
+        from: 'p1',
+        seq: 3,
+        time: 120_000,
+        kind: 'settled',
+        text: 'Background subagent Alpha finished and will do no further work unless you send it more.',
+        summary: 'Background subagent Alpha finished and will do no further work unless you send it more.',
+        report: 'alpha done report',
+      },
+      {
+        key: 'r2',
+        to: 'root',
+        from: 'p1',
+        seq: 4,
+        time: 125_000,
+        kind: 'settled',
+        text: 'Background subagent Alpha failed before it finished.',
+        summary: 'Background subagent Alpha failed before it finished.',
+        report: 'alpha crash report',
+      },
+    ]
+    const m = await mount(makePulse(details, { comms, delegations: [] }))
+    const flag = flagOf(m.container, '0:02 ·')
+    assert.equal(flag.getAttribute('title'), null)
+    await act(async () => {
+      flag.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }))
+    })
+    const tip = query(document.body, '.lc-flagtip')
+    assert.equal(flag.getAttribute('aria-describedby'), tip.id)
+    assertTextIncludesAll(textOfElement(document.body, '.lc-flagtip'), [
+      'Alpha Worker',
+      kit.t('fleet.settledShort.finished'),
+      kit.t('fleet.settledShort.failed'),
+      'alpha done report',
+      'alpha crash report',
+      '⇢',
+    ])
+    assertElementCount(m.container, '.lc-inc-tip', 0)
+    await click(flag)
+    await until(() => textOfElement(m.container, '.lc-pulse-inspector').includes('alpha done report'), 'inspector did not open the picked report')
+    assertElementCount(m.container, '.lc-pulse-event-selected', 1)
+    assertElementCount(document.body, '.lc-flagtip-item.is-selected', 1)
+    await act(async () => {
+      flag.dispatchEvent(new PointerEvent('pointerout', { bubbles: true, relatedTarget: document.body }))
+    })
+    assert.equal(document.body.querySelector('.lc-flagtip'), null)
+    assertElementCount(m.container, '.lc-inc-tip', 1)
+    await m.unmount()
+  })
+
   test('an undefined session keeps the empty card instead of building a chart', async () => {
     const details = makeDetails()
     const m = await mount(makePulse(details, { sessionId: undefined, increment: { series: new Map<string, readonly IncrementRequest[]>(), pending: false, failed: false, retry: () => {} } }))

@@ -846,6 +846,7 @@ export function MissionPulse(props: MissionPulseProps): ReactElement {
           failed={props.increment.failed}
           onRetry={props.increment.retry}
           agents={props.agents}
+          agentOf={agentOf}
           usage={incrementUsage}
           delegations={props.delegations}
           comms={props.comms}

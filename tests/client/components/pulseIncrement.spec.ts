@@ -6,6 +6,7 @@ import { act, createElement as h } from 'react'
 import { describe, test, vi } from 'vitest'
 import type { CommsAgent } from '../../../src/client/commsModel'
 import { PulseIncrement, incrementRangeKeysOf, type PulseIncrementProps } from '../../../src/client/components/pulseIncrement'
+import { agentResolverOf } from '../../../src/client/fleetAgents'
 import type { CommsRow, FleetDelegationRow } from '../../../src/client/fleetDetail'
 import type { IncrementRequest } from '../../../src/client/fleetSeries'
 import type { PulseIncrementFlagEvent } from '../../../src/client/pulseIncrementModel'
@@ -112,6 +113,7 @@ function makeProps(overrides: Props = {}): PulseIncrementProps {
     failed: false,
     onRetry: vi.fn(),
     agents: AGENTS,
+    agentOf: agentResolverOf(AGENTS, new Map(), new Map(), kit.t),
     usage: USAGE,
     delegations: DELEGATIONS,
     comms: COMMS,
@@ -316,8 +318,8 @@ describe('PulseIncrement', () => {
       flags.map(flag => flag.getAttribute('aria-label')),
       [
         `0:00 · ${kit.t('fleet.pulse.delegationShort')}`,
-        `0:02 · ${kit.t('fleet.pulse.traffic', { n: 2 })} · ${kit.t('fleet.increment.reportKind')}`,
-        `0:03 · ${kit.t('fleet.pulse.traffic', { n: 2 })} · ${kit.t('fleet.pulse.delegationShort')} · ${kit.t('fleet.increment.reportKind')}`,
+        `0:02 · ${kit.t('fleet.increment.reportKind')} ×2`,
+        `0:03 · ${kit.t('fleet.pulse.delegationShort')} · ${kit.t('fleet.increment.reportKind')}`,
         `0:04 · ${kit.t('fleet.increment.reportKind')}`,
       ],
     )
@@ -555,7 +557,7 @@ describe('PulseIncrement', () => {
     await m.unmount()
   })
 
-  test('flag hover previews its minute and links a single involved agent', async () => {
+  test('flag hover shows only its rich tooltip without flipping the ledger or dimming agents', async () => {
     const props = makeProps()
     const m = await mount(h(PulseIncrement, props))
     const root = m.container
@@ -563,26 +565,44 @@ describe('PulseIncrement', () => {
     const onHover = props.onHoverAgent as ReturnType<typeof vi.fn>
     await pointerOver(flagSingle)
     assertElementHasClasses(root, '.lc-inc-flag:nth-child(1)', ['is-hover'])
-    assertElementText(root, '.lc-inc-side-title h3', kit.t('fleet.increment.ledgerMinute'))
-    assertElementText(root, '.lc-inc-mode-sub', '0:00–0:01')
-    assert.equal(onHover.mock.calls.at(-1)?.[0], 'p1')
+    assertElementText(root, '.lc-inc-side-title h3', kit.t('fleet.increment.ledgerFull'))
+    assert.ok(onHover.mock.calls.every(call => call[0] === null))
+    assertElementCount(document.body, '.lc-flagtip', 1)
     await pointerOut(flagSingle)
     assertElementMissing(root, '.lc-inc-flag.is-hover')
     assertElementText(root, '.lc-inc-side-title h3', kit.t('fleet.increment.ledgerFull'))
-    assert.equal(onHover.mock.calls.at(-1)?.[0], null)
+    assert.ok(onHover.mock.calls.every(call => call[0] === null))
+    assertElementCount(document.body, '.lc-flagtip', 0)
+    onHover.mockClear()
     await focus(flagSingle)
-    assertElementText(root, '.lc-inc-mode-sub', '0:00–0:01')
-    assert.equal(onHover.mock.calls.at(-1)?.[0], 'p1')
+    assertElementText(root, '.lc-inc-side-title h3', kit.t('fleet.increment.ledgerFull'))
+    assert.equal(onHover.mock.calls.length, 0)
+    assertElementCount(document.body, '.lc-flagtip', 1)
     await blur(flagSingle)
     assertElementText(root, '.lc-inc-side-title h3', kit.t('fleet.increment.ledgerFull'))
-    assert.equal(onHover.mock.calls.at(-1)?.[0], null)
+    assert.equal(onHover.mock.calls.length, 0)
+    assertElementCount(document.body, '.lc-flagtip', 0)
     const flagMany = flagOf(root, '0:02 ·')
     await pointerOver(flagMany)
-    assert.equal(onHover.mock.calls.at(-1)?.[0], null)
-    assertElementText(root, '.lc-inc-mode-sub', '0:02–0:03')
-    assertElementText(root, '.lc-inc-side-total b', '+10')
+    assert.equal(onHover.mock.calls.length, 0)
+    assertElementText(root, '.lc-inc-side-title h3', kit.t('fleet.increment.ledgerFull'))
+    assertElementText(root, '.lc-inc-side-total b', '2.8M')
     assertElementCount(root, '.lc-inc-flag.is-hover', 1)
+    assertElementMissing(root, '.lc-inc-tip')
+    assertElementMissing(root, '.lc-inc-cursor')
     await pointerOut(flagMany)
+    assertElementMissing(root, '.lc-inc-tip')
+    assertElementCount(document.body, '.lc-flagtip', 0)
+
+    const plot = query(root, '.lc-inc-plot-wrap')
+    const topSvg = query<SVGSVGElement>(root, '.lc-inc-plot-top svg')
+    stubRect(plot, rectOf(0, 0, 1000, 188))
+    await pointerMove(topSvg, 700, 20)
+    assertElementText(root, '.lc-inc-side-title h3', kit.t('fleet.increment.ledgerMinute'))
+    await pointerOver(flagOf(root, '0:03 ·'))
+    assertElementText(root, '.lc-inc-side-title h3', kit.t('fleet.increment.ledgerMinute'))
+    assertElementText(root, '.lc-inc-mode-sub', '0:03–0:04')
+    assertElementCount(document.body, '.lc-flagtip', 1)
     assertElementMissing(root, '.lc-inc-tip')
     await m.unmount()
   })
