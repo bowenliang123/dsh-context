@@ -62,7 +62,7 @@
     "watch": "bun scripts/watch.mjs",
     "web": "bun scripts/web.mjs",
     "typecheck": "bun check --no-script -p tsconfig.tests.json --incremental",
-    "test": "bun test --coverage --dots --parallel --isolate=modules --parallel-delay=0 --retry=1 --timeout 120000",
+    "test": "bun scripts/test.mjs",
     "release": "bun scripts/run-bash.mjs scripts/publish.sh",
     "social-preview": "bun scripts/social-preview/generate.ts",
     "jsdelivr:purge": "bun scripts/purge-jsdelivr.mjs",

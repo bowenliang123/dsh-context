@@ -97,16 +97,15 @@ Complete ALL of these before ANY commit(except only version code changes):
   - Independently verify or follow every suggestion across all axes.
 - Check gate
   - Run `pnpm run check`: for fmt, auto fixing lint, typecheck, and test run for coverage.
-  - Fix every lint and type error; keep 100% per-file line and function coverage.
-    - Example for per-file 100% coverage output:
+  - Fix every lint and type error; keep 100% per-file line and function coverage (`coverageThreshold` in `bunfig.toml`).
+    - `pnpm test` (`scripts/test.mjs`) wraps `bun test --coverage` and exits non-zero on test or coverage failure. Passing files are omitted; below-threshold rows show uncovered line numbers under `Uncovered Line #s` (on subset runs `pnpm test <path>`, rows reflect partial exercise of imported files). When all files meet coverage thresholds, it prints `Coverage: all files meet thresholds (N checked)` instead:
       ```
-      ---------------------|---------|---------|-------------------
-      File                 | % Funcs | % Lines | Uncovered Line #s
-      ---------------------|---------|---------|-------------------
-      All files            |  100.00 |  100.00 |
-      ---------------------|---------|---------|-------------------
+      Coverage below threshold (1 of 2 files):
+
+      File                   | % Funcs | % Lines | Uncovered Line #s
+      -----------------------|---------|---------|------------------------------------------------------
+      src/shared/assemble.ts |   45.45 |   17.02 | 23-27,38-43,45,48-49,56-57,60-63,66-74,76,78-81,83-87
       ```
-    - If any file is not 100% covered, its row shows the missing line numbers and `bun test` exits non-zero via `coverageThreshold` in `bunfig.toml`.
   - Capture the complete output without truncation or tailing.
   - A green run stamps `.tmp/check.stamp`; the `pre-commit` hook runs the same gate, so a commit of unchanged content skips it.
   - `pnpm run check --full` forces a re-run.
