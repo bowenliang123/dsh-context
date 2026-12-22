@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { act, createElement as h } from 'react'
 import { describe, test, vi } from 'vitest'
 import { PulseIncrement, incrementRangeKeysOf, type PulseIncrementProps } from '../../../src/client/components/pulseIncrement'
@@ -122,6 +124,28 @@ describe('PulseIncrement', () => {
       tag: 'fleet.increment.tagMinuteRange',
       caption: 'fleet.increment.captionMinuteRange',
     })
+  })
+
+  test('top and bottom plots share equal row tracks and vertical padding for identical drawing heights', () => {
+    const css = readFileSync(join(process.cwd(), 'src/client/styles/pulse.css'), 'utf8')
+    const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(match => ({
+      selectors: match[1].split(',').map(item => item.trim()),
+      body: match[2],
+    }))
+    const rows = 'grid-template-rows: minmax(0, 1fr) 6px minmax(0, 1fr) 17px'
+    for (const selector of ['.lc-inc-labels', '.lc-inc-plot-wrap']) {
+      const matched = rules.filter(rule => rule.selectors.includes(selector))
+      assert.ok(matched.length === 1 && matched[0].body.includes(rows), `${selector} uses equal plot rows`)
+    }
+    const sharedPad = rules.filter(rule => rule.selectors.includes('.lc-inc-plot-top') && rule.selectors.includes('.lc-inc-plot-bottom'))
+    assert.equal(sharedPad.length, 1, 'both plots share one padding rule')
+    assert.ok(sharedPad[0].body.includes('padding-top: 12px') && sharedPad[0].body.includes('padding-bottom: 4px'), 'shared rule sets 12px top and 4px bottom padding')
+    for (const name of ['.lc-inc-plot-top', '.lc-inc-plot-bottom']) {
+      const padded = rules.filter(rule => rule.body.includes('padding') && rule.selectors.some(selector => selector.includes(name)))
+      assert.deepEqual(padded, sharedPad, `${name} has no other padding override`)
+    }
+    const waves = rules.find(rule => rule.selectors.includes('.lc-inc-waves'))
+    assert.ok(waves?.body.includes('top: calc(50% - 30.5px)'), 'wave pills stay anchored to the top baseline')
   })
 
   test('shows a skeleton while pending and the empty or failed card otherwise', async () => {

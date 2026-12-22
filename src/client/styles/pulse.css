@@ -270,7 +270,7 @@
 .lc-inc-info::after { content: attr(data-tip); position: absolute; top: calc(100% + 7px); right: 0; z-index: 30; width: 320px; max-width: calc(100cqw - 24px); padding: 8px 10px; border: 1px solid color-mix(in srgb, var(--lc-inc-accent) 42%, var(--dsw-alias-border-l2)); border-radius: 7px; background: var(--dsw-alias-bg-layer-1); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.32); color: var(--dsw-alias-label-secondary); font-family: inherit; font-size: 9px; font-weight: 400; line-height: 1.55; white-space: normal; overflow-wrap: anywhere; text-align: left; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 0.12s ease; }
 .lc-inc-info:hover::after, .lc-inc-info:focus::after { opacity: 1; visibility: visible; }
 .lc-inc-chart { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 0 9px; flex: 1 1 auto; height: 190px; min-width: 0; min-height: 0; }
-.lc-inc-labels { display: grid; grid-template-rows: minmax(0, 1fr) 6px minmax(0, 1.4fr) 17px; min-width: 0; }
+.lc-inc-labels { display: grid; grid-template-rows: minmax(0, 1fr) 6px minmax(0, 1fr) 17px; min-width: 0; }
 .lc-inc-label { position: relative; display: flex; flex-direction: column; justify-content: center; gap: 1px; min-width: 0; padding: 2px 4px 2px 9px; }
 .lc-inc-label::before { content: ""; position: absolute; left: 0; top: 3px; bottom: 3px; width: 2px; border-radius: 2px; background: var(--lc-inc-accent); opacity: 0.9; }
 .lc-inc-label-bottom::before { background: linear-gradient(180deg, var(--lc-pulse-cyan), var(--lc-pulse-violet)); }
@@ -280,10 +280,10 @@
 .lc-inc-label b { color: var(--dsw-alias-label-primary); font-family: var(--lc-inc-mono); font-size: 14px; font-weight: 650; line-height: 1.15; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
 .lc-inc-label-bottom b { font-size: 13px; }
 .lc-inc-label small { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--dsw-alias-label-secondary); font-size: 8.5px; line-height: 1.25; }
-.lc-inc-plot-wrap { position: relative; display: grid; grid-template-rows: minmax(0, 1fr) 6px minmax(0, 1.4fr) 17px; min-width: 0; min-height: 0; outline: none; }
+.lc-inc-plot-wrap { position: relative; display: grid; grid-template-rows: minmax(0, 1fr) 6px minmax(0, 1fr) 17px; min-width: 0; min-height: 0; outline: none; }
 .lc-inc-plot-wrap:focus-visible { outline: 2px solid var(--lc-pulse-cyan); outline-offset: 3px; border-radius: 5px; }
-.lc-inc-plot-top, .lc-inc-plot-bottom { position: relative; min-width: 0; min-height: 0; overflow: hidden; border-radius: 3px; padding-bottom: 4px; }
-.lc-inc-plot-top { grid-row: 1; padding-top: 12px; background: linear-gradient(180deg, color-mix(in srgb, var(--lc-inc-accent) 4%, transparent), transparent 84%); }
+.lc-inc-plot-top, .lc-inc-plot-bottom { position: relative; min-width: 0; min-height: 0; overflow: hidden; border-radius: 3px; padding-top: 12px; padding-bottom: 4px; }
+.lc-inc-plot-top { grid-row: 1; background: linear-gradient(180deg, color-mix(in srgb, var(--lc-inc-accent) 4%, transparent), transparent 84%); }
 .lc-inc-plot-bottom { grid-row: 3; background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--lc-pulse-cyan) 4%, transparent)); }
 .lc-inc-plot-top svg, .lc-inc-plot-bottom svg { display: block; width: 100%; height: 100%; overflow: visible; cursor: crosshair; }
 .lc-inc-grid { stroke: var(--dsw-alias-border-l2); stroke-width: 0.7; vector-effect: non-scaling-stroke; }
@@ -296,7 +296,7 @@
 .lc-inc-tick { position: absolute; top: 4px; transform: translateX(-50%); color: var(--dsw-alias-label-secondary); font-family: var(--lc-inc-mono); font-size: 8px; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .lc-inc-tick.start { transform: translateX(0); }
 .lc-inc-tick.end { transform: translateX(-100%); }
-.lc-inc-waves { position: absolute; left: 0; right: 0; top: calc(41.667% - 28.583px); z-index: 4; height: 17px; pointer-events: none; }
+.lc-inc-waves { position: absolute; left: 0; right: 0; top: calc(50% - 30.5px); z-index: 4; height: 17px; pointer-events: none; }
 .lc-inc-wave { --lc-wave: var(--lc-inc-accent); position: absolute; top: 0; display: inline-flex; align-items: center; justify-content: center; min-width: 19px; height: 16px; padding: 0 4px; border: 1px solid transparent; border-bottom-color: color-mix(in srgb, var(--lc-wave) 55%, var(--dsw-alias-border-l2)); border-radius: 4px 4px 3px 3px; background: color-mix(in srgb, var(--dsw-alias-bg-layer-1) 82%, transparent); color: var(--lc-wave); font-family: var(--lc-inc-mono); font-size: 8px; font-weight: 700; line-height: 1; white-space: nowrap; cursor: pointer; pointer-events: auto; backdrop-filter: blur(4px); transition: background-color 0.15s ease, color 0.15s ease, opacity 0.15s ease; }
 .lc-inc-wave:hover, .lc-inc-wave.is-hover { background: color-mix(in srgb, var(--lc-wave) 12%, var(--dsw-alias-bg-layer-1)); color: var(--dsw-alias-label-primary); }
 .lc-inc-wave.is-on { border-color: var(--lc-wave); background: var(--lc-wave); color: #11131a; }
