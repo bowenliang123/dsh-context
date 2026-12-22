@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The pre-commit gate: lint, typecheck and coverage in parallel (logs in .tmp/check-logs). A green run fingerprints the
+# The pre-commit gate: lint, format, typecheck and coverage in parallel (logs in .tmp/check-logs). A green run fingerprints the
 # worktree into .tmp/check.stamp so husky skips unchanged content; the stamp expires after STAMP_TTL_MIN because gitignored
 # inputs (lib/, node_modules, baselines) can drift un-fingerprinted. `--full` always re-runs.
 set -euo pipefail
@@ -41,17 +41,19 @@ fi
 rm -rf "$LOGS"
 mkdir -p "$LOGS"
 
-echo "==> check: lint, typecheck and coverage in parallel"
+echo "==> check: lint, format, typecheck and coverage in parallel"
 pnpm run lint:fix >"$LOGS/lint.log" 2>&1 & LINT=$!
+pnpm run fmt --check >"$LOGS/fmt.log" 2>&1 & FMT=$!
 pnpm run typecheck >"$LOGS/typecheck.log" 2>&1 & TYPECHECK=$!
 pnpm run coverage >"$LOGS/coverage.log" 2>&1 & COVERAGE=$!
 
 FAILED=""
 wait "$LINT" || FAILED="$FAILED lint"
+wait "$FMT" || FAILED="$FAILED fmt"
 wait "$TYPECHECK" || FAILED="$FAILED typecheck"
 wait "$COVERAGE" || FAILED="$FAILED coverage"
 
-for name in lint typecheck coverage; do
+for name in lint fmt typecheck coverage; do
   echo
   echo "===== $name ====="
   cat "$LOGS/$name.log"
@@ -71,4 +73,4 @@ if [[ "$BEFORE" != "$AFTER" ]]; then
 fi
 
 printf '%s\n' "$BEFORE" > "$STAMP"
-echo "==> check passed: lint, typecheck and 100% per-file coverage (lint/typecheck/coverage output above; logs in $LOGS)"
+echo "==> check passed: lint, format, typecheck and 100% per-file coverage (lint/fmt/typecheck/coverage output above; logs in $LOGS)"
