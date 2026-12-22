@@ -119,7 +119,6 @@ function EmptyIncrement(props: { failed: boolean; onRetry: () => void; t: Transl
       <div className="lc-card lc-inc-empty-card">
         <div className="lc-card-title">
           <span className="lc-card-title-text">{markOf()}{props.t('fleet.increment.title')}</span>
-          <span className="lc-card-sub">{props.t('fleet.increment.subtitle')}</span>
         </div>
         <div className="lc-inc-empty-note">
           {props.failed ? props.t('fleet.increment.loadFailed') : props.t('fleet.increment.empty')}
@@ -138,7 +137,6 @@ function PendingIncrement(props: { t: Translate }): ReactElement {
           <div className="lc-inc-heading">
             <span className="lc-inc-mark">{markOf()}</span>
             <h3>{props.t('fleet.increment.title')}</h3>
-            <span className="lc-inc-sub">{props.t('fleet.increment.subtitle')}</span>
           </div>
           <div className="lc-inc-head-side">
             <span className="lc-inc-window">{props.t('fleet.increment.loading')}</span>
@@ -380,7 +378,6 @@ function IncrementBody(props: PulseIncrementProps & { model: PulseIncrementModel
           <div className="lc-inc-heading">
             <span className="lc-inc-mark">{markOf()}</span>
             <h3>{t('fleet.increment.title')}</h3>
-            <span className="lc-inc-sub">{t('fleet.increment.subtitle')}</span>
           </div>
           <div className="lc-inc-head-side">
             <span className="lc-inc-hint">{t(rangeKeys.hint)}</span>

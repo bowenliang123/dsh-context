@@ -174,7 +174,7 @@ describe('PulseIncrement', () => {
     assertElementText(root, '.lc-inc-heading h3', kit.t('fleet.increment.title'))
     assertElementAttribute(root, '.lc-inc-info', 'aria-label', kit.t('fleet.increment.definition'))
     assertElementAttribute(root, '.lc-inc-info', 'data-tip', kit.t('fleet.increment.definition'))
-    assertElementText(root, '.lc-inc-sub', kit.t('fleet.increment.subtitle'))
+    assertElementMissing(root, '.lc-inc-sub')
     assertElementText(root, '.lc-inc-hint', kit.t('fleet.increment.hint'))
     assertElementText(root, '.lc-inc-window', kit.t('tip.duration', { n: '5m' }))
     assertElementText(root, '.lc-inc-label-top .lc-inc-label-k', kit.t('fleet.increment.currentAdded'))
@@ -233,7 +233,6 @@ describe('PulseIncrement', () => {
     const m = await mount(h(PulseIncrement, props))
     const root = m.container
     assertElementExists(root, '.lc-inc.is-solo')
-    assertElementText(root, '.lc-inc-sub', kit.t('fleet.increment.subtitle'))
     assertElementText(root, '.lc-inc-window', kit.t('tip.duration', { n: '1m' }))
     assertElementMissing(root, '.lc-inc-label-bottom')
     assertElementMissing(root, '.lc-inc-plot-bottom')
