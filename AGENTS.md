@@ -95,7 +95,7 @@ Complete ALL of these before ANY commit(except only version code changes):
   - Wait for all subagents before changing code.
   - Independently verify or follow every suggestion across all axes.
 - Check gate
-  - Run `pnpm run check`: lint, format, typecheck, and test in parallel; any failure fails the gate (logs in `.tmp/check-logs/`).
+  - Run `pnpm run check`: for fmt, auto fixing lint, typecheck, and test run for coverage.
   - Fix every lint and type error; keep 100% per-file line and function coverage.
     - Example for per-file 100% coverage output:
       ```
