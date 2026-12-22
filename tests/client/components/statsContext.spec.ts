@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import assert from 'node:assert/strict'
 import { IconAgentPresetOutlineRegular, IconApiOutlineRegular, IconCompareSplitOutlineRegular, IconSparkleRegular } from '@deepseek-ai/dsh-client-ui-primitives'
 import { createElement as h } from 'react'

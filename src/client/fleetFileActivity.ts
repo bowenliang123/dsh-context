@@ -237,7 +237,6 @@ async function load(entry: AgentEntry, stamp: number, generation: number, attemp
     fail(entry, generation)
     return
   }
-  /* v8 ignore next 1 */
   if (cancelled(entry, generation)) return
   entry.ops = files
   entries.reweight(entry.id)

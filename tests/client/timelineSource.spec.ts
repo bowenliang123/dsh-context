@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import assert from 'node:assert/strict'
 import { describe, test, vi } from 'vitest'
 import { DetailStore, detailBytesOf, detailOf, detailStoreOf, makeDetailFetcher, resetTimelineDetailStores } from '../../src/client/timelineSource'

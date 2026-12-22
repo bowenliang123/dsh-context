@@ -15,6 +15,10 @@ const RETRY_MS = 300
 
 const PREVIEW_MAX = 240
 
+function aborted(controller: AbortController): boolean {
+  return controller.signal.aborted
+}
+
 interface BriefState {
   sessionId: string
   rows: BriefRowFacts[]
@@ -50,8 +54,9 @@ export function usePanelBrief(sessionId: string, headSeq: number | null, wantedS
     setLoading(true)
     const load = async (): Promise<void> => {
       for (let attempt = 0; attempt <= RETRIES; attempt += 1) {
+        if (aborted(controller)) return
         const rows = await readPanelBriefs(sessionId, controller.signal).catch(() => null)
-        if (controller.signal.aborted) return
+        if (aborted(controller)) return
         if (rows !== null) {
           loadedKey.current = key
           setState({ sessionId, rows })

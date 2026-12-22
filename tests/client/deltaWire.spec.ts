@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import assert from 'node:assert/strict'
 import { afterEach, describe, test, vi } from 'vitest'
 import { deltaOf, makeDeltaFetcher } from '../../src/client/timelineSource'

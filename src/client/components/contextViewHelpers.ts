@@ -20,20 +20,16 @@ export const BOUNDARY_EVENT_KINDS: ReadonlySet<ContextEventRecord['kind']> = new
   'timeline-tree-create',
 ])
 export function revealCard(root: HTMLElement | null, selector: string): void {
-  /* v8 ignore start */
   const card = root?.querySelector(selector) ?? null
   if (card !== null) revealInScrollParent(card)
-  /* v8 ignore stop */
 }
 
 export function revealBrowserIfOffscreen(root: HTMLElement | null): void {
-  /* v8 ignore start */
   if (root === null) return
   const browser = root.querySelector('.lc-col-browser')
   if (browser === null) return
   const br = browser.getBoundingClientRect()
   if (br.bottom <= 0 || br.top >= window.innerHeight) revealInScrollParent(browser)
-  /* v8 ignore stop */
 }
 
 export function browserCapOf(cards: readonly { top: number; bottom: number }[]): number | null {

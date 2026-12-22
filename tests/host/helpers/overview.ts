@@ -248,6 +248,7 @@ function fakeOverviewCache(state: Harness['state']): FakeOverviewCache {
     },
     capture: async (ids, host) => {
       cache.captureCalls.push({ ids: [...ids], host })
+      if (state.captureThrows) throw new Error('capture failed')
       const out = new Map<string, DurableIdentity | null>()
       for (const id of ids) {
         if (state.captureMissing.includes(id)) continue

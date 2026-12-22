@@ -164,7 +164,6 @@ export function useSurfaceWindow(ref: RefObject<HTMLElement | null>, options: Su
     (el: HTMLElement): number => {
       if (leadingEl === null) return staticLeading
       const boxRect = el.getBoundingClientRect()
-      /* v8 ignore next 1 */
       if (!(boxRect.width > 0) && !(boxRect.height > 0)) return staticLeading
       const listRect = leadingEl.getBoundingClientRect()
       const raw = axis === 'row' ? listRect.top - boxRect.top : listRect.left - boxRect.left
@@ -274,23 +273,19 @@ export function useSurfaceWindow(ref: RefObject<HTMLElement | null>, options: Su
     }
     el.addEventListener('scroll', schedule, { passive: true })
     el.addEventListener('focusin', onFocusIn)
-    /* v8 ignore start */
     const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(schedule) : null
     observer?.observe(el)
-    /* v8 ignore stop */
     apply(true)
     return () => {
       el.removeEventListener('scroll', schedule)
       el.removeEventListener('focusin', onFocusIn)
       if (frame !== 0) cancelAnimationFrame(frame)
-      /* v8 ignore next 1 */
       observer?.disconnect()
     }
   }, [apply, enabled, ref])
 
   const ensureObserver = useCallback((): ResizeObserver | null => {
     if (rowObserver.current !== null) return rowObserver.current
-    /* v8 ignore next 1 */
     if (typeof ResizeObserver !== 'function') return null
     rowObserver.current = new ResizeObserver(entries => {
       let changed = false
@@ -346,7 +341,6 @@ export function useSurfaceWindow(ref: RefObject<HTMLElement | null>, options: Su
         const observer = ensureObserver()
         if (el === null) {
           const previous = elements.current.get(key)
-          /* v8 ignore next 1 */
           if (previous !== undefined) observer?.unobserve(previous)
           elements.current.delete(key)
           return
@@ -391,7 +385,6 @@ export function useSurfaceWindow(ref: RefObject<HTMLElement | null>, options: Su
     const attempt = (): void => {
       focusFrame.current = 0
       const pending = pendingFocus.current
-      /* v8 ignore next 1 */
       if (pending === null) return
       const row = elements.current.get(pending)
       const node = row === undefined ? null : focusTargetOf(row)
@@ -448,7 +441,6 @@ export function useSurfaceWindow(ref: RefObject<HTMLElement | null>, options: Su
       if (el === null) return
       const key = watchedKeyOf(watched.current, target)
       const known = key !== null ? indexOf.get(key) : undefined
-      /* v8 ignore next 1 */
       const current = known ?? clampIndex(range !== null ? range.from : 0, count)
       const page = nextPageRows(readViewport(el), offsets, count, overscan)
       let next: number
@@ -597,10 +589,8 @@ export function useRowGeometry(ref: RefObject<HTMLElement | null>, count: number
   useLayoutEffect(() => {
     if (!enabled || count < 2) return
     const el = ref.current
-    /* v8 ignore next 1 */
     if (el === null) return
     const items = [...el.querySelectorAll<HTMLElement>(selector)]
-    /* v8 ignore next 1 */
     if (items.length !== count) return
     setMeasured({ signature, geometry: rowGeometryOf(items) })
   }, [count, enabled, ref, selector, signature])

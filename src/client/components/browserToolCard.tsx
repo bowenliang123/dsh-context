@@ -217,7 +217,6 @@ export function ToolCallCard(props: { name: string; argsRaw: unknown; arrow?: st
 
 function CallArgRow(props: { name: string; value: unknown }): ReactElement {
   const v = props.value
-  /* v8 ignore next 2 */
   const text = typeof v === 'string' ? v : v === undefined ? '' : JSON.stringify(v)
   return (
     <div className="lc-ts-arg-row">

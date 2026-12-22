@@ -106,7 +106,6 @@ export function makeAgentGraph(ctx: ClientCtx, kit: ViewKit, heads: AgentHeads =
     const stageScroll = useScrollMetrics(stageRef, viewForest !== null)
     useEffect(() => {
       const el = stageRef.current
-      /* v8 ignore next 1 */
       if (el === null) return
       return containHorizontalOverscroll(el)
     }, [])
@@ -146,9 +145,7 @@ export function makeAgentGraph(ctx: ClientCtx, kit: ViewKit, heads: AgentHeads =
       if (heardFocus === null || graph === null) return
       const point = graph.points.get(heardFocus)
       const el = stageRef.current
-      /* v8 ignore next 1 */
       if (point !== undefined && el !== null && (point.y < el.scrollTop || point.y + cardHeight > el.scrollTop + el.clientHeight)) scrollToPos(el, { top: Math.max(0, point.y - 24) })
-      /* v8 ignore next 1 */
       const card = stageRef.current?.querySelector<HTMLElement>(`[data-agent="${CSS.escape(heardFocus)}"]`) ?? null
       scrollIntoViewIfPossible(card, { block: 'center', behavior: 'smooth' })
     }, [cardHeight, graph, heardFocus])
@@ -157,7 +154,6 @@ export function makeAgentGraph(ctx: ClientCtx, kit: ViewKit, heads: AgentHeads =
     const tallFamily = layout.height > STAGE_H
     const overflowsStage = showAll || (tallFamily && layout.height > stageSize.height)
     const byId = graph.nodes
-    /* v8 ignore next 1 */
     const current = viewForest.nodes.find(n => n.isCurrent) ?? viewForest.nodes[0]
     const pinnedNode = pinnedId !== null ? byId.get(pinnedId) : undefined
     const hoverNode = focusId !== null ? byId.get(focusId) : undefined
@@ -292,7 +288,6 @@ export function makeAgentGraph(ctx: ClientCtx, kit: ViewKit, heads: AgentHeads =
                 </svg>
                 {graph.visible.map(({ node, hue }, index) => {
                   const point = graph.points.get(node.id)
-                  /* v8 ignore next 2 */
                   if (point === undefined) return null
                   return (
                     <AgentCard
@@ -339,10 +334,8 @@ export function makeAgentGraph(ctx: ClientCtx, kit: ViewKit, heads: AgentHeads =
 }
 
 const nullDetail: { detail: FleetDetail | null } = { detail: null }
-/* v8 ignore next */
 const noopPin = (): void => {}
 
-/* v8 ignore next 2 */
 function fallbackLabel(byId: ReadonlyMap<string, AgentNode>): (id: string) => string {
   return id => byId.get(id)?.label ?? id
 }

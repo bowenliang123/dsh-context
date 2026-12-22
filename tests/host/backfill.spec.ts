@@ -3,7 +3,7 @@ import { Context } from '@deepseek-ai/cordis'
 import { interruptedTurnClosers, type SessionEvent } from '@deepseek-ai/dsh-session'
 import { describe, test } from 'vitest'
 import { BACKFILL_ROUTE, watchActivityBackfill } from '../../src/host/backfill'
-import type { ColdReadGate } from '../../src/host/coldRead'
+import { makeColdReadGate, type ColdReadGate } from '../../src/host/coldRead'
 import { assertTextIncludesAll } from '../assertions'
 import { arm, captureLogs, coldFaces, connectionOf, FAST_PACING, fakeState, trigger, unsupportedFormatError, until, type RouteBox } from './helpers/backfill'
 
@@ -155,6 +155,24 @@ describe('watchActivityBackfill', () => {
     await until(() => (changes > 0 ? true : undefined), 'the warm pass published its completion')
     handle()
     assert.deepEqual(state.coldReads, [])
+  })
+
+  test('throwing start and change callbacks are contained', async () => {
+    const ctx = new Context()
+    const state = fakeState([{ header: { id: 'a', cwd: '/repo/a' } }])
+    const route = arm(ctx, state)
+    const handle = watchActivityBackfill(ctx, undefined, FAST_PACING, {
+      onStart: () => {
+        throw new Error('start observer failed')
+      },
+      onChange: () => {
+        throw new Error('change observer failed')
+      },
+    })
+    await trigger(route)
+    await until(() => (handle.coverage().complete ? true : undefined), 'the pass completed')
+    assert.equal(state.coldSnapshots.length, 1)
+    handle()
   })
 
   test('a disposed live session schedules its cold materialization', async () => {
@@ -882,7 +900,11 @@ describe('watchActivityBackfill — folded session journal', () => {
         open: async (id: string) => ({ header: { id, version: 1, createdAt: 1, cwd: '/repo/x', isSeeded: false }, inheritedEventCount: 0, read: async () => ({ events: [] }), close: async () => {} }),
       },
     })
-    const bigHandle = watchActivityBackfill(many, undefined, FAST_PACING)
+    const bigHandle = watchActivityBackfill(
+      many,
+      makeColdReadGate(() => ({ used: 0, limit: 1 })),
+      FAST_PACING,
+    )
     await trigger(bigRoute)
     await until(() => (bigHandle.coverage().complete ? true : undefined), 'the big pass finished')
     const overflow = bigHandle.foldedSince(0)

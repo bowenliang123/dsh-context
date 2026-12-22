@@ -21,7 +21,6 @@ export function tallyRun(st: TimelineState, rec: CommandStateRecord): void {
   const stats = { ...(st.commandStats ?? { runs: 0, failed: 0, ms: 0, bg: 0 }) }
   stats.runs += 1
   if (rec.status === 'failed' || rec.status === 'killed') stats.failed += 1
-  /* v8 ignore next 1 */
   if (rec.end !== undefined) stats.ms += Math.max(0, rec.end - rec.start)
   st.commandStats = stats
 }

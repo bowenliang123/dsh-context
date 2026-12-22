@@ -462,7 +462,6 @@ export function makeTimelineChart(kit: ViewKit): (props: TimelineChartProps) => 
     }
     useLayoutEffect(() => {
       const el = scrollRef.current
-      /* v8 ignore next 1 */
       if (el === null) return
       const newestSeq = requests.length === 0 ? 0 : requests[requests.length - 1].seq
       const grew = newestSeq !== lastSeqRef.current
@@ -506,7 +505,6 @@ export function makeTimelineChart(kit: ViewKit): (props: TimelineChartProps) => 
     })
     useLayoutEffect(() => {
       const el = scrollRef.current
-      /* v8 ignore next 1 */
       if (el === null) return
       cwRef.current = chartWidth
       measureRef.current(el)
@@ -515,7 +513,6 @@ export function makeTimelineChart(kit: ViewKit): (props: TimelineChartProps) => 
     useLayoutEffect(() => {
       const el = scrollRef.current
       const row = rowRef.current
-      /* v8 ignore next 1 */
       if (el === null || row === null) return
       const releaseOverscroll = containHorizontalOverscroll(el)
       const releaseWheel = wheelScrollHorizontally(el, row)
@@ -595,13 +592,11 @@ export function makeTimelineChart(kit: ViewKit): (props: TimelineChartProps) => 
 
     const syncTip = (el: HTMLDivElement): void => {
       const wrap = el.parentElement
-      /* v8 ignore next 1 */
       if (wrap === null) return
       placeTip(wrap, tipColRef.current, slRef.current, cwRef.current)
     }
 
     useLayoutEffect(() => {
-      /* v8 ignore next 1 */
       if (scrollRef.current === null) return
       tipColRef.current = msItem !== null ? msItem.x : hoveredIdx >= 0 ? hoveredIdx * (BAR_W + BAR_GAP) + BAR_W / 2 : 0
       syncTip(scrollRef.current)

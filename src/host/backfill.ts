@@ -531,7 +531,6 @@ export function watchActivityBackfill(ctx: Context, coldReads: ColdReadGate = ma
                 }
                 if (log.events.length > WORKER_FOLD_MIN_EVENTS && !cancelled() && resources !== null) {
                   const facts = headerFactsOf(header as unknown as Record<string, unknown>)
-                  /* v8 ignore next 1 */
                   if (facts !== null) {
                     try {
                       const folded1 = await resources.pool.fold(resources.config, log.events)

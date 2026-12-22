@@ -204,7 +204,6 @@ export function useSessionsSnapshot(face: SessionsFaceLike | null, coalesceMs = 
   const subscribe = useCallback(
     (fn: () => void) => {
       if (face === null) return () => {}
-      /* v8 ignore next 2 */
       if (face.list === undefined) return () => {}
       if (coalesceMs <= 0) return face.list.subscribe(fn)
       let timer: ReturnType<typeof setTimeout> | null = null
@@ -224,7 +223,6 @@ export function useSessionsSnapshot(face: SessionsFaceLike | null, coalesceMs = 
   )
   const getSnapshot = useCallback(() => {
     if (face === null) return null
-    /* v8 ignore next 2 */
     if (face.list === undefined) return null
     return face.list.getSnapshot()
   }, [face])

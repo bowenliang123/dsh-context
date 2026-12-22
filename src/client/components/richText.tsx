@@ -187,7 +187,6 @@ export function useMarkSession(options: MarkSessionOptions): ReactElement {
       return
     }
     const root = rootRef.current
-    /* v8 ignore next 1 */
     if (root === null) return
     let current = markMatches(root, needle, active, skip, true)
     restoreRef.current = current.restore
@@ -296,7 +295,6 @@ export function makeRichText(kit: ViewKit): RichKit {
     const ref = useRef<HTMLDivElement>(null)
     useLayoutEffect(() => {
       const root = ref.current
-      /* v8 ignore next 2 */
       if (root === null) return
       const previous = document.activeElement as HTMLElement | null
       let clicked = 0
@@ -306,7 +304,6 @@ export function makeRichText(kit: ViewKit): RichKit {
         ;(el as HTMLElement).click()
         clicked += 1
       }
-      /* v8 ignore next 1 */
       if (clicked > 0) previous?.focus({ preventScroll: true })
     }, [props.data])
     return (

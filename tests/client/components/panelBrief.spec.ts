@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import assert from 'node:assert/strict'
 import { act, createElement as h, type ReactElement } from 'react'
 import { afterEach, describe, test, vi } from 'vitest'
@@ -8,7 +9,7 @@ import type { ConversationNodeLike } from '../../../src/client/seats'
 import type { BriefNodeFacts, BriefRowFacts } from '../../../src/shared/brief'
 import { makeKit, mount, textOfElement, until } from '../helpers/kit'
 
-vi.mock('../../../src/client/panelSeries', () => ({ readPanelBriefs: vi.fn() }))
+await vi.mock('../../../src/client/panelSeries', () => ({ readPanelBriefs: vi.fn() }))
 
 const readBriefs = vi.mocked(readPanelBriefs)
 

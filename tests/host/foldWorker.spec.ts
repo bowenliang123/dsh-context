@@ -197,10 +197,12 @@ describe('foldWorker', () => {
       }
     })
 
-    test('the default eval worker fails to boot from source and the pool surfaces the error', async () => {
+    test('the default eval worker boots from source and folds through the pool', async () => {
       const pool = createFoldPool()
       try {
-        await assert.rejects(pool.fold({}, messageEvents()))
+        const folded = await pool.fold({}, messageEvents())
+        assert.equal(folded.blank, false)
+        assert.ok('timeline' in folded)
       } finally {
         pool.dispose()
       }

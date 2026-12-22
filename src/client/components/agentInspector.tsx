@@ -70,7 +70,7 @@ export function AgentInspector(props: AgentInspectorProps): ReactElement {
     <div className="lc-agents-inspector lc-inspector" data-pinned={props.pinned || undefined}>
       <div className="lc-inspector-head">
         {node.running || node.completed ? <StateDot state={node.running ? 'ongoing' : 'done'} size={11} className="lc-agent-state" /> : null}
-        <b className="lc-agents-inspector-name">{node.label}</b>
+        <b className="lc-agents-inspector-name">{props.labelOf(node.id)}</b>
         {node.isCurrent ? <span className="lc-agents-badge">{t('agents.self')}</span> : null}
         {node.running ? <span className="lc-agents-badge lc-agents-badge-on">{t('agents.running')}</span> : null}
         {node.identity !== null ? <span className="lc-agents-badge">{t(node.identity.mode === 'one-shot' ? 'agents.oneshot' : 'agents.continuable')}</span> : null}

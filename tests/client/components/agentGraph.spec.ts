@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -112,6 +113,15 @@ describe('agentGraph', () => {
       assert.equal(wheel(stage, 30, 0), true, 'horizontal swipe canceled at the stage edge')
       assert.equal(wheel(stage, 30, 120), false, 'vertical-dominant gestures stay with the page')
 
+      await m.unmount()
+    })
+
+    test('the inspector unpin action stays inert without a session jump', async () => {
+      const face = new FakeSessions(family())
+      const View = makeView(face)
+      const m = await mount(h(View, { sessionId: 'root', self: selfStats(), pinnedId: 'worker' }))
+      await click(query(m.container, '.lc-inspector-btn'))
+      assert.deepEqual(face.opened, [])
       await m.unmount()
     })
 

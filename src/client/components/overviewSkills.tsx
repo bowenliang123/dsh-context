@@ -100,7 +100,6 @@ export function makeOverviewSkills(kit: ViewKit): (props: OverviewSkillsProps) =
     useLayoutEffect(() => {
       if (hoverRow === null) return
       const el = bubbleRef.current
-      /* v8 ignore next */
       if (el === null) return
       const w = el.offsetWidth
       const h = el.offsetHeight

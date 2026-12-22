@@ -39,7 +39,6 @@ export async function loadAllHistory<T extends HistoryRow>(history: HistoryFetch
   let cursor: HistoryCursor | undefined
   const collected: T[][] = []
   for (let pages = 0; ; pages++) {
-    /* v8 ignore next 1 */
     if (pages >= HISTORY_PAGES_MAX) return null
     const page = await readHistoryPage(history, part, cursor, HISTORY_PAGE_MAX, options)
     if (page === CANCELLED || page === null) return page
@@ -96,7 +95,6 @@ export async function loadTailHistory<T extends HistorySeqRow>(history: HistoryF
   let unseen = 0
   let cursor: number | undefined
   for (let pages = 0; ; pages++) {
-    /* v8 ignore next 1 */
     if (pages >= HISTORY_PAGES_MAX) return null
     const page = await readHistoryPage(history, part, cursor === undefined ? undefined : { beforeSeq: cursor }, HISTORY_PAGE_MAX, options)
     if (page === CANCELLED || page === null) return page
@@ -127,7 +125,6 @@ export async function loadHistoryTailIndex<T extends HistoryRow>(
   let cursor = nextHistoryCursor(page)
   let pages = 1
   while (first > old.length && cursor !== undefined) {
-    /* v8 ignore next 1 */
     if (++pages > HISTORY_PAGES_MAX) return 'reload'
     page = await readHistoryPage(history, part, cursor, limit, options)
     if (page === CANCELLED || page === null) return page

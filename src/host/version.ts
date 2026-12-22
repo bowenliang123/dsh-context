@@ -10,11 +10,10 @@ const RUNNING_PROBE_PACKAGES = ['@deepseek-ai/dsh-session', '@deepseek-ai/dsh-se
 
 const HOME_PROBE_PACKAGES = ['@deepseek-ai/dsh', ...LIBRARY_PROBE_PACKAGES] as const
 
-function ownPackageRoot(): string {
+export function ownPackageRoot(resolve: () => string = () => import.meta.resolve('dsh-context/package.json')): string {
   try {
-    return dirname(fileURLToPath(import.meta.resolve('dsh-context/package.json')))
+    return dirname(fileURLToPath(resolve()))
   } catch {
-    /* v8 ignore next */
     return dirname(fileURLToPath(import.meta.url))
   }
 }
@@ -23,21 +22,39 @@ const PLUGIN_ROOT = ownPackageRoot()
 type Resolve = (specifier: string) => string
 type ResolveUrl = (specifier: string) => string
 
-function versionOfManifest(manifestPath: string, expectedName?: string): string | undefined {
+interface PackageManifest {
+  name?: unknown
+  version?: unknown
+  exports?: unknown
+}
+
+function manifestOf(manifestPath: string): PackageManifest | null {
   try {
     const parsed: unknown = JSON.parse(readFileSync(manifestPath, 'utf8'))
-    if (parsed === null || typeof parsed !== 'object') return undefined
-    const record = parsed as { name?: unknown; version?: unknown }
-    if (expectedName !== undefined && record.name !== expectedName) return undefined
-    return typeof record.version === 'string' && record.version !== '' ? record.version : undefined
+    return parsed !== null && typeof parsed === 'object' ? parsed : null
   } catch {
-    return undefined
+    return null
   }
+}
+
+function versionOf(record: PackageManifest | null, expectedName?: string): string | undefined {
+  if (record === null) return undefined
+  if (expectedName !== undefined && record.name !== expectedName) return undefined
+  return typeof record.version === 'string' && record.version !== '' ? record.version : undefined
+}
+
+function versionOfManifest(manifestPath: string, expectedName?: string): string | undefined {
+  return versionOf(manifestOf(manifestPath), expectedName)
 }
 
 function versionViaManifest(resolve: Resolve, packageName: string): string | undefined {
   try {
-    return versionOfManifest(resolve(`${packageName}/package.json`))
+    const record = manifestOf(resolve(`${packageName}/package.json`))
+    if (record === null) return undefined
+    if (record.name !== packageName) return undefined
+    const exports = record.exports
+    if (exports !== undefined && (typeof exports !== 'object' || exports === null || Array.isArray(exports) || !('./package.json' in exports))) return undefined
+    return versionOf(record)
   } catch {
     return undefined
   }

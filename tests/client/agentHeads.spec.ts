@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import assert from 'node:assert/strict'
 import { act, createElement as h } from 'react'
 import { afterEach, describe, test, vi } from 'vitest'
@@ -137,15 +138,17 @@ describe('agentHeads', () => {
   })
 
   describe('useSessionsSnapshot coalescing', () => {
-    test('a missing face reads null and subscribes to nothing', async () => {
-      const box: { current: unknown } = { current: {} }
-      function Probe(): null {
-        box.current = useSessionsSnapshot(null, 0)
-        return null
+    test('a missing face or a face without a list reads null and subscribes to nothing', async () => {
+      for (const face of [null, {} as SessionsFaceLike]) {
+        const box: { current: unknown } = { current: {} }
+        function Probe(): null {
+          box.current = useSessionsSnapshot(face, 50)
+          return null
+        }
+        const m = await mount(h(Probe))
+        assert.equal(box.current, null)
+        await m.unmount()
       }
-      const m = await mount(h(Probe))
-      assert.equal(box.current, null)
-      await m.unmount()
     })
 
     test('one trailing notification per window while the snapshot read stays latest-wins', async () => {

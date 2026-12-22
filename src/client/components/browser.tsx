@@ -140,7 +140,6 @@ export function makeContextBrowser(kit: ViewKit, StackedBar: (props: StackedBarP
       let frame = 0
       let attempts = 8
       const tick = (): void => {
-        /* v8 ignore next 1 */
         if (rootRef.current === null) return
         const row = findRowByKey(rootRef.current, focusRowKey)
         if (row !== null) {
@@ -148,7 +147,6 @@ export function makeContextBrowser(kit: ViewKit, StackedBar: (props: StackedBarP
           return
         }
         attempts -= 1
-        /* v8 ignore next 1 */
         if (attempts <= 0) return
         frame = requestAnimationFrame(tick)
       }
@@ -273,15 +271,12 @@ export function makeContextBrowser(kit: ViewKit, StackedBar: (props: StackedBarP
     flatScopeRef.current = flatScope
     const revealFlatKey = useCallback(
       (key: string): boolean => {
-        /* v8 ignore next 1 */
         const scope = flatScopeRef.current
         const el = scrollRef.current
-        /* v8 ignore next 1 */
         if (!dna || scope === null || el === null) return false
         scope.scrollToKey(key)
         requestAnimationFrame(() => {
           const row = findRowByKey(el, key)
-          /* v8 ignore next 1 */
           if (row !== null) revealRowInCard(rootRef.current, row)
         })
         return true
@@ -304,7 +299,6 @@ export function makeContextBrowser(kit: ViewKit, StackedBar: (props: StackedBarP
     }, [breakdown, byCat, dna, headerContent, inc, nodeRowOf, openCat, rowKind, rowQuery, toolSort, view])
     const catKeyOf = useCallback(
       (index: number): string => {
-        /* v8 ignore next 1 */
         if (catModel === null) return ''
         if (catModel.kind === 'tools') return `tool:${catModel.tools.shown[index].name}`
         return `n${String(catModel.nodes.shown[index].n.seq)}`
@@ -339,14 +333,12 @@ export function makeContextBrowser(kit: ViewKit, StackedBar: (props: StackedBarP
       dna && rowDnaKey !== null && (rowDnaKey === 'tools' ? shownView.header !== null : rowDnaKey === 'system' ? shownView.system !== null : dnaByKey.has(rowDnaKey)) ? rowDnaKey : null
     useLayoutEffect(() => {
       if (liveDnaKey === null) return
-      /* v8 ignore next 1 */
       const row = rootRef.current?.querySelector('.lc-br-elem-echo') ?? null
       if (row !== null) revealRowInCard(rootRef.current, row)
       else revealFlatKey(liveDnaKey)
     }, [liveDnaKey, revealFlatKey])
     const pickDna = (key: string): void => {
       const it = dnaByKey.get(key)
-      /* v8 ignore next 1 */
       if (it === undefined) return
       openRow(it.cat, key)
     }
@@ -368,7 +360,6 @@ export function makeContextBrowser(kit: ViewKit, StackedBar: (props: StackedBarP
         const tools = shownView.header?.tools
         return tools?.length === 1 ? `tool:${tools[0].name}` : null
       }
-      /* v8 ignore next 1 */
       const nodes = shownByCat[c as Category] ?? []
       return nodes.length === 1 ? `n${String(nodes[0].seq)}` : null
     }
@@ -631,7 +622,6 @@ export function makeContextBrowser(kit: ViewKit, StackedBar: (props: StackedBarP
           </div>
         )
       }
-      /* v8 ignore next 1 */
       if (catModel?.kind !== 'nodes') return <div className="lc-br-note">{t('browser.rowNoMatch')}</div>
       const model = catModel.nodes
       const shown = model.shown
@@ -904,7 +894,6 @@ export function makeContextBrowser(kit: ViewKit, StackedBar: (props: StackedBarP
                       className={`lc-br-cat-row hover:bg-(--dsw-alias-interactive-bg-hover)${open ? ' lc-br-cat-open' : ''}${
                         countUp + countDown + tokenUp + tokenDown > 0 ? ' lc-br-cat-diff' : ''
                       }${linked && props.hoverKey === c.key ? ' lc-br-cat-on' : ''}`}
-                      /* v8 ignore start */
                       onMouseEnter={
                         linked
                           ? () => {
@@ -919,7 +908,6 @@ export function makeContextBrowser(kit: ViewKit, StackedBar: (props: StackedBarP
                             }
                           : undefined
                       }
-                      /* v8 ignore stop */
                       aria-expanded={open}
                       {...(open ? { 'aria-controls': catBodyIdOf(c.key) } : {})}
                       onClick={() => {

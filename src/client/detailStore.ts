@@ -254,7 +254,6 @@ export class DetailStore {
   }
 
   private refreshDetailFromFull(): void {
-    /* v8 ignore next 1 */
     if (this.detail === null) return
     this.detail = this.withHistory(this.detail)
     this.bytes = detailBytesOf(this.detail)

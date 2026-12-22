@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import assert from 'node:assert/strict'
 import { act, createElement as h, useState } from 'react'
 import { describe, test, vi, afterEach } from 'vitest'
@@ -33,6 +34,24 @@ import {
 import { restoreLayout, stubClientSizes } from '../helpers/layout'
 import { pickValue } from './browserHarness'
 import { buttonByText, makeView, mountRich, projectionsFor, settingsWith, T0, timeline, richTimeline } from './contextViewHarness'
+
+type ObserverCallback = IntersectionObserverCallback
+
+function stubIntersection(): { callbacks: ObserverCallback[]; disconnects: () => number } {
+  const callbacks: ObserverCallback[] = []
+  let disconnects = 0
+  class FakeObserver {
+    constructor(callback: ObserverCallback) {
+      callbacks.push(callback)
+    }
+    observe = (): void => {}
+    disconnect = (): void => {
+      disconnects += 1
+    }
+  }
+  vi.stubGlobal('IntersectionObserver', FakeObserver)
+  return { callbacks, disconnects: () => disconnects }
+}
 
 describe('contextView.overview', () => {
   afterEach(() => {
@@ -525,11 +544,21 @@ describe('contextView.sidebarGate', () => {
     })
 
     test('without the host hook the body keeps the IntersectionObserver fallback', async () => {
+      const observer = stubIntersection()
       const ctx = new TestClientCtx()
       const View = makeContextView(asClientCtx(ctx), kit, createContextSettings(), makeAgentHeads())
       const m = await mount(h(View, { sessionId: 's-gate2', host: 'sidebar', useProjection: projectionsFor(richTimeline()) }))
       assertElementExists(m.container, '.lc-card')
+      await act(async () => {
+        observer.callbacks[0]([{ isIntersecting: false } as IntersectionObserverEntry], {} as IntersectionObserver)
+      })
+      assertElementMissing(m.container, '.lc-card')
+      await act(async () => {
+        observer.callbacks[0]([{ isIntersecting: true } as IntersectionObserverEntry], {} as IntersectionObserver)
+      })
+      assertElementExists(m.container, '.lc-card')
       await m.unmount()
+      assert.ok(observer.disconnects() >= 1)
       ctx.dispose()
     })
 
@@ -639,21 +668,6 @@ describe('contextViewLazyDna', () => {
 })
 
 describe('contextViewLazyMount', () => {
-  type ObserverCallback = IntersectionObserverCallback
-
-  function stubIntersection(): { callbacks: ObserverCallback[] } {
-    const callbacks: ObserverCallback[] = []
-    class FakeObserver {
-      constructor(callback: ObserverCallback) {
-        callbacks.push(callback)
-      }
-      observe = (): void => {}
-      disconnect = (): void => {}
-    }
-    vi.stubGlobal('IntersectionObserver', FakeObserver)
-    return { callbacks }
-  }
-
   describe('ContextView below-fold lazy mount', () => {
     afterEach(() => {
       vi.unstubAllGlobals()

@@ -148,13 +148,7 @@ export function makeRequestDetail(kit: ViewKit, StackedBar: (props: StackedBarPr
     const tps = plausibleTpsOf(req.tps)
     const activeMs = req.activeMs
     const isTurn = req.stepCount !== undefined && req.stepCount > 1
-    const head = isTurn
-      ? t('detail.turn', {
-          t: req.turn ?? 0,
-          /* v8 ignore next */
-          n: req.stepCount ?? 0,
-        })
-      : t('detail.step', { t: req.turn ?? 0, s: req.step ?? 0, n: props.stepsOf?.(req.turn) ?? 1 })
+    const head = isTurn ? t('detail.turn', { t: req.turn ?? 0, n: req.stepCount ?? 0 }) : t('detail.step', { t: req.turn ?? 0, s: req.step ?? 0, n: props.stepsOf?.(req.turn) ?? 1 })
     const marker = props.marker ?? null
     const markerAt = marker !== null ? eventAt(marker) : null
     const delta = props.prev !== undefined

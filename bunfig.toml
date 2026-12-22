@@ -1,0 +1,5 @@
+[test]
+preload = ["./tests/client/setup.ts"]
+pathIgnorePatterns = [".tmp/**"]
+coverageThreshold = { lines = 1, functions = 1 }
+coveragePathIgnorePatterns = [".tmp/**", "tests/**", "src/**/*.d.ts", "src/host/projection.ts"]

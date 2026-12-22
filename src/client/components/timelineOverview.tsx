@@ -159,7 +159,6 @@ export function makeTimelineOverview(kit: ViewKit): (props: TimelineOverviewProp
     const syncTip = useCallback((): void => {
       const wrap = wrapRef.current
       const scroller = scrollRef.current
-      /* v8 ignore next 1 */
       if (wrap === null || scroller === null) return
       placeTip(wrap, tipXRef.current, scroller.scrollLeft, paneWidth)
     }, [paneWidth])
@@ -225,7 +224,6 @@ export function makeTimelineOverview(kit: ViewKit): (props: TimelineOverviewProp
       const prev = viewRef.current
       viewRef.current = { u, w: paneWidth, sl: prev.sl }
       const scroller = scrollRef.current
-      /* v8 ignore next 1 */
       if (scroller === null) return
       if (prev.u === u && prev.w === paneWidth) return
       if (zoomRef.current <= ZOOM_FIT) return
@@ -238,7 +236,6 @@ export function makeTimelineOverview(kit: ViewKit): (props: TimelineOverviewProp
     useLayoutEffect(() => {
       zoomRef.current = zoom
       const scroller = scrollRef.current
-      /* v8 ignore next 1 */
       if (scroller === null) return
       const anchor = anchorRef.current
       anchorRef.current = null
@@ -247,12 +244,10 @@ export function makeTimelineOverview(kit: ViewKit): (props: TimelineOverviewProp
     }, [zoom, contentWidth, paneWidth])
     useLayoutEffect(() => {
       const row = rowRef.current
-      /* v8 ignore next 1 */
       if (row === null) return
       const onWheel = (e: WheelEvent): void => {
         if (!isVerticalWheel(e)) return
         const scroller = scrollRef.current
-        /* v8 ignore next 1 */
         if (scroller === null) return
         e.preventDefault()
         if (e.shiftKey) {
@@ -278,7 +273,6 @@ export function makeTimelineOverview(kit: ViewKit): (props: TimelineOverviewProp
     }, [contentWidth, maxZoom, paneWidth, syncTip])
     useLayoutEffect(() => {
       const scroller = scrollRef.current
-      /* v8 ignore next 1 */
       if (scroller === null) return
       return containHorizontalOverscroll(scroller)
     }, [])
@@ -359,7 +353,6 @@ export function makeTimelineOverview(kit: ViewKit): (props: TimelineOverviewProp
     const keyboardIdx = (): number => keyCursor ?? (hoveredIdx >= 0 ? hoveredIdx : selectedIdx >= 0 ? selectedIdx : 0)
     const revealCursor = (index: number): void => {
       const scroller = scrollRef.current
-      /* v8 ignore next 1 */
       if (scroller === null) return
       if (zoomRef.current <= ZOOM_FIT) return
       const content = zoomRef.current * paneWidth
@@ -377,7 +370,6 @@ export function makeTimelineOverview(kit: ViewKit): (props: TimelineOverviewProp
     }
     const zoomByStep = (factor: number): void => {
       const scroller = scrollRef.current
-      /* v8 ignore next 1 */
       if (scroller === null) return
       const next = clampZoom(zoomRef.current * factor, maxZoom)
       if (next === zoomRef.current) return

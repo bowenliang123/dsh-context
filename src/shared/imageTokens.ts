@@ -57,7 +57,6 @@ function safeResize(height: number, width: number, paddedHeight: number, paddedW
   const direct: GridResize = { gridHeight, gridWidth, bestHeight: paddedHeight, bestWidth: paddedWidth, numTokens: gridTokens(gridHeight, gridWidth) }
   if (direct.numTokens <= MAX_IMAGE_TOKENS) return direct
   const solved = solveResizeRatio(height, width, MAX_IMAGE_TOKENS)
-  /* v8 ignore next 3 */
   if (solved.numTokens > MAX_IMAGE_TOKENS) throw new Error(`image tokens: no grid fits ${width}x${height}`)
   return solved
 }
@@ -89,10 +88,8 @@ export function estimateImageTokens(width: number, height: number): number | nul
       if (sameResize(next, result)) return result.numTokens
       result = next
     }
-    /* v8 ignore next */
     return null
   } catch {
-    /* v8 ignore next */
     return null
   }
 }

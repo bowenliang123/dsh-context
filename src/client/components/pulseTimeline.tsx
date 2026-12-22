@@ -147,12 +147,7 @@ export const PulseTimeline = memo((props: PulseTimelineProps): ReactElement => {
     for (const lane of props.lanes) if (lane.stats !== undefined) map.set(lane.agent.id, lane.stats)
     return map
   }, [props.lanes])
-  const hueOf = useCallback(
-    (id: string): string =>
-      /* v8 ignore next 1 */
-      (agentAt.get(id) ?? props.agentOf(id)).hue,
-    [agentAt, props.agentOf],
-  )
+  const hueOf = useCallback((id: string): string => (agentAt.get(id) ?? props.agentOf(id)).hue, [agentAt, props.agentOf])
   const taskHueAt = useMemo(() => {
     const map = new Map<string, string>()
     for (const [ownerId, tasks] of tasksByAgent) for (const task of tasks) map.set(task.id, hueOf(ownerId))
@@ -186,7 +181,6 @@ export const PulseTimeline = memo((props: PulseTimelineProps): ReactElement => {
     if (!hasWaterfall) return
     const el = scrollerRef.current
     const labels = labelsRef.current
-    /* v8 ignore next 1 */
     if (el === null || labels === null) return
     const stopOverscroll = containHorizontalOverscroll(el)
     const stopLabels = wheelScrollVertically(el, labels)
@@ -197,7 +191,6 @@ export const PulseTimeline = memo((props: PulseTimelineProps): ReactElement => {
   }, [hasWaterfall])
   const followLabels = (ev: UIEvent<HTMLDivElement>): void => {
     const rows = labelRowsRef.current
-    /* v8 ignore next */
     if (rows !== null) rows.style.transform = `translateY(${-ev.currentTarget.scrollTop}px)`
     const el = ev.currentTarget
     const max = el.scrollWidth - el.clientWidth
@@ -207,7 +200,6 @@ export const PulseTimeline = memo((props: PulseTimelineProps): ReactElement => {
   }
   const revealRow = (top: number, height: number): void => {
     const el = scrollerRef.current
-    /* v8 ignore next */
     if (el === null) return
     const start = top + taskOffset
     const adjusted = clampTop(el, start, start + height)
@@ -357,7 +349,6 @@ export const PulseTimeline = memo((props: PulseTimelineProps): ReactElement => {
               ) : null}
               {laneTopPad > 0 ? <div aria-hidden="true" style={{ height: laneTopPad }} /> : null}
               {shownLanes.map(lane => {
-                /* v8 ignore next 1 */
                 const agent = agentAt.get(lane.id) ?? props.agentOf(lane.id)
                 const count = trafficAt.get(lane.id) ?? 0
                 const navigable = agent.role !== 'other'

@@ -39,7 +39,7 @@ jobs:
       - name: Typecheck
         run: pnpm run typecheck
 
-      # `pnpm test`'s compat project boots the BUILT plugin against the REAL harness sources at every baseline tag
+      # `pnpm test`'s compat specs boot the BUILT plugin against the REAL harness sources at every baseline tag
       # (tests/baselines.ts is the source of truth — keep in step); a missing tag fails the run, so fetch BEFORE Test.
       - name: Fetch the dsh baseline tags
         run: |
@@ -53,6 +53,6 @@ jobs:
             refs/tags/dsh-v0.2.2-rc.1:refs/tags/dsh-v0.2.2-rc.1 \
             refs/tags/dsh-v0.3.0-rc.2:refs/tags/dsh-v0.3.0-rc.2
 
-      # `pnpm test` is the vitest run only: all three projects plus the per-file coverage thresholds; typecheck is its own step above.
+      # `pnpm test` is the bun test run only: all specs plus the per-file line and function coverage thresholds; typecheck is its own step above.
       - name: Test
         run: DSH_REPO="$PWD/.tmp/dsh-repo" pnpm test

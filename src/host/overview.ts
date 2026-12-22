@@ -366,7 +366,6 @@ export function watchOverviewRoute(ctx: Context, cost: CostSource, backfill: Bac
 
       let captureInflight = false
       const captureInBackground = (ids: readonly string[], coldIds: ReadonlySet<string>, host: StatHost): void => {
-        /* v8 ignore next 1 */
         if (captureInflight) return
         captureInflight = true
         const runCapture = (): void => {
@@ -385,14 +384,10 @@ export function watchOverviewRoute(ctx: Context, cost: CostSource, backfill: Bac
         const waitForBackfill = (): void => {
           const coverage = backfill.coverage()
           if (disposed) return
-          // oxlint-disable-next-line sonarjs/no-collapsible-if -- v8 ignore directive must stay between the two ifs
-          if (coverage.running || !coverage.complete) {
-            /* v8 ignore next 1 */
-            if (Date.now() - startedAt < CAPTURE_MAX_WAIT_MS) {
-              const timer = setTimeout(waitForBackfill, capturePollMs)
-              ;(timer as { unref?: () => void }).unref?.()
-              return
-            }
+          if ((coverage.running || !coverage.complete) && Date.now() - startedAt < CAPTURE_MAX_WAIT_MS) {
+            const timer = setTimeout(waitForBackfill, capturePollMs)
+            ;(timer as { unref?: () => void }).unref?.()
+            return
           }
           runCapture()
         }

@@ -42,7 +42,6 @@ export function makeFleetView(ctx: ClientCtx, kit: ViewKit, heads: AgentHeads, s
     const fileOpener = useFileOpener(ctx)
     const previewFile = useFilePreview(ctx, sessionId, workspace)
     useLayoutEffect(() => {
-      /* v8 ignore next 3 */
       const scroller = rootRef.current !== null ? rootRef.current.closest('[data-conversation-scroll]') : null
       if (scroller !== null) scroller.scrollTop = 0
     }, [sessionId])
@@ -98,7 +97,6 @@ export function makeFleetView(ctx: ClientCtx, kit: ViewKit, heads: AgentHeads, s
     const agents = useMemo(() => commsAgentsOf(forest?.nodes ?? [], team, leadRoster, attestedNames, t), [attestedNames, forest, leadRoster, team, t])
     const open = (id: string): void => {
       const node = byId.get(id)
-      /* v8 ignore next 5 */
       if (openChildAsideVia(ctx, { childSessionId: id, parentSessionId: node?.parentId, mode: node?.identity?.mode })) return
       openSessionVia(ctx, id)
     }

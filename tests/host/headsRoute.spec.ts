@@ -377,6 +377,11 @@ describe('headsRoute', () => {
       const coldFailed = await callRoute(throwingCached.routes, { ids: ['cold-a'] })
       assert.equal(coldFailed.ok, true)
       assert.deepEqual(coldFailed.value, {})
+      const failingCache = materializedCache(materializedSession())
+      failingCache.load = () => Promise.reject(new Error('cache load failed'))
+      const cacheFailed = await bootDirect({ ownCache: failingCache, listed: [{ header: { id: 'cold-a', ...base } }] })
+      const cacheFallback = await callRoute(cacheFailed.routes, { ids: ['cold-a'] })
+      assert.equal(cacheFallback.value?.['cold-a']?.head.ok, true)
     })
 
     test('a throwing live lookup skips that id, and a persistence face without stat falls back to the corpus list', async () => {
@@ -788,7 +793,8 @@ describe('snapshotRoute', () => {
         version: () => version,
         foldedSince: (marker: number) => ({ version: marker, ids: [], workerIds: [] }),
       })
-      watchSnapshotRoute(ctx, backfill)
+      const failingCache = { load: () => Promise.reject(new Error('cache load failed')) } as unknown as OverviewCache
+      watchSnapshotRoute(ctx, backfill, failingCache)
       await new Promise(resolve => setTimeout(resolve, 2))
       const first = (await callRoute(routes, {})) as { ok: boolean; value: Record<string, unknown>; revision?: string }
       assert.ok(typeof first.revision === 'string', 'a full reply carries its revision')

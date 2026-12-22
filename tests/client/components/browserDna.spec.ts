@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import assert from 'node:assert/strict'
 import { createElement as h, useState, act } from 'react'
 import { describe, test, afterAll, beforeAll, vi } from 'vitest'

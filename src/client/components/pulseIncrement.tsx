@@ -199,7 +199,6 @@ function IncrementBody(props: PulseIncrementProps & { model: PulseIncrementModel
   }, [agents, currentId, model, t, usage])
   const viewOf = (id: string): AgentView => {
     const found = views.byId.get(id)
-    /* v8 ignore next 1 */
     if (found === undefined) return views.current
     return found
   }

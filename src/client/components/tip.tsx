@@ -120,7 +120,6 @@ export function PanelTip(props: PanelTipProps): ReactElement {
   const place = useCallback((): void => {
     const wrapEl = props.wrapRef.current
     const tipEl = props.tipRef.current
-    /* v8 ignore next 1 */
     if (wrapEl === null || tipEl === null) return
     const wrap = wrapEl.getBoundingClientRect()
     const panelEl = wrapEl.closest('[data-session-panel]')
@@ -144,7 +143,6 @@ export function PanelTip(props: PanelTipProps): ReactElement {
   useEffect(() => {
     const wrap = props.wrapRef.current
     const tip = props.tipRef.current
-    /* v8 ignore next 1 */
     if (wrap === null || tip === null || typeof ResizeObserver !== 'function') return
     const observer = new ResizeObserver(() => {
       if (shownRef.current) place()
@@ -207,7 +205,6 @@ export function useTipShift(wrapRef: MutableRefObject<HTMLElement | null>, tipRe
   useLayoutEffect(() => {
     const wrap = wrapRef.current
     const tip = tipRef.current
-    /* v8 ignore next 1 */
     if (wrap === null || tip === null || typeof ResizeObserver !== 'function') return
     const observer = new ResizeObserver(measure)
     observer.observe(wrap)

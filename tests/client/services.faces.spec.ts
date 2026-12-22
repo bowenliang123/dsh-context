@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import assert from 'node:assert/strict'
 import { describe, test } from 'vitest'
 import { activityOf, costFullyQuantified, entrySeated, headersOf, seedConversationViewVia, sessionAddressOf, workspaceOf, CONTEXT_VIEW_ID, type ClientCtx } from '../../src/client/services'

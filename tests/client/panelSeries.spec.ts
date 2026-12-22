@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import assert from 'node:assert/strict'
 import { afterEach, describe, test, vi } from 'vitest'
 import { panelFlagsOf, panelHeadRows, panelShownRowsOf, panelStepsOf, readPanelBriefs, readPanelRecent, PANEL_STEP_COUNT, PANEL_SERIES_ROWS } from '../../src/client/panelSeries'

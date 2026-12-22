@@ -428,7 +428,6 @@ export function trimState(st: TimelineState, bounds: FoldBounds): void {
     }
     if (drop > 0) {
       const floor = st.archived[drop - 1].gone
-      /* v8 ignore next 1 */
       if (floor !== undefined) st.archiveFloor = Math.max(st.archiveFloor ?? 0, floor)
       st.archived = st.archived.slice(drop)
     }

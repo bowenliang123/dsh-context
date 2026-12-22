@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import assert from 'node:assert/strict'
 import { useModalLayer } from '@deepseek-ai/dsh-client-ui-primitives'
 import { act, createElement as h, Fragment, useRef, type ReactElement } from 'react'

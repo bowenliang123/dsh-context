@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import assert from 'node:assert/strict'
 import { describe, test } from 'vitest'
 import { billedLedger } from '../../src/client/categories'

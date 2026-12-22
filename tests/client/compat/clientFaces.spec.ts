@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import assert from 'node:assert/strict'
 import { createElement as h } from 'react'
 import { describe, test, vi } from 'vitest'
@@ -20,7 +21,7 @@ const kit = makeKit()
 const plainOf = (sessionId: string) => () => ({ kind: 'session' as const, sessionId })
 
 const captured = vi.hoisted(() => ({ markdownProps: undefined as Record<string, unknown> | undefined }))
-vi.mock('@deepseek-ai/dsh-client-ui-primitives', async () => {
+await vi.mock('@deepseek-ai/dsh-client-ui-primitives', async () => {
   const React = await import('react')
   return {
     MarkdownText: (props: Record<string, unknown>) => {

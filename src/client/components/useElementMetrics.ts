@@ -36,21 +36,18 @@ export function useElementSize(ref: RefObject<HTMLElement | null>, mode: SizeMod
       return
     }
     const el = ref.current
-    /* v8 ignore next 1 */
     if (el === null) return
     const sync = (): void => {
       const next = mode === 'content' ? contentSizeOf(el) : { width: el.clientWidth, height: el.clientHeight }
       setSize(prev => (prev.width === next.width && prev.height === next.height ? prev : next))
     }
     sync()
-    /* v8 ignore start */
     if (typeof ResizeObserver !== 'function') return
     const observer = new ResizeObserver(sync)
     observer.observe(el)
     return () => {
       observer.disconnect()
     }
-    /* v8 ignore stop */
   }, [enabled, mode, ref])
   return size
 }
@@ -64,7 +61,6 @@ export function useScrollMetrics(ref: RefObject<HTMLElement | null>, enabled = t
       return
     }
     const el = ref.current
-    /* v8 ignore next 1 */
     if (el === null) return
     const sync = (): void => {
       frame.current = 0
@@ -79,15 +75,12 @@ export function useScrollMetrics(ref: RefObject<HTMLElement | null>, enabled = t
     }
     el.addEventListener('scroll', schedule, { passive: true })
     sync()
-    /* v8 ignore start */
     const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(schedule) : null
     observer?.observe(el)
-    /* v8 ignore stop */
     return () => {
       el.removeEventListener('scroll', schedule)
       if (frame.current !== 0) cancelAnimationFrame(frame.current)
       frame.current = 0
-      /* v8 ignore next */
       observer?.disconnect()
     }
   }, [enabled, ref])

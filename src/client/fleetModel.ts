@@ -23,10 +23,8 @@ const PREVIEW_POLICY = retentionOf('fleetPreview')
 const HISTORY_POLICY = retentionOf('fleetHistory')
 const FULL_POLICY = retentionOf('fleetFull')
 const LANDED_MAX = PREVIEW_POLICY.maxEntries
-/* v8 ignore next 1 */
 const LANDED_BYTES_MAX = PREVIEW_POLICY.maxBytes ?? Number.POSITIVE_INFINITY
 const HISTORY_LANDED_MAX = HISTORY_POLICY.maxEntries
-/* v8 ignore next 1 */
 const HISTORY_BYTES_MAX = HISTORY_POLICY.maxBytes ?? Number.POSITIVE_INFINITY
 const FACTS_MAX = 1024
 const FACTS_BYTES_MAX = 4 * 1024 * 1024
@@ -619,10 +617,8 @@ export function useFleetDetails(cache?: FleetDetailCache, options: { scopeKey?: 
   }
 
   const tick = async (): Promise<void> => {
-    /* v8 ignore next 1 */
     if (root.current === null) return
     const task = nextTask()
-    /* v8 ignore next 1 */
     if (task === null) return
     await run(task)
   }

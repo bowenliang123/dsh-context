@@ -123,7 +123,6 @@ export function watchDetailChannel(
                 const hit = payloads.get(sessionId, cached => cached.revision === revision && cached.persistence === persistence)
                 if (hit !== undefined) {
                   if (headOnly) {
-                    /* v8 ignore next 1 */
                     return hit.value.head === undefined ? { rev: hit.value.rev } : { rev: hit.value.rev, head: withCost(cost, hit.value.head) }
                   }
                   return withDetailCost(cost, hit.value)

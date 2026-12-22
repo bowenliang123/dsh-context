@@ -7,7 +7,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { Context } from '@deepseek-ai/cordis'
 import { describe, test, afterAll, beforeAll } from 'vitest'
 import { identifiedMessages, watchStepIdentity, type PreStepDecision } from '../../src/host/stepIdentity'
-import { detectHarnessVersion } from '../../src/host/version'
+import { detectHarnessVersion, ownPackageRoot } from '../../src/host/version'
 
 describe('stepIdentity', () => {
   function identified(id = 'm-1'): Record<string, unknown> {
@@ -160,6 +160,7 @@ describe('version', () => {
     scratch = mkdtempSync(join(tmpdir(), 'dsh-context-version-'))
     shadow('library-only', '@deepseek-ai/dsh')
     writeScratchHome('library-only', '@deepseek-ai/dsh-session-projection', JSON.stringify({ name: '@deepseek-ai/dsh-session-projection', version: '0.1.1-rc.2' }))
+    writeScratchHome('manifest-export', '@deepseek-ai/dsh', JSON.stringify({ name: '@deepseek-ai/dsh', version: '0.2.0-rc.2', exports: { './package.json': './package.json' } }))
     writeScratchHome('entry-only', '@deepseek-ai/dsh', JSON.stringify({ name: '@deepseek-ai/dsh', version: '0.1.1-rc.1', exports: { '.': './lib/index.js' } }), { path: 'lib/index.js' })
     writeScratchHome('entry-nested', '@deepseek-ai/dsh', JSON.stringify({ name: '@deepseek-ai/dsh', version: '0.1.1-rc.4', exports: { '.': './a/b/index.js' } }), {
       path: 'a/b/index.js',
@@ -242,6 +243,10 @@ describe('version', () => {
       assert.equal(detectHarnessVersion(ctxWithHome(scratchResolver('library-only')), NO_RUNNING), '0.1.1-rc.2')
     })
 
+    test('reads an exported CLI manifest that has no root package entry', () => {
+      assert.equal(detectHarnessVersion(ctxWithHome(scratchResolver('manifest-export')), NO_RUNNING), '0.2.0-rc.2')
+    })
+
     test('ascends from the entry point, skipping mismatched, invalid, null, and primitive manifests', () => {
       const cases: [string, string | undefined][] = [
         ['entry-only', '0.1.1-rc.1'],
@@ -269,6 +274,13 @@ describe('version', () => {
         },
       } as unknown as Context
       assert.equal(detectHarnessVersion(hostile, NO_RUNNING), undefined)
+      assert.equal(
+        detectHarnessVersion(
+          ctxWithHome(() => join(scratch, 'absent', 'profiles', 'probe.cjs')),
+          NO_RUNNING,
+        ),
+        undefined,
+      )
     })
 
     test('the default running anchor discards this package own devDependencies', () => {
@@ -285,6 +297,15 @@ describe('version', () => {
         const ctx = ctxWithHome(scratchResolver(home))
         assert.equal(detectHarnessVersion(ctx, NO_RUNNING), undefined, home)
       }
+    })
+
+    test('the package root falls back to the module location when self resolution fails', () => {
+      assert.equal(
+        ownPackageRoot(() => {
+          throw new Error('self resolution failed')
+        }),
+        dirname(fileURLToPath(new URL('../../src/host/version.ts', import.meta.url))),
+      )
     })
   })
 })

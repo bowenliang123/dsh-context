@@ -457,6 +457,11 @@ describe('imageTokens', () => {
     test('prices subnormal dimensions as the published calculator does', () => {
       assert.equal(estimateImageTokens(1e-300, 1e-300), 2)
     })
+
+    test('overflowing and non-converging scales return null', () => {
+      assert.equal(estimateImageTokens(Number.MAX_VALUE, 1), null)
+      assert.equal(estimateImageTokens(1e-300, 1e-20), null)
+    })
   })
 })
 

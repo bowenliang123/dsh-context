@@ -267,7 +267,6 @@ export function agentForestOf(snapshot: unknown, currentId: string | undefined, 
     root = parent
   }
   const rootRow = rows.get(root)
-  /* v8 ignore next 2 */
   if (rootRow === undefined) return null
 
   const childrenOf = familyChildrenOf(rows)
@@ -470,7 +469,6 @@ export function layoutForest(forest: AgentForest, stageWidth = 0, compact = fals
     slotOf.set(node.id, slot)
     return slot
   }
-  /* v8 ignore next 1 */
   if (forest.nodes.length > 0) place(forest.nodes[0])
 
   const perLevel = stageWidth > 0 ? Math.max(1, Math.floor(stageWidth / slotMin)) : 0
@@ -504,19 +502,12 @@ export function layoutForest(forest: AgentForest, stageWidth = 0, compact = fals
       }
       flush()
     }
-    /* v8 ignore next 1 */
     if (forest.nodes.length > 0) emitBand([forest.nodes[0]], 0)
     return { width, height: padY + (row - 1) * levelH + cardH + 24, cardW: bandSlot - gutter, points, links: linksOf(forest, points, cardH) }
   }
 
   const slot = stageWidth > 0 && leafSlots > 1 ? Math.min(slotMax, stageWidth / leafSlots) : slotMax
-  const points: AgentPoint[] = forest.nodes.map(node => ({
-    id: node.id,
-    /* v8 ignore next 1 */
-    x: (slotOf.get(node.id) ?? 0) * slot + slot / 2,
-    y: padY + node.depth * levelH,
-    depth: node.depth,
-  }))
+  const points: AgentPoint[] = forest.nodes.map(node => ({ id: node.id, x: (slotOf.get(node.id) ?? 0) * slot + slot / 2, y: padY + node.depth * levelH, depth: node.depth }))
   const maxDepth = points.reduce((max, p) => Math.max(max, p.depth), 0)
   return { width: leafSlots * slot, height: padY + maxDepth * levelH + cardH + 24, cardW: slot - gutter, points, links: linksOf(forest, points, cardH) }
 }
@@ -535,18 +526,8 @@ function linksOf(forest: AgentForest, points: AgentPoint[], cardH: number): Agen
   for (const edge of forest.edges) {
     const from = pointOf.get(edge.from)
     const to = pointOf.get(edge.to)
-    /* v8 ignore next 2 */
     if (from === undefined || to === undefined) continue
-    links.push({
-      to: edge.to,
-      running: runningIds.has(edge.to),
-      /* v8 ignore next 1 */
-      color: familyHue(nodeOf.get(edge.to)?.family ?? 0),
-      x1: from.x,
-      y1: from.y + cardH,
-      x2: to.x,
-      y2: to.y,
-    })
+    links.push({ to: edge.to, running: runningIds.has(edge.to), color: familyHue(nodeOf.get(edge.to)?.family ?? 0), x1: from.x, y1: from.y + cardH, x2: to.x, y2: to.y })
   }
   return links
 }

@@ -169,7 +169,6 @@ function briefPartOf(state: TimelineState, tail: number): BriefRowFacts[] {
   const rows: BriefRowFacts[] = []
   for (let idx = start; idx < state.requests.length; idx++) {
     const brief = briefOf(nodes, state.requests, idx)
-    /* v8 ignore next 1 */
     if (brief === null) continue
     const turnStart = turnStartOf(state.requests, idx)
     rows.push({

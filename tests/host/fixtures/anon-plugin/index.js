@@ -1,3 +1,4 @@
 export function registerBlind(tools) {
-  return tools.register({ name: 'blind_tool' })
+  const disposer = tools.register({ name: 'blind_tool' })
+  return disposer
 }

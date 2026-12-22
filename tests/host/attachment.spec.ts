@@ -373,6 +373,25 @@ describe('attachment', () => {
         sweeper.dispose()
       }
     })
+
+    test('unreadable entries and failed removals are contained per entry', async () => {
+      const removed: string[] = []
+      const mtimes: Record<string, number> = { stale: 0, 'fresh-old': 9_000, 'fresh-new': 9_500 }
+      const fs = {
+        readdir: async () => ['vanishing', 'stale', 'fresh-old', 'fresh-new'],
+        stat: async (path: string) => {
+          const name = basename(path)
+          if (name === 'vanishing') throw new Error('gone')
+          return { isDirectory: () => true, mtimeMs: mtimes[name] }
+        },
+        rm: async (path: string) => {
+          removed.push(basename(path))
+          throw new Error('denied')
+        },
+      }
+      await makePreviewSweeper(() => 10_000, 0, 1_000, 1, fs).sweepNow('previews')
+      assert.deepEqual(removed, ['stale', 'fresh-old'])
+    })
   })
 })
 
@@ -956,7 +975,7 @@ describe('attribution', () => {
       assert.equal(callerPackageFrom(`Error\n    at ${specFile}:1:2\n    at ${local}:3:4`), 'local-plugin')
       const attributionFile = path.normalize(fileURLToPath(new URL('../../src/host/attribution.ts', import.meta.url)))
       assert.equal(callerPackageFrom(`Error\n    at ${attributionFile}:1:2\n    at ${local}:3:4`), 'local-plugin')
-      assert.equal(callerPackageFrom(`Error\n    at x (file:///D:/bad%zz.js:1:2)\n    at y (${fileUrl(local)}:3:4)`), 'local-plugin')
+      assert.equal(callerPackageFrom(`Error\n    at x (file://:1:2)\n    at y (${fileUrl(local)}:3:4)`), 'local-plugin')
       assert.equal(callerPackageFrom(`Error\n    at ModuleJob.run (node:internal/modules/esm/module_job.js:346:20)\n    at y (${fileUrl(local)}:3:4)`), 'local-plugin')
       assert.equal(callerPackageFrom(`Error\n    at async fn (${fileUrl(anon)}:1:2)`), 'anon-plugin')
     })

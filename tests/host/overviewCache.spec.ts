@@ -120,6 +120,7 @@ interface FakeFs extends CacheFs {
   failWrite: boolean
   failMkdir: boolean
   failRename: boolean
+  failRm: boolean
 }
 
 function fakeFs(): FakeFs {
@@ -135,6 +136,7 @@ function fakeFs(): FakeFs {
     failWrite: false,
     failMkdir: false,
     failRename: false,
+    failRm: false,
     async stat(path) {
       const info = stats.get(path)
       if (info === undefined) throw new Error(`ENOENT: ${path}`)
@@ -169,6 +171,7 @@ function fakeFs(): FakeFs {
     },
     async rm(path) {
       fs.counts.deletes++
+      if (fs.failRm) throw new Error('rm failed')
       files.delete(path)
       stats.delete(path)
     },
@@ -671,6 +674,13 @@ describe('overviewCache', () => {
           fs.failRename = true
         },
       ],
+      [
+        'cleanup',
+        (fs: FakeFs) => {
+          fs.failRename = true
+          fs.failRm = true
+        },
+      ],
     ] as const) {
       const fs = fakeFs()
       configure(fs)
@@ -687,6 +697,14 @@ describe('overviewCache', () => {
     await cache.save([savedRecord('a')])
     await cache.flush()
     void cache.dispose()
+
+    const failingLegacyRemoval = fakeFs()
+    failingLegacyRemoval.failRm = true
+    const legacyCache = createOverviewCache({ path: PATH, fs: failingLegacyRemoval })
+    await legacyCache.save([savedRecord('b')])
+    await legacyCache.flush()
+    assert.equal(failingLegacyRemoval.counts.deletes, 2, 'legacy cleanup failures stay contained per file')
+    void legacyCache.dispose()
   })
 
   test('failed shard writes retain accepted overlays and recover on a later flush', async () => {

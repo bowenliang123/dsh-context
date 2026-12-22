@@ -4,7 +4,6 @@ export type DiffOp = { type: 'same' | 'del' | 'ins'; text: string }
 
 export function textDiff(before: string, after: string): DiffOp[] {
   const parts = diffLines(before, after, { maxEditLength: 4000, ignoreNewlineAtEof: true })
-  /* v8 ignore next 6 */
   if (parts === undefined) {
     return [...before.split('\n').map(text => ({ type: 'del' as const, text })), ...after.split('\n').map(text => ({ type: 'ins' as const, text }))]
   }

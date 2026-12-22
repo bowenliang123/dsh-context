@@ -373,6 +373,23 @@ describe('balance', () => {
         null,
         'a reset over refused storage still clears the memory report',
       )
+
+      const refusing = new FakeStorage({ [PLATFORM_BALANCES_STORAGE_KEY]: JSON.stringify({ at: Date.now(), balances: WIRE_BALANCES }) })
+      vi.spyOn(refusing, 'removeItem').mockImplementation(() => {
+        throw new Error('denied')
+      })
+      setPlatformBalanceStorage(refusing)
+      stubRoute({ ok: true, value: WIRE_BALANCES })
+      readPlatformBalances(() => {})
+      await drain()
+      assert.doesNotThrow(() => {
+        resetPlatformBalances()
+      })
+      assert.equal(
+        readPlatformBalances(() => {}),
+        null,
+        'a refused removal still clears the memory report',
+      )
     })
   })
 

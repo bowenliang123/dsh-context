@@ -48,12 +48,7 @@ export function officialParts(current: Snapshot['current'], breakdown: ContextBr
     }
     shares[largest] = Math.max(0, shares[largest] + messages - assigned)
   } else for (const cat of MESSAGE_CATS) shares[cat] = 0
-  return CATS.map(c => ({
-    key: c.key,
-    color: c.color,
-    /* v8 ignore next 1 */
-    value: shares[c.key] ?? 0,
-  }))
+  return CATS.map(c => ({ key: c.key, color: c.color, value: shares[c.key] ?? 0 }))
 }
 
 export function anchoredParts(parts: PartsPart[], target: number | null): PartsPart[] {

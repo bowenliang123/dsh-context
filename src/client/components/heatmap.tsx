@@ -29,7 +29,6 @@ export function gridOf(today: string, weeks: number): HeatCell[][] | null {
   const columns: HeatCell[][] = []
   for (let w = 0; w < weeks; w++) {
     const sunday = shiftDayKey(firstSunday, 7 * w)
-    /* v8 ignore next */
     if (sunday === null) return null
     const column: HeatCell[] = []
     for (let d = 0; d < 7; d++) {
@@ -134,6 +133,5 @@ export function makeHeatmap(kit: ViewKit): (props: HeatmapProps) => ReactElement
 }
 
 export function todayKey(): string {
-  /* v8 ignore next */
   return dayKeyOf(Date.now()) ?? ''
 }

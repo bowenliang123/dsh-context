@@ -3,7 +3,7 @@ import { describe, test, vi } from 'vitest'
 import { type HeapReading, makeColdReadGate } from '../../src/host/coldRead'
 
 const v8Heap = vi.hoisted(() => ({ used: 100, limit: 1000, calls: 0 }))
-vi.mock('node:v8', () => ({
+await vi.mock('node:v8', () => ({
   getHeapStatistics: () => {
     v8Heap.calls++
     return { used_heap_size: v8Heap.used, heap_size_limit: v8Heap.limit }

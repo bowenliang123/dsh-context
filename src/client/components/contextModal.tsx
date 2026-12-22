@@ -54,7 +54,6 @@ export function makeContextModal(ctx: ClientCtx, kit: ViewKit, settings: Context
 
   function activeLocale(): string {
     const locale = ctx.locale
-    /* v8 ignore next 1 */
     return typeof locale.getLocale === 'function' ? locale.getLocale().active : 'en'
   }
 

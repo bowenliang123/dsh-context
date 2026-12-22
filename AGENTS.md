@@ -41,12 +41,12 @@ A DeepSeek Harness plugin for context insight, actions, and management.
 ### Comments
 
 - No comments in source code or tests.
-- Exempt: tooling directives only (`v8 ignore`, triple-slash references); keep them minimal, with no explanatory prose.
+- Exempt: tooling directives only (triple-slash references, `@vitest-environment` pragmas); keep them minimal, with no explanatory prose.
 
 ### Tests
 
 - Reuse existing specs, suites, cases, and assertions.
-- Narrowest run first: `pnpm exec vitest run tests/<area>/<name>.spec.ts -t "<case name>"` (regex, e.g. `"a|b"`).
+- Narrowest run first: `bun test tests/<area>/<name>.spec.ts -t "<case name>"` (regex, e.g. `"a|b"`).
 
 ### Optimization
 
@@ -90,16 +90,16 @@ Complete ALL of these before ANY commit(except only version code changes):
   - Independently verify or follow every suggestion across all axes.
 - Check gate
   - Run `pnpm run check`: lint, format, typecheck, and coverage in parallel; any failure fails the gate (logs in `.tmp/check-logs/`).
-  - Fix every lint and type error; keep 100% per-file coverage.
+  - Fix every lint and type error; keep 100% per-file line and function coverage.
     - Example for per-file 100% coverage output:
       ```
-      % Coverage report from v8
-      -------------------------|---------|----------|---------|---------|-------------------
-      File                     | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s
-      -------------------------|---------|----------|---------|---------|-------------------
-      -------------------------|---------|----------|---------|---------|-------------------
+      ---------------------|---------|---------|-------------------
+      File                 | % Funcs | % Lines | Uncovered Line #s
+      ---------------------|---------|---------|-------------------
+      All files            |  100.00 |  100.00 |
+      ---------------------|---------|---------|-------------------
       ```
-    - If any file is not 100% covered, the File and Uncovered Line #s columns show the missing line numbers.
+    - If any file is not 100% covered, its row shows the missing line numbers and `bun test` exits non-zero via `coverageThreshold` in `bunfig.toml`.
   - Capture the complete output without truncation or tailing.
   - A green run stamps `.tmp/check.stamp`; the `pre-commit` hook runs the same gate, so a commit of unchanged content skips it.
   - `pnpm run check --full` forces a re-run.

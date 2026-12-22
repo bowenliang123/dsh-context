@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, test, vi } from 'vitest'
-import { PRICE_BOOK_FILE, PRICE_BOOK_FORMAT, createCatalogService, priceBookPath, type CatalogFetcher, type PriceCacheIo } from '../../src/host/catalog'
+import { PRICE_BOOK_FILE, PRICE_BOOK_FORMAT, createCatalogService, currentVersionOf, priceBookPath, type CatalogFetcher, type PriceCacheIo } from '../../src/host/catalog'
 import { priceOf, priceSourceOf, pricesBookOf } from '../../src/shared/pricing'
 import { until } from './helpers/backfill'
 import { cacheIoOf } from './helpers/cacheIo'
@@ -169,6 +169,11 @@ describe('catalog', () => {
       const service = createCatalogService({ fetch: fetcherOf([{ match: isVersionUrl, body: { version: '0.90.0' } }]), cachePath: null })
       assert.equal(service.currentVersion(), pkg.version)
       assert.equal((await service.version()).value, '0.90.0')
+      assert.equal(
+        currentVersionOf(() => '{'),
+        undefined,
+        'a malformed manifest yields no current version',
+      )
     })
   })
 

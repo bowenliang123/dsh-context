@@ -120,7 +120,19 @@ export interface PreviewSweeper {
   dispose(): void
 }
 
-export function makePreviewSweeper(now: () => number = Date.now, delayMs: number = PREVIEWS_SWEEP_DELAY_MS, ttlMs: number = PREVIEWS_TTL_MS, maxDirs: number = PREVIEWS_MAX_DIRS): PreviewSweeper {
+export interface PreviewSweepFs {
+  readdir: (path: string) => Promise<string[]>
+  stat: (path: string) => Promise<{ isDirectory(): boolean; mtimeMs: number }>
+  rm: (path: string, options: { recursive: boolean; force: boolean }) => Promise<void>
+}
+
+export function makePreviewSweeper(
+  now: () => number = Date.now,
+  delayMs: number = PREVIEWS_SWEEP_DELAY_MS,
+  ttlMs: number = PREVIEWS_TTL_MS,
+  maxDirs: number = PREVIEWS_MAX_DIRS,
+  fs: PreviewSweepFs = { readdir, stat, rm },
+): PreviewSweeper {
   let timer: ReturnType<typeof setTimeout> | null = null
   const pending = new Set<string>()
   const clear = (): void => {
@@ -133,7 +145,7 @@ export function makePreviewSweeper(now: () => number = Date.now, delayMs: number
     pending.delete(directory)
     let entries: string[]
     try {
-      entries = await readdir(directory)
+      entries = await fs.readdir(directory)
     } catch {
       return
     }
@@ -141,7 +153,7 @@ export function makePreviewSweeper(now: () => number = Date.now, delayMs: number
     const dated: { name: string; mtimeMs: number }[] = []
     for (const name of entries) {
       try {
-        const info = await stat(join(directory, name))
+        const info = await fs.stat(join(directory, name))
         if (!info.isDirectory()) continue
         dated.push({ name, mtimeMs: info.mtimeMs })
       } catch {}
@@ -149,7 +161,7 @@ export function makePreviewSweeper(now: () => number = Date.now, delayMs: number
     const expired = dated.filter(entry => entry.mtimeMs < cutoff)
     for (const entry of expired) {
       try {
-        await rm(join(directory, entry.name), { recursive: true, force: true })
+        await fs.rm(join(directory, entry.name), { recursive: true, force: true })
       } catch {}
     }
     const kept = dated.length - expired.length
@@ -160,7 +172,7 @@ export function makePreviewSweeper(now: () => number = Date.now, delayMs: number
       .slice(0, kept - maxDirs)
     for (const entry of removable) {
       try {
-        await rm(join(directory, entry.name), { recursive: true, force: true })
+        await fs.rm(join(directory, entry.name), { recursive: true, force: true })
       } catch {}
     }
   }

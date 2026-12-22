@@ -209,14 +209,12 @@ export function createCatalogService(options: CatalogOptions = {}): CatalogServi
   }
 }
 
-function currentVersionOf(): string | undefined {
+export function currentVersionOf(read: () => string = () => readFileSync(fileURLToPath(import.meta.resolve('dsh-context/package.json')), 'utf8')): string | undefined {
   try {
-    const parsed: unknown = JSON.parse(readFileSync(fileURLToPath(import.meta.resolve('dsh-context/package.json')), 'utf8'))
+    const parsed: unknown = JSON.parse(read())
     const version = asRecord(parsed)?.version
-    /* v8 ignore next 1 */
     return typeof version === 'string' && version !== '' ? version : undefined
   } catch {
-    /* v8 ignore next 1 */
     return undefined
   }
 }

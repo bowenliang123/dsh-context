@@ -15,7 +15,6 @@ export function useLazyMount(force = false): [(el: HTMLElement | null) => void, 
       return
     }
     if (node === null) return
-    /* v8 ignore start */
     let idle = 0
     const reveal = (): void => {
       if (typeof requestIdleCallback === 'function')
@@ -48,7 +47,6 @@ export function useLazyMount(force = false): [(el: HTMLElement | null) => void, 
         else clearTimeout(idle)
       }
     }
-    /* v8 ignore stop */
   }, [node, mounted, force])
   return [ref, mounted]
 }

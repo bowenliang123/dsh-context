@@ -581,7 +581,12 @@ describe('backfill-sliced', () => {
       const rig = armSliced(ctx, new Map([['monster', events]]), { stat: true })
       const lines = captureLogs(ctx)
       const ownCache = ownCacheStub()
-      const dispose = watchActivityBackfill(ctx, undefined, { now: () => performance.now(), sleep: async () => {}, minRestMs: 0, workBudgetMs: 600_000, roundPauseMs: 1_000 }, { ownCache, config: {} })
+      const dispose = watchActivityBackfill(
+        ctx,
+        undefined,
+        { now: () => performance.now(), sleep: async () => {}, minRestMs: 0, workBudgetMs: 600_000, roundPauseMs: 1_000 },
+        { ownCache, config: {}, pool: { fold: () => Promise.reject(new Error('fold worker unavailable')), dispose: () => {} } },
+      )
       await trigger(rig.route)
       await until(() => (rig.viewed === 1 ? true : undefined), 'the sliced fallback landed')
       dispose()

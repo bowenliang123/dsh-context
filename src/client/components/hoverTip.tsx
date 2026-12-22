@@ -93,7 +93,6 @@ function HoverTipBubble(props: { store: TipStore }): ReactElement | null {
   useLayoutEffect(() => {
     if (tip === null || measured?.signature === tip.signature) return
     const el = bubbleRef.current
-    /* v8 ignore next */
     if (el === null) return
     const w = el.offsetWidth
     const h = el.offsetHeight

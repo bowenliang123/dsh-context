@@ -63,8 +63,8 @@
     "web": "node scripts/web.mjs",
     "register": "node scripts/run-bash.mjs scripts/register.sh",
     "typecheck": "bun check --no-script -p tsconfig.tests.json --incremental",
-    "test": "vitest run --coverage",
-    "coverage": "vitest run --coverage",
+    "test": "bun test --coverage --parallel --isolate=modules --parallel-delay=0 --retry=1 --timeout 120000",
+    "coverage": "bun test --coverage --parallel --isolate=modules --parallel-delay=0 --retry=1 --timeout 120000",
     "release": "node scripts/run-bash.mjs scripts/publish.sh",
     "social-preview": "node scripts/social-preview/generate.ts",
     "jsdelivr:purge": "node scripts/purge-jsdelivr.mjs",
@@ -144,8 +144,8 @@
     "@types/react": "^18.3.33",
     "@types/react-dom": "^18.3.7",
     "@types/semver": "^7.8.0",
-    "@vitest/coverage-v8": "^5.1.2",
     "anser": "^2.4.0",
+    "bun-types": "1.5.0",
     "clsx": "^2.1.1",
     "diff": "^9.0.0",
     "eslint-plugin-sonarjs": "^4.2.3",
@@ -173,7 +173,6 @@
     "simple-icons": "16.38.1",
     "tsdown": "0.23.7",
     "typescript": "7.1.2",
-    "vitest": "^5.1.2",
     "zustand": "~4.4.7"
   }
 }

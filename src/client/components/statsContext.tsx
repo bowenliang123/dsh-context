@@ -94,7 +94,6 @@ export function makeSubagentCost(ctx: ClientCtx, heads: AgentHeads): (sessionId:
       const cold = fold.cold
       if (cold.length === 0) return
       const land = (head: ContextTimeline | null | undefined, id: string): void => {
-        /* v8 ignore next 1 */
         if (head !== null && head !== undefined) setLanded(prev => (prev.get(id) === head ? prev : new Map(prev).set(id, head)))
       }
       if (cold.length > 1) {
@@ -219,7 +218,6 @@ function useFittedChips(items: readonly (readonly [string, number])[]) {
     const row = rowRef.current
     const gauge = gaugeRef.current
     const chipGauge = chipGaugeRef.current
-    /* v8 ignore next 3 */
     if (row === null || gauge === null || chipGauge === null) return
     const width = row.getBoundingClientRect().width
     if (!(width > 0)) {

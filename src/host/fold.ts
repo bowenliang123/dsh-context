@@ -752,7 +752,6 @@ function applyTimelineEvent(state: TimelineState, event: TimelineEvent, bounds: 
             noteSkillName(s, name)
             if (bounds.headOnly === true) {
               const i = s.surface.findIndex(n => n.seq === node.seq)
-              /* v8 ignore next 1 */
               if (i >= 0) s.surface[i] = surfaceNodeOf(node, bounds)
             }
           }
