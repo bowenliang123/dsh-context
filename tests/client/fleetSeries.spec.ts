@@ -213,6 +213,7 @@ describe('useFleetSeries', () => {
 
   test('loads series, exposes pending while reading, and refetches when the target revision changes', async () => {
     let release: (() => void) | null = null
+    let releaseRefresh: (() => void) | null = null
     let calls = 0
     vi.stubGlobal('fetch', async () => {
       calls += 1
@@ -221,7 +222,9 @@ describe('useFleetSeries', () => {
           release = () => { resolve(factsReply([{ time: 1000, total: 5 }])) }
         })
       }
-      return factsReply([{ time: 1000, total: 9 }])
+      return await new Promise<Response>(resolve => {
+        releaseRefresh = () => { resolve(factsReply([{ time: 1000, total: 9 }])) }
+      })
     })
     const box: { current: FleetSeriesState | null } = { current: null }
     function Probe(props: { targets: { id: string; updatedAt: number; requests?: number }[] }): null {
@@ -238,6 +241,11 @@ describe('useFleetSeries', () => {
     assert.ok(current !== null)
     assert.deepEqual([...current.series], [['a', [{ time: 1000, total: 5 }]]])
     await m.update(h(Probe, { targets: [{ id: 'a', updatedAt: 2, requests: 1 }] }))
+    await until(() => calls === 2, 'refresh never started')
+    assert.equal(box.current?.pending, false)
+    const stale = box.current?.series.get('a') ?? []
+    assert.deepEqual([...stale], [{ time: 1000, total: 5 }])
+    await act(async () => { releaseRefresh?.() })
     await until(() => box.current?.pending === false && box.current.series.get('a')?.[0]?.total === 9, 'revision never refetched')
     assert.equal(calls, 2)
     await m.unmount()
@@ -263,6 +271,62 @@ describe('useFleetSeries', () => {
     assert.equal(calls, 2)
     const requests = box.current?.series.get('a') ?? []
     assert.deepEqual([...requests], [{ time: 1000, total: 7 }])
+    await m.unmount()
+  })
+
+  test('a failed refresh keeps the previous rows without showing pending again', async () => {
+    let calls = 0
+    vi.stubGlobal('fetch', async () => {
+      calls += 1
+      return calls === 1
+        ? factsReply([{ time: 1000, total: 5 }])
+        : calls === 2
+          ? { ok: false, status: 503 } as Response
+          : factsReply([{ time: 1000, total: 9 }])
+    })
+    const box: { current: FleetSeriesState | null } = { current: null }
+    function Probe(): null {
+      box.current = useFleetSeries(targetsOf(['a', 1]), true)
+      return null
+    }
+    const m = await mount(h(Probe))
+    await until(() => box.current?.pending === false && box.current?.series.size === 1, 'initial series never landed')
+    await act(async () => { box.current?.retry() })
+    await until(() => calls === 2 && box.current?.failed === true, 'refresh failure never settled')
+    assert.equal(box.current?.pending, false)
+    const stale = box.current?.series.get('a') ?? []
+    assert.deepEqual([...stale], [{ time: 1000, total: 5 }])
+    await act(async () => { box.current?.retry() })
+    await until(() => calls === 3 && box.current?.failed === false && box.current?.series.get('a')?.[0]?.total === 9, 'refresh retry never landed')
+    assert.equal(box.current?.pending, false)
+    await m.unmount()
+  })
+
+  test('a target scope change clears the previous value and shows pending again', async () => {
+    let release: (() => void) | null = null
+    let calls = 0
+    vi.stubGlobal('fetch', async (_url: unknown, init: { body: string }) => {
+      const body = JSON.parse(init.body) as { sessionId: string }
+      calls += 1
+      if (body.sessionId === 'a') return factsReply([{ time: 1000, total: 5 }])
+      return await new Promise<Response>(resolve => {
+        release = () => { resolve(factsReply([{ time: 2000, total: 7 }])) }
+      })
+    })
+    const box: { current: FleetSeriesState | null } = { current: null }
+    function Probe(props: { targets: { id: string; updatedAt: number }[] }): null {
+      box.current = useFleetSeries(props.targets, true)
+      return null
+    }
+    const m = await mount(h(Probe, { targets: [{ id: 'a', updatedAt: 1 }] }))
+    await until(() => box.current?.pending === false && box.current?.series.size === 1, 'initial scope never landed')
+    await m.update(h(Probe, { targets: [{ id: 'b', updatedAt: 1 }] }))
+    await until(() => calls === 2, 'scope refresh never started')
+    assert.equal(box.current?.pending, true)
+    assert.equal(box.current?.series.size, 0)
+    await act(async () => { release?.() })
+    await until(() => box.current?.pending === false && box.current?.series.get('b')?.[0]?.total === 7, 'new scope never landed')
+    assert.equal(box.current?.series.has('a'), false)
     await m.unmount()
   })
 
@@ -421,7 +485,7 @@ describe('useFleetIncrement', () => {
     const m = await mount(h(Probe))
     await until(() => box.current?.pending === false && box.current?.failed, 'failure never settled')
     assert.equal(box.current?.series.size, 0)
-    assert.equal(box.current?.spans?.size, 1)
+    assert.equal(box.current?.spans.size, 0)
     failSeries = false
     await act(async () => { box.current?.retry() })
     await until(() => box.current?.pending === false && !box.current?.failed && box.current?.series.size === 1, 'retry never landed')
@@ -431,7 +495,7 @@ describe('useFleetIncrement', () => {
     await m.unmount()
   })
 
-  test('reports an activity failure while series succeeds and retries both', async () => {
+  test('reports an activity failure as a combined read failure and retries both', async () => {
     let failActivity = true
     vi.stubGlobal('fetch', async (url: unknown, init: { body: string }) => {
       const body = JSON.parse(init.body) as { parts?: string[] }
@@ -448,12 +512,56 @@ describe('useFleetIncrement', () => {
     }
     const m = await mount(h(Probe))
     await until(() => box.current?.pending === false && box.current?.failed, 'failure never settled')
-    assert.equal(box.current?.series.size, 1)
+    assert.equal(box.current?.series.size, 0)
     assert.equal(box.current?.spans.size, 0)
     failActivity = false
     await act(async () => { box.current?.retry() })
     await until(() => box.current?.pending === false && !box.current?.failed && box.current?.spans.size === 1, 'retry never loaded spans')
     assert.equal(box.current?.series.size, 1)
+    await m.unmount()
+  })
+
+  test('refreshes series and spans atomically without pending or clearing the chart', async () => {
+    let factsCalls = 0
+    let spanCalls = 0
+    let releaseSeries: (() => void) | null = null
+    let releaseSpans: (() => void) | null = null
+    vi.stubGlobal('fetch', async (url: unknown, init: { body: string }) => {
+      const body = JSON.parse(init.body) as { parts?: string[] }
+      if (String(url).includes('facts') || body.parts?.includes('series') === true) {
+        factsCalls += 1
+        if (factsCalls === 1) return factsReply([{ time: 1000, total: 5 }])
+        return await new Promise<Response>(resolve => {
+          releaseSeries = () => { resolve(factsReply([{ time: 1000, total: 9 }])) }
+        })
+      }
+      spanCalls += 1
+      if (spanCalls === 1) return spansReply([{ kind: 'tools', start: 1000, end: 2000 }])
+      return await new Promise<Response>(resolve => {
+        releaseSpans = () => { resolve(spansReply([{ kind: 'tools', start: 3000, end: 4000 }])) }
+      })
+    })
+    const box: { current: FleetIncrementState | null } = { current: null }
+    function Probe(props: { targets: { id: string; updatedAt: number }[] }): null {
+      box.current = useFleetIncrement(props.targets, true)
+      return null
+    }
+    const m = await mount(h(Probe, { targets: [{ id: 'a', updatedAt: 1 }] }))
+    await until(() => box.current?.pending === false && box.current?.series.size === 1, 'initial combined read never landed')
+    await m.update(h(Probe, { targets: [{ id: 'a', updatedAt: 2 }] }))
+    await until(() => factsCalls === 2 && spanCalls === 2, 'refresh never started')
+    assert.equal(box.current?.pending, false)
+    assert.equal(box.current?.series.get('a')?.[0]?.total, 5)
+    assert.deepEqual(box.current?.spans.get('a'), [{ start: 1000, end: 2000 }])
+    await act(async () => { releaseSeries?.() })
+    await flush()
+    assert.equal(box.current?.pending, false)
+    assert.equal(box.current?.series.get('a')?.[0]?.total, 5)
+    assert.deepEqual(box.current?.spans.get('a'), [{ start: 1000, end: 2000 }])
+    await act(async () => { releaseSpans?.() })
+    await until(() => box.current?.pending === false
+      && box.current?.series.get('a')?.[0]?.total === 9
+      && box.current?.spans.get('a')?.[0]?.start === 3000, 'refresh never landed atomically')
     await m.unmount()
   })
 })

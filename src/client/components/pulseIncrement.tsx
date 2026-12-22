@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactElement } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactElement } from 'react'
 import { LEAD_HUE } from '../agentTree'
 import type { CommsAgent } from '../commsModel'
 import { fmt } from '../format'
@@ -179,6 +179,16 @@ function IncrementBody(props: PulseIncrementProps & { model: PulseIncrementModel
   const [hoverWave, setHoverWave] = useState<string | null>(null)
   const [focusWave, setFocusWave] = useState<string | null>(null)
   const n = model.bucketCount
+  const currentGradientId = `lc-inc-current-${useId().replaceAll(':', '')}`
+  const waveKey = model.waves.map(wave => wave.id).join('\u0001')
+  useEffect(() => {
+    setHoverMinute(null)
+    setPinnedMinute(null)
+  }, [model.bucketSize, n])
+  useEffect(() => {
+    setHoverWave(null)
+    setFocusWave(null)
+  }, [waveKey])
   const views = useMemo(() => {
     const infoOf = (id: string): CommsAgent | undefined => agents.get(id)
     const currentInfo = infoOf(currentId)
@@ -226,11 +236,15 @@ function IncrementBody(props: PulseIncrementProps & { model: PulseIncrementModel
   }, [model, n, views])
   const active = hoveredAgent ?? selectedAgent
   const focusedWave = waveViews.find(wave => wave.id === focusWave) ?? null
+  const focusedWaveId = focusedWave?.id ?? null
   const focusedAgentIds = new Set(focusedWave?.agentIds ?? [])
   const rangeKeys = incrementRangeKeysOf(model.bucketSize)
-  const effectiveMinute = hoverMinute ?? pinnedMinute
+  const validMinute = (minute: number | null): number | null => minute !== null && minute < n ? minute : null
+  const hover = validMinute(hoverMinute)
+  const pinned = validMinute(pinnedMinute)
+  const effectiveMinute = hover ?? pinned
   const usageMode = effectiveMinute === null
-  const pinnedOnly = hoverMinute === null && pinnedMinute !== null
+  const pinnedOnly = hover === null && pinned !== null
   const minuteTotal = effectiveMinute === null ? 0 : views.current.values[effectiveMinute] + model.minuteTotals[effectiveMinute]
   const otherSteps = model.totalSteps - views.current.stepsCount
   const otherPeak = Math.max(0, ...model.minuteTotals)
@@ -277,7 +291,7 @@ function IncrementBody(props: PulseIncrementProps & { model: PulseIncrementModel
   const pageAt = (event: ReactKeyboardEvent<HTMLDivElement>): void => {
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight' && event.key !== 'Home' && event.key !== 'End') return
     event.preventDefault()
-    const current = pinnedMinute ?? 0
+    const current = pinned ?? 0
     const next = event.key === 'ArrowLeft' ? Math.max(0, current - 1)
       : event.key === 'ArrowRight' ? Math.min(n - 1, current + 1)
         : event.key === 'Home' ? 0 : n - 1
@@ -309,15 +323,15 @@ function IncrementBody(props: PulseIncrementProps & { model: PulseIncrementModel
   const currentOpacity = active !== null && active !== currentId ? 0.32 : 1
   const layerOpacity = (id: string): number => {
     if (active !== null) return active === currentId ? 0.28 : id === active ? 1 : 0.16
-    if (focusedWave !== null) return focusedAgentIds.has(id) ? 0.86 : 0.16
+    if (focusedWaveId !== null) return focusedAgentIds.has(id) ? 0.86 : 0.16
     return 0.86
   }
   const rowDim = (id: string): boolean => active !== null
     ? active !== id
-    : focusedWave !== null && id !== currentId && !focusedAgentIds.has(id)
+    : focusedWaveId !== null && id !== currentId && !focusedAgentIds.has(id)
   const flagDim = (flag: FlagView): boolean => active !== null
     ? !flag.events.some(event => event.agentId === active)
-    : focusedWave !== null && !flag.events.some(event => focusedAgentIds.has(event.agentId))
+    : focusedWaveId !== null && !flag.events.some(event => focusedAgentIds.has(event.agentId))
   const gridOf = (max: number): ReactElement => (
     <>
       <line className="lc-inc-grid" x1="0" y1={yOf(max / 2, max)} x2={VIEW_WIDTH} y2={yOf(max / 2, max)} />
@@ -328,9 +342,9 @@ function IncrementBody(props: PulseIncrementProps & { model: PulseIncrementModel
   const bandsOf = (): ReactElement => (
     <>
       {waveViews.map(wave => {
-        const on = focusWave === wave.id
+        const on = focusedWaveId === wave.id
         const hovered = hoverWave === wave.id
-        const dim = focusWave !== null && !on
+        const dim = focusedWaveId !== null && !on
         const opacity = on ? 0.12 : hovered ? 0.09 : dim ? 0.02 : 0.05
         return (
           <rect
@@ -372,6 +386,16 @@ function IncrementBody(props: PulseIncrementProps & { model: PulseIncrementModel
             <span className="lc-inc-hint">{t(rangeKeys.hint)}</span>
             <button type="button" className="lc-inc-info" aria-label={t('fleet.increment.definition')} data-tip={t('fleet.increment.definition')}>i</button>
             <span className="lc-inc-window">{t(model.activeAxis ? 'fleet.increment.activeWindow' : 'tip.duration', { n: compactSpanOf(n * model.bucketSize) })}</span>
+            {props.failed ? (
+              <button
+                type="button"
+                className="lc-gran-btn lc-inc-head-retry"
+                title={t('fleet.increment.loadFailed')}
+                onClick={props.onRetry}
+              >
+                {t('error.retry')}
+              </button>
+            ) : null}
           </div>
         </div>
         <div className="lc-inc-chart">
@@ -401,7 +425,7 @@ function IncrementBody(props: PulseIncrementProps & { model: PulseIncrementModel
             <div className="lc-inc-plot-top">
               <svg viewBox={`0 0 ${VIEW_WIDTH} 100`} preserveAspectRatio="none" aria-hidden="true" onPointerMove={topMove} onClick={selectMinute}>
                 <defs>
-                  <linearGradient id="lcIncCurrentGrad" x1="0" y1="0" x2="0" y2="1">
+                  <linearGradient id={currentGradientId} x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0" stopColor={views.current.hue} stopOpacity="0.58" />
                     <stop offset="0.66" stopColor={views.current.hue} stopOpacity="0.17" />
                     <stop offset="1" stopColor={views.current.hue} stopOpacity="0.04" />
@@ -409,7 +433,7 @@ function IncrementBody(props: PulseIncrementProps & { model: PulseIncrementModel
                 </defs>
                 {gridOf(model.currentMax)}
                 {bandsOf()}
-                <path className="lc-inc-area-current" d={chart.currentArea} style={{ fill: 'url(#lcIncCurrentGrad)', opacity: currentOpacity }} />
+                <path className="lc-inc-area-current" d={chart.currentArea} style={{ fill: `url(#${currentGradientId})`, opacity: currentOpacity }} />
                 <path className="lc-inc-step-current" d={chart.currentLine} style={{ stroke: views.current.hue, opacity: currentOpacity }} />
               </svg>
             </div>
@@ -446,9 +470,9 @@ function IncrementBody(props: PulseIncrementProps & { model: PulseIncrementModel
                     <button
                       key={wave.id}
                       type="button"
-                      className={`lc-inc-wave${focusWave === wave.id ? ' is-on' : ''}${hoverWave === wave.id ? ' is-hover' : ''}${focusWave !== null && focusWave !== wave.id ? ' is-dim' : ''}`}
+                      className={`lc-inc-wave${focusedWaveId === wave.id ? ' is-on' : ''}${hoverWave === wave.id ? ' is-hover' : ''}${focusedWaveId !== null && focusedWaveId !== wave.id ? ' is-dim' : ''}`}
                       style={style}
-                      aria-pressed={focusWave === wave.id}
+                      aria-pressed={focusedWaveId === wave.id}
                       aria-label={`${t('fleet.increment.wave', { n: String(wave.index).padStart(2, '0') })} · ${wave.startLabel}–${wave.endLabel} · ${t('agents.chip.count', { n: wave.agentIds.length })}`}
                       title={`${t('fleet.increment.wave', { n: String(wave.index).padStart(2, '0') })} · ${wave.startLabel}–${wave.endLabel} · ${t('agents.chip.count', { n: wave.agentIds.length })}`}
                       onPointerEnter={() => { setHoverWave(wave.id) }}

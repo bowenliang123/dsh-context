@@ -152,6 +152,19 @@ describe('PulseIncrement', () => {
     await m.unmount()
   })
 
+  test('a failed background refresh keeps the chart and offers retry', async () => {
+    const props = makeProps({ failed: true })
+    const m = await mount(h(PulseIncrement, props))
+    const root = m.container
+    assertElementExists(root, '.lc-inc-main')
+    assertElementExists(root, '.lc-inc-head-retry')
+    assertElementMissing(root, '.lc-inc-empty')
+    assertElementAttribute(root, '.lc-inc-head-retry', 'title', kit.t('fleet.increment.loadFailed'))
+    await click(query(root, '.lc-inc-head-retry'))
+    assert.equal((props.onRetry as ReturnType<typeof vi.fn>).mock.calls.length, 1)
+    await m.unmount()
+  })
+
   test('renders the dual-track chart, wave chips, team flags, and the full ledger', async () => {
     const props = makeProps()
     const m = await mount(h(PulseIncrement, props))
@@ -361,6 +374,27 @@ describe('PulseIncrement', () => {
     assertElementText(root, '.lc-inc-mode-sub', `0:03–0:04 · ${kit.t('fleet.increment.pinned')}`)
     await keydown('x', plot)
     assertElementText(root, '.lc-inc-mode-sub', `0:03–0:04 · ${kit.t('fleet.increment.pinned')}`)
+    await m.unmount()
+  })
+
+  test('drops a pinned minute that no longer exists after a refresh', async () => {
+    const props = makeProps()
+    const m = await mount(h(PulseIncrement, props))
+    const root = m.container
+    const plot = query(root, '.lc-inc-plot-wrap')
+    await keydown('End', plot)
+    assertElementText(root, '.lc-inc-mode-sub', `0:04–0:05 · ${kit.t('fleet.increment.pinned')}`)
+    const refreshed = new Map<string, readonly IncrementRequest[]>([
+      ['root', [{ time: 0, total: 10 }]],
+      ['p1', [{ time: 0, total: 4 }]],
+    ])
+    await m.update(h(PulseIncrement, { ...props, series: refreshed }))
+    assertElementText(root, '.lc-inc-mode-sub', `${kit.t('agents.chip.count', { n: 2 })} · ${kit.t('agents.steps', { n: 2 })}`)
+    assertElementMissing(root, '.lc-inc-tip')
+    assertElementMissing(root, '.lc-inc-side.is-minute')
+    await m.update(h(PulseIncrement, { ...props, series: SERIES }))
+    assertElementText(root, '.lc-inc-mode-sub', `${kit.t('agents.chip.count', { n: 3 })} · ${kit.t('agents.steps', { n: 5 })}`)
+    assertElementMissing(root, '.lc-inc-tip')
     await m.unmount()
   })
 
