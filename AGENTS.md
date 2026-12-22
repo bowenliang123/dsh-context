@@ -68,8 +68,14 @@ A DeepSeek Harness plugin for context insight, actions, and management.
 
 ### File Size
 
-- Source and test files stay under 1000 lines.
-- CSS: no blank lines; each rule on one line.
+- ALL the source and test files MUST remain under 1000 lines per-file.
+- CSS files: no blank lines; each rule on single full line; no max-len limit.
+
+### Formatting and Linting
+- Format and lint only after completing your changes, when you are ready to commit.
+- Run `pnpm fmt` to format the code using the Bun linter’s oxfmt rules at .oxfmtrc.json .
+- Run `pnpm lint` to lint the code using the Bun linter’s oxlint rules at .oxlintrc.json .
+- Always run `pnpm fmt` before `pnpm lint`.
 
 ## Pre-commit checks
 
