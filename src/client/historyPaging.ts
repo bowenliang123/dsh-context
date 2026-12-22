@@ -3,6 +3,8 @@ import type { HistoryCursor, HistoryFetcher } from './timelineWire'
 
 export const HISTORY_PAGE_MAX = 1_000
 
+export const HISTORY_TAIL_LIMIT = 200
+
 const HISTORY_PAGES_MAX = 10_000
 
 export const CANCELLED = 'cancelled'
@@ -28,9 +30,10 @@ export async function readHistoryPage(
   cursor: HistoryCursor | undefined,
   limit: number,
   options: HistoryPagingOptions,
+  knownTotal?: number,
 ): Promise<HistoryPage | typeof CANCELLED | null> {
   if (options.cancelled()) return CANCELLED
-  const page = await history(part, cursor, limit)
+  const page = await history(part, cursor, limit, knownTotal)
   if (options.cancelled()) return CANCELLED
   return page === null || page.rev !== options.rev ? null : page
 }
@@ -79,6 +82,18 @@ function overlapStart(rows: readonly HistorySeqRow[], target: HistorySeqRow): nu
   return low
 }
 
+function sameValue(a: unknown, b: unknown): boolean {
+  if (Object.is(a, b)) return true
+  if (a === null || b === null || typeof a !== 'object' || typeof b !== 'object') return false
+  if (Array.isArray(a) || Array.isArray(b)) {
+    if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false
+    return a.every((item, i) => sameValue(item, b[i]))
+  }
+  const keysA = Object.keys(a)
+  if (keysA.length !== Object.keys(b).length) return false
+  return keysA.every(key => Object.hasOwn(b, key) && sameValue((a as Record<string, unknown>)[key], (b as Record<string, unknown>)[key]))
+}
+
 export function mergeHistoryRows<T extends HistorySeqRow>(old: T[], add: T[]): T[] {
   if (add.length === 0) return old
   const last = old.at(-1)
@@ -86,8 +101,13 @@ export function mergeHistoryRows<T extends HistorySeqRow>(old: T[], add: T[]): T
   const start = overlapStart(old, add[0])
   const region = new Map<string, T>()
   for (const row of old.slice(start)) region.set(historyRowKey(row), row)
-  for (const row of add) region.set(historyRowKey(row), row)
-  return [...old.slice(0, start), ...[...region.values()].sort(compareRows)]
+  for (const row of add) {
+    const key = historyRowKey(row)
+    const prev = region.get(key)
+    region.set(key, prev !== undefined && sameValue(prev, row) ? prev : row)
+  }
+  const merged = [...old.slice(0, start), ...[...region.values()].sort(compareRows)]
+  return merged.length === old.length && merged.every((row, i) => row === old[i]) ? old : merged
 }
 
 export async function loadTailHistory<T extends HistorySeqRow>(history: HistoryFetcher, part: HistoryPart, old: T[], options: HistoryPagingOptions): Promise<HistoryRows<T>> {
@@ -96,7 +116,7 @@ export async function loadTailHistory<T extends HistorySeqRow>(history: HistoryF
   let cursor: number | undefined
   for (let pages = 0; ; pages++) {
     if (pages >= HISTORY_PAGES_MAX) return null
-    const page = await readHistoryPage(history, part, cursor === undefined ? undefined : { beforeSeq: cursor }, HISTORY_PAGE_MAX, options)
+    const page = await readHistoryPage(history, part, cursor === undefined ? undefined : { beforeSeq: cursor }, HISTORY_TAIL_LIMIT, options)
     if (page === CANCELLED || page === null) return page
     const rows = page.rows as unknown as T[]
     collected.push(rows)
@@ -113,9 +133,9 @@ export async function loadHistoryTailIndex<T extends HistoryRow>(
   part: HistoryPart,
   old: T[],
   options: HistoryPagingOptions,
-  limit: number = HISTORY_PAGE_MAX,
+  limit: number = HISTORY_TAIL_LIMIT,
 ): Promise<HistoryTailRows<T>> {
-  let page = await readHistoryPage(history, part, undefined, limit, options)
+  let page = await readHistoryPage(history, part, undefined, limit, options, old.length)
   if (page === CANCELLED || page === null) return page
   if (page.total < old.length) return 'reload'
   if (page.total === old.length) return old
@@ -137,5 +157,6 @@ export async function loadHistoryTailIndex<T extends HistoryRow>(
   }
   if (first > old.length) return 'reload'
   const merged = [...old.slice(0, first), ...pagesOldestFirst(collected)]
-  return merged.length === page.total ? merged : 'reload'
+  if (merged.length !== page.total) return 'reload'
+  return merged.map((row, i) => (i < old.length && sameValue(row, old[i]) ? old[i] : row))
 }

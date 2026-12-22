@@ -77,6 +77,21 @@ describe('deltaOf', () => {
     assert.deepEqual(JSON.parse(calls[0].init.body as string), { sessionId: 's1', seq: 20, baseSeq: 10 })
   })
 
+  test('forwards an optional AbortSignal to fetch and omits it otherwise', async () => {
+    const calls: { url: string; init: RequestInit }[] = []
+    vi.stubGlobal('fetch', (_url: string, init: RequestInit) => {
+      calls.push({ url: '', init })
+      return Promise.resolve(new Response(JSON.stringify({ ok: true, value: payload() }), { status: 200, headers: { 'content-type': 'application/json' } }))
+    })
+    const fetcher = makeDeltaFetcher('s1')
+    assert.ok(fetcher !== undefined)
+    const controller = new AbortController()
+    await fetcher(null, 10, controller.signal)
+    assert.equal(calls[0].init.signal, controller.signal)
+    await fetcher(null, 10)
+    assert.equal(calls[1].init.signal, undefined)
+  })
+
   test('rejects malformed arrays, records, and nullable members', () => {
     for (const over of [
       { added: 'x' },

@@ -1,5 +1,5 @@
 import { isBehindModal, observeComposition } from '@deepseek-ai/dsh-client-ui-primitives'
-import { createElement as h, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactElement, type TransitionEvent } from 'react'
+import { createElement as h, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactElement, type TransitionEvent } from 'react'
 import type { RecentFacts } from '../../shared/types'
 import { useSessionsSnapshot } from '../agentHeads'
 import { sessionsFaceOf, subagentListOf } from '../agentTree'
@@ -60,10 +60,10 @@ export interface ContextSectionProps extends SessionStandardProps {
   readonly dismissOverlay?: () => void
 }
 
-function usePanelRecent(sessionId: string, series: PanelHeadRows): RecentFacts | null {
+function usePanelRecent(sessionId: string, series: PanelHeadRows, visible: boolean): RecentFacts | null {
   const [state, setState] = useState<{ sessionId: string; seq: number; recent: RecentFacts } | null>(null)
   const seq = series.seq
-  const needs = series.rows === null && sessionId !== '' && seq !== null
+  const needs = visible && series.rows === null && sessionId !== '' && seq !== null
   useEffect(() => {
     if (!needs) return
     const controller = new AbortController()
@@ -110,7 +110,27 @@ export function makeContextSection(ctx: ClientCtx, kit: ViewKit): (props: Contex
   function ContextSectionBody(props: ContextSectionProps): ReactElement | null {
     kit.useLocaleTick()
     const sessionId = typeof props.sessionId === 'string' ? props.sessionId : ''
-    useShadowWatch(sessionId, 'recent')
+    const sectionRef = useRef<HTMLDivElement | null>(null)
+    const [sectionEl, setSectionEl] = useState<HTMLDivElement | null>(null)
+    const [visible, setVisible] = useState(true)
+    const attachSection = useCallback((el: HTMLDivElement | null) => {
+      sectionRef.current = el
+      setSectionEl(el)
+    }, [])
+    useShadowWatch(sectionEl !== null && visible ? sessionId : '', 'recent')
+    useEffect(() => {
+      if (sectionEl === null || typeof IntersectionObserver !== 'function') return
+      const observer = new IntersectionObserver(
+        entries => {
+          setVisible(entries[entries.length - 1]?.isIntersecting ?? false)
+        },
+        { threshold: 0 },
+      )
+      observer.observe(sectionEl)
+      return () => {
+        observer.disconnect()
+      }
+    }, [sectionEl])
     const data = projectionOf(props, 'contextTimeline', timelineOf)
     const pressure = projectionOf(props, 'contextPressure', contextPressureOf)
     const breakdown = projectionOf(props, 'contextBreakdown', contextBreakdownOf)
@@ -133,7 +153,6 @@ export function makeContextSection(ctx: ClientCtx, kit: ViewKit): (props: Contex
     }, [settling, folded])
     const wrapRef = useRef<HTMLDivElement | null>(null)
     const plotRef = useRef<HTMLDivElement | null>(null)
-    const sectionRef = useRef<HTMLDivElement | null>(null)
     const tipRef = useRef<HTMLDivElement | null>(null)
     const statCloseTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
     useEffect(
@@ -143,7 +162,7 @@ export function makeContextSection(ctx: ClientCtx, kit: ViewKit): (props: Contex
       [],
     )
     const series = useMemo(() => panelHeadRows(data), [data])
-    const recent = usePanelRecent(sessionId, series)
+    const recent = usePanelRecent(sessionId, series, sectionEl !== null && visible)
     const rows = recent === null ? null : recent.requests
     const events = recent === null ? EMPTY_RECENT.events : recent.events
     const subagents = useSubagentList(ctx, sessionId)
@@ -283,7 +302,7 @@ export function makeContextSection(ctx: ClientCtx, kit: ViewKit): (props: Contex
       return [head, ...entryRows, t('timeline.ms.open')].join('. ')
     }
     return (
-      <div ref={sectionRef} className={`lc-psec${folded ? ' lc-psec-folded' : ''}`} data-lc-panel-context="">
+      <div ref={attachSection} className={`lc-psec${folded ? ' lc-psec-folded' : ''}`} data-lc-panel-context="">
         <button type="button" className="lc-psec-current" onClick={openView('current')} aria-label={t('overview.title')}>
           <span className="lc-psec-figure">
             <b>{fmt(line.tokens)}</b>

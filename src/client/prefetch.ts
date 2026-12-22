@@ -24,7 +24,8 @@ export function scheduleSessionWarm(sessionId: unknown, rev: number | null): voi
   const timer = setTimeout(() => {
     const target = pending.get(sessionId) as PendingWarm
     pending.delete(sessionId)
-    detailStoreOf(sessionId).warm(target.rev)
+    const store = detailStoreOf(sessionId)
+    if (!store.active) store.warm(target.rev)
   }, WARM_DELAY_MS)
   pending.set(sessionId, { timer, rev })
   while (pending.size > MAX_PENDING) {

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useSyncExternalStore } from 'react'
-import type { ContextTimeline } from '../shared/types'
+import type { ContextTimeline, RequestRecord } from '../shared/types'
 import { noteCostPending } from './costRefresh'
 import { detailStoreOf, EMPTY_SNAP, type DetailState, type FactPart, type FactWindow } from './detailStore'
 import { projectionOf, timelineOf, type SessionStandardProps } from './services'
@@ -25,8 +25,13 @@ const noopRetry = (): void => {}
 const noopEnsurePart = (): void => {}
 const noopEnsureHistory = noopEnsurePart
 
+const zeroedRequests = new WeakMap<RequestRecord[], RequestRecord[]>()
+
 function withZeroedCacheReads(data: ContextTimeline): ContextTimeline {
+  const cached = zeroedRequests.get(data.requests)
+  if (cached !== undefined) return cached === data.requests ? data : { ...data, requests: cached }
   const zeroed = zeroUnreportedCacheReads(data.requests)
+  zeroedRequests.set(data.requests, zeroed)
   return zeroed === data.requests ? data : { ...data, requests: zeroed }
 }
 
@@ -43,9 +48,10 @@ export function useTimelineSource(props: SessionStandardProps): TimelineSource {
     if (store !== null) store.request(headRev ?? 0)
   }, [store, headRev])
 
+  const detailRev = snap.detail?.rev
   useEffect(() => {
-    if (store !== null && snap.detail !== null) store.ensureHistory()
-  }, [store, snap.detail])
+    if (store !== null && detailRev !== undefined) store.ensureHistory()
+  }, [store, detailRev])
 
   return useMemo<TimelineSource>(() => {
     const detail = snap.detail
@@ -85,5 +91,5 @@ export function useTimelineSource(props: SessionStandardProps): TimelineSource {
       ...(detail.spans !== undefined ? { spans: detail.spans } : {}),
     }
     return { data: withZeroedCacheReads(data), detailState: 'ready', retryDetail: retry, ensurePart, ensureHistory }
-  }, [head, slim, store, snap])
+  }, [head, slim, store, snap.detail, snap.failed])
 }

@@ -51,9 +51,9 @@ function systemsArrayOf(value: unknown): SystemPromptNode[] | undefined {
   return Array.isArray(value) ? systemsOf(value) : undefined
 }
 
-export type HistoryFetcher = (part: HistoryPart, cursor?: HistoryCursor, limit?: number) => Promise<HistoryPage | null>
+export type HistoryFetcher = (part: HistoryPart, cursor?: HistoryCursor, limit?: number, knownTotal?: number) => Promise<HistoryPage | null>
 
-export type DeltaFetcher = (seq: number | null, baseSeq: number | null) => Promise<ContextDelta | null>
+export type DeltaFetcher = (seq: number | null, baseSeq: number | null, signal?: AbortSignal) => Promise<ContextDelta | null>
 
 function numOf(value: unknown): number | undefined {
   return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : undefined

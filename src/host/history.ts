@@ -29,6 +29,7 @@ interface HistoryRead {
   beforeSeq?: number
   beforeIndex?: number
   limit: number
+  knownTotal?: number
 }
 
 interface ColdState {
@@ -53,12 +54,14 @@ function requestOf(body: unknown): HistoryRead | null {
   const beforeIndex = data.beforeIndex
   const limit = data.limit
   const historyPart = part as HistoryPart
+  const knownTotal = data.knownTotal
   return {
     sessionId,
     part: historyPart,
     ...(typeof beforeSeq === 'number' && Number.isSafeInteger(beforeSeq) && beforeSeq >= 0 ? { beforeSeq } : {}),
     ...(typeof beforeIndex === 'number' && Number.isSafeInteger(beforeIndex) && beforeIndex >= 0 ? { beforeIndex } : {}),
     limit: typeof limit === 'number' && Number.isFinite(limit) ? Math.min(PAGE_LIMIT_MAX, Math.max(1, Math.floor(limit))) : PAGE_LIMIT[historyPart],
+    ...(typeof knownTotal === 'number' && Number.isSafeInteger(knownTotal) && knownTotal >= 0 ? { knownTotal } : {}),
   }
 }
 
@@ -128,8 +131,12 @@ function rowsOf(state: TimelineState, part: HistoryPart, cold?: ColdState): Hist
 
 function pageValue(state: TimelineState, live: boolean, read: HistoryRead, cold?: ColdState): HistoryPage {
   const rows = rowsOf(state, read.part, cold)
+  const rev = state.detailRev ?? 0
+  if (!SEQ_PARTS.has(read.part) && read.beforeIndex === undefined && read.knownTotal !== undefined && rows.length === read.knownTotal) {
+    return { rev, live, part: read.part, rows: [], first: rows.length, last: rows.length - 1, total: rows.length, atStart: rows.length === 0, atEnd: true }
+  }
   const page = SEQ_PARTS.has(read.part) ? pageBySeq(rows as SeqHistoryRow[], read.beforeSeq, read.limit) : pageByIndex(rows, read.beforeIndex, read.limit)
-  return { rev: state.detailRev ?? 0, live, part: read.part, ...page }
+  return { rev, live, part: read.part, ...page }
 }
 
 function coldCursorOf(events: readonly unknown[]): string {

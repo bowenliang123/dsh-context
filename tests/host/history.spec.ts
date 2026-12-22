@@ -50,6 +50,49 @@ describe('history route', () => {
     for (const key of ['maxRequestSteps', 'maxKeptTurns', 'maxEvents', 'maxNodes', 'maxArchiveNodes', 'maxFileOps', 'maxSpans'] as const) assert.equal(full[key], Number.MAX_SAFE_INTEGER)
   })
 
+  test('knownTotal serves an empty-row unchanged page only for matching index tail probes', async () => {
+    const fake = liveCtx()
+    const nodesTotal = STATE.surface.length
+    const matched = await page(fake, { part: 'nodes', limit: 200, knownTotal: nodesTotal })
+    assert.equal(matched.total, nodesTotal)
+    assert.deepEqual(matched.rows, [])
+    assert.equal(matched.first, nodesTotal)
+    assert.equal(matched.last, nodesTotal - 1)
+    assert.equal(matched.atEnd, true)
+    assert.equal(matched.atStart, nodesTotal === 0)
+    assert.equal(matched.rev, STATE.detailRev ?? 0)
+
+    const empty = await page(fake, { part: 'archive', knownTotal: 0 })
+    assert.equal(empty.total, STATE.archived.length)
+    if (empty.total === 0) {
+      assert.equal(empty.atStart, true)
+      assert.equal(empty.last, -1)
+    } else {
+      assert.equal(empty.rows.length > 0, true)
+    }
+
+    const seqPage = await page(fake, { part: 'requests', knownTotal: STATE.requests.length })
+    assert.ok(seqPage.rows.length > 0, 'sequence parts never take the index-only unchanged shortcut')
+
+    const withCursor = await page(fake, { part: 'nodes', limit: 10, knownTotal: nodesTotal, beforeIndex: 10 })
+    assert.ok(withCursor.rows.length > 0, 'an explicit beforeIndex page is never suppressed')
+
+    const mismatch = await page(fake, { part: 'nodes', knownTotal: nodesTotal + 1 })
+    assert.ok(mismatch.rows.length > 0)
+
+    for (const bad of [-1, 1.5, '5', null]) {
+      const ignored = await page(fake, { part: 'nodes', knownTotal: bad })
+      assert.ok(ignored.rows.length > 0, `invalid knownTotal ${String(bad)} is ignored`)
+    }
+
+    const emptySurfaceFake = liveCtx(driveTimeline([], LIMITS).state)
+    const emptyMatch = await page(emptySurfaceFake, { part: 'archive', limit: 5, knownTotal: 0 })
+    assert.equal(emptyMatch.total, 0)
+    assert.equal(emptyMatch.last, -1)
+    assert.equal(emptyMatch.atStart, true)
+    assert.deepEqual(emptyMatch.rows, [])
+  })
+
   test('mounts only with a connection', () => {
     const bare = fakeCtx({})
     watchHistoryChannel(bare.ctx, BOUNDS)

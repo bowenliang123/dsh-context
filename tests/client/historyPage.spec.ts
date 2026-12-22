@@ -697,6 +697,20 @@ describe('prefetch', () => {
       assert.deepEqual(reads, ['s1', 's1'], 'the upgraded revision warmed the channel')
     })
 
+    test('an actively viewed store skips background modal warm and resumes after unsubscribe', async () => {
+      vi.useFakeTimers()
+      const { reads } = stubDetail()
+      const store = detailStoreOf('s1')
+      const off = store.subscribe(() => {})
+      scheduleSessionWarm('s1', 1)
+      await vi.advanceTimersByTimeAsync(1_000)
+      assert.deepEqual(reads, [], 'an active view owns its own refresh schedule')
+      off()
+      scheduleSessionWarm('s1', 1)
+      await vi.advanceTimersByTimeAsync(900)
+      assert.deepEqual(reads, ['s1'], 'background warm runs again once the view unsubscribes')
+    })
+
     test('the pending map stays bounded under a burst of sessions', async () => {
       vi.useFakeTimers()
       const { reads } = stubDetail()

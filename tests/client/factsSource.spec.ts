@@ -802,6 +802,8 @@ describe('factsSource', () => {
       assert.deepEqual(requests[3]?.body, { sessionId: 's1', part: 'events' })
       await fetchers.history?.('nodes', { beforeIndex: 5 })
       assert.deepEqual(requests[4]?.body, { sessionId: 's1', part: 'nodes', beforeIndex: 5 })
+      await fetchers.history?.('files', undefined, 200, 42)
+      assert.deepEqual(requests[5]?.body, { sessionId: 's1', part: 'files', limit: 200, knownTotal: 42 })
     })
   })
 })

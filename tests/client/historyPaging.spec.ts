@@ -73,13 +73,46 @@ describe('history merge', () => {
     )
   })
 
-  test('a same-total refresh replaces the content of retained rows', async () => {
+  test('a same-total refresh replaces changed rows and reuses unchanged row references', async () => {
     const old = [file(1), file(2)]
     const merged = await loadTailHistory(fake([page({ rows: [file(1), { ...file(2), added: 9 }], first: 0, total: 2 })]), 'files', old, OPTIONS)
     assert.ok(Array.isArray(merged))
     assert.equal(merged.length, 2)
     assert.equal(merged[1].added, 9)
-    assert.notEqual(merged[0], old[0])
+    assert.notEqual(merged, old)
+    assert.equal(merged[0], old[0])
+  })
+
+  test('mergeHistoryRows returns the old array when overlap content is unchanged and compares nested values', () => {
+    const rich = [
+      { seq: 1, items: ['a', 'b'], meta: { x: 1, y: [1, 2] }, note: null },
+      { seq: 2, items: ['c'], meta: { x: 2, y: [3] }, note: 'n' },
+    ]
+    const clone = (): typeof rich => JSON.parse(JSON.stringify(rich)) as typeof rich
+    assert.equal(mergeHistoryRows(rich, clone()), rich, 'deep-equal overlap rows keep both the array and element references')
+
+    const primitiveChange = clone()
+    primitiveChange[0].note = 'changed'
+    const m1 = mergeHistoryRows(rich, primitiveChange)
+    assert.notEqual(m1, rich)
+    assert.equal(m1[1], rich[1])
+    assert.notEqual(m1[0], rich[0])
+
+    const nullChange = clone()
+    ;(nullChange[1].meta as { y: unknown }).y = null
+    assert.notEqual(mergeHistoryRows(rich, nullChange)[1], rich[1])
+
+    const shortArray = clone()
+    shortArray[0].items = ['a']
+    assert.notEqual(mergeHistoryRows(rich, shortArray)[0], rich[0])
+
+    const mixedArray = clone()
+    ;(mixedArray[0] as { items: unknown }).items = 'a'
+    assert.notEqual(mergeHistoryRows(rich, mixedArray)[0], rich[0])
+
+    const fewerKeys = clone()
+    fewerKeys[0].meta = { x: 1 } as never
+    assert.notEqual(mergeHistoryRows(rich, fewerKeys)[0], rich[0])
   })
 
   test('walks sequence pages across a multi-page gap and merges in order', async () => {

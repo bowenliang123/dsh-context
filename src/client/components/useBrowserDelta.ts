@@ -28,13 +28,14 @@ export function useBrowserDelta(input: BrowserDeltaInput): BrowserDelta {
   const deltaKey = `${session ?? ''}:${revision}:${seq === null ? 'live' : String(seq)}:${baseSeq === null ? 'none' : String(baseSeq)}`
   const [deltaRead, setDeltaRead] = useState<{ key: string; value: ContextDelta | null } | null>(null)
   useEffect(() => {
-    if (fetchDelta === undefined || (seq === null && baseSeq === null)) {
+    if (noFetch) {
       setDeltaRead(null)
       return
     }
     let cancelled = false
+    const controller = new AbortController()
     setDeltaRead(null)
-    void fetchDelta(seq, baseSeq).then(
+    void fetchDelta(seq, baseSeq, controller.signal).then(
       value => {
         if (!cancelled) setDeltaRead({ key: deltaKey, value })
       },
@@ -44,6 +45,7 @@ export function useBrowserDelta(input: BrowserDeltaInput): BrowserDelta {
     )
     return () => {
       cancelled = true
+      controller.abort()
     }
   }, [fetchDelta, seq, baseSeq, noFetch, deltaKey])
   const settled = deltaRead?.key === deltaKey

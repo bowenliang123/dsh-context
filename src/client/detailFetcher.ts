@@ -34,14 +34,14 @@ export function makeDetailFetcher(sessionId: string, signal?: AbortSignal): (() 
 
 export function makeDeltaFetcher(sessionId: string): DeltaFetcher | undefined {
   if (sessionId === '') return undefined
-  return (seq, baseSeq) => postRouteQuietly(DELTA_ROUTE, { sessionId, seq, baseSeq }, deltaOf, { label: 'delta' })
+  return (seq, baseSeq, signal) => postRouteQuietly(DELTA_ROUTE, { sessionId, seq, baseSeq }, deltaOf, { label: 'delta', ...(signal === undefined ? {} : { signal }) })
 }
 
 export function makeFactsFetchers(sessionId: string, signal?: AbortSignal): FactsFetchers | undefined {
   if (sessionId === '') return undefined
   const read = (parts: readonly (FactPart | 'head' | 'series' | 'systemArchive')[], window?: FactWindow): Promise<CoreRead | null> =>
     postRoute(FACTS_ROUTE, { sessionId, parts, ...(window === undefined ? {} : { window }) }, value => factsOf(value) ?? detailOf(value), { label: 'facts', signal })
-  const history: HistoryFetcher = (part, cursor, limit) =>
+  const history: HistoryFetcher = (part, cursor, limit, knownTotal) =>
     postRoute(
       HISTORY_ROUTE,
       {
@@ -50,6 +50,7 @@ export function makeFactsFetchers(sessionId: string, signal?: AbortSignal): Fact
         ...(cursor?.beforeSeq === undefined ? {} : { beforeSeq: cursor.beforeSeq }),
         ...(cursor?.beforeIndex === undefined ? {} : { beforeIndex: cursor.beforeIndex }),
         ...(limit === undefined ? {} : { limit }),
+        ...(knownTotal === undefined ? {} : { knownTotal }),
       },
       historyOf,
       { label: 'history', signal },
