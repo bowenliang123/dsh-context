@@ -418,28 +418,20 @@ function IncrementBody(props: PulseIncrementProps & { model: PulseIncrementModel
                 <svg viewBox={`0 0 ${VIEW_WIDTH} 100`} preserveAspectRatio="none" aria-hidden="true" onPointerMove={bottomMove} onClick={selectMinute}>
                   {gridOf(model.otherMax)}
                   {bandsOf()}
-                  {chart.layers.map(layer => {
-                    const opacity = layerOpacity(layer.id)
-                    const targeted = active === layer.id || active === null && focusedWave !== null && focusedAgentIds.has(layer.id)
-                    return (
-                      <path
-                        key={layer.id}
-                        className="lc-inc-layer"
-                        data-agent={layer.id}
-                        d={layer.path}
-                        fill={layer.hue}
-                        fillOpacity={Number((opacity * 0.72).toFixed(3))}
-                        stroke={layer.hue}
-                        strokeOpacity={opacity}
-                        strokeWidth={targeted ? 1.7 : 1.05}
-                        vectorEffect="non-scaling-stroke"
-                        onClick={event => {
-                          event.stopPropagation()
-                          props.onSelectAgent(layer.id)
-                        }}
-                      />
-                    )
-                  })}
+                  {chart.layers.map(layer => (
+                    <path
+                      key={layer.id}
+                      className="lc-inc-layer"
+                      data-agent={layer.id}
+                      d={layer.path}
+                      fill={layer.hue}
+                      fillOpacity={Number((layerOpacity(layer.id) * 0.72).toFixed(3))}
+                      onClick={event => {
+                        event.stopPropagation()
+                        props.onSelectAgent(layer.id)
+                      }}
+                    />
+                  ))}
                   <path className="lc-inc-stack-line" d={chart.stackLine} />
                 </svg>
               </div>
