@@ -325,8 +325,8 @@
 .lc-inc-tip span { color: var(--lc-inc-accent); font-family: var(--lc-inc-mono); font-size: 9px; }
 .lc-inc-tip em { padding: 1px 4px; border-radius: 3px; background: color-mix(in srgb, var(--lc-inc-accent) 16%, transparent); color: var(--lc-inc-accent); font-family: inherit; font-size: 8px; font-style: normal; }
 .lc-inc-tip .lc-inc-tip-event { flex-basis: 100%; overflow: hidden; text-overflow: ellipsis; color: var(--dsw-alias-label-secondary); font-family: inherit; font-size: 8.5px; }
-@container pulse (min-width: 900px) { .lc-inc { grid-template-columns: minmax(0, 1fr) 342px; } .lc-inc-main, .lc-inc-side { height: 226px; } .lc-inc-chart { height: auto; } .lc-inc-ledger { grid-template-columns: minmax(0, 1fr); } }
-@container pulse (max-width: 899px) { .lc-inc-ledger { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@container pulse (min-width: 1100px) { .lc-inc { grid-template-columns: minmax(0, 3fr) minmax(0, 1fr); } .lc-inc-main, .lc-inc-side { height: 226px; } .lc-inc-chart { height: auto; } .lc-inc-ledger { grid-template-columns: minmax(0, 1fr); } }
+@container pulse (max-width: 1099px) { .lc-inc-ledger { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @container pulse (max-width: 1200px) { .lc-inc-flag-glyph + .lc-inc-flag-glyph { display: none; } }
 @container pulse (max-width: 640px) { .lc-inc-flag-count { display: none; } }
 @container pulse (max-width: 760px) { .lc-inc-hint { display: none; } .lc-inc-chart { grid-template-columns: 84px minmax(0, 1fr); gap: 0 6px; height: 172px; } .lc-inc-label { padding-left: 7px; } .lc-inc-label b { font-size: 13px; } .lc-inc-label small { font-size: 8px; } .lc-inc-ledger { grid-template-columns: minmax(0, 1fr); } .lc-inc-row + .lc-inc-row { box-shadow: inset 0 1px 0 var(--dsw-alias-border-l2); } .lc-inc-row { height: 25px; } }
@@ -338,6 +338,6 @@
 .lc-inc.is-solo .lc-inc-plot-wrap { grid-template-rows: minmax(0, 1fr) 17px; }
 .lc-inc.is-solo .lc-inc-xaxis { grid-row: 2; }
 .lc-inc.is-solo .lc-inc-ledger { grid-template-columns: minmax(0, 1fr); }
-@container pulse (min-width: 900px) { .lc-inc.is-solo .lc-inc-main, .lc-inc.is-solo .lc-inc-side { height: 118px; } }
-@container pulse (max-width: 899px) { .lc-inc.is-solo .lc-inc-chart { height: 96px; } }
+@container pulse (min-width: 1100px) { .lc-inc.is-solo .lc-inc-main, .lc-inc.is-solo .lc-inc-side { height: 118px; } }
+@container pulse (max-width: 1099px) { .lc-inc.is-solo .lc-inc-chart { height: 96px; } }
 .lc-inc .lc-inc-flag-head:focus-visible { outline: none; }

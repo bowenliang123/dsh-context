@@ -145,6 +145,20 @@ function ticksText(container: ParentNode): string[] {
   return queryAll(container, '.lc-inc-tick').map(tick => tick.textContent ?? '')
 }
 
+type CssRule = { selectors: string[]; body: string }
+
+function pulseCss(): string {
+  return readFileSync(join(process.cwd(), 'src/client/styles/pulse.css'), 'utf8')
+}
+
+function cssRulesOf(source: string): CssRule[] {
+  return [...source.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(match => ({ selectors: match[1].split(',').map(item => item.trim()), body: match[2] }))
+}
+
+function pulseContainerRules(css: string): { query: string; rules: CssRule[] }[] {
+  return [...css.matchAll(/@container pulse \(([^)]+)\) \{((?:[^{}]|\{[^{}]*\})*)\}/g)].map(match => ({ query: match[1].trim(), rules: cssRulesOf(match[2]) }))
+}
+
 describe('PulseIncrement', () => {
   test('range buckets switch the ledger wording to range labels', () => {
     assert.deepEqual(incrementRangeKeysOf(1), { hint: 'fleet.increment.hint', ledger: 'fleet.increment.ledgerMinute', tag: 'fleet.increment.tagMinute', caption: 'fleet.increment.captionMinute' })
@@ -157,8 +171,7 @@ describe('PulseIncrement', () => {
   })
 
   test('top and bottom plots share equal row tracks and padding for identical drawing heights', () => {
-    const css = readFileSync(join(process.cwd(), 'src/client/styles/pulse.css'), 'utf8')
-    const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(match => ({ selectors: match[1].split(',').map(item => item.trim()), body: match[2] }))
+    const rules = cssRulesOf(pulseCss())
     const rows = 'grid-template-rows: minmax(0, 1fr) minmax(0, 1fr) 17px'
     for (const selector of ['.lc-inc-labels', '.lc-inc-plot-wrap']) {
       const matched = rules.filter(rule => rule.selectors.includes(selector))
@@ -173,6 +186,31 @@ describe('PulseIncrement', () => {
     }
     const waves = rules.find(rule => rule.selectors.includes('.lc-inc-waves'))
     assert.ok(waves?.body.includes('top: calc(50% - 27.5px)'), 'wave pills stay anchored to the top baseline')
+  })
+
+  test('wide increment cards use a 3:1 track ratio and fold below 1100px container width', () => {
+    const css = pulseCss()
+    const rules = cssRulesOf(css)
+    const containers = pulseContainerRules(css)
+    const base = rules.find(rule => rule.selectors.length === 1 && rule.selectors[0] === '.lc-inc' && rule.body.includes('display: grid'))
+    assert.ok(base?.body.includes('grid-template-columns: minmax(0, 1fr)'), 'narrow layout stacks cards in one column')
+    const wide = containers.find(entry => entry.query === 'min-width: 1100px' && entry.rules.some(rule => rule.selectors.length === 1 && rule.selectors[0] === '.lc-inc'))
+    assert.ok(wide, '1100px two-column container block exists')
+    const mainTrack = wide.rules.find(rule => rule.selectors.length === 1 && rule.selectors[0] === '.lc-inc')
+    const ledgerTrack = wide.rules.find(rule => rule.selectors.length === 1 && rule.selectors[0] === '.lc-inc-ledger')
+    assert.ok(mainTrack?.body.includes('grid-template-columns: minmax(0, 3fr) minmax(0, 1fr)'), '1100px block gives main and side cards 3fr and 1fr tracks')
+    assert.ok(ledgerTrack?.body.includes('grid-template-columns: minmax(0, 1fr)'), '1100px block switches the side ledger to one column')
+    const folded = containers.find(entry => entry.query === 'max-width: 1099px' && entry.rules.some(rule => rule.selectors.length === 1 && rule.selectors[0] === '.lc-inc-ledger'))
+    assert.ok(
+      folded?.rules.some(rule => rule.selectors.length === 1 && rule.selectors[0] === '.lc-inc-ledger' && rule.body.includes('grid-template-columns: repeat(2, minmax(0, 1fr))')),
+      'below 1100px stacked ledger uses two columns',
+    )
+    assert.ok(!css.includes('minmax(0, 1fr) 342px'), 'side card is no longer fixed at 342px')
+    const legacy = containers.filter(entry => entry.query === 'min-width: 900px' || entry.query === 'max-width: 899px')
+    assert.ok(
+      !legacy.some(entry => entry.rules.some(rule => rule.selectors.some(selector => selector === '.lc-inc' || selector === '.lc-inc-ledger' || selector.startsWith('.lc-inc.is-solo')))),
+      'old 900px two-column increment rules are retired',
+    )
   })
 
   test('shows a skeleton while pending and the empty or failed card otherwise', async () => {
