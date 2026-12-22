@@ -16,6 +16,7 @@ A DeepSeek Harness plugin for context insight, actions, and management.
   - Decisions
     - MUST always dive deep into dsh source code and dependencies: details, full diffs, mechanisms, lifecycles, modules.
     - Every decision rests on the full and actual truth of the dsh source code.
+- The dsh-context plugin is targeted being installed into and running in the DeepSeek Harness on NodeJS runtime.
 
 ## Coding Standard
 
