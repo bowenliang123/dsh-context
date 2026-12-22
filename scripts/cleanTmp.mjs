@@ -23,4 +23,5 @@ for (const entry of targets) console.log(`.tmp/${entry}`)
 for (const entry of targets) {
   rmSync(join(tmpPath, entry), { recursive: true, force: true })
 }
-console.log(`removed ${targets.length} entries from .tmp; kept ${kept.join(', ') || 'none'}`)
+console.log(`Removed ${targets.length} entries from .tmp`)
+console.log(`Kept ${kept.join(', ') || 'none'}`)
