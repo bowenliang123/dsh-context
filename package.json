@@ -63,7 +63,7 @@
     "web": "node scripts/web.mjs",
     "register": "node scripts/run-bash.mjs scripts/register.sh",
     "typecheck": "bun check --no-script -p tsconfig.tests.json --incremental",
-    "test": "bun test --coverage --parallel --isolate=modules --parallel-delay=0 --retry=1 --timeout 120000",
+    "test": "bun test --coverage --dots --parallel --isolate=modules --parallel-delay=0 --retry=1 --timeout 120000",
     "release": "node scripts/run-bash.mjs scripts/publish.sh",
     "social-preview": "node scripts/social-preview/generate.ts",
     "jsdelivr:purge": "node scripts/purge-jsdelivr.mjs",
