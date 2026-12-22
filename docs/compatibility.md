@@ -2,7 +2,7 @@
 
 Rules dsh-context holds on every supported `@deepseek-ai/dsh` release, and the evidence for each. Unmarked paths are in this repo; `dsh:` paths are in the harness tree read at the staged baseline tag (`dsh-v0.2.0-rc.2`, `dsh-v0.2.1-rc.2`, `dsh-v0.2.2-rc.1`, `dsh-v0.3.0-rc.2`) unless another tag is named. A `.../` prefix continues the preceding path's directory. Source wins over this page.
 
-Last verified: **2026-12-21** (dsh-context `0.98.0`; dsh floors `0.2.0-rc.2`, `0.2.1-rc.2`, `0.2.2-rc.1`, plus the staged `0.3.0-rc.2` release and the `0.2.1-rc.2`…`rc.5`, `0.2.2` and `0.3.0-rc.1`…`rc.2` diffs, read at the staged tag `dsh-v0.3.0-rc.2`).
+Last verified: **2026-12-22** (dsh-context `0.99.0`; dsh floors `0.2.0-rc.2`, `0.2.1-rc.2`, `0.2.2-rc.1`, plus the staged `0.3.0-rc.2` release and the `0.2.1-rc.2`…`rc.5`, `0.2.2` and `0.3.0-rc.1`…`rc.2` diffs, read at the staged tag `dsh-v0.3.0-rc.2`).
 
 ## 1 · Supported set
 
