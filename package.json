@@ -61,7 +61,6 @@
     "cleantmp": "node scripts/cleanTmp.mjs",
     "watch": "node scripts/watch.mjs",
     "web": "node scripts/web.mjs",
-    "register": "node scripts/run-bash.mjs scripts/register.sh",
     "typecheck": "bun check --no-script -p tsconfig.tests.json --incremental",
     "test": "bun test --coverage --dots --parallel --isolate=modules --parallel-delay=0 --retry=1 --timeout 120000",
     "release": "node scripts/run-bash.mjs scripts/publish.sh",
