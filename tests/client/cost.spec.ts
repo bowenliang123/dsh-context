@@ -105,12 +105,12 @@ describe('cost', () => {
       assert.deepEqual(priceOf(lone, 'unknown', 'weird-model-9'), K3, 'a lone carrier prices without any vendor signal')
     })
 
-    test('a deepseek- model id prices from the first-party branch first (issue #93)', () => {
+    test('DeepSeek-family ids price from the first-party branch before provider branches (issue #93)', () => {
       const AZURE_FLAT = { hit: 1.74, miss: 1.74, write: 1.74, out: 3.48 }
       const hostBook = bookOf({ deepseek: { 'deepseek-v4-pro': PRO }, azure: { 'deepseek-v4-pro': AZURE_FLAT, 'deepseek-v4-pro-0813': AZURE_FLAT, 'gpt-x': AZURE_FLAT } })
       assert.deepEqual(priceOf(hostBook, 'hx', 'deepseek-v4-pro'), PRO, 'the id names deepseek; a self-named SDK proves hosting, not authorship')
       assert.deepEqual(priceOf(hostBook, 'hx', 'DeepSeek-V4-Pro'), PRO, 'the seam is case-insensitive')
-      assert.deepEqual(priceOf(hostBook, 'hx', 'deepseek-v4-pro-0813'), AZURE_FLAT, 'an id the first party does not list falls back to the model-side tiers')
+      assert.deepEqual(priceOf(hostBook, 'hx', 'deepseek-v4-pro-0813'), PRO, 'a DeepSeek-family id uses the official family rate before the provider branch')
       assert.deepEqual(priceOf(hostBook, 'hx', 'gpt-x'), AZURE_FLAT, 'a model id outside the seam resolves as before')
       const hostOnly = bookOf({ azure: { 'deepseek-junk': AZURE_FLAT } })
       assert.deepEqual(priceOf(hostOnly, 'hx', 'deepseek-junk'), AZURE_FLAT, 'no first-party branch in the book leaves the tiers in charge')
@@ -204,6 +204,9 @@ describe('cost', () => {
       close(estimateSessionCost({ 'deepseek-official': { 'deepseek-v4-flash': split } }, BOOK_B, 'usd'), 0.3 + 0.15)
       close(estimateSessionCost({ 'kimi-coding': { 'kimi-k2.7-code': split } }, BOOK_B, 'usd'), 0.95 + 0.95, 'a flat-rate provider bills a peak bucket at book price, never doubled')
       close(estimateSessionCost({ 'deepseek-account': { 'deepseek-v4-flash': split } }, BOOK_B, 'usd'), 0.3 + 0.15)
+      close(estimateSessionCost({ 'opencode-go': { 'deepseek-v4-flash': split } }, BOOK_B, 'usd'), 0.3 + 0.15, 'a provider listing the model still follows the official DeepSeek family tariff')
+      const official = bookOf({ deepseek: { 'deepseek-v4': FLASH } })
+      close(estimateSessionCost({ 'deepseek-official': { 'deepseek-v4': split } }, official, 'usd'), 0.3 + 0.15, 'a non-family id priced from the official branch still uses the peak factor')
     })
 
     test('the CNY currency converts the USD total at 1 CNY = 0.15 USD', () => {
@@ -810,7 +813,17 @@ describe('wireCost', () => {
           usd: 1.25,
           ready: true,
           faces: [
-            { provider: 'deepseek', model: 'deepseek-v4-flash', rate, via: 'direct', confidence: 'high', canonical: 'deepseek/deepseek-v4-flash', deepseekPeak: true },
+            {
+              provider: 'deepseek',
+              model: 'deepseek-v4-flash',
+              priceProvider: 'deepseek',
+              priceModel: 'deepseek-flash',
+              rate,
+              via: 'direct',
+              confidence: 'high',
+              canonical: 'deepseek/deepseek-v4-flash',
+              deepseekPeak: true,
+            },
             { provider: 'zhipuai', model: 'glm-5.3-flash', rate, via: 'family', confidence: 'medium', canonical: 7 },
             { provider: 7, model: 'bad', rate },
             'junk',
@@ -827,7 +840,17 @@ describe('wireCost', () => {
       assert.equal(read?.usd, 1.25)
       assert.equal(read?.ready, true)
       assert.equal(read?.faces?.length, 2)
-      assert.deepEqual(read?.faces?.[0], { provider: 'deepseek', model: 'deepseek-v4-flash', rate, via: 'direct', confidence: 'high', canonical: 'deepseek/deepseek-v4-flash', deepseekPeak: true })
+      assert.deepEqual(read?.faces?.[0], {
+        provider: 'deepseek',
+        model: 'deepseek-v4-flash',
+        priceProvider: 'deepseek',
+        priceModel: 'deepseek-flash',
+        rate,
+        via: 'direct',
+        confidence: 'high',
+        canonical: 'deepseek/deepseek-v4-flash',
+        deepseekPeak: true,
+      })
       assert.equal(read?.faces?.[1].via, 'family')
       assert.equal(read?.faces?.[1].confidence, 'medium')
       assert.equal(read?.faces?.[1].canonical, undefined, 'a hostile canonical is dropped, the face survives')
@@ -892,6 +915,8 @@ describe('wireCost', () => {
         costRead: { usd: 7, ready: true, faces: [{ provider: 'p', model: 'm', rate: { hit: 1, miss: 1, write: 1, out: 1 }, via: 'direct', confidence: 'high', deepseekPeak: false }] },
       })
       assert.equal(badPeak?.costRead?.faces?.[0].deepseekPeak, undefined)
+      const badPriceFace = timelineOf({ ...base, costRead: { usd: 8, ready: true, faces: [{ provider: 'p', model: 'm', priceProvider: 7, priceModel: 8, rate, via: 'direct', confidence: 'high' }] } })
+      assert.deepEqual(badPriceFace?.costRead?.faces?.[0], { provider: 'p', model: 'm', rate, via: 'direct', confidence: 'high' })
       const fastMisses = timelineOf({ ...base, costRead: { usd: 2, ready: true, misses: [{ provider: 'a', model: 'b', reason: 'ambiguous', candidates: 2 }] } })
       assert.deepEqual(fastMisses?.costRead?.misses, [{ provider: 'a', model: 'b', reason: 'ambiguous', candidates: 2 }])
       const safeMisses = timelineOf({ ...base, costRead: { usd: 3, ready: true, misses: [{ provider: 'a', model: 'b', reason: 'ambiguous', candidates: -1 }] } })

@@ -81,7 +81,7 @@ export const DICT_ES = {
   'stats.costPriceBy': 'Precio según models.dev para {p} · {m}.',
   'stats.costNotListed': 'Sin precio: {p} / {m} no figura en el catálogo de precios de models.dev.',
   'stats.costAmbiguous': 'Sin precio: {p} / {m} tiene {n} entradas con tarifas diferentes en models.dev.',
-  'stats.costInferredNote': 'Este precio es una estimación de referencia; es posible que el proveedor no incluya este modelo exacto.',
+  'stats.costInferredNote': 'Este precio es una estimación de referencia y puede no coincidir con la tarifa del proveedor.',
   'stats.costHit': 'Entrada desde caché',
   'stats.costMiss': 'Entrada sin caché',
   'stats.costWrite': 'Escritura en caché',

@@ -258,7 +258,7 @@ function ambiguous(count: number): PriceResolution {
 
 const DEEPSEEK_FAMILY_TARGETS = { flash: ['deepseek-flash', 'deepseek-v4-flash'], pro: ['deepseek-v4-pro'] } as const
 
-function deepSeekFamilyFallbackOf(book: ModelBook, model: string): PriceResolution | null {
+function deepSeekFamilyPriceOf(book: ModelBook, model: string): PriceResolution | null {
   const family = deepSeekFamilyOf(model)
   if (family === undefined) return null
   const branch = branchOf(book, 'deepseek')
@@ -270,6 +270,10 @@ function deepSeekFamilyFallbackOf(book: ModelBook, model: string): PriceResoluti
   return null
 }
 
+export function isOfficialDeepSeekFace(face: Pick<PriceFace, 'pid'>): boolean {
+  return face.pid === 'deepseek'
+}
+
 const resolutionMemo = new WeakMap<ModelBook, Map<string, PriceResolution>>()
 
 export function priceResolutionOf(book: ModelBook | null | undefined, provider: string, model: string): PriceResolution {
@@ -279,7 +283,7 @@ export function priceResolutionOf(book: ModelBook | null | undefined, provider: 
   const hit = memo.get(key)
   if (hit !== undefined) return hit
   const resolved = resolvePriceOf(book, provider, model)
-  const resolution = resolved.kind === 'unpriced' && resolved.miss.reason !== 'model-unknown' ? (deepSeekFamilyFallbackOf(book, model) ?? resolved) : resolved
+  const resolution = resolved.kind === 'priced' && isOfficialDeepSeekFace(resolved.face) ? resolved : (deepSeekFamilyPriceOf(book, model) ?? resolved)
   memo.set(key, resolution)
   return resolution
 }
@@ -489,7 +493,7 @@ export function calculateSessionCost(usage: SessionCostUsage | null | undefined,
         const bucket = asRecord(periods[period])
         if (bucket === null) continue
         const price = (numOf(bucket.cacheRead) * face.rate.hit + numOf(bucket.uncached) * face.rate.miss + numOf(bucket.cacheWrite) * face.rate.write + numOf(bucket.output) * face.rate.out) / 1e6
-        total += face.pid === 'deepseek' && period === 'peak' ? price * PEAK_FACTOR : price
+        total += isOfficialDeepSeekFace(face) && period === 'peak' ? price * PEAK_FACTOR : price
         any = true
       }
     }

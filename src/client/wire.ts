@@ -131,8 +131,15 @@ function costFaceOk(value: unknown): boolean {
   const face = asRecord(value)
   if (!costFaceBaseOk(value)) return false
   const canonical = face?.canonical
+  const priceProvider = face?.priceProvider
+  const priceModel = face?.priceModel
   const deepseekPeak = face?.deepseekPeak
-  return (canonical === undefined || typeof canonical === 'string') && (deepseekPeak === undefined || deepseekPeak === true)
+  return (
+    (canonical === undefined || typeof canonical === 'string') &&
+    (priceProvider === undefined || typeof priceProvider === 'string') &&
+    (priceModel === undefined || typeof priceModel === 'string') &&
+    (deepseekPeak === undefined || deepseekPeak === true)
+  )
 }
 
 function costMissBaseOk(value: unknown): boolean {
@@ -164,6 +171,8 @@ function costReadOf(value: unknown): ContextTimeline['costRead'] | undefined {
       faces.push({
         provider: face.provider as string,
         model: face.model as string,
+        ...(typeof face.priceProvider === 'string' ? { priceProvider: face.priceProvider } : {}),
+        ...(typeof face.priceModel === 'string' ? { priceModel: face.priceModel } : {}),
         rate: { hit: rate.hit, miss: rate.miss, write: rate.write, out: rate.out },
         via: face.via as string,
         confidence: face.confidence as CostConfidence,

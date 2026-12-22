@@ -296,6 +296,8 @@ export type CostConfidence = 'high' | 'medium' | 'low'
 export interface CostPriceFace {
   provider: string
   model: string
+  priceProvider?: string
+  priceModel?: string
   rate: CostPriceRate
   via: string
   confidence: CostConfidence

@@ -67,6 +67,10 @@ function hasDeepSeekPeak(usage: SessionCostUsage | null | undefined, rows: reado
   return fromUsage || rows.some(r => r.face.deepseekPeak === true)
 }
 
+function priceFaceLabelOf(face: CostPriceFace): { p: string; m: string } {
+  return face.priceProvider !== undefined && face.priceModel !== undefined ? { p: face.priceProvider, m: face.priceModel } : { p: face.provider, m: face.model }
+}
+
 export interface SubagentStats {
   usage: SessionCostUsage | null
   count: number
@@ -355,7 +359,7 @@ export function makeStatsContext(kit: ViewKit, useSubagentCost: (sessionId: stri
                   <i>{t(label)}</i> <b>{fmtRate(r.face.rate[bucket])}</b>
                 </span>
               ))}
-              <span className="lc-stat-tip-by">{t('stats.costPriceBy', { p: r.face.provider, m: r.face.model })}</span>
+              <span className="lc-stat-tip-by">{t('stats.costPriceBy', priceFaceLabelOf(r.face))}</span>
             </span>
           ))}
         </span>

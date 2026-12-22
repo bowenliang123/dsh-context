@@ -71,6 +71,8 @@ describe('cost', () => {
         read.faces?.map(face => [face.provider, face.model, face.via, face.confidence]),
         [['deepseek', 'deepseek-v4-flash', 'direct', 'high']],
       )
+      assert.equal(read.faces?.[0].priceProvider, 'deepseek')
+      assert.equal(read.faces?.[0].priceModel, 'deepseek-v4-flash')
       assert.equal(read.faces?.[0].deepseekPeak, true)
       assert.equal(read.misses, undefined)
       assert.ok(Math.abs((cost.usd(USING) ?? 0) - (peak + off)) < 1e-9)

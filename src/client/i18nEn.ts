@@ -81,7 +81,7 @@ export const DICT_EN = {
   'stats.costPriceBy': 'Priced as listed on models.dev for {p} · {m}.',
   'stats.costNotListed': 'Not priced: {p} / {m} is not in the models.dev price book.',
   'stats.costAmbiguous': 'Not priced: {p} / {m} has {n} models.dev entries with different rates.',
-  'stats.costInferredNote': 'This price is a reference estimate; the provider may not list this exact model.',
+  'stats.costInferredNote': 'This price is a reference estimate and may not match the provider’s own tariff.',
   'stats.costHit': 'Cache input',
   'stats.costMiss': 'Uncached input',
   'stats.costWrite': 'Cache write',

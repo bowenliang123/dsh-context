@@ -79,7 +79,7 @@ export const DICT_ZH = {
   'stats.costPriceBy': '按 {p} · {m} 在 models.dev 的刊登价格如上。',
   'stats.costNotListed': '未计价：{p} / {m} 不在 models.dev 价目册中。',
   'stats.costAmbiguous': '未计价：{p} / {m} 在 models.dev 有 {n} 个报价不一致的条目。',
-  'stats.costInferredNote': '该价格是推断的参考价；该 provider 可能未直接刊登此模型。',
+  'stats.costInferredNote': '该价格是参考估算，可能与该 provider 的实际收费不同。',
   'stats.costHit': '缓存输入',
   'stats.costMiss': '未缓存输入',
   'stats.costWrite': '缓存写入',

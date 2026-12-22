@@ -81,7 +81,7 @@ export const DICT_JA = {
   'stats.costPriceBy': '{p} · {m} の models.dev 掲載価格に基づく料金。',
   'stats.costNotListed': '未算定：{p} / {m} は models.dev の価格表にありません。',
   'stats.costAmbiguous': '未算定：{p} / {m} には models.dev で価格の異なるエントリーが {n} 件あります。',
-  'stats.costInferredNote': 'この価格は推定参考価格です。このプロバイダーはこのモデルを直接掲載していない可能性があります。',
+  'stats.costInferredNote': 'この価格は推定参考価格であり、プロバイダーの実際の料金と異なる場合があります。',
   'stats.costHit': 'キャッシュ入力',
   'stats.costMiss': '未キャッシュ入力',
   'stats.costWrite': 'キャッシュ書き込み',

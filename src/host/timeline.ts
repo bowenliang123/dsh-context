@@ -263,6 +263,8 @@ const costFaceSchema = z
   .object({
     provider: z.string(),
     model: z.string(),
+    priceProvider: z.string().optional(),
+    priceModel: z.string().optional(),
     rate: z.object({ hit: z.number(), miss: z.number(), write: z.number(), out: z.number() }).strict(),
     via: z.string(),
     confidence: z.enum(['high', 'medium', 'low']),

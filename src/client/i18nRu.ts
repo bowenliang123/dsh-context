@@ -81,7 +81,7 @@ export const DICT_RU = {
   'stats.costPriceBy': 'Рассчитано по данным models.dev для {p} · {m}.',
   'stats.costNotListed': 'Нет цены: {p} / {m} отсутствует в прайс-листе models.dev.',
   'stats.costAmbiguous': 'Нет цены: у {p} / {m} есть {n} записей в models.dev с разными тарифами.',
-  'stats.costInferredNote': 'Эта цена — ориентировочная оценка; провайдер может не указывать эту точную модель.',
+  'stats.costInferredNote': 'Эта цена — ориентировочная оценка и может не совпадать с тарифом провайдера.',
   'stats.costHit': 'Ввод из кэша',
   'stats.costMiss': 'Некэшированный ввод',
   'stats.costWrite': 'Запись кэша',

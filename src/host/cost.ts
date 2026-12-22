@@ -1,4 +1,4 @@
-import { calculateSessionCost, priceLookupsOf, type PriceFace, type PriceMiss } from '../shared/pricing'
+import { calculateSessionCost, isOfficialDeepSeekFace, priceLookupsOf, type PriceFace, type PriceMiss } from '../shared/pricing'
 import type { CostPriceFace, CostPriceMiss, SessionCostRead, SessionCostUsage } from '../shared/types'
 import type { CatalogService } from './catalog'
 
@@ -14,11 +14,13 @@ function faceOf(provider: string, model: string, face: PriceFace): CostPriceFace
   return {
     provider,
     model,
+    priceProvider: face.pid,
+    priceModel: face.mid,
     rate: face.rate,
     via: face.via,
     confidence: face.confidence,
     ...(face.canonical === undefined ? {} : { canonical: face.canonical }),
-    ...(face.pid === 'deepseek' ? { deepseekPeak: true } : {}),
+    ...(isOfficialDeepSeekFace(face) ? { deepseekPeak: true } : {}),
   }
 }
 

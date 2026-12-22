@@ -27,7 +27,7 @@ const CANON = {
   'reseller-b': { 'deepseek-v4.1-flash': 'deepseek/deepseek-v4.1-flash-1214' },
 }
 
-describe('DeepSeek family fallback', () => {
+describe('DeepSeek family pricing', () => {
   test('classifies only ids carrying both deepseek- and one family token', () => {
     assert.equal(deepSeekFamilyOf('DeepSeek-V4.1-Flash'), 'flash')
     assert.equal(deepSeekFamilyOf('dsh-opendesign-go/deepseek-v4-pro'), 'pro')
@@ -40,14 +40,14 @@ describe('DeepSeek family fallback', () => {
     assert.equal(isDeepSeekFamilyModel('other-flash'), false)
   })
 
-  test('falls back to official Flash after ambiguous reseller quotes, preserving the official face', () => {
+  test('prices official Flash ahead of ambiguous reseller quotes, preserving the official face', () => {
     assert.deepEqual(priceResolutionOf(bookOf(OFFICIAL, CANON), 'dsh-opendesign-go', 'deepseek-v4.1-flash'), {
       kind: 'priced',
       face: { pid: 'deepseek', mid: 'deepseek-flash', rate: FLASH, via: 'deepseek-family', confidence: 'low', canonical: 'deepseek/deepseek-v4.1-flash-1214' },
     })
   })
 
-  test('falls back to Pro for another id, and uses the legacy Flash row when the current name is absent', () => {
+  test('uses Pro for another id, and the legacy Flash row when the current name is absent', () => {
     assert.equal(priceResolutionOf(bookOf(OFFICIAL, CANON), 'dsh-opendesign-go', 'deepseek-v5-pro').kind, 'priced')
     const legacy = bookOf({ deepseek: { 'deepseek-v4-flash': FLASH, 'deepseek-v4-pro': PRO } })
     assert.deepEqual(priceResolutionOf(legacy, 'dsh-opendesign-go', 'deepseek-v9-flash'), {
@@ -65,16 +65,30 @@ describe('DeepSeek family fallback', () => {
     assert.deepEqual(noTarget, { kind: 'unpriced', miss: { reason: 'no-entry' } })
   })
 
-  test('normal hits win and a known single-vendor model-unknown does not fall through', () => {
+  test('overrides provider hits and a known model-unknown with the official family rate', () => {
     const custom = priceResolutionOf(bookOf({ 'opencode-go': { 'deepseek-v9-flash': OTHER }, deepseek: { 'deepseek-flash': FLASH } }), 'opencode-go', 'deepseek-v9-flash')
-    assert.equal(custom.kind === 'priced' && custom.face.pid, 'opencode-go')
-    assert.equal(custom.kind === 'priced' && custom.face.rate, OTHER)
+    assert.deepEqual(custom, { kind: 'priced', face: { pid: 'deepseek', mid: 'deepseek-flash', rate: FLASH, via: 'deepseek-family', confidence: 'low' } })
+    const fast = priceResolutionOf(bookOf({ 'opencode-go': { 'deepseek-v4.1-flash-fast': OTHER }, deepseek: { 'deepseek-flash': FLASH } }), 'opencode-go', 'deepseek-v4.1-flash-fast')
+    assert.deepEqual(fast, { kind: 'priced', face: { pid: 'deepseek', mid: 'deepseek-flash', rate: FLASH, via: 'deepseek-family', confidence: 'low' } })
     const explicit = priceResolutionOf(bookOf(OFFICIAL, CANON), 'deepseek-official', 'deepseek-v9-flash')
-    assert.deepEqual(explicit, { kind: 'unpriced', miss: { reason: 'model-unknown' } })
+    assert.deepEqual(explicit, {
+      kind: 'priced',
+      face: { pid: 'deepseek', mid: 'deepseek-flash', rate: FLASH, via: 'deepseek-family', confidence: 'low', canonical: 'deepseek/deepseek-v4.1-flash-1214' },
+    })
   })
 
-  test('official DeepSeek family prices carry the peak multiplier and off-peak buckets do not', () => {
-    const usage = { 'dsh-opendesign-go': { 'deepseek-v4.1-flash': { peak: bucket(0, M, 0, 0), off: bucket(0, M, 0, 0) } } }
-    assert.equal(estimateSessionCost(usage, bookOf(OFFICIAL, CANON), 'usd'), FLASH.miss * 3)
+  test('keeps a direct official face ahead of the family rule', () => {
+    assert.deepEqual(priceResolutionOf(bookOf(OFFICIAL, CANON), 'deepseek-official', 'deepseek-flash'), {
+      kind: 'priced',
+      face: { pid: 'deepseek', mid: 'deepseek-flash', rate: FLASH, via: 'provider-alias', confidence: 'high', canonical: 'deepseek/deepseek-v4.1-flash-1214' },
+    })
+    const exact = bookOf({ deepseek: { 'deepseek-flash': FLASH, 'deepseek-v9-flash': OTHER } })
+    assert.deepEqual(priceResolutionOf(exact, 'deepseek', 'deepseek-v9-flash'), { kind: 'priced', face: { pid: 'deepseek', mid: 'deepseek-v9-flash', rate: OTHER, via: 'direct', confidence: 'high' } })
+  })
+
+  test('DeepSeek family prices carry the peak multiplier and off-peak buckets do not', () => {
+    const book = bookOf({ deepseek: { 'deepseek-flash': FLASH }, 'opencode-go': { 'deepseek-v4.1-flash': OTHER } })
+    const usage = { 'opencode-go': { 'deepseek-v4.1-flash': { peak: bucket(0, M, 0, 0), off: bucket(0, M, 0, 0) } } }
+    assert.equal(estimateSessionCost(usage, book, 'usd'), FLASH.miss * 3)
   })
 })

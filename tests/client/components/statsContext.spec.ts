@@ -429,14 +429,16 @@ describe('StatsContext', () => {
         files: NO_FILES,
         tools: [],
         cost: { 'future-provider': { 'deepseek-v4-flash': { peak: { uncached: 1, cacheRead: 0, cacheWrite: 0, output: 0 } } } },
-        costRead: { usd: 0.0000015, ready: true, faces: [{ ...FACE_FLASH, via: 'deepseek-family', confidence: 'low', deepseekPeak: true }] },
+        costRead: { usd: 0.0000015, ready: true, faces: [{ ...FACE_FLASH, priceProvider: 'deepseek', priceModel: 'deepseek-flash', via: 'deepseek-family', confidence: 'low', deepseekPeak: true }] },
         locale: 'en',
       }),
     )
     await flush()
     assert.ok(costCellsOf(inferred.container)[0].startsWith('Fleet?1/$'))
-    assert.ok(costTipOf(inferred.container, 'team').includes('reference estimate'))
-    assert.ok(costTipOf(inferred.container, 'team').includes('peak windows'))
+    const inferredTip = costTipOf(inferred.container, 'team')
+    assert.ok(inferredTip.includes('reference estimate'))
+    assert.ok(inferredTip.includes('peak windows'))
+    assert.ok(inferredTip.includes('Priced as listed on models.dev for deepseek · deepseek-flash.'))
     await inferred.unmount()
   })
 
