@@ -11,17 +11,21 @@ export const MILESTONE_PRIORITY: Record<MilestoneKind, number> = {
   'goal-complete': 2,
   'team-task-complete': 3,
   'todo-done': 4,
-  'goal-create': 5,
-  'team-task-create': 6,
-  'todo-add': 7,
-  ask: 8,
-  cua: 9,
-  longest: 10,
-  growth: 11,
-  spawn: 12,
-  agent: 13,
-  skill: 14,
-  model: 15,
+  'timeline-task-blocked': 5,
+  'timeline-task-done': 6,
+  'goal-create': 7,
+  'timeline-tree-create': 8,
+  'team-task-create': 9,
+  'todo-add': 10,
+  'timeline-task-add': 11,
+  ask: 12,
+  cua: 13,
+  longest: 14,
+  growth: 15,
+  spawn: 16,
+  agent: 17,
+  skill: 18,
+  model: 19,
 }
 
 export interface MilestoneEventEntry {
@@ -72,6 +76,7 @@ export function isMetricEntry(entry: MilestoneEntry): entry is MilestoneMetricEn
 
 export function milestoneItemCount(ev: ContextEventRecord): number {
   return ev.kind === 'todo-add' || ev.kind === 'todo-done' || ev.kind === 'ask'
+    || ev.kind === 'timeline-task-add' || ev.kind === 'timeline-task-done' || ev.kind === 'timeline-task-blocked'
     ? ev.count ?? ev.items?.length ?? 1
     : 1
 }

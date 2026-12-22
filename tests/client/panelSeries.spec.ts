@@ -186,6 +186,25 @@ describe('panelSeries: milestone flags', () => {
     assert.deepEqual(flags.map(flag => [flag.targetIdx, flag.targetSeq, flag.leadKind]), [[0, 3, 'cua']])
     assert.deepEqual(flags[0].entries.map(entry => entry.kind), ['cua'])
   })
+
+  test('timeline task milestones land as boundary flags on the panel steps that carry them', () => {
+    const rows = [request({ seq: 10 }), request({ seq: 12 }), request({ seq: 14 }), request({ seq: 16 })]
+    const flags = panelFlagsOf(rows, [
+      event(9, 'timeline-tree-create', { name: 'Old plan' }),
+      event(11, 'timeline-tree-create', { name: 'Ship' }),
+      event(11, 'timeline-task-blocked', { count: 1, items: ['stuck'] }),
+      event(13, 'timeline-task-add', { count: 2, items: ['a', 'b'] }),
+      event(13, 'timeline-task-done', { count: 1, items: ['c'] }),
+      event(15, 'timeline-task-done', { count: 1, items: ['d'] }),
+    ])
+    assert.deepEqual(flags.map(flag => [flag.targetIdx, flag.targetSeq, flag.leadKind, flag.anchor]), [
+      [0, 12, 'timeline-task-blocked', 'boundary'],
+      [1, 14, 'timeline-task-done', 'boundary'],
+      [2, 16, 'timeline-task-done', 'boundary'],
+    ])
+    assert.equal(flags[0].entries.some(entry => entry.kind === 'timeline-tree-create'), true)
+    assert.equal(flags[1].entries.some(entry => entry.kind === 'timeline-task-add'), true)
+  })
 })
 
 describe('panelSeries: head rows', () => {

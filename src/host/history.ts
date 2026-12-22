@@ -188,6 +188,8 @@ function compactHistoryState(state: TimelineState): TimelineState {
     agents: undefined,
     todoItems: undefined,
     teamTasks: undefined,
+    timelineTrees: undefined,
+    timelineImport: undefined,
     pendingCodeCmds: undefined,
     pendingCodeOps: undefined,
     pendingCodeStarts: undefined,

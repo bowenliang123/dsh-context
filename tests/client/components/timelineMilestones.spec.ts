@@ -51,6 +51,10 @@ describe('milestoneKindOf', () => {
     assert.equal(milestoneKindOf(ev({ kind: 'team-task-create', name: 't' })), 'team-task-create')
     assert.equal(milestoneKindOf(ev({ kind: 'team-task-complete', name: 't' })), 'team-task-complete')
     assert.equal(milestoneKindOf(ev({ kind: 'cua' })), 'cua')
+    assert.equal(milestoneKindOf(ev({ kind: 'timeline-task-done' })), 'timeline-task-done')
+    assert.equal(milestoneKindOf(ev({ kind: 'timeline-task-blocked' })), 'timeline-task-blocked')
+    assert.equal(milestoneKindOf(ev({ kind: 'timeline-task-add' })), 'timeline-task-add')
+    assert.equal(milestoneKindOf(ev({ kind: 'timeline-tree-create' })), 'timeline-tree-create')
     assert.equal(milestoneKindOf(ev({ kind: 'inject', sub: 'skill' })), 'skill')
     assert.equal(milestoneKindOf(ev({ kind: 'inject', agent: 'reviewer' })), 'agent')
     assert.equal(milestoneKindOf(ev({ kind: 'inject', name: 'subagent-settled' })), 'agent')
@@ -481,6 +485,114 @@ describe('milestone entry rows', () => {
       [`${kit.t('timeline.ms.ask')} · ×2`, 'Which one?, And when?'],
     )
     assert.deepEqual(milestoneEntryRows(kit, 'step', { kind: 'ask', events: [{ seq: 1, time: 1, kind: 'ask', count: 1, items: ['Why?'], name: 'Why?' }] }), [`${kit.t('timeline.ms.ask')} · Why?`])
+  })
+
+  test('timeline task-tree kinds group on boundaries with priority order and item counts', () => {
+    const requests = [req(10), req(20)]
+    const groups = milestonesOf(requests, [
+      ev({ seq: 5, kind: 'timeline-task-add', count: 2, items: ['a', 'b'] }),
+      ev({ seq: 6, kind: 'timeline-task-done', count: 1, items: ['c'] }),
+      ev({ seq: 6, kind: 'timeline-task-blocked', count: 1, items: ['d'] }),
+      ev({ seq: 15, kind: 'timeline-tree-create', name: 'Plan A' }),
+      ev({ seq: 5, kind: 'timeline-task-add', count: 1, items: ['c'] }),
+    ], 'step')
+    assert.equal(groups.length, 2)
+    assert.deepEqual(groups.map(g => [g.targetIdx, g.anchor, g.leadKind]), [
+      [0, 'boundary', 'timeline-task-blocked'],
+      [1, 'boundary', 'timeline-tree-create'],
+    ])
+    assert.deepEqual(groups[0].entries.map(entry => entry.kind), [
+      'timeline-task-blocked', 'timeline-task-done', 'timeline-task-add',
+    ])
+    assert.equal(milestoneEntryCount(groups[0].entries[2]), 3)
+    assert.equal(milestoneItemCount(ev({ kind: 'timeline-task-done' })), 1)
+    assert.equal(milestoneItemCount(ev({ kind: 'timeline-tree-create', count: 9 })), 1)
+    assert.equal(milestoneJumpSeq(groups[0]), 6)
+  })
+
+  test('timeline-tree-create rows follow the goal naming layout', () => {
+    assert.deepEqual(milestoneEntryRows(kit, 'step', { kind: 'timeline-tree-create', events: [{ seq: 1, time: 1, kind: 'timeline-tree-create', name: 'Release plan' }] }), ['Task tree created · Release plan'])
+    assert.deepEqual(milestoneEntryRows(kit, 'step', { kind: 'timeline-tree-create', events: [{ seq: 1, time: 1, kind: 'timeline-tree-create' }] }), ['Task tree created'])
+    assert.deepEqual(
+      milestoneEntryRows(kit, 'step', {
+        kind: 'timeline-tree-create',
+        events: [
+          { seq: 1, time: 1, kind: 'timeline-tree-create', name: 'Plan A' },
+          { seq: 2, time: 2, kind: 'timeline-tree-create', name: 'Plan B' },
+        ],
+      }),
+      ['Task tree created · ×2', 'Plan A, Plan B'],
+    )
+  })
+
+  test('timeline-task-add rows show single names, fallbacks and summed item lists', () => {
+    assert.deepEqual(milestoneEntryRows(kit, 'step', { kind: 'timeline-task-add', events: [{ seq: 1, time: 1, kind: 'timeline-task-add', count: 1, items: ['Ship parser'] }] }), ['Task added · Ship parser'])
+    assert.deepEqual(milestoneEntryRows(kit, 'step', { kind: 'timeline-task-add', events: [{ seq: 1, time: 1, kind: 'timeline-task-add', count: 1 }] }), ['Task added'])
+    assert.deepEqual(milestoneEntryRows(kit, 'step', { kind: 'timeline-task-add', events: [{ seq: 1, time: 1, kind: 'timeline-task-add' }] }), ['Task added'])
+    assert.deepEqual(milestoneEntryRows(kit, 'step', { kind: 'timeline-task-add', events: [{ seq: 1, time: 1, kind: 'timeline-task-add', count: 1, name: 'fallback' }] }), ['Task added · fallback'])
+    assert.deepEqual(milestoneEntryRows(kit, 'step', { kind: 'timeline-task-add', events: [{ seq: 1, time: 1, kind: 'timeline-task-add', items: ['a', 'b'] }] }), ['Task added · ×2', 'a, b'])
+    assert.deepEqual(milestoneEntryRows(kit, 'step', { kind: 'timeline-task-add', events: [{ seq: 1, time: 1, kind: 'timeline-task-add', count: 3 }] }), ['Task added · ×3'])
+    assert.deepEqual(
+      milestoneEntryRows(kit, 'step', {
+        kind: 'timeline-task-add',
+        events: [
+          { seq: 1, time: 1, kind: 'timeline-task-add', count: 1, items: ['a'] },
+          { seq: 2, time: 2, kind: 'timeline-task-add', count: 2, items: ['b', 'a'] },
+        ],
+      }),
+      ['Task added · ×3', 'a, b, a'],
+    )
+  })
+
+  test('timeline-task-done rows span first valid from to last valid to and keep duplicate titles', () => {
+    assert.deepEqual(
+      milestoneEntryRows(kit, 'step', { kind: 'timeline-task-done', events: [{ seq: 1, time: 1, kind: 'timeline-task-done', count: 1, items: ['Ship'], progressFrom: 0.25, progressTo: 0.75 }] }),
+      ['Task done · 25% → 75% · Ship'],
+    )
+    assert.deepEqual(
+      milestoneEntryRows(kit, 'step', {
+        kind: 'timeline-task-done',
+        events: [
+          { seq: 1, time: 1, kind: 'timeline-task-done', count: 1, items: ['X'], progressTo: 0.4 },
+          { seq: 2, time: 2, kind: 'timeline-task-done', count: 1, items: ['X'], progressFrom: 0.2, progressTo: 0.6 },
+          { seq: 3, time: 3, kind: 'timeline-task-done', count: 1, items: ['Y'], progressFrom: 0.9 },
+        ],
+      }),
+      ['Task done · ×3 · 20% → 60%', 'X, X, Y'],
+    )
+    assert.deepEqual(
+      milestoneEntryRows(kit, 'step', {
+        kind: 'timeline-task-done',
+        events: [
+          { seq: 1, time: 1, kind: 'timeline-task-done', count: 2, items: ['A', 'C'], progressFrom: 0.2, progressTo: 0.4 },
+          { seq: 2, time: 2, kind: 'timeline-task-done', count: 1, items: ['B'], progressFrom: 0.4, progressTo: 0.6 },
+        ],
+      }),
+      ['Task done · ×3 · 20% → 60%', 'A, C, B'],
+    )
+    assert.deepEqual(
+      milestoneEntryRows(kit, 'step', { kind: 'timeline-task-done', events: [{ seq: 1, time: 1, kind: 'timeline-task-done', count: 1, items: ['A'], progressFrom: 0.5 }] }),
+      ['Task done · A'],
+    )
+    assert.deepEqual(
+      milestoneEntryRows(kit, 'step', { kind: 'timeline-task-done', events: [{ seq: 1, time: 1, kind: 'timeline-task-done', count: 1, items: ['A'], progressTo: 0.5 }] }),
+      ['Task done · A'],
+    )
+  })
+
+  test('timeline-task-blocked rows append a single task reason when detail is non-empty', () => {
+    assert.deepEqual(
+      milestoneEntryRows(kit, 'step', { kind: 'timeline-task-blocked', events: [{ seq: 1, time: 1, kind: 'timeline-task-blocked', count: 1, items: ['Fix login'], detail: 'Missing token' }] }),
+      ['Task blocked · Fix login', 'Missing token'],
+    )
+    assert.deepEqual(
+      milestoneEntryRows(kit, 'step', { kind: 'timeline-task-blocked', events: [{ seq: 1, time: 1, kind: 'timeline-task-blocked', count: 1, items: ['Fix login'], detail: '' }] }),
+      ['Task blocked · Fix login'],
+    )
+    assert.deepEqual(
+      milestoneEntryRows(kit, 'step', { kind: 'timeline-task-blocked', events: [{ seq: 1, time: 1, kind: 'timeline-task-blocked', count: 1, name: 'Fix login' }] }),
+      ['Task blocked · Fix login'],
+    )
   })
 
   test('agent and skill lists keep their own name fields; empty names fall back to the count row', () => {

@@ -37,6 +37,10 @@ const WORKFLOW_ICON_KINDS: Partial<Record<ContextEventRecord['kind'], MilestoneK
   'team-task-create': 'team-task-create',
   'team-task-complete': 'team-task-complete',
   cua: 'cua',
+  'timeline-task-done': 'timeline-task-done',
+  'timeline-task-blocked': 'timeline-task-blocked',
+  'timeline-task-add': 'timeline-task-add',
+  'timeline-tree-create': 'timeline-tree-create',
 }
 
 export interface EventListProps {
@@ -78,7 +82,8 @@ export function makeEventText(t: Translate): {
     if (ev.kind === 'mode') return { lead: '', tail: modeLabelOf(t, ev.name) }
     if (ev.kind === 'agent')
       return { lead: t('ev.agentSpawn'), tail: (ev.name ? ` · ${ev.name}` : '') + (ev.detail ? ` · ${ev.detail}` : '') }
-    if (ev.kind === 'goal-create' || ev.kind === 'goal-complete' || ev.kind === 'team-task-complete')
+    if (ev.kind === 'goal-create' || ev.kind === 'goal-complete' || ev.kind === 'team-task-complete'
+      || ev.kind === 'timeline-tree-create')
       return { lead: t(`timeline.ms.${ev.kind}`), tail: ev.name ? ` · ${ev.name}` : '' }
     if (ev.kind === 'todo-add') {
       const count = ev.count ?? 1
@@ -86,7 +91,8 @@ export function makeEventText(t: Translate): {
     }
     if (ev.kind === 'team-task-create') return { lead: t('timeline.ms.team-task-create'), tail: '' }
     if (ev.kind === 'cua') return { lead: t('timeline.ms.cua'), tail: '' }
-    if (ev.kind === 'todo-done' || ev.kind === 'ask') {
+    if (ev.kind === 'todo-done' || ev.kind === 'ask'
+      || ev.kind === 'timeline-task-done' || ev.kind === 'timeline-task-add' || ev.kind === 'timeline-task-blocked') {
       const items = ev.items ?? []
       const count = ev.count ?? items.length
       const missing = Math.max(0, count - items.length)

@@ -74,6 +74,7 @@ const BOUNDARY_EVENT_KINDS: ReadonlySet<ContextEventRecord['kind']> = new Set([
   'compaction', 'prune', 'agent',
   'goal-create', 'goal-complete', 'todo-add', 'todo-done', 'ask',
   'team-task-create', 'team-task-complete', 'cua',
+  'timeline-task-done', 'timeline-task-blocked', 'timeline-task-add', 'timeline-tree-create',
 ])
 function revealCard(root: HTMLElement | null, selector: string): void {
   /* v8 ignore start */

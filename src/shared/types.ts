@@ -528,10 +528,13 @@ export interface ContextEventRecord {
   kind: 'compaction' | 'prune' | 'inject' | 'model' | 'mode' | 'agent'
     | 'goal-create' | 'goal-complete' | 'todo-add' | 'todo-done' | 'ask'
     | 'team-task-create' | 'team-task-complete' | 'cua'
+    | 'timeline-task-done' | 'timeline-task-blocked' | 'timeline-task-add' | 'timeline-tree-create'
   form?: string
   tokens?: number
   grossTokens?: number
   count?: number
+  progressFrom?: number
+  progressTo?: number
   sub?: string
   name?: string
   agent?: string

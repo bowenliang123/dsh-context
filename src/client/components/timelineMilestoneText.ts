@@ -47,7 +47,7 @@ export function milestoneEntryRows(kit: TextKit, granularity: 'step' | 'turn', e
   const first = entry.events[0]
   const more = entry.events.length > 1 ? ` ×${String(entry.events.length)}` : ''
   if (entry.kind === 'goal-create' || entry.kind === 'goal-complete'
-    || entry.kind === 'team-task-complete') {
+    || entry.kind === 'team-task-complete' || entry.kind === 'timeline-tree-create') {
     const names = entry.events
       .map(ev => ev.name)
       .filter((name): name is string => name !== undefined && name !== '')
@@ -76,6 +76,35 @@ export function milestoneEntryRows(kit: TextKit, granularity: 'step' | 'turn', e
     }
     const name = items.length > 0 ? items[0] : first.name ?? ''
     return [label + (name !== '' ? ` · ${name}` : '')]
+  }
+  if (entry.kind === 'timeline-task-add' || entry.kind === 'timeline-task-done'
+    || entry.kind === 'timeline-task-blocked') {
+    const items: string[] = []
+    let count = 0
+    for (const ev of entry.events) {
+      count += milestoneItemCount(ev)
+      items.push(...ev.items ?? [])
+    }
+    let progressFrom: number | undefined
+    let progressTo: number | undefined
+    if (entry.kind === 'timeline-task-done') {
+      for (const ev of entry.events) {
+        if (progressFrom === undefined && typeof ev.progressFrom === 'number') progressFrom = ev.progressFrom
+        if (typeof ev.progressTo === 'number') progressTo = ev.progressTo
+      }
+    }
+    const progress = progressFrom !== undefined && progressTo !== undefined
+      ? ` · ${String(Math.round(progressFrom * 100))}% → ${String(Math.round(progressTo * 100))}%`
+      : ''
+    if (count > 1) {
+      const head = `${label} · ×${String(count)}${progress}`
+      return items.length > 0 ? [head, nameList(items, Math.max(0, count - items.length))] : [head]
+    }
+    const name = items.length > 0 ? items[0] : first.name ?? ''
+    const head = `${label}${progress}${name !== '' ? ` · ${name}` : ''}`
+    if (entry.kind === 'timeline-task-blocked' && first.detail !== undefined && first.detail !== '')
+      return [head, first.detail]
+    return [head]
   }
   if (entry.kind === 'compaction' || entry.kind === 'prune') {
     let tokens = 0

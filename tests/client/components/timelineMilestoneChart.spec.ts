@@ -154,6 +154,42 @@ describe('TimelineChart milestone flags', () => {
     await m.unmount()
   })
 
+  test('timeline task milestones render flags, counts, colors, rows, and click targets', async () => {
+    const reqs = Array.from({ length: 8 }, (_, i) => req(i + 1))
+    const events: ContextEventRecord[] = [
+      { seq: 2, time: 1, kind: 'timeline-tree-create', name: 'Roadmap' },
+      { seq: 4, time: 2, kind: 'timeline-task-add', count: 2, items: ['Design', 'Build'] },
+      { seq: 6, time: 3, kind: 'timeline-task-blocked', count: 1, items: ['Stuck'], detail: 'Waiting on review' },
+      { seq: 8, time: 4, kind: 'timeline-task-add', count: 1, items: ['Next'] },
+      { seq: 8, time: 5, kind: 'timeline-task-done', count: 1, items: ['Finish'], progressFrom: 0.5, progressTo: 1 },
+    ]
+    const { spies, handlers } = makeSpies()
+    const m = await mount(h(TimelineChart, propsOf(reqs, { ...handlers, events })))
+    assertElementCount(m.container, '.lc-ms', 4)
+    assertElementCount(m.container, '.lc-ms-flag', 5)
+
+    const cases: [number, string, string[], string][] = [
+      [1, 'timeline-tree-create', ['Task tree created · Roadmap'], 'var(--color-blue-500)'],
+      [3, 'timeline-task-add', ['Task added · ×2', 'Design, Build'], 'var(--color-indigo-500)'],
+      [5, 'timeline-task-blocked', ['Task blocked · Stuck', 'Waiting on review'], 'var(--dsw-alias-state-warn-primary)'],
+      [7, 'timeline-task-done', ['Task done · 50% → 100% · Finish', 'Task added · Next'], 'var(--dsw-alias-state-success-primary)'],
+    ]
+    for (const [idx, kind, rows, color] of cases) {
+      const head = headAt(m.container, idx, 'boundary')
+      await hover(head)
+      assertElementAttribute(head, '.lc-ms-flag', 'data-kind', kind)
+      assert.equal(query(head, '.lc-ms-flag').style.getPropertyValue('--lc-ms-c'), color)
+      assert.ok(query(head, '.lc-ms-flag svg') instanceof SVGElement)
+      assert.deepEqual(tipText(m.container).slice(1, -1), rows)
+      await unhover(head)
+    }
+    assertElementText(headAt(m.container, 3, 'boundary'), '.lc-ms-count', '2')
+
+    await click(headAt(m.container, 5, 'boundary'))
+    assert.deepEqual(spies.select, [6])
+    await m.unmount()
+  })
+
   test('a bar hover replaces a milestone tip, and leaving the chart clears the active mast', async () => {
     const reqs = manyRequests()
     const events = allEvents()

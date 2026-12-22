@@ -16,6 +16,10 @@
 .lc-event-icon.lc-event-team-task-create { color: var(--color-pink-500); }
 .lc-event-icon.lc-event-team-task-complete { color: var(--color-violet-500); }
 .lc-event-icon.lc-event-cua { color: var(--color-blue-500); }
+.lc-event-icon.lc-event-timeline-task-done { color: var(--dsw-alias-state-success-primary); }
+.lc-event-icon.lc-event-timeline-task-blocked { color: var(--dsw-alias-state-warn-primary); }
+.lc-event-icon.lc-event-timeline-task-add { color: var(--color-indigo-500); }
+.lc-event-icon.lc-event-timeline-tree-create { color: var(--color-blue-500); }
 .lc-kind { flex: none; font-size: 10px; font-weight: 600; padding: 1px 6px; border-radius: 4px; white-space: nowrap; }
 .lc-kind-inject { --lc-kind-fg: var(--dsw-alias-state-success-primary); }
 .lc-kind-compaction { --lc-kind-fg: var(--dsw-alias-state-error-primary); }
@@ -31,6 +35,10 @@
 .lc-kind-team-task-create { --lc-kind-fg: var(--color-pink-500); }
 .lc-kind-team-task-complete { --lc-kind-fg: var(--color-violet-500); }
 .lc-kind-cua { --lc-kind-fg: var(--color-blue-500); }
+.lc-kind-timeline-task-done { --lc-kind-fg: var(--dsw-alias-state-success-primary); }
+.lc-kind-timeline-task-blocked { --lc-kind-fg: var(--dsw-alias-state-warn-primary); }
+.lc-kind-timeline-task-add { --lc-kind-fg: var(--color-indigo-500); }
+.lc-kind-timeline-tree-create { --lc-kind-fg: var(--color-blue-500); }
 .lc-kind-all { --lc-kind-fg: var(--dsw-alias-state-business-primary); }
 .lc-kind { background: color-mix(in srgb, var(--lc-kind-fg) 15%, transparent); color: var(--lc-kind-fg); }
 .lc-kinds .lc-gran-btn, .lc-kinds .lc-gran-btn:hover { color: var(--lc-kind-fg); }

@@ -272,6 +272,8 @@ const STEP_BEATS_MAX = 1024
 
 export function applyTimeline(state: TimelineState, event: TimelineEvent, bounds: FoldBounds): TimelineState {
   if (event.type === 'subagent/catalog' || event.type === 'team/member'
+    || event.type === 'plugin:timeline/tree' || event.type === 'plugin:timeline/import'
+    || event.type === 'plugin:timeline/import-ready' || event.type === 'plugin:timeline/remove'
     || state.stepStart === undefined || state.stepBeatsFull === true
     || !Number.isFinite(event.time) || event.time < 0)
     return applyTimelineEvent(state, event, bounds)
@@ -961,7 +963,8 @@ function applyTimelineEvent(state: TimelineState, event: TimelineEvent, bounds: 
         break
       }
       default:
-        return state
+        st = applyWorkflowEvent(state, event)
+        break
     }
   } catch {
     st = undefined

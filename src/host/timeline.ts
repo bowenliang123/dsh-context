@@ -74,11 +74,14 @@ const contextEventSchema = z.object({
     'compaction', 'prune', 'inject', 'model', 'mode', 'agent',
     'goal-create', 'goal-complete', 'todo-add', 'todo-done', 'ask',
     'team-task-create', 'team-task-complete', 'cua',
+    'timeline-task-done', 'timeline-task-blocked', 'timeline-task-add', 'timeline-tree-create',
   ]),
   form: z.string().optional(),
   tokens: z.number().optional(),
   grossTokens: z.number().optional(),
   count: z.number().optional(),
+  progressFrom: z.number().optional(),
+  progressTo: z.number().optional(),
   sub: z.string().optional(),
   name: z.string().optional(),
   agent: z.string().optional(),
@@ -383,6 +386,16 @@ const timelineStateSchema = z.object({
   }).strict()).optional(),
   todoItems: z.record(z.string(), z.enum(['pending', 'in_progress', 'completed'])).optional(),
   teamTasks: z.record(z.string(), z.enum(['pending', 'in_progress', 'completed', 'deleted'])).optional(),
+  timelineTrees: z.record(
+    z.string(),
+    z.record(z.string(), z.enum(['pending', 'active', 'paused', 'blocked', 'done', 'retired'])).nullable(),
+  ).optional(),
+  timelineImport: z.object({
+    callId: z.string(),
+    treeId: z.string(),
+    name: z.string().optional(),
+    tasks: z.record(z.string(), z.enum(['pending', 'active', 'paused', 'blocked', 'done', 'retired'])).nullable(),
+  }).strict().optional(),
   pendingShadowedSeqs: z.array(z.number()).optional(),
   pendingShadowEventSeq: z.number().optional(),
   detailRev: z.number().int().nonnegative().optional(),
@@ -403,7 +416,7 @@ const timelineStateSchema = z.object({
   commandCallsOverflow: z.boolean().optional(),
 }) as unknown as z.ZodType<TimelineState>
 
-export const TIMELINE_STATE_VERSION = 53
+export const TIMELINE_STATE_VERSION = 54
 
 export function createContextTimelineDefinition(
   config: Config,

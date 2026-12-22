@@ -564,6 +564,12 @@ describe('makeEventText.eventLabel', () => {
     assert.equal(eventLabel(ev({ kind: 'ask', items: ['Why?'] })), 'Asked user · Why?')
     assert.equal(eventLabel(ev({ kind: 'ask', count: 2 })), 'Asked user · ×2 +2')
     assert.equal(eventLabel(ev({ kind: 'cua' })), 'Computer use')
+    assert.equal(eventLabel(ev({ kind: 'timeline-tree-create', name: 'Plan X' })), 'Task tree created · Plan X')
+    assert.equal(eventLabel(ev({ kind: 'timeline-tree-create' })), 'Task tree created')
+    assert.equal(eventLabel(ev({ kind: 'timeline-task-done', count: 2, items: ['a', 'b'] })), 'Task done · ×2 · a, b')
+    assert.equal(eventLabel(ev({ kind: 'timeline-task-add', count: 3 })), 'Task added · ×3 +3')
+    assert.equal(eventLabel(ev({ kind: 'timeline-task-add', items: ['x'] })), 'Task added · x')
+    assert.equal(eventLabel(ev({ kind: 'timeline-task-blocked' })), 'Task blocked')
   })
 
   test('inject labels: skill injects name the skill, plain injects label their form then append name and detail', () => {
@@ -601,6 +607,8 @@ describe('makeEventText.eventLabelParts', () => {
     assert.deepEqual(eventLabelParts(ev({ kind: 'cua' })), { lead: 'Computer use', tail: '' })
     assert.deepEqual(eventLabelParts(ev({ kind: 'todo-add', count: 2, items: ['a', 'b'] })), { lead: 'Todo added', tail: ' · ×2' })
     assert.deepEqual(eventLabelParts(ev({ kind: 'ask', count: 1, items: ['Why?'] })), { lead: 'Asked user', tail: ' · Why?' })
+    assert.deepEqual(eventLabelParts(ev({ kind: 'timeline-tree-create' })), { lead: 'Task tree created', tail: '' })
+    assert.deepEqual(eventLabelParts(ev({ kind: 'timeline-tree-create', name: 'Plan X' })), { lead: 'Task tree created', tail: ' · Plan X' })
   })
 })
 
@@ -694,6 +702,25 @@ describe('EventList', () => {
     await click(query(rows[0], '.lc-event-jump'))
     await click(query(rows[2], '.lc-event-jump'))
     assert.deepEqual(focused.map(e => e.seq), [4, 2])
+    await m.unmount()
+  })
+
+  test('timeline task milestones render milestone icons, kind badges, and jump buttons', async () => {
+    const events: ContextEventRecord[] = [
+      ev({ seq: 1, kind: 'timeline-task-done', count: 1, items: ['Done task'], name: 'Done task', turn: 1, step: 2 }),
+      ev({ seq: 2, kind: 'timeline-task-blocked', count: 1, items: ['Stuck'], name: 'Stuck' }),
+      ev({ seq: 3, kind: 'timeline-task-add', count: 2, items: ['New A', 'New B'] }),
+      ev({ seq: 4, kind: 'timeline-tree-create', name: 'Roadmap' }),
+    ]
+    const focused: ContextEventRecord[] = []
+    const m = await mount(h(EventList, { events, onEventFocus: e => { focused.push(e) } }))
+    const rows = queryAll(m.container, '.lc-event')
+    assert.deepEqual(rows.map(row => query(row, '.lc-kind').textContent), ['Task tree', 'Plan task', 'Plan task', 'Plan task'])
+    assert.ok(rows.every(row => query(row, '.lc-event-icon svg') instanceof SVGElement))
+    assertElementText(rows[0], '.lc-event-label', 'Task tree created · Roadmap')
+    assertElementText(rows[3], '.lc-event-label', 'Task done · Done task')
+    for (const row of rows) await click(query(row, '.lc-event-jump'))
+    assert.deepEqual(focused.map(e => e.seq), [4, 3, 2, 1])
     await m.unmount()
   })
 

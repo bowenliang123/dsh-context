@@ -173,6 +173,8 @@ export type WorkflowTodoStatus = 'pending' | 'in_progress' | 'completed'
 
 export type WorkflowTeamTaskStatus = WorkflowTodoStatus | 'deleted'
 
+export type TimelineTaskStatus = 'pending' | 'active' | 'paused' | 'blocked' | 'done' | 'retired'
+
 export interface TimelineState {
   surface: SurfaceNode[]
   sums: Record<Category, number>
@@ -232,6 +234,13 @@ export interface TimelineState {
   agents?: Record<string, AgentAlias>
   todoItems?: Record<string, WorkflowTodoStatus>
   teamTasks?: Record<string, WorkflowTeamTaskStatus>
+  timelineTrees?: Record<string, Record<string, TimelineTaskStatus> | null>
+  timelineImport?: {
+    callId: string
+    treeId: string
+    name?: string
+    tasks: Record<string, TimelineTaskStatus> | null
+  }
   pendingCodeCmds?: Record<string, CommandStateRecord[]>
   pendingCodeOps?: Record<string, FileOpRecord[]>
   pendingCodeStarts?: Record<string, number>
@@ -296,6 +305,16 @@ export function stateBytesOf(state: TimelineState): number {
   }
   for (const key in state.todoItems ?? {}) bytes += WIRE_BYTES.entry + textBytes(key)
   for (const key in state.teamTasks ?? {}) bytes += WIRE_BYTES.entry + textBytes(key)
+  const timelineTrees = state.timelineTrees ?? {}
+  for (const treeId in timelineTrees) {
+    bytes += WIRE_BYTES.entry + textBytes(treeId)
+    const tasks = timelineTrees[treeId]
+    if (tasks !== null)
+      for (const taskId in tasks) bytes += WIRE_BYTES.entry + textBytes(taskId)
+  }
+  const pendingTasks = state.timelineImport?.tasks
+  if (pendingTasks !== undefined && pendingTasks !== null)
+    for (const taskId in pendingTasks) bytes += WIRE_BYTES.entry + textBytes(taskId)
   for (const key in state.totals?.skills ?? {}) bytes += WIRE_BYTES.entry + textBytes(key)
   const pendingCmds = state.pendingCodeCmds ?? {}
   for (const key in pendingCmds) {
@@ -473,6 +492,12 @@ export const TALLY_NAME_CHARS_MAX = 120
 export const TODO_ITEMS_MAX = 128
 
 export const TEAM_TASKS_MAX = 256
+
+export const TIMELINE_TREES_MAX = 64
+
+export const TIMELINE_TREES_MAP_MAX = 128
+
+export const TIMELINE_TREE_TASKS_MAX = 1000
 
 export interface CumulativeTotals {
   turns: number
