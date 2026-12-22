@@ -210,15 +210,15 @@ Every shell and code run with its status, wall time, and step stamp, plus a sess
 
 ## 🚢 The Fleet tab
 
-Open any session and click the **Fleet** tab (right of **Context**) — the agent family on a page of its own: a summary band, the **Context Added & Usage** card, the **Agent Network** and **Cross-Agent Collaboration** cards, then **Teamwork Tasks** and **Event Inspection**.
+Open any session and click the **Fleet** tab (right of **Context**) — the agent family on a page of its own: a summary band, the **Fleet Timeline** card, the **Agent Network** and **Cross-Agent Collaboration** cards, then **Teamwork Tasks** and **Event Inspection**.
 
-![The Fleet page for a six-agent team: fleet summary, Context Added & Usage, Agent Network, Cross-Agent Collaboration, Teamwork Tasks, and Event Inspection](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/fleet-overview.png)
+![The Fleet page for a six-agent team: fleet summary, Fleet Timeline, Agent Network, Cross-Agent Collaboration, Teamwork Tasks, and Event Inspection](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/fleet-overview.png)
 
 The summary band counts agents, running agents, work items, and messages. Picking an agent in the graph or a lane narrows the collaboration view to that agent, so the page answers for one member at a time.
 
-### 📈 Context Added & Usage — growth and spend in one place
+### 📈 Fleet Timeline — growth and spend in one place
 
-![Context Added & Usage: the left chart shows current-agent and stacked other-agent context additions, and the right ledger shows total token usage by agent](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/fleet-context-increment.png)
+![Fleet Timeline: the left chart shows current-agent and stacked other-agent context additions, and the right ledger shows total token usage by agent](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/fleet-context-increment.png)
 
 The top card pairs how the family's context grew with how many tokens each agent used:
 

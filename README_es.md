@@ -210,15 +210,15 @@ Cada ejecución de shell o código con su estado, tiempo transcurrido y marca de
 
 ## 🚢 La pestaña Flota
 
-Abre cualquier sesión y haz clic en la pestaña **Flota** (a la derecha de **Contexto**) — la familia de agentes en una página propia: una banda de resumen, la tarjeta **Contexto añadido y uso**, las tarjetas **Red de agentes** y **Colaboración entre agentes**, y debajo **Tareas colaborativas** e **Inspección de eventos**.
+Abre cualquier sesión y haz clic en la pestaña **Flota** (a la derecha de **Contexto**) — la familia de agentes en una página propia: una banda de resumen, la tarjeta **Cronología de la flota**, las tarjetas **Red de agentes** y **Colaboración entre agentes**, y debajo **Tareas colaborativas** e **Inspección de eventos**.
 
-![La página Flota de un equipo de seis agentes: resumen de la flota, Contexto añadido y uso, Red de agentes, Colaboración entre agentes, Tareas colaborativas e Inspección de eventos](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/fleet-overview.png)
+![La página Flota de un equipo de seis agentes: resumen de la flota, Cronología de la flota, Red de agentes, Colaboración entre agentes, Tareas colaborativas e Inspección de eventos](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/fleet-overview.png)
 
 La banda de resumen cuenta agentes, agentes en ejecución, elementos de trabajo y mensajes. Al elegir un agente en el grafo o en un carril, la vista de colaboración se limita a ese agente, así que la página responde por un miembro a la vez.
 
-### 📈 Contexto añadido y uso — crecimiento y gasto en un solo lugar
+### 📈 Cronología de la flota — crecimiento y gasto en un solo lugar
 
-![Contexto añadido y uso: el gráfico izquierdo muestra el contexto añadido del agente actual y de los demás agentes apilados, y el registro derecho muestra el uso total de tokens por agente](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/fleet-context-increment.png)
+![Cronología de la flota: el gráfico izquierdo muestra el contexto añadido del agente actual y de los demás agentes apilados, y el registro derecho muestra el uso total de tokens por agente](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/fleet-context-increment.png)
 
 La tarjeta superior une el crecimiento del contexto de la familia con los tokens que usó cada agente:
 

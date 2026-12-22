@@ -209,15 +209,15 @@ Jeder Shell- und Code-Lauf mit Status, Wandzeit und Schrittstempel, plus einer S
 
 ## 🚢 Der Flotten-Tab
 
-Öffne eine beliebige Sitzung und klicke auf den Tab **Flotte** (rechts von **Kontext**) — die Agentenfamilie auf einer eigenen Seite: eine Zusammenfassungsleiste, die Karte **Kontext & Nutzung**, die Karten **Agentennetzwerk** und **Agentenübergreifende Zusammenarbeit**, darunter **Teamarbeitsaufgaben** und **Ereignisprüfung**.
+Öffne eine beliebige Sitzung und klicke auf den Tab **Flotte** (rechts von **Kontext**) — die Agentenfamilie auf einer eigenen Seite: eine Zusammenfassungsleiste, die Karte **Flotten-Zeitverlauf**, die Karten **Agentennetzwerk** und **Agentenübergreifende Zusammenarbeit**, darunter **Teamarbeitsaufgaben** und **Ereignisprüfung**.
 
-![Die Flottenseite für ein Team aus sechs Agenten: Flottenzusammenfassung, Kontext & Nutzung, Agentennetzwerk, agentenübergreifende Zusammenarbeit, Teamarbeitsaufgaben und Ereignisprüfung](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/fleet-overview.png)
+![Die Flottenseite für ein Team aus sechs Agenten: Flottenzusammenfassung, Flotten-Zeitverlauf, Agentennetzwerk, agentenübergreifende Zusammenarbeit, Teamarbeitsaufgaben und Ereignisprüfung](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/fleet-overview.png)
 
 Die Zusammenfassungsleiste zählt Agenten, laufende Agenten, Arbeitselemente und Nachrichten. Wählst du einen Agenten im Diagramm oder in einer Spur, grenzt sich die Zusammenarbeitsansicht auf diesen Agenten ein, sodass die Seite jeweils für ein Mitglied antwortet.
 
-### 📈 Kontext & Nutzung — Wachstum und Verbrauch an einem Ort
+### 📈 Flotten-Zeitverlauf — Wachstum und Verbrauch an einem Ort
 
-![Kontext & Nutzung: Das linke Diagramm zeigt den hinzugefügten Kontext des aktuellen Agents und der gestapelten anderen Agents, das rechte Protokoll die gesamte Token-Nutzung pro Agent](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/fleet-context-increment.png)
+![Flotten-Zeitverlauf: Das linke Diagramm zeigt den hinzugefügten Kontext des aktuellen Agents und der gestapelten anderen Agents, das rechte Protokoll die gesamte Token-Nutzung pro Agent](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/fleet-context-increment.png)
 
 Die obere Karte verbindet das Wachstum des Familienkontexts mit der Token-Nutzung jedes Agents:
 

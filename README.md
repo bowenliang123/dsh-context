@@ -17,7 +17,7 @@
 [`dsh-context`](https://www.npmjs.com/package/dsh-context) 提供完整的上下文生命周期管理功能。
 - **上下文洞察页面** — 跨会话总览，作为一级侧边栏面板（与 Plugins 和 Automation tasks 并列）：包含 7 天 Token/成本使用图表的 KPI 栏、活动热力图、汇总组成环形图，以及可筛选并可直接跳转至任一会话的会话卡片。
 - **Context 标签页** — DeepSeek Harness 上下文统计、组成、时间线、事件、消息和命令执行的 UI 上下文仪表板。
-- **Fleet 标签页** — Agent 家族专属页面：上下文新增与用量，以及当前 Agent、它的父级和每个子 Agent 各自的一张实时卡片。
+- **Fleet 标签页** — Agent 家族专属页面：Fleet 时间线，以及当前 Agent、它的父级和每个子 Agent 各自的一张实时卡片。
 - **Context 面板** — 同一仪表板也可作为右侧边栏标签页：在侧边栏指南页面选择 **Context**，面板便会在聊天旁打开，并包含 Agent 网络。
 - **`/context` 命令** — 斜杠命令会显示当前上下文组成模型和近期上下文演变。
 
@@ -208,15 +208,15 @@ dsh plugin --profile web update dsh-context@latest
 
 ## 🚢 编队 Tab
 
-打开任意会话，点击 **编队** Tab（**上下文** 右侧）——在一个独立页面查看 Agent 家族：顶部摘要条，下方是 **上下文新增与用量**，然后是 **Agent 网络** 与 **跨 Agent 协作**，再往下是 **协作任务** 与 **事件检查**。
+打开任意会话，点击 **编队** Tab（**上下文** 右侧）——在一个独立页面查看 Agent 家族：顶部摘要条，下方是 **Fleet 时间线**，然后是 **Agent 网络** 与 **跨 Agent 协作**，再往下是 **协作任务** 与 **事件检查**。
 
-![6 个 Agent 的编队总览：编队摘要、上下文新增与用量、Agent 网络、跨 Agent 协作、协作任务与事件检查](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/fleet-overview.png)
+![6 个 Agent 的编队总览：编队摘要、Fleet 时间线、Agent 网络、跨 Agent 协作、协作任务与事件检查](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/fleet-overview.png)
 
 摘要条统计 Agent 数、运行中、工作项与消息；在关系图或泳道中选中某个 Agent，协作视图会收窄到该成员，页面始终只回答一个成员的情况。
 
-### 📈 上下文新增与用量 —— 增长与用量同屏
+### 📈 Fleet 时间线 —— 增长与用量同屏
 
-![上下文新增与用量：左侧显示当前 Agent 与其他 Agent 的新增上下文，右侧账本显示各 Agent 的总 Token 用量](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/fleet-context-increment.png)
+![Fleet 时间线：左侧显示当前 Agent 与其他 Agent 的新增上下文，右侧账本显示各 Agent 的总 Token 用量](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/fleet-context-increment.png)
 
 顶部这张卡片把 Agent 家族的上下文增长与各 Agent 的 Token 用量放在一起：
 

@@ -208,15 +208,15 @@ dsh plugin --profile web update dsh-context@latest
 
 ## 🚢 Fleet タブ
 
-任意のセッションを開き、**Context** の右にある **Fleet / フリート** タブをクリックします。Agent ファミリー専用のページで、上部にサマリー帯、その下に **コンテキスト増分と利用量**、さらに **Agent ネットワーク** と **Agent 間の協調**、その下に **協調タスク** と **イベント検査** が並びます。
+任意のセッションを開き、**Context** の右にある **Fleet / フリート** タブをクリックします。Agent ファミリー専用のページで、上部にサマリー帯、その下に **フリートタイムライン**、さらに **Agent ネットワーク** と **Agent 間の協調**、その下に **協調タスク** と **イベント検査** が並びます。
 
-![6 個の Agent のフリート概要：フリートサマリー、コンテキスト増分と利用量、Agent ネットワーク、Agent 間の協調、協調タスク、イベント検査](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/fleet-overview.png)
+![6 個の Agent のフリート概要：フリートサマリー、フリートタイムライン、Agent ネットワーク、Agent 間の協調、協調タスク、イベント検査](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/fleet-overview.png)
 
 サマリー帯には Agent 数、実行中、作業項目、メッセージ数が並びます。グラフまたはレーンで Agent を選ぶと、協調ビューがその Agent に絞り込まれ、ページは常に 1 人のメンバーについて答えます。
 
-### 📈 コンテキスト増分と利用量 — 増加と使用量を 1 か所に
+### 📈 フリートタイムライン — 増加と使用量を 1 か所に
 
-![コンテキスト増分と利用量：左のグラフは現在の Agent と他の Agent のコンテキスト増分、右の台帳は Agent ごとの総 Token 利用量を表示](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/fleet-context-increment.png)
+![フリートタイムライン：左のグラフは現在の Agent と他の Agent のコンテキスト増分、右の台帳は Agent ごとの総 Token 利用量を表示](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/fleet-context-increment.png)
 
 上部のカードは、Agent ファミリーのコンテキスト増加と Agent ごとの Token 使用量を並べて表示します：
 
