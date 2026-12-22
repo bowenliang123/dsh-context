@@ -17,7 +17,7 @@
 [`dsh-context`](https://www.npmjs.com/package/dsh-context) offre des fonctionnalités complètes de gestion du cycle de vie du contexte.
 - **Page Analyse du contexte** — la vue d’ensemble intersessions sous forme de panneau de premier niveau dans la barre latérale, aux côtés de Plugins et des tâches d’automatisation : bande d’indicateurs clés avec graphique d’utilisation des tokens et des coûts sur 7 jours, carte thermique d’activité, anneau de composition agrégée et cartes de session filtrables permettant d’accéder directement à chaque session.
 - **Onglet Contexte** — un tableau de bord graphique des statistiques, de la composition, de la chronologie, des événements, des messages et des commandes du contexte de DeepSeek Harness.
-- **Onglet Flotte** — la page dédiée à la famille d’agents : l’agent actuel, ses parents et tous ses sous-agents, chacun avec sa propre carte en direct.
+- **Onglet Flotte** — la page dédiée à la famille d’agents : le contexte ajouté et son usage, ainsi que l’agent actuel, ses parents et tous ses sous-agents, chacun avec sa propre carte en direct.
 - **Panneau Contexte** — le même tableau de bord sous forme d’onglet dans la barre latérale droite : sélectionnez **Contexte** dans la page de guide de la barre latérale pour ouvrir le panneau à côté du chat, avec le réseau d’agents inclus.
 - **Commande `/context`** — la commande slash affiche le modèle de contexte pour examiner la composition actuelle du contexte et son évolution récente.
 
@@ -77,7 +77,7 @@ Cinq interfaces, un même récit : ce que votre agent emporte avec lui, comment 
 | --- | --- |
 | **Page Analyse du contexte** | Toutes les sessions en un coup d’œil : utilisation, coût, succès du cache, activité quotidienne et profils de contexte par session, filtrés par plage, jour, groupe ou recherche, avec accès en un clic. |
 | **Onglet Contexte** | Le tableau de bord complet : statistiques, composition, chronologie par requête, événements, activité des fichiers et exécutions de commandes, dans chaque session. |
-| **Onglet Flotte** | Le réseau d’agents : l’agent actuel, ses parents et tous ses sous-agents, en direct. |
+| **Onglet Flotte** | Contexte ajouté et usage des tokens, réseau d’agents, collaboration entre agents, tâches et événements. |
 | **Commande `/context`** | Une fenêtre modale centrée avec la même composition et le même navigateur de contexte, sans quitter le chat. |
 | **Carte Préférences** | Les valeurs par défaut de chaque utilisateur : entrée du panneau, plage d’Analyse du contexte, chronologie et tris par défaut, ainsi que préfixe et suffixe de l’invite système ajoutés autour de chaque session. |
 
@@ -210,11 +210,22 @@ Chaque exécution shell ou de code avec son statut, sa durée réelle et son rep
 
 ## 🚢 L’onglet Flotte
 
-Ouvrez n’importe quelle session et cliquez sur l’onglet **Flotte** (à droite de **Contexte**) — la famille d’agents sur une page dédiée : une bande de résumé, les cartes **Réseau d’agents** et **Collaboration entre agents**, puis **Tâches d’équipe** et **Inspection des événements**.
+Ouvrez n’importe quelle session et cliquez sur l’onglet **Flotte** (à droite de **Contexte**) — la famille d’agents sur une page dédiée : une bande de résumé, la carte **Contexte ajouté et usage**, les cartes **Réseau d’agents** et **Collaboration entre agents**, puis **Tâches d’équipe** et **Inspection des événements**.
 
-![La page Flotte d’une équipe de six agents : résumé de la flotte, réseau d’agents, collaboration entre agents, tâches d’équipe et inspection des événements](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/fleet-overview.png)
+![La page Flotte d’une équipe de six agents : résumé de la flotte, contexte ajouté et usage, réseau d’agents, collaboration entre agents, tâches d’équipe et inspection des événements](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/fleet-overview.png)
 
 La bande de résumé compte les agents, les agents en cours, les éléments de travail et les messages. Choisir un agent dans le graphe ou dans une voie restreint la vue de collaboration à cet agent : la page répond pour un membre à la fois.
+
+### 📈 Contexte ajouté et usage — croissance et dépense au même endroit
+
+![Contexte ajouté et usage : le graphique de gauche montre le contexte ajouté de l’agent actuel et des autres agents empilés, et le registre de droite le total des tokens utilisés par agent](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/fleet-context-increment.png)
+
+La carte du haut associe la croissance du contexte de la famille à la quantité de tokens utilisée par chaque agent :
+
+- **Contexte ajouté, pas usage facturé** — le graphique de gauche trace la hausse du contexte du prompt de chaque requête par rapport à la précédente (la première compte en entier ; les baisses dues à la compaction sont ignorées). L’agent actuel occupe la piste supérieure et les autres s’empilent en dessous ; les libellés totalisent les ajouts, les étapes et le pic d’un seul créneau de chaque côté.
+- **Temps actif partagé** — l’axe X suit l’union des intervalles de pas actifs de tous les agents, compte une seule fois le temps simultané et retire les plages où toute la famille est inactive ; les plages très longues regroupent plusieurs minutes en créneaux plus grands.
+- **Registre d’usage par défaut** — le registre de droite liste l’usage total des tokens par agent selon la même base que les cartes du Réseau d’agents (le contexte est recompté à chaque requête, sortie et cache inclus). Survolez un créneau pour que le registre passe au contexte ajouté de ce créneau ; cliquez pour l’épingler, cliquez à nouveau pour revenir.
+- **Événements et sélection liés** — les drapeaux de délégation et de rapport de la chronologie ouvrent l’événement correspondant ; les puces de vague ciblent les agents d’une même vague de délégation. Cliquer sur une ligne du registre ou sur une couche empilée sélectionne cet agent dans toute la page Flotte. En cas d’échec d’actualisation, les dernières données sont conservées et Réessayer est proposé ; si seul l’agent actuel est présent, les pistes des autres se replient.
 
 ### 🕸 Réseau d’agents — le portrait de famille
 

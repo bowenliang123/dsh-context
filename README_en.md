@@ -17,7 +17,7 @@
 [`dsh-context`](https://www.npmjs.com/package/dsh-context) provides full context lifecycle management features.
 - **Context Insights page** — the cross-session overview as a first-level sidebar panel (beside Plugins and Automation tasks): KPI band with a 7-day token/cost usage chart, activity heatmap, aggregate composition ring, and filterable session cards that jump straight into any session.
 - **Context tab** — a UI context dashboard for DeepSeek Harness's context stats, composition, timeline, events, messages, and commands.
-- **Fleet tab** — the agent family's own page: the current agent, its parents, and every subagent as one live card each.
+- **Fleet tab** — the agent family's own page: context growth and usage, plus the current agent, its parents, and every subagent as one live card each.
 - **Context panel** — the same dashboard as a right-sidebar tab: pick **Context** on the sidebar's guide page and the panel opens beside the chat, agent network included.
 - **`/context` command** — the slash command shows the context model for current context composition and recent context evolution.
 
@@ -77,7 +77,7 @@ Five surfaces, one story — what your agent is carrying, how it got there, and 
 | --- | --- |
 | **Context Insights page** | Every session at a glance: usage, cost, cache hit, daily activity, and per-session context profiles — filtered by range, day, group, or search, one click to jump in. |
 | **Context tab** | The full dashboard: stats, composition, per-request context timeline, events, file activity, and command executions — in every session. |
-| **Fleet tab** | The agent network: the current agent, its parents, and every subagent, live. |
+| **Fleet tab** | Context added and token usage, the agent network, cross-agent collaboration, tasks, and events. |
 | **`/context` command** | A centered modal with the same composition and context browser, without leaving the chat. |
 | **Preferences card** | Per-user defaults: the panel entry, Insights range, timeline and sort defaults, and the system prompt prefix/suffix joined around every session. |
 
@@ -210,11 +210,22 @@ Every shell and code run with its status, wall time, and step stamp, plus a sess
 
 ## 🚢 The Fleet tab
 
-Open any session and click the **Fleet** tab (right of **Context**) — the agent family on a page of its own: a summary band, the **Agent Network** and **Cross-Agent Collaboration** cards, then **Teamwork Tasks** and **Event Inspection**.
+Open any session and click the **Fleet** tab (right of **Context**) — the agent family on a page of its own: a summary band, the **Context Added & Usage** card, the **Agent Network** and **Cross-Agent Collaboration** cards, then **Teamwork Tasks** and **Event Inspection**.
 
-![The Fleet page for a six-agent team: fleet summary, Agent Network, Cross-Agent Collaboration, Teamwork Tasks, and Event Inspection](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/fleet-overview.png)
+![The Fleet page for a six-agent team: fleet summary, Context Added & Usage, Agent Network, Cross-Agent Collaboration, Teamwork Tasks, and Event Inspection](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/fleet-overview.png)
 
 The summary band counts agents, running agents, work items, and messages. Picking an agent in the graph or a lane narrows the collaboration view to that agent, so the page answers for one member at a time.
+
+### 📈 Context Added & Usage — growth and spend in one place
+
+![Context Added & Usage: the left chart shows current-agent and stacked other-agent context additions, and the right ledger shows total token usage by agent](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/fleet-context-increment.png)
+
+The top card pairs how the family's context grew with how many tokens each agent used:
+
+- **Added context, not billed usage** — the left chart plots how much each request's prompt context grew since the previous request (the first request counts in full; compaction drops are ignored). The current agent sits on the upper track and other agents stack below; the labels total each side's additions and steps, plus the peak of a single time bucket.
+- **Shared active time** — the x-axis follows the union of every agent's active step intervals, counting concurrent time once and removing stretches when the whole family is idle; long spans merge minutes into larger buckets.
+- **Usage ledger by default** — the right ledger lists each agent's total token usage on the same basis as the Agent Network cards (context re-counted on every request, output and cache included). Hovering a time bucket switches the ledger to that bucket's added context; click to pin it, click again to return.
+- **Linked events and selection** — delegation and report flags on the timeline open their matching event; wave chips focus the agents of a delegation wave. Clicking a ledger row or a stacked band selects that agent across the Fleet page. A failed refresh keeps the last data and offers Retry; with only the current agent, the other-agent tracks fold away.
 
 ### 🕸 Agent Network — the family portrait
 

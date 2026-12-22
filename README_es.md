@@ -17,7 +17,7 @@
 [`dsh-context`](https://www.npmjs.com/package/dsh-context) ofrece funciones completas de gestión del ciclo de vida del contexto.
 - **Página Análisis del contexto**: la vista general entre sesiones como panel de primer nivel en la barra lateral (junto a Plugins y Tareas de automatización): banda de KPI con un gráfico de uso de tokens y coste de 7 días, mapa de calor de actividad, anillo de composición agregada y tarjetas de sesión filtrables que abren directamente cualquier sesión.
 - **Pestaña Contexto**: un panel de contexto con estadísticas, composición, cronología, eventos, mensajes y comandos de DeepSeek Harness.
-- **Pestaña Flota**: la página propia de la familia de agentes: el agente actual, sus padres y todos los subagentes, cada uno con una tarjeta en vivo.
+- **Pestaña Flota**: la página propia de la familia de agentes: el contexto añadido y su uso, además del agente actual, sus padres y todos los subagentes, cada uno con una tarjeta en vivo.
 - **Panel Contexto**: el mismo panel como pestaña de la barra lateral derecha: selecciona **Contexto** en la página de guía de la barra lateral y el panel se abre junto al chat, incluida la red de agentes.
 - **Comando `/context`**: el comando de barra diagonal muestra el modelo de contexto para la composición actual y la evolución reciente del contexto.
 
@@ -77,7 +77,7 @@ Cinco superficies, una misma historia: qué lleva tu agente, cómo llegó ahí y
 | --- | --- |
 | **Página Análisis del contexto** | Todas las sesiones de un vistazo: uso, coste, aciertos de caché, actividad diaria y perfiles de contexto por sesión, filtrados por intervalo, día, grupo o búsqueda, con un clic para entrar. |
 | **Pestaña Contexto** | El panel completo: estadísticas, composición, cronología por solicitud, eventos, actividad de archivos y ejecuciones de comandos, en cada sesión. |
-| **Pestaña Flota** | La red de agentes: el agente actual, sus padres y todos los subagentes, en vivo. |
+| **Pestaña Flota** | Contexto añadido y uso de tokens, red de agentes, colaboración entre agentes, tareas y eventos. |
 | **Comando `/context`** | Un modal centrado con la misma composición y el mismo explorador de contexto, sin salir del chat. |
 | **Tarjeta de preferencias** | Valores predeterminados por usuario: la entrada del panel, el intervalo de Análisis del contexto, las opciones de cronología y orden, y el prefijo/sufijo del prompt del sistema que se añade a cada sesión. |
 
@@ -210,11 +210,22 @@ Cada ejecución de shell o código con su estado, tiempo transcurrido y marca de
 
 ## 🚢 La pestaña Flota
 
-Abre cualquier sesión y haz clic en la pestaña **Flota** (a la derecha de **Contexto**) — la familia de agentes en una página propia: una banda de resumen, las tarjetas **Red de agentes** y **Colaboración entre agentes**, y debajo **Tareas colaborativas** e **Inspección de eventos**.
+Abre cualquier sesión y haz clic en la pestaña **Flota** (a la derecha de **Contexto**) — la familia de agentes en una página propia: una banda de resumen, la tarjeta **Contexto añadido y uso**, las tarjetas **Red de agentes** y **Colaboración entre agentes**, y debajo **Tareas colaborativas** e **Inspección de eventos**.
 
-![La página Flota de un equipo de seis agentes: resumen de la flota, Red de agentes, Colaboración entre agentes, Tareas colaborativas e Inspección de eventos](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/fleet-overview.png)
+![La página Flota de un equipo de seis agentes: resumen de la flota, Contexto añadido y uso, Red de agentes, Colaboración entre agentes, Tareas colaborativas e Inspección de eventos](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/fleet-overview.png)
 
 La banda de resumen cuenta agentes, agentes en ejecución, elementos de trabajo y mensajes. Al elegir un agente en el grafo o en un carril, la vista de colaboración se limita a ese agente, así que la página responde por un miembro a la vez.
+
+### 📈 Contexto añadido y uso — crecimiento y gasto en un solo lugar
+
+![Contexto añadido y uso: el gráfico izquierdo muestra el contexto añadido del agente actual y de los demás agentes apilados, y el registro derecho muestra el uso total de tokens por agente](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/fleet-context-increment.png)
+
+La tarjeta superior une el crecimiento del contexto de la familia con los tokens que usó cada agente:
+
+- **Contexto añadido, no uso facturable** — el gráfico izquierdo traza cuánto creció el contexto del prompt de cada solicitud respecto a la anterior (la primera solicitud cuenta completa; las caídas por compactación se ignoran). El agente actual ocupa la pista superior y los demás se apilan debajo; las etiquetas suman las adiciones, los pasos y el pico de un solo intervalo de cada lado.
+- **Tiempo activo compartido** — el eje X sigue la unión de los intervalos activos de todos los agentes, cuenta una sola vez el tiempo concurrente y quita los tramos en que toda la familia está inactiva; los rangos muy largos agrupan varios minutos en intervalos mayores.
+- **Registro de uso por defecto** — el registro derecho enumera el uso total de tokens de cada agente con la misma base que las tarjetas de Red de agentes (el contexto se vuelve a contar en cada solicitud, con salida y caché incluidas). Al pasar el cursor por un intervalo, el registro cambia al contexto añadido en ese intervalo; haz clic para fijarlo y otra vez para volver.
+- **Eventos y selección enlazados** — las banderas de delegación e informe de la línea de tiempo abren el evento correspondiente; los chips de ola resaltan los agentes de una misma ola de delegación. Al hacer clic en una fila del registro o en una capa apilada se selecciona ese agente en toda la página Flota. Si falla la actualización, se conservan los últimos datos y se ofrece Reintentar; si solo está el agente actual, las pistas de los demás se pliegan.
 
 ### 🕸 Red de agentes — el retrato de la familia
 

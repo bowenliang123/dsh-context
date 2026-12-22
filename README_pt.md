@@ -17,7 +17,7 @@
 O [`dsh-context`](https://www.npmjs.com/package/dsh-context) oferece recursos completos de gerenciamento do ciclo de vida do contexto.
 - **Página Insights de contexto** — a visão geral entre sessões como um painel de primeiro nível na barra lateral (ao lado de Plugins e Tarefas de automação): faixa de KPIs com gráfico de uso de tokens/custos de 7 dias, mapa de calor de atividade, anel de composição agregada e cartões de sessão filtráveis que levam diretamente a qualquer sessão.
 - **Aba Contexto** — um painel de contexto na interface com estatísticas, composição, linha do tempo, eventos, mensagens e comandos do DeepSeek Harness.
-- **Aba Frota** — a página da família de agentes: o agente atual, seus pais e todos os subagentes, cada um com um cartão ao vivo.
+- **Aba Frota** — a página da família de agentes: contexto adicionado e uso, além do agente atual, seus pais e todos os subagentes, cada um com um cartão ao vivo.
 - **Painel Contexto** — o mesmo painel como uma aba da barra lateral direita: selecione **Contexto** na página de guia da barra lateral e o painel abre ao lado do chat, incluindo a rede de agentes.
 - **Comando `/context`** — o comando de barra mostra o modelo de contexto para a composição atual e a evolução recente do contexto.
 
@@ -77,7 +77,7 @@ Cinco superfícies, uma história — o que seu agente está carregando, como ch
 | --- | --- |
 | **Página Insights de contexto** | Todas as sessões em uma visão: uso, custo, acerto de cache, atividade diária e perfis de contexto por sessão — filtrados por intervalo, dia, grupo ou pesquisa, com um clique para entrar. |
 | **Aba Contexto** | O painel completo: estatísticas, composição, linha do tempo por requisição, eventos, atividade de arquivos e execuções de comandos — em cada sessão. |
-| **Aba Frota** | A rede de agentes: o agente atual, seus pais e todos os subagentes, ao vivo. |
+| **Aba Frota** | Contexto adicionado e uso de tokens, rede de agentes, colaboração entre agentes, tarefas e eventos. |
 | **Comando `/context`** | Um modal centralizado com a mesma composição e o mesmo navegador de contexto, sem sair do chat. |
 | **Cartão de preferências** | Padrões por usuário: a entrada do painel, o intervalo dos Insights, os padrões de linha do tempo e ordenação, e o prefixo/sufixo do prompt do sistema adicionados em torno de cada sessão. |
 
@@ -210,11 +210,22 @@ Cada execução de shell e código com seu status, tempo de execução e marca d
 
 ## 🚢 A aba Frota
 
-Abra qualquer sessão e clique na aba **Frota** (à direita de **Contexto**) — a família de agentes em uma página própria: uma faixa de resumo, os cartões **Rede de agentes** e **Colaboração entre agentes**, e abaixo **Tarefas de trabalho em equipe** e **Inspeção de eventos**.
+Abra qualquer sessão e clique na aba **Frota** (à direita de **Contexto**) — a família de agentes em uma página própria: uma faixa de resumo, o cartão **Contexto adicionado e uso**, os cartões **Rede de agentes** e **Colaboração entre agentes**, e abaixo **Tarefas de trabalho em equipe** e **Inspeção de eventos**.
 
-![A página Frota para uma equipe de seis agentes: resumo da frota, Rede de agentes, Colaboração entre agentes, Tarefas de trabalho em equipe e Inspeção de eventos](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/fleet-overview.png)
+![A página Frota para uma equipe de seis agentes: resumo da frota, Contexto adicionado e uso, Rede de agentes, Colaboração entre agentes, Tarefas de trabalho em equipe e Inspeção de eventos](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/fleet-overview.png)
 
 A faixa de resumo conta agentes, agentes em execução, itens de trabalho e mensagens. Escolher um agente no grafo ou em uma faixa restringe a visão de colaboração a esse agente, então a página responde por um membro de cada vez.
+
+### 📈 Contexto adicionado e uso — crescimento e gasto em um só lugar
+
+![Contexto adicionado e uso: o gráfico à esquerda mostra o contexto adicionado do agente atual e dos demais agentes empilhados, e o registro à direita lista o uso total de tokens por agente](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/fleet-context-increment.png)
+
+O cartão superior une o crescimento do contexto da família ao total de tokens usado por cada agente:
+
+- **Contexto adicionado, não uso faturado** — o gráfico à esquerda traça quanto o contexto do prompt de cada pedido cresceu em relação ao anterior (o primeiro pedido conta integralmente; quedas por compactação são ignoradas). O agente atual ocupa a faixa superior e os demais são empilhados abaixo; os rótulos somam as adições, os passos e o pico de um único intervalo de cada lado.
+- **Tempo ativo compartilhado** — o eixo X segue a união dos intervalos de etapas ativas de todos os agentes, conta o tempo simultâneo uma única vez e remove os períodos em que toda a família está ociosa; intervalos muito longos agrupam vários minutos em faixas maiores.
+- **Registro de uso por padrão** — o registro à direita lista o uso total de tokens por agente na mesma base dos cartões da Rede de agentes (o contexto é recontado em cada pedido, incluindo saída e cache). Ao passar o mouse por um intervalo, o registro muda para o contexto adicionado naquele intervalo; clique para fixá-lo e clique novamente para voltar.
+- **Eventos e seleção vinculados** — as bandeiras de delegação e relatório na linha do tempo abrem o evento correspondente; os chips de onda destacam os agentes de uma onda de delegação. Clicar em uma linha do registro ou em uma camada empilhada seleciona esse agente em toda a página Frota. Se a atualização falhar, os últimos dados são mantidos e a opção Tentar novamente aparece; quando só há o agente atual, as faixas dos demais são recolhidas.
 
 ### 🕸 Rede de agentes — o retrato da família
 

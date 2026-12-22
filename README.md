@@ -17,7 +17,7 @@
 [`dsh-context`](https://www.npmjs.com/package/dsh-context) 提供完整的上下文生命周期管理功能。
 - **上下文洞察页面** — 跨会话总览，作为一级侧边栏面板（与 Plugins 和 Automation tasks 并列）：包含 7 天 Token/成本使用图表的 KPI 栏、活动热力图、汇总组成环形图，以及可筛选并可直接跳转至任一会话的会话卡片。
 - **Context 标签页** — DeepSeek Harness 上下文统计、组成、时间线、事件、消息和命令执行的 UI 上下文仪表板。
-- **Fleet 标签页** — Agent 家族专属页面：当前 Agent、它的父级，以及每个子 Agent 各自显示为一张实时卡片。
+- **Fleet 标签页** — Agent 家族专属页面：上下文新增与用量，以及当前 Agent、它的父级和每个子 Agent 各自的一张实时卡片。
 - **Context 面板** — 同一仪表板也可作为右侧边栏标签页：在侧边栏指南页面选择 **Context**，面板便会在聊天旁打开，并包含 Agent 网络。
 - **`/context` 命令** — 斜杠命令会显示当前上下文组成模型和近期上下文演变。
 
@@ -77,7 +77,7 @@ dsh plugin --profile web update dsh-context@latest
 | --- | --- |
 | **上下文洞察页面** | 一览所有会话：使用量、成本、缓存命中率、每日活动以及每个会话的上下文概况；可按时间范围、日期、分组或搜索筛选，并一键跳转。 |
 | **Context 标签页** | 完整仪表板：统计、组成、逐请求时间线、事件、文件活动和命令执行——适用于每个会话。 |
-| **Fleet 标签页** | Agent 网络：当前 Agent、它的父级以及所有子 Agent，实时呈现。 |
+| **Fleet 标签页** | 上下文新增与 Token 用量、Agent 网络、跨 Agent 协作、协作任务与事件检查。 |
 | **`/context` 命令** | 居中弹窗，提供相同的组成信息和上下文浏览器，无需离开聊天。 |
 | **Preferences 卡片** | 每位用户的默认设置：面板入口、洞察时间范围、时间线与排序默认值，以及拼接在每个会话系统提示词前后的前缀/后缀。 |
 
@@ -208,11 +208,22 @@ dsh plugin --profile web update dsh-context@latest
 
 ## 🚢 编队 Tab
 
-打开任意会话，点击 **编队** Tab（**上下文** 右侧）——在一个独立页面查看 Agent 家族：顶部摘要条，下方是 **Agent 网络** 与 **跨 Agent 协作**，再往下是 **协作任务** 与 **事件检查**。
+打开任意会话，点击 **编队** Tab（**上下文** 右侧）——在一个独立页面查看 Agent 家族：顶部摘要条，下方是 **上下文新增与用量**，然后是 **Agent 网络** 与 **跨 Agent 协作**，再往下是 **协作任务** 与 **事件检查**。
 
-![6 个 Agent 的编队总览：编队摘要、Agent 网络、跨 Agent 协作、协作任务与事件检查](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/fleet-overview.png)
+![6 个 Agent 的编队总览：编队摘要、上下文新增与用量、Agent 网络、跨 Agent 协作、协作任务与事件检查](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/fleet-overview.png)
 
 摘要条统计 Agent 数、运行中、工作项与消息；在关系图或泳道中选中某个 Agent，协作视图会收窄到该成员，页面始终只回答一个成员的情况。
+
+### 📈 上下文新增与用量 —— 增长与用量同屏
+
+![上下文新增与用量：左侧显示当前 Agent 与其他 Agent 的新增上下文，右侧账本显示各 Agent 的总 Token 用量](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/fleet-context-increment.png)
+
+顶部这张卡片把 Agent 家族的上下文增长与各 Agent 的 Token 用量放在一起：
+
+- **新增上下文，不是计费用量** — 左图绘制每次请求的提示上下文相对上次请求的新增（首个请求计全额，压缩回落不计）。当前 Agent 独占上轨，其他 Agent 堆叠在下轨；标签给出两侧的新增总量、步数与单个时间桶的峰值。
+- **共享活跃时间** — 横轴取每个 Agent 活跃步骤区间的并集，并发只计一次，全员空闲的时段会被移除；跨度极长时会合并成更大的时间桶。
+- **默认显示用量账本** — 右侧默认列出各 Agent 的总 Token 用量，口径与 Agent 网络卡片一致（每次请求都重新计入上下文，含输出与缓存）。悬停任一时间桶，账本切换为该桶的新增上下文；点击可固定，再点一次恢复。
+- **联动事件与选择** — 时间线上的委派与回报旗标会打开对应事件；波次标签高亮同一波次委派的 Agent。点击账本行或堆叠色块，会在整个编队页选中该 Agent。刷新失败时保留上次数据并提供重试；只有当前 Agent 时，其他 Agent 轨道自动折叠。
 
 ### 🕸 Agent 网络 —— 家族全景
 

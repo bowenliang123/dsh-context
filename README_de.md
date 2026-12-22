@@ -17,7 +17,7 @@
 [`dsh-context`](https://www.npmjs.com/package/dsh-context) bietet umfassende Funktionen zur Verwaltung des gesamten Kontextlebenszyklus.
 - **Kontext-Einblicke-Seite** — die sitzungsübergreifende Übersicht als eigenes Seitenleisten-Panel (neben Plugins und Automatisierungsaufgaben): KPI-Leiste mit 7-Tage-Token-/Kosten-Diagramm, Aktivitäts-Heatmap, aggregiertem Zusammensetzungsring und filterbaren Sitzungskarten, die direkt in jede Sitzung springen.
 - **Kontext-Tab** — ein UI-Kontext-Dashboard für die Kontextstatistiken, Zusammensetzung, Zeitverläufe, Ereignisse, Nachrichten und Befehle von DeepSeek Harness.
-- **Flotten-Tab** — die eigene Seite der Agentenfamilie: der aktuelle Agent, seine Eltern und jeder Subagent als je eine Live-Karte.
+- **Flotten-Tab** — die eigene Seite der Agentenfamilie: hinzugefügter Kontext und Nutzung sowie der aktuelle Agent, seine Eltern und jeder Subagent als je eine Live-Karte.
 - **Kontext-Panel** — dasselbe Dashboard als Tab in der rechten Seitenleiste: Wähle auf der Leitfadenseite der Seitenleiste **Kontext**, und das Panel öffnet sich neben dem Chat, inklusive Agentennetzwerk.
 - **`/context`-Befehl** — der Slash-Befehl zeigt das Kontextmodell für die aktuelle Kontextzusammensetzung und die jüngste Kontextentwicklung.
 
@@ -77,7 +77,7 @@ Fünf Oberflächen, eine Geschichte — was dein Agent mit sich trägt, wie es d
 | --- | --- |
 | **Kontext-Einblicke-Seite** | Jede Sitzung auf einen Blick: Nutzung, Kosten, Cache-Treffer, tägliche Aktivität und Kontextprofile pro Sitzung — filterbar nach Bereich, Tag, Gruppe oder Suche, ein Klick zum Einspringen. |
 | **Kontext-Tab** | Das vollständige Dashboard: Statistiken, Zusammensetzung, Zeitverlauf pro Anfrage, Ereignisse, Dateiaktivität und Befehlsausführungen — in jeder Sitzung. |
-| **Flotten-Tab** | Das Agentennetzwerk: der aktuelle Agent, seine Eltern und jeder Subagent, live. |
+| **Flotten-Tab** | Hinzugefügter Kontext und Token-Nutzung, Agentennetzwerk, agentenübergreifende Zusammenarbeit, Aufgaben und Ereignisse. |
 | **`/context`-Befehl** | Ein zentriertes Modal mit derselben Zusammensetzung und demselben Kontextbrowser, ohne den Chat zu verlassen. |
 | **Einstellungen-Karte** | Benutzerbezogene Standards: Panel-Eintrag, Einblicke-Bereich, Zeitverlauf- und Sortierstandards sowie System-Prompt-Präfix/-Suffix um jede Sitzung. |
 
@@ -209,11 +209,22 @@ Jeder Shell- und Code-Lauf mit Status, Wandzeit und Schrittstempel, plus einer S
 
 ## 🚢 Der Flotten-Tab
 
-Öffne eine beliebige Sitzung und klicke auf den Tab **Flotte** (rechts von **Kontext**) — die Agentenfamilie auf einer eigenen Seite: eine Zusammenfassungsleiste, die Karten **Agentennetzwerk** und **Agentenübergreifende Zusammenarbeit**, darunter **Teamarbeitsaufgaben** und **Ereignisprüfung**.
+Öffne eine beliebige Sitzung und klicke auf den Tab **Flotte** (rechts von **Kontext**) — die Agentenfamilie auf einer eigenen Seite: eine Zusammenfassungsleiste, die Karte **Kontext & Nutzung**, die Karten **Agentennetzwerk** und **Agentenübergreifende Zusammenarbeit**, darunter **Teamarbeitsaufgaben** und **Ereignisprüfung**.
 
-![Die Flottenseite für ein Team aus sechs Agenten: Flottenzusammenfassung, Agentennetzwerk, agentenübergreifende Zusammenarbeit, Teamarbeitsaufgaben und Ereignisprüfung](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/fleet-overview.png)
+![Die Flottenseite für ein Team aus sechs Agenten: Flottenzusammenfassung, Kontext & Nutzung, Agentennetzwerk, agentenübergreifende Zusammenarbeit, Teamarbeitsaufgaben und Ereignisprüfung](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/fleet-overview.png)
 
 Die Zusammenfassungsleiste zählt Agenten, laufende Agenten, Arbeitselemente und Nachrichten. Wählst du einen Agenten im Diagramm oder in einer Spur, grenzt sich die Zusammenarbeitsansicht auf diesen Agenten ein, sodass die Seite jeweils für ein Mitglied antwortet.
+
+### 📈 Kontext & Nutzung — Wachstum und Verbrauch an einem Ort
+
+![Kontext & Nutzung: Das linke Diagramm zeigt den hinzugefügten Kontext des aktuellen Agents und der gestapelten anderen Agents, das rechte Protokoll die gesamte Token-Nutzung pro Agent](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/fleet-context-increment.png)
+
+Die obere Karte verbindet das Wachstum des Familienkontexts mit der Token-Nutzung jedes Agents:
+
+- **Hinzugefügter Kontext, keine Abrechnungsnutzung** — das linke Diagramm zeigt, wie stark der Prompt-Kontext jeder Anfrage gegenüber der vorherigen wuchs (die erste Anfrage zählt vollständig; Rückgänge durch Verdichtung werden ignoriert). Der aktuelle Agent liegt auf der oberen Spur, die anderen werden darunter gestapelt; die Beschriftungen summieren Zuwächse, Schritte und den Spitzenwert eines einzelnen Zeitbereichs je Seite.
+- **Gemeinsame aktive Zeit** — die X-Achse folgt der Vereinigung aller aktiven Schrittintervalle der Agents, zählt gleichzeitige Zeit nur einmal und entfernt Zeiten, in denen die ganze Familie untätig ist; sehr lange Zeiträume fassen mehrere Minuten zu größeren Bereichen zusammen.
+- **Standardmäßig das Nutzungsprotokoll** — das rechte Protokoll listet die gesamte Token-Nutzung pro Agent auf derselben Grundlage wie die Karten des Agentennetzwerks (der Kontext wird bei jeder Anfrage erneut gezählt, Ausgabe und Cache eingeschlossen). Beim Überfahren eines Zeitbereichs wechselt das Protokoll auf den dort hinzugefügten Kontext; ein Klick fixiert ihn, ein weiterer Klick kehrt zurück.
+- **Verknüpfte Ereignisse und Auswahl** — Delegations- und Berichtsflaggen auf der Zeitachse öffnen das passende Ereignis; Wellen-Chips fokussieren die Agents einer Delegationswelle. Ein Klick auf eine Protokollzeile oder eine gestapelte Fläche wählt diesen Agenten auf der ganzen Flottenseite aus. Schlägt das Aktualisieren fehl, bleiben die letzten Daten erhalten und Wiederholen wird angeboten; gibt es nur den aktuellen Agenten, klappen die Spuren der anderen ein.
 
 ### 🕸 Agentennetzwerk — das Familienporträt
 
