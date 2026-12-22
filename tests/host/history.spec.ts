@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict'
 import { describe, test, vi } from 'vitest'
-import { HISTORY_ROUTE, watchHistoryChannel } from '../../src/host/history'
 import { historyBounds, resolveBounds } from '../../src/host/config'
+import type { TimelineEvent } from '../../src/host/fold'
+import { buildTimelineDetail } from '../../src/host/foldWire'
+import { HISTORY_ROUTE, watchHistoryChannel } from '../../src/host/history'
+import type { ContextEventRecord, HistoryPage, RequestRecord } from '../../src/shared/types'
 import { OPEN_GATE, SKIP_GATE, connectionOf, fakeCtx, observationOf, postJson } from './helpers/ctx'
 import { assistantMessage, compaction, header, planMode, userMessage } from './helpers/events'
 import { driveTimeline } from './helpers/projection'
-import { buildTimelineDetail } from '../../src/host/foldWire'
-import type { TimelineEvent } from '../../src/host/fold'
-import type { ContextEventRecord, HistoryPage, RequestRecord } from '../../src/shared/types'
 
 const BOUNDS = resolveBounds({})
 const LIMITS = historyBounds(BOUNDS)
@@ -47,8 +47,7 @@ function walk(rows: readonly { seq: number }[], first: HistoryPage): void {
 describe('history route', () => {
   test('history bounds remove every session collection cap', () => {
     const full = historyBounds(BOUNDS)
-    for (const key of ['maxRequestSteps', 'maxKeptTurns', 'maxEvents', 'maxNodes', 'maxArchiveNodes', 'maxFileOps', 'maxSpans'] as const)
-      assert.equal(full[key], Number.MAX_SAFE_INTEGER)
+    for (const key of ['maxRequestSteps', 'maxKeptTurns', 'maxEvents', 'maxNodes', 'maxArchiveNodes', 'maxFileOps', 'maxSpans'] as const) assert.equal(full[key], Number.MAX_SAFE_INTEGER)
   })
 
   test('mounts only with a connection', () => {
@@ -66,7 +65,7 @@ describe('history route', () => {
       assert.equal(response.ok, false)
     }
     const request = await fake.captured.fetch!(new Request('http://x', { method: 'POST', body: '{' }))
-    assert.equal((await request.json() as { ok: boolean }).ok, false)
+    assert.equal(((await request.json()) as { ok: boolean }).ok, false)
   })
 
   test('pages requests from the full pre-cap history without loss', async () => {
@@ -74,12 +73,12 @@ describe('history route', () => {
     const fake = liveCtx()
     const first = await page(fake, { part: 'requests' })
     walk(STATE.requests, first)
-    const all: RequestRecord[] = [...first.rows as RequestRecord[]]
+    const all: RequestRecord[] = [...(first.rows as RequestRecord[])]
     let cursor = first.beforeSeq
     let guard = 0
     while (cursor !== undefined) {
       const next = await page(fake, { part: 'requests', beforeSeq: cursor, limit: 400 })
-      all.unshift(...next.rows as RequestRecord[])
+      all.unshift(...(next.rows as RequestRecord[]))
       cursor = next.beforeSeq
       assert.ok(guard++ < 10)
     }
@@ -105,10 +104,19 @@ describe('history route', () => {
     }
     const fake = liveCtx(state)
     const first = await page(fake, { part: 'events', limit: 1 })
-    assert.deepEqual((first.rows as ContextEventRecord[]).map(row => row.kind), ['todo-add', 'todo-done'])
-    assert.deepEqual((first.rows as ContextEventRecord[]).map(row => row.ord), [1, 2])
+    assert.deepEqual(
+      (first.rows as ContextEventRecord[]).map(row => row.kind),
+      ['todo-add', 'todo-done'],
+    )
+    assert.deepEqual(
+      (first.rows as ContextEventRecord[]).map(row => row.ord),
+      [1, 2],
+    )
     const second = await page(fake, { part: 'events', limit: 1, beforeSeq: first.beforeSeq })
-    assert.deepEqual((second.rows as ContextEventRecord[]).map(row => row.seq), [4])
+    assert.deepEqual(
+      (second.rows as ContextEventRecord[]).map(row => row.seq),
+      [4],
+    )
     assert.equal(second.beforeSeq, undefined)
   })
 
@@ -141,11 +149,7 @@ describe('history route', () => {
       let cursor: number | undefined
       let seq = false
       for (let guard = 0; guard < 10; guard++) {
-        const current = await page(fake, {
-          part,
-          limit: 1,
-          ...cursor === undefined ? {} : seq ? { beforeSeq: cursor } : { beforeIndex: cursor },
-        })
+        const current = await page(fake, { part, limit: 1, ...(cursor === undefined ? {} : seq ? { beforeSeq: cursor } : { beforeIndex: cursor }) })
         assert.equal(current.total, total)
         all.unshift(...current.rows)
         seq = current.beforeSeq !== undefined
@@ -183,7 +187,12 @@ describe('history route', () => {
     const observation = observationOf(events, { revision: 'rev-1' })
     const fake = fakeCtx({
       connection: connectionOf(),
-      sessionQuery: { observeSession: () => { calls++; return Promise.resolve(observation) } },
+      sessionQuery: {
+        observeSession: () => {
+          calls++
+          return Promise.resolve(observation)
+        },
+      },
       sessionPersistence: { id: 'persistence' },
     })
     watchHistoryChannel(fake.ctx, BOUNDS, { coldReads: OPEN_GATE })
@@ -216,13 +225,21 @@ describe('history route', () => {
     assert.equal(noValue.value, null)
 
     const fallback = fakeCtx({ connection: connectionOf(), sessions: { get: () => ({}) } })
-    watchHistoryChannel(fallback.ctx, BOUNDS, { detailState: async () => { throw new Error('seed failed') } })
+    watchHistoryChannel(fallback.ctx, BOUNDS, {
+      detailState: async () => {
+        throw new Error('seed failed')
+      },
+    })
     const response = await postJson(fallback.captured, HISTORY_ROUTE, { sessionId: 's', part: 'requests' })
     assert.equal(response.value, null)
 
     const thrown = fakeCtx({
       connection: connectionOf(),
-      sessions: { get: () => { throw new Error('lookup failed') } },
+      sessions: {
+        get: () => {
+          throw new Error('lookup failed')
+        },
+      },
     })
     watchHistoryChannel(thrown.ctx, BOUNDS)
     const failed = await postJson(thrown.captured, HISTORY_ROUTE, { sessionId: 's', part: 'requests' })
@@ -235,10 +252,7 @@ describe('history route', () => {
     const missing = await postJson(unreadable.captured, HISTORY_ROUTE, { sessionId: 's', part: 'requests' })
     assert.equal(missing.value, null)
 
-    const skipped = fakeCtx({
-      connection: connectionOf(),
-      sessionQuery: { observeSession: () => Promise.resolve(observationOf([] as never[])) },
-    })
+    const skipped = fakeCtx({ connection: connectionOf(), sessionQuery: { observeSession: () => Promise.resolve(observationOf([] as never[])) } })
     watchHistoryChannel(skipped.ctx, BOUNDS, { coldReads: SKIP_GATE })
     const value = await postJson(skipped.captured, HISTORY_ROUTE, { sessionId: 's', part: 'requests' })
     assert.equal(value.value, null)
@@ -264,10 +278,7 @@ describe('history route', () => {
 
   test('uses the empty and non-numeric cold cursor fallbacks', async () => {
     for (const events of [[], [{ seq: 'x' }]]) {
-      const fake = fakeCtx({
-        connection: connectionOf(),
-        sessionQuery: { observeSession: () => Promise.resolve(observationOf(events as never[])) },
-      })
+      const fake = fakeCtx({ connection: connectionOf(), sessionQuery: { observeSession: () => Promise.resolve(observationOf(events as never[])) } })
       watchHistoryChannel(fake.ctx, BOUNDS, { coldReads: OPEN_GATE })
       const value = await page(fake, { part: 'events' })
       assert.equal(value.total, 0)
@@ -277,7 +288,11 @@ describe('history route', () => {
   test('contains a non-Error session lookup failure', async () => {
     const fake = fakeCtx({
       connection: connectionOf(),
-      sessions: { get: () => { throw 'boom' } },
+      sessions: {
+        get: () => {
+          throw 'boom'
+        },
+      },
     })
     watchHistoryChannel(fake.ctx, BOUNDS)
     const failed = await postJson(fake.captured, HISTORY_ROUTE, { sessionId: 's', part: 'requests' })
@@ -292,7 +307,9 @@ describe('history route', () => {
         identity: 'persistence',
         open: async () => ({
           read: async () => ({ events: log() }),
-          close: async () => { closed++ },
+          close: async () => {
+            closed++
+          },
         }),
       },
     })
@@ -309,7 +326,10 @@ describe('history route', () => {
       connection: connectionOf(),
       sessionPersistence: {
         identity: 'persistence',
-        stat: async () => { stats++; return { revision: 'rev-1' } },
+        stat: async () => {
+          stats++
+          return { revision: 'rev-1' }
+        },
         open: async () => {
           opens++
           return { read: async () => ({ events: log() }), close: async () => {} }
@@ -376,7 +396,9 @@ describe('history route', () => {
       connection: connectionOf(),
       sessionPersistence: {
         identity: 'persistence',
-        stat: async () => { throw new Error('stat failed') },
+        stat: async () => {
+          throw new Error('stat failed')
+        },
         open: async () => {
           opens++
           return { read: async () => ({ events: log() }), close: async () => {} }
@@ -390,16 +412,7 @@ describe('history route', () => {
   })
 
   test('a non-array durable read falls back and fails without an observer', async () => {
-    const fake = fakeCtx({
-      connection: connectionOf(),
-      sessionPersistence: {
-        identity: 'persistence',
-        open: async () => ({
-          read: async () => ({ events: 'bad' }),
-          close: async () => {},
-        }),
-      },
-    })
+    const fake = fakeCtx({ connection: connectionOf(), sessionPersistence: { identity: 'persistence', open: async () => ({ read: async () => ({ events: 'bad' }), close: async () => {} }) } })
     watchHistoryChannel(fake.ctx, BOUNDS, { coldReads: OPEN_GATE })
     const value = await postJson(fake.captured, HISTORY_ROUTE, { sessionId: 's', part: 'requests' })
     assert.equal(value.value, null)
@@ -412,7 +425,12 @@ describe('history route', () => {
     const observation = observationOf(log(), { revision: 'rev-1' })
     const fake = fakeCtx({
       connection: connectionOf(),
-      sessionQuery: { observeSession: () => { calls++; return Promise.resolve(observation) } },
+      sessionQuery: {
+        observeSession: () => {
+          calls++
+          return Promise.resolve(observation)
+        },
+      },
       sessionPersistence: { id: 'persistence' },
     })
     try {

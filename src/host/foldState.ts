@@ -1,5 +1,21 @@
-import type { Category, CommandRecord, CommandStats, ContextEventRecord, FileOpRecord, SessionCostUsage, SlimRequestRecord, Snapshot, SurfaceNode, SurfaceNodeWindow, SystemPromptNode, TimingDay, TimingSpan, TimingTotals, TokenPartTotals } from '../shared/types'
 import { textBytes, WIRE_BYTES } from '../shared/bytes'
+import type {
+  Category,
+  CommandRecord,
+  CommandStats,
+  ContextEventRecord,
+  FileOpRecord,
+  SessionCostUsage,
+  SlimRequestRecord,
+  Snapshot,
+  SurfaceNode,
+  SurfaceNodeWindow,
+  SystemPromptNode,
+  TimingDay,
+  TimingSpan,
+  TimingTotals,
+  TokenPartTotals,
+} from '../shared/types'
 import { HISTORY_LIMIT, type FoldBounds } from './config'
 import { trimSystemArchive } from './foldSystems'
 
@@ -20,8 +36,7 @@ export function slimSurfaceNode(node: SurfaceNode): SurfaceNode {
 }
 
 export function currentContextOf(state: TimelineState): Snapshot['current'] {
-  const total = state.systemTokens + state.toolsTokens + state.sums.user + state.sums.inject
-    + state.sums.skill + state.sums.assistant + state.sums.tool
+  const total = state.systemTokens + state.toolsTokens + state.sums.user + state.sums.inject + state.sums.skill + state.sums.assistant + state.sums.tool
   return {
     system: state.systemTokens,
     tools: state.toolsTokens,
@@ -46,11 +61,11 @@ function slimSurfaceVal(node: unknown): SurfaceNode | undefined {
     seq: n.seq,
     cat: n.cat as Category,
     tokens: n.tokens,
-    ...finiteOf(n.reasoning) ? { reasoning: n.reasoning } : {},
-    ...finiteOf(n.answerTokens) ? { answerTokens: n.answerTokens } : {},
-    ...finiteOf(n.callTokens) ? { callTokens: n.callTokens } : {},
-    ...finiteOf(n.imgs) ? { imgs: n.imgs } : {},
-    ...typeof n.tool === 'string' ? { tool: n.tool } : {},
+    ...(finiteOf(n.reasoning) ? { reasoning: n.reasoning } : {}),
+    ...(finiteOf(n.answerTokens) ? { answerTokens: n.answerTokens } : {}),
+    ...(finiteOf(n.callTokens) ? { callTokens: n.callTokens } : {}),
+    ...(finiteOf(n.imgs) ? { imgs: n.imgs } : {}),
+    ...(typeof n.tool === 'string' ? { tool: n.tool } : {}),
   })
 }
 
@@ -80,8 +95,7 @@ function sumsOf(value: unknown): TimelineState['sums'] | undefined {
 export function deriveHeadState(val: unknown): TimelineState | undefined {
   if (val === null || typeof val !== 'object') return undefined
   const prev = val as Record<string, unknown>
-  if (!Array.isArray(prev.surface) || !Array.isArray(prev.requests) || !Array.isArray(prev.commands)
-    || !Array.isArray(prev.events)) return undefined
+  if (!Array.isArray(prev.surface) || !Array.isArray(prev.requests) || !Array.isArray(prev.commands) || !Array.isArray(prev.events)) return undefined
   const sums = sumsOf(prev.sums)
   if (sums === undefined) return undefined
   const surface: SurfaceNode[] = []
@@ -99,23 +113,11 @@ export function deriveHeadState(val: unknown): TimelineState | undefined {
   const commands = slimCommands(prev.commands)
   const pendingCodeCmds = slimPendingCommands(prev.pendingCodeCmds)
   const { pendingCodeCmds: _prevPending, ...rest } = prev
-  const state = {
-    ...rest,
-    sums,
-    surface,
-    requests,
-    commands,
-    ...pendingCodeCmds === undefined ? {} : { pendingCodeCmds },
-    spans: [],
-    fileOps: [],
-    archived: [],
-  } as unknown as TimelineState
-  for (const rec of commands)
-    if (typeof rec.call === 'string') noteCommandCall(state, rec.call)
+  const state = { ...rest, sums, surface, requests, commands, ...(pendingCodeCmds === undefined ? {} : { pendingCodeCmds }), spans: [], fileOps: [], archived: [] } as unknown as TimelineState
+  for (const rec of commands) if (typeof rec.call === 'string') noteCommandCall(state, rec.call)
   if (pendingCodeCmds !== undefined) {
     for (const records of Object.values(pendingCodeCmds)) {
-      for (const rec of records)
-        if (typeof rec.call === 'string') noteCommandCall(state, rec.call)
+      for (const rec of records) if (typeof rec.call === 'string') noteCommandCall(state, rec.call)
     }
   }
   trimHeadState(state)
@@ -208,10 +210,7 @@ export interface TimelineState {
   timing?: TimingTotals
   timingDays?: Record<string, TimingDay>
   tokenDays?: Record<string, TokenPartTotals>
-  stepStart?: {
-    time: number
-    firstToken?: number
-  }
+  stepStart?: { time: number; firstToken?: number }
   stepWaits?: { start: number; end: number }[]
   stepApprovals?: Record<string, number>
   stepRequestSeq?: number
@@ -235,12 +234,7 @@ export interface TimelineState {
   todoItems?: Record<string, WorkflowTodoStatus>
   teamTasks?: Record<string, WorkflowTeamTaskStatus>
   timelineTrees?: Record<string, Record<string, TimelineTaskStatus> | null>
-  timelineImport?: {
-    callId: string
-    treeId: string
-    name?: string
-    tasks: Record<string, TimelineTaskStatus> | null
-  }
+  timelineImport?: { callId: string; treeId: string; name?: string; tasks: Record<string, TimelineTaskStatus> | null }
   pendingCodeCmds?: Record<string, CommandStateRecord[]>
   pendingCodeOps?: Record<string, FileOpRecord[]>
   pendingCodeStarts?: Record<string, number>
@@ -250,13 +244,11 @@ export interface TimelineState {
 const stateBytes = new WeakMap<TimelineState, number>()
 
 function nodeBytesOf(node: SurfaceNode): number {
-  return WIRE_BYTES.node + textBytes(node.text) + textBytes(node.name) + textBytes(node.tool)
-    + textBytes(node.skill) + textBytes(node.agent) + textBytes(node.form)
+  return WIRE_BYTES.node + textBytes(node.text) + textBytes(node.name) + textBytes(node.tool) + textBytes(node.skill) + textBytes(node.agent) + textBytes(node.form)
 }
 
 function commandBytesOf(rec: CommandStateRecord): number {
-  return WIRE_BYTES.command + textBytes(rec.cmd) + textBytes(rec.tool) + textBytes(rec.description)
-    + textBytes(rec.cwd)
+  return WIRE_BYTES.command + textBytes(rec.cmd) + textBytes(rec.tool) + textBytes(rec.description) + textBytes(rec.cwd)
 }
 
 function systemBytesOf(node: SystemPromptNode): number {
@@ -268,29 +260,28 @@ function systemBytesOf(node: SystemPromptNode): number {
 export function stateBytesOf(state: TimelineState): number {
   const known = stateBytes.get(state)
   if (known !== undefined) return known
-  let bytes = WIRE_BYTES.base
-    + state.requests.length * WIRE_BYTES.request
-    + state.events.length * WIRE_BYTES.event
-    + state.fileOps.length * WIRE_BYTES.fileOp
-    + state.commands.length * WIRE_BYTES.command
-    + state.spans.length * WIRE_BYTES.span
-    + (state.stepWaits?.length ?? 0) * 16
-    + (state.stepBeats?.length ?? 0) * 8
-    + (state.stepSpans?.length ?? 0) * WIRE_BYTES.span
-    + (state.pendingShadowedSeqs?.length ?? 0) * 8
-    + (state.commandCalls?.length ?? 0) * 24
-    + textBytes(state.lastUser)
+  let bytes =
+    WIRE_BYTES.base +
+    state.requests.length * WIRE_BYTES.request +
+    state.events.length * WIRE_BYTES.event +
+    state.fileOps.length * WIRE_BYTES.fileOp +
+    state.commands.length * WIRE_BYTES.command +
+    state.spans.length * WIRE_BYTES.span +
+    (state.stepWaits?.length ?? 0) * 16 +
+    (state.stepBeats?.length ?? 0) * 8 +
+    (state.stepSpans?.length ?? 0) * WIRE_BYTES.span +
+    (state.pendingShadowedSeqs?.length ?? 0) * 8 +
+    (state.commandCalls?.length ?? 0) * 24 +
+    textBytes(state.lastUser)
   for (const node of state.surface) bytes += nodeBytesOf(node)
   for (const node of state.archived) bytes += nodeBytesOf(node)
   for (const node of state.systems ?? []) bytes += systemBytesOf(node)
   for (const node of state.systemArchive ?? []) bytes += systemBytesOf(node)
-  for (const op of state.fileOps)
-    bytes += WIRE_BYTES.fileOp + textBytes(op.path) + textBytes(op.tool) + textBytes(op.detail) + textBytes(op.program)
+  for (const op of state.fileOps) bytes += WIRE_BYTES.fileOp + textBytes(op.path) + textBytes(op.tool) + textBytes(op.detail) + textBytes(op.program)
   for (const rec of state.commands) bytes += commandBytesOf(rec)
   for (const event of state.events) {
     bytes += WIRE_BYTES.event + textBytes(event.name) + textBytes(event.detail) + textBytes(event.agent)
-    if (event.items !== undefined)
-      for (const item of event.items) bytes += textBytes(item)
+    if (event.items !== undefined) for (const item of event.items) bytes += textBytes(item)
   }
   for (const key in state.callNames) {
     const entry = state.callNames[key]
@@ -309,12 +300,10 @@ export function stateBytesOf(state: TimelineState): number {
   for (const treeId in timelineTrees) {
     bytes += WIRE_BYTES.entry + textBytes(treeId)
     const tasks = timelineTrees[treeId]
-    if (tasks !== null)
-      for (const taskId in tasks) bytes += WIRE_BYTES.entry + textBytes(taskId)
+    if (tasks !== null) for (const taskId in tasks) bytes += WIRE_BYTES.entry + textBytes(taskId)
   }
   const pendingTasks = state.timelineImport?.tasks
-  if (pendingTasks !== undefined && pendingTasks !== null)
-    for (const taskId in pendingTasks) bytes += WIRE_BYTES.entry + textBytes(taskId)
+  if (pendingTasks !== undefined && pendingTasks !== null) for (const taskId in pendingTasks) bytes += WIRE_BYTES.entry + textBytes(taskId)
   for (const key in state.totals?.skills ?? {}) bytes += WIRE_BYTES.entry + textBytes(key)
   const pendingCmds = state.pendingCodeCmds ?? {}
   for (const key in pendingCmds) {
@@ -330,23 +319,17 @@ export function stateBytesOf(state: TimelineState): number {
   return bytes
 }
 
-export function archiveWindowOf(
-  state: TimelineState,
-  tail: number,
-): { archive: SurfaceNode[]; archiveFloor?: number } {
+export function archiveWindowOf(state: TimelineState, tail: number): { archive: SurfaceNode[]; archiveFloor?: number } {
   let drop = 0
   const oldestReq = state.requests.length > 0 ? state.requests[0].seq : undefined
   if (oldestReq !== undefined) {
-    while (drop < state.archived.length
-      && (state.archived[drop].gone ?? Infinity) <= oldestReq) drop++
+    while (drop < state.archived.length && (state.archived[drop].gone ?? Infinity) <= oldestReq) drop++
   }
   if (state.archived.length - drop > tail) drop = state.archived.length - tail
-  if (drop === 0)
-    return { archive: state.archived, ...state.archiveFloor !== undefined ? { archiveFloor: state.archiveFloor } : {} }
+  if (drop === 0) return { archive: state.archived, ...(state.archiveFloor !== undefined ? { archiveFloor: state.archiveFloor } : {}) }
   const stateFloor = state.archiveFloor
   const dropFloor = state.archived[drop - 1].gone
-  if (stateFloor === undefined && dropFloor === undefined)
-    return { archive: state.archived.slice(drop) }
+  if (stateFloor === undefined && dropFloor === undefined) return { archive: state.archived.slice(drop) }
   return { archive: state.archived.slice(drop), archiveFloor: Math.max(stateFloor ?? 0, dropFloor ?? 0) }
 }
 
@@ -361,8 +344,7 @@ export function surfaceWindowOf(state: TimelineState, tail: number, archiveTail:
   const window: SurfaceNodeWindow = { nodes, droppedNodes, archive: archive.archive }
   if (droppedNodes > 0) {
     let floor = 0
-    for (const node of overflow)
-      if (node.cat !== 'inject' && node.cat !== 'skill') floor = Math.max(floor, node.seq)
+    for (const node of overflow) if (node.cat !== 'inject' && node.cat !== 'skill') floor = Math.max(floor, node.seq)
     window.surfaceFloor = floor
   }
   if (archive.archiveFloor !== undefined) window.archiveFloor = archive.archiveFloor
@@ -442,8 +424,7 @@ export function trimState(st: TimelineState, bounds: FoldBounds): void {
     let drop = 0
     const oldestReq = st.requests.length > 0 ? st.requests[0].seq : undefined
     if (oldestReq !== undefined) {
-      while (drop < st.archived.length
-        && (st.archived[drop].gone ?? Infinity) <= oldestReq) drop++
+      while (drop < st.archived.length && (st.archived[drop].gone ?? Infinity) <= oldestReq) drop++
     }
     if (drop > 0) {
       const floor = st.archived[drop - 1].gone

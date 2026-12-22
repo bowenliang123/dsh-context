@@ -1,8 +1,8 @@
 import { useMemo, type ReactElement } from 'react'
 import type { RequestRecord, TimingSpan } from '../../shared/types'
 import type { ViewKit } from '../viewkit'
-import { timingTurnTicksOf } from './timingTurns'
 import { StatsStrip, stripGradientOf, stripModelOf, stripTurnTicksOf, type StripBand } from './statsStrip'
+import { timingTurnTicksOf } from './timingTurns'
 
 export const TIMING_COLOR: Record<TimingSpan['kind'], string> = {
   ttft: 'var(--color-blue-500)',
@@ -22,37 +22,20 @@ const KIND_LABEL: Record<TimingSpan['kind'], string> = {
   other: 'timing.other',
 }
 
-export function timingGradientOf(
-  bands: readonly { kind: TimingSpan['kind']; leftPct: number; widthPct: number }[],
-  only: TimingSpan['kind'] | null,
-): string {
+export function timingGradientOf(bands: readonly { kind: TimingSpan['kind']; leftPct: number; widthPct: number }[], only: TimingSpan['kind'] | null): string {
   return stripGradientOf(
     bands.map(band => ({ key: band.kind, color: TIMING_COLOR[band.kind], leftPct: band.leftPct, widthPct: band.widthPct })),
     only,
   )
 }
 
-export function makeTimingStrip(kit: ViewKit): (props: {
-  spans: TimingSpan[]
-  requests?: RequestRecord[]
-  hoverKey?: string | null
-  onHoverKey?: (key: string | null) => void
-  locale?: string
-}) => ReactElement | null {
+export function makeTimingStrip(
+  kit: ViewKit,
+): (props: { spans: TimingSpan[]; requests?: RequestRecord[]; hoverKey?: string | null; onHoverKey?: (key: string | null) => void; locale?: string }) => ReactElement | null {
   const { t, fmtDuration, fmtTime } = kit
-  return function TimingStrip(props: {
-    spans: TimingSpan[]
-    requests?: RequestRecord[]
-    hoverKey?: string | null
-    onHoverKey?: (key: string | null) => void
-    locale?: string
-  }): ReactElement | null {
+  return function TimingStrip(props: { spans: TimingSpan[]; requests?: RequestRecord[]; hoverKey?: string | null; onHoverKey?: (key: string | null) => void; locale?: string }): ReactElement | null {
     const model = useMemo(() => {
-      const valid = props.spans.filter(s =>
-        Object.hasOwn(TIMING_COLOR, s.kind)
-        && Number.isFinite(s.start)
-        && Number.isFinite(s.end)
-        && s.end > s.start)
+      const valid = props.spans.filter(s => Object.hasOwn(TIMING_COLOR, s.kind) && Number.isFinite(s.start) && Number.isFinite(s.end) && s.end > s.start)
       if (valid.length === 0) return null
       let total = 0
       for (const s of valid) total += s.end - s.start
@@ -66,15 +49,6 @@ export function makeTimingStrip(kit: ViewKit): (props: {
       return { model: stripModelOf(bands), turnTicks }
     }, [props.spans, props.requests, kit, t, fmtDuration, fmtTime, props.locale])
     if (model === null) return null
-    return (
-      <StatsStrip
-        model={model.model}
-        formatAxis={fmtDuration}
-        ariaLabel={t('timing.strip')}
-        turnTicks={model.turnTicks}
-        hoverKey={props.hoverKey}
-        onHoverKey={props.onHoverKey}
-      />
-    )
+    return <StatsStrip model={model.model} formatAxis={fmtDuration} ariaLabel={t('timing.strip')} turnTicks={model.turnTicks} hoverKey={props.hoverKey} onHoverKey={props.onHoverKey} />
   }
 }

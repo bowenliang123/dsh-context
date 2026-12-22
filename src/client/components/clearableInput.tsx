@@ -16,8 +16,7 @@ export interface ClearableInputProps {
 }
 
 export function isClearableField(target: EventTarget | null): target is HTMLInputElement | HTMLTextAreaElement {
-  return (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement)
-    && target.dataset.lcClearable !== undefined
+  return (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) && target.dataset.lcClearable !== undefined
 }
 
 export function ownsClearEscape(target: EventTarget | null): boolean {
@@ -28,10 +27,7 @@ export function isBareEscape(ev: Pick<KeyboardEvent, 'key' | 'altKey' | 'ctrlKey
   return ev.key === 'Escape' && !ev.altKey && !ev.ctrlKey && !ev.metaKey && !ev.shiftKey
 }
 
-export function clearOnEscape(
-  ev: KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>,
-  clear: () => void,
-): void {
+export function clearOnEscape(ev: KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>, clear: () => void): void {
   if (!isBareEscape(ev) || ev.nativeEvent.isComposing || !ownsClearEscape(ev.target)) return
   ev.preventDefault()
   ev.stopPropagation()
@@ -45,7 +41,9 @@ export function ClearButton(props: { label: string; onClick: () => void; classNa
       className={`lc-searchbox-x${props.className !== undefined ? ` ${props.className}` : ''}`}
       title={props.label}
       aria-label={props.label}
-      onMouseDown={ev => { ev.preventDefault() }}
+      onMouseDown={ev => {
+        ev.preventDefault()
+      }}
       onClick={props.onClick}
     >
       <IconClose size={10} />
@@ -59,12 +57,20 @@ export function ClearableInput(props: ClearableInputProps): ReactElement {
   const filled = props.value !== ''
   const hasTrailing = props.trailing !== undefined && props.trailing !== null
   const clear = filled ? (
-    <ClearButton label={props.clearLabel} onClick={() => { props.onChange(''); ref.current?.focus() }} />
+    <ClearButton
+      label={props.clearLabel}
+      onClick={() => {
+        props.onChange('')
+        ref.current?.focus()
+      }}
+    />
   ) : null
   const handleKeyDown = (ev: KeyboardEvent<HTMLInputElement>): void => {
     props.onKeyDown?.(ev)
     if (ev.defaultPrevented) return
-    clearOnEscape(ev, () => { props.onChange('') })
+    clearOnEscape(ev, () => {
+      props.onChange('')
+    })
   }
   return (
     <span className={`lc-searchbox${filled ? ' lc-searchbox-on' : ''}${hasTrailing ? ' lc-searchbox-with-tools' : ''}`}>
@@ -81,12 +87,19 @@ export function ClearableInput(props: ClearableInputProps): ReactElement {
         aria-controls={props.combobox?.controls}
         aria-activedescendant={props.combobox?.active}
         aria-autocomplete={props.combobox === undefined ? undefined : 'list'}
-        onChange={ev => { props.onChange(ev.target.value) }}
+        onChange={ev => {
+          props.onChange(ev.target.value)
+        }}
         onKeyDown={handleKeyDown}
       />
-      {hasTrailing
-        ? <span className="lc-searchbox-tools">{props.trailing}{clear}</span>
-        : clear}
+      {hasTrailing ? (
+        <span className="lc-searchbox-tools">
+          {props.trailing}
+          {clear}
+        </span>
+      ) : (
+        clear
+      )}
     </span>
   )
 }

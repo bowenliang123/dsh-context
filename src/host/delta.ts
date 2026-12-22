@@ -1,17 +1,17 @@
 import type { Context } from '@deepseek-ai/cordis'
-import type { FoldBounds } from './config'
-import { asRecord } from './record'
-import { mountPostRoute, failure, readBody, reply } from './postRoute'
-import { createColdTimelineStates, type ColdTimelineStates } from './coldTimeline'
+import { assemble, type AssembleSource } from '../shared/assemble'
+import { contextDeltaOf, type ContextDelta } from '../shared/delta'
+import { incrementOf } from '../shared/increment'
+import type { ContextHeaders, HeaderRecord } from '../shared/types'
 import type { ColdReadGate } from './coldRead'
+import { createColdTimelineStates, type ColdTimelineStates } from './coldTimeline'
+import type { FoldBounds } from './config'
 import type { DetailChannelGate } from './detail'
 import { DetailShadow } from './detailShadow'
-import { headerRecordsOf, type HeadersState } from './headers'
 import type { TimelineState } from './foldState'
-import { assemble, type AssembleSource } from '../shared/assemble'
-import { incrementOf } from '../shared/increment'
-import { contextDeltaOf, type ContextDelta } from '../shared/delta'
-import type { ContextHeaders, HeaderRecord } from '../shared/types'
+import { headerRecordsOf, type HeadersState } from './headers'
+import { mountPostRoute, failure, readBody, reply } from './postRoute'
+import { asRecord } from './record'
 
 export const DELTA_ROUTE = '/api/dsh-context/delta'
 
@@ -25,16 +25,12 @@ function seqOf(value: unknown): number | null | undefined {
   return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? value : undefined
 }
 
-function deltaOf(
-  state: TimelineState,
-  headers: readonly HeaderRecord[],
-  request: DeltaRequest,
-): ContextDelta {
+function deltaOf(state: TimelineState, headers: readonly HeaderRecord[], request: DeltaRequest): ContextDelta {
   const source: AssembleSource = {
     nodes: state.surface,
     archive: state.archived,
-    ...state.systems !== undefined ? { systems: state.systems } : {},
-    ...state.systemArchive !== undefined ? { systemArchive: state.systemArchive } : {},
+    ...(state.systems !== undefined ? { systems: state.systems } : {}),
+    ...(state.systemArchive !== undefined ? { systemArchive: state.systemArchive } : {}),
   }
   const contextHeaders: ContextHeaders = { headers: [...headers] }
   const view = assemble(source, contextHeaders, request.seq)
@@ -44,10 +40,7 @@ function deltaOf(
   return delta
 }
 
-function headersOfState(
-  value: unknown,
-  resolve?: (name: string) => string | undefined,
-): HeaderRecord[] {
+function headersOfState(value: unknown, resolve?: (name: string) => string | undefined): HeaderRecord[] {
   const state = value as HeadersState | undefined
   return state === undefined || !Array.isArray(state.headers) ? [] : headerRecordsOf(state, resolve)
 }
@@ -80,8 +73,7 @@ export function watchDeltaChannel(
         const sessionId = body?.sessionId
         const seq = seqOf(body?.seq)
         const baseSeq = seqOf(body?.baseSeq)
-        if (typeof sessionId !== 'string' || sessionId === '' || seq === undefined || baseSeq === undefined)
-          return failure('dsh-context/bad-request', 'sessionId, seq and baseSeq are required')
+        if (typeof sessionId !== 'string' || sessionId === '' || seq === undefined || baseSeq === undefined) return failure('dsh-context/bad-request', 'sessionId, seq and baseSeq are required')
 
         try {
           const session = getSession?.(sessionId)

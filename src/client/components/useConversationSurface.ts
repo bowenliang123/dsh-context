@@ -7,10 +7,7 @@ interface SurfaceMark {
   readonly attr: string
 }
 
-const SURFACES: Record<ConversationSurfaceKind, SurfaceMark> = {
-  pane: { marks: new WeakMap(), attr: 'data-lc-surface' },
-  modal: { marks: new WeakMap(), attr: 'data-lc-modal' },
-}
+const SURFACES: Record<ConversationSurfaceKind, SurfaceMark> = { pane: { marks: new WeakMap(), attr: 'data-lc-surface' }, modal: { marks: new WeakMap(), attr: 'data-lc-modal' } }
 
 export function useConversationSurface(ref: RefObject<HTMLElement | null>, kind: ConversationSurfaceKind = 'pane'): void {
   const surface = SURFACES[kind]

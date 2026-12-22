@@ -3,13 +3,7 @@ import type { Context } from '@deepseek-ai/cordis'
 import type { SessionEvent } from '@deepseek-ai/dsh-session'
 import { BACKFILL_ROUTE } from '../../../src/host/backfill'
 
-export const FAST_PACING = {
-  now: () => performance.now(),
-  sleep: () => Promise.resolve(),
-  minRestMs: 1,
-  workBudgetMs: 1_000_000,
-  roundPauseMs: 1,
-}
+export const FAST_PACING = { now: () => performance.now(), sleep: () => Promise.resolve(), minRestMs: 1, workBudgetMs: 1_000_000, roundPauseMs: 1 }
 
 export async function until<T>(read: () => T | undefined, message: string): Promise<T> {
   for (let i = 0; i < 2_000; i++) {
@@ -26,8 +20,7 @@ export interface RouteBox {
 }
 
 export async function trigger(route: RouteBox): Promise<Response> {
-  for (let i = 0; i < 300 && route.fetch === undefined; i++)
-    await new Promise(resolve => setTimeout(resolve, 1))
+  for (let i = 0; i < 300 && route.fetch === undefined; i++) await new Promise(resolve => setTimeout(resolve, 1))
   assert.ok(route.fetch !== undefined, 'the backfill route registered')
   return route.fetch(new Request(`http://dsh.test${BACKFILL_ROUTE}`, { method: 'POST' }))
 }
@@ -49,10 +42,7 @@ export function captureLogs(ctx: Context): LogLine[] {
 }
 
 export function unsupportedFormatError(name: string): Error {
-  const error = new Error(
-    'subagent/descriptor 0 uses unsupported descriptor version 2'
-    + '; source v0 artifact remains unchanged (raw log: C:\\Users\\u\\.dsh\\sessions\\log.jsonl.zstd)',
-  )
+  const error = new Error('subagent/descriptor 0 uses unsupported descriptor version 2; source v0 artifact remains unchanged (raw log: C:\\Users\\u\\.dsh\\sessions\\log.jsonl.zstd)')
   error.name = name
   return error
 }
@@ -86,33 +76,30 @@ export interface ColdFaceOverrides {
 }
 
 export function coldFaces(ctx: Context, state: FakeState, overrides: ColdFaceOverrides = {}): void {
-  const face = (name: keyof ColdFaceOverrides, fallback: object): object =>
-    name in overrides ? overrides[name] as object : fallback
+  const face = (name: keyof ColdFaceOverrides, fallback: object): object => (name in overrides ? (overrides[name] as object) : fallback)
   ctx.provide('sessionQuery', face('sessionQuery', { listSessions: async () => state.listed }))
-  ctx.provide('sessionProjectionCache', face('sessionProjectionCache', {
-    cachedSnapshot: (header: { id: string }) =>
-      state.served.has(header.id)
-        ? { asOfSeq: 0, values: { contextActivity: { days: {} }, contextTimeline: { ok: true } } }
-        : undefined,
-    coldSnapshot: (header: { id: string }) => {
-      state.coldSnapshots.push(header.id)
-      return { asOfSeq: 0, values: {} }
-    },
-  }))
-  ctx.provide('sessionPersistence', face('sessionPersistence', {
-    open: async (id: string) => {
-      state.coldReads.push(id)
-      if (state.failReads.has(id)) throw state.failReads.get(id)
-      const events: SessionEvent[] = []
-      return {
-        header: { id, version: 1, createdAt: 1, cwd: '/repo', isSeeded: false },
-        inheritedEventCount: 0,
-        read: async () => ({ events }),
-        close: async () => {},
-      }
-    },
-  }))
-  ctx.provide('sessions', face('sessions', { get: (id: string) => state.live.has(id) ? { id } : undefined }))
+  ctx.provide(
+    'sessionProjectionCache',
+    face('sessionProjectionCache', {
+      cachedSnapshot: (header: { id: string }) => (state.served.has(header.id) ? { asOfSeq: 0, values: { contextActivity: { days: {} }, contextTimeline: { ok: true } } } : undefined),
+      coldSnapshot: (header: { id: string }) => {
+        state.coldSnapshots.push(header.id)
+        return { asOfSeq: 0, values: {} }
+      },
+    }),
+  )
+  ctx.provide(
+    'sessionPersistence',
+    face('sessionPersistence', {
+      open: async (id: string) => {
+        state.coldReads.push(id)
+        if (state.failReads.has(id)) throw state.failReads.get(id)
+        const events: SessionEvent[] = []
+        return { header: { id, version: 1, createdAt: 1, cwd: '/repo', isSeeded: false }, inheritedEventCount: 0, read: async () => ({ events }), close: async () => {} }
+      },
+    }),
+  )
+  ctx.provide('sessions', face('sessions', { get: (id: string) => (state.live.has(id) ? { id } : undefined) }))
 }
 
 export function arm(ctx: Context, state: FakeState, overrides: ColdFaceOverrides = {}): RouteBox {

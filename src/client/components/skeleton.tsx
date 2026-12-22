@@ -12,7 +12,9 @@ export function SkeletonRows(props: { rows?: number; className?: string }): Reac
   const count = props.rows ?? 6
   return (
     <div className={cls('lc-skel-rows', props.className)} aria-hidden="true">
-      {Array.from({ length: count }, (_, i) => <span key={i} className="lc-skel-bar" />)}
+      {Array.from({ length: count }, (_, i) => (
+        <span key={i} className="lc-skel-bar" />
+      ))}
     </div>
   )
 }
@@ -20,7 +22,9 @@ export function SkeletonRows(props: { rows?: number; className?: string }): Reac
 export function SkeletonPlot(): ReactElement {
   return (
     <div className="lc-skel-plot" aria-hidden="true">
-      {Array.from({ length: 14 }, (_, i) => <span key={i} className="lc-skel-bar" />)}
+      {Array.from({ length: 14 }, (_, i) => (
+        <span key={i} className="lc-skel-bar" />
+      ))}
     </div>
   )
 }

@@ -1,34 +1,13 @@
 {
   "plugins": [],
-  "categories": {
-    "correctness": "off"
-  },
-  "options": {
-    "reportUnusedDisableDirectives": "warn",
-    "typeAware": true
-  },
-  "env": {
-    "builtin": true
-  },
-  "ignorePatterns": [
-    "**/lib/**",
-    "**/node_modules/**",
-    "**/*.js",
-    "**/*.mjs",
-    "**/*.config.ts"
-  ],
+  "categories": { "correctness": "off" },
+  "options": { "reportUnusedDisableDirectives": "warn", "typeAware": true },
+  "env": { "builtin": true },
+  "ignorePatterns": ["**/lib/**", "**/node_modules/**", "**/*.js", "**/*.mjs", "**/*.config.ts"],
   "overrides": [
     {
-      "files": [
-        "src/**/*.{ts,tsx}",
-        "tests/**/*.{ts,tsx}",
-        "scripts/**/*.{ts,tsx}",
-        "scripts/**/*.d.mts"
-      ],
-      "plugins": [
-        "typescript",
-        "unicorn"
-      ],
+      "files": ["src/**/*.{ts,tsx}", "tests/**/*.{ts,tsx}", "scripts/**/*.{ts,tsx}", "scripts/**/*.d.mts"],
+      "plugins": ["typescript", "unicorn"],
       "rules": {
         "no-var": "error",
         "prefer-const": "error",
@@ -36,14 +15,7 @@
         "prefer-spread": "error",
         "no-array-constructor": "error",
         "no-unused-expressions": "error",
-        "no-unused-vars": [
-          "error",
-          {
-            "argsIgnorePattern": "^_",
-            "varsIgnorePattern": "^_",
-            "caughtErrorsIgnorePattern": "^_"
-          }
-        ],
+        "no-unused-vars": ["error", { "argsIgnorePattern": "^_", "varsIgnorePattern": "^_", "caughtErrorsIgnorePattern": "^_" }],
         "no-useless-constructor": "error",
         "no-unreachable": "error",
         "no-else-return": "error",
@@ -59,38 +31,18 @@
         "no-self-compare": "error",
         "no-constant-binary-expression": "error",
         "no-empty-pattern": "error",
-        "no-empty": [
-          "error",
-          {
-            "allowEmptyCatch": true
-          }
-        ],
+        "no-empty": ["error", { "allowEmptyCatch": true }],
         "prefer-object-has-own": "error",
         "prefer-optional-catch-binding": "error",
         "prefer-template": "error",
         "arrow-body-style": "error",
         "prefer-arrow-callback": "error",
         "object-shorthand": "error",
-        "max-lines": [
-          "error",
-          {
-            "max": 1000
-          }
-        ],
+        "max-lines": ["error", { "max": 1000 }],
         "typescript/prefer-optional-chain": "error",
-        "typescript/prefer-nullish-coalescing": [
-          "error",
-          {
-            "ignorePrimitives": true
-          }
-        ],
+        "typescript/prefer-nullish-coalescing": ["error", { "ignorePrimitives": true }],
         "typescript/await-thenable": "error",
-        "typescript/ban-ts-comment": [
-          "error",
-          {
-            "minimumDescriptionLength": 10
-          }
-        ],
+        "typescript/ban-ts-comment": ["error", { "minimumDescriptionLength": 10 }],
         "typescript/no-array-delete": "error",
         "typescript/no-base-to-string": "error",
         "typescript/no-confusing-void-expression": "error",
@@ -142,146 +94,48 @@
         "typescript/prefer-reduce-type-parameter": "error",
         "typescript/prefer-return-this-type": "error",
         "typescript/related-getter-setter-pairs": "error",
-        "typescript/restrict-plus-operands": [
-          "error",
-          {
-            "allowAny": false,
-            "allowBoolean": false,
-            "allowNullish": false,
-            "allowNumberAndString": false,
-            "allowRegExp": false
-          }
-        ],
-        "typescript/return-await": [
-          "error",
-          "error-handling-correctness-only"
-        ],
+        "typescript/restrict-plus-operands": ["error", { "allowAny": false, "allowBoolean": false, "allowNullish": false, "allowNumberAndString": false, "allowRegExp": false }],
+        "typescript/return-await": ["error", "error-handling-correctness-only"],
         "typescript/triple-slash-reference": "error",
         "typescript/unbound-method": "error",
         "typescript/unified-signatures": "error",
         "typescript/use-unknown-in-catch-callback-variable": "error",
         "no-duplicate-imports": "error",
         "no-useless-assignment": "error",
-        "unicorn/no-useless-undefined": [
-          "error",
-          {
-            "checkArguments": false
-          }
-        ],
+        "unicorn/no-useless-undefined": ["error", { "checkArguments": false }],
         "typescript/prefer-includes": "error",
         "typescript/prefer-string-starts-ends-with": "error",
         "no-void": "off"
       }
     },
     {
-      "files": [
-        "src/**/*.{ts,tsx}",
-        "scripts/**/*.{ts,tsx}"
-      ],
-      "plugins": [
-        "typescript"
-      ],
+      "files": ["src/**/*.{ts,tsx}", "scripts/**/*.{ts,tsx}"],
+      "plugins": ["typescript"],
       "rules": {
         "typescript/no-non-null-assertion": "error",
-        "typescript/no-unnecessary-condition": [
-          "error",
-          {
-            "allowConstantLoopConditions": true
-          }
-        ],
+        "typescript/no-unnecessary-condition": ["error", { "allowConstantLoopConditions": true }],
         "typescript/only-throw-error": "error",
         "typescript/require-await": "error",
-        "typescript/restrict-template-expressions": [
-          "error",
-          {
-            "allowNumber": true,
-            "allowBoolean": true
-          }
-        ],
-        "typescript/switch-exhaustiveness-check": [
-          "error",
-          {
-            "considerDefaultExhaustiveForUnions": true
-          }
-        ]
+        "typescript/restrict-template-expressions": ["error", { "allowNumber": true, "allowBoolean": true }],
+        "typescript/switch-exhaustiveness-check": ["error", { "considerDefaultExhaustiveForUnions": true }]
       }
     },
     {
       // Fixtures reject non-Errors on purpose; projection helpers take their result type from the caller's type argument.
-      "files": [
-        "tests/**/*.{ts,tsx}"
-      ],
-      "rules": {
-        "typescript/no-this-alias": [
-          "error",
-          {
-            "allowedNames": [
-              "receiver"
-            ]
-          }
-        ],
-        "typescript/no-unnecessary-type-parameters": "off",
-        "typescript/prefer-promise-reject-errors": "off"
-      },
-      "plugins": [
-        "typescript"
-      ]
+      "files": ["tests/**/*.{ts,tsx}"],
+      "rules": { "typescript/no-this-alias": ["error", { "allowedNames": ["receiver"] }], "typescript/no-unnecessary-type-parameters": "off", "typescript/prefer-promise-reject-errors": "off" },
+      "plugins": ["typescript"]
     },
     {
       // Legacy-log fixtures replay dsh sessions that still read the deprecated synchronous event snapshot.
-      "files": [
-        "tests/host/index.spec.ts",
-        "tests/host/fold-events.spec.ts"
-      ],
-      "rules": {
-        "typescript/no-deprecated": [
-          "error",
-          {
-            "allow": [
-              {
-                "from": "package",
-                "name": "snapshotEvents",
-                "package": "@deepseek-ai/dsh-session"
-              }
-            ]
-          }
-        ]
-      },
-      "plugins": [
-        "typescript"
-      ]
+      "files": ["tests/host/index.spec.ts", "tests/host/fold-events.spec.ts"],
+      "rules": { "typescript/no-deprecated": ["error", { "allow": [{ "from": "package", "name": "snapshotEvents", "package": "@deepseek-ai/dsh-session" }] }] },
+      "plugins": ["typescript"]
     },
+    { "files": ["tests/**/*.{ts,tsx}"], "rules": { "sonarjs/no-duplicate-test-title": "error" }, "jsPlugins": ["eslint-plugin-sonarjs"] },
+    { "files": ["src/**/*.{ts,tsx}", "tests/**/*.{ts,tsx}"], "plugins": ["react"], "rules": { "react/rules-of-hooks": "error" } },
     {
-      "files": [
-        "tests/**/*.{ts,tsx}"
-      ],
-      "rules": {
-        "sonarjs/no-duplicate-test-title": "error"
-      },
-      "jsPlugins": [
-        "eslint-plugin-sonarjs"
-      ]
-    },
-    {
-      "files": [
-        "src/**/*.{ts,tsx}",
-        "tests/**/*.{ts,tsx}"
-      ],
-      "plugins": [
-        "react"
-      ],
-      "rules": {
-        "curly": [
-          "error",
-          "multi-or-nest"
-        ],
-        "react/rules-of-hooks": "error"
-      }
-    },
-    {
-      "files": [
-        "src/**/*.{ts,tsx}"
-      ],
+      "files": ["src/**/*.{ts,tsx}"],
       "rules": {
         "sonarjs/duplicates-in-character-class": "error",
         "sonarjs/no-all-duplicated-branches": "error",
@@ -291,142 +145,40 @@
         "sonarjs/no-identical-functions": "error",
         "sonarjs/no-duplicated-branches": "error"
       },
-      "jsPlugins": [
-        "eslint-plugin-sonarjs"
-      ]
+      "jsPlugins": ["eslint-plugin-sonarjs"]
     },
     {
-      "files": [
-        "src/**/*.{ts,tsx}"
-      ],
+      "files": ["src/**/*.{ts,tsx}"],
       "rules": {
-        "@stylistic/indent": [
-          "error",
-          2
-        ],
-        "@stylistic/semi": [
-          "error",
-          "never"
-        ],
-        "@stylistic/quotes": [
-          "error",
-          "single",
-          {
-            "avoidEscape": true
-          }
-        ],
-        "@stylistic/eol-last": [
-          "error",
-          "always"
-        ],
+        "@stylistic/semi": ["error", "never"],
+        "@stylistic/quotes": ["error", "single", { "avoidEscape": true }],
+        "@stylistic/eol-last": ["error", "always"],
         "@stylistic/no-trailing-spaces": "error",
-        "@stylistic/object-curly-spacing": [
-          "error",
-          "always"
-        ],
-        "@stylistic/object-property-newline": [
-          "error",
-          {
-            "allowAllPropertiesOnSameLine": true
-          }
-        ],
-        "@stylistic/arrow-parens": [
-          "error",
-          "as-needed",
-          {
-            "requireForBlockBody": false
-          }
-        ],
-        "@stylistic/no-extra-parens": [
-          "error",
-          "all",
-          {
-            "ignoreJSX": "all"
-          }
-        ],
-        "@stylistic/member-delimiter-style": [
-          "error",
-          {
-            "multiline": {
-              "delimiter": "none"
-            },
-            "singleline": {
-              "delimiter": "semi",
-              "requireLast": false
-            }
-          }
-        ],
-        "@stylistic/max-len": [
-          "error",
-          {
-            "code": 140,
-            "ignoreUrls": true,
-            "ignoreStrings": true,
-            "ignoreTemplateLiterals": true
-          }
-        ]
+        "@stylistic/object-curly-spacing": ["error", "always"],
+        "@stylistic/object-property-newline": ["error", { "allowAllPropertiesOnSameLine": true }],
+        "@stylistic/arrow-parens": ["error", "as-needed", { "requireForBlockBody": false }],
+        "@stylistic/member-delimiter-style": ["error", { "multiline": { "delimiter": "none" }, "singleline": { "delimiter": "semi", "requireLast": false } }],
+        "@stylistic/max-len": ["error", { "code": 200, "ignoreUrls": true, "ignoreStrings": true, "ignoreTemplateLiterals": true, "ignoreComments": true }]
       },
-      "jsPlugins": [
-        "@stylistic/eslint-plugin"
-      ]
+      "jsPlugins": ["@stylistic/eslint-plugin"]
     },
     {
-      "files": [
-        "src/**/*.{ts,tsx}",
-        "tests/**/*.{ts,tsx}",
-        "scripts/**/*.{ts,tsx}",
-        "scripts/**/*.d.mts"
-      ],
+      "files": ["src/**/*.{ts,tsx}", "tests/**/*.{ts,tsx}", "scripts/**/*.{ts,tsx}", "scripts/**/*.d.mts"],
+      "rules": { "@stylistic/no-multiple-empty-lines": ["error", { "max": 1, "maxBOF": 0, "maxEOF": 0 }] },
+      "jsPlugins": ["@stylistic/eslint-plugin"]
+    },
+    {
+      "files": ["src/**/*.{ts,tsx}", "tests/**/*.{ts,tsx}", "scripts/**/*.{ts,tsx}", "scripts/**/*.d.mts"],
       "rules": {
-        "@stylistic/no-multiple-empty-lines": [
-          "error",
-          {
-            "max": 1,
-            "maxBOF": 0,
-            "maxEOF": 0
-          }
-        ]
+        "@stylistic/comma-dangle": ["error", "always-multiline"],
+        "@stylistic/function-call-argument-newline": ["error", "consistent"],
+        "@stylistic/array-bracket-newline": ["error", "consistent"],
+        "@stylistic/template-curly-spacing": ["error", "never"]
       },
-      "jsPlugins": [
-        "@stylistic/eslint-plugin"
-      ]
+      "jsPlugins": ["@stylistic/eslint-plugin"]
     },
     {
-      "files": [
-        "src/**/*.{ts,tsx}",
-        "tests/**/*.{ts,tsx}",
-        "scripts/**/*.{ts,tsx}",
-        "scripts/**/*.d.mts"
-      ],
-      "rules": {
-        "@stylistic/comma-dangle": [
-          "error",
-          "always-multiline"
-        ],
-        "@stylistic/function-call-argument-newline": [
-          "error",
-          "consistent"
-        ],
-        "@stylistic/array-bracket-newline": [
-          "error",
-          "consistent"
-        ],
-        "@stylistic/template-curly-spacing": [
-          "error",
-          "never"
-        ]
-      },
-      "jsPlugins": [
-        "@stylistic/eslint-plugin"
-      ]
-    },
-    {
-      "files": [
-        "src/**/*.{ts,tsx}",
-        "tests/**/*.{ts,tsx}",
-        "scripts/**/*.{ts,tsx}",
-        "scripts/**/*.d.mts"
-      ],
+      "files": ["src/**/*.{ts,tsx}", "tests/**/*.{ts,tsx}", "scripts/**/*.{ts,tsx}", "scripts/**/*.d.mts"],
       "rules": {
         "sonarjs/no-unused-function-argument": "error",
         "sonarjs/no-collapsible-if": "error",
@@ -434,62 +186,20 @@
         "sonarjs/no-redundant-jump": "error",
         "sonarjs/no-redundant-optional": "error"
       },
-      "jsPlugins": [
-        "eslint-plugin-sonarjs"
-      ]
+      "jsPlugins": ["eslint-plugin-sonarjs"]
     },
     {
-      "files": [
-        "tests/**/*.{ts,tsx}"
-      ],
-      "jsPlugins": [
-        "@stylistic/eslint-plugin"
-      ],
+      "files": ["tests/**/*.{ts,tsx}"],
+      "jsPlugins": ["@stylistic/eslint-plugin"],
       "rules": {
-        "@stylistic/arrow-parens": [
-          "error",
-          "as-needed",
-          {
-            "requireForBlockBody": false
-          }
-        ],
-        "@stylistic/no-extra-parens": [
-          "error",
-          "all",
-          {
-            "ignoreJSX": "all"
-          }
-        ],
-        "@stylistic/max-len": [
-          "error",
-          {
-            "code": 200,
-            "ignoreUrls": true,
-            "ignoreStrings": true,
-            "ignoreTemplateLiterals": true
-          }
-        ]
+        "@stylistic/arrow-parens": ["error", "as-needed", { "requireForBlockBody": false }],
+        "@stylistic/max-len": ["error", { "code": 200, "ignoreUrls": true, "ignoreStrings": true, "ignoreTemplateLiterals": true, "ignoreComments": true }]
       }
     },
     {
-      "files": [
-        "scripts/**/*.{ts,tsx}",
-        "scripts/**/*.d.mts"
-      ],
-      "jsPlugins": [
-        "@stylistic/eslint-plugin"
-      ],
-      "rules": {
-        "@stylistic/max-len": [
-          "error",
-          {
-            "code": 140,
-            "ignoreUrls": true,
-            "ignoreStrings": true,
-            "ignoreTemplateLiterals": true
-          }
-        ]
-      }
+      "files": ["scripts/**/*.{ts,tsx}", "scripts/**/*.d.mts"],
+      "jsPlugins": ["@stylistic/eslint-plugin"],
+      "rules": { "@stylistic/max-len": ["error", { "code": 200, "ignoreUrls": true, "ignoreStrings": true, "ignoreTemplateLiterals": true, "ignoreComments": true }] }
     }
   ]
 }

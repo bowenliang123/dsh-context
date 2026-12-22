@@ -1,10 +1,26 @@
-import { act, createElement as h } from 'react'
 import assert from 'node:assert/strict'
+import { act, createElement as h } from 'react'
 import { afterEach, describe, test, vi } from 'vitest'
-import { Browser, catRow, kit, props, req, tl } from './browserHarness'
 import { systemRowsElement } from '../../../src/client/components/browserSystem'
-import { click, keydown, mount, query, queryAll, text, until, typeText, assertElementCount, assertElementText, assertElementTexts, textOfElement, assertTextIncludesAll, assertElementHasClasses, assertElementAttribute } from '../helpers/kit'
 import type { HeaderEpochContent, SystemPromptNode } from '../../../src/shared/types'
+import {
+  click,
+  keydown,
+  mount,
+  query,
+  queryAll,
+  text,
+  until,
+  typeText,
+  assertElementCount,
+  assertElementText,
+  assertElementTexts,
+  textOfElement,
+  assertTextIncludesAll,
+  assertElementHasClasses,
+  assertElementAttribute,
+} from '../helpers/kit'
+import { Browser, catRow, kit, props, req, tl } from './browserHarness'
 
 function node(seq: number, sections: SystemPromptNode['sections'], tokens = 40): SystemPromptNode {
   return { seq, time: seq * 100, tokens, sections }
@@ -16,11 +32,15 @@ function content(...blocks: string[]): HeaderEpochContent {
 
 function systemNodes(): SystemPromptNode[] {
   return [
-    node(7, [
-      { name: 'harness:identity', order: -1000, state: 'active', contentIndex: 0 },
-      { name: 'deployment:persona-prefix', order: 0, state: 'active', contentIndex: 1 },
-      { name: 'tool:read', order: 1100, state: 'active', contentIndex: 2 },
-    ], 100),
+    node(
+      7,
+      [
+        { name: 'harness:identity', order: -1000, state: 'active', contentIndex: 0 },
+        { name: 'deployment:persona-prefix', order: 0, state: 'active', contentIndex: 1 },
+        { name: 'tool:read', order: 1100, state: 'active', contentIndex: 2 },
+      ],
+      100,
+    ),
     node(1053, [{ name: 'deployment:persona-prefix', order: 0, state: 'active', contentIndex: 1, noticeIndex: [0] }]),
   ]
 }
@@ -60,11 +80,18 @@ describe('continuous system prompt document', () => {
     const m = await mountPrompt()
     const body = query(m.container, '.lc-sys-document')
     assert.ok(text(body).includes('System prompt in force'))
-    assert.ok(queryAll(body, '.lc-gran-btn').find(button => text(button) === 'Markdown')?.className.includes('lc-gran-on'))
+    assert.ok(
+      queryAll(body, '.lc-gran-btn')
+        .find(button => text(button) === 'Markdown')
+        ?.className.includes('lc-gran-on'),
+    )
     const granGroups = queryAll(body, '.lc-br-toolctl > .lc-gran')
     assert.equal(granGroups.length, 2, 'layout and format render as two separate groups')
     assert.ok(granGroups.every(group => queryAll(group, '.lc-gran-btn').every(button => button.getAttribute('aria-pressed') !== null)))
-    assert.deepEqual(granGroups.map(group => group.getAttribute('aria-label')), ['Layout', 'Format'])
+    assert.deepEqual(
+      granGroups.map(group => group.getAttribute('aria-label')),
+      ['Layout', 'Format'],
+    )
     assert.equal(query(body, '.lc-sys-changed').firstElementChild?.className, 'lc-sys-badge')
     assert.ok(text(body).includes('#7 → #1053'))
     assertElementCount(body, '[data-search]', 3)
@@ -86,7 +113,12 @@ describe('continuous system prompt document', () => {
     let copied = ''
     Object.defineProperty(navigator, 'clipboard', {
       configurable: true,
-      value: { writeText: vi.fn().mockImplementation((text: string) => { copied = text; return Promise.resolve(true) }) },
+      value: {
+        writeText: vi.fn().mockImplementation((text: string) => {
+          copied = text
+          return Promise.resolve(true)
+        }),
+      },
     })
     await click(query(body, '.lc-rich-copy'))
     assert.equal(copied, 'The following replaces the earlier instructions from deployment:persona-prefix.\n\nold model\nnew model')
@@ -123,10 +155,18 @@ describe('continuous system prompt document', () => {
     let copied = ''
     Object.defineProperty(navigator, 'clipboard', {
       configurable: true,
-      value: { writeText: vi.fn().mockImplementation((value: string) => { copied = value; return Promise.resolve(true) }) },
+      value: {
+        writeText: vi.fn().mockImplementation((value: string) => {
+          copied = value
+          return Promise.resolve(true)
+        }),
+      },
     })
     await click(query(m.container, '.lc-rich-copy'))
-    assert.equal(copied, 'Prompt notice\n\nYou are an AI agent powered by DeepSeek Harness.\n\nThe following replaces the earlier instructions from deployment:persona-prefix.\n\nnew model\n\nUse the `read` tool.')
+    assert.equal(
+      copied,
+      'Prompt notice\n\nYou are an AI agent powered by DeepSeek Harness.\n\nThe following replaces the earlier instructions from deployment:persona-prefix.\n\nnew model\n\nUse the `read` tool.',
+    )
     await typeText(query<HTMLInputElement>(m.container, '.lc-sys-document input'), 'not-present')
     assertElementText(m.container, '.lc-find-count', '0/0')
     assert.ok(text(m.container).includes('You are an AI agent powered by DeepSeek Harness.'))
@@ -166,11 +206,11 @@ describe('continuous system prompt document', () => {
   })
 
   test('keeps unchanged context lines around a character diff', async () => {
-    const systems = [
-      node(7, [{ name: 'x', order: 1, state: 'active', contentIndex: 0 }]),
-      node(8, [{ name: 'x', order: 1, state: 'active', contentIndex: 0 }]),
-    ]
-    const epochs = new Map([[7, content('before\nold\nafter')], [8, content('before\nnew\nafter')]])
+    const systems = [node(7, [{ name: 'x', order: 1, state: 'active', contentIndex: 0 }]), node(8, [{ name: 'x', order: 1, state: 'active', contentIndex: 0 }])]
+    const epochs = new Map([
+      [7, content('before\nold\nafter')],
+      [8, content('before\nnew\nafter')],
+    ])
     const m = await mountPrompt({}, { systems, epochs })
     assertElementCount(m.container, '.lc-sys-same', 2)
     assertTextIncludesAll(text(m.container), ['before', 'after'], 'the unchanged context lines stay around the diff')
@@ -183,10 +223,7 @@ describe('continuous system prompt document', () => {
   })
 
   test('renders inline markdown and copy exactly once per visible fused line in both formats', async () => {
-    const systems = [
-      node(7, [{ name: 'x', order: 1, state: 'active', contentIndex: 0 }]),
-      node(8, [{ name: 'x', order: 1, state: 'active', contentIndex: 0 }]),
-    ]
+    const systems = [node(7, [{ name: 'x', order: 1, state: 'active', contentIndex: 0 }]), node(8, [{ name: 'x', order: 1, state: 'active', contentIndex: 0 }])]
     const epochs = new Map([
       [7, content('Start with `subagent` now.\n\nSame')],
       [8, content('Start with `subagent` now. Limit 8.\n\nSame')],
@@ -199,7 +236,12 @@ describe('continuous system prompt document', () => {
     let copied = ''
     Object.defineProperty(navigator, 'clipboard', {
       configurable: true,
-      value: { writeText: vi.fn().mockImplementation((value: string) => { copied = value; return Promise.resolve(true) }) },
+      value: {
+        writeText: vi.fn().mockImplementation((value: string) => {
+          copied = value
+          return Promise.resolve(true)
+        }),
+      },
     })
     await click(query(m.container, '.lc-rich-copy'))
     assert.equal(copied, 'Start with `subagent` now.\nStart with `subagent` now. Limit 8.\n\nSame')
@@ -212,10 +254,7 @@ describe('continuous system prompt document', () => {
   })
 
   test('renders changed headings lists and balanced inline markup without leaking raw html', async () => {
-    const systems = [
-      node(7, [{ name: 'x', order: 1, state: 'active', contentIndex: 0 }]),
-      node(8, [{ name: 'x', order: 1, state: 'active', contentIndex: 0 }]),
-    ]
+    const systems = [node(7, [{ name: 'x', order: 1, state: 'active', contentIndex: 0 }]), node(8, [{ name: 'x', order: 1, state: 'active', contentIndex: 0 }])]
     const epochs = new Map([
       [7, content('## Plan\n- old\nUse **bold** now\nUse **old** today')],
       [8, content('## Plan\n- new\nUse **bold** today\nUse **new** today')],
@@ -233,8 +272,36 @@ describe('continuous system prompt document', () => {
   test('handles paired headings standalone insertions uneven runs and unmatched inline markers', async () => {
     const section = (name: string, order: number, contentIndex: number): NonNullable<SystemPromptNode['sections']>[number] => ({ name, order, state: 'active', contentIndex })
     const systems = [
-      node(7, [section('x', 1, 0), section('y', 2, 1), section('z', 3, 2), section('w', 4, 3), section('h', 5, 4), section('i', 6, 5), section('q', 7, 6), section('r', 8, 7), section('s', 9, 8), section('v', 10, 9), section('t', 11, 10), section('u', 12, 11), section('m', 13, 12)]),
-      node(8, [section('x', 1, 0), section('y', 2, 1), section('z', 3, 2), section('w', 4, 3), section('h', 5, 4), section('i', 6, 5), section('q', 7, 6), section('r', 8, 7), section('s', 9, 8), section('v', 10, 9), section('t', 11, 10), section('u', 12, 11), section('m', 13, 12)]),
+      node(7, [
+        section('x', 1, 0),
+        section('y', 2, 1),
+        section('z', 3, 2),
+        section('w', 4, 3),
+        section('h', 5, 4),
+        section('i', 6, 5),
+        section('q', 7, 6),
+        section('r', 8, 7),
+        section('s', 9, 8),
+        section('v', 10, 9),
+        section('t', 11, 10),
+        section('u', 12, 11),
+        section('m', 13, 12),
+      ]),
+      node(8, [
+        section('x', 1, 0),
+        section('y', 2, 1),
+        section('z', 3, 2),
+        section('w', 4, 3),
+        section('h', 5, 4),
+        section('i', 6, 5),
+        section('q', 7, 6),
+        section('r', 8, 7),
+        section('s', 9, 8),
+        section('v', 10, 9),
+        section('t', 11, 10),
+        section('u', 12, 11),
+        section('m', 13, 12),
+      ]),
     ]
     const epochs = new Map([
       [7, content('## Old', '', 'old one\nold two', 'old one', '## Old', 'plain', 'Use `old` now', '- old', 'plain', '**', '', '- gone', '[old](https://old.example)')],
@@ -250,7 +317,12 @@ describe('continuous system prompt document', () => {
     let copied = ''
     Object.defineProperty(navigator, 'clipboard', {
       configurable: true,
-      value: { writeText: vi.fn().mockImplementation((value: string) => { copied = value; return Promise.resolve(true) }) },
+      value: {
+        writeText: vi.fn().mockImplementation((value: string) => {
+          copied = value
+          return Promise.resolve(true)
+        }),
+      },
     })
     await click(query(m.container, '.lc-rich-copy'))
     assertTextIncludesAll(copied, ['| N |\n| - |\n| x |', '- gone'], 'the copy keeps the table and the removed list row')
@@ -259,13 +331,13 @@ describe('continuous system prompt document', () => {
   })
 
   test('preserves fenced code tables quotes and links as complete markdown structures', async () => {
-    const systems = [
-      node(7, [{ name: 'x', order: 1, state: 'active', contentIndex: 0 }]),
-      node(8, [{ name: 'x', order: 1, state: 'active', contentIndex: 0 }]),
-    ]
+    const systems = [node(7, [{ name: 'x', order: 1, state: 'active', contentIndex: 0 }]), node(8, [{ name: 'x', order: 1, state: 'active', contentIndex: 0 }])]
     const before = '```ts\nconst n = 1\n```\n\n| A |\n| - |\n| old |\n\n> old\n\n> stable\n\n[old](https://old.example)'
     const after = '```ts\nconst n = 2\n```\n\n| A |\n| - |\n| new |\n\n> new\n\n> stable\n\n[new](https://new.example)'
-    const epochs = new Map([[7, content(before)], [8, content(after)]])
+    const epochs = new Map([
+      [7, content(before)],
+      [8, content(after)],
+    ])
     const m = await mountPrompt({}, { systems, epochs })
     const changed = query(m.container, '.lc-sys-changed')
     assertElementCount(changed, 'pre', 2)
@@ -277,10 +349,18 @@ describe('continuous system prompt document', () => {
     let copied = ''
     Object.defineProperty(navigator, 'clipboard', {
       configurable: true,
-      value: { writeText: vi.fn().mockImplementation((value: string) => { copied = value; return Promise.resolve(true) }) },
+      value: {
+        writeText: vi.fn().mockImplementation((value: string) => {
+          copied = value
+          return Promise.resolve(true)
+        }),
+      },
     })
     await click(query(m.container, '.lc-rich-copy'))
-    assert.equal(copied, '```ts\nconst n = 1\n```\n\n```ts\nconst n = 2\n```\n\n| A |\n| - |\n| old |\n\n| A |\n| - |\n| new |\n\n> old\n\n> new\n\n> stable\n\n[old](https://old.example)\n[new](https://new.example)')
+    assert.equal(
+      copied,
+      '```ts\nconst n = 1\n```\n\n```ts\nconst n = 2\n```\n\n| A |\n| - |\n| old |\n\n| A |\n| - |\n| new |\n\n> old\n\n> new\n\n> stable\n\n[old](https://old.example)\n[new](https://new.example)',
+    )
     await click(queryAll(m.container, '.lc-gran-btn').find(button => text(button) === 'Raw')!)
     await click(query(m.container, '.lc-rich-copy'))
     assert.equal(copied, '```ts\nconst n = 1\nconst n = 2\n```\n\n| A |\n| - |\n| old |\n| new |\n\n> old\n> new\n\n> stable\n\n[old](https://old.example)\n[new](https://new.example)')
@@ -295,41 +375,56 @@ describe('continuous system prompt document', () => {
   })
 
   test('shows the supplied note when no current rows exist and removed content is not ready', async () => {
-    const m = await mount(h('div', null, systemRowsElement({
-      rows: [],
-      currentSeq: null,
-      removedSystems: [node(99, undefined)],
-      contents: new Map(),
-      note: 'Missing prompt',
-      chip: null,
-      elemRow: () => h('div'),
-      keyOf: sys => String(sys.seq),
-      stampOf: () => null,
-      previewOf: () => '',
-      bodyOf: () => null,
-      t: kit.t,
-    })))
+    const m = await mount(
+      h(
+        'div',
+        null,
+        systemRowsElement({
+          rows: [],
+          currentSeq: null,
+          removedSystems: [node(99, undefined)],
+          contents: new Map(),
+          note: 'Missing prompt',
+          chip: null,
+          elemRow: () => h('div'),
+          keyOf: sys => String(sys.seq),
+          stampOf: () => null,
+          previewOf: () => '',
+          bodyOf: () => null,
+          t: kit.t,
+        }),
+      ),
+    )
     assert.ok(text(m.container).includes('Missing prompt'))
     await m.unmount()
   })
 
   test('renders an opaque removed system without a meaningless seq transition', async () => {
-    const m = await mount(h('div', null, systemRowsElement({
-      rows: [node(7, [{ name: 'x', order: 1, state: 'active', contentIndex: 0 }])],
-      promptRows: [node(7, [{ name: 'x', order: 1, state: 'active', contentIndex: 0 }])],
-      currentSeq: 7,
-      removedSystems: [node(20, undefined)],
-      delta: true,
-      contents: new Map([[7, content('Current')], [20, { system: 'legacy prompt', tools: [] }]]),
-      note: null,
-      chip: null,
-      elemRow: () => h('div'),
-      keyOf: sys => String(sys.seq),
-      stampOf: () => null,
-      previewOf: () => '',
-      bodyOf: () => null,
-      t: kit.t,
-    })))
+    const m = await mount(
+      h(
+        'div',
+        null,
+        systemRowsElement({
+          rows: [node(7, [{ name: 'x', order: 1, state: 'active', contentIndex: 0 }])],
+          promptRows: [node(7, [{ name: 'x', order: 1, state: 'active', contentIndex: 0 }])],
+          currentSeq: 7,
+          removedSystems: [node(20, undefined)],
+          delta: true,
+          contents: new Map([
+            [7, content('Current')],
+            [20, { system: 'legacy prompt', tools: [] }],
+          ]),
+          note: null,
+          chip: null,
+          elemRow: () => h('div'),
+          keyOf: sys => String(sys.seq),
+          stampOf: () => null,
+          previewOf: () => '',
+          bodyOf: () => null,
+          t: kit.t,
+        }),
+      ),
+    )
     const head = query(m.container, '.lc-sys-removed .lc-sys-block-head')
     assert.ok(text(head).includes('#20'))
     assert.equal(text(head).includes('→'), false)
@@ -378,7 +473,12 @@ describe('continuous system prompt document', () => {
     let copied = ''
     Object.defineProperty(navigator, 'clipboard', {
       configurable: true,
-      value: { writeText: vi.fn().mockImplementation((value: string) => { copied = value; return Promise.resolve(true) }) },
+      value: {
+        writeText: vi.fn().mockImplementation((value: string) => {
+          copied = value
+          return Promise.resolve(true)
+        }),
+      },
     })
     await click(query(m.container, '.lc-rich-copy'))
     assert.ok(copied.includes('old x'))
@@ -389,11 +489,11 @@ describe('continuous system prompt document', () => {
   })
 
   test('shows an empty delta when a new system event leaves text unchanged', async () => {
-    const systems = [
-      node(10, [{ name: 'x', order: 1, state: 'active', contentIndex: 0 }]),
-      node(20, [{ name: 'x', order: 1, state: 'active', contentIndex: 0 }]),
-    ]
-    const epochs = new Map([[10, content('same')], [20, content('same')]])
+    const systems = [node(10, [{ name: 'x', order: 1, state: 'active', contentIndex: 0 }]), node(20, [{ name: 'x', order: 1, state: 'active', contentIndex: 0 }])]
+    const epochs = new Map([
+      [10, content('same')],
+      [20, content('same')],
+    ])
     const m = await mountPrompt({}, { systems, epochs, requestSeq: 15 })
     await click(queryAll(m.container, '.lc-br-mode-ctl .lc-gran-btn').find(button => text(button) === 'Delta')!)
     await until(() => text(m.container).includes('No new or changed sections in this step'), 'empty delta is shown')
@@ -442,15 +542,15 @@ describe('continuous system prompt document', () => {
 
   test('a new uncached system epoch preserves the search and layout controls', async () => {
     const header = (text: string): HeaderEpochContent => ({ system: text, systemBlocks: [{ text }], tools: [] })
-    const section = (seq: number): SystemPromptNode => ({
-      seq, time: seq * 100, tokens: 40,
-      sections: [{ name: 'tool:example', order: 1100, state: 'active', contentIndex: 0 }],
-    })
+    const section = (seq: number): SystemPromptNode => ({ seq, time: seq * 100, tokens: 40, sections: [{ name: 'tool:example', order: 1100, state: 'active', contentIndex: 0 }] })
     let systems = [section(7)]
     let release: ((value: HeaderEpochContent) => void) | undefined
-    const fetchHeader = (seq: number): Promise<HeaderEpochContent | null> => seq === 7
-      ? Promise.resolve(header('Current UNIQUE guidance'))
-      : new Promise(resolve => { release = resolve })
+    const fetchHeader = (seq: number): Promise<HeaderEpochContent | null> =>
+      seq === 7
+        ? Promise.resolve(header('Current UNIQUE guidance'))
+        : new Promise(resolve => {
+            release = resolve
+          })
     const render = () => h(Browser, props({ data: data(systems), fetchHeader }))
     const m = await mount(render())
     try {
@@ -462,11 +562,18 @@ describe('continuous system prompt document', () => {
       systems = [...systems, section(101)]
       await m.update(render())
       await until(() => release !== undefined, 'new header read')
-      await act(async () => { release?.(header('New UNIQUE guidance')) })
+      await act(async () => {
+        release?.(header('New UNIQUE guidance'))
+      })
       await until(() => queryAll(m.container, '.lc-sys-document').length === 1, 'new prompt')
       assert.equal(query<HTMLInputElement>(m.container, '.lc-sys-document input').value, 'UNIQUE')
       assert.equal(query(m.container, 'button[aria-label="Flat"]').getAttribute('aria-pressed'), 'true')
-      assert.equal(queryAll(m.container, '.lc-gran-btn').find(button => text(button) === 'Raw')?.getAttribute('aria-pressed'), 'true')
+      assert.equal(
+        queryAll(m.container, '.lc-gran-btn')
+          .find(button => text(button) === 'Raw')
+          ?.getAttribute('aria-pressed'),
+        'true',
+      )
       assertElementText(m.container, '.lc-sys-find-nav .lc-find-count', '1/1')
     } finally {
       await m.unmount()
@@ -475,10 +582,24 @@ describe('continuous system prompt document', () => {
 
   test('a prompt update under an active search keeps the new text and clamps navigation', async () => {
     const rows = [node(7, [{ name: 'x', order: 1, state: 'active', contentIndex: 0 }])]
-    const render = (map: Map<number, HeaderEpochContent>) => h('div', null, systemRowsElement({
-      rows, currentSeq: 7, contents: map, note: null, chip: null, elemRow: () => h('div'),
-      keyOf: sys => String(sys.seq), stampOf: () => null, previewOf: () => '', bodyOf: () => h('div'), t: kit.t,
-    }))
+    const render = (map: Map<number, HeaderEpochContent>) =>
+      h(
+        'div',
+        null,
+        systemRowsElement({
+          rows,
+          currentSeq: 7,
+          contents: map,
+          note: null,
+          chip: null,
+          elemRow: () => h('div'),
+          keyOf: sys => String(sys.seq),
+          stampOf: () => null,
+          previewOf: () => '',
+          bodyOf: () => h('div'),
+          t: kit.t,
+        }),
+      )
     const m = await mount(render(new Map([[7, content('old model model model model')]])))
     try {
       const search = query<HTMLInputElement>(m.container, '.lc-sys-document input')
@@ -503,16 +624,16 @@ describe('continuous system prompt document', () => {
   })
 
   test('highlights and navigates matches when lowercasing changes offsets', async () => {
-    const m = await mountPrompt({}, {
-      systems: [node(10, undefined)],
-      epochs: new Map([[10, { system: 'x İX', tools: [] }]]),
-    })
+    const m = await mountPrompt({}, { systems: [node(10, undefined)], epochs: new Map([[10, { system: 'x İX', tools: [] }]]) })
     try {
       const search = query<HTMLInputElement>(m.container, '.lc-sys-document input')
       await typeText(search, 'x')
       const count = query(m.container, '.lc-sys-find-nav .lc-find-count')
       await until(() => text(count) === '1/2', 'both x matches are counted')
-      assert.deepEqual(queryAll(m.container, 'mark.lc-find-mark').map(mark => text(mark)), ['x', 'X'])
+      assert.deepEqual(
+        queryAll(m.container, 'mark.lc-find-mark').map(mark => text(mark)),
+        ['x', 'X'],
+      )
       await click(query(m.container, 'button[aria-label="Next Match"]'))
       assert.equal(text(count), '2/2')
       assertElementCount(m.container, 'mark.lc-find-mark-on', 1)
@@ -525,31 +646,54 @@ describe('continuous system prompt document', () => {
     const observers: { callback: IntersectionObserverCallback; targets: Element[] }[] = []
     class Observer {
       targets: Element[] = []
-      constructor(readonly callback: IntersectionObserverCallback) { observers.push(this) }
-      observe(target: Element): void { this.targets.push(target) }
+      constructor(readonly callback: IntersectionObserverCallback) {
+        observers.push(this)
+      }
+      observe(target: Element): void {
+        this.targets.push(target)
+      }
       unobserve(): void {}
       disconnect(): void {}
-      takeRecords(): IntersectionObserverEntry[] { return [] }
+      takeRecords(): IntersectionObserverEntry[] {
+        return []
+      }
     }
     vi.stubGlobal('IntersectionObserver', Observer)
     const rows = [node(7, [{ name: 'x', order: 1, state: 'active', contentIndex: 0 }])]
     const contents = new Map([[7, content('Run the tool\n\n```ts\nconst value = "UNIQUE"\n```')]])
-    const m = await mount(h('div', null, systemRowsElement({
-      rows, currentSeq: 7, contents, note: null, chip: null, elemRow: () => h('div'),
-      keyOf: sys => String(sys.seq), stampOf: () => null, previewOf: () => '', bodyOf: () => h('div'), t: kit.t,
-    })))
+    const m = await mount(
+      h(
+        'div',
+        null,
+        systemRowsElement({
+          rows,
+          currentSeq: 7,
+          contents,
+          note: null,
+          chip: null,
+          elemRow: () => h('div'),
+          keyOf: sys => String(sys.seq),
+          stampOf: () => null,
+          previewOf: () => '',
+          bodyOf: () => h('div'),
+          t: kit.t,
+        }),
+      ),
+    )
     try {
       const search = query<HTMLInputElement>(m.container, '.lc-sys-document input')
       await typeText(search, 'UNIQUE')
       await until(() => queryAll(m.container, 'mark.lc-find-mark').length === 1, 'code match marked')
       await act(async () => {
         for (const observer of observers) {
-          for (const target of observer.targets)
-            observer.callback([{ isIntersecting: true, target } as IntersectionObserverEntry], observer as unknown as IntersectionObserver)
+          for (const target of observer.targets) observer.callback([{ isIntersecting: true, target } as IntersectionObserverEntry], observer as unknown as IntersectionObserver)
         }
       })
       await until(() => queryAll(m.container, '.shiki').length === 1, 'the code block highlighted')
-      assert.deepEqual(queryAll(m.container, 'mark.lc-find-mark').map(mark => text(mark)), ['UNIQUE'])
+      assert.deepEqual(
+        queryAll(m.container, 'mark.lc-find-mark').map(mark => text(mark)),
+        ['UNIQUE'],
+      )
       assertElementText(m.container, '.lc-find-count', '1/1')
       assert.equal(text(m.container).split('UNIQUE').length - 1, 1, 'the rewritten code is not duplicated')
     } finally {
@@ -559,11 +703,11 @@ describe('continuous system prompt document', () => {
   })
 
   test('a reset banner remains visible when search filters its block', async () => {
-    const systems = [
-      { ...node(10, [{ name: 'reset-section', order: 1, state: 'active', contentIndex: 0 }]), reset: true },
-      node(20, [{ name: 'other', order: 2, state: 'active', contentIndex: 0 }]),
-    ]
-    const epochs = new Map([[10, content('exclusive reset text')], [20, content('second section')]])
+    const systems = [{ ...node(10, [{ name: 'reset-section', order: 1, state: 'active', contentIndex: 0 }]), reset: true }, node(20, [{ name: 'other', order: 2, state: 'active', contentIndex: 0 }])]
+    const epochs = new Map([
+      [10, content('exclusive reset text')],
+      [20, content('second section')],
+    ])
     const m = await mountPrompt({}, { systems, epochs })
     try {
       assert.ok(text(m.container).includes('#10 · RESET'))
@@ -582,7 +726,10 @@ describe('continuous system prompt document', () => {
     try {
       await typeText(query<HTMLInputElement>(m.container, '.lc-sys-document input'), 'Copy')
       await until(() => text(query(m.container, '.lc-find-count')) === '1/2', 'only prompt text matches')
-      assert.deepEqual(queryAll(m.container, 'mark.lc-find-mark').map(mark => text(mark)), ['Copy', 'Copy'])
+      assert.deepEqual(
+        queryAll(m.container, 'mark.lc-find-mark').map(mark => text(mark)),
+        ['Copy', 'Copy'],
+      )
       assert.equal(query(m.container, '[data-code-block-banner]').querySelector('mark'), null)
     } finally {
       await m.unmount()
@@ -590,11 +737,11 @@ describe('continuous system prompt document', () => {
   })
 
   test('a zero-token section update still clears the effective prompt text', async () => {
-    const systems = [
-      node(7, [{ name: 'x', order: 1, state: 'active', contentIndex: 0 }], 40),
-      node(8, [{ name: 'x', order: 1, state: 'active', contentIndex: 0 }], 0),
-    ]
-    const epochs = new Map([[7, content('old instructions')], [8, content('')]])
+    const systems = [node(7, [{ name: 'x', order: 1, state: 'active', contentIndex: 0 }], 40), node(8, [{ name: 'x', order: 1, state: 'active', contentIndex: 0 }], 0)]
+    const epochs = new Map([
+      [7, content('old instructions')],
+      [8, content('')],
+    ])
     const m = await mountPrompt({}, { systems, epochs })
     try {
       assert.ok(text(m.container).includes('cleared'))
@@ -606,11 +753,11 @@ describe('continuous system prompt document', () => {
   })
 
   test('a zero-token reset lifecycle epoch clears the prompt and shows its banner', async () => {
-    const systems = [
-      node(7, [{ name: 'x', order: 1, state: 'active', contentIndex: 0 }], 40),
-      { ...node(8, [], 0), reset: true },
-    ]
-    const epochs = new Map([[7, content('old instructions')], [8, content('')]])
+    const systems = [node(7, [{ name: 'x', order: 1, state: 'active', contentIndex: 0 }], 40), { ...node(8, [], 0), reset: true }]
+    const epochs = new Map([
+      [7, content('old instructions')],
+      [8, content('')],
+    ])
     const m = await mountPrompt({}, { systems, epochs })
     try {
       assert.ok(text(m.container).includes('#8 · RESET'))
@@ -650,22 +797,28 @@ describe('continuous system prompt document', () => {
 
   test('handles clipboard failure, repeated copies and timer cleanup', async () => {
     vi.useFakeTimers()
-    const writeText = vi.fn()
-      .mockRejectedValueOnce(new Error('denied'))
-      .mockResolvedValue(undefined)
+    const writeText = vi.fn().mockRejectedValueOnce(new Error('denied')).mockResolvedValue(undefined)
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } })
     const m = await mountPrompt()
     const copy = query(m.container, '.lc-sys-document .lc-rich-copy')
     await click(copy)
-    await act(async () => { await vi.advanceTimersByTimeAsync(0) })
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0)
+    })
     assert.equal(copy.getAttribute('aria-label'), 'Copy failed')
     assert.ok(queryAll(m.container, '[role="status"]').some(el => text(el) === 'Copy failed'))
     await click(copy)
-    await act(async () => { await vi.advanceTimersByTimeAsync(0) })
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0)
+    })
     assert.equal(copy.getAttribute('aria-label'), 'Copied')
     await click(copy)
-    await act(async () => { await vi.advanceTimersByTimeAsync(0) })
-    await act(async () => { await vi.advanceTimersByTimeAsync(1200) })
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0)
+    })
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1200)
+    })
     assert.equal(copy.getAttribute('aria-label'), 'Copy current view')
     await m.unmount()
   })
@@ -675,15 +828,22 @@ describe('continuous system prompt document', () => {
     let resolveWrite: (() => void) | undefined
     Object.defineProperty(navigator, 'clipboard', {
       configurable: true,
-      value: { writeText: () => new Promise<void>(resolve => { resolveWrite = resolve }) },
+      value: {
+        writeText: () =>
+          new Promise<void>(resolve => {
+            resolveWrite = resolve
+          }),
+      },
     })
     const m = await mountPrompt()
     await click(query(m.container, '.lc-sys-document .lc-rich-copy'))
     await m.unmount()
-    await act(async () => { resolveWrite?.(); await Promise.resolve() })
+    await act(async () => {
+      resolveWrite?.()
+      await Promise.resolve()
+    })
     assert.equal(vi.getTimerCount(), 0)
   })
-
 })
 
 afterEach(() => {

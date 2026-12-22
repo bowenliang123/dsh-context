@@ -35,14 +35,14 @@ const DSH_REPO = process.env.DSH_REPO || join(homedir(), 'dev', 'deepseek-harnes
 const TMP = join(fileURLToPath(new URL('..', import.meta.url)), '.tmp')
 mkdirSync(TMP, { recursive: true })
 const dir = mkdtempSync(join(TMP, 'dsh-diff-fold-'))
-process.on('exit', () => { rmSync(dir, { recursive: true, force: true }) })
+process.on('exit', () => {
+  rmSync(dir, { recursive: true, force: true })
+})
 const TM = join(DSH_REPO, 'packages/llm/token-meter/src')
 for (const file of ['breakdown-projection.ts', 'estimate.ts', 'projection.ts', 'surface-fold.ts']) {
   writeFileSync(join(dir, file), readFileSync(join(TM, file)))
 }
-const { contextBreakdownProjectionDefinition } = await import(pathToFileURL(join(dir, 'breakdown-projection.ts')).href) as {
-  contextBreakdownProjectionDefinition: BreakdownDefinition
-}
+const { contextBreakdownProjectionDefinition } = (await import(pathToFileURL(join(dir, 'breakdown-projection.ts')).href)) as { contextBreakdownProjectionDefinition: BreakdownDefinition }
 
 /** The image-pricing divergence: per image block with known dims, the official calculator price minus the meter's JSON price of the whole
  * block; unknown dims price identically. */
@@ -73,11 +73,17 @@ if (files.length === 0) {
 
 let failed = 0
 for (const file of files) {
-  const lines = readFileSync(file, 'utf8').split('\n').filter(l => l.trim() !== '')
+  const lines = readFileSync(file, 'utf8')
+    .split('\n')
+    .filter(l => l.trim() !== '')
   const events: TimelineEvent[] = []
   for (const line of lines) {
     let ev: unknown
-    try { ev = JSON.parse(line) } catch { continue }
+    try {
+      ev = JSON.parse(line)
+    } catch {
+      continue
+    }
     if (ev !== null && typeof ev === 'object' && typeof (ev as { seq?: unknown }).seq === 'number') events.push(ev as TimelineEvent)
   }
   if (events.length === 0) {
@@ -107,7 +113,10 @@ for (const file of files) {
       shadowedSeqs = Array.isArray(shadowed) ? shadowed.filter((seq): seq is number => typeof seq === 'number') : null
       continue
     }
-    if (!isSurfaceEvent(ev as never)) { shadowedSeqs = null; continue }
+    if (!isSurfaceEvent(ev as never)) {
+      shadowedSeqs = null
+      continue
+    }
     const msg = deriveEventMessage(ev as never)
     const delta = msg === null ? 0 : imageDeltaOf(msg.content)
     const range = replaceRangeOf(ev.surfaceOp)
@@ -124,16 +133,12 @@ for (const file of files) {
   }
   const imageDelta = live.reduce((sum, n) => sum + n.delta, 0)
 
-  const match = view.current.system === breakdown.systemTokens
-    && view.current.tools === breakdown.toolsTokens
-    && surfaceTotal === breakdown.messageTokens + imageDelta
+  const match = view.current.system === breakdown.systemTokens && view.current.tools === breakdown.toolsTokens && surfaceTotal === breakdown.messageTokens + imageDelta
   if (!match) failed = 1
   console.log(
-    `${(match ? 'MATCH    ' : 'MISMATCH ')
-    + file
-     } official=${String(breakdown.systemTokens)}/${String(breakdown.toolsTokens)}/${String(breakdown.messageTokens)
-     } plugin=${String(view.current.system)}/${String(view.current.tools)}/${String(surfaceTotal)
-     }${imageDelta !== 0 ? ` imageDelta=${String(imageDelta)}` : ''}`,
+    `${(match ? 'MATCH    ' : 'MISMATCH ') + file} official=${String(breakdown.systemTokens)}/${String(breakdown.toolsTokens)}/${String(
+      breakdown.messageTokens,
+    )} plugin=${String(view.current.system)}/${String(view.current.tools)}/${String(surfaceTotal)}${imageDelta !== 0 ? ` imageDelta=${String(imageDelta)}` : ''}`,
   )
 }
 process.exit(failed)

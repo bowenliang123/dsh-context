@@ -5,14 +5,7 @@ export default defineConfig({
   test: {
     reporters: ['dot'],
     projects: [
-      {
-        test: {
-          name: 'host',
-          include: ['tests/host/**/*.spec.ts', 'tests/shared/**/*.spec.ts'],
-          environment: 'node',
-          testTimeout: 30_000,
-        },
-      },
+      { test: { name: 'host', include: ['tests/host/**/*.spec.ts', 'tests/shared/**/*.spec.ts'], environment: 'node', testTimeout: 30_000 } },
       {
         // The inlined primitives dist references a sourcemap it does not ship; vite's warning is noise.
         logLevel: 'error',
@@ -36,12 +29,7 @@ export default defineConfig({
       },
       {
         // Exercises the BUILT plugin and skips cleanly when lib/ is absent. The matrix also needs a dsh checkout (env DSH_REPO), and its first run per baseline installs the tag's vendored cordis into .tmp/compat — hence the timeout.
-        test: {
-          name: 'compat',
-          include: ['tests/compat/**/*.spec.ts'],
-          environment: 'node',
-          testTimeout: 120_000,
-        },
+        test: { name: 'compat', include: ['tests/compat/**/*.spec.ts'], environment: 'node', testTimeout: 120_000 },
       },
     ],
     coverage: {

@@ -1,20 +1,17 @@
 import assert from 'node:assert/strict'
 import { resolveBounds, type Config } from '../../../src/host/config'
 import { applyTimeline, type TimelineEvent, type TimelineState } from '../../../src/host/fold'
-import type { ContextTimeline, RequestRecord } from '../../../src/shared/types'
-import { buildTimelineView } from '../../../src/host/foldWire'
 import { createTimelineState } from '../../../src/host/foldState'
+import { buildTimelineView } from '../../../src/host/foldWire'
 import { createContextTimelineDefinition } from '../../../src/host/timeline'
+import type { ContextTimeline, RequestRecord } from '../../../src/shared/types'
 
 interface TimelineDefLike {
   key: string
   stateSchema: { parse(value: unknown): unknown; safeParse(value: unknown): { success: boolean; error?: { issues: unknown[] } } }
   init(): TimelineState
   apply(state: TimelineState, event: TimelineEvent): TimelineState
-  wire: {
-    viewSchema: { parse(value: unknown): unknown; safeParse(value: unknown): { success: boolean } }
-    view(state: TimelineState): ContextTimeline
-  }
+  wire: { viewSchema: { parse(value: unknown): unknown; safeParse(value: unknown): { success: boolean } }; view(state: TimelineState): ContextTimeline }
 }
 
 export function timelineDef(config?: Config, slim = false): TimelineDefLike {
@@ -34,10 +31,15 @@ export function fullDef(config?: Config, slim = false): TimelineDefLike {
 
 export function snapshotJson(value: unknown, ancestors: Set<object> = new Set()): unknown {
   switch (typeof value) {
-    case 'string': case 'boolean': return value
-    case 'number': return Number.isFinite(value) ? value : undefined
-    case 'object': break
-    default: return undefined
+    case 'string':
+    case 'boolean':
+      return value
+    case 'number':
+      return Number.isFinite(value) ? value : undefined
+    case 'object':
+      break
+    default:
+      return undefined
   }
   if (value === null) return null
   if (ancestors.has(value)) return undefined

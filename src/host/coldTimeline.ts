@@ -1,14 +1,14 @@
 import type { Context } from '@deepseek-ai/cordis'
 import type { SessionEvent } from '@deepseek-ai/dsh-session'
 import type { HeaderRecord } from '../shared/types'
-import type { FoldBounds } from './config'
 import { type ColdReadGate, makeColdReadGate } from './coldRead'
+import type { FoldBounds } from './config'
 import { foldLog } from './detailShadow'
-import { stateBytesOf, type TimelineState } from './foldState'
 import { makeFoldCache } from './foldCache'
+import { stateBytesOf, type TimelineState } from './foldState'
 import { createContextHeadersDefinition, headerRecordsOf } from './headers'
-import { asRecord } from './record'
 import { leaseOf, observeOf, revisionOf } from './postRoute'
+import { asRecord } from './record'
 import { serviceIdentityOf } from './serviceIdentity'
 
 export interface ColdTimelineStateEntry {
@@ -52,20 +52,14 @@ function headersOfEvents(events: readonly unknown[], resolve?: (name: string) =>
   const definition = createContextHeadersDefinition(resolve)
   let state = definition.init()
   for (const event of events) {
-    if (event !== null && typeof event === 'object' && typeof (event as { type?: unknown }).type === 'string')
-      state = definition.apply(state, event as never)
+    if (event !== null && typeof event === 'object' && typeof (event as { type?: unknown }).type === 'string') state = definition.apply(state, event as never)
   }
   return headerRecordsOf(state, resolve)
 }
 
 export function createColdTimelineStates(ctx: Context, bounds: FoldBounds, options: ColdTimelineStatesOptions = {}): ColdTimelineStates {
   const coldReads = options.coldReads ?? makeColdReadGate()
-  const cache = makeFoldCache<CachedEntry>(ctx, {
-    maxEntries: STATE_CACHE_MAX,
-    maxBytes: STATE_CACHE_BYTES,
-    bytesOf: entry => stateBytesOf(entry.state),
-    idleMs: options.idleSweepMs,
-  })
+  const cache = makeFoldCache<CachedEntry>(ctx, { maxEntries: STATE_CACHE_MAX, maxBytes: STATE_CACHE_BYTES, bytesOf: entry => stateBytesOf(entry.state), idleMs: options.idleSweepMs })
   return {
     touch(): void {
       cache.touch()
@@ -84,9 +78,7 @@ export function createColdTimelineStates(ctx: Context, bounds: FoldBounds, optio
           const observedRevision = revisionOf(observation)
           const revision = observedRevision ?? coldCursorOf(events)
           const header = asRecord(asRecord(observation)?.header) ?? undefined
-          const cached = cache.get(sessionId, entry => entry.revision === revision
-            && entry.persistence === persistence
-            && (!trustedOnly || entry.trusted))
+          const cached = cache.get(sessionId, entry => entry.revision === revision && entry.persistence === persistence && (!trustedOnly || entry.trusted))
           if (cached !== undefined) return { state: cached.state, headers: cached.headers, header }
           const state = (await foldLog(events as SessionEvent[], bounds)).state
           const headers = headersOfEvents(events, options.resolve)
@@ -96,7 +88,7 @@ export function createColdTimelineStates(ctx: Context, bounds: FoldBounds, optio
           release()
         }
       }
-      return await coldReads.admit(read) ?? null
+      return (await coldReads.admit(read)) ?? null
     },
   }
 }

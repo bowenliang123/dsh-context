@@ -67,10 +67,7 @@ describe('deltaOf', () => {
     const calls: { url: string; init: RequestInit }[] = []
     vi.stubGlobal('fetch', (url: string, init: RequestInit) => {
       calls.push({ url, init })
-      return Promise.resolve(new Response(JSON.stringify({ ok: true, value: payload() }), {
-        status: 200,
-        headers: { 'content-type': 'application/json' },
-      }))
+      return Promise.resolve(new Response(JSON.stringify({ ok: true, value: payload() }), { status: 200, headers: { 'content-type': 'application/json' } }))
     })
     const value = await makeDeltaFetcher('s1')?.(20, 10)
     assert.ok(value !== null && value !== undefined)

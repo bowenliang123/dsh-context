@@ -1,11 +1,11 @@
-import { afterEach } from 'vitest'
+import assert from 'node:assert/strict'
 import { act, type ReactElement, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
-import assert from 'node:assert/strict'
+import { afterEach } from 'vitest'
 import { DICTS, type Translate } from '../../../src/client/i18n'
 import { makeViewKit, type ViewKit } from '../../../src/client/viewkit'
-import type { SurfaceNode } from '../../../src/shared/types'
 import { systemOf, type Assembled } from '../../../src/shared/assemble'
+import type { SurfaceNode } from '../../../src/shared/types'
 export { assertArrayIncludesAll, assertTextIncludesAll } from '../../assertions'
 
 export function assembled(over: Partial<Assembled> = {}, live = true): Assembled {
@@ -88,7 +88,9 @@ export function pinScroll(el: HTMLElement, initial = 0): void {
   Object.defineProperty(el, 'scrollTop', {
     configurable: true,
     get: () => value,
-    set: (next: number) => { value = next },
+    set: (next: number) => {
+      value = next
+    },
   })
 }
 
@@ -120,9 +122,13 @@ export async function until(fn: () => boolean, message: string, attempts = 400):
 }
 
 export function silenceWindowErrors(): () => void {
-  const onError = (e: Event) => { e.preventDefault() }
+  const onError = (e: Event) => {
+    e.preventDefault()
+  }
   window.addEventListener('error', onError)
-  return () => { window.removeEventListener('error', onError) }
+  return () => {
+    window.removeEventListener('error', onError)
+  }
 }
 
 export function text(container: HTMLElement): string {
@@ -181,7 +187,11 @@ export function assertElementMissing(container: ParentNode, selector: string, me
 
 export function assertElementHasClasses(container: ParentNode, selector: string, expected: readonly string[], message?: string): void {
   const classList = query(container, selector).classList
-  assert.deepEqual(expected.filter(name => !classList.contains(name)), [], message ?? `${selector} classes: ${classList.value}`)
+  assert.deepEqual(
+    expected.filter(name => !classList.contains(name)),
+    [],
+    message ?? `${selector} classes: ${classList.value}`,
+  )
 }
 
 export function assertElementAttribute(container: ParentNode, selector: string, name: string, expected: string | null, message?: string): void {
@@ -189,10 +199,7 @@ export function assertElementAttribute(container: ParentNode, selector: string, 
 }
 
 export function pinRect(el: Element, width: number, height = 0): void {
-  Object.defineProperty(el, 'getBoundingClientRect', {
-    configurable: true,
-    value: () => ({ left: 0, top: 0, width, height, right: width, bottom: height }),
-  })
+  Object.defineProperty(el, 'getBoundingClientRect', { configurable: true, value: () => ({ left: 0, top: 0, width, height, right: width, bottom: height }) })
 }
 
 export function domRect(left: number, top: number, width: number, height: number): DOMRect {
@@ -243,16 +250,17 @@ export async function keydown(key: string, target: HTMLElement | Window = window
   })
 }
 
-export async function press(
-  target: HTMLElement,
-  init: KeyboardEventInit,
-): Promise<{ ev: KeyboardEvent; reachedDocument: boolean }> {
+export async function press(target: HTMLElement, init: KeyboardEventInit): Promise<{ ev: KeyboardEvent; reachedDocument: boolean }> {
   let reachedDocument = false
-  const listener = (): void => { reachedDocument = true }
+  const listener = (): void => {
+    reachedDocument = true
+  }
   document.addEventListener('keydown', listener)
   const ev = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init })
   try {
-    await act(async () => { target.dispatchEvent(ev) })
+    await act(async () => {
+      target.dispatchEvent(ev)
+    })
   } finally {
     document.removeEventListener('keydown', listener)
   }
@@ -269,36 +277,35 @@ export class ControlledResizeObserver {
   static all: ControlledResizeObserver[] = []
   readonly targets: Element[] = []
 
-  constructor(readonly callback: ResizeObserverCallback) { ControlledResizeObserver.all.push(this) }
+  constructor(readonly callback: ResizeObserverCallback) {
+    ControlledResizeObserver.all.push(this)
+  }
 
-  static reset(): void { ControlledResizeObserver.all = [] }
+  static reset(): void {
+    ControlledResizeObserver.all = []
+  }
 
-  static rowObserver(
-    matches: (target: Element) => boolean = target => (target as HTMLElement).dataset?.row !== undefined,
-  ): ControlledResizeObserver {
+  static rowObserver(matches: (target: Element) => boolean = target => (target as HTMLElement).dataset?.row !== undefined): ControlledResizeObserver {
     const found = ControlledResizeObserver.all.find(entry => entry.targets.some(matches))
     if (found === undefined) throw new Error('no row observer')
     return found
   }
 
-  observe(target: Element): void { this.targets.push(target) }
+  observe(target: Element): void {
+    this.targets.push(target)
+  }
 
   unobserve(target: Element): void {
     const at = this.targets.indexOf(target)
     if (at >= 0) this.targets.splice(at, 1)
   }
 
-  disconnect(): void { this.targets.length = 0 }
+  disconnect(): void {
+    this.targets.length = 0
+  }
 
   settle(height: number, target: Element | undefined = this.targets[0], border = true, inlineSize = 400): void {
-    this.callback(
-      [{
-        target,
-        ...border ? { borderBoxSize: [{ blockSize: height, inlineSize }] } : {},
-        contentRect: { height },
-      } as unknown as ResizeObserverEntry],
-      this,
-    )
+    this.callback([{ target, ...(border ? { borderBoxSize: [{ blockSize: height, inlineSize }] } : {}), contentRect: { height } } as unknown as ResizeObserverEntry], this)
   }
 }
 
@@ -307,12 +314,16 @@ export function stubResizeObserverCallbacks(): (() => void)[] {
   const holder = globalThis as { ResizeObserver?: unknown }
   const saved = holder.ResizeObserver
   holder.ResizeObserver = class {
-    constructor(callback: () => void) { callbacks.push(callback) }
+    constructor(callback: () => void) {
+      callbacks.push(callback)
+    }
     observe(): void {}
     unobserve(): void {}
     disconnect(): void {}
   }
-  restorers.push(() => { holder.ResizeObserver = saved })
+  restorers.push(() => {
+    holder.ResizeObserver = saved
+  })
   return callbacks
 }
 

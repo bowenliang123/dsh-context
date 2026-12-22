@@ -34,7 +34,9 @@ export function settleReveal(el: HTMLElement, align: () => boolean, budget = 90)
   let lastLeft = el.scrollLeft
   let ticks = 0
   let active = true
-  const stop = (): void => { active = false }
+  const stop = (): void => {
+    active = false
+  }
   const detach = (): void => {
     el.removeEventListener('wheel', stop)
     el.removeEventListener('touchstart', stop)
@@ -92,8 +94,7 @@ export function revealInScrollParent(anchor: Element, behavior: ScrollBehavior =
 
 function scrollerInCard(card: Element, row: Element): HTMLElement | null {
   let scroller: HTMLElement | null = row.parentElement
-  while (scroller !== null && scroller !== card && scroller.scrollHeight <= scroller.clientHeight)
-    scroller = scroller.parentElement
+  while (scroller !== null && scroller !== card && scroller.scrollHeight <= scroller.clientHeight) scroller = scroller.parentElement
   return scroller === null || scroller === card ? null : scroller
 }
 

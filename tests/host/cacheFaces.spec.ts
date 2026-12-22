@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
-import { describe, test } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
+import { describe, test } from 'vitest'
 import { watchActivityBackfill } from '../../src/host/backfill'
 import { cachedFaceOf } from '../../src/host/faces'
 import { captureLogs, connectionOf, FAST_PACING, fakeState, trigger, until, type RouteBox } from './helpers/backfill'
@@ -10,10 +10,15 @@ describe('cachedFaceOf', () => {
     const cache = { cachedSnapshot: () => ({ values: {} }) }
     assert.equal(cachedFaceOf(cache, {}), cache)
     const fromCache: unknown[] = []
-    const adapted = cachedFaceOf({}, { getProjectionsFromCache: (header: unknown, keys: unknown, options: unknown) => {
-      fromCache.push([header, keys, options])
-      return { asOfSeq: 9, values: { contextTimeline: { ok: true } } }
-    } })
+    const adapted = cachedFaceOf(
+      {},
+      {
+        getProjectionsFromCache: (header: unknown, keys: unknown, options: unknown) => {
+          fromCache.push([header, keys, options])
+          return { asOfSeq: 9, values: { contextTimeline: { ok: true } } }
+        },
+      },
+    )
     assert.deepEqual(adapted?.cachedSnapshot({ id: 'a' }, ['contextTimeline']), { asOfSeq: 9, values: { contextTimeline: { ok: true } } })
     assert.deepEqual(fromCache, [[{ id: 'a' }, ['contextTimeline'], { acceptLowerFormatVersion: true }]])
     assert.equal(cachedFaceOf(undefined, {}), undefined)
@@ -30,8 +35,7 @@ describe('the rc.1-shaped cold fold', () => {
     ctx.provide('connection', connectionOf(route))
     ctx.provide('sessionQuery', { listSessions: async () => state.listed })
     ctx.provide('sessionProjectionCache', {
-      cachedSnapshot: (header: { id: string }) =>
-        state.served.has(header.id) ? { asOfSeq: 0, values: { contextActivity: { days: {} }, contextTimeline: { ok: true } } } : undefined,
+      cachedSnapshot: (header: { id: string }) => (state.served.has(header.id) ? { asOfSeq: 0, values: { contextActivity: { days: {} }, contextTimeline: { ok: true } } } : undefined),
     })
     ctx.provide('sessionPersistence', {
       open: async (id: string) => {
@@ -48,11 +52,15 @@ describe('the rc.1-shaped cold fold', () => {
     const lines = captureLogs(ctx)
     const handle = watchActivityBackfill(ctx, undefined, FAST_PACING, { config: {} })
     await trigger(route)
-    await until(() => handle.coverage().complete ? true : undefined, 'the inline fold completed the pass')
+    await until(() => (handle.coverage().complete ? true : undefined), 'the inline fold completed the pass')
     handle()
     assert.deepEqual(state.coldReads, ['a'])
     assert.deepEqual(lines.filter(l => l.level === 'info' && l.text.includes('backfilled for 1 session(s)')).length, 1)
-    assert.deepEqual(lines.filter(l => l.level === 'warn'), [], 'the inline fold never warns')
+    assert.deepEqual(
+      lines.filter(l => l.level === 'warn'),
+      [],
+      'the inline fold never warns',
+    )
   })
 
   test('the inline fold is refused without a config and without coldSnapshot', async () => {
@@ -61,9 +69,7 @@ describe('the rc.1-shaped cold fold', () => {
     const route: RouteBox = {}
     ctx.provide('connection', connectionOf(route))
     ctx.provide('sessionQuery', { listSessions: async () => state.listed })
-    ctx.provide('sessionProjectionCache', {
-      cachedSnapshot: () => {},
-    })
+    ctx.provide('sessionProjectionCache', { cachedSnapshot: () => {} })
     ctx.provide('sessionPersistence', {
       open: async () => ({ header: { id: 'a', version: 1, createdAt: 1, cwd: '/repo/a', isSeeded: false }, inheritedEventCount: 0, read: async () => ({ events: [] }), close: async () => {} }),
     })
@@ -81,24 +87,17 @@ describe('the rc.1-shaped cold fold', () => {
     const route: RouteBox = {}
     ctx.provide('connection', connectionOf(route))
     ctx.provide('sessionQuery', { listSessions: async () => state.listed })
-    ctx.provide('sessionProjectionCache', {
-      cachedSnapshot: () => {},
-    })
+    ctx.provide('sessionProjectionCache', { cachedSnapshot: () => {} })
     ctx.provide('sessionPersistence', {
       open: async (id: string) => {
         state.coldReads.push(id)
-        return {
-          header: { id, version: 1, createdAt: 1, cwd: `/repo/${id}`, isSeeded: false },
-          inheritedEventCount: 0,
-          read: async () => ({ events: [] }),
-          close: async () => {},
-        }
+        return { header: { id, version: 1, createdAt: 1, cwd: `/repo/${id}`, isSeeded: false }, inheritedEventCount: 0, read: async () => ({ events: [] }), close: async () => {} }
       },
     })
     ctx.provide('sessions', {})
     const handle = watchActivityBackfill(ctx, undefined, FAST_PACING, { config: {} })
     await trigger(route)
-    await until(() => handle.coverage().complete ? true : undefined, 'the empty inline fold completed')
+    await until(() => (handle.coverage().complete ? true : undefined), 'the empty inline fold completed')
     handle()
     assert.deepEqual(state.coldReads, ['a'])
   })

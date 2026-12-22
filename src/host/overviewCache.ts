@@ -1,13 +1,13 @@
 import { readFile, rm, stat } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { NODE_ATOMIC_FS, storagePathOf, writeFileAtomic } from './storage'
-import { hostSessionFromMaterialization, parseSessionMaterialization, stableHashOf, type HostSession, type SessionMaterialization } from './overviewCorpus'
-import { asRecord } from './record'
-import { optionalNumOf } from './overviewDecode'
 import { ACTIVITY_STATE_VERSION } from './activity'
-import { TIMELINE_STATE_VERSION } from './timeline'
 import { resolveBounds, type Config } from './config'
+import { hostSessionFromMaterialization, parseSessionMaterialization, stableHashOf, type HostSession, type SessionMaterialization } from './overviewCorpus'
+import { optionalNumOf } from './overviewDecode'
+import { asRecord } from './record'
+import { NODE_ATOMIC_FS, storagePathOf, writeFileAtomic } from './storage'
+import { TIMELINE_STATE_VERSION } from './timeline'
 
 export const OVERVIEW_CACHE_FORMAT = 3
 export const OVERVIEW_CACHE_FILE = 'overview-cache.v3'
@@ -38,9 +38,15 @@ function sameVersions(left: OverviewFoldVersions | undefined, right: OverviewFol
 
 function parseVersions(value: unknown): OverviewFoldVersions | undefined {
   const data = asRecord(value)
-  if (data === null || typeof data.timeline !== 'number' || !Number.isSafeInteger(data.timeline)
-    || typeof data.activity !== 'number' || !Number.isSafeInteger(data.activity)
-    || typeof data.config !== 'string') return undefined
+  if (
+    data === null ||
+    typeof data.timeline !== 'number' ||
+    !Number.isSafeInteger(data.timeline) ||
+    typeof data.activity !== 'number' ||
+    !Number.isSafeInteger(data.activity) ||
+    typeof data.config !== 'string'
+  )
+    return undefined
   return { timeline: data.timeline, activity: data.activity, config: data.config }
 }
 
@@ -67,7 +73,9 @@ const NODE_FS: CacheFs = {
   writeFile: (path, data) => NODE_ATOMIC_FS.writeFile(path, data),
   rename: (from, to) => NODE_ATOMIC_FS.rename(from, to),
   mkdir: path => NODE_ATOMIC_FS.mkdir(path),
-  rm: async path => { await rm(path, { force: true }) },
+  rm: async path => {
+    await rm(path, { force: true })
+  },
 }
 
 interface FileIdentity {
@@ -161,21 +169,14 @@ export interface OverviewCacheOptions {
 export interface OverviewCache {
   load(currentIds: ReadonlySet<string>, known?: ReadonlyMap<string, DurableIdentity | null>, host?: StatHost): Promise<OverviewCacheLoad>
   probe(currentIds: ReadonlySet<string>, host?: StatHost): Promise<OverviewCacheProbe>
-  refresh(
-    currentIds: ReadonlySet<string>,
-    known: ReadonlyMap<string, DurableIdentity | null>,
-    host?: StatHost,
-  ): Promise<OverviewCacheRefresh>
+  refresh(currentIds: ReadonlySet<string>, known: ReadonlyMap<string, DurableIdentity | null>, host?: StatHost): Promise<OverviewCacheRefresh>
   capture(ids: readonly string[], host: StatHost): Promise<Map<string, DurableIdentity | null>>
   save(records: readonly CachedSession[], retain?: ReadonlySet<string>): Promise<boolean>
   flush(): Promise<void>
   dispose(): Promise<void>
 }
 
-export function overviewCachePath(
-  env: Record<string, string | undefined> = process.env,
-  home: string = homedir(),
-): string {
+export function overviewCachePath(env: Record<string, string | undefined> = process.env, home: string = homedir()): string {
   return storagePathOf(OVERVIEW_CACHE_FILE, env, home)
 }
 
@@ -187,8 +188,7 @@ export function identityKey(identity: DurableIdentity | null | undefined): strin
 
 function sameIdentity(left: DurableIdentity | null, right: DurableIdentity | null): boolean {
   if (left === null || right === null) return left === right
-  if (isRevisionIdentity(left) || isRevisionIdentity(right))
-    return isRevisionIdentity(left) && isRevisionIdentity(right) && left.revision === right.revision
+  if (isRevisionIdentity(left) || isRevisionIdentity(right)) return isRevisionIdentity(left) && isRevisionIdentity(right) && left.revision === right.revision
   return left.path === right.path && left.sizeBytes === right.sizeBytes && left.mtimeMs === right.mtimeMs
 }
 
@@ -222,7 +222,7 @@ function recordOf(value: unknown): CanonicalRecord | undefined {
 }
 
 function shardOf(id: string): number {
-  return stableHashOf([id]) & SHARD_COUNT - 1
+  return stableHashOf([id]) & (SHARD_COUNT - 1)
 }
 
 function shardPath(root: string, shard: number): string {
@@ -329,11 +329,13 @@ export function createOverviewCache(options: OverviewCacheOptions = {}): Overvie
 
   const removeLegacy = async (): Promise<void> => {
     if (fs.rm === undefined) return
-    await Promise.all(LEGACY_CACHE_FILES.map(async file => {
-      try {
-        await fs.rm?.(join(dirname(path), file))
-      } catch {}
-    }))
+    await Promise.all(
+      LEGACY_CACHE_FILES.map(async file => {
+        try {
+          await fs.rm?.(join(dirname(path), file))
+        } catch {}
+      }),
+    )
   }
 
   const drain = async (): Promise<boolean> => {
@@ -349,10 +351,8 @@ export function createOverviewCache(options: OverviewCacheOptions = {}): Overvie
       }
       const batch = active
       const shards = new Set<number>()
-      if (batch.retain !== null)
-        for (let shard = 0; shard < SHARD_COUNT; shard++) shards.add(shard)
-      else
-        for (const descriptor of batch.records.values()) shards.add(descriptor.shard)
+      if (batch.retain !== null) for (let shard = 0; shard < SHARD_COUNT; shard++) shards.add(shard)
+      else for (const descriptor of batch.records.values()) shards.add(descriptor.shard)
       const results = await inBatchesSet(shards, async shard => writeShard(batch, shard))
       batches++
       if (!results) {
@@ -414,7 +414,7 @@ export function createOverviewCache(options: OverviewCacheOptions = {}): Overvie
       const bytes = pending.bytes - (previous?.bytes ?? 0) + descriptor.bytes
       const records = pending.records.size - (previous === undefined ? 0 : 1) + 1
       const oversizedAlone = descriptor.bytes > maxPendingBytes && pending.records.size === 0
-      if (records <= maxPendingRecords && bytes <= maxPendingBytes || oversizedAlone) {
+      if ((records <= maxPendingRecords && bytes <= maxPendingBytes) || oversizedAlone) {
         pending.records.set(descriptor.id, descriptor)
         acceptedSequences.set(descriptor.id, descriptor.sequence)
         pending.bytes = bytes
@@ -423,15 +423,14 @@ export function createOverviewCache(options: OverviewCacheOptions = {}): Overvie
         return true
       }
       void requestDrain()
-      if (!await waitForCapacity()) return false
+      if (!(await waitForCapacity())) return false
     }
   }
 
   const applyOverlay = (records: Map<string, CanonicalRecord>, batch: Batch | null, ids: ReadonlySet<string>): void => {
     if (batch === null) return
     if (batch.retain !== null) {
-      for (const id of records.keys())
-        if (!batch.retain.has(id)) records.delete(id)
+      for (const id of records.keys()) if (!batch.retain.has(id)) records.delete(id)
     }
     for (const descriptor of batch.records.values()) {
       if (!ids.has(descriptor.id) || prunedBy(batch, descriptor)) continue
@@ -450,8 +449,7 @@ export function createOverviewCache(options: OverviewCacheOptions = {}): Overvie
       for (const id of ids) shards.add(shardOf(id))
       await inBatches([...shards], statConcurrency, async shard => {
         const stored = await readShard(shard)
-        for (const [id, record] of stored)
-          if (ids.has(id)) records.set(id, record)
+        for (const [id, record] of stored) if (ids.has(id)) records.set(id, record)
       })
       if (epoch !== batchEpoch) continue
       applyOverlay(records, activeOverlay, ids)
@@ -460,11 +458,7 @@ export function createOverviewCache(options: OverviewCacheOptions = {}): Overvie
     }
   }
 
-  const validate = async (
-    ids: ReadonlySet<string>,
-    known?: ReadonlyMap<string, DurableIdentity | null>,
-    host?: StatHost,
-  ): Promise<ValidatedRecords> => {
+  const validate = async (ids: ReadonlySet<string>, known?: ReadonlyMap<string, DurableIdentity | null>, host?: StatHost): Promise<ValidatedRecords> => {
     const records = await readRecords(ids)
     const warm = new Set<string>()
     const identities = new Map<string, DurableIdentity | null>()
@@ -495,23 +489,16 @@ export function createOverviewCache(options: OverviewCacheOptions = {}): Overvie
       }
       const checked = await revalidate(id, record.identity, statOf, fs)
       identities.set(id, checked.identity)
-      if (complete && !checked.changed)
-        warm.add(id)
-      else
-        rebuild.add(id)
+      if (complete && !checked.changed) warm.add(id)
+      else rebuild.add(id)
     })
     return { records, warm, identities, rebuild }
   }
 
-  const load = async (
-    currentIds: ReadonlySet<string>,
-    known?: ReadonlyMap<string, DurableIdentity | null>,
-    host?: StatHost,
-  ): Promise<OverviewCacheLoad> => {
+  const load = async (currentIds: ReadonlySet<string>, known?: ReadonlyMap<string, DurableIdentity | null>, host?: StatHost): Promise<OverviewCacheLoad> => {
     const validated = await validate(currentIds, known, host)
     const sessions = new Map<string, HostSession>()
-    for (const [id, record] of validated.records)
-      if (validated.warm.has(id)) sessions.set(id, hostSessionFromMaterialization(record.materialization))
+    for (const [id, record] of validated.records) if (validated.warm.has(id)) sessions.set(id, hostSessionFromMaterialization(record.materialization))
     return { sessions, identities: validated.identities, rebuild: validated.rebuild }
   }
 
@@ -520,11 +507,7 @@ export function createOverviewCache(options: OverviewCacheOptions = {}): Overvie
     return { warm: validated.warm, identities: validated.identities, rebuild: validated.rebuild }
   }
 
-  const refresh = async (
-    currentIds: ReadonlySet<string>,
-    known: ReadonlyMap<string, DurableIdentity | null>,
-    host?: StatHost,
-  ): Promise<OverviewCacheRefresh> => {
+  const refresh = async (currentIds: ReadonlySet<string>, known: ReadonlyMap<string, DurableIdentity | null>, host?: StatHost): Promise<OverviewCacheRefresh> => {
     const identities = new Map<string, DurableIdentity | null>()
     const changed = new Set<string>()
     const targets: { id: string; identity: DurableIdentity | null }[] = []
@@ -585,19 +568,9 @@ export function createOverviewCache(options: OverviewCacheOptions = {}): Overvie
       for (const record of records) {
         if (record.session.materialization === undefined) continue
         try {
-          const canonical: CanonicalRecord = {
-            materialization: record.session.materialization,
-            identity: record.identity,
-            versions: record.versions ?? versions,
-          }
+          const canonical: CanonicalRecord = { materialization: record.session.materialization, identity: record.identity, versions: record.versions ?? versions }
           const json = JSON.stringify(canonical)
-          const accepted = await accept({
-            id: record.session.id,
-            shard: shardOf(record.session.id),
-            json,
-            bytes: Buffer.byteLength(json),
-            sequence,
-          })
+          const accepted = await accept({ id: record.session.id, shard: shardOf(record.session.id), json, bytes: Buffer.byteLength(json), sequence })
           if (!accepted) return false
         } catch {
           return false
@@ -613,7 +586,7 @@ export function createOverviewCache(options: OverviewCacheOptions = {}): Overvie
   const flush = async (): Promise<void> => {
     while (active !== null || hasWork(pending) || drainPromise !== null) {
       clearTimer()
-      if (!await requestDrain()) return
+      if (!(await requestDrain())) return
     }
   }
 
@@ -631,7 +604,7 @@ export function createOverviewCache(options: OverviewCacheOptions = {}): Overvie
 async function inBatchesSet(values: ReadonlySet<number>, run: (value: number) => Promise<boolean>): Promise<boolean> {
   let success = true
   await inBatches([...values], DEFAULT_SHARD_CONCURRENCY, async value => {
-    if (!await run(value)) success = false
+    if (!(await run(value))) success = false
   })
   return success
 }
@@ -640,11 +613,7 @@ function statFunctionOf(host: StatHost | undefined): ((id: string) => Promise<un
   return host !== undefined && typeof host.stat === 'function' ? host.stat.bind(host) : undefined
 }
 
-async function listedIdentityOf(
-  listed: ReadonlyMap<string, unknown>,
-  id: string,
-  fs: CacheFs,
-): Promise<DurableIdentity | null> {
+async function listedIdentityOf(listed: ReadonlyMap<string, unknown>, id: string, fs: CacheFs): Promise<DurableIdentity | null> {
   const snapshot = listed.get(id)
   return snapshot === undefined ? null : await identityFromSnapshot(snapshot, fs)
 }
@@ -667,12 +636,7 @@ async function listedSnapshotsOf(host: StatHost | undefined): Promise<Map<string
   return snapshots
 }
 
-async function revalidate(
-  id: string,
-  identity: DurableIdentity,
-  statOf: ((id: string) => Promise<unknown>) | undefined,
-  fs: CacheFs,
-): Promise<{ identity: DurableIdentity | null; changed: boolean }> {
+async function revalidate(id: string, identity: DurableIdentity, statOf: ((id: string) => Promise<unknown>) | undefined, fs: CacheFs): Promise<{ identity: DurableIdentity | null; changed: boolean }> {
   if (statOf !== undefined) {
     const fresh = await captureOne(id, statOf, fs)
     if (fresh !== null && sameIdentity(identity, fresh)) return { identity, changed: false }
@@ -689,8 +653,7 @@ async function revalidate(
 }
 
 function hasArtifactMetadata(data: Record<string, unknown>): boolean {
-  return typeof data.formatStatus === 'string' || optionalNumOf(data.eventCount) !== undefined
-    || optionalNumOf(data.sizeBytes) !== undefined || asRecord(data.location) !== null
+  return typeof data.formatStatus === 'string' || optionalNumOf(data.eventCount) !== undefined || optionalNumOf(data.sizeBytes) !== undefined || asRecord(data.location) !== null
 }
 
 async function identityFromSnapshot(snapshot: unknown, fs: CacheFs): Promise<DurableIdentity | null> {
@@ -709,11 +672,7 @@ async function identityFromSnapshot(snapshot: unknown, fs: CacheFs): Promise<Dur
   return revision
 }
 
-async function captureOne(
-  id: string,
-  statOf: ((id: string) => Promise<unknown>) | undefined,
-  fs: CacheFs,
-): Promise<DurableIdentity | null> {
+async function captureOne(id: string, statOf: ((id: string) => Promise<unknown>) | undefined, fs: CacheFs): Promise<DurableIdentity | null> {
   if (statOf === undefined) return null
   let snapshot: unknown
   try {

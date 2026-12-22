@@ -29,13 +29,14 @@ describe('agentRowOf', () => {
     assert.equal(agentRowOf('row'), null)
     assert.deepEqual(agentRowOf({}), { running: false, blank: false, updatedAt: 0 })
     for (const origin of ['subagent', 'side'] as const) {
-      assert.deepEqual(agentRowOf({
-        displayTitle: 'Main', title: 'T', parentId: 'p', origin,
-        running: true, blank: true, updatedAt: 42,
-        projectionValues: { title: 'x' },
-      }), {
-        displayTitle: 'Main', title: 'T', parentId: 'p', origin,
-        running: true, blank: true, updatedAt: 42,
+      assert.deepEqual(agentRowOf({ displayTitle: 'Main', title: 'T', parentId: 'p', origin, running: true, blank: true, updatedAt: 42, projectionValues: { title: 'x' } }), {
+        displayTitle: 'Main',
+        title: 'T',
+        parentId: 'p',
+        origin,
+        running: true,
+        blank: true,
+        updatedAt: 42,
         projections: { title: 'x' },
       })
     }
@@ -84,7 +85,7 @@ describe('agentDurationOf', () => {
 })
 
 describe('agentTurnCompletedOf', () => {
-  test('only the harness\'s own true flag counts as a finished turn', () => {
+  test("only the harness's own true flag counts as a finished turn", () => {
     assert.equal(agentTurnCompletedOf(null), false)
     assert.equal(agentTurnCompletedOf('x'), false)
     assert.equal(agentTurnCompletedOf({}), false)
@@ -224,10 +225,7 @@ describe('agentForestOf', () => {
     const withRow = agentForestOf(
       snap({
         s1: row({
-          projectionValues: {
-            contextTimeline: { ...timeline(10, 2), cost: rowCost, detailRev: 2 },
-            tokenUsage: { uncachedInputTokens: 1, outputTokens: 1, cacheReadTokens: 1, cacheWriteTokens: 1 },
-          },
+          projectionValues: { contextTimeline: { ...timeline(10, 2), cost: rowCost, detailRev: 2 }, tokenUsage: { uncachedInputTokens: 1, outputTokens: 1, cacheReadTokens: 1, cacheWriteTokens: 1 } },
         }),
       }),
       's1',
@@ -242,29 +240,29 @@ describe('agentForestOf', () => {
   })
 
   test('completed follows the harness rule: the finished-turn flag for subagents, folded steps for a stopped session', () => {
-    const forest = agentForestOf(snap({
-      root: row({ running: true }),
-      kid: row({ parentId: 'root', origin: 'subagent', projectionValues: { subagentTiming: { settledMs: 5000, lastTurnCompleted: true } } }),
-      open: row({ parentId: 'root', origin: 'subagent', projectionValues: { subagentTiming: { settledMs: 1000, active: { since: 10, through: 99 } } } }),
-    }), 'root')
+    const forest = agentForestOf(
+      snap({
+        root: row({ running: true }),
+        kid: row({ parentId: 'root', origin: 'subagent', projectionValues: { subagentTiming: { settledMs: 5000, lastTurnCompleted: true } } }),
+        open: row({ parentId: 'root', origin: 'subagent', projectionValues: { subagentTiming: { settledMs: 1000, active: { since: 10, through: 99 } } } }),
+      }),
+      'root',
+    )
     assert.ok(forest !== null)
     const byId = new Map(forest.nodes.map(n => [n.id, n]))
     assert.equal(byId.get('kid')?.completed, true)
     assert.equal(byId.get('open')?.completed, false)
-    const live = agentForestOf(snap({
-      root: row({ running: true }),
-      kid: row({ parentId: 'root', origin: 'subagent', running: true, projectionValues: { subagentTiming: { settledMs: 5000, lastTurnCompleted: true } } }),
-    }), 'root')
+    const live = agentForestOf(
+      snap({ root: row({ running: true }), kid: row({ parentId: 'root', origin: 'subagent', running: true, projectionValues: { subagentTiming: { settledMs: 5000, lastTurnCompleted: true } } }) }),
+      'root',
+    )
     assert.ok(live !== null)
     assert.equal(live.nodes.find(n => n.id === 'kid')?.completed, false)
 
     const idle = agentForestOf(snap({ root: row({}) }), 'root', { head: null, billed: null, requests: 9 })
     assert.ok(idle !== null)
     assert.equal(idle.nodes[0].completed, true)
-    const ancestor = agentForestOf(snap({
-      root: row({ projectionValues: { contextTimeline: timeline(10, 3) } }),
-      kid: row({ parentId: 'root', origin: 'subagent' }),
-    }), 'kid')
+    const ancestor = agentForestOf(snap({ root: row({ projectionValues: { contextTimeline: timeline(10, 3) } }), kid: row({ parentId: 'root', origin: 'subagent' }) }), 'kid')
     assert.ok(ancestor !== null)
     assert.equal(ancestor.nodes.find(n => n.id === 'root')?.completed, true)
     const fresh = agentForestOf(snap({ root: row({}) }), 'root', { head: null, billed: null, requests: 0 })
@@ -274,10 +272,7 @@ describe('agentForestOf', () => {
     assert.ok(running !== null)
     assert.equal(running.nodes[0].completed, false)
 
-    const flagged = agentForestOf(snap({
-      root: row({ running: true }),
-      kid: row({ parentId: 'root', origin: 'subagent', projectionValues: { contextTimeline: timeline(10, 3) } }),
-    }), 'root')
+    const flagged = agentForestOf(snap({ root: row({ running: true }), kid: row({ parentId: 'root', origin: 'subagent', projectionValues: { contextTimeline: timeline(10, 3) } }) }), 'root')
     assert.ok(flagged !== null)
     assert.equal(flagged.nodes.find(n => n.id === 'kid')?.completed, false, 'folded steps alone never finish a subagent')
   })
@@ -293,18 +288,20 @@ describe('agentForestOf', () => {
       droppedNodes: 0,
       archive: [],
     }
-    const forest = agentForestOf(snap({
-      root: row({ displayTitle: 'Root' }),
-      cold: row({
-        parentId: 'root', origin: 'subagent', updatedAt: 2,
-        projectionValues: { contextPressure: { projectedTokens: 500, contextWindow: 1000 } },
+    const forest = agentForestOf(
+      snap({
+        root: row({ displayTitle: 'Root' }),
+        cold: row({ parentId: 'root', origin: 'subagent', updatedAt: 2, projectionValues: { contextPressure: { projectedTokens: 500, contextWindow: 1000 } } }),
+        warm: row({ parentId: 'root', origin: 'subagent', projectionValues: { contextTimeline: timeline(100, 1) } }),
       }),
-      warm: row({ parentId: 'root', origin: 'subagent', projectionValues: { contextTimeline: timeline(100, 1) } }),
-    }), 'root', undefined, new Map<string, unknown>([
-      ['cold', composed],
-      ['warm', composed],
-      ['ghost', timeline(5)],
-    ]))
+      'root',
+      undefined,
+      new Map<string, unknown>([
+        ['cold', composed],
+        ['warm', composed],
+        ['ghost', timeline(5)],
+      ]),
+    )
     assert.ok(forest !== null)
     const cold = forest.nodes.find(n => n.id === 'cold')
     assert.ok(cold !== undefined && cold.head !== null)
@@ -325,10 +322,7 @@ describe('agentForestOf', () => {
   test('a hostile fetched head degrades back to the pressure-only ring', () => {
     const byId = {
       root: row({ displayTitle: 'Root' }),
-      cold: row({
-        parentId: 'root', origin: 'subagent', updatedAt: 2,
-        projectionValues: { contextPressure: { projectedTokens: 500, contextWindow: 1000 } },
-      }),
+      cold: row({ parentId: 'root', origin: 'subagent', updatedAt: 2, projectionValues: { contextPressure: { projectedTokens: 500, contextWindow: 1000 } } }),
     }
     for (const junk of ['garbage', null, 42]) {
       const forest = agentForestOf(snap(byId), 'root', undefined, new Map([['cold', junk]]))
@@ -341,21 +335,33 @@ describe('agentForestOf', () => {
   })
 
   test('walks the lineage up to the topmost ancestor and DFSes the subtree', () => {
-    const forest = agentForestOf(snap({
-      root: row({ displayTitle: 'Root', running: true, updatedAt: 5 }),
-      a: row({ parentId: 'root', title: 'Child A', origin: 'subagent', updatedAt: 3 }),
-      b: row({ parentId: 'root', displayTitle: 'Child B', origin: 'subagent', running: true, updatedAt: 1 }),
-      c2: row({ parentId: 'root', origin: 'subagent', updatedAt: 3 }),
-      c1: row({ parentId: 'root', origin: 'subagent', updatedAt: 3 }),
-      g: row({ parentId: 'a', origin: 'subagent', updatedAt: 2 }),
-      other: row({ displayTitle: 'Other' }),
-      blank: row({ parentId: 'root', origin: 'subagent', blank: true }),
-      junk: 'not-a-row',
-      orphan: row({ parentId: 'missing', origin: 'subagent' }),
-    }), 'g')
+    const forest = agentForestOf(
+      snap({
+        root: row({ displayTitle: 'Root', running: true, updatedAt: 5 }),
+        a: row({ parentId: 'root', title: 'Child A', origin: 'subagent', updatedAt: 3 }),
+        b: row({ parentId: 'root', displayTitle: 'Child B', origin: 'subagent', running: true, updatedAt: 1 }),
+        c2: row({ parentId: 'root', origin: 'subagent', updatedAt: 3 }),
+        c1: row({ parentId: 'root', origin: 'subagent', updatedAt: 3 }),
+        g: row({ parentId: 'a', origin: 'subagent', updatedAt: 2 }),
+        other: row({ displayTitle: 'Other' }),
+        blank: row({ parentId: 'root', origin: 'subagent', blank: true }),
+        junk: 'not-a-row',
+        orphan: row({ parentId: 'missing', origin: 'subagent' }),
+      }),
+      'g',
+    )
     assert.ok(forest !== null)
-    assert.deepEqual(forest.nodes.map(n => n.id), ['root', 'b', 'a', 'g', 'c1', 'c2'])
-    assert.deepEqual(forest.edges, [{ from: 'root', to: 'b' }, { from: 'root', to: 'a' }, { from: 'a', to: 'g' }, { from: 'root', to: 'c1' }, { from: 'root', to: 'c2' }])
+    assert.deepEqual(
+      forest.nodes.map(n => n.id),
+      ['root', 'b', 'a', 'g', 'c1', 'c2'],
+    )
+    assert.deepEqual(forest.edges, [
+      { from: 'root', to: 'b' },
+      { from: 'root', to: 'a' },
+      { from: 'a', to: 'g' },
+      { from: 'root', to: 'c1' },
+      { from: 'root', to: 'c2' },
+    ])
     assert.equal(forest.nodes[0].label, 'Root')
     assert.equal(forest.nodes[0].running, true)
     assert.equal(forest.nodes[3].isCurrent, true)
@@ -374,17 +380,29 @@ describe('agentForestOf', () => {
     }
     const source = agentForestOf(snap(byId), 'source')
     assert.ok(source !== null)
-    assert.deepEqual(source.nodes.map(n => n.id), ['source', 'kid'])
+    assert.deepEqual(
+      source.nodes.map(n => n.id),
+      ['source', 'kid'],
+    )
     const fork = agentForestOf(snap(byId), 'fork')
     assert.ok(fork !== null)
-    assert.deepEqual(fork.nodes.map(n => n.id), ['fork', 'forkKid'])
+    assert.deepEqual(
+      fork.nodes.map(n => n.id),
+      ['fork', 'forkKid'],
+    )
     assert.equal(fork.nodes[0].parentId, undefined)
     const belowFork = agentForestOf(snap(byId), 'forkKid')
     assert.ok(belowFork !== null)
-    assert.deepEqual(belowFork.nodes.map(n => n.id), ['fork', 'forkKid'])
+    assert.deepEqual(
+      belowFork.nodes.map(n => n.id),
+      ['fork', 'forkKid'],
+    )
     const nested = agentForestOf(snap(byId), 'forkOfFork')
     assert.ok(nested !== null)
-    assert.deepEqual(nested.nodes.map(n => n.id), ['forkOfFork'])
+    assert.deepEqual(
+      nested.nodes.map(n => n.id),
+      ['forkOfFork'],
+    )
   })
 
   test('subagent flag comes from origin or a descriptor identity', () => {
@@ -399,41 +417,38 @@ describe('agentForestOf', () => {
   })
 
   test('a lineage cycle anchors at the repeated id instead of looping', () => {
-    const forest = agentForestOf(snap({
-      a: row({ parentId: 'b', origin: 'subagent', displayTitle: 'A' }),
-      b: row({ parentId: 'a', origin: 'subagent', displayTitle: 'B' }),
-    }), 'a')
+    const forest = agentForestOf(snap({ a: row({ parentId: 'b', origin: 'subagent', displayTitle: 'A' }), b: row({ parentId: 'a', origin: 'subagent', displayTitle: 'B' }) }), 'a')
     assert.ok(forest !== null)
-    assert.deepEqual(forest.nodes.map(n => n.id), ['b', 'a'])
+    assert.deepEqual(
+      forest.nodes.map(n => n.id),
+      ['b', 'a'],
+    )
   })
 
   test('cataloged children follow the parent catalog order; uncataloged ones fall after; malformed entries drop alone', () => {
-    const forest = agentForestOf(snap({
-      root: row({
-        projectionValues: {
-          subagentCatalog: [
-            { id: 'b', createdAt: 2 },
-            { id: 'a', createdAt: 1 },
-            'garbage',
-            { id: 42 },
-            { id: '' },
-            { id: 'b', createdAt: 3 },
-          ],
-        },
+    const forest = agentForestOf(
+      snap({
+        root: row({ projectionValues: { subagentCatalog: [{ id: 'b', createdAt: 2 }, { id: 'a', createdAt: 1 }, 'garbage', { id: 42 }, { id: '' }, { id: 'b', createdAt: 3 }] } }),
+        a: row({ parentId: 'root', origin: 'subagent', updatedAt: 5 }),
+        b: row({ parentId: 'root', origin: 'subagent', updatedAt: 1 }),
+        c: row({ parentId: 'root', origin: 'subagent', running: true }),
       }),
-      a: row({ parentId: 'root', origin: 'subagent', updatedAt: 5 }),
-      b: row({ parentId: 'root', origin: 'subagent', updatedAt: 1 }),
-      c: row({ parentId: 'root', origin: 'subagent', running: true }),
-    }), 'root')
+      'root',
+    )
     assert.ok(forest !== null)
-    assert.deepEqual(forest.nodes.map(n => n.id), ['root', 'b', 'a', 'c'])
-    const reversed = agentForestOf(snap({
-      root: row({ projectionValues: { subagentCatalog: [{ id: 'b', createdAt: 1 }] } }),
-      a: row({ parentId: 'root', origin: 'subagent' }),
-      b: row({ parentId: 'root', origin: 'subagent' }),
-    }), 'root')
+    assert.deepEqual(
+      forest.nodes.map(n => n.id),
+      ['root', 'b', 'a', 'c'],
+    )
+    const reversed = agentForestOf(
+      snap({ root: row({ projectionValues: { subagentCatalog: [{ id: 'b', createdAt: 1 }] } }), a: row({ parentId: 'root', origin: 'subagent' }), b: row({ parentId: 'root', origin: 'subagent' }) }),
+      'root',
+    )
     assert.ok(reversed !== null)
-    assert.deepEqual(reversed.nodes.map(n => n.id), ['root', 'b', 'a'])
+    assert.deepEqual(
+      reversed.nodes.map(n => n.id),
+      ['root', 'b', 'a'],
+    )
 
     const wide: Record<string, unknown> = { root: row({}) }
     for (let i = 0; i < 105; i += 1) wide[`k${i}`] = row({ parentId: 'root', origin: 'subagent' })
@@ -445,13 +460,20 @@ describe('agentForestOf', () => {
 
   test('a hostile or empty catalog value keeps the activity heuristic', () => {
     for (const cat of ['nope', 42, [], [null], [{ id: '' }]]) {
-      const forest = agentForestOf(snap({
-        root: row({ projectionValues: { subagentCatalog: cat } }),
-        a: row({ parentId: 'root', origin: 'subagent', updatedAt: 1 }),
-        b: row({ parentId: 'root', origin: 'subagent', running: true, updatedAt: 9 }),
-      }), 'root')
+      const forest = agentForestOf(
+        snap({
+          root: row({ projectionValues: { subagentCatalog: cat } }),
+          a: row({ parentId: 'root', origin: 'subagent', updatedAt: 1 }),
+          b: row({ parentId: 'root', origin: 'subagent', running: true, updatedAt: 9 }),
+        }),
+        'root',
+      )
       assert.ok(forest !== null)
-      assert.deepEqual(forest.nodes.map(n => n.id), ['root', 'b', 'a'], `catalog ${JSON.stringify(cat)} ignored`)
+      assert.deepEqual(
+        forest.nodes.map(n => n.id),
+        ['root', 'b', 'a'],
+        `catalog ${JSON.stringify(cat)} ignored`,
+      )
     }
   })
 
@@ -469,10 +491,8 @@ describe('subagentCostFoldOf', () => {
 
   function costRow(parentId: string | undefined, cost?: SessionCostUsage, costRead?: SessionCostRead): Record<string, unknown> {
     return row({
-      ...parentId !== undefined ? { parentId, origin: 'subagent' } : {},
-      projectionValues: {
-        contextTimeline: { ...timeline(100), ...cost !== undefined ? { cost } : {}, ...costRead !== undefined ? { costRead } : {} },
-      },
+      ...(parentId !== undefined ? { parentId, origin: 'subagent' } : {}),
+      projectionValues: { contextTimeline: { ...timeline(100), ...(cost !== undefined ? { cost } : {}), ...(costRead !== undefined ? { costRead } : {}) } },
     })
   }
 
@@ -548,7 +568,7 @@ describe('subagentCostFoldOf', () => {
       b: row({ parentId: 'a' }),
     }
     const fold = subagentCostFoldOf(snap(byId), 'root')
-    assert.deepEqual(fold.usage, null, 'the blank usage and the detached cycle stay out (root\'s own cost never counts)')
+    assert.deepEqual(fold.usage, null, "the blank usage and the detached cycle stay out (root's own cost never counts)")
     assert.deepEqual(fold.cold, [])
     assert.equal(fold.count, 0, 'the blank placeholder is no subagent either')
     const cyclic: Record<string, unknown> = {
@@ -566,10 +586,7 @@ describe('subagentCostFoldOf', () => {
       root: costRow(undefined, COST_A),
       junkRow: 5,
       hostileTimeline: row({ parentId: 'root', origin: 'subagent', projectionValues: { contextTimeline: 'garbage' } }),
-      hostileCost: row({
-        parentId: 'root', origin: 'subagent',
-        projectionValues: { contextTimeline: { ...timeline(1), cost: { junk: 5, p: { m: { peak: { uncached: 'x', cacheRead: 7 } } } } } },
-      }),
+      hostileCost: row({ parentId: 'root', origin: 'subagent', projectionValues: { contextTimeline: { ...timeline(1), cost: { junk: 5, p: { m: { peak: { uncached: 'x', cacheRead: 7 } } } } } } }),
     }
     const fold = subagentCostFoldOf(snap(byId), 'root')
     assert.deepEqual(fold.usage, { p: { m: { peak: { uncached: 0, cacheRead: 7, cacheWrite: 0, output: 0 } } } })
@@ -619,9 +636,7 @@ describe('small derivations', () => {
     assert.equal(sessionsFaceOf({ get: () => ({}) }), null)
     assert.equal(sessionsFaceOf({ get: () => ({ list: {} }) }), null)
     assert.equal(sessionsFaceOf({ get: () => ({ list: { getSnapshot: () => ({}) } }) }), null)
-    const face = sessionsFaceOf({
-      get: () => ({ list: { getSnapshot: () => ({}), subscribe: () => () => {} } }),
-    })
+    const face = sessionsFaceOf({ get: () => ({ list: { getSnapshot: () => ({}), subscribe: () => () => {} } }) })
     assert.ok(face !== null)
     assert.equal(fmtDurationCompact(NaN), '—')
     assert.equal(fmtDurationCompact(-5), '—')
@@ -650,48 +665,70 @@ describe('sessionTitlesOf', () => {
         j: { projectionValues: { subagent: { label: '' } } },
       },
     })
-    assert.deepEqual([...titles.entries()], [['a', 'A display'], ['b', 'B raw'], ['c', 'C display'], ['f', 'Clean label'], ['h', 'H raw']])
+    assert.deepEqual(
+      [...titles.entries()],
+      [
+        ['a', 'A display'],
+        ['b', 'B raw'],
+        ['c', 'C display'],
+        ['f', 'Clean label'],
+        ['h', 'H raw'],
+      ],
+    )
   })
 })
 
 describe('runningOnlyForestOf', () => {
   test('keeps running nodes with their full ancestor chains and drops finished branches', () => {
-    const forest = agentForestOf(snap({
-      root: row({ running: false }),
-      mate: row({ parentId: 'root', origin: 'subagent', running: true }),
-      mateSub: row({ parentId: 'mate', origin: 'subagent', running: true }),
-      dead: row({ parentId: 'root', origin: 'subagent', running: false }),
-      deadSub: row({ parentId: 'dead', origin: 'subagent', running: false }),
-    }), 'root')
+    const forest = agentForestOf(
+      snap({
+        root: row({ running: false }),
+        mate: row({ parentId: 'root', origin: 'subagent', running: true }),
+        mateSub: row({ parentId: 'mate', origin: 'subagent', running: true }),
+        dead: row({ parentId: 'root', origin: 'subagent', running: false }),
+        deadSub: row({ parentId: 'dead', origin: 'subagent', running: false }),
+      }),
+      'root',
+    )
     assert.ok(forest !== null)
     const view = runningOnlyForestOf(forest)
-    assert.deepEqual(view.nodes.map(n => n.id), ['root', 'mate', 'mateSub'])
-    assert.deepEqual(view.edges, [{ from: 'root', to: 'mate' }, { from: 'mate', to: 'mateSub' }])
+    assert.deepEqual(
+      view.nodes.map(n => n.id),
+      ['root', 'mate', 'mateSub'],
+    )
+    assert.deepEqual(view.edges, [
+      { from: 'root', to: 'mate' },
+      { from: 'mate', to: 'mateSub' },
+    ])
     assert.equal(view.solo, false)
   })
 
   test('collapses to the current chain when nothing runs', () => {
-    const forest = agentForestOf(snap({
-      root: row({}),
-      mid: row({ parentId: 'root', origin: 'subagent' }),
-      leaf: row({ parentId: 'mid', origin: 'subagent' }),
-    }), 'mid')
+    const forest = agentForestOf(snap({ root: row({}), mid: row({ parentId: 'root', origin: 'subagent' }), leaf: row({ parentId: 'mid', origin: 'subagent' }) }), 'mid')
     assert.ok(forest !== null)
     const view = runningOnlyForestOf(forest)
-    assert.deepEqual(view.nodes.map(n => n.id), ['root', 'mid'])
+    assert.deepEqual(
+      view.nodes.map(n => n.id),
+      ['root', 'mid'],
+    )
     assert.deepEqual(view.edges, [{ from: 'root', to: 'mid' }])
   })
 
   test('adds shared ancestors once and stops the walk on already-kept nodes', () => {
-    const forest = agentForestOf(snap({
-      root: row({ running: true }),
-      a: row({ parentId: 'root', origin: 'subagent', running: true }),
-      b: row({ parentId: 'root', origin: 'subagent', running: true }),
-    }), 'root')
+    const forest = agentForestOf(
+      snap({ root: row({ running: true }), a: row({ parentId: 'root', origin: 'subagent', running: true }), b: row({ parentId: 'root', origin: 'subagent', running: true }) }),
+      'root',
+    )
     assert.ok(forest !== null)
     const view = runningOnlyForestOf(forest)
-    assert.deepEqual(view.nodes.map(n => n.id), ['root', 'a', 'b'])
-    assert.deepEqual(view.edges, [{ from: 'root', to: 'a' }, { from: 'root', to: 'b' }])
+    assert.deepEqual(
+      view.nodes.map(n => n.id),
+      ['root', 'a', 'b'],
+    )
+    assert.deepEqual(view.edges, [
+      { from: 'root', to: 'a' },
+      { from: 'root', to: 'b' },
+    ])
   })
 
   test('keeps running chains even without a current node and passes the solo flag through', () => {
@@ -699,16 +736,18 @@ describe('runningOnlyForestOf', () => {
     assert.ok(forest !== null)
     const noCurrent = { ...forest, nodes: forest.nodes.map(n => ({ ...n, isCurrent: false })), solo: true }
     const view = runningOnlyForestOf(noCurrent)
-    assert.deepEqual(view.nodes.map(n => n.id), ['root', 'sub'])
+    assert.deepEqual(
+      view.nodes.map(n => n.id),
+      ['root', 'sub'],
+    )
     assert.equal(view.solo, true)
   })
 
   test('reduces the running view to a lane id set and tolerates a missing forest', () => {
-    const forest = agentForestOf(snap({
-      root: row({ running: false }),
-      mate: row({ parentId: 'root', origin: 'subagent', running: true }),
-      dead: row({ parentId: 'root', origin: 'subagent' }),
-    }), 'root')
+    const forest = agentForestOf(
+      snap({ root: row({ running: false }), mate: row({ parentId: 'root', origin: 'subagent', running: true }), dead: row({ parentId: 'root', origin: 'subagent' }) }),
+      'root',
+    )
     assert.ok(forest !== null)
     assert.deepEqual([...runningOnlyNodeIdsOf(forest)], ['root', 'mate'])
     assert.equal(runningOnlyNodeIdsOf(null).size, 0)

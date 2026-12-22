@@ -1,13 +1,6 @@
 import type { Context } from '@deepseek-ai/cordis'
 
-export type FoldCacheOptions<V> = {
-  maxEntries: number
-  idleMs?: number
-  onSweep?: () => void
-} & (
-  | { maxBytes?: undefined; bytesOf?: undefined }
-  | { maxBytes: number; bytesOf: (value: V) => number }
-)
+export type FoldCacheOptions<V> = { maxEntries: number; idleMs?: number; onSweep?: () => void } & ({ maxBytes?: undefined; bytesOf?: undefined } | { maxBytes: number; bytesOf: (value: V) => number })
 
 export interface FoldCache<V> {
   get(key: string, accept: (value: V) => boolean): V | undefined
@@ -35,8 +28,7 @@ export function makeFoldCache<V>(ctx: Context, options: FoldCacheOptions<V>): Fo
   }
   const trim = (keep: string): void => {
     let bytes = 0
-    if (options.maxBytes !== undefined && bytesOf !== undefined)
-      for (const value of store.values()) bytes += bytesOf(value)
+    if (options.maxBytes !== undefined && bytesOf !== undefined) for (const value of store.values()) bytes += bytesOf(value)
     for (const key of store.keys()) {
       if (store.size <= options.maxEntries && (options.maxBytes === undefined || bytes <= options.maxBytes)) break
       if (key === keep) continue
@@ -45,11 +37,14 @@ export function makeFoldCache<V>(ctx: Context, options: FoldCacheOptions<V>): Fo
       if (bytesOf !== undefined) bytes -= bytesOf(value)
     }
   }
-  ctx.effect(() => () => {
-    if (timer !== null) clearTimeout(timer)
-    timer = null
-    store.clear()
-  }, 'dsh-context: fold cache sweep')
+  ctx.effect(
+    () => () => {
+      if (timer !== null) clearTimeout(timer)
+      timer = null
+      store.clear()
+    },
+    'dsh-context: fold cache sweep',
+  )
   return {
     get(key, accept) {
       const value = store.get(key)

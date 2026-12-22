@@ -1,0 +1,14 @@
+{
+  "printWidth": 200,
+  "tabWidth": 2,
+  "useTabs": false,
+  "semi": false,
+  "singleQuote": true,
+  "arrowParens": "avoid",
+  "trailingComma": "all",
+  "bracketSpacing": true,
+  "objectWrap": "collapse",
+  "sortImports": { "newlinesBetween": false },
+  "sortPackageJson": false,
+  "ignorePatterns": ["**/*.css", "**/*.md", "**/*.yml", "**/*.yaml", "**/*.html", "data/**", "locale/**", "src/client/i18n*.ts", "screenshots.json", "tests/host/fixtures/**"]
+}

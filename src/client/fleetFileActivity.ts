@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from 'react'
-import type { ContextTimelineDetail, FileOpRecord } from '../shared/types'
 import { WIRE_BYTES, textBytes } from '../shared/bytes'
+import type { ContextTimelineDetail, FileOpRecord } from '../shared/types'
 import { FACTS_ROUTE } from './apiRoutes'
 import { makeFactsFetchers } from './detailFetcher'
-import { CANCELLED, loadAllHistory } from './historyPaging'
-import { postRoute } from './route'
 import { activityOfOps, mergeByDisplay, totalsOf, type FileActivity, type FileOp } from './fileActivity'
-import { factsOf, detailOf, type FactsRead, type HistoryFetcher } from './timelineWire'
+import { CANCELLED, loadAllHistory } from './historyPaging'
 import { makeRetentionCache, registerRetentionCleanup } from './retention'
+import { postRoute } from './route'
+import { factsOf, detailOf, type FactsRead, type HistoryFetcher } from './timelineWire'
 
 export interface FleetFileTarget {
   id: string
@@ -47,20 +47,12 @@ function compareTagged(a: TaggedOp, b: TaggedOp): number {
   return a.index - b.index
 }
 
-export function aggregateFleetFileActivity(
-  sources: readonly FleetFileActivitySource[],
-  workspace?: string,
-): FileActivity {
+export function aggregateFleetFileActivity(sources: readonly FleetFileActivitySource[], workspace?: string): FileActivity {
   const tagged: TaggedOp[] = []
   for (const source of sources) {
     if (source.ops.length === 0) continue
     for (const op of source.ops) {
-      tagged.push({
-        agent: source.id,
-        op,
-        time: op.time ?? Number.NEGATIVE_INFINITY,
-        index: tagged.length,
-      })
+      tagged.push({ agent: source.id, op, time: op.time ?? Number.NEGATIVE_INFINITY, index: tagged.length })
     }
   }
   tagged.sort(compareTagged)
@@ -96,8 +88,7 @@ interface ReadState {
 
 function entryBytesOf(entry: AgentEntry): number {
   let bytes = WIRE_BYTES.base + textBytes(entry.id)
-  for (const op of entry.ops)
-    bytes += WIRE_BYTES.fileOp + textBytes(op.path) + textBytes(op.tool) + textBytes(op.detail) + textBytes(op.program)
+  for (const op of entry.ops) bytes += WIRE_BYTES.fileOp + textBytes(op.path) + textBytes(op.tool) + textBytes(op.detail) + textBytes(op.program)
   return bytes
 }
 
@@ -131,7 +122,9 @@ function emit(): void {
 
 function subscribe(listener: () => void): () => void {
   listeners.add(listener)
-  return () => { listeners.delete(listener) }
+  return () => {
+    listeners.delete(listener)
+  }
 }
 
 function getVersion(): number {
@@ -142,32 +135,16 @@ function stateOfRead(read: FactsRead | ContextTimelineDetail): ReadState | null 
   if ('parts' in read) {
     const files = read.parts.files
     if (files === undefined) return null
-    return {
-      ops: files.fileOps,
-      filesComplete: files.fileOpsFloor === undefined,
-      rev: read.rev,
-    }
+    return { ops: files.fileOps, filesComplete: files.fileOpsFloor === undefined, rev: read.rev }
   }
   if (read.fileOps === undefined) return null
-  return {
-    ops: read.fileOps,
-    filesComplete: read.fileOpsFloor === undefined,
-    rev: read.rev,
-  }
+  return { ops: read.fileOps, filesComplete: read.fileOpsFloor === undefined, rev: read.rev }
 }
 
 function entryOf(id: string): AgentEntry {
   const known = entries.get(id)
   if (known !== undefined) return known
-  const entry: AgentEntry = {
-    id,
-    stamp: Number.NaN,
-    phase: 'idle',
-    ops: [],
-    generation: 0,
-    version: 0,
-    refs: 0,
-  }
+  const entry: AgentEntry = { id, stamp: Number.NaN, phase: 'idle', ops: [], generation: 0, version: 0, refs: 0 }
   entries.set(id, entry)
   return entry
 }
@@ -208,13 +185,7 @@ function waitForRetry(ms: number, signal: AbortSignal): Promise<void> {
   })
 }
 
-async function load(
-  entry: AgentEntry,
-  stamp: number,
-  generation: number,
-  attempt: number,
-  controller: AbortController,
-): Promise<void> {
+async function load(entry: AgentEntry, stamp: number, generation: number, attempt: number, controller: AbortController): Promise<void> {
   const facts = makeFactsFetchers(entry.id, controller.signal)
   if (facts === undefined) {
     fail(entry, generation)
@@ -222,12 +193,7 @@ async function load(
   }
   let read: FactsRead | ContextTimelineDetail | null
   try {
-    read = await postRoute(
-      FACTS_ROUTE,
-      { sessionId: entry.id, parts: ['files'] },
-      value => factsOf(value) ?? detailOf(value),
-      { label: 'fleet-files', signal: controller.signal },
-    )
+    read = await postRoute(FACTS_ROUTE, { sessionId: entry.id, parts: ['files'] }, value => factsOf(value) ?? detailOf(value), { label: 'fleet-files', signal: controller.signal })
   } catch {
     fail(entry, generation)
     return
@@ -304,10 +270,7 @@ function retain(id: string, stamp: number): () => void {
   }
 }
 
-export function useFleetFileActivity(
-  targets: readonly FleetFileTarget[],
-  options: FleetFileActivityOptions = {},
-): FleetFileActivityState {
+export function useFleetFileActivity(targets: readonly FleetFileTarget[], options: FleetFileActivityOptions = {}): FleetFileActivityState {
   useSyncExternalStore(subscribe, getVersion)
   const enabled = options.enabled !== false
   const held = useRef(new Map<string, { stamp: number; release: () => void }>())
@@ -332,10 +295,13 @@ export function useFleetFileActivity(
       held.current.set(target.id, { stamp: target.updatedAt, release: retain(target.id, target.updatedAt) })
     }
   }, [key, enabled])
-  useEffect(() => () => {
-    for (const active of held.current.values()) active.release()
-    held.current.clear()
-  }, [])
+  useEffect(
+    () => () => {
+      for (const active of held.current.values()) active.release()
+      held.current.clear()
+    },
+    [],
+  )
   const retry = useCallback(() => {
     for (const target of targetsRef.current) {
       const entry = entries.get(target.id)

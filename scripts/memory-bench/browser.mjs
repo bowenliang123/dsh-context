@@ -2,8 +2,8 @@ import assert from 'node:assert/strict'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { chromium } from 'playwright-core'
-import { startBenchmarkWeb } from './webServer.mjs'
 import { option } from './options.mjs'
+import { startBenchmarkWeb } from './webServer.mjs'
 
 const v2 = option('v2', '.tmp/memory-bench/baseline-plugin')
 const v3 = option('v3', '.tmp/memory-bench/candidate-plugin')
@@ -15,18 +15,20 @@ const cycles = Number(option('cycles', '10'))
 
 async function dismissPreview(page) {
   const dialog = page.getByRole('dialog', { name: '预览版说明', exact: true })
-  if (await dialog.count() === 0) return
+  if ((await dialog.count()) === 0) return
   await page.getByRole('button', { name: '继续', exact: true }).click()
   await dialog.waitFor({ state: 'hidden' })
 }
 
 async function waitForComplete(page) {
-  await page.waitForFunction(() => {
-    const match = document.body.innerText.match(/全部会话\s+(\d+)/)
-    return match !== null && Number(match[1]) === 54
-      && document.body.innerText.includes('轮次 2.3k')
-      && document.body.innerText.includes('18.7k')
-  }, undefined, { timeout: 120000 })
+  await page.waitForFunction(
+    () => {
+      const match = document.body.innerText.match(/全部会话\s+(\d+)/)
+      return match !== null && Number(match[1]) === 54 && document.body.innerText.includes('轮次 2.3k') && document.body.innerText.includes('18.7k')
+    },
+    undefined,
+    { timeout: 120000 },
+  )
   await page.getByRole('button', { name: '选择自定义日期范围', exact: true }).waitFor({ state: 'visible' })
   await dismissPreview(page)
 }
@@ -51,18 +53,9 @@ async function chooseRange(page) {
 
 async function memoryOf(cdp) {
   await cdp.send('HeapProfiler.collectGarbage')
-  const [performance, dom] = await Promise.all([
-    cdp.send('Performance.getMetrics'),
-    cdp.send('Memory.getDOMCounters'),
-  ])
+  const [performance, dom] = await Promise.all([cdp.send('Performance.getMetrics'), cdp.send('Memory.getDOMCounters')])
   const metrics = Object.fromEntries(performance.metrics.map(entry => [entry.name, entry.value]))
-  return {
-    jsHeapUsedSize: metrics.JSHeapUsedSize,
-    jsHeapTotalSize: metrics.JSHeapTotalSize,
-    documents: dom.documents,
-    nodes: dom.nodes,
-    jsEventListeners: dom.jsEventListeners,
-  }
+  return { jsHeapUsedSize: metrics.JSHeapUsedSize, jsHeapTotalSize: metrics.JSHeapTotalSize, documents: dom.documents, nodes: dom.nodes, jsEventListeners: dom.jsEventListeners }
 }
 
 async function openInsights(page, waitComplete = true) {
@@ -119,8 +112,7 @@ async function measureContextHistory(page, cdp) {
   let stable = 0
   const loadDeadline = performance.now() + 180_000
   while (performance.now() < loadDeadline) {
-    const historyRequests = await page.evaluate(() =>
-      performance.getEntriesByType('resource').filter(entry => entry.name.includes('dsh-context/history')).length)
+    const historyRequests = await page.evaluate(() => performance.getEntriesByType('resource').filter(entry => entry.name.includes('dsh-context/history')).length)
     if (historyRequests === lastRequests) stable++
     else {
       lastRequests = historyRequests
@@ -136,7 +128,11 @@ async function measureContextHistory(page, cdp) {
     const target = page.locator(card).first()
     await target.scrollIntoViewIfNeeded()
     await target.waitFor({ state: 'visible', timeout: 120000 })
-    await page.locator(loaded).first().waitFor({ state: 'visible', timeout: 5_000 }).catch(() => {})
+    await page
+      .locator(loaded)
+      .first()
+      .waitFor({ state: 'visible', timeout: 5_000 })
+      .catch(() => {})
     await page.waitForTimeout(300)
   }
   const collectionsStarted = performance.now()
@@ -153,7 +149,8 @@ async function measureContextHistory(page, cdp) {
     commands: document.querySelectorAll('.lc-cmd-row').length,
     barsAttr: Number(document.querySelector('.lc-chart')?.getAttribute('data-lc-bars') ?? '0'),
     longTasks: window.__benchLongTasks ?? [],
-    historyRequests: performance.getEntriesByType('resource')
+    historyRequests: performance
+      .getEntriesByType('resource')
       .filter(entry => entry.name.includes('dsh-context/history'))
       .map(entry => ({ ms: entry.duration, bytes: entry.transferSize })),
   }))
@@ -233,7 +230,10 @@ async function runVariant(label, plugin) {
       unmountedMemory,
       contextModal: true,
       context: contextMetrics,
-      serverErrors: logs.stderr.split(/\r?\n/).filter(line => line.includes('Error') || line.includes('failed')).slice(0, 20),
+      serverErrors: logs.stderr
+        .split(/\r?\n/)
+        .filter(line => line.includes('Error') || line.includes('failed'))
+        .slice(0, 20),
     }
   } finally {
     if (browser !== undefined) await browser.close()

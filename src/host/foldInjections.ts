@@ -1,5 +1,5 @@
-import { pushEvent, TALLY_NAME_CHARS_MAX, type AgentAlias, type TimelineState } from './foldState'
 import type { Category, ContextEventRecord } from '../shared/types'
+import { pushEvent, TALLY_NAME_CHARS_MAX, type AgentAlias, type TimelineState } from './foldState'
 import { isInjection, type ContentBlock, type MessageSource } from './pricing'
 
 export interface MessageLike {
@@ -113,10 +113,7 @@ function agentAliasEvent(type: string, data: Record<string, unknown> | undefined
     const name = agentNameOf(data?.name)
     const label = agentNameOf(data?.label)
     if (name === undefined && label === undefined) return null
-    return {
-      id: childId,
-      alias: { ...name !== undefined ? { catalogName: name } : {}, ...label !== undefined ? { catalogLabel: label } : {} },
-    }
+    return { id: childId, alias: { ...(name !== undefined ? { catalogName: name } : {}), ...(label !== undefined ? { catalogLabel: label } : {}) } }
   }
   const member = data?.member
   if (member === null || typeof member !== 'object') return null
@@ -127,7 +124,7 @@ function agentAliasEvent(type: string, data: Record<string, unknown> | undefined
 }
 
 function noteAgentAlias(st: TimelineState, id: string, alias: AgentAlias): boolean {
-  const agents = { ...st.agents ?? {} }
+  const agents = { ...(st.agents ?? {}) }
   if (Object.hasOwn(agents, id)) {
     agents[id] = { ...agents[id], ...alias }
     st.agents = agents
@@ -139,24 +136,14 @@ function noteAgentAlias(st: TimelineState, id: string, alias: AgentAlias): boole
   return true
 }
 
-export function applyAgentAliasEvent(
-  state: TimelineState,
-  type: string,
-  data: Record<string, unknown> | undefined,
-): TimelineState | undefined {
+export function applyAgentAliasEvent(state: TimelineState, type: string, data: Record<string, unknown> | undefined): TimelineState | undefined {
   const fact = agentAliasEvent(type, data)
   if (fact === null) return undefined
   const st = { ...state }
   return noteAgentAlias(st, fact.id, fact.alias) ? st : undefined
 }
 
-export function applyCatalogEvent(
-  state: TimelineState,
-  type: string,
-  seq: number,
-  time: number,
-  data: Record<string, unknown> | undefined,
-): TimelineState | undefined {
+export function applyCatalogEvent(state: TimelineState, type: string, seq: number, time: number, data: Record<string, unknown> | undefined): TimelineState | undefined {
   const applied = applyAgentAliasEvent(state, type, data)
   if (type !== 'subagent/catalog') return applied
   const label = agentNameOf(data?.label)
@@ -171,8 +158,8 @@ export function applyCatalogEvent(
     kind: 'agent',
     form: 'spawn',
     name,
-    ...label !== undefined && label !== name ? { detail: label } : {},
-    ...mode === 'one-shot' || mode === 'continuable' || mode === 'external' || mode === 'unknown' ? { sub: mode } : {},
+    ...(label !== undefined && label !== name ? { detail: label } : {}),
+    ...(mode === 'one-shot' || mode === 'continuable' || mode === 'external' || mode === 'unknown' ? { sub: mode } : {}),
   }
   pushEvent(st, record)
   st.detailRev = (st.detailRev ?? 0) + 1

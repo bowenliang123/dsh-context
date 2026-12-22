@@ -23,31 +23,34 @@ const ids = new Set(originalRecords.map(record => record.session.id))
 await rm(work, { recursive: true, force: true })
 await mkdir(work, { recursive: true })
 process.env.DSH_HOME = work
-const sourceModule = await import(pathToFileURL(source).href) as typeof import('../../src/host/overviewCache')
+const sourceModule = (await import(pathToFileURL(source).href)) as typeof import('../../src/host/overviewCache')
 const { createOverviewCache, OVERVIEW_CACHE_FORMAT } = sourceModule
 const format: number = OVERVIEW_CACHE_FORMAT
-const records = format < 3 ? originalRecords : originalRecords.map((record) => {
-  const session = record.session
-  const materialization = session.materialization
-  if (materialization === undefined) return record
-  return {
-    ...record,
-    session: {
-      ...session,
-      materialization: {
-        ...materialization,
-        facts: {
-          id: session.id,
-          createdAt: session.updatedAt,
-          ...(session.cwd === undefined ? {} : { cwd: session.cwd }),
-          ...(session.parentSession === undefined ? {} : { parentSession: session.parentSession }),
-          ...(session.origin === undefined ? {} : { origin: session.origin }),
-        },
-        signature: session.signature,
-      },
-    },
-  }
-})
+const records =
+  format < 3
+    ? originalRecords
+    : originalRecords.map(record => {
+        const session = record.session
+        const materialization = session.materialization
+        if (materialization === undefined) return record
+        return {
+          ...record,
+          session: {
+            ...session,
+            materialization: {
+              ...materialization,
+              facts: {
+                id: session.id,
+                createdAt: session.updatedAt,
+                ...(session.cwd === undefined ? {} : { cwd: session.cwd }),
+                ...(session.parentSession === undefined ? {} : { parentSession: session.parentSession }),
+                ...(session.origin === undefined ? {} : { origin: session.origin }),
+              },
+              signature: session.signature,
+            },
+          },
+        }
+      })
 for (const record of records) {
   if (record.identity === null || !('path' in record.identity)) continue
   const info = await stat(record.identity.path)

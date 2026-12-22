@@ -11,11 +11,9 @@ export function makeErrorBoundary(t: Translate): ComponentType<{ children?: Reac
         <div className="lc-empty lc-error">
           <span>{t('error')}</span>
           <code className="lc-error-msg">{props.error.message}</code>
-          <button
-            type="button"
-            className="lc-error-retry hover:border-(--dsw-alias-label-primary)"
-            onClick={props.retry}
-          >{t('error.retry')}</button>
+          <button type="button" className="lc-error-retry hover:border-(--dsw-alias-label-primary)" onClick={props.retry}>
+            {t('error.retry')}
+          </button>
         </div>
       </div>
     )
@@ -34,7 +32,14 @@ export function makeErrorBoundary(t: Translate): ComponentType<{ children?: Reac
     render(): ReactNode {
       const error = this.state.error
       if (error === null) return this.props.children
-      return <ErrorCard error={error} retry={() => { this.setState({ error: null }) }} />
+      return (
+        <ErrorCard
+          error={error}
+          retry={() => {
+            this.setState({ error: null })
+          }}
+        />
+      )
     }
   }
 }

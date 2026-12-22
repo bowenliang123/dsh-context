@@ -2,13 +2,13 @@ import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactEleme
 import { createPortal } from 'react-dom'
 import { dayKeyOf } from '../../shared/days'
 import type { SkillInfo } from '../../shared/types'
-import type { TallyStat } from '../overview'
-import { copySkillPath } from '../skills'
 import { nameColorOf } from '../nameColor'
+import type { TallyStat } from '../overview'
 import { IconCheck, IconCopy, IconSkill } from '../primitives'
+import { copySkillPath } from '../skills'
 import type { ViewKit } from '../viewkit'
-import { SkeletonRows } from './skeleton'
 import { TallyCard, TallyRow, shareOf } from './overviewTally'
+import { SkeletonRows } from './skeleton'
 
 const MAX_ROWS = 20
 
@@ -86,7 +86,9 @@ export function makeOverviewSkills(kit: ViewKit): (props: OverviewSkillsProps) =
 
     useEffect(() => {
       if (hoverRow === null) return
-      const retract = (): void => { setHoverRow(null) }
+      const retract = (): void => {
+        setHoverRow(null)
+      }
       window.addEventListener('resize', retract)
       window.addEventListener('scroll', retract, true)
       return () => {
@@ -110,141 +112,149 @@ export function makeOverviewSkills(kit: ViewKit): (props: OverviewSkillsProps) =
 
     const [copied, setCopied] = useState(false)
     const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
-    useEffect(() => { setCopied(false) }, [props.selected])
-    useEffect(() => () => { if (timer.current !== null) clearTimeout(timer.current) }, [])
+    useEffect(() => {
+      setCopied(false)
+    }, [props.selected])
+    useEffect(
+      () => () => {
+        if (timer.current !== null) clearTimeout(timer.current)
+      },
+      [],
+    )
     const copyPath = async (path: string): Promise<void> => {
       if (await copySkillPath(path)) {
         setCopied(true)
         if (timer.current !== null) clearTimeout(timer.current)
-        timer.current = setTimeout(() => { setCopied(false) }, COPIED_MS)
+        timer.current = setTimeout(() => {
+          setCopied(false)
+        }, COPIED_MS)
       }
     }
 
     const selected = props.selected
-    const pinnedStat = selected === null || selected === undefined
-      ? undefined
-      : stats.find(s => s.name === selected)
-    const pinnedInfo = selected === null || selected === undefined
-      ? undefined
-      : props.catalog?.get(selected)
-    const detail = selected === null || selected === undefined || pinnedInfo === undefined && pinnedStat === undefined
-      ? null
-      : {
-        name: selected,
-        origin: pinnedInfo === undefined ? '' : originLabelOf(t, pinnedInfo),
-        description: pinnedInfo === undefined ? '' : descriptionOf(pinnedInfo),
-        path: pinnedInfo?.path,
-      }
+    const pinnedStat = selected === null || selected === undefined ? undefined : stats.find(s => s.name === selected)
+    const pinnedInfo = selected === null || selected === undefined ? undefined : props.catalog?.get(selected)
+    const detail =
+      selected === null || selected === undefined || (pinnedInfo === undefined && pinnedStat === undefined)
+        ? null
+        : { name: selected, origin: pinnedInfo === undefined ? '' : originLabelOf(t, pinnedInfo), description: pinnedInfo === undefined ? '' : descriptionOf(pinnedInfo), path: pinnedInfo?.path }
     const detailPath = detail?.path
-    const pinnedRowVisible = selected !== null && selected !== undefined
-      && stats.slice(0, MAX_ROWS).some(s => s.name === selected)
-    const detailBlock = detail === null ? null : (
-      <div className="lc-ov-skill-detail">
-        {!pinnedRowVisible && <DetailHead name={detail.name} origin="" />}
-        {detail.description !== '' && <p className="lc-skilld-desc">{detail.description}</p>}
-        <div className="lc-skilld-grid">
-          {detail.origin !== '' && (
-            <Fragment>
-              <span className="lc-skilld-k">{t('ov.skills.k.source')}</span>
-              <span className="lc-skilld-v">{detail.origin}</span>
-            </Fragment>
-          )}
-          {pinnedStat !== undefined && (
-            <Fragment>
-              <span className="lc-skilld-k">{t('ov.skills.k.usage')}</span>
-              <span className="lc-skilld-v">{usageLineOf(kit, pinnedStat)}</span>
-              <span className="lc-skilld-k">{t('ov.skills.k.last')}</span>
-              <span className="lc-skilld-v">{lastLineOf(kit, pinnedStat)}</span>
-            </Fragment>
-          )}
-          {detailPath !== undefined && (
-            <Fragment>
-              <span className="lc-skilld-k">{t('ov.skills.k.path')}</span>
-              <button
-                type="button"
-                className="lc-skilld-v lc-skilld-pathv"
-                data-lc-tip={t('ov.skills.copyPath')}
-                onClick={() => { void copyPath(detailPath) }}
-              >
-                <span className="lc-skilld-pathv-text">{copied ? t('ov.skills.copied') : detailPath}</span>
-                {copied ? <IconCheck size={12} /> : <IconCopy size={12} />}
-              </button>
-            </Fragment>
-          )}
-        </div>
-      </div>
-    )
-
-    const hoverTip = hoverStat === undefined ? null : (() => {
-      const info = props.catalog?.get(hoverStat.name)
-      const origin = info === undefined ? '' : originLabelOf(t, info)
-      const description = info === undefined ? '' : descriptionOf(info)
-      const pinned = props.selected === hoverStat.name
-      const shown = spot?.forRow === hoverRow ? spot : null
-      return createPortal(
-        <div
-          ref={bubbleRef}
-          id={TIP_ID}
-          role="tooltip"
-          className="lc-tip lc-skilltip"
-          style={shown === null
-            ? { left: 0, top: 0, visibility: 'hidden' }
-            : { left: shown.left, top: shown.top, opacity: 1 }}
-        >
-          <DetailHead name={hoverStat.name} origin={origin} />
-          {description !== '' && <p className="lc-skilld-desc">{description}</p>}
-          {info?.path !== undefined && <div className="lc-skilld-path">{info.path}</div>}
-          <div className="lc-skilld-foot">
-            <span>{statsLineOf(kit, hoverStat)}</span>
-            <span className="lc-skilld-hint">{pinned ? t('ov.skills.clickRelease') : t('ov.skills.clickFilter')}</span>
+    const pinnedRowVisible = selected !== null && selected !== undefined && stats.slice(0, MAX_ROWS).some(s => s.name === selected)
+    const detailBlock =
+      detail === null ? null : (
+        <div className="lc-ov-skill-detail">
+          {!pinnedRowVisible && <DetailHead name={detail.name} origin="" />}
+          {detail.description !== '' && <p className="lc-skilld-desc">{detail.description}</p>}
+          <div className="lc-skilld-grid">
+            {detail.origin !== '' && (
+              <Fragment>
+                <span className="lc-skilld-k">{t('ov.skills.k.source')}</span>
+                <span className="lc-skilld-v">{detail.origin}</span>
+              </Fragment>
+            )}
+            {pinnedStat !== undefined && (
+              <Fragment>
+                <span className="lc-skilld-k">{t('ov.skills.k.usage')}</span>
+                <span className="lc-skilld-v">{usageLineOf(kit, pinnedStat)}</span>
+                <span className="lc-skilld-k">{t('ov.skills.k.last')}</span>
+                <span className="lc-skilld-v">{lastLineOf(kit, pinnedStat)}</span>
+              </Fragment>
+            )}
+            {detailPath !== undefined && (
+              <Fragment>
+                <span className="lc-skilld-k">{t('ov.skills.k.path')}</span>
+                <button
+                  type="button"
+                  className="lc-skilld-v lc-skilld-pathv"
+                  data-lc-tip={t('ov.skills.copyPath')}
+                  onClick={() => {
+                    void copyPath(detailPath)
+                  }}
+                >
+                  <span className="lc-skilld-pathv-text">{copied ? t('ov.skills.copied') : detailPath}</span>
+                  {copied ? <IconCheck size={12} /> : <IconCopy size={12} />}
+                </button>
+              </Fragment>
+            )}
           </div>
-        </div>,
-        document.body,
+        </div>
       )
-    })()
+
+    const hoverTip =
+      hoverStat === undefined
+        ? null
+        : (() => {
+            const info = props.catalog?.get(hoverStat.name)
+            const origin = info === undefined ? '' : originLabelOf(t, info)
+            const description = info === undefined ? '' : descriptionOf(info)
+            const pinned = props.selected === hoverStat.name
+            const shown = spot?.forRow === hoverRow ? spot : null
+            return createPortal(
+              <div
+                ref={bubbleRef}
+                id={TIP_ID}
+                role="tooltip"
+                className="lc-tip lc-skilltip"
+                style={shown === null ? { left: 0, top: 0, visibility: 'hidden' } : { left: shown.left, top: shown.top, opacity: 1 }}
+              >
+                <DetailHead name={hoverStat.name} origin={origin} />
+                {description !== '' && <p className="lc-skilld-desc">{description}</p>}
+                {info?.path !== undefined && <div className="lc-skilld-path">{info.path}</div>}
+                <div className="lc-skilld-foot">
+                  <span>{statsLineOf(kit, hoverStat)}</span>
+                  <span className="lc-skilld-hint">{pinned ? t('ov.skills.clickRelease') : t('ov.skills.clickFilter')}</span>
+                </div>
+              </div>,
+              document.body,
+            )
+          })()
 
     return (
-      <TallyCard
-        icon={<IconSkill size={14} />}
-        title={t('stats.skills')}
-        scope={props.scope}
-        summary={t('ov.skills.summary', { skills: fmt(stats.length), loads: fmt(total) })}
-      >
+      <TallyCard icon={<IconSkill size={14} />} title={t('stats.skills')} scope={props.scope} summary={t('ov.skills.summary', { skills: fmt(stats.length), loads: fmt(total) })}>
         {!pinnedRowVisible && detailBlock}
-        {stats.length === 0 ?
-          props.pending === true
-            ? <SkeletonRows rows={6} className="lc-ov-tallies-skel" />
-            : <div className="lc-empty">{t('ov.skills.empty')}</div>
-          : (
-            <div className="lc-ov-tallies" role="group" aria-label={t('stats.skills')}>
-              {stats.slice(0, MAX_ROWS).map(s => {
-                const color = skillColorOf(s.name)
-                const pinned = props.selected === s.name
-                const rowButton = (
-                  <TallyRow
-                    name={s.name}
-                    count={fmt(s.n)}
-                    share={shareOf(s.n, max)}
-                    color={color}
-                    selected={pinned}
-                    describedBy={hoverRow?.name === s.name ? TIP_ID : undefined}
-                    onSelect={() => { props.onSelect?.(pinned ? null : s.name) }}
-                    onAnchor={el => {
-                      const r = el.getBoundingClientRect()
-                      setHoverRow({ name: s.name, rect: { left: r.left, top: r.top, width: r.width, bottom: r.bottom } })
-                    }}
-                    onRelease={() => { setHoverRow(null) }}
-                  />
-                )
-                return pinned
-                  ? <div key={s.name} className="lc-ov-skill-unit">{rowButton}{detailBlock}</div>
-                  : <Fragment key={s.name}>{rowButton}</Fragment>
-              })}
-              {stats.length > MAX_ROWS && (
-                <div className="lc-ov-tally-more">{t('ov.skills.more', { n: stats.length - MAX_ROWS })}</div>
-              )}
-            </div>
-          )}
+        {stats.length === 0 ? (
+          props.pending === true ? (
+            <SkeletonRows rows={6} className="lc-ov-tallies-skel" />
+          ) : (
+            <div className="lc-empty">{t('ov.skills.empty')}</div>
+          )
+        ) : (
+          <div className="lc-ov-tallies" role="group" aria-label={t('stats.skills')}>
+            {stats.slice(0, MAX_ROWS).map(s => {
+              const color = skillColorOf(s.name)
+              const pinned = props.selected === s.name
+              const rowButton = (
+                <TallyRow
+                  name={s.name}
+                  count={fmt(s.n)}
+                  share={shareOf(s.n, max)}
+                  color={color}
+                  selected={pinned}
+                  describedBy={hoverRow?.name === s.name ? TIP_ID : undefined}
+                  onSelect={() => {
+                    props.onSelect?.(pinned ? null : s.name)
+                  }}
+                  onAnchor={el => {
+                    const r = el.getBoundingClientRect()
+                    setHoverRow({ name: s.name, rect: { left: r.left, top: r.top, width: r.width, bottom: r.bottom } })
+                  }}
+                  onRelease={() => {
+                    setHoverRow(null)
+                  }}
+                />
+              )
+              return pinned ? (
+                <div key={s.name} className="lc-ov-skill-unit">
+                  {rowButton}
+                  {detailBlock}
+                </div>
+              ) : (
+                <Fragment key={s.name}>{rowButton}</Fragment>
+              )
+            })}
+            {stats.length > MAX_ROWS && <div className="lc-ov-tally-more">{t('ov.skills.more', { n: stats.length - MAX_ROWS })}</div>}
+          </div>
+        )}
         {hoverTip}
       </TallyCard>
     )

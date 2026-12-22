@@ -7,7 +7,6 @@ export function estimateFileTokens(ref: { attachmentId: string; name?: string; b
   if (ref.name === undefined || ref.bytes === undefined) return null
   const digest = ref.attachmentId.slice(DIGEST_PREFIX_LENGTH, DIGEST_PREFIX_LENGTH + DIGEST_SHOWN)
   const identity = `File ${JSON.stringify(ref.name)} (${ref.bytes} bytes, sha256:${digest})`
-  const handle = `[${identity} was uploaded, but the current execution environment cannot access a`
-    + ' readable path. Report that limitation if its contents are needed; do not claim to have read it.]'
+  const handle = `[${identity} was uploaded, but the current execution environment cannot access a readable path. Report that limitation if its contents are needed; do not claim to have read it.]`
   return estimateTextTokens(handle)
 }

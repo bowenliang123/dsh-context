@@ -1,12 +1,12 @@
-import { z } from 'zod'
 import type { SessionEvent } from '@deepseek-ai/dsh-session'
-import type { WiredProjection } from './projection'
-import { dispatchedSkillOf, skillNameOf } from './fold'
-import { addBilledUsage, copyCostUsage, durOf, tokenCountOf, type BilledUsage, type UsageLike } from './foldMetering'
-import { costUsageSchema } from './timeline'
+import { z } from 'zod'
 import { commandProgramOf } from '../shared/commands'
 import { dayKeyOf } from '../shared/days'
 import type { ActivityDay, ActivityTally, ContextActivity } from '../shared/types'
+import { dispatchedSkillOf, skillNameOf } from './fold'
+import { addBilledUsage, copyCostUsage, durOf, tokenCountOf, type BilledUsage, type UsageLike } from './foldMetering'
+import type { WiredProjection } from './projection'
+import { costUsageSchema } from './timeline'
 
 const MAX_KEPT_DAYS = 400
 
@@ -39,28 +39,23 @@ export interface ActivityState {
 
 const activityTallySchema = z.object({ n: z.number().int().nonnegative(), last: z.number() }).strict()
 
-const toolStartSchema = z.object({
-  start: z.number().nonnegative(),
-  day: z.string(),
-  name: z.string().optional(),
-  transport: z.literal(true).optional(),
-}).strict()
+const toolStartSchema = z.object({ start: z.number().nonnegative(), day: z.string(), name: z.string().optional(), transport: z.literal(true).optional() }).strict()
 
-const activityDaySchema = z.object({
-  tokens: z.number().int().nonnegative(),
-  requests: z.number().int().nonnegative(),
-  cost: costUsageSchema.optional(),
-  turns: z.number().int().nonnegative().optional(),
-  toolCalls: z.number().int().nonnegative().optional(),
-  toolsMs: z.number().nonnegative().optional(),
-  wallMs: z.number().nonnegative().optional(),
-  skills: z.record(z.string(), activityTallySchema).optional(),
-  tools: z.record(z.string(), activityTallySchema).optional(),
-  cmds: z.record(z.string(), activityTallySchema).optional(),
-}).strict()
-export const contextActivitySchema = z.object({
-  days: z.record(z.string(), activityDaySchema),
-}).strict() as unknown as z.ZodType<ContextActivity>
+const activityDaySchema = z
+  .object({
+    tokens: z.number().int().nonnegative(),
+    requests: z.number().int().nonnegative(),
+    cost: costUsageSchema.optional(),
+    turns: z.number().int().nonnegative().optional(),
+    toolCalls: z.number().int().nonnegative().optional(),
+    toolsMs: z.number().nonnegative().optional(),
+    wallMs: z.number().nonnegative().optional(),
+    skills: z.record(z.string(), activityTallySchema).optional(),
+    tools: z.record(z.string(), activityTallySchema).optional(),
+    cmds: z.record(z.string(), activityTallySchema).optional(),
+  })
+  .strict()
+export const contextActivitySchema = z.object({ days: z.record(z.string(), activityDaySchema) }).strict() as unknown as z.ZodType<ContextActivity>
 
 const activityStateSchema = z.object({
   days: z.record(z.string(), activityDaySchema),
@@ -98,14 +93,14 @@ function copyDay(prev: ActivityDay | undefined): ActivityDay {
   return {
     tokens: prev?.tokens ?? 0,
     requests: prev?.requests ?? 0,
-    ...prev?.cost !== undefined ? { cost: prev.cost } : {},
-    ...prev?.turns !== undefined ? { turns: prev.turns } : {},
-    ...prev?.toolCalls !== undefined ? { toolCalls: prev.toolCalls } : {},
-    ...prev?.toolsMs !== undefined ? { toolsMs: prev.toolsMs } : {},
-    ...prev?.wallMs !== undefined ? { wallMs: prev.wallMs } : {},
-    ...prev?.skills !== undefined ? { skills: prev.skills } : {},
-    ...prev?.tools !== undefined ? { tools: prev.tools } : {},
-    ...prev?.cmds !== undefined ? { cmds: prev.cmds } : {},
+    ...(prev?.cost !== undefined ? { cost: prev.cost } : {}),
+    ...(prev?.turns !== undefined ? { turns: prev.turns } : {}),
+    ...(prev?.toolCalls !== undefined ? { toolCalls: prev.toolCalls } : {}),
+    ...(prev?.toolsMs !== undefined ? { toolsMs: prev.toolsMs } : {}),
+    ...(prev?.wallMs !== undefined ? { wallMs: prev.wallMs } : {}),
+    ...(prev?.skills !== undefined ? { skills: prev.skills } : {}),
+    ...(prev?.tools !== undefined ? { tools: prev.tools } : {}),
+    ...(prev?.cmds !== undefined ? { cmds: prev.cmds } : {}),
   }
 }
 
@@ -113,27 +108,14 @@ function withDayPatch(state: ActivityState, key: string, patch: Partial<Activity
   return withDayEntry(state, key, { ...copyDay(state.days[key]), ...patch })
 }
 
-function bumpTally(
-  table: Record<string, ActivityTally> | undefined,
-  name: string,
-  time: number,
-  cap: number,
-): Record<string, ActivityTally> | null {
+function bumpTally(table: Record<string, ActivityTally> | undefined, name: string, time: number, cap: number): Record<string, ActivityTally> | null {
   const prev = table !== undefined && Object.hasOwn(table, name) ? table[name] : undefined
-  if (prev !== undefined)
-    return { ...table, [name]: { n: prev.n + 1, last: Math.max(prev.last, time) } }
+  if (prev !== undefined) return { ...table, [name]: { n: prev.n + 1, last: Math.max(prev.last, time) } }
   if (table !== undefined && Object.keys(table).length >= cap) return null
-  return { ...table ?? {}, [name]: { n: 1, last: time } }
+  return { ...(table ?? {}), [name]: { n: 1, last: time } }
 }
 
-function withTally(
-  state: ActivityState,
-  key: string,
-  field: 'skills' | 'tools' | 'cmds',
-  name: string,
-  time: number,
-  cap: number,
-): ActivityState {
+function withTally(state: ActivityState, key: string, field: 'skills' | 'tools' | 'cmds', name: string, time: number, cap: number): ActivityState {
   const byKey: Record<string, ActivityDay | undefined> = state.days
   const prev = byKey[key]
   const table = bumpTally(prev?.[field], name, time, cap)
@@ -151,14 +133,9 @@ function withToolStart(state: ActivityState, callId: string, name: string | unde
   if (day === null) return state
   const prev = toolStartOf(state, callId)
   if (prev?.start === start && prev.day === day && prev.name === name) return state
-  const starts: Record<string, ToolStart | undefined> = {
-    ...state.toolStarts,
-    [callId]: { start, day, ...name !== undefined ? { name } : {} },
-  }
+  const starts: Record<string, ToolStart | undefined> = { ...state.toolStarts, [callId]: { start, day, ...(name !== undefined ? { name } : {}) } }
   const entries = Object.entries(starts)
-  const toolStarts = entries.length > MAX_PENDING_TOOL_CALLS
-    ? Object.fromEntries(entries.slice(entries.length - MAX_PENDING_TOOL_CALLS))
-    : starts
+  const toolStarts = entries.length > MAX_PENDING_TOOL_CALLS ? Object.fromEntries(entries.slice(entries.length - MAX_PENDING_TOOL_CALLS)) : starts
   return { ...state, toolStarts }
 }
 
@@ -174,9 +151,7 @@ function bookToolResult(state: ActivityState, callId: string, end: number): Acti
   if (starts === undefined || start === undefined) return state
   const byKey: Record<string, ActivityDay | undefined> = state.days
   const day = byKey[start.day]
-  const timed = start.transport === true
-    ? state
-    : withDayPatch(state, start.day, { toolCalls: (day?.toolCalls ?? 0) + 1, toolsMs: (day?.toolsMs ?? 0) + durOf(start.start, end) })
+  const timed = start.transport === true ? state : withDayPatch(state, start.day, { toolCalls: (day?.toolCalls ?? 0) + 1, toolsMs: (day?.toolsMs ?? 0) + durOf(start.start, end) })
   const kept = Object.fromEntries(Object.entries(starts).filter(([id]) => id !== callId))
   const next = { ...timed }
   if (Object.keys(kept).length > 0) next.toolStarts = kept
@@ -200,9 +175,7 @@ function bookCommandRun(state: ActivityState, tool: string | undefined, raw: unk
 function invokedSkillOf(event: SessionEvent): string {
   const data = event.data as { source?: unknown; message?: unknown } | null | undefined
   const carrier = event.type === 'developer/message' ? data?.message : data
-  const source = carrier !== null && typeof carrier === 'object'
-    ? (carrier as { source?: unknown }).source
-    : undefined
+  const source = carrier !== null && typeof carrier === 'object' ? (carrier as { source?: unknown }).source : undefined
   if (source === null || typeof source !== 'object') return ''
   const rec = source as { kind?: unknown; name?: unknown }
   return rec.kind === 'skill-invocation' && typeof rec.name === 'string' ? rec.name : ''
@@ -227,11 +200,7 @@ export function applyActivity(state: ActivityState, event: SessionEvent): Activi
     const nextModel = model ?? state.model
     const nextProvider = provider ?? state.provider
     if (nextModel === state.model && nextProvider === state.provider) return state
-    return {
-      ...state,
-      ...nextModel !== undefined ? { model: nextModel } : {},
-      ...nextProvider !== undefined ? { provider: nextProvider } : {},
-    }
+    return { ...state, ...(nextModel !== undefined ? { model: nextModel } : {}), ...(nextProvider !== undefined ? { provider: nextProvider } : {}) }
   }
   if (event.type === 'step/start') {
     if (!Number.isFinite(event.time)) return state
@@ -242,9 +211,7 @@ export function applyActivity(state: ActivityState, event: SessionEvent): Activi
     if (start === undefined) return state
     const key = dayKeyOf(start)
     const dur = durOf(start, event.time)
-    const timed = key === null || dur <= 0
-      ? state
-      : withDayPatch(state, key, { wallMs: (state.days[key]?.wallMs ?? 0) + dur })
+    const timed = key === null || dur <= 0 ? state : withDayPatch(state, key, { wallMs: (state.days[key]?.wallMs ?? 0) + dur })
     const next = { ...timed }
     delete next.stepStart
     return next
@@ -276,19 +243,11 @@ export function applyActivity(state: ActivityState, event: SessionEvent): Activi
     const name = typeof data?.name === 'string' && data.name !== '' ? data.name : undefined
     const parentCallId = typeof data?.parentCallId === 'string' && data.parentCallId !== '' ? data.parentCallId : undefined
     const started = subCallId === undefined ? state : withToolStart(state, subCallId, name, event.time)
-    const marked = subCallId !== undefined && parentCallId !== undefined && toolStartOf(started, subCallId) !== undefined
-      ? markTransport(started, parentCallId)
-      : started
+    const marked = subCallId !== undefined && parentCallId !== undefined && toolStartOf(started, subCallId) !== undefined ? markTransport(started, parentCallId) : started
     return bookCommandRun(marked, name, data?.arguments, event.time)
   }
   if (eventType === 'tool/ptc-dispatch') {
-    const data = event.data as {
-      subCallId?: unknown
-      name?: unknown
-      arguments?: unknown
-      isError?: unknown
-      content?: unknown
-    } | null | undefined
+    const data = event.data as { subCallId?: unknown; name?: unknown; arguments?: unknown; isError?: unknown; content?: unknown } | null | undefined
     const subCallId = typeof data?.subCallId === 'string' && data.subCallId !== '' ? data.subCallId : undefined
     const name = typeof data?.name === 'string' && data.name !== '' ? data.name : undefined
     const next = subCallId === undefined ? state : bookToolResult(state, subCallId, event.time)
@@ -318,23 +277,21 @@ export function applyActivity(state: ActivityState, event: SessionEvent): Activi
   const byKey: Record<string, ActivityDay | undefined> = state.days
   const prev = byKey[key]
   let cost = prev?.cost
-  if (buckets !== null && state.model !== undefined)
-    cost = addBilledUsage(cost, state.provider ?? '', state.model, initiated, buckets)
+  if (buckets !== null && state.model !== undefined) cost = addBilledUsage(cost, state.provider ?? '', state.model, initiated, buckets)
   const turn = typeof data?.turn === 'number' && Number.isFinite(data.turn) ? data.turn : undefined
   const newTurn = turn !== undefined && turn !== state.lastTurn
   const turns = (prev?.turns ?? 0) + (newTurn ? 1 : 0)
   const entry: ActivityDay = {
-    tokens: (prev === undefined ? 0 : prev.tokens)
-      + (buckets === null ? 0 : buckets.uncached + buckets.cacheRead + buckets.cacheWrite + buckets.output),
+    tokens: (prev === undefined ? 0 : prev.tokens) + (buckets === null ? 0 : buckets.uncached + buckets.cacheRead + buckets.cacheWrite + buckets.output),
     requests: (prev === undefined ? 0 : prev.requests) + 1,
-    ...cost !== undefined ? { cost } : {},
-    ...turns > 0 ? { turns } : {},
-    ...prev?.toolCalls !== undefined ? { toolCalls: prev.toolCalls } : {},
-    ...prev?.toolsMs !== undefined ? { toolsMs: prev.toolsMs } : {},
-    ...prev?.wallMs !== undefined ? { wallMs: prev.wallMs } : {},
-    ...prev?.skills !== undefined ? { skills: prev.skills } : {},
-    ...prev?.tools !== undefined ? { tools: prev.tools } : {},
-    ...prev?.cmds !== undefined ? { cmds: prev.cmds } : {},
+    ...(cost !== undefined ? { cost } : {}),
+    ...(turns > 0 ? { turns } : {}),
+    ...(prev?.toolCalls !== undefined ? { toolCalls: prev.toolCalls } : {}),
+    ...(prev?.toolsMs !== undefined ? { toolsMs: prev.toolsMs } : {}),
+    ...(prev?.wallMs !== undefined ? { wallMs: prev.wallMs } : {}),
+    ...(prev?.skills !== undefined ? { skills: prev.skills } : {}),
+    ...(prev?.tools !== undefined ? { tools: prev.tools } : {}),
+    ...(prev?.cmds !== undefined ? { cmds: prev.cmds } : {}),
   }
   const next = withDayEntry(state, key, entry)
   return newTurn ? { ...next, lastTurn: turn } : next
@@ -352,13 +309,18 @@ export function createContextActivityDefinition(): WiredProjection<'contextActiv
       summary: false,
       viewSchema: contextActivitySchema,
       view: state => ({
-        days: Object.fromEntries(Object.entries(state.days).map(([k, v]) => [k, {
-          ...v,
-          ...v.cost !== undefined ? { cost: copyCostUsage(v.cost) } : {},
-          ...v.skills !== undefined ? { skills: copyTallies(v.skills) } : {},
-          ...v.tools !== undefined ? { tools: copyTallies(v.tools) } : {},
-          ...v.cmds !== undefined ? { cmds: copyTallies(v.cmds) } : {},
-        }])),
+        days: Object.fromEntries(
+          Object.entries(state.days).map(([k, v]) => [
+            k,
+            {
+              ...v,
+              ...(v.cost !== undefined ? { cost: copyCostUsage(v.cost) } : {}),
+              ...(v.skills !== undefined ? { skills: copyTallies(v.skills) } : {}),
+              ...(v.tools !== undefined ? { tools: copyTallies(v.tools) } : {}),
+              ...(v.cmds !== undefined ? { cmds: copyTallies(v.cmds) } : {}),
+            },
+          ]),
+        ),
       }),
     },
     stateVersion: ACTIVITY_STATE_VERSION,

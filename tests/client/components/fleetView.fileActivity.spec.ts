@@ -1,17 +1,14 @@
-import { act, createElement as h } from 'react'
 import assert from 'node:assert/strict'
+import { act, createElement as h } from 'react'
 import { afterEach, describe, test, vi } from 'vitest'
-import { makeFleetView } from '../../../src/client/components/fleetView'
 import { makeAgentHeads } from '../../../src/client/agentHeads'
-import { createContextSettings } from '../../../src/client/settings'
+import { makeFleetView } from '../../../src/client/components/fleetView'
 import { resetFleetFileActivityCache } from '../../../src/client/fleetFileActivity'
+import { createContextSettings } from '../../../src/client/settings'
 import { resetTimelineDetailStores } from '../../../src/client/timelineSource'
 import type { FileOpRecord } from '../../../src/shared/types'
 import { TestClientCtx, asClientCtx } from '../helpers/harness'
-import {
-  assertElementAttribute, assertElementCount, click, makeKit, mount,
-  query, queryAll, text, textOfElement, until,
-} from '../helpers/kit'
+import { assertElementAttribute, assertElementCount, click, makeKit, mount, query, queryAll, text, textOfElement, until } from '../helpers/kit'
 import { projectionsFor, richTimeline } from './contextViewHarness'
 
 const TEAM = {
@@ -34,30 +31,27 @@ const OPS: Record<string, FileOpRecord[]> = {
     { seq: 1, path: 'src/a.ts', kind: 'read', tool: 'read', time: 2000, err: false, added: 0, removed: 0 },
     { seq: 2, path: 'src/a.ts', kind: 'write', tool: 'write', time: 3000, err: false, added: 2, removed: 0 },
   ],
-  w2: [
-    { seq: 1, path: 'src/c.ts', kind: 'search', tool: 'grep', time: 1500, err: false, added: 0, removed: 0, detail: 'pattern' },
-  ],
+  w2: [{ seq: 1, path: 'src/c.ts', kind: 'search', tool: 'grep', time: 1500, err: false, added: 0, removed: 0, detail: 'pattern' }],
 }
 
-const MESSAGES = {
-  w1: [{ seq: 1, time: 2000, kind: 'relay' as const, from: 'root', text: 'work' }],
-}
+const MESSAGES = { w1: [{ seq: 1, time: 2000, kind: 'relay' as const, from: 'root', text: 'work' }] }
 
 function makeSnapshot(overrides: { w1Revision?: number } = {}) {
   return {
     byId: {
       root: { displayTitle: 'Main Agent', running: false, updatedAt: 10, cwd: '/repo', projectionValues: { agentTeam: TEAM } },
       w1: {
-        parentId: 'root', origin: 'subagent', running: false, updatedAt: 8, cwd: '/repo',
+        parentId: 'root',
+        origin: 'subagent',
+        running: false,
+        updatedAt: 8,
+        cwd: '/repo',
         projectionValues: {
           subagent: { mode: 'continuable', label: 'worker-bee' },
-          ...overrides.w1Revision === undefined ? {} : { contextTimeline: { ...richTimeline(), detailRev: overrides.w1Revision } },
+          ...(overrides.w1Revision === undefined ? {} : { contextTimeline: { ...richTimeline(), detailRev: overrides.w1Revision } }),
         },
       },
-      w2: {
-        parentId: 'root', origin: 'subagent', running: false, updatedAt: 6, cwd: '/repo',
-        projectionValues: { subagent: { mode: 'one-shot', label: 'side-quest' } },
-      },
+      w2: { parentId: 'root', origin: 'subagent', running: false, updatedAt: 6, cwd: '/repo', projectionValues: { subagent: { mode: 'one-shot', label: 'side-quest' } } },
     },
   }
 }
@@ -71,7 +65,9 @@ function sessionsOf(snapshot: () => unknown) {
         getSnapshot: snapshot,
         subscribe: (fn: () => void) => {
           listeners.add(fn)
-          return () => { listeners.delete(fn) }
+          return () => {
+            listeners.delete(fn)
+          }
         },
       },
     },
@@ -83,22 +79,12 @@ function stubRoutes(options: { factFailures?: Set<string> } = {}) {
   vi.stubGlobal('fetch', (url: unknown, init?: { body?: string }) => {
     const target = String(url)
     const body = JSON.parse(init?.body ?? '{}') as { sessionId?: string; batch?: { ids: string[] }; parts?: string[] }
-    const reply = (value: unknown): Promise<Response> => Promise.resolve({
-      ok: true,
-      json: () => Promise.resolve({ ok: true, value }),
-    } as Response)
+    const reply = (value: unknown): Promise<Response> => Promise.resolve({ ok: true, json: () => Promise.resolve({ ok: true, value }) } as Response)
     if (target.includes('facts')) {
       const sessionId = body.sessionId ?? ''
       if (body.parts?.includes('series') !== true) factsCalls.push(sessionId)
       if (options.factFailures?.has(sessionId) === true) return Promise.resolve({ ok: false, status: 503 } as Response)
-      return reply({
-        rev: 1,
-        live: true,
-        parts: {
-          files: { fileOps: OPS[sessionId] ?? [] },
-          nodes: { nodes: [], archive: [], droppedNodes: 0 },
-        },
-      })
+      return reply({ rev: 1, live: true, parts: { files: { fileOps: OPS[sessionId] ?? [] }, nodes: { nodes: [], archive: [], droppedNodes: 0 } } })
     }
     if (target.includes('fleet') && body.batch !== undefined) {
       const rows = Object.fromEntries(body.batch.ids.map(id => [id, { messages: MESSAGES[id as keyof typeof MESSAGES] ?? [], truncated: false }]))
@@ -195,11 +181,17 @@ describe('Fleet file activity card', () => {
     const observers: { callback: IntersectionObserverCallback; targets: Element[] }[] = []
     class Observer {
       targets: Element[] = []
-      constructor(readonly callback: IntersectionObserverCallback) { observers.push(this) }
-      observe(target: Element): void { this.targets.push(target) }
+      constructor(readonly callback: IntersectionObserverCallback) {
+        observers.push(this)
+      }
+      observe(target: Element): void {
+        this.targets.push(target)
+      }
       unobserve(): void {}
       disconnect(): void {}
-      takeRecords(): IntersectionObserverEntry[] { return [] }
+      takeRecords(): IntersectionObserverEntry[] {
+        return []
+      }
     }
     vi.stubGlobal('IntersectionObserver', Observer)
     const factsCalls = stubRoutes()
@@ -254,10 +246,7 @@ describe('Fleet file activity card', () => {
 
   test('handles a task scope whose owner is missing', async () => {
     stubRoutes()
-    let team = {
-      ...TEAM,
-      tasks: [{ ...TEAM.tasks[0], id: 'task-9', subject: 'Orphan work', ownerName: 'worker-bee' }],
-    }
+    let team = { ...TEAM, tasks: [{ ...TEAM.tasks[0], id: 'task-9', subject: 'Orphan work', ownerName: 'worker-bee' }] }
     const snapshot = {
       byId: {
         root: { displayTitle: 'Main Agent', running: false, updatedAt: 10, cwd: '/repo', projectionValues: { agentTeam: team } },
@@ -272,10 +261,7 @@ describe('Fleet file activity card', () => {
     await until(() => queryAll(m.container, '[data-task-chip="task-9"]').length > 0, 'orphan task chip never landed')
     await click(query(m.container, '[data-task-chip="task-9"]'))
     await until(() => textOfElement(m.container, '.lc-pf-external').includes('Task 9 · Orphan work'), 'orphan task scope never appeared')
-    const orphan = {
-      ...team,
-      tasks: [{ ...team.tasks[0], ownerName: undefined }],
-    }
+    const orphan = { ...team, tasks: [{ ...team.tasks[0], ownerName: undefined }] }
     await m.update(h(View, { sessionId: 'root', useProjection: projectionsFor(richTimeline(), { agentTeam: orphan }) }))
     assert.ok(textOfElement(m.container, '.lc-fa-card').includes('No file reads, writes, or searches in this range'))
     assertElementCount(m.container, '.lc-fa-row', 0)
@@ -331,11 +317,7 @@ describe('Fleet file activity card', () => {
       },
     })
     const settings = createContextSettings()
-    settings.attach({
-      getSnapshot: () => ({ status: 'ready', writable: true, value: { defaultFileSort: 'name' } }),
-      subscribe: () => () => {},
-      set: async () => {},
-    })
+    settings.attach({ getSnapshot: () => ({ status: 'ready', writable: true, value: { defaultFileSort: 'name' } }), subscribe: () => () => {}, set: async () => {} })
     const View = makeView(ctx, settings)
     const m = await mount(h(View, { sessionId: 'root', useProjection: projectionsFor(richTimeline()) }))
     await until(() => textOfElement(m.container, '.lc-fa-card .lc-card-title').includes('3 files'), 'fleet files never landed')
@@ -355,7 +337,11 @@ describe('Fleet file activity card', () => {
     const ctx = new TestClientCtx({
       services: {
         sessions: sessionsOf(() => snapshot).face,
-        sidebarRight: { openResource: (address: string) => { previewed.push(address) } },
+        sidebarRight: {
+          openResource: (address: string) => {
+            previewed.push(address)
+          },
+        },
       },
     })
     const View = makeView(ctx)
@@ -378,7 +364,12 @@ describe('Fleet file activity card', () => {
         sessions: sessionsOf(() => snapshot).face,
         connection: {
           isLoopback: true,
-          rpc: { call: () => new Promise(resolve => { resolveProbe = resolve }) },
+          rpc: {
+            call: () =>
+              new Promise(resolve => {
+                resolveProbe = resolve
+              }),
+          },
         },
       },
     })

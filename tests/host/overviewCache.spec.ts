@@ -29,62 +29,42 @@ function sessionOf(id: string, options: { signature?: string; activity?: HostSes
     updatedAt: 1_700_000_000_000,
     blank: false,
     signature: options.signature ?? `sig-${id}`,
-    timeline: options.timeline === undefined
-      ? {
-        current: {
-          system: 1,
-          tools: 2,
-          user: 3,
-          inject: 0,
-          skill: 0,
-          assistant: 4,
-          assistantReasoning: 1,
-          assistantAnswerTokens: 2,
-          assistantCallTokens: 1,
-          tool: 5,
-          total: 15,
-        },
-        total: 15,
-        turns: 2,
-        steps: 3,
-        contextWindow: 128_000,
-        maxOutputTokens: 8_192,
-        model: 'deepseek-v4-flash',
-        lastUser: 'hello',
-        timing: {
-          wallMs: 100,
-          ttftMs: 10,
-          genMs: 80,
-          calls: 1,
-          toolsMs: 20,
-          toolCalls: 1,
-          tools: { bash: { calls: 1, ms: 20 } },
-          reasoningMs: 5,
-          toolBusyMs: 60,
-        },
-        generatedReasoning: 1,
-        generatedAnswerTokens: 2,
-        generatedCallTokens: 3,
-      }
-      : options.timeline,
-    activity: options.activity === undefined
-      ? {
-        days: {
-          '2026-11-01': {
-            tokens: 18,
-            requests: 2,
-            turns: 1,
-            toolCalls: 1,
-            toolsMs: 20,
-            wallMs: 100,
-            cost: { deepseek: { model: { off: { uncached: 10, cacheRead: 2, cacheWrite: 1, output: 5 } } } },
-            skills: { skill: { n: 1, last: 10 } },
-            tools: { bash: { n: 1, last: 20 } },
-            cmds: { 'git status': { n: 1, last: 30 } },
-          },
-        },
-      }
-      : options.activity,
+    timeline:
+      options.timeline === undefined
+        ? {
+            current: { system: 1, tools: 2, user: 3, inject: 0, skill: 0, assistant: 4, assistantReasoning: 1, assistantAnswerTokens: 2, assistantCallTokens: 1, tool: 5, total: 15 },
+            total: 15,
+            turns: 2,
+            steps: 3,
+            contextWindow: 128_000,
+            maxOutputTokens: 8_192,
+            model: 'deepseek-v4-flash',
+            lastUser: 'hello',
+            timing: { wallMs: 100, ttftMs: 10, genMs: 80, calls: 1, toolsMs: 20, toolCalls: 1, tools: { bash: { calls: 1, ms: 20 } }, reasoningMs: 5, toolBusyMs: 60 },
+            generatedReasoning: 1,
+            generatedAnswerTokens: 2,
+            generatedCallTokens: 3,
+          }
+        : options.timeline,
+    activity:
+      options.activity === undefined
+        ? {
+            days: {
+              '2026-11-01': {
+                tokens: 18,
+                requests: 2,
+                turns: 1,
+                toolCalls: 1,
+                toolsMs: 20,
+                wallMs: 100,
+                cost: { deepseek: { model: { off: { uncached: 10, cacheRead: 2, cacheWrite: 1, output: 5 } } } },
+                skills: { skill: { n: 1, last: 10 } },
+                tools: { bash: { n: 1, last: 20 } },
+                cmds: { 'git status': { n: 1, last: 30 } },
+              },
+            },
+          }
+        : options.activity,
   }
   return withMaterialization(session)
 }
@@ -99,9 +79,9 @@ function withMaterialization(session: HostSession): HostSession {
       facts: {
         id: session.id,
         createdAt: session.updatedAt,
-        ...session.cwd === undefined ? {} : { cwd: session.cwd },
-        ...session.parentSession === undefined ? {} : { parentSession: session.parentSession },
-        ...session.origin === undefined ? {} : { origin: session.origin },
+        ...(session.cwd === undefined ? {} : { cwd: session.cwd }),
+        ...(session.parentSession === undefined ? {} : { parentSession: session.parentSession }),
+        ...(session.origin === undefined ? {} : { origin: session.origin }),
       },
       signature: session.signature,
       values: {
@@ -109,14 +89,14 @@ function withMaterialization(session: HostSession): HostSession {
           ok: true,
           current,
           counts: { turns: timeline?.turns ?? 0, steps: timeline?.steps ?? 0, injects: 0, compactions: 0, prunes: 0 },
-          ...timeline?.contextWindow === undefined ? {} : { contextWindow: timeline.contextWindow },
-          ...timeline?.maxOutputTokens === undefined ? {} : { maxOutputTokens: timeline.maxOutputTokens },
-          ...timeline?.model === undefined ? {} : { model: timeline.model },
-          ...timeline?.lastUser === undefined ? {} : { lastUser: timeline.lastUser },
-          ...timeline?.timing === undefined ? {} : { timing: timeline.timing },
-          ...timeline?.generatedReasoning === undefined ? {} : { generatedReasoning: timeline.generatedReasoning },
-          ...timeline?.generatedAnswerTokens === undefined ? {} : { generatedAnswerTokens: timeline.generatedAnswerTokens },
-          ...timeline?.generatedCallTokens === undefined ? {} : { generatedCallTokens: timeline.generatedCallTokens },
+          ...(timeline?.contextWindow === undefined ? {} : { contextWindow: timeline.contextWindow }),
+          ...(timeline?.maxOutputTokens === undefined ? {} : { maxOutputTokens: timeline.maxOutputTokens }),
+          ...(timeline?.model === undefined ? {} : { model: timeline.model }),
+          ...(timeline?.lastUser === undefined ? {} : { lastUser: timeline.lastUser }),
+          ...(timeline?.timing === undefined ? {} : { timing: timeline.timing }),
+          ...(timeline?.generatedReasoning === undefined ? {} : { generatedReasoning: timeline.generatedReasoning }),
+          ...(timeline?.generatedAnswerTokens === undefined ? {} : { generatedAnswerTokens: timeline.generatedAnswerTokens }),
+          ...(timeline?.generatedCallTokens === undefined ? {} : { generatedCallTokens: timeline.generatedCallTokens }),
         },
         contextActivity: session.activity ?? { days: {} },
         title: session.title,
@@ -220,8 +200,7 @@ function storeSessions(fs: FakeFs, root: string, records: { session: HostSession
     rows.push(canonicalOf(record.session, record.identity, record.versions))
     shards.set(shard, rows)
   }
-  for (const [shard, sessions] of shards)
-    storeRaw(fs, join(root, `shard-${String(shard).padStart(2, '0')}.json`), sessions)
+  for (const [shard, sessions] of shards) storeRaw(fs, join(root, `shard-${String(shard).padStart(2, '0')}.json`), sessions)
 }
 
 function savedRecord(id: string, identity: DurableIdentity | null = identityOf(`/logs/${id}`, 1, 1)): CachedSession {
@@ -234,8 +213,12 @@ describe('overviewCache', () => {
   test('statHostOf binds stat and the optional listing to their persistence face', async () => {
     const face = {
       count: 2,
-      stat(): Promise<unknown> { return Promise.resolve({ count: this.count }) },
-      list(): Promise<unknown> { return Promise.resolve([this.count]) },
+      stat(): Promise<unknown> {
+        return Promise.resolve({ count: this.count })
+      },
+      list(): Promise<unknown> {
+        return Promise.resolve([this.count])
+      },
     }
     const host = statHostOf(face)
     assert.deepEqual(await host?.stat('a'), { count: 2 })
@@ -366,18 +349,36 @@ describe('overviewCache', () => {
         return { sizeBytes: 5, location: { path: '/logs/ok' } }
       },
     }
-    const captured = await cache.capture([
-      'ok', 'throws', 'junk', 'nopath', 'nosize', 'badsize', 'empty-path', 'nofile',
-      'sqlite', 'event-count-revision', 'size-revision', 'location-revision', 'pending-jsonl', 'pending-sqlite',
-      'both', 'empty-revision', 'bad-revision',
-    ], host)
+    const captured = await cache.capture(
+      [
+        'ok',
+        'throws',
+        'junk',
+        'nopath',
+        'nosize',
+        'badsize',
+        'empty-path',
+        'nofile',
+        'sqlite',
+        'event-count-revision',
+        'size-revision',
+        'location-revision',
+        'pending-jsonl',
+        'pending-sqlite',
+        'both',
+        'empty-revision',
+        'bad-revision',
+      ],
+      host,
+    )
     assert.deepEqual(captured.get('ok'), { path: '/logs/ok', sizeBytes: 5, mtimeMs: 42 })
     assert.deepEqual(captured.get('sqlite'), { revision: 'seg:5' })
     assert.deepEqual(captured.get('event-count-revision'), { revision: 'seg:0' })
     assert.deepEqual(captured.get('size-revision'), { revision: 'seg:3' })
     assert.deepEqual(captured.get('location-revision'), { revision: 'seg:4' })
     assert.deepEqual(captured.get('both'), { path: '/logs/ok', sizeBytes: 5, mtimeMs: 42 })
-    for (const id of ['throws', 'junk', 'nopath', 'nosize', 'badsize', 'empty-path', 'nofile', 'pending-jsonl', 'pending-sqlite', 'empty-revision', 'bad-revision']) assert.equal(captured.get(id), null, id)
+    for (const id of ['throws', 'junk', 'nopath', 'nosize', 'badsize', 'empty-path', 'nofile', 'pending-jsonl', 'pending-sqlite', 'empty-revision', 'bad-revision'])
+      assert.equal(captured.get(id), null, id)
     assert.equal((await cache.capture(['ok'], {})).get('ok'), null)
     assert.equal((await cache.capture([], host)).size, 0)
   })
@@ -429,7 +430,9 @@ describe('overviewCache', () => {
     const unchanged = await cache.refresh(new Set(['same']), new Map([['same', identityOf('/logs/same', 10, 100)]]), host)
     assert.equal(unchanged.changed.size, 0)
     const fallback = await cache.load(new Set(['same']), undefined, {
-      list: async () => { throw new Error('list failed') },
+      list: async () => {
+        throw new Error('list failed')
+      },
       stat: async () => ({ formatStatus: 'current', eventCount: 1, revision: 'sqlite:9' }),
     })
     assert.deepEqual(fallback.identities.get('same'), { revision: 'sqlite:9' })
@@ -467,14 +470,18 @@ describe('overviewCache', () => {
     const probed = await cache.probe(new Set(['same', 'changed']), host)
     assert.deepEqual([...probed.warm], ['same'])
     assert.deepEqual([...probed.rebuild], ['changed'])
-    const refreshed = await cache.refresh(new Set(['same', 'changed', 'missing', 'legacy-null', 'null-unavailable']), new Map<string, DurableIdentity | null>([
-      ['same', { revision: 'seg:2' }],
-      ['changed', { revision: 'seg:1' }],
-      ['missing', { revision: 'seg:1' }],
-      ['legacy-null', null],
-      ['null-unavailable', null],
-      ['absent', { revision: 'seg:1' }],
-    ]), host)
+    const refreshed = await cache.refresh(
+      new Set(['same', 'changed', 'missing', 'legacy-null', 'null-unavailable']),
+      new Map<string, DurableIdentity | null>([
+        ['same', { revision: 'seg:2' }],
+        ['changed', { revision: 'seg:1' }],
+        ['missing', { revision: 'seg:1' }],
+        ['legacy-null', null],
+        ['null-unavailable', null],
+        ['absent', { revision: 'seg:1' }],
+      ]),
+      host,
+    )
     assert.deepEqual(refreshed.identities.get('same'), { revision: 'seg:2' })
     assert.deepEqual(refreshed.identities.get('changed'), { revision: 'seg:2' })
     assert.equal(refreshed.identities.get('missing'), null)
@@ -482,10 +489,13 @@ describe('overviewCache', () => {
     assert.equal(refreshed.identities.has('null-unavailable'), false)
     assert.equal(refreshed.identities.has('absent'), false)
     assert.deepEqual([...refreshed.changed].sort(), ['changed', 'legacy-null', 'missing'])
-    const unvalidated = await cache.refresh(new Set(['same', 'legacy-null']), new Map<string, DurableIdentity | null>([
-      ['same', { revision: 'seg:2' }],
-      ['legacy-null', null],
-    ]))
+    const unvalidated = await cache.refresh(
+      new Set(['same', 'legacy-null']),
+      new Map<string, DurableIdentity | null>([
+        ['same', { revision: 'seg:2' }],
+        ['legacy-null', null],
+      ]),
+    )
     assert.equal(unvalidated.identities.get('same'), null)
     assert.equal(unvalidated.identities.has('legacy-null'), false)
     assert.deepEqual([...unvalidated.changed], ['same'])
@@ -532,8 +542,20 @@ describe('overviewCache', () => {
 
   test('hostile materialization, facts, identities, and versions never become warm', async () => {
     const fs = fakeFs()
-    const ids = ['bad-watermark', 'bad-facts', 'bad-activity', 'bad-versions', 'bad-version-null',
-      'bad-version-string', 'bad-version-activity', 'bad-version-config', 'bad-path', 'no-size', 'no-mtime', 'valid']
+    const ids = [
+      'bad-watermark',
+      'bad-facts',
+      'bad-activity',
+      'bad-versions',
+      'bad-version-null',
+      'bad-version-string',
+      'bad-version-activity',
+      'bad-version-config',
+      'bad-path',
+      'no-size',
+      'no-mtime',
+      'valid',
+    ]
     for (const id of ids) fs.stats.set(`/logs/${id}`, { size: 1, mtimeMs: 1 })
     const valid = sessionOf('valid')
     const records = ids.map(id => {
@@ -542,23 +564,33 @@ describe('overviewCache', () => {
       if (id === 'bad-watermark') materialization.asOfSeq = 'bad' as never
       if (id === 'bad-facts') materialization.facts.createdAt = 'bad' as never
       if (id === 'bad-activity') materialization.values.contextActivity = { days: { bad: { tokens: 'bad' } } }
-      const versions = id === 'bad-versions' ? { timeline: 1.5, activity: 1, config: 'bad' }
-        : id === 'bad-version-null' ? null
-          : id === 'bad-version-string' ? { timeline: '1', activity: 1, config: 'bad' }
-            : id === 'bad-version-activity' ? { timeline: 1, activity: 1.5, config: 'bad' }
-              : id === 'bad-version-config' ? { timeline: 1, activity: 1, config: 7 }
-                : overviewFoldVersions()
-      const identity = id === 'bad-path' ? { path: '', sizeBytes: 1, mtimeMs: 1 }
-        : id === 'no-size' ? { path: `/logs/${id}`, mtimeMs: 1 }
-          : id === 'no-mtime' ? { path: `/logs/${id}`, sizeBytes: 1 }
-            : identityOf(`/logs/${id}`, 1, 1)
+      const versions =
+        id === 'bad-versions'
+          ? { timeline: 1.5, activity: 1, config: 'bad' }
+          : id === 'bad-version-null'
+            ? null
+            : id === 'bad-version-string'
+              ? { timeline: '1', activity: 1, config: 'bad' }
+              : id === 'bad-version-activity'
+                ? { timeline: 1, activity: 1.5, config: 'bad' }
+                : id === 'bad-version-config'
+                  ? { timeline: 1, activity: 1, config: 7 }
+                  : overviewFoldVersions()
+      const identity =
+        id === 'bad-path'
+          ? { path: '', sizeBytes: 1, mtimeMs: 1 }
+          : id === 'no-size'
+            ? { path: `/logs/${id}`, mtimeMs: 1 }
+            : id === 'no-mtime'
+              ? { path: `/logs/${id}`, sizeBytes: 1 }
+              : identityOf(`/logs/${id}`, 1, 1)
       return { materialization, identity, versions }
     })
     const byShard = new Map<number, unknown[]>()
     for (const [index, record] of records.entries()) {
       const id = ids[index]
       const shard = shardOf(id)
-      byShard.set(shard, [...byShard.get(shard) ?? [], record])
+      byShard.set(shard, [...(byShard.get(shard) ?? []), record])
     }
     for (const [shard, sessions] of byShard) storeRaw(fs, join(PATH, `shard-${String(shard).padStart(2, '0')}.json`), sessions)
     const cache = createOverviewCache({ path: PATH, fs })
@@ -573,8 +605,12 @@ describe('overviewCache', () => {
     const writeFile = Reflect.get(fs, 'writeFile')
     let release!: () => void
     let entered!: () => void
-    const waiting = new Promise<void>(resolve => { entered = resolve })
-    const gate = new Promise<void>(resolve => { release = resolve })
+    const waiting = new Promise<void>(resolve => {
+      entered = resolve
+    })
+    const gate = new Promise<void>(resolve => {
+      release = resolve
+    })
     let first = true
     fs.writeFile = async (path, data) => {
       if (first) {
@@ -609,7 +645,7 @@ describe('overviewCache', () => {
     assert.equal(await cache.save([{ session: cyclic, identity: null }]), false)
     assert.equal(await cache.save([savedRecord('valid')]), true)
     await cache.flush()
-    const loaded = await cache.load(new Set(['valid'] ), new Map([['valid', null]]))
+    const loaded = await cache.load(new Set(['valid']), new Map([['valid', null]]))
     assert.deepEqual([...loaded.rebuild], ['valid'])
     assert.equal(await cache.save([{ session: cyclic, identity: null }]), false)
     void cache.dispose()
@@ -617,9 +653,24 @@ describe('overviewCache', () => {
 
   test('write failures stay best-effort and clean temporary files', async () => {
     for (const [label, configure] of [
-      ['mkdir', (fs: FakeFs) => { fs.failMkdir = true }],
-      ['write', (fs: FakeFs) => { fs.failWrite = true }],
-      ['rename', (fs: FakeFs) => { fs.failRename = true }],
+      [
+        'mkdir',
+        (fs: FakeFs) => {
+          fs.failMkdir = true
+        },
+      ],
+      [
+        'write',
+        (fs: FakeFs) => {
+          fs.failWrite = true
+        },
+      ],
+      [
+        'rename',
+        (fs: FakeFs) => {
+          fs.failRename = true
+        },
+      ],
     ] as const) {
       const fs = fakeFs()
       configure(fs)
@@ -680,8 +731,7 @@ describe('overviewCache', () => {
       const changed = await warm.load(new Set(['b']))
       assert.deepEqual([...changed.rebuild], ['b'])
       const changedIdentity = changed.identities.get('b')
-      assert.ok(changedIdentity !== null && changedIdentity !== undefined && 'sizeBytes' in changedIdentity
-        && changedIdentity.sizeBytes > identity.sizeBytes)
+      assert.ok(changedIdentity !== null && changedIdentity !== undefined && 'sizeBytes' in changedIdentity && changedIdentity.sizeBytes > identity.sizeBytes)
       void warm.dispose()
       const target = join(root, 'occupied')
       await mkdir(target, { recursive: true })

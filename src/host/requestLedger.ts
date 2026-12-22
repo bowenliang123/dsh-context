@@ -1,5 +1,5 @@
-import { TIMING_OPTIONAL_KEYS, TOKEN_PART_KEYS, type Snapshot, type TimingDay, type TimingTotals, type TokenPartKey, type TokenPartTotals } from '../shared/types'
 import { billedParts } from '../shared/categories'
+import { TIMING_OPTIONAL_KEYS, TOKEN_PART_KEYS, type Snapshot, type TimingDay, type TimingTotals, type TokenPartKey, type TokenPartTotals } from '../shared/types'
 import { addDecodeSpan, addOutputSpeed } from './foldMetering'
 import type { DecodeKind } from './logShapes'
 
@@ -28,7 +28,7 @@ export function emptyTimingDay(): TimingDay {
 }
 
 function putDay<T>(days: Record<string, T> | undefined, key: string, value: T): Record<string, T> {
-  const next: Record<string, T> = { ...days ?? {}, [key]: value }
+  const next: Record<string, T> = { ...(days ?? {}), [key]: value }
   const keys = Object.keys(next)
   if (keys.length <= LEDGER_DAYS_MAX) return next
   keys.sort()
@@ -37,22 +37,14 @@ function putDay<T>(days: Record<string, T> | undefined, key: string, value: T): 
   return trimmed
 }
 
-export function updateTimingDay(
-  days: Record<string, TimingDay> | undefined,
-  key: string,
-  update: (day: TimingDay) => void,
-): Record<string, TimingDay> {
-  const next: TimingDay = { ...emptyTimingDay(), ...days?.[key] ?? {} }
+export function updateTimingDay(days: Record<string, TimingDay> | undefined, key: string, update: (day: TimingDay) => void): Record<string, TimingDay> {
+  const next: TimingDay = { ...emptyTimingDay(), ...(days?.[key] ?? {}) }
   update(next)
   return putDay(days, key, next)
 }
 
-export function addTokenParts(
-  days: Record<string, TokenPartTotals> | undefined,
-  key: string,
-  parts: TokenPartTotals,
-): Record<string, TokenPartTotals> {
-  const next: TokenPartTotals = { ...days?.[key] ?? {} }
+export function addTokenParts(days: Record<string, TokenPartTotals> | undefined, key: string, parts: TokenPartTotals): Record<string, TokenPartTotals> {
+  const next: TokenPartTotals = { ...(days?.[key] ?? {}) }
   let any = false
   for (const part of TOKEN_PART_KEYS) {
     const value = parts[part]
@@ -60,7 +52,7 @@ export function addTokenParts(
     next[part] = (next[part] ?? 0) + value
     any = true
   }
-  return any ? putDay(days, key, next) : days ?? {}
+  return any ? putDay(days, key, next) : (days ?? {})
 }
 
 export function isTokenPartKey(value: string): value is TokenPartKey {
@@ -115,10 +107,7 @@ export function addTokenTotals(target: TokenPartTotals, source: TokenPartTotals)
   return target
 }
 
-export function timingTotalsOf(
-  days: Record<string, TimingDay> | undefined,
-  admit?: (key: string) => boolean,
-): TimingTotals | null {
+export function timingTotalsOf(days: Record<string, TimingDay> | undefined, admit?: (key: string) => boolean): TimingTotals | null {
   if (days === undefined) return null
   const total: TimingTotals = { ...emptyTimingDay(), tools: {} }
   let any = false
@@ -152,11 +141,7 @@ export function addTimingTotals(target: TimingTotals | null, source: TimingTotal
   return target
 }
 
-export function addTokenDays(
-  target: TokenPartTotals,
-  days: Record<string, TokenPartTotals> | undefined,
-  admit?: (key: string) => boolean,
-): TokenPartTotals {
+export function addTokenDays(target: TokenPartTotals, days: Record<string, TokenPartTotals> | undefined, admit?: (key: string) => boolean): TokenPartTotals {
   if (days === undefined) return target
   for (const key of Object.keys(days)) {
     if (admit !== undefined && !admit(key)) continue
@@ -172,11 +157,7 @@ export function addToolRunTimingDay(days: Record<string, TimingDay> | undefined,
   })
 }
 
-export function addStepTimingDay(
-  days: Record<string, TimingDay> | undefined,
-  day: string,
-  values: { wallMs: number; toolBusyMs: number; idleMs: number },
-): Record<string, TimingDay> {
+export function addStepTimingDay(days: Record<string, TimingDay> | undefined, day: string, values: { wallMs: number; toolBusyMs: number; idleMs: number }): Record<string, TimingDay> {
   return updateTimingDay(days, day, daily => {
     daily.wallMs += values.wallMs
     daily.toolBusyMs += values.toolBusyMs
@@ -185,7 +166,9 @@ export function addStepTimingDay(
 }
 
 export function addCallTimingDay(days: Record<string, TimingDay> | undefined, day: string): Record<string, TimingDay> {
-  return updateTimingDay(days, day, daily => { daily.calls += 1 })
+  return updateTimingDay(days, day, daily => {
+    daily.calls += 1
+  })
 }
 
 export function addDecodeTimingDay(
@@ -208,12 +191,12 @@ export function addRequestTokens(
   usage: RequestTokenUsage,
   generated: RequestGeneratedTokens,
 ): Record<string, TokenPartTotals> {
-  const parts = billedParts(current, null, {
-    uncachedInputTokens: usage.uncached,
-    cacheReadTokens: usage.cacheRead,
-    cacheWriteTokens: usage.cacheWrite,
-    outputTokens: usage.output,
-  }, { reasoning: generated.reasoning, answers: generated.answers, calls: generated.calls })
+  const parts = billedParts(
+    current,
+    null,
+    { uncachedInputTokens: usage.uncached, cacheReadTokens: usage.cacheRead, cacheWriteTokens: usage.cacheWrite, outputTokens: usage.output },
+    { reasoning: generated.reasoning, answers: generated.answers, calls: generated.calls },
+  )
   const total = usage.uncached + usage.cacheRead + usage.cacheWrite + usage.output
   return addTokenParts(days, day, balanceTokenTotals(tokenTotalsOf(parts), total))
 }

@@ -1,40 +1,31 @@
+import { IconChecklistOutlineRegular, IconQueueOutlineRegular, IconUsersOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives'
 import { createElement as h, useEffect, useLayoutEffect, useMemo, useRef, type ReactElement } from 'react'
+import type { FleetDetail, FleetMemberInfo } from '../../shared/types'
 import type { AgentHeads } from '../agentHeads'
 import { agentSelfOf } from '../agentTree'
 import { displayCurrencyOf } from '../cost'
-import { mergeComms, mergeDelegations } from '../fleetDetail'
 import { attestedNamesOf, commsAgentsOf } from '../fleetAgents'
+import { mergeComms, mergeDelegations } from '../fleetDetail'
 import { mergedDetailOf, useFleetDetails, useFleetModel } from '../fleetModel'
 import { useFleetIncrement } from '../fleetSeries'
 import { teamOfProjection, teamWithSummaryRosterOf } from '../fleetTeam'
-import {
-  CONTEXT_VIEW_ID, openChildAsideVia, openSessionVia, seatKeyOf,
-  seedConversationViewVia, unsupportedOf, workspaceOf,
-  type ClientCtx, type SessionStandardProps,
-} from '../services'
+import { IconWorkspaceTree } from '../primitives'
+import { CONTEXT_VIEW_ID, openChildAsideVia, openSessionVia, seatKeyOf, seedConversationViewVia, unsupportedOf, workspaceOf, type ClientCtx, type SessionStandardProps } from '../services'
+import { useContextSession } from '../sessionData'
 import { createContextSettings, type ContextSettings } from '../settings'
 import { useFileOpener, useFilePreview } from '../useFileOpener'
 import { activateViewTab, openContextSidebar, useFleetMemberFocus } from '../viewFocus'
-import { useContextSession } from '../sessionData'
 import type { ViewKit } from '../viewkit'
-import type { FleetDetail, FleetMemberInfo } from '../../shared/types'
 import { makeAgentGraph } from './agentGraph'
 import { makeDetailNote } from './detailNote'
-import { LoadingLane } from './skeleton'
-import { IconChecklistOutlineRegular, IconQueueOutlineRegular, IconUsersOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives'
-import { IconWorkspaceTree } from '../primitives'
-import { makeRichText } from './richText'
 import { makeErrorBoundary } from './errorBoundary'
 import { MissionPulse, PulseHeader } from './missionPulse'
+import { makeRichText } from './richText'
+import { LoadingLane } from './skeleton'
 import { makeUpgradeGate } from './upgradeGate'
 import { useConversationSurface } from './useConversationSurface'
 
-export function makeFleetView(
-  ctx: ClientCtx,
-  kit: ViewKit,
-  heads: AgentHeads,
-  settings: ContextSettings = createContextSettings(),
-): (props: SessionStandardProps) => ReactElement {
+export function makeFleetView(ctx: ClientCtx, kit: ViewKit, heads: AgentHeads, settings: ContextSettings = createContextSettings()): (props: SessionStandardProps) => ReactElement {
   const { t } = kit
   const UpgradeGate = makeUpgradeGate(kit)
   const AgentGraph = makeAgentGraph(ctx, kit, heads)
@@ -52,9 +43,7 @@ export function makeFleetView(
     const previewFile = useFilePreview(ctx, sessionId, workspace)
     useLayoutEffect(() => {
       /* v8 ignore next 3 */
-      const scroller = rootRef.current !== null
-        ? rootRef.current.closest('[data-conversation-scroll]')
-        : null
+      const scroller = rootRef.current !== null ? rootRef.current.closest('[data-conversation-scroll]') : null
       if (scroller !== null) scroller.scrollTop = 0
     }, [sessionId])
     const self = data !== null ? agentSelfOf(data, pressure, breakdown, usage) : undefined
@@ -63,24 +52,14 @@ export function makeFleetView(
     const details = useFleetDetails(undefined, { scopeKey: sessionId })
     const team = teamWithSummaryRosterOf(teamDirect ?? rowTeam, details.summary?.members)
     const focusMember = useFleetMemberFocus(sessionId)
-    const byId = useMemo(
-      () => new Map((forest?.nodes ?? []).map(node => [node.id, node])),
-      [forest],
-    )
+    const byId = useMemo(() => new Map((forest?.nodes ?? []).map(node => [node.id, node])), [forest])
     const leadId = team?.members.find(member => member.role === 'lead')?.id ?? team?.members[0]?.id
-    const detailNodes = useMemo(
-      () => forest?.nodes ?? (team?.members ?? []).map(member => ({ id: member.id, updatedAt: 0 })),
-      [forest, team],
-    )
+    const detailNodes = useMemo(() => forest?.nodes ?? (team?.members ?? []).map(member => ({ id: member.id, updatedAt: 0 })), [forest, team])
     const seriesTargets = useMemo(
-      () => forest !== null
-        ? forest.nodes.map(node => ({
-          id: node.id,
-          updatedAt: node.updatedAt,
-          requests: node.requests,
-          ...node.detailRev === undefined ? {} : { detailRev: node.detailRev },
-        }))
-        : (team?.members ?? []).map(member => ({ id: member.id, updatedAt: 0 })),
+      () =>
+        forest !== null
+          ? forest.nodes.map(node => ({ id: node.id, updatedAt: node.updatedAt, requests: node.requests, ...(node.detailRev === undefined ? {} : { detailRev: node.detailRev }) }))
+          : (team?.members ?? []).map(member => ({ id: member.id, updatedAt: 0 })),
       [forest, team],
     )
     const increment = useFleetIncrement(seriesTargets, data !== null)
@@ -108,20 +87,15 @@ export function makeFleetView(
     }, [detailNodes, details.landed, details.historyLanded])
     const delegationSource = useMemo(() => {
       const map = new Map<string, FleetDetail>()
-      for (const [id, fact] of details.facts)
-        map.set(id, { messages: [], delegations: [...fact.delegations], truncated: false })
+      for (const [id, fact] of details.facts) map.set(id, { messages: [], delegations: [...fact.delegations], truncated: false })
       return map
     }, [details.facts])
     const comms = useMemo(() => mergeComms(landedDetails), [landedDetails])
     const delegations = useMemo(() => mergeDelegations(delegationSource), [delegationSource])
     const attestedNames = useMemo(() => attestedNamesOf(comms), [comms])
     const leadDetail = leadId !== undefined ? mergedDetailOf(details, leadId) : null
-    const leadRoster: readonly FleetMemberInfo[] | undefined = leadDetail?.roster
-      ?? (leadId === undefined ? undefined : details.facts.get(leadId)?.roster)
-    const agents = useMemo(
-      () => commsAgentsOf(forest?.nodes ?? [], team, leadRoster, attestedNames, t),
-      [attestedNames, forest, leadRoster, team, t],
-    )
+    const leadRoster: readonly FleetMemberInfo[] | undefined = leadDetail?.roster ?? (leadId === undefined ? undefined : details.facts.get(leadId)?.roster)
+    const agents = useMemo(() => commsAgentsOf(forest?.nodes ?? [], team, leadRoster, attestedNames, t), [attestedNames, forest, leadRoster, team, t])
     const open = (id: string): void => {
       const node = byId.get(id)
       /* v8 ignore next 5 */
@@ -147,17 +121,7 @@ export function makeFleetView(
       return (
         <div className="lc-root" ref={rootRef}>
           <div className="lc-pulse" aria-busy="true">
-            <PulseHeader
-              agentCount={0}
-              running={null}
-              tasks={0}
-              messages={0}
-              pending
-              failed={0}
-              total={0}
-              selected={null}
-              t={t}
-            />
+            <PulseHeader agentCount={0} running={null} tasks={0} messages={0} pending failed={0} total={0} selected={null} t={t} />
             <div className="lc-pulse-main lc-pulse-main-graph">
               <div className="lc-col-graph">
                 <div className="lc-card lc-deferred-skeleton lc-pulse-graph-skel" aria-hidden="true" />
@@ -165,13 +129,19 @@ export function makeFleetView(
               <div className="lc-pulse-boards">
                 <div className="lc-card lc-pulse-timeline lc-pulse-board-skel">
                   <div className="lc-card-title">
-                    <span className="lc-card-title-text"><IconUsersOutlineRegular size={14} />{t('fleet.pulse.timeline')}</span>
+                    <span className="lc-card-title-text">
+                      <IconUsersOutlineRegular size={14} />
+                      {t('fleet.pulse.timeline')}
+                    </span>
                   </div>
                   <LoadingLane />
                 </div>
                 <div className="lc-card lc-pulse-tasks lc-pulse-board-skel">
                   <div className="lc-card-title">
-                    <span className="lc-card-title-text"><IconChecklistOutlineRegular size={14} />{t('fleet.pulse.work')}</span>
+                    <span className="lc-card-title-text">
+                      <IconChecklistOutlineRegular size={14} />
+                      {t('fleet.pulse.work')}
+                    </span>
                   </div>
                   <LoadingLane />
                 </div>
@@ -179,13 +149,19 @@ export function makeFleetView(
             </div>
             <div className="lc-card lc-pulse-events lc-pulse-events-skel">
               <div className="lc-card-title">
-                <span className="lc-card-title-text"><IconQueueOutlineRegular size={14} />{t('fleet.pulse.events')}</span>
+                <span className="lc-card-title-text">
+                  <IconQueueOutlineRegular size={14} />
+                  {t('fleet.pulse.events')}
+                </span>
               </div>
               <LoadingLane />
             </div>
             <div className="lc-card lc-pulse-files-skel">
               <div className="lc-card-title">
-                <span className="lc-card-title-text"><IconWorkspaceTree size={14} />{t('fleet.files.title')}</span>
+                <span className="lc-card-title-text">
+                  <IconWorkspaceTree size={14} />
+                  {t('fleet.files.title')}
+                </span>
               </div>
               <LoadingLane />
             </div>

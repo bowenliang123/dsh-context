@@ -18,16 +18,14 @@ const watches = new Map<string, WatchState>()
 const noop = (): void => {}
 
 function beat(sessionId: string, state: WatchState): void {
-  void postRouteAction(WATCH_ROUTE, {
-    sessionId,
-    detail: state.detail > 0,
-    recent: state.recent > 0,
-  })
+  void postRouteAction(WATCH_ROUTE, { sessionId, detail: state.detail > 0, recent: state.recent > 0 })
 }
 
 function startTimer(sessionId: string, state: WatchState): void {
   if (state.timer !== null) return
-  state.timer = setInterval(() => { beat(sessionId, state) }, SHADOW_WATCH_HEARTBEAT_MS)
+  state.timer = setInterval(() => {
+    beat(sessionId, state)
+  }, SHADOW_WATCH_HEARTBEAT_MS)
 }
 
 function stopTimer(state: WatchState): void {
@@ -48,13 +46,10 @@ function onVisibility(sessionId: string, state: WatchState): void {
 function watcherOf(sessionId: string): WatchState {
   const existing = watches.get(sessionId)
   if (existing !== undefined) return existing
-  const next: WatchState = {
-    detail: 0,
-    recent: 0,
-    timer: null,
-    onVisibility: noop,
+  const next: WatchState = { detail: 0, recent: 0, timer: null, onVisibility: noop }
+  next.onVisibility = () => {
+    onVisibility(sessionId, next)
   }
-  next.onVisibility = () => { onVisibility(sessionId, next) }
   watches.set(sessionId, next)
   document.addEventListener('visibilitychange', next.onVisibility)
   return next

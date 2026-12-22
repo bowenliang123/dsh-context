@@ -1,5 +1,5 @@
-import sheetMarkup from '../../icon.svg?raw'
 import { useId, type ReactElement } from 'react'
+import sheetMarkup from '../../icon.svg?raw'
 import type { Translate } from './i18n'
 
 const SHEET_MARKUP = sheetMarkup
@@ -20,19 +20,23 @@ const CANVAS_ATTRS = `x="${CANVAS.x}" y="${CANVAS.y}" width="${CANVAS.width}" he
 
 const canvasRect = (fill: string, rest = ''): string => `<rect ${CANVAS_ATTRS} fill="${fill}"${rest}/>`
 
-const SHIFTS: [number, number][] = [[INSET, 0], [-INSET, 0], [0, INSET], [0, -INSET]]
+const SHIFTS: [number, number][] = [
+  [INSET, 0],
+  [-INSET, 0],
+  [0, INSET],
+  [0, -INSET],
+]
 
 function monoMarkup(id: string): string {
   const hole = `${id}-hole`
   const thin = `${id}-thin`
-  const shifts = SHIFTS
-    .map(([dx, dy]) => canvasRect('#000', ` mask="url(#${hole})" transform="translate(${dx} ${dy})"`))
-    .join('')
-  return '<defs>'
-    + `<mask id="${hole}" maskUnits="userSpaceOnUse" ${CANVAS_ATTRS}>${canvasRect('#fff')}<g fill="#000">${SHEET_OUTLINE}</g></mask>`
-    + `<mask id="${thin}" maskUnits="userSpaceOnUse" ${CANVAS_ATTRS}>${canvasRect('#fff')}${shifts}</mask>`
-    + `</defs>${
-      canvasRect('currentColor', ` mask="url(#${thin})"`)}`
+  const shifts = SHIFTS.map(([dx, dy]) => canvasRect('#000', ` mask="url(#${hole})" transform="translate(${dx} ${dy})"`)).join('')
+  return (
+    '<defs>' +
+    `<mask id="${hole}" maskUnits="userSpaceOnUse" ${CANVAS_ATTRS}>${canvasRect('#fff')}<g fill="#000">${SHEET_OUTLINE}</g></mask>` +
+    `<mask id="${thin}" maskUnits="userSpaceOnUse" ${CANVAS_ATTRS}>${canvasRect('#fff')}${shifts}</mask>` +
+    `</defs>${canvasRect('currentColor', ` mask="url(#${thin})"`)}`
+  )
 }
 
 interface ContextIconProps {

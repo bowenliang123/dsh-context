@@ -20,12 +20,7 @@ export function silenceFetchWarn(): void {
 export const ROW = { system: 0, tools: 1, user: 2, inject: 3, skill: 4, assistant: 5, tool: 6 } as const
 
 export function tl(over: Partial<ContextTimeline>): ContextTimeline {
-  return {
-    ok: true,
-    current: { system: 0, tools: 0, user: 0, inject: 0, skill: 0, assistant: 0, tool: 0, total: 0 },
-    requests: [], events: [], nodes: [], droppedNodes: 0, archive: [],
-    ...over,
-  }
+  return { ok: true, current: { system: 0, tools: 0, user: 0, inject: 0, skill: 0, assistant: 0, tool: 0, total: 0 }, requests: [], events: [], nodes: [], droppedNodes: 0, archive: [], ...over }
 }
 
 export function req(over: Partial<RequestRecord>): RequestRecord {
@@ -92,9 +87,6 @@ export function props(over: Partial<ContextBrowserProps>): ContextBrowserProps {
   return { data: tl({}), headers: null, ...over }
 }
 
-export function withEpochContent(
-  headers: ContextHeaders,
-  contents: Record<number, HeaderEpochContent>,
-): { headers: ContextHeaders; fetchHeader: (seq: number) => Promise<HeaderEpochContent | null> } {
+export function withEpochContent(headers: ContextHeaders, contents: Record<number, HeaderEpochContent>): { headers: ContextHeaders; fetchHeader: (seq: number) => Promise<HeaderEpochContent | null> } {
   return { headers, fetchHeader: seq => Promise.resolve(contents[seq] ?? null) }
 }

@@ -1,8 +1,8 @@
 import { useId, useRef, type MutableRefObject, type PointerEvent, type ReactElement } from 'react'
+import type { SubagentListRow } from '../agentTree'
 import { relativeTime } from '../format'
 import { nameColorOf } from '../nameColor'
 import { IconSkill } from '../primitives'
-import type { SubagentListRow } from '../agentTree'
 import { tallyEntriesOf } from '../tallySort'
 import type { ViewKit } from '../viewkit'
 import { shareOf } from './overviewTally'
@@ -21,11 +21,7 @@ export interface PanelTally {
 
 export function panelTallyOf(tally: Record<string, number> | undefined): PanelTally {
   const sorted = tallyEntriesOf(tally)
-  return {
-    rows: sorted.slice(0, 5).map(([name, n]) => ({ name, n })),
-    rest: Math.max(0, sorted.length - 5),
-    total: sorted.reduce((sum, [, n]) => sum + n, 0),
-  }
+  return { rows: sorted.slice(0, 5).map(([name, n]) => ({ name, n })), rest: Math.max(0, sorted.length - 5), total: sorted.reduce((sum, [, n]) => sum + n, 0) }
 }
 
 interface TipBase {
@@ -34,11 +30,7 @@ interface TipBase {
   empty: string
 }
 
-export type PanelStatTip = TipBase & (
-  | { kind: 'tally'; items: string; rows: PanelTallyRow[]; rest: number }
-  | { kind: 'skills'; names: string[] }
-  | { kind: 'agents'; agents: SubagentListRow[] }
-)
+export type PanelStatTip = TipBase & ({ kind: 'tally'; items: string; rows: PanelTallyRow[]; rest: number } | { kind: 'skills'; names: string[] } | { kind: 'agents'; agents: SubagentListRow[] })
 
 export interface ContextPanelStatProps {
   label: string
@@ -68,27 +60,25 @@ export function makeContextPanelStat(kit: ViewKit): (props: ContextPanelStatProp
     const agents = tip.kind === 'agents' ? tip.agents.slice(0, LIST_ROWS) : []
     const rows = tip.kind === 'tally' ? tip.rows : []
     const max = rows.reduce((top, row) => Math.max(top, row.n), 0)
-    const hidden = tip.kind === 'skills' ? Math.max(0, tip.names.length - names.length)
-      : tip.kind === 'agents' ? Math.max(0, tip.agents.length - agents.length)
-        : tip.rest
+    const hidden = tip.kind === 'skills' ? Math.max(0, tip.names.length - names.length) : tip.kind === 'agents' ? Math.max(0, tip.agents.length - agents.length) : tip.rest
     const empty = rows.length + names.length + agents.length === 0
     return (
       <>
         <div className="lc-psec-stat-tip-head">
           <span>{tip.title}</span>
-          {tip.kind === 'tally'
-            ? (
-              <span className="lc-psec-stat-tip-summary">
-                <b>{tip.items}</b>{' '}
-                <span>{t('panel.tip.items')}</span>{' '}
-                <i>·</i>{' '}
-                <b>{tip.total}</b>{' '}
-                <span>{t('panel.tip.runs')}</span>
-              </span>
-            )
-            : tip.kind === 'skills'
-              ? <span className="lc-psec-stat-tip-summary"><b>{tip.total}</b>{' '}<span>{t('panel.tip.items')}</span></span>
-              : <span className="lc-psec-stat-tip-summary"><b>{tip.total}</b></span>}
+          {tip.kind === 'tally' ? (
+            <span className="lc-psec-stat-tip-summary">
+              <b>{tip.items}</b> <span>{t('panel.tip.items')}</span> <i>·</i> <b>{tip.total}</b> <span>{t('panel.tip.runs')}</span>
+            </span>
+          ) : tip.kind === 'skills' ? (
+            <span className="lc-psec-stat-tip-summary">
+              <b>{tip.total}</b> <span>{t('panel.tip.items')}</span>
+            </span>
+          ) : (
+            <span className="lc-psec-stat-tip-summary">
+              <b>{tip.total}</b>
+            </span>
+          )}
         </div>
         {empty ? <div className="lc-psec-stat-tip-empty">{tip.empty}</div> : null}
         {rows.length > 0 ? (
@@ -98,10 +88,15 @@ export function makeContextPanelStat(kit: ViewKit): (props: ContextPanelStatProp
               return (
                 <div className="lc-psec-rank" key={row.name}>
                   <div className="lc-psec-rank-meta">
-                    <span className="lc-psec-rank-name"><i style={{ background: color }} />{row.name}</span>
+                    <span className="lc-psec-rank-name">
+                      <i style={{ background: color }} />
+                      {row.name}
+                    </span>
                     <b>×{fmt(row.n)}</b>
                   </div>
-                  <span className="lc-psec-rank-track" aria-hidden="true"><i style={{ width: `${shareOf(row.n, max)}%`, background: color }} /></span>
+                  <span className="lc-psec-rank-track" aria-hidden="true">
+                    <i style={{ width: `${shareOf(row.n, max)}%`, background: color }} />
+                  </span>
                 </div>
               )
             })}
@@ -109,7 +104,12 @@ export function makeContextPanelStat(kit: ViewKit): (props: ContextPanelStatProp
         ) : null}
         {names.length > 0 ? (
           <div className="lc-psec-skill-rows">
-            {names.map(name => <div className="lc-psec-skill-row" key={name}><IconSkill size={12} /><span>{name}</span></div>)}
+            {names.map(name => (
+              <div className="lc-psec-skill-row" key={name}>
+                <IconSkill size={12} />
+                <span>{name}</span>
+              </div>
+            ))}
           </div>
         ) : null}
         {agents.length > 0 ? (
@@ -164,8 +164,14 @@ export function makeContextPanelStat(kit: ViewKit): (props: ContextPanelStatProp
           onMouseEnter={props.onPreview}
           onMouseLeave={props.onHide}
           onPointerDown={containPointer}
-        ><TipBody tip={props.tip} /></PanelTip>
-        {props.separator ? <span className="lc-psec-sep" aria-hidden="true">·</span> : null}
+        >
+          <TipBody tip={props.tip} />
+        </PanelTip>
+        {props.separator ? (
+          <span className="lc-psec-sep" aria-hidden="true">
+            ·
+          </span>
+        ) : null}
       </span>
     )
   }

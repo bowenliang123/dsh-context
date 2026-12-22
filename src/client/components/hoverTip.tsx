@@ -56,7 +56,9 @@ function createTipStore(): TipStore {
   return {
     subscribe: listener => {
       listeners.add(listener)
-      return () => { listeners.delete(listener) }
+      return () => {
+        listeners.delete(listener)
+      }
     },
     getSnapshot: () => tip,
     show: anchor => {
@@ -83,7 +85,9 @@ function HoverTipBubble(props: { store: TipStore }): ReactElement | null {
   useEffect(() => {
     if (tip === null) return
     window.addEventListener('resize', props.store.hide)
-    return () => { window.removeEventListener('resize', props.store.hide) }
+    return () => {
+      window.removeEventListener('resize', props.store.hide)
+    }
   }, [tip, props.store])
 
   useLayoutEffect(() => {
@@ -109,10 +113,10 @@ function HoverTipBubble(props: { store: TipStore }): ReactElement | null {
       id={TIP_ID}
       role="tooltip"
       className="lc-tip lc-hovertip"
-      style={shown === null
-        ? { left: 0, top: 0, visibility: 'hidden' }
-        : { left: shown.left, top: shown.top, opacity: 1 }}
-    >{tip.label}</div>,
+      style={shown === null ? { left: 0, top: 0, visibility: 'hidden' } : { left: shown.left, top: shown.top, opacity: 1 }}
+    >
+      {tip.label}
+    </div>,
     document.body,
   )
 }
@@ -132,23 +136,34 @@ export function useHoverTip(): HoverTipZone {
   const storeRef = useRef<TipStore | null>(null)
   storeRef.current ??= createTipStore()
   const store = storeRef.current
-  const onMouseOver = useCallback((ev: React.MouseEvent): void => {
-    const anchor = anchorOf(ev.target)
-    if (anchor !== null) store.show(anchor)
+  const onMouseOver = useCallback(
+    (ev: React.MouseEvent): void => {
+      const anchor = anchorOf(ev.target)
+      if (anchor !== null) store.show(anchor)
+    },
+    [store],
+  )
+  const onMouseOut = useCallback(
+    (ev: React.MouseEvent): void => {
+      if (anchorOf(ev.target) !== null && anchorOf(ev.relatedTarget) === null) store.hide()
+    },
+    [store],
+  )
+  const onFocusCapture = useCallback(
+    (ev: React.FocusEvent): void => {
+      const anchor = anchorOf(ev.target)
+      if (anchor !== null) store.show(anchor)
+    },
+    [store],
+  )
+  const onBlurCapture = useCallback(
+    (ev: React.FocusEvent): void => {
+      if (anchorOf(ev.target) !== null && anchorOf(ev.relatedTarget) === null) store.hide()
+    },
+    [store],
+  )
+  const onScrollCapture = useCallback((): void => {
+    store.hide()
   }, [store])
-  const onMouseOut = useCallback((ev: React.MouseEvent): void => {
-    if (anchorOf(ev.target) !== null && anchorOf(ev.relatedTarget) === null) store.hide()
-  }, [store])
-  const onFocusCapture = useCallback((ev: React.FocusEvent): void => {
-    const anchor = anchorOf(ev.target)
-    if (anchor !== null) store.show(anchor)
-  }, [store])
-  const onBlurCapture = useCallback((ev: React.FocusEvent): void => {
-    if (anchorOf(ev.target) !== null && anchorOf(ev.relatedTarget) === null) store.hide()
-  }, [store])
-  const onScrollCapture = useCallback((): void => { store.hide() }, [store])
-  return {
-    zoneProps: { onMouseOver, onMouseOut, onFocusCapture, onBlurCapture, onScrollCapture },
-    bubble: <HoverTipBubble store={store} />,
-  }
+  return { zoneProps: { onMouseOver, onMouseOut, onFocusCapture, onBlurCapture, onScrollCapture }, bubble: <HoverTipBubble store={store} /> }
 }

@@ -1,13 +1,13 @@
-import { useEffect, useRef, useState, type ReactElement } from 'react'
 import { StateDot } from '@deepseek-ai/dsh-client-ui-primitives'
+import { useEffect, useRef, useState, type ReactElement } from 'react'
+import type { FleetDetail, FleetMemberInfo } from '../../shared/types'
 import { fmtDurationCompact, modelLabelOf, type AgentNode } from '../agentTree'
 import { type CommsRow } from '../fleetDetail'
-import { CommsParties, commsTextOf } from './commsRow'
-import { SkeletonRows } from './skeleton'
 import { tasksOfOwnerId, teamMemberOf, type FleetTeam } from '../fleetTeam'
 import { fmtTime } from '../format'
-import type { FleetDetail, FleetMemberInfo } from '../../shared/types'
 import type { ViewKit } from '../viewkit'
+import { CommsParties, commsTextOf } from './commsRow'
+import { SkeletonRows } from './skeleton'
 
 export interface AgentInspectorProps {
   node: AgentNode
@@ -61,9 +61,7 @@ export function AgentInspector(props: AgentInspectorProps): ReactElement {
   if (modelLabel !== undefined) descriptorBits.push(modelLabel)
   if (descriptor !== undefined) {
     if (descriptor.provider !== undefined) descriptorBits.push(descriptor.provider)
-    const declared = descriptor.agentModel !== undefined && descriptor.agentModel !== node.model
-      ? modelLabelOf(descriptor.agentModel, descriptor.agentReasoningEffort)
-      : undefined
+    const declared = descriptor.agentModel !== undefined && descriptor.agentModel !== node.model ? modelLabelOf(descriptor.agentModel, descriptor.agentReasoningEffort) : undefined
     if (declared !== undefined) descriptorBits.push(declared)
     if (descriptor.persona !== undefined) descriptorBits.push(descriptor.persona)
   }
@@ -71,30 +69,34 @@ export function AgentInspector(props: AgentInspectorProps): ReactElement {
   return (
     <div className="lc-agents-inspector lc-inspector" data-pinned={props.pinned || undefined}>
       <div className="lc-inspector-head">
-        {node.running || node.completed
-          ? <StateDot state={node.running ? 'ongoing' : 'done'} size={11} className="lc-agent-state" />
-          : null}
+        {node.running || node.completed ? <StateDot state={node.running ? 'ongoing' : 'done'} size={11} className="lc-agent-state" /> : null}
         <b className="lc-agents-inspector-name">{node.label}</b>
         {node.isCurrent ? <span className="lc-agents-badge">{t('agents.self')}</span> : null}
         {node.running ? <span className="lc-agents-badge lc-agents-badge-on">{t('agents.running')}</span> : null}
-        {node.identity !== null
-          ? <span className="lc-agents-badge">{t(node.identity.mode === 'one-shot' ? 'agents.oneshot' : 'agents.continuable')}</span>
-          : null}
+        {node.identity !== null ? <span className="lc-agents-badge">{t(node.identity.mode === 'one-shot' ? 'agents.oneshot' : 'agents.continuable')}</span> : null}
         <span className="lc-inspector-actions">
-          {props.pinned
-            ? (
-              <button type="button" className="lc-inspector-btn" onClick={() => { props.onPin(null) }}>
-                {t('fleet.unpin')}
-              </button>
-            )
-            : null}
-          {!node.isCurrent
-            ? (
-              <button type="button" className="lc-inspector-btn lc-inspector-open" onClick={() => { props.onOpen(node.id) }}>
-                {t('fleet.open')}
-              </button>
-            )
-            : null}
+          {props.pinned ? (
+            <button
+              type="button"
+              className="lc-inspector-btn"
+              onClick={() => {
+                props.onPin(null)
+              }}
+            >
+              {t('fleet.unpin')}
+            </button>
+          ) : null}
+          {!node.isCurrent ? (
+            <button
+              type="button"
+              className="lc-inspector-btn lc-inspector-open"
+              onClick={() => {
+                props.onOpen(node.id)
+              }}
+            >
+              {t('fleet.open')}
+            </button>
+          ) : null}
         </span>
       </div>
 
@@ -108,7 +110,7 @@ export function AgentInspector(props: AgentInspectorProps): ReactElement {
               <span key={p.key} className="lc-agents-part">
                 <i style={{ background: p.color }} />
                 {catLabel(p.key)}
-                <em>{`≈${fmt(count)} (${Math.round(count / rawTotal * 100)}%)`}</em>
+                <em>{`≈${fmt(count)} (${Math.round((count / rawTotal) * 100)}%)`}</em>
               </span>
             )
           })}
@@ -122,32 +124,25 @@ export function AgentInspector(props: AgentInspectorProps): ReactElement {
             <div className="lc-inspector-member">
               <span className="lc-agents-badge lc-inspector-member-name">{member.name}</span>
               <span className="lc-agents-badge">{t(member.role === 'lead' ? 'fleet.role.lead' : 'fleet.role.teammate')}</span>
-              {member.phase !== 'active'
-                ? (
-                  <span className={`lc-agents-badge${member.phase === 'failed' ? ' lc-agents-badge-err' : ''}`}>
-                    {t(member.phase === 'failed' ? 'fleet.phase.failed' : 'fleet.phase.provisioning')}
-                  </span>
-                )
-                : null}
+              {member.phase !== 'active' ? (
+                <span className={`lc-agents-badge${member.phase === 'failed' ? ' lc-agents-badge-err' : ''}`}>{t(member.phase === 'failed' ? 'fleet.phase.failed' : 'fleet.phase.provisioning')}</span>
+              ) : null}
               {member.error !== undefined ? <span className="lc-inspector-error">{member.error}</span> : null}
             </div>
           ) : null}
-          {memberInfo !== undefined && memberInfo.description !== '' ? (
-            <div className="lc-inspector-member-desc">{memberInfo.description}</div>
-          ) : null}
+          {memberInfo !== undefined && memberInfo.description !== '' ? <div className="lc-inspector-member-desc">{memberInfo.description}</div> : null}
           {owned.length > 0 ? (
             <ul className="lc-inspector-tasks">
               {owned.map(task => (
                 <li key={task.id} className="lc-inspector-task">
-                  <StateDot
-                    state={task.status === 'completed' ? 'done' : task.status === 'in_progress' ? 'ongoing' : task.ready ? 'idle' : 'warning'}
-                    size={8}
-                  />
+                  <StateDot state={task.status === 'completed' ? 'done' : task.status === 'in_progress' ? 'ongoing' : task.ready ? 'idle' : 'warning'} size={8} />
                   <button
                     type="button"
                     className="lc-inspector-task-subject lc-inspector-task-link"
                     title={t('fleet.tasks.focusTip')}
-                    onClick={() => { props.onFocusTask(task.id) }}
+                    onClick={() => {
+                      props.onFocusTask(task.id)
+                    }}
                   >
                     {task.subject}
                   </button>
@@ -183,14 +178,24 @@ export function AgentInspector(props: AgentInspectorProps): ReactElement {
             {prompt}
           </div>
           {promptClamped || promptOpen ? (
-            <button type="button" className="lc-inspector-btn" onClick={() => { setPromptOpen(!promptOpen) }}>
+            <button
+              type="button"
+              className="lc-inspector-btn"
+              onClick={() => {
+                setPromptOpen(!promptOpen)
+              }}
+            >
               {t(promptOpen ? 'fleet.collapse' : 'fleet.expand')}
             </button>
           ) : null}
         </div>
       ) : null}
 
-      {props.detail === undefined ? <div className="lc-inspector-loading" role="status" aria-busy="true"><SkeletonRows rows={3} /></div> : null}
+      {props.detail === undefined ? (
+        <div className="lc-inspector-loading" role="status" aria-busy="true">
+          <SkeletonRows rows={3} />
+        </div>
+      ) : null}
 
       {props.comms.length > 0 ? (
         <div className="lc-inspector-section">
@@ -201,14 +206,10 @@ export function AgentInspector(props: AgentInspectorProps): ReactElement {
               return (
                 <li key={row.key} className="lc-inspector-comm">
                   <span className="lc-agents-badge">{t(`fleet.kind.${row.kind}`)}</span>
-                  <CommsParties
-                    row={row}
-                    selfId={node.id}
-                    labelOf={props.labelOf}
-                    onPin={props.onPin}
-                    peerClass="lc-inspector-comm-peer"
-                  />
-                  <span className="lc-inspector-comm-text" title={row.text}>{text}</span>
+                  <CommsParties row={row} selfId={node.id} labelOf={props.labelOf} onPin={props.onPin} peerClass="lc-inspector-comm-peer" />
+                  <span className="lc-inspector-comm-text" title={row.text}>
+                    {text}
+                  </span>
                 </li>
               )
             })}

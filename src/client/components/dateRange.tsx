@@ -2,10 +2,10 @@ import { useRef, useState, type ReactElement } from 'react'
 import { createPortal } from 'react-dom'
 import { MONTH_KEY_RE, monthGridOf, shiftDayKey, shiftMonthKey } from '../../shared/days'
 import { orderedDayRange, type DayRange } from '../overview'
+import { IconChevronDown } from '../primitives'
 import type { ViewKit } from '../viewkit'
 import { HIDDEN_PANEL, useAnchoredPanel } from './anchoredPanel'
 import { useEscapeClose } from './escapeClose'
-import { IconChevronDown } from '../primitives'
 
 export interface DateRangeProps {
   value: DayRange | null
@@ -42,7 +42,9 @@ export function makeDateRange(kit: ViewKit): (props: DateRangeProps) => ReactEle
     const rootRef = useRef<HTMLDivElement | null>(null)
     const panelRef = useRef<HTMLDivElement | null>(null)
 
-    const close = (): void => { setOpen(false) }
+    const close = (): void => {
+      setOpen(false)
+    }
     useEscapeClose(open, close)
     const spot = useAnchoredPanel(open, rootRef, panelRef, close)
 
@@ -111,88 +113,99 @@ export function makeDateRange(kit: ViewKit): (props: DateRangeProps) => ReactEle
           <span className={`lc-dp-half${to === undefined ? ' lc-dp-half-empty' : ''}`}>{to ?? t('ov.date.to')}</span>
           <IconChevronDown size={12} />
         </button>
-        {grid === null ? null : createPortal(
-          <div
-            ref={panelRef}
-            className="lc-tip lc-dp-panel"
-            role="dialog"
-            aria-label={t('ov.date.label')}
-            style={spot ?? HIDDEN_PANEL}
-          >
-            <div className="lc-dp-nav">
-              <button type="button" className="lc-dp-navbtn" aria-label={t('ov.date.prev')} onClick={() => { stepMonth(-1) }}>‹</button>
-              <span className="lc-dp-month">{monthLabelOf(month, props.locale)}</span>
-              <button
-                type="button"
-                className="lc-dp-navbtn"
-                aria-label={t('ov.date.next')}
-                disabled={month >= props.today.slice(0, 7)}
-                onClick={() => { stepMonth(1) }}
-              >›</button>
-            </div>
-            <div className="lc-dp-wds" aria-hidden="true">
-              {[0, 1, 2, 3, 4, 5, 6].map(d => <span key={d} className="lc-dp-wd">{t(`ov.date.wd.${String(d)}`)}</span>)}
-            </div>
-            <div
-              className="lc-dp-grid"
-              role="grid"
-              tabIndex={0}
-              aria-label={t('ov.date.pick')}
-              aria-activedescendant={CELL_ID}
-              onKeyDown={onKeyDown}
-            >
-              {grid.map((week, w) => (
-                <div className="lc-dp-week" role="row" key={w}>
-                  {week.map((key, d) => {
-                    if (key === null) return <span className="lc-dp-cell lc-dp-blank" key={d} />
-                    const future = key > props.today
-                    const edge = draft !== null && (key === draft.from || key === draft.to)
-                    const inRange = draft !== null && key >= draft.from && key <= draft.to
-                    const className = `lc-dp-cell${
-                      inRange ? ' lc-dp-in' : ''
-                    }${edge ? ' lc-dp-edge' : ''
-                    }${key === cursor ? ' lc-dp-cursor' : ''
-                    }${key === props.today ? ' lc-dp-today' : ''
-                    }${future ? ' lc-dp-future' : ''}`
-                    const day = String(Number(key.slice(8, 10)))
-                    if (future) {
-                      return (
-                        <span className={className} role="gridcell" aria-disabled="true" aria-label={key} key={d}>
-                          {day}
-                        </span>
-                      )
-                    }
-                    return (
-                      <span
-                        className={className}
-                        role="gridcell"
-                        id={key === cursor ? CELL_ID : undefined}
-                        aria-label={key}
-                        aria-selected={edge}
-                        key={d}
-                        onMouseEnter={() => { if (anchor !== null) setHover(key) }}
-                        onClick={() => { pick(key) }}
-                      >
-                        {day}
-                      </span>
-                    )
-                  })}
+        {grid === null
+          ? null
+          : createPortal(
+              <div ref={panelRef} className="lc-tip lc-dp-panel" role="dialog" aria-label={t('ov.date.label')} style={spot ?? HIDDEN_PANEL}>
+                <div className="lc-dp-nav">
+                  <button
+                    type="button"
+                    className="lc-dp-navbtn"
+                    aria-label={t('ov.date.prev')}
+                    onClick={() => {
+                      stepMonth(-1)
+                    }}
+                  >
+                    ‹
+                  </button>
+                  <span className="lc-dp-month">{monthLabelOf(month, props.locale)}</span>
+                  <button
+                    type="button"
+                    className="lc-dp-navbtn"
+                    aria-label={t('ov.date.next')}
+                    disabled={month >= props.today.slice(0, 7)}
+                    onClick={() => {
+                      stepMonth(1)
+                    }}
+                  >
+                    ›
+                  </button>
                 </div>
-              ))}
-            </div>
-            <div className="lc-dp-foot">
-              <span className="lc-dp-hint">{anchor === null ? t('ov.date.hint') : t('ov.date.hintEnd')}</span>
-              {props.picked && (
-                <button
-                  type="button"
-                  className="lc-dp-clear"
-                  onClick={() => { props.onChange(null) }}
-                >{t('ov.date.clear')}</button>
-              )}
-            </div>
-          </div>,
-          document.body,
-        )}
+                <div className="lc-dp-wds" aria-hidden="true">
+                  {[0, 1, 2, 3, 4, 5, 6].map(d => (
+                    <span key={d} className="lc-dp-wd">
+                      {t(`ov.date.wd.${String(d)}`)}
+                    </span>
+                  ))}
+                </div>
+                <div className="lc-dp-grid" role="grid" tabIndex={0} aria-label={t('ov.date.pick')} aria-activedescendant={CELL_ID} onKeyDown={onKeyDown}>
+                  {grid.map((week, w) => (
+                    <div className="lc-dp-week" role="row" key={w}>
+                      {week.map((key, d) => {
+                        if (key === null) return <span className="lc-dp-cell lc-dp-blank" key={d} />
+                        const future = key > props.today
+                        const edge = draft !== null && (key === draft.from || key === draft.to)
+                        const inRange = draft !== null && key >= draft.from && key <= draft.to
+                        const className = `lc-dp-cell${inRange ? ' lc-dp-in' : ''}${edge ? ' lc-dp-edge' : ''}${key === cursor ? ' lc-dp-cursor' : ''}${
+                          key === props.today ? ' lc-dp-today' : ''
+                        }${future ? ' lc-dp-future' : ''}`
+                        const day = String(Number(key.slice(8, 10)))
+                        if (future) {
+                          return (
+                            <span className={className} role="gridcell" aria-disabled="true" aria-label={key} key={d}>
+                              {day}
+                            </span>
+                          )
+                        }
+                        return (
+                          <span
+                            className={className}
+                            role="gridcell"
+                            id={key === cursor ? CELL_ID : undefined}
+                            aria-label={key}
+                            aria-selected={edge}
+                            key={d}
+                            onMouseEnter={() => {
+                              if (anchor !== null) setHover(key)
+                            }}
+                            onClick={() => {
+                              pick(key)
+                            }}
+                          >
+                            {day}
+                          </span>
+                        )
+                      })}
+                    </div>
+                  ))}
+                </div>
+                <div className="lc-dp-foot">
+                  <span className="lc-dp-hint">{anchor === null ? t('ov.date.hint') : t('ov.date.hintEnd')}</span>
+                  {props.picked && (
+                    <button
+                      type="button"
+                      className="lc-dp-clear"
+                      onClick={() => {
+                        props.onChange(null)
+                      }}
+                    >
+                      {t('ov.date.clear')}
+                    </button>
+                  )}
+                </div>
+              </div>,
+              document.body,
+            )}
       </div>
     )
   }

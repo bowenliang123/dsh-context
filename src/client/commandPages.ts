@@ -24,9 +24,8 @@ function commandOf(value: unknown): CommandRecord | null {
   const start = finiteOf(rec.start)
   const tool = stringOf(rec.tool)
   const cmd = stringOf(rec.cmd)
-  const status = STATUSES.has(rec.status) ? rec.status as CommandStatus : undefined
-  if (seq === undefined || time === undefined || start === undefined
-    || tool === undefined || cmd === undefined || status === undefined) return null
+  const status = STATUSES.has(rec.status) ? (rec.status as CommandStatus) : undefined
+  if (seq === undefined || time === undefined || start === undefined || tool === undefined || cmd === undefined || status === undefined) return null
   if (typeof rec.err !== 'boolean') return null
   const out: CommandRecord = { seq, time, tool, cmd, start, status, err: rec.err }
   for (const key of NUM_KEYS) {
@@ -56,15 +55,7 @@ export function commandPageOf(value: unknown): CommandPage | null {
 
 export type CommandPageFetcher = (beforeSeq: number) => Promise<CommandPage | null>
 
-export function makeCommandPager(
-  sessionId: string,
-  limit?: number,
-): CommandPageFetcher | undefined {
+export function makeCommandPager(sessionId: string, limit?: number): CommandPageFetcher | undefined {
   if (sessionId === '') return undefined
-  return beforeSeq => postRoute(
-    COMMANDS_ROUTE,
-    { sessionId, beforeSeq, ...limit === undefined ? {} : { limit } },
-    commandPageOf,
-    { label: 'command page' },
-  )
+  return beforeSeq => postRoute(COMMANDS_ROUTE, { sessionId, beforeSeq, ...(limit === undefined ? {} : { limit }) }, commandPageOf, { label: 'command page' })
 }

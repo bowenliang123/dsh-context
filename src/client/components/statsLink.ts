@@ -1,23 +1,15 @@
 import { useCallback, useState } from 'react'
 
-const TOKEN_TO_TIMING: Partial<Record<string, string>> = {
-  thinking: 'reasoning',
-  answers: 'text',
-  toolCalls: 'tools',
-}
+const TOKEN_TO_TIMING: Partial<Record<string, string>> = { thinking: 'reasoning', answers: 'text', toolCalls: 'tools' }
 
-const TIMING_TO_TOKEN: Partial<Record<string, string>> = {
-  reasoning: 'thinking',
-  text: 'answers',
-  tools: 'toolCalls',
-}
+const TIMING_TO_TOKEN: Partial<Record<string, string>> = { reasoning: 'thinking', text: 'answers', tools: 'toolCalls' }
 
 export function timingKeyOfToken(key: string | null): string | null {
-  return key === null ? null : TOKEN_TO_TIMING[key] ?? null
+  return key === null ? null : (TOKEN_TO_TIMING[key] ?? null)
 }
 
 export function tokenKeyOfTiming(key: string | null): string | null {
-  return key === null ? null : TIMING_TO_TOKEN[key] ?? null
+  return key === null ? null : (TIMING_TO_TOKEN[key] ?? null)
 }
 
 interface CardHover {
@@ -35,17 +27,12 @@ export interface StatsCardLink {
 export function useStatsCardLink(): StatsCardLink {
   const [hover, setHover] = useState<CardHover | null>(null)
   const onTokenHover = useCallback((key: string | null): void => {
-    setHover(prev => key !== null ? { side: 'tokens', key } : prev?.side === 'tokens' ? null : prev)
+    setHover(prev => (key !== null ? { side: 'tokens', key } : prev?.side === 'tokens' ? null : prev))
   }, [])
   const onTimingHover = useCallback((key: string | null): void => {
-    setHover(prev => key !== null ? { side: 'timing', key } : prev?.side === 'timing' ? null : prev)
+    setHover(prev => (key !== null ? { side: 'timing', key } : prev?.side === 'timing' ? null : prev))
   }, [])
-  return {
-    tokenLink: hover?.side === 'timing' ? tokenKeyOfTiming(hover.key) : null,
-    timingLink: hover?.side === 'tokens' ? timingKeyOfToken(hover.key) : null,
-    onTokenHover,
-    onTimingHover,
-  }
+  return { tokenLink: hover?.side === 'timing' ? tokenKeyOfTiming(hover.key) : null, timingLink: hover?.side === 'tokens' ? timingKeyOfToken(hover.key) : null, onTokenHover, onTimingHover }
 }
 
 export interface StatsCardHover {

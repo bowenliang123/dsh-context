@@ -1,15 +1,28 @@
-import { act, createElement as h } from 'react'
 import assert from 'node:assert/strict'
+import { act, createElement as h } from 'react'
 import { describe, test } from 'vitest'
 import { PulseFileActivity, type PulseFileActivityProps, type PulseFileScopeOption } from '../../../src/client/components/pulseFileActivity'
 import { totalsOf, type FileActivity, type FileEntry, type FileOp } from '../../../src/client/fileActivity'
 import { DICTS } from '../../../src/client/i18n'
-import { createContextSettings } from '../../../src/client/settings'
 import type { LocaleService } from '../../../src/client/services'
+import { createContextSettings } from '../../../src/client/settings'
 import { makeViewKit, type ViewKit } from '../../../src/client/viewkit'
 import {
-  assertElementAttribute, assertElementCount, assertElementExists, assertElementMissing, assertElementText,
-  assertElementTexts, assertTextIncludesAll, click, keydown, makeTranslate, mount, query, queryAll, text, typeText,
+  assertElementAttribute,
+  assertElementCount,
+  assertElementExists,
+  assertElementMissing,
+  assertElementText,
+  assertElementTexts,
+  assertTextIncludesAll,
+  click,
+  keydown,
+  makeTranslate,
+  mount,
+  query,
+  queryAll,
+  text,
+  typeText,
 } from '../helpers/kit'
 
 function kitOf(active: 'en' | 'zh'): ViewKit {
@@ -26,11 +39,7 @@ const AGENTS: readonly PulseFileScopeOption[] = [
   { id: 'bob', name: 'Bob', hue: '#abcdef' },
 ]
 
-const MANY_AGENTS: readonly PulseFileScopeOption[] = Array.from({ length: 6 }, (_, index) => ({
-  id: `agent-${index}`,
-  name: `Agent ${index}`,
-  ...index === 0 ? { hue: '#334455' } : {},
-}))
+const MANY_AGENTS: readonly PulseFileScopeOption[] = Array.from({ length: 6 }, (_, index) => ({ id: `agent-${index}`, name: `Agent ${index}`, ...(index === 0 ? { hue: '#334455' } : {}) }))
 
 function fileOp(seq: number, kind: FileOp['kind'], tool: string, over: Partial<FileOp> = {}): FileOp {
   return { seq, kind, tool, time: T0 + seq, err: false, added: 0, removed: 0, path: '', ...over }
@@ -46,30 +55,13 @@ function activityWith(entries: FileEntry[] = []): FileActivity {
 
 function richActivity(): FileActivity {
   return activityWith([
-    entry('/repo/src/a.ts', {
-      reads: 2,
-      writes: 1,
-      added: 2,
-      removed: 3,
-      ops: [
-        fileOp(5, 'read', 'read'),
-        fileOp(4, 'write', 'edit', { added: 2, removed: 3 }),
-        fileOp(3, 'read', 'read'),
-      ],
-    }),
+    entry('/repo/src/a.ts', { reads: 2, writes: 1, added: 2, removed: 3, ops: [fileOp(5, 'read', 'read'), fileOp(4, 'write', 'edit', { added: 2, removed: 3 }), fileOp(3, 'read', 'read')] }),
     entry('notes.md', { writes: 1, added: 4, ops: [fileOp(2, 'write', 'write', { added: 4 })] }),
   ])
 }
 
 function propsOf(over: Partial<PulseFileActivityProps> = {}): PulseFileActivityProps {
-  return {
-    activity: richActivity(),
-    agents: AGENTS,
-    selectedAgents: null,
-    onSelectedAgentsChange: () => {},
-    t: kit.t,
-    ...over,
-  }
+  return { activity: richActivity(), agents: AGENTS, selectedAgents: null, onSelectedAgentsChange: () => {}, t: kit.t, ...over }
 }
 
 function render(over: Partial<PulseFileActivityProps> = {}): ReturnType<typeof h> {
@@ -111,13 +103,7 @@ describe('PulseFileActivity', () => {
 
   test('names the agent behind each operation and summarizes involved agents per file', async () => {
     const m = await mountActivity({
-      activity: activityWith([entry('/repo/a.ts', {
-        reads: 2,
-        ops: [
-          fileOp(2, 'read', 'read', { agent: 'alice' }),
-          fileOp(1, 'read', 'read', { agent: 'lead' }),
-        ],
-      })]),
+      activity: activityWith([entry('/repo/a.ts', { reads: 2, ops: [fileOp(2, 'read', 'read', { agent: 'alice' }), fileOp(1, 'read', 'read', { agent: 'lead' })] })]),
       workspace: '/repo',
     })
     const row = query(m.container, '.lc-fa-row[title="/repo/a.ts"]')
@@ -140,7 +126,9 @@ describe('PulseFileActivity', () => {
     const locale = {
       subscribe: (listener: () => void) => {
         notify = listener
-        return () => { notify = null }
+        return () => {
+          notify = null
+        }
       },
       getLocale: () => ({ active }),
     } as unknown as LocaleService
@@ -148,14 +136,18 @@ describe('PulseFileActivity', () => {
     const m = await mount(h(PulseFileActivity, propsOf({ t, locale })))
     assert.equal(text(query(m.container, '.lc-card-title-text')), 'Fleet File Activity')
     active = 'zh'
-    await act(async () => { notify?.() })
+    await act(async () => {
+      notify?.()
+    })
     assert.equal(text(query(m.container, '.lc-card-title-text')), '编队文件活动')
     await m.unmount()
   })
 
   test('opens the picker and reports explicit combinations, select all and clear', async () => {
     const changes: (string[] | null)[] = []
-    const onSelectedAgentsChange = (ids: string[] | null): void => { changes.push(ids) }
+    const onSelectedAgentsChange = (ids: string[] | null): void => {
+      changes.push(ids)
+    }
     const m = await mountActivity({ onSelectedAgentsChange })
     await click(triggerOf())
     assertElementAttribute(m.container, '.lc-pf-trigger', 'aria-expanded', 'true')
@@ -165,7 +157,10 @@ describe('PulseFileActivity', () => {
     assert.equal(triggerOf().getAttribute('aria-controls'), panel.id)
     assertElementText(panel, '.lc-pf-pop-title', 'Agents')
     assertElementTexts(panel, '.lc-pf-opt-name', ['Lead', 'Alice', 'Bob'])
-    assert.deepEqual(boxesOf().map(box => box.checked), [true, true, true])
+    assert.deepEqual(
+      boxesOf().map(box => box.checked),
+      [true, true, true],
+    )
     assertElementCount(panel, '.lc-pf-hue', 2)
     assertElementCount(panel, '.lc-pf-opt-on', 3)
     assertElementCount(panel, '.lc-pf-search', 0)
@@ -177,7 +172,10 @@ describe('PulseFileActivity', () => {
     await click(boxesOf()[0])
     assert.deepEqual(changes, [['alice', 'bob']])
     await m.update(render({ selectedAgents: ['alice', 'bob'], onSelectedAgentsChange }))
-    assert.deepEqual(boxesOf().map(box => box.checked), [false, true, true])
+    assert.deepEqual(
+      boxesOf().map(box => box.checked),
+      [false, true, true],
+    )
     assert.equal(text(triggerOf()), '2 agents')
     assert.equal(actsOf()[0].disabled, false)
     await click(boxesOf()[0])
@@ -192,7 +190,10 @@ describe('PulseFileActivity', () => {
 
     await m.update(render({ selectedAgents: [], onSelectedAgentsChange }))
     assert.equal(text(triggerOf()), 'No agents')
-    assert.deepEqual(boxesOf().map(box => box.checked), [false, false, false])
+    assert.deepEqual(
+      boxesOf().map(box => box.checked),
+      [false, false, false],
+    )
     assert.equal(actsOf()[1].disabled, true)
     await click(actsOf()[0])
     assert.deepEqual(changes[4], null)
@@ -231,7 +232,9 @@ describe('PulseFileActivity', () => {
     await click(triggerOf())
     await typeText(query<HTMLInputElement>(document.body, '.lc-pf-search'), 'Agent 5')
     assertElementCount(document.body, '.lc-pf-opt', 1)
-    await act(async () => { document.body.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true })) })
+    await act(async () => {
+      document.body.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }))
+    })
     assertElementMissing(document.body, '.lc-pf-pop')
     await click(triggerOf())
     assert.equal(query<HTMLInputElement>(document.body, '.lc-pf-search').value, '')
@@ -254,9 +257,17 @@ describe('PulseFileActivity', () => {
     const m = await mountActivity()
     await click(triggerOf())
     assertElementCount(document.body, '.lc-pf-check', 3)
-    await m.update(render({
-      externalScope: { label: 'Task 3', agentIds: ['bob'], onClear: () => { cleared.push(1) } },
-    }))
+    await m.update(
+      render({
+        externalScope: {
+          label: 'Task 3',
+          agentIds: ['bob'],
+          onClear: () => {
+            cleared.push(1)
+          },
+        },
+      }),
+    )
     assertElementMissing(document.body, '.lc-pf-pop')
     assertElementMissing(m.container, '.lc-pf-trigger')
     assertElementCount(document.body, '.lc-pf-check', 0)
@@ -305,7 +316,9 @@ describe('PulseFileActivity', () => {
 
   test('reports failed agent logs with retry while retaining available rows', async () => {
     let retries = 0
-    const onRetry = (): void => { retries += 1 }
+    const onRetry = (): void => {
+      retries += 1
+    }
     const m = await mountActivity({ failed: 2, onRetry })
     assertElementCount(m.container, '.lc-fa-row', 2)
     const failure = query(m.container, '.lc-pf-failed')
@@ -346,7 +359,12 @@ describe('PulseFileActivity', () => {
 
   test('passes workspace and system open through to FileCard', async () => {
     const opened: string[] = []
-    const m = await mountActivity({ workspace: '/repo', onOpen: path => { opened.push(path) } })
+    const m = await mountActivity({
+      workspace: '/repo',
+      onOpen: path => {
+        opened.push(path)
+      },
+    })
     const row = query(m.container, '.lc-fa-row[title="/repo/src/a.ts"]')
     assert.equal(query(row, '.lc-fa-path em').textContent, './src/')
     const file = query<HTMLButtonElement>(row, '.lc-fa-file')
@@ -392,21 +410,12 @@ describe('PulseFileActivity', () => {
     await m.update(render({ t: zhKit.t, activity: activityWith([]), selectedAgents: [] }))
     assert.equal(text(triggerOf()), '未选择 Agent')
     assertElementText(m.container, '.lc-lane', '未选择 Agent')
-    await m.update(render({
-      t: zhKit.t,
-      externalScope: { label: '任务 3', agentIds: ['bob'], onClear: () => {} },
-    }))
+    await m.update(render({ t: zhKit.t, externalScope: { label: '任务 3', agentIds: ['bob'], onClear: () => {} } }))
     assertTextIncludesAll(text(query(m.container, '.lc-pf-external')), ['已筛选', '任务 3'])
     assert.equal(query(m.container, '.lc-pf-external-clear').getAttribute('aria-label'), '清除范围筛选')
     await m.update(render({ t: zhKit.t, loading: true, loaded: 1, total: 2, failed: 1, onRetry: () => {} }))
-    assertTextIncludesAll(
-      text(query(m.container, '.lc-pf-status')),
-      ['Agent 1/2', '正在加载 Agent 文件活动…', '1 个加载失败', '重试'],
-    )
-    assert.equal(
-      query(m.container, '.lc-pf-failed').getAttribute('title'),
-      '部分 Agent 日志加载失败，文件活动可能不完整',
-    )
+    assertTextIncludesAll(text(query(m.container, '.lc-pf-status')), ['Agent 1/2', '正在加载 Agent 文件活动…', '1 个加载失败', '重试'])
+    assert.equal(query(m.container, '.lc-pf-failed').getAttribute('title'), '部分 Agent 日志加载失败，文件活动可能不完整')
     await m.unmount()
   })
 })

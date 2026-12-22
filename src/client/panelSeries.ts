@@ -1,12 +1,12 @@
-import type { ContextEventRecord, ContextTimeline, RequestRecord } from '../shared/types'
-import { CATS, type PartsPart } from '../shared/categories'
 import type { BriefRowFacts } from '../shared/brief'
+import { CATS, type PartsPart } from '../shared/categories'
 import { PANEL_SERIES_ROWS, PANEL_STEP_COUNT } from '../shared/panel'
+import type { ContextEventRecord, ContextTimeline, RequestRecord } from '../shared/types'
 import { FACTS_ROUTE } from './apiRoutes'
-import { postRoute } from './route'
-import { factsOf } from './timelineWire'
 import { milestonesOf, type MilestoneGroup } from './components/timelineMilestones'
 import { preprocessTimeline } from './components/timelineModel'
+import { postRoute } from './route'
+import { factsOf } from './timelineWire'
 
 export { PANEL_SERIES_ROWS, PANEL_STEP_COUNT }
 
@@ -55,9 +55,9 @@ function stepOf(row: RequestRecord): PanelStep {
   }
   return {
     seq: row.seq,
-    ...row.turn === undefined ? {} : { turn: row.turn },
-    ...row.step === undefined ? {} : { step: row.step },
-    ...row.activeMs === undefined ? {} : { activeMs: row.activeMs },
+    ...(row.turn === undefined ? {} : { turn: row.turn }),
+    ...(row.step === undefined ? {} : { step: row.step }),
+    ...(row.activeMs === undefined ? {} : { activeMs: row.activeMs }),
     up,
     changes,
     gross,
@@ -78,20 +78,20 @@ export function panelShownRowsOf(rows: readonly RequestRecord[]): RequestRecord[
 export function panelStepsOf(rows: readonly RequestRecord[]): PanelStep[] {
   const window = panelWindowOf(rows)
   if (window === null) return []
-  return preprocessTimeline([window.baseline, ...window.shown], true, null).requests
-    .slice(1)
+  return preprocessTimeline([window.baseline, ...window.shown], true, null)
+    .requests.slice(1)
     .map(stepOf)
 }
 
-export function panelFlagsOf(
-  rows: readonly RequestRecord[],
-  events: readonly ContextEventRecord[],
-): MilestoneGroup[] {
+export function panelFlagsOf(rows: readonly RequestRecord[], events: readonly ContextEventRecord[]): MilestoneGroup[] {
   const window = panelWindowOf(rows)
   if (window === null) return []
   const from = window.baseline.seq
-  return milestonesOf(window.shown, events.filter(event => event.seq > from), 'step')
-    .filter(group => group.anchor === 'boundary')
+  return milestonesOf(
+    window.shown,
+    events.filter(event => event.seq > from),
+    'step',
+  ).filter(group => group.anchor === 'boundary')
 }
 
 export function panelHeadRows(head: ContextTimeline | null): PanelHeadRows {
@@ -104,22 +104,14 @@ export function panelHeadRows(head: ContextTimeline | null): PanelHeadRows {
 }
 
 export async function readPanelRecent(sessionId: string, signal: AbortSignal): Promise<PanelRecentRead> {
-  const read = await postRoute(FACTS_ROUTE, {
-    sessionId,
-    parts: ['recent'],
-    window: { requestsTail: PANEL_SERIES_ROWS },
-  }, factsOf, { label: 'panel recent', signal })
+  const read = await postRoute(FACTS_ROUTE, { sessionId, parts: ['recent'], window: { requestsTail: PANEL_SERIES_ROWS } }, factsOf, { label: 'panel recent', signal })
   const recent = read === null || read.missing?.includes('recent') === true ? undefined : read.parts.recent
   if (recent === undefined) return { requests: null, events: [] }
   return { requests: recent.requests, events: recent.events }
 }
 
 export async function readPanelBriefs(sessionId: string, signal: AbortSignal): Promise<BriefRowFacts[] | null> {
-  const read = await postRoute(FACTS_ROUTE, {
-    sessionId,
-    parts: ['brief'],
-    window: { requestsTail: PANEL_SERIES_ROWS },
-  }, factsOf, { label: 'panel brief', signal })
+  const read = await postRoute(FACTS_ROUTE, { sessionId, parts: ['brief'], window: { requestsTail: PANEL_SERIES_ROWS } }, factsOf, { label: 'panel brief', signal })
   if (read === null || read.missing?.includes('brief') === true || read.parts.brief === undefined) return null
   return read.parts.brief
 }

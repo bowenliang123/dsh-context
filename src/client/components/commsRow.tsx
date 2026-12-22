@@ -7,13 +7,7 @@ export function commsTextOf(row: CommsRow, t: ViewKit['t']): string {
   return settled !== null ? t(`fleet.settled.${settled}`) : row.text
 }
 
-export function CommsParties(props: {
-  row: CommsRow
-  selfId?: string
-  labelOf: (id: string) => string
-  onPin: (id: string | null) => void
-  peerClass: string
-}): ReactElement {
+export function CommsParties(props: { row: CommsRow; selfId?: string; labelOf: (id: string) => string; onPin: (id: string | null) => void; peerClass: string }): ReactElement {
   const { row, labelOf } = props
   const from = row.from
   const fromLabel = row.fromName ?? (from !== undefined ? labelOf(from) : undefined)
@@ -21,14 +15,26 @@ export function CommsParties(props: {
   return (
     <>
       {from !== undefined && !fromIsSelf ? (
-        <button type="button" className={props.peerClass} onClick={() => { props.onPin(from) }}>
+        <button
+          type="button"
+          className={props.peerClass}
+          onClick={() => {
+            props.onPin(from)
+          }}
+        >
           {fromLabel}
         </button>
       ) : fromLabel !== undefined ? (
         <span className={props.peerClass}>{fromLabel}</span>
       ) : null}
       <span className="lc-comms-arrow">→</span>
-      <button type="button" className={props.peerClass} onClick={() => { props.onPin(row.to) }}>
+      <button
+        type="button"
+        className={props.peerClass}
+        onClick={() => {
+          props.onPin(row.to)
+        }}
+      >
         {labelOf(row.to)}
       </button>
     </>

@@ -1,5 +1,5 @@
-import type { FileOpRecord } from './types'
 import { asPlainObject } from './decode'
+import type { FileOpRecord } from './types'
 
 export function parseCallArgs(raw: unknown): Record<string, unknown> | null {
   if (typeof raw !== 'string' || raw === '') return null
@@ -10,14 +10,7 @@ export function parseCallArgs(raw: unknown): Record<string, unknown> | null {
   }
 }
 
-const KIND_BY_TOOL: Record<string, FileOpRecord['kind']> = {
-  read: 'read',
-  read_image: 'read',
-  write: 'write',
-  edit: 'write',
-  grep: 'search',
-  glob: 'search',
-}
+const KIND_BY_TOOL: Record<string, FileOpRecord['kind']> = { read: 'read', read_image: 'read', write: 'write', edit: 'write', grep: 'search', glob: 'search' }
 
 export function kindOfTool(tool: string | undefined): FileOpRecord['kind'] | null {
   if (tool === undefined) return null
@@ -85,9 +78,7 @@ function readWindowOf(meta: unknown): { start: number; count: number } | null {
 
 function readEstimateOf(args: Record<string, unknown>): { count: number; est: true } | undefined {
   const limit = args.limit
-  return typeof limit === 'number' && Number.isFinite(limit) && limit > 0
-    ? { count: Math.floor(limit), est: true }
-    : undefined
+  return typeof limit === 'number' && Number.isFinite(limit) && limit > 0 ? { count: Math.floor(limit), est: true } : undefined
 }
 
 function readOf(meta: unknown, args: Record<string, unknown>): { start: number; count: number } | { count: number; est: true } | undefined {
@@ -112,12 +103,10 @@ function searchFilesOf(meta: unknown): { path: string; hits: number }[] | null {
     for (const f of m.files) {
       if (f === null || typeof f !== 'object') continue
       const group = f as { path?: unknown; matches?: unknown }
-      if (typeof group.path === 'string' && group.path !== '' && Array.isArray(group.matches))
-        files.push({ path: group.path, hits: group.matches.length })
+      if (typeof group.path === 'string' && group.path !== '' && Array.isArray(group.matches)) files.push({ path: group.path, hits: group.matches.length })
     }
   } else if (m.shape === 'paths' && Array.isArray(m.paths)) {
-    for (const p of m.paths)
-      if (typeof p === 'string' && p !== '') files.push({ path: p, hits: 0 })
+    for (const p of m.paths) if (typeof p === 'string' && p !== '') files.push({ path: p, hits: 0 })
   }
   return files.length > 0 ? files : null
 }
@@ -128,17 +117,7 @@ export function isImageFileOp(tool: string, path: string): boolean {
   return tool === 'read_image' || IMAGE_FILE_EXT.test(path)
 }
 
-export function opsOfCall(input: {
-  seq: number
-  tool: string
-  argsRaw?: unknown
-  meta?: unknown
-  err?: boolean
-  time?: number
-  gone?: number
-  parent?: number
-  program?: string
-}): FileOpRecord[] {
+export function opsOfCall(input: { seq: number; tool: string; argsRaw?: unknown; meta?: unknown; err?: boolean; time?: number; gone?: number; parent?: number; program?: string }): FileOpRecord[] {
   const args = opBearingTool(input.tool) ? parseCallArgs(input.argsRaw) : null
   const kind = kindOfCall(input.tool, args)
   if (kind === null) return []
@@ -150,10 +129,10 @@ export function opsOfCall(input: {
     added: 0,
     removed: 0,
     path: '',
-    ...input.time !== undefined ? { time: input.time } : {},
-    ...input.gone !== undefined ? { gone: input.gone } : {},
-    ...input.parent !== undefined ? { parent: input.parent } : {},
-    ...input.program !== undefined ? { program: input.program } : {},
+    ...(input.time !== undefined ? { time: input.time } : {}),
+    ...(input.gone !== undefined ? { gone: input.gone } : {}),
+    ...(input.parent !== undefined ? { parent: input.parent } : {}),
+    ...(input.program !== undefined ? { program: input.program } : {}),
   }
   if (kind === 'search') {
     const files = searchFilesOf(input.meta)
@@ -161,23 +140,11 @@ export function opsOfCall(input: {
       const detail = searchDetailOf(args)
       const target = args !== null ? pathOfArgs(input.tool, args) : null
       const narrowed = args !== null && typeof args.path === 'string' && args.path !== ''
-      const targetOps: FileOpRecord[] = target !== null && !files.some(f => f.path === target)
-        ? [{
-          ...stamp,
-          path: target,
-          ...narrowed && detail !== undefined ? { detail } : {},
-          ...narrowed ? {} : { pattern: true as const },
-        }]
-        : []
-      return [
-        ...targetOps,
-        ...files.map(f => ({
-          ...stamp,
-          path: f.path,
-          ...detail !== undefined ? { detail } : {},
-          ...f.hits > 0 ? { hits: f.hits } : {},
-        })),
-      ]
+      const targetOps: FileOpRecord[] =
+        target !== null && !files.some(f => f.path === target)
+          ? [{ ...stamp, path: target, ...(narrowed && detail !== undefined ? { detail } : {}), ...(narrowed ? {} : { pattern: true as const }) }]
+          : []
+      return [...targetOps, ...files.map(f => ({ ...stamp, path: f.path, ...(detail !== undefined ? { detail } : {}), ...(f.hits > 0 ? { hits: f.hits } : {}) }))]
     }
   }
   if (args === null) return []
@@ -187,13 +154,7 @@ export function opsOfCall(input: {
   const narrowed = typeof args.path === 'string' && args.path !== ''
   const detail = kind === 'search' && narrowed ? searchDetailOf(args) : undefined
   const read = kind === 'read' ? readOf(input.meta, args) : undefined
-  return [{
-    ...stamp,
-    path,
-    added,
-    removed,
-    ...detail !== undefined ? { detail } : {},
-    ...read !== undefined ? { read } : {},
-    ...kind === 'search' && !narrowed ? { pattern: true as const } : {},
-  }]
+  return [
+    { ...stamp, path, added, removed, ...(detail !== undefined ? { detail } : {}), ...(read !== undefined ? { read } : {}), ...(kind === 'search' && !narrowed ? { pattern: true as const } : {}) },
+  ]
 }

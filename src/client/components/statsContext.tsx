@@ -1,22 +1,27 @@
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactElement, type ReactNode } from 'react'
-import type {
-  ContextTimeline, CostPriceFace, CostPriceMiss, SessionCostRead,
-  SessionCostUsage, TimelineCounts,
-} from '../../shared/types'
-import { billedTokensOf, formatCost, formatPriceRate, mergeCostUsage, toCurrency, type CostCurrency } from '../cost'
-import { sessionsFaceOf, subagentCostFoldOf } from '../agentTree'
-import { readHeads, useSessionsSnapshot, type AgentHeads } from '../agentHeads'
-import { subscribeInvalidations } from '../invalidation'
-import type { Translate } from '../i18n'
-import { nameColorOf } from '../nameColor'
-import { type ClientCtx } from '../services'
 import { isDeepSeekProvider } from '../../shared/providers'
-import type { ViewKit } from '../viewkit'
+import type { ContextTimeline, CostPriceFace, CostPriceMiss, SessionCostRead, SessionCostUsage, TimelineCounts } from '../../shared/types'
+import { readHeads, useSessionsSnapshot, type AgentHeads } from '../agentHeads'
+import { sessionsFaceOf, subagentCostFoldOf } from '../agentTree'
+import { billedTokensOf, formatCost, formatPriceRate, mergeCostUsage, toCurrency, type CostCurrency } from '../cost'
+import type { Translate } from '../i18n'
+import { subscribeInvalidations } from '../invalidation'
+import { nameColorOf } from '../nameColor'
 import { IconAgentPreset, IconApi, IconCompareSplit, IconData, IconSparkle } from '../primitives'
+import { type ClientCtx } from '../services'
+import type { ViewKit } from '../viewkit'
 import { useElementSize } from './useElementMetrics'
 
-interface PriceRow { key: string; face: CostPriceFace }
-interface PriceMissRow { key: string; provider: string; model: string; miss: CostPriceMiss }
+interface PriceRow {
+  key: string
+  face: CostPriceFace
+}
+interface PriceMissRow {
+  key: string
+  provider: string
+  model: string
+  miss: CostPriceMiss
+}
 
 const BANDS: readonly (readonly [keyof CostPriceFace['rate'], string])[] = [
   ['hit', 'stats.costHit'],
@@ -58,8 +63,7 @@ function costUsdOf(reads: readonly (SessionCostRead | null | undefined)[]): numb
 }
 
 function hasDeepSeekPeak(usage: SessionCostUsage | null | undefined, rows: readonly PriceRow[]): boolean {
-  const fromUsage = usage !== null && usage !== undefined
-    && Object.keys(usage).some(p => isDeepSeekProvider(p))
+  const fromUsage = usage !== null && usage !== undefined && Object.keys(usage).some(p => isDeepSeekProvider(p))
   return fromUsage || rows.some(r => r.face.deepseekPeak === true)
 }
 
@@ -69,41 +73,45 @@ export interface SubagentStats {
   costRead: SessionCostRead | null
 }
 
-export function makeSubagentCost(
-  ctx: ClientCtx,
-  heads: AgentHeads,
-): (sessionId: string | undefined) => SubagentStats {
+export function makeSubagentCost(ctx: ClientCtx, heads: AgentHeads): (sessionId: string | undefined) => SubagentStats {
   return function useSubagentCost(sessionId: string | undefined): SubagentStats {
     const face = useMemo(() => sessionsFaceOf(ctx), [])
     const snapshot = useSessionsSnapshot(face, 250)
     const [landed, setLanded] = useState<ReadonlyMap<string, ContextTimeline>>(new Map())
-    const fold = useMemo(
-      () => subagentCostFoldOf(snapshot, sessionId, landed),
-      [snapshot, sessionId, landed],
+    const fold = useMemo(() => subagentCostFoldOf(snapshot, sessionId, landed), [snapshot, sessionId, landed])
+    useEffect(
+      () =>
+        subscribeInvalidations(event => {
+          if (event.kind !== 'pricing') return
+          setLanded(prev => {
+            for (const head of prev.values()) if (head.costRead?.ready !== true) return new Map()
+            return prev
+          })
+        }),
+      [],
     )
-    useEffect(() => subscribeInvalidations(event => {
-      if (event.kind !== 'pricing') return
-      setLanded(prev => {
-        for (const head of prev.values())
-          if (head.costRead?.ready !== true) return new Map()
-        return prev
-      })
-    }), [])
     useEffect(() => {
       const cold = fold.cold
       if (cold.length === 0) return
       const land = (head: ContextTimeline | null | undefined, id: string): void => {
         /* v8 ignore next 1 */
-        if (head !== null && head !== undefined) setLanded(prev => prev.get(id) === head ? prev : new Map(prev).set(id, head))
+        if (head !== null && head !== undefined) setLanded(prev => (prev.get(id) === head ? prev : new Map(prev).set(id, head)))
       }
       if (cold.length > 1) {
-        void readHeads(heads, cold).then(reads => {
-          for (const id of cold) land(reads.get(id), id)
-        }).catch(() => {})
+        void readHeads(heads, cold)
+          .then(reads => {
+            for (const id of cold) land(reads.get(id), id)
+          })
+          .catch(() => {})
         return
       }
       const [only] = cold
-      void heads.headOf(only).then(head => { land(head, only) }).catch(() => {})
+      void heads
+        .headOf(only)
+        .then(head => {
+          land(head, only)
+        })
+        .catch(() => {})
     }, [fold, heads])
     return { usage: fold.usage, count: fold.count, costRead: fold.costRead }
   }
@@ -191,8 +199,7 @@ const IO_COLOR: Record<'inputs' | 'read' | 'write' | 'search' | 'image', string>
   image: 'var(--color-pink-500)',
 }
 
-const TOOL_SHADE = (rank: number): string =>
-  `color-mix(in srgb, var(--color-teal-500) ${Math.max(38, 100 - rank * 21)}%, transparent)`
+const TOOL_SHADE = (rank: number): string => `color-mix(in srgb, var(--color-teal-500) ${Math.max(38, 100 - rank * 21)}%, transparent)`
 const TOOL_REST = 'color-mix(in srgb, var(--color-neutral-500) 40%, transparent)'
 
 const CHIP_GAP = 3
@@ -216,28 +223,23 @@ function useFittedChips(items: readonly (readonly [string, number])[]) {
     if (row === null || gauge === null || chipGauge === null) return
     const width = row.getBoundingClientRect().width
     if (!(width > 0)) {
-      setShown(prev => prev === count ? prev : count)
+      setShown(prev => (prev === count ? prev : count))
       return
     }
     let cached = widthsRef.current
     if (cached?.items === items) {
       const first = gauge.children[0] as HTMLElement | undefined
       if (first === undefined || first.getBoundingClientRect().width !== cached.widths[0]) cached = null
-    } else
-      cached = null
+    } else cached = null
     if (cached === null) {
-      cached = {
-        items,
-        widths: Array.from(gauge.children, el => el.getBoundingClientRect().width),
-        moreWidths: Array.from(chipGauge.children, el => el.getBoundingClientRect().width),
-      }
+      cached = { items, widths: Array.from(gauge.children, el => el.getBoundingClientRect().width), moreWidths: Array.from(chipGauge.children, el => el.getBoundingClientRect().width) }
       widthsRef.current = cached
     }
     const { widths, moreWidths } = cached
     let whole = 0
     for (let i = 0; i < count; i++) whole += widths[i] + (i === 0 ? 0 : CHIP_GAP)
     if (whole <= width) {
-      setShown(prev => prev === count ? prev : count)
+      setShown(prev => (prev === count ? prev : count))
       return
     }
     let pills = 0
@@ -249,7 +251,7 @@ function useFittedChips(items: readonly (readonly [string, number])[]) {
         break
       }
     }
-    setShown(prev => prev === pills ? prev : pills)
+    setShown(prev => (prev === pills ? prev : pills))
   }, [])
 
   const rowSize = useElementSize(rowRef)
@@ -276,13 +278,14 @@ function ChipLane(props: ChipLaneProps): ReactElement {
   const { shown, rowRef, gaugeRef, chipGaugeRef } = useFittedChips(items)
 
   const chip = (name: string, n: number, rank: number, hint = false): ReactElement => {
-    const wire = hint && onPick !== undefined ? pickWire(t(jumpTip), () => { onPick(name) }) : undefined
+    const wire =
+      hint && onPick !== undefined
+        ? pickWire(t(jumpTip), () => {
+            onPick(name)
+          })
+        : undefined
     return (
-      <span
-        key={name}
-        className={`lc-ledger-chip${wire !== undefined ? ' lc-ledger-chip-btn' : ''}`}
-        {...(wire ?? { title: name })}
-      >
+      <span key={name} className={`lc-ledger-chip${wire !== undefined ? ' lc-ledger-chip-btn' : ''}`} {...(wire ?? { title: name })}>
         <i style={{ background: color(name, rank) }} />
         <span className="lc-ledger-chip-label">{name}</span>
         <b>{fmt(n)}</b>
@@ -292,11 +295,7 @@ function ChipLane(props: ChipLaneProps): ReactElement {
   const more = (hidden: number, key?: string, live = false): ReactElement => {
     const wire = live && hidden > 0 && onMore !== undefined ? pickWire(moreTip, onMore) : undefined
     return (
-      <span
-        key={key}
-        className={`lc-ledger-chip lc-ledger-chip-more${wire !== undefined ? ' lc-ledger-chip-btn' : ''}`}
-        {...(wire ?? {})}
-      >
+      <span key={key} className={`lc-ledger-chip lc-ledger-chip-more${wire !== undefined ? ' lc-ledger-chip-btn' : ''}`} {...(wire ?? {})}>
         <i style={{ background: TOOL_REST }} />
         <span className="lc-ledger-chip-label">{t('stats.toolsMore', { n: hidden })}</span>
       </span>
@@ -313,9 +312,11 @@ function ChipLane(props: ChipLaneProps): ReactElement {
     <div className={`lc-ledger-chips ${rowClass}`} ref={rowRef}>
       {items.slice(0, shown).map(([name, n], i) => chip(name, n, i, onPick !== undefined))}
       {empty && zeroWhenEmpty !== true ? none() : null}
-      {folds > 0 || empty && zeroWhenEmpty === true ? more(folds, undefined, true) : null}
+      {folds > 0 || (empty && zeroWhenEmpty === true) ? more(folds, undefined, true) : null}
       <span className="lc-ledger-gauge" aria-hidden="true">
-        <div className="lc-ledger-chips" ref={gaugeRef}>{items.map(([name, n], i) => chip(name, n, i))}</div>
+        <div className="lc-ledger-chips" ref={gaugeRef}>
+          {items.map(([name, n], i) => chip(name, n, i))}
+        </div>
         <div className="lc-ledger-chips" ref={chipGaugeRef}>
           {Array.from({ length: items.length }, (_, k) => more(k + 1, String(k + 1)))}
         </div>
@@ -324,10 +325,7 @@ function ChipLane(props: ChipLaneProps): ReactElement {
   )
 }
 
-export function makeStatsContext(
-  kit: ViewKit,
-  useSubagentCost: (sessionId: string | undefined) => SubagentStats,
-): (props: StatsContextProps) => ReactElement {
+export function makeStatsContext(kit: ViewKit, useSubagentCost: (sessionId: string | undefined) => SubagentStats): (props: StatsContextProps) => ReactElement {
   const { t, fmt } = kit
   return function StatsContext(props: StatsContextProps): ReactElement {
     const currency: CostCurrency = props.locale === 'zh' ? 'cny' : 'usd'
@@ -342,7 +340,7 @@ export function makeStatsContext(
     const cost = familyUsd === null ? null : toCurrency(familyUsd, currency)
     const subCost = subUsd === null ? null : toCurrency(subUsd, currency)
     const fmtRate = (usd: number): string => formatPriceRate(toCurrency(usd, currency), currency)
-    const failed = ownRead !== undefined && !ownRead.ready || subRead !== null && !subRead.ready
+    const failed = (ownRead !== undefined && !ownRead.ready) || (subRead !== null && !subRead.ready)
     const priceState = facesStateOf([ownRead, subRead])
     const subPriceState = facesStateOf([subRead])
     const rows = priceState.rows
@@ -356,9 +354,7 @@ export function makeStatsContext(
             <span key={r.key} className="lc-stat-tip-row">
               {BANDS.filter(([bucket]) => r.face.rate[bucket] > 0).map(([bucket, label]) => (
                 <span key={bucket} className="lc-stat-tip-band">
-                  <i>{t(label)}</i>
-                  {' '}
-                  <b>{fmtRate(r.face.rate[bucket])}</b>
+                  <i>{t(label)}</i> <b>{fmtRate(r.face.rate[bucket])}</b>
                 </span>
               ))}
               <span className="lc-stat-tip-by">{t('stats.costPriceBy', { p: r.face.provider, m: r.face.model })}</span>
@@ -371,25 +367,19 @@ export function makeStatsContext(
         <span key="misses" className="lc-stat-tip-prices">
           {misses.map(m => (
             <span key={m.key} className="lc-stat-tip-row">
-              {m.miss.reason === 'ambiguous'
-                ? t('stats.costAmbiguous', { p: m.provider, m: m.model, n: String(m.miss.candidates) })
-                : t('stats.costNotListed', { p: m.provider, m: m.model })}
+              {m.miss.reason === 'ambiguous' ? t('stats.costAmbiguous', { p: m.provider, m: m.model, n: String(m.miss.candidates) }) : t('stats.costNotListed', { p: m.provider, m: m.model })}
             </span>
           ))}
         </span>
       ) : null
-    const inferredNote = (blocks: PriceRow[]): ReactNode =>
-      blocks.some(r => INFERRED_VIAS.has(r.face.via))
-        ? <span key="inferred">{t('stats.costInferredNote')}</span>
-        : null
+    const inferredNote = (blocks: PriceRow[]): ReactNode => (blocks.some(r => INFERRED_VIAS.has(r.face.via)) ? <span key="inferred">{t('stats.costInferredNote')}</span> : null)
     const notes = (deep: boolean): ReactElement[] =>
-      [
-        currency === 'cny' ? <span key="cny">{t('stats.costTipCny')}</span> : null,
-        deep ? <span key="peak">{t('stats.costTipDeepseek')}</span> : null,
-      ].filter((el): el is ReactElement => el !== null)
+      [currency === 'cny' ? <span key="cny">{t('stats.costTipCny')}</span> : null, deep ? <span key="peak">{t('stats.costTipDeepseek')}</span> : null].filter((el): el is ReactElement => el !== null)
     const tipFor = (state: { rows: PriceRow[]; misses: PriceMissRow[] }, scope: string, deep: boolean): ReactNode => [
       scope,
-      <span key="billed" className="lc-stat-tip-row">{t('stats.billedTip')}</span>,
+      <span key="billed" className="lc-stat-tip-row">
+        {t('stats.billedTip')}
+      </span>,
       pricesBlock(state.rows),
       missesBlock(state.misses),
       inferredNote(state.rows),
@@ -405,36 +395,37 @@ export function makeStatsContext(
     const jumpWire = (key: StatsJump, hint = true): JumpWire | undefined => {
       const relay = onJump
       if (relay === undefined) return undefined
-      return pickWire(hint ? t(JUMP_TIPS[key]) : undefined, () => { relay(key) })
+      return pickWire(hint ? t(JUMP_TIPS[key]) : undefined, () => {
+        relay(key)
+      })
     }
     const ioTotal = (props.humanInputs ?? 0) + props.files.reads + props.files.writes + props.files.searches + props.files.images
     const toolTotal = props.toolCalls ?? props.tools.reduce((sum, [, n]) => sum + n, 0)
     const commandTop = props.commands?.top ?? []
-    const chip = (
-      key: string,
-      label: string,
-      value: number,
-      color: string,
-      opts: { title?: string; tip?: ReactNode; jump: StatsJump },
-    ): ReactElement => {
+    const chip = (key: string, label: string, value: number, color: string, opts: { title?: string; tip?: ReactNode; jump: StatsJump }): ReactElement => {
       const wire = jumpWire(opts.jump, opts.tip === undefined)
       return (
         <span
           key={key}
-          className={`lc-ledger-chip${
-            wire !== undefined ? ' lc-ledger-chip-btn' : ''
-          }${value === 0 ? ' lc-ledger-chip-dim' : ''
-          }${opts.tip !== undefined ? ' lc-stat-tipped group/tip' : ''}`}
+          className={`lc-ledger-chip${wire !== undefined ? ' lc-ledger-chip-btn' : ''}${value === 0 ? ' lc-ledger-chip-dim' : ''}${opts.tip !== undefined ? ' lc-stat-tipped group/tip' : ''}`}
           {...(wire ?? {})}
           title={opts.title}
         >
           <i style={{ background: color }} />
           <span className="lc-ledger-chip-label">
             {label}
-            {opts.tip !== undefined && <i className="lc-stat-q group-hover/tip:text-(--dsw-alias-label-primary) group-hover/tip:border-(--dsw-alias-label-primary)" aria-hidden="true">?</i>}
+            {opts.tip !== undefined && (
+              <i className="lc-stat-q group-hover/tip:text-(--dsw-alias-label-primary) group-hover/tip:border-(--dsw-alias-label-primary)" aria-hidden="true">
+                ?
+              </i>
+            )}
           </span>
           <b>{fmt(value)}</b>
-          {opts.tip !== undefined && <span className="lc-tip lc-stat-tip group-hover/tip:opacity-100" role="tooltip">{opts.tip}</span>}
+          {opts.tip !== undefined && (
+            <span className="lc-tip lc-stat-tip group-hover/tip:opacity-100" role="tooltip">
+              {opts.tip}
+            </span>
+          )}
         </span>
       )
     }
@@ -454,9 +445,19 @@ export function makeStatsContext(
     const ownTokens = billedTokensOf(props.cost)
     const subTokens = billedTokensOf(subUsage)
     const pair = (tokens: number | null, costText: string): ReactElement =>
-      tokens === null
-        ? <span className="lc-strip-pair">{fmt(tokens)}<i>/</i>{costText}</span>
-        : <span className="lc-strip-pair"><b>{fmt(tokens)}</b><i>/</i><b>{costText}</b></span>
+      tokens === null ? (
+        <span className="lc-strip-pair">
+          {fmt(tokens)}
+          <i>/</i>
+          {costText}
+        </span>
+      ) : (
+        <span className="lc-strip-pair">
+          <b>{fmt(tokens)}</b>
+          <i>/</i>
+          <b>{costText}</b>
+        </span>
+      )
 
     const costText = cost === null ? '—' : formatCost(cost, currency)
     const ownText = ownCost === null ? '—' : formatCost(ownCost, currency)
@@ -465,17 +466,31 @@ export function makeStatsContext(
     const openTeam = props.onTeamClick
     const onTeamClick = openTeam === undefined ? undefined : rowJump(openTeam)
     const costRow = (key: string, content: ReactNode): ReactElement =>
-      openTeam === undefined
-        ? <span key={key} className="lc-strip-cell lc-ledger-cost-row lc-stat-tipped group/tip">{content}</span>
-        : <button key={key} type="button" className="lc-strip-cell lc-ledger-cost-row lc-ledger-cost-row-btn lc-stat-tipped group/tip" onClick={openTeam}>{content}</button>
+      openTeam === undefined ? (
+        <span key={key} className="lc-strip-cell lc-ledger-cost-row lc-stat-tipped group/tip">
+          {content}
+        </span>
+      ) : (
+        <button key={key} type="button" className="lc-strip-cell lc-ledger-cost-row lc-ledger-cost-row-btn lc-stat-tipped group/tip" onClick={openTeam}>
+          {content}
+        </button>
+      )
 
     const openEvents = props.onEventsClick
-    const eventsJump = openEvents === undefined ? undefined : (): void => { openEvents(null) }
+    const eventsJump =
+      openEvents === undefined
+        ? undefined
+        : (): void => {
+            openEvents(null)
+          }
     const onEventsTile = eventsJump === undefined ? undefined : rowJump(eventsJump)
-    const fleetLabel = <><IconAgentPreset size={12} className="lc-pi-labelicon" />{t('stats.fleet')}</>
-    const commandsWire = props.onCommandMore === undefined
-      ? undefined
-      : pickWire(t('stats.commandsMoreTip'), props.onCommandMore)
+    const fleetLabel = (
+      <>
+        <IconAgentPreset size={12} className="lc-pi-labelicon" />
+        {t('stats.fleet')}
+      </>
+    )
+    const commandsWire = props.onCommandMore === undefined ? undefined : pickWire(t('stats.commandsMoreTip'), props.onCommandMore)
     return (
       <div className="lc-card flex-[3] min-w-[min(360px,100%)]">
         <div className="lc-card-title lc-stats-title">
@@ -488,7 +503,10 @@ export function makeStatsContext(
         <div className="lc-stats">
           <div className="lc-ledger">
             <div className="lc-ledger-head lc-ledger-in-head">
-              <span className="lc-ledger-label"><IconCompareSplit size={12} className="lc-pi-labelicon" />{t('stats.io')}</span>
+              <span className="lc-ledger-label">
+                <IconCompareSplit size={12} className="lc-pi-labelicon" />
+                {t('stats.io')}
+              </span>
               <b className="lc-ledger-total">{fmt(ioTotal)}</b>
             </div>
             <div className="lc-core">
@@ -500,26 +518,32 @@ export function makeStatsContext(
                 {figure('skills', props.counts.skills ?? 0, t('stats.skills'))}
                 {figure('answers', props.answers ?? 0, t('stats.answers'))}
               </span>
-              <span
-                className={`lc-core-kv lc-core-kv-events${eventsJump === undefined ? '' : ' lc-core-kv-events-btn'}`}
-                onClick={onEventsTile}
-              >
-                {eventsJump === undefined
-                  ? <i>{t('stats.events')}</i>
-                  : <i className="lc-core-kv-events-open" {...pickWire(t('stats.eventsJump'), eventsJump)}>{t('stats.events')}</i>}
+              <span className={`lc-core-kv lc-core-kv-events${eventsJump === undefined ? '' : ' lc-core-kv-events-btn'}`} onClick={onEventsTile}>
+                {eventsJump === undefined ? (
+                  <i>{t('stats.events')}</i>
+                ) : (
+                  <i className="lc-core-kv-events-open" {...pickWire(t('stats.eventsJump'), eventsJump)}>
+                    {t('stats.events')}
+                  </i>
+                )}
                 <span className="lc-core-kv-events-list">
                   {EVENT_PILLS.map((p, index) => {
                     const n = props.counts[p.tally]
-                    const wire = props.onEventsClick === undefined
-                      ? undefined
-                      : pickWire(t('stats.eventsKindJump', { kind: t(`kind.${p.kind}`) }), () => { props.onEventsClick?.(p.kind) })
+                    const wire =
+                      props.onEventsClick === undefined
+                        ? undefined
+                        : pickWire(t('stats.eventsKindJump', { kind: t(`kind.${p.kind}`) }), () => {
+                            props.onEventsClick?.(p.kind)
+                          })
                     return (
                       <Fragment key={p.kind}>
-                        {index > 0 ? <span className="lc-core-kv-sep" aria-hidden="true">/</span> : null}
+                        {index > 0 ? (
+                          <span className="lc-core-kv-sep" aria-hidden="true">
+                            /
+                          </span>
+                        ) : null}
                         <span
-                          className={`lc-kind ${p.cls} lc-core-kv-event${
-                            wire === undefined ? '' : ' lc-core-kv-event-btn'
-                          }${n === 0 ? ' lc-ledger-chip-dim' : ''}`}
+                          className={`lc-kind ${p.cls} lc-core-kv-event${wire === undefined ? '' : ' lc-core-kv-event-btn'}${n === 0 ? ' lc-ledger-chip-dim' : ''}`}
                           data-kind={p.kind}
                           {...(wire ?? {})}
                         >
@@ -533,7 +557,10 @@ export function makeStatsContext(
               </span>
             </div>
             <div className="lc-ledger-head lc-ledger-out-head">
-              <span className="lc-ledger-label"><IconSparkle size={12} className="lc-pi-labelicon" />{t('stats.toolCalls')}</span>
+              <span className="lc-ledger-label">
+                <IconSparkle size={12} className="lc-pi-labelicon" />
+                {t('stats.toolCalls')}
+              </span>
               <b className="lc-ledger-total">{fmt(toolTotal)}</b>
             </div>
             <ChipLane
@@ -548,52 +575,73 @@ export function makeStatsContext(
               t={t}
               fmt={fmt}
             />
-            <div
-              className={`lc-ledger-head lc-ledger-in-head2${commandsWire === undefined ? '' : ' lc-ledger-cost-row lc-ledger-cost-row-btn'}`}
-              {...(commandsWire ?? {})}
-            >
-              <span className="lc-ledger-label"><IconApi size={12} className="lc-pi-labelicon" />{t('stats.commands')}</span>
+            <div className={`lc-ledger-head lc-ledger-in-head2${commandsWire === undefined ? '' : ' lc-ledger-cost-row lc-ledger-cost-row-btn'}`} {...(commandsWire ?? {})}>
+              <span className="lc-ledger-label">
+                <IconApi size={12} className="lc-pi-labelicon" />
+                {t('stats.commands')}
+              </span>
               <b className="lc-ledger-total">{fmt(props.commands?.runs ?? 0)}</b>
             </div>
             <div className="lc-ledger-team">
-              <div
-                className={`lc-ledger-head lc-ledger-out-head2 lc-ledger-team-head lc-ledger-cost-row${onTeamClick === undefined ? '' : ' lc-ledger-cost-row-btn'}`}
-                onClick={onTeamClick}
-              >
+              <div className={`lc-ledger-head lc-ledger-out-head2 lc-ledger-team-head lc-ledger-cost-row${onTeamClick === undefined ? '' : ' lc-ledger-cost-row-btn'}`} onClick={onTeamClick}>
                 <span className="lc-strip-cell lc-ledger-team-pair lc-stat-tipped group/tip">
                   <i>
-                    {openTeam === undefined
-                      ? <span className="lc-ledger-label">{fleetLabel}</span>
-                      : <button type="button" className="lc-ledger-label lc-ledger-team-open" onClick={openTeam}>{fleetLabel}</button>}
-                    <i className="lc-stat-q group-hover/tip:text-(--dsw-alias-label-primary) group-hover/tip:border-(--dsw-alias-label-primary)" aria-hidden="true">?</i>
+                    {openTeam === undefined ? (
+                      <span className="lc-ledger-label">{fleetLabel}</span>
+                    ) : (
+                      <button type="button" className="lc-ledger-label lc-ledger-team-open" onClick={openTeam}>
+                        {fleetLabel}
+                      </button>
+                    )}
+                    <i className="lc-stat-q group-hover/tip:text-(--dsw-alias-label-primary) group-hover/tip:border-(--dsw-alias-label-primary)" aria-hidden="true">
+                      ?
+                    </i>
                   </i>
                   <span className="lc-ledger-total">
-                    {costHref === undefined ? teamPair : <a className="lc-strip-link" href={costHref} target="_blank" rel="noreferrer noopener">{teamPair}</a>}
+                    {costHref === undefined ? (
+                      teamPair
+                    ) : (
+                      <a className="lc-strip-link" href={costHref} target="_blank" rel="noreferrer noopener">
+                        {teamPair}
+                      </a>
+                    )}
                   </span>
                 </span>
-                <span className="lc-tip lc-stat-tip group-hover/tip:opacity-100" role="tooltip" aria-hidden="true">{costTip}</span>
+                <span className="lc-tip lc-stat-tip group-hover/tip:opacity-100" role="tooltip" aria-hidden="true">
+                  {costTip}
+                </span>
               </div>
               <div className="lc-ledger-out-body2">
-                {costRow('own', <>
-                  <i>
-                    {t('stats.currentAgent')}
-                    <i className="lc-stat-q group-hover/tip:text-(--dsw-alias-label-primary) group-hover/tip:border-(--dsw-alias-label-primary)" aria-hidden="true">?</i>
-                  </i>
-                  {pair(ownTokens, ownText)}
-                  <span className="lc-tip lc-stat-tip group-hover/tip:opacity-100" role="tooltip" aria-hidden="true">{ownTip}</span>
-                </>)}
-                {costRow('subs', <>
-                  <i>
-                    {t('stats.teamSubs')}
-                    {' '}
-                    {sub.count > 0
-                      ? <b className="lc-ledger-team-count">{t('stats.teamSubsCount', { n: sub.count })}</b>
-                      : t('stats.teamSubsCount', { n: sub.count })}
-                    <i className="lc-stat-q group-hover/tip:text-(--dsw-alias-label-primary) group-hover/tip:border-(--dsw-alias-label-primary)" aria-hidden="true">?</i>
-                  </i>
-                  {pair(sub.count === 0 ? null : subTokens, subText)}
-                  <span className="lc-tip lc-stat-tip group-hover/tip:opacity-100" role="tooltip" aria-hidden="true">{subTip}</span>
-                </>)}
+                {costRow(
+                  'own',
+                  <>
+                    <i>
+                      {t('stats.currentAgent')}
+                      <i className="lc-stat-q group-hover/tip:text-(--dsw-alias-label-primary) group-hover/tip:border-(--dsw-alias-label-primary)" aria-hidden="true">
+                        ?
+                      </i>
+                    </i>
+                    {pair(ownTokens, ownText)}
+                    <span className="lc-tip lc-stat-tip group-hover/tip:opacity-100" role="tooltip" aria-hidden="true">
+                      {ownTip}
+                    </span>
+                  </>,
+                )}
+                {costRow(
+                  'subs',
+                  <>
+                    <i>
+                      {t('stats.teamSubs')} {sub.count > 0 ? <b className="lc-ledger-team-count">{t('stats.teamSubsCount', { n: sub.count })}</b> : t('stats.teamSubsCount', { n: sub.count })}
+                      <i className="lc-stat-q group-hover/tip:text-(--dsw-alias-label-primary) group-hover/tip:border-(--dsw-alias-label-primary)" aria-hidden="true">
+                        ?
+                      </i>
+                    </i>
+                    {pair(sub.count === 0 ? null : subTokens, subText)}
+                    <span className="lc-tip lc-stat-tip group-hover/tip:opacity-100" role="tooltip" aria-hidden="true">
+                      {subTip}
+                    </span>
+                  </>,
+                )}
               </div>
             </div>
             <ChipLane

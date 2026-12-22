@@ -1,4 +1,19 @@
-import type { BalanceSource, DefaultDeltaBase, DefaultFileSort, DefaultGranularity, DefaultOverviewRange, DefaultPlacement, DefaultTimelineMetric, DefaultToolSort, DefaultTimelineMode, FleetTab, InsightsEntry, OverviewAutoSteps, SessionPanelCard, SettingsField } from '../shared/types'
+import type {
+  BalanceSource,
+  DefaultDeltaBase,
+  DefaultFileSort,
+  DefaultGranularity,
+  DefaultOverviewRange,
+  DefaultPlacement,
+  DefaultTimelineMetric,
+  DefaultToolSort,
+  DefaultTimelineMode,
+  FleetTab,
+  InsightsEntry,
+  OverviewAutoSteps,
+  SessionPanelCard,
+  SettingsField,
+} from '../shared/types'
 
 export type { DefaultDeltaBase, DefaultFileSort, DefaultToolSort, SettingsField } from '../shared/types'
 
@@ -80,30 +95,51 @@ function prefsOf(value: unknown): Prefs {
   if (value === null || typeof value !== 'object') return {}
   const v = value as Record<string, unknown>
   return {
-    ...v.defaultPlacement === 'all' || v.defaultPlacement === 'tab' || v.defaultPlacement === 'sidebar' || v.defaultPlacement === 'hide' ? { placement: v.defaultPlacement } : {},
-    ...v.defaultGranularity === 'step' || v.defaultGranularity === 'turn' ? { granularity: v.defaultGranularity } : {},
-    ...v.defaultTimelineMode === 'total' || v.defaultTimelineMode === 'delta' ? { mode: v.defaultTimelineMode } : {},
-    ...v.defaultTimelineMetric === 'duration' || v.defaultTimelineMetric === 'tps' || v.defaultTimelineMetric === 'cache' || v.defaultTimelineMetric === 'none' ? { metric: v.defaultTimelineMetric } : {},
-    ...v.defaultDeltaBase === 'step' || v.defaultDeltaBase === 'turn' ? { deltaBase: v.defaultDeltaBase } : {},
-    ...v.defaultToolSort === 'size' || v.defaultToolSort === 'count' || v.defaultToolSort === 'name' ? { toolSort: v.defaultToolSort } : {},
-    ...v.defaultFileSort === 'count' || v.defaultFileSort === 'lines' || v.defaultFileSort === 'latest' || v.defaultFileSort === 'path' || v.defaultFileSort === 'name' ? { fileSort: v.defaultFileSort } : {},
-    ...v.insightsEntry === 'show' || v.insightsEntry === 'hide' ? { insightsEntry: v.insightsEntry } : {},
-    ...v.overviewAutoSteps === '100' || v.overviewAutoSteps === '200' || v.overviewAutoSteps === '300' || v.overviewAutoSteps === 'off' ? { overviewAutoSteps: v.overviewAutoSteps } : {},
-    ...v.defaultOverviewRange === 'today' || v.defaultOverviewRange === '7d' || v.defaultOverviewRange === '30d' ? { overviewRange: v.defaultOverviewRange } : {},
-    ...v.fleetTab === 'show' || v.fleetTab === 'hide' ? { fleetTab: v.fleetTab } : {},
-    ...v.sessionPanelCard === 'show' || v.sessionPanelCard === 'hide' ? { sessionPanelCard: v.sessionPanelCard } : {},
-    ...v.balanceSource === 'account' || v.balanceSource === 'api' ? { balanceSource: v.balanceSource } : {},
-    ...typeof v.promptPrefix === 'string' ? { promptPrefix: v.promptPrefix } : {},
-    ...typeof v.promptSuffix === 'string' ? { promptSuffix: v.promptSuffix } : {},
+    ...(v.defaultPlacement === 'all' || v.defaultPlacement === 'tab' || v.defaultPlacement === 'sidebar' || v.defaultPlacement === 'hide' ? { placement: v.defaultPlacement } : {}),
+    ...(v.defaultGranularity === 'step' || v.defaultGranularity === 'turn' ? { granularity: v.defaultGranularity } : {}),
+    ...(v.defaultTimelineMode === 'total' || v.defaultTimelineMode === 'delta' ? { mode: v.defaultTimelineMode } : {}),
+    ...(v.defaultTimelineMetric === 'duration' || v.defaultTimelineMetric === 'tps' || v.defaultTimelineMetric === 'cache' || v.defaultTimelineMetric === 'none'
+      ? { metric: v.defaultTimelineMetric }
+      : {}),
+    ...(v.defaultDeltaBase === 'step' || v.defaultDeltaBase === 'turn' ? { deltaBase: v.defaultDeltaBase } : {}),
+    ...(v.defaultToolSort === 'size' || v.defaultToolSort === 'count' || v.defaultToolSort === 'name' ? { toolSort: v.defaultToolSort } : {}),
+    ...(v.defaultFileSort === 'count' || v.defaultFileSort === 'lines' || v.defaultFileSort === 'latest' || v.defaultFileSort === 'path' || v.defaultFileSort === 'name'
+      ? { fileSort: v.defaultFileSort }
+      : {}),
+    ...(v.insightsEntry === 'show' || v.insightsEntry === 'hide' ? { insightsEntry: v.insightsEntry } : {}),
+    ...(v.overviewAutoSteps === '100' || v.overviewAutoSteps === '200' || v.overviewAutoSteps === '300' || v.overviewAutoSteps === 'off' ? { overviewAutoSteps: v.overviewAutoSteps } : {}),
+    ...(v.defaultOverviewRange === 'today' || v.defaultOverviewRange === '7d' || v.defaultOverviewRange === '30d' ? { overviewRange: v.defaultOverviewRange } : {}),
+    ...(v.fleetTab === 'show' || v.fleetTab === 'hide' ? { fleetTab: v.fleetTab } : {}),
+    ...(v.sessionPanelCard === 'show' || v.sessionPanelCard === 'hide' ? { sessionPanelCard: v.sessionPanelCard } : {}),
+    ...(v.balanceSource === 'account' || v.balanceSource === 'api' ? { balanceSource: v.balanceSource } : {}),
+    ...(typeof v.promptPrefix === 'string' ? { promptPrefix: v.promptPrefix } : {}),
+    ...(typeof v.promptSuffix === 'string' ? { promptSuffix: v.promptSuffix } : {}),
   }
 }
 
 export function createContextSettings(): ContextSettings {
-  let state: SettingsState = { status: 'loading', placement: 'all', granularity: 'step', mode: 'total', metric: 'duration', deltaBase: 'step', toolSort: 'count', fileSort: 'lines', insightsEntry: 'show', overviewAutoSteps: '100', overviewRange: '30d', fleetTab: 'show', sessionPanelCard: 'show', balanceSource: 'account', promptPrefix: '', promptSuffix: '', writable: false }
+  let state: SettingsState = {
+    status: 'loading',
+    placement: 'all',
+    granularity: 'step',
+    mode: 'total',
+    metric: 'duration',
+    deltaBase: 'step',
+    toolSort: 'count',
+    fileSort: 'lines',
+    insightsEntry: 'show',
+    overviewAutoSteps: '100',
+    overviewRange: '30d',
+    fleetTab: 'show',
+    sessionPanelCard: 'show',
+    balanceSource: 'account',
+    promptPrefix: '',
+    promptSuffix: '',
+    writable: false,
+  }
   let scope: SettingsScopeLike | undefined
   const listeners = new Set<() => void>()
-  const unchanged = (a: SettingsState, b: SettingsState): boolean =>
-    (Object.keys(b) as (keyof SettingsState)[]).every(key => a[key] === b[key])
+  const unchanged = (a: SettingsState, b: SettingsState): boolean => (Object.keys(b) as (keyof SettingsState)[]).every(key => a[key] === b[key])
   const publish = (next: SettingsState): void => {
     if (unchanged(state, next)) return
     state = next
@@ -115,7 +151,7 @@ export function createContextSettings(): ContextSettings {
     let raw: Record<string, unknown> | undefined
     try {
       prefs = prefsOf(snap.value)
-      raw = snap.value !== null && typeof snap.value === 'object' ? snap.value as Record<string, unknown> : undefined
+      raw = snap.value !== null && typeof snap.value === 'object' ? (snap.value as Record<string, unknown>) : undefined
     } catch {}
     publish({
       status: snap.status === 'ready' || snap.status === 'unavailable' ? snap.status : 'loading',
@@ -136,18 +172,15 @@ export function createContextSettings(): ContextSettings {
       promptSuffix: prefs.promptSuffix ?? (raw?.promptSuffix === undefined ? state.promptSuffix : ''),
       writable: snap.writable,
     })
-    return {
-      placement: prefs.placement,
-      insightsEntry: prefs.insightsEntry,
-      fleetTab: prefs.fleetTab,
-      sessionPanelCard: prefs.sessionPanelCard,
-    }
+    return { placement: prefs.placement, insightsEntry: prefs.insightsEntry, fleetTab: prefs.fleetTab, sessionPanelCard: prefs.sessionPanelCard }
   }
   return {
     store: {
       subscribe(listener) {
         listeners.add(listener)
-        return () => { listeners.delete(listener) }
+        return () => {
+          listeners.delete(listener)
+        }
       },
       getSnapshot: () => state,
     },
@@ -167,7 +200,9 @@ export function createContextSettings(): ContextSettings {
     attach(bound) {
       scope = bound
       sync(bound)
-      const unsubscribe = bound.subscribe(() => { sync(bound) })
+      const unsubscribe = bound.subscribe(() => {
+        sync(bound)
+      })
       return () => {
         unsubscribe()
         if (scope === bound) scope = undefined

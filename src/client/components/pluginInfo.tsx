@@ -1,9 +1,9 @@
 import type { ReactElement, ReactNode } from 'react'
-import { IconPlugin, IconSettings } from '../primitives'
 import { siDeepseek, siGithub, type SimpleIcon } from 'simple-icons'
-import { useNewerVersion } from '../versionSource'
 import { PLUGIN_NAME, PLUGIN_REPO, PLUGIN_REPO_SHORT, PLUGIN_VERSION } from '../meta'
+import { IconPlugin, IconSettings } from '../primitives'
 import { openPluginSettings, type ClientCtx } from '../services'
+import { useNewerVersion } from '../versionSource'
 import type { ViewKit } from '../viewkit'
 
 function SiteMark({ icon }: { icon: SimpleIcon }): ReactElement {
@@ -22,10 +22,21 @@ export function makePluginInfo(kit: ViewKit, ctx: ClientCtx): () => ReactElement
       href={href}
       target="_blank"
       rel="noreferrer"
-      onClick={jump === undefined ? undefined : event => { if (jump()) event.preventDefault() }}
+      onClick={
+        jump === undefined
+          ? undefined
+          : event => {
+              if (jump()) event.preventDefault()
+            }
+      }
     >
-      <div className="lc-pi-label">{icon}{label}</div>
-      <div className="lc-pi-value group-hover/pi:underline" title={hint}>{value}</div>
+      <div className="lc-pi-label">
+        {icon}
+        {label}
+      </div>
+      <div className="lc-pi-value group-hover/pi:underline" title={hint}>
+        {value}
+      </div>
     </a>
   )
   return function PluginInfo(): ReactElement {
@@ -54,9 +65,20 @@ export function makePluginInfo(kit: ViewKit, ctx: ClientCtx): () => ReactElement
             update !== null ? () => openPluginSettings(ctx) : undefined,
           )}
           {row(<SiteMark icon={siGithub} />, t('plugin.github'), PLUGIN_REPO_SHORT, PLUGIN_REPO, PLUGIN_REPO_SHORT)}
-          <button type="button" className="lc-pi-row lc-pi-row-btn group/pi" onClick={() => { openPluginSettings(ctx) }}>
-            <div className="lc-pi-label"><IconSettings size={12} className="lc-pi-labelicon" />{t('plugin.settings')}</div>
-            <div className="lc-pi-value group-hover/pi:underline" title={t('plugin.settingsOpen')}>{t('plugin.settingsOpen')}</div>
+          <button
+            type="button"
+            className="lc-pi-row lc-pi-row-btn group/pi"
+            onClick={() => {
+              openPluginSettings(ctx)
+            }}
+          >
+            <div className="lc-pi-label">
+              <IconSettings size={12} className="lc-pi-labelicon" />
+              {t('plugin.settings')}
+            </div>
+            <div className="lc-pi-value group-hover/pi:underline" title={t('plugin.settingsOpen')}>
+              {t('plugin.settingsOpen')}
+            </div>
           </button>
         </div>
       </div>

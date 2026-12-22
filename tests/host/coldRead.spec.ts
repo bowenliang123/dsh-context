@@ -15,7 +15,9 @@ const HIGH: HeapReading = { used: 800, limit: 1000 }
 
 function deferred<T>(): { promise: Promise<T>; resolve: (value: T) => void } {
   let resolve!: (value: T) => void
-  const promise = new Promise<T>(r => { resolve = r })
+  const promise = new Promise<T>(r => {
+    resolve = r
+  })
   return { promise, resolve }
 }
 
@@ -25,15 +27,17 @@ describe('makeColdReadGate', () => {
     const order: string[] = []
     let active = 0
     let maxActive = 0
-    const task = (name: string, gate2?: Promise<string>): () => Promise<string> => async () => {
-      active++
-      maxActive = Math.max(maxActive, active)
-      order.push(`${name}:start`)
-      const value = await (gate2 ?? Promise.resolve(name))
-      order.push(`${name}:end`)
-      active--
-      return value
-    }
+    const task =
+      (name: string, gate2?: Promise<string>): (() => Promise<string>) =>
+      async () => {
+        active++
+        maxActive = Math.max(maxActive, active)
+        order.push(`${name}:start`)
+        const value = await (gate2 ?? Promise.resolve(name))
+        order.push(`${name}:end`)
+        active--
+        return value
+      }
     const blocker = deferred<string>()
     const first = gate.admit(task('a', blocker.promise))
     const second = gate.admit(task('b'))
@@ -78,7 +82,10 @@ describe('makeColdReadGate', () => {
     })
     blocker.resolve('done')
     assert.equal(await active, 'done')
-    assert.deepEqual(await Promise.all(waiting), Array.from({ length: 64 }, () => 'ok'))
+    assert.deepEqual(
+      await Promise.all(waiting),
+      Array.from({ length: 64 }, () => 'ok'),
+    )
     assert.equal(await overflow, undefined)
     assert.equal(overflowRan, false)
   })

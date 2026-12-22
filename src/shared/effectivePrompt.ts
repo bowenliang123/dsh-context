@@ -45,7 +45,10 @@ function textAt(content: HeaderEpochContent, index: number | undefined): string 
 
 function noticeAt(content: HeaderEpochContent, indexes: readonly number[] | undefined): string | undefined {
   if (indexes === undefined || indexes.length === 0) return undefined
-  return indexes.map(index => content.systemBlocks?.[index]?.text ?? '').filter(text => text.trim() !== '').join('\n\n')
+  return indexes
+    .map(index => content.systemBlocks?.[index]?.text ?? '')
+    .filter(text => text.trim() !== '')
+    .join('\n\n')
 }
 
 function sectionText(content: HeaderEpochContent, section: SystemPromptSection): string | undefined {
@@ -53,11 +56,7 @@ function sectionText(content: HeaderEpochContent, section: SystemPromptSection):
   return textAt(content, section.contentIndex)?.trim()
 }
 
-function unassignedNotices(
-  sections: readonly SystemPromptSection[],
-  seq: number,
-  blocks: readonly { text: string }[],
-): PromptNotice[] {
+function unassignedNotices(sections: readonly SystemPromptSection[], seq: number, blocks: readonly { text: string }[]): PromptNotice[] {
   const attributed = new Set<number>()
   for (const section of sections) {
     if (section.contentIndex !== undefined) attributed.add(section.contentIndex)
@@ -70,20 +69,10 @@ function unassignedNotices(
 }
 
 function lifecycleOf(system: SystemPromptNode): Pick<EffectiveSection, 'reset' | 'complete' | 'rebuilt'> {
-  return {
-    ...system.reset === true ? { reset: true } : {},
-    ...system.complete === true ? { complete: true } : {},
-    ...system.rebuilt === true ? { rebuilt: true } : {},
-  }
+  return { ...(system.reset === true ? { reset: true } : {}), ...(system.complete === true ? { complete: true } : {}), ...(system.rebuilt === true ? { rebuilt: true } : {}) }
 }
 
-function applySystem(
-  system: SystemPromptNode,
-  content: HeaderEpochContent | undefined,
-  active: Map<string, EffectiveSection>,
-  removed: EffectiveSection[],
-  notices?: PromptNotice[],
-): boolean {
+function applySystem(system: SystemPromptNode, content: HeaderEpochContent | undefined, active: Map<string, EffectiveSection>, removed: EffectiveSection[], notices?: PromptNotice[]): boolean {
   const baseline = new Map(active)
   if (system.reset === true) {
     active.clear()
@@ -93,15 +82,7 @@ function applySystem(
   if (system.sections === undefined) {
     if (content?.system === undefined) return false
     const name = `system:${system.seq}`
-    active.set(name, {
-      name,
-      order: Number.MAX_SAFE_INTEGER,
-      text: content.system,
-      seq: system.seq,
-      change: 'added',
-      opaque: true,
-      ...lifecycleOf(system),
-    })
+    active.set(name, { name, order: Number.MAX_SAFE_INTEGER, text: content.system, seq: system.seq, change: 'added', opaque: true, ...lifecycleOf(system) })
     return true
   }
   if (content?.systemBlocks === undefined) return false
@@ -117,40 +98,37 @@ function applySystem(
       order,
       text,
       seq: system.seq,
-      change: section.state === 'retired' ? 'removed' : previous === undefined ? 'added' : previous.text !== text ? text === '' ? 'cleared' : 'updated' : previous.order !== order ? 'reordered' : 'unchanged',
-      ...notice === undefined ? {} : { notice },
+      change:
+        section.state === 'retired'
+          ? 'removed'
+          : previous === undefined
+            ? 'added'
+            : previous.text !== text
+              ? text === ''
+                ? 'cleared'
+                : 'updated'
+              : previous.order !== order
+                ? 'reordered'
+                : 'unchanged',
+      ...(notice === undefined ? {} : { notice }),
       ...lifecycleOf(system),
-      ...previous === undefined ? {} : {
-        previous: {
-          seq: previous.seq,
-          text: previous.text,
-          order: previous.order,
-          ...previous.notice === undefined ? {} : { notice: previous.notice },
-        },
-      },
+      ...(previous === undefined ? {} : { previous: { seq: previous.seq, text: previous.text, order: previous.order, ...(previous.notice === undefined ? {} : { notice: previous.notice }) } }),
     }
     if (section.state === 'retired') {
       active.delete(section.name)
       removed.push(next)
-    } else
-      active.set(section.name, next)
+    } else active.set(section.name, next)
   }
   return true
 }
 
-export function effectivePromptOf(
-  systems: readonly SystemPromptNode[],
-  contents: ReadonlyMap<number, HeaderEpochContent>,
-  removedSystems: readonly SystemPromptNode[] = [],
-): EffectivePrompt | null {
+export function effectivePromptOf(systems: readonly SystemPromptNode[], contents: ReadonlyMap<number, HeaderEpochContent>, removedSystems: readonly SystemPromptNode[] = []): EffectivePrompt | null {
   const active = new Map<string, EffectiveSection>()
   const removed: EffectiveSection[] = []
   const notices: PromptNotice[] = []
-  for (const system of [...removedSystems].sort(compareSystems))
-    if (!applySystem(system, contents.get(system.seq), active, removed)) return null
+  for (const system of [...removedSystems].sort(compareSystems)) if (!applySystem(system, contents.get(system.seq), active, removed)) return null
   removed.length = 0
-  for (const system of [...systems].sort(compareSystems))
-    if (!applySystem(system, contents.get(system.seq), active, removed, notices)) return null
+  for (const system of [...systems].sort(compareSystems)) if (!applySystem(system, contents.get(system.seq), active, removed, notices)) return null
   for (const system of removedSystems) {
     const content = contents.get(system.seq) as HeaderEpochContent
     if (system.sections === undefined) {
@@ -188,25 +166,18 @@ export function effectivePromptOf(
   return { blocks, removed, notices, total: blocks.length }
 }
 
-export function changedPromptOf(
-  prompt: EffectivePrompt,
-  rows: readonly SystemPromptNode[],
-  removedSystems: readonly SystemPromptNode[] = [],
-): EffectivePrompt {
+export function changedPromptOf(prompt: EffectivePrompt, rows: readonly SystemPromptNode[], removedSystems: readonly SystemPromptNode[] = []): EffectivePrompt {
   const seqs = new Set(rows.map(row => row.seq))
   const removedSeqs = new Set(removedSystems.map(row => row.seq))
   return {
     ...prompt,
-    blocks: prompt.blocks.filter(block => seqs.has(block.seq)
-      && (block.previous === undefined || block.previous.text !== block.text || block.change === 'reordered')),
+    blocks: prompt.blocks.filter(block => seqs.has(block.seq) && (block.previous === undefined || block.previous.text !== block.text || block.change === 'reordered')),
     removed: prompt.removed.filter(block => seqs.has(block.seq) || removedSeqs.has(block.seq)),
     notices: prompt.notices.filter(notice => seqs.has(notice.seq)),
   }
 }
 
-export function effectiveTextOf(
-  prompt: EffectivePrompt,
-): string {
+export function effectiveTextOf(prompt: EffectivePrompt): string {
   const texts: string[] = []
   for (const notice of prompt.notices) texts.push(notice.text)
   for (const block of [...prompt.blocks, ...prompt.removed].sort(compareSections)) {

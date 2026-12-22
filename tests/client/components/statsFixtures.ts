@@ -20,9 +20,5 @@ export const TURN_REQUESTS: RequestRecord[] = [
 
 export function rowOf(container: HTMLElement, i: number): { pct: string; label: string; count: string } {
   const row = queryAll(container, '.lc-sl-row')[i]
-  return {
-    pct: row.querySelector('.lc-sl-pct')?.textContent ?? '',
-    label: row.querySelector('.lc-sl-label')?.textContent ?? '',
-    count: row.querySelector('.lc-sl-sub')?.textContent ?? '',
-  }
+  return { pct: row.querySelector('.lc-sl-pct')?.textContent ?? '', label: row.querySelector('.lc-sl-label')?.textContent ?? '', count: row.querySelector('.lc-sl-sub')?.textContent ?? '' }
 }

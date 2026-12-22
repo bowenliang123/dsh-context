@@ -21,12 +21,7 @@ const pendingFocus = new Map<string, ContextFocusRequest>()
 
 const focusListeners = new Set<() => void>()
 
-export function requestContextFocus(
-  sessionId: string,
-  seq: number,
-  mode: ContextFocusMode = 'turn',
-  options: ContextFocusOptions = {},
-): void {
+export function requestContextFocus(sessionId: string, seq: number, mode: ContextFocusMode = 'turn', options: ContextFocusOptions = {}): void {
   pendingFocus.set(sessionId, { seq, mode, ...options })
   trimRetentionMap(pendingFocus, 'pendingFocus')
   for (const listener of focusListeners) listener()
@@ -34,7 +29,9 @@ export function requestContextFocus(
 
 export function subscribeContextFocus(listener: () => void): () => void {
   focusListeners.add(listener)
-  return () => { focusListeners.delete(listener) }
+  return () => {
+    focusListeners.delete(listener)
+  }
 }
 
 export function takeContextFocusRequest(sessionId: string): ContextFocusRequest | null {
@@ -62,7 +59,9 @@ export function requestContextView(sessionId: string, target: ContextViewTarget)
 
 export function subscribeContextView(listener: () => void): () => void {
   viewListeners.add(listener)
-  return () => { viewListeners.delete(listener) }
+  return () => {
+    viewListeners.delete(listener)
+  }
 }
 
 export function takeContextViewRequest(sessionId: string): ContextViewTarget | null {
@@ -88,14 +87,18 @@ export function currentFleetMemberFocus(sessionId: string): string | null {
 
 function subscribeFleetMemberFocus(listener: () => void): () => void {
   memberListeners.add(listener)
-  return () => { memberListeners.delete(listener) }
+  return () => {
+    memberListeners.delete(listener)
+  }
 }
 
 export function useFleetMemberFocus(sessionId: string | undefined): string | null {
   const [id, setId] = useState<string | null>(null)
   useEffect(() => {
     if (sessionId === undefined || sessionId === '') return
-    const sync = (): void => { setId(currentFleetMemberFocus(sessionId)) }
+    const sync = (): void => {
+      setId(currentFleetMemberFocus(sessionId))
+    }
     sync()
     return subscribeFleetMemberFocus(sync)
   }, [sessionId])

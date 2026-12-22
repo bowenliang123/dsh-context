@@ -1,22 +1,22 @@
 import { useEffect, useMemo, useState } from 'react'
-import { canOpenPathsOf, openPathVia, openResourceVia, type ClientCtx } from './services'
 import { previewAddressOf, type FileEntry } from './fileActivity'
+import { canOpenPathsOf, openPathVia, openResourceVia, type ClientCtx } from './services'
 
 export function useFileOpener(ctx: ClientCtx): ((path: string) => void) | undefined {
   const [canOpenPaths, setCanOpenPaths] = useState(false)
   useEffect(() => {
     let live = true
-    void canOpenPathsOf(ctx).then(can => { if (live) setCanOpenPaths(can) })
-    return () => { live = false }
+    void canOpenPathsOf(ctx).then(can => {
+      if (live) setCanOpenPaths(can)
+    })
+    return () => {
+      live = false
+    }
   }, [ctx])
-  return useMemo(() => canOpenPaths ? openPathVia(ctx) : undefined, [canOpenPaths, ctx])
+  return useMemo(() => (canOpenPaths ? openPathVia(ctx) : undefined), [canOpenPaths, ctx])
 }
 
-export function useFilePreview(
-  ctx: ClientCtx,
-  sessionId: string | undefined,
-  workspace: string | undefined,
-): ((entry: FileEntry) => boolean) | undefined {
+export function useFilePreview(ctx: ClientCtx, sessionId: string | undefined, workspace: string | undefined): ((entry: FileEntry) => boolean) | undefined {
   return useMemo(() => {
     const open = openResourceVia(ctx)
     if (open === undefined) return

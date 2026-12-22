@@ -7,11 +7,7 @@ export interface TurnTick {
   leftPct: number
 }
 
-export function turnTicksOf(
-  ends: ReadonlyMap<number, number>,
-  requests: readonly RequestRecord[] | undefined,
-  total: number,
-): TurnTick[] {
+export function turnTicksOf(ends: ReadonlyMap<number, number>, requests: readonly RequestRecord[] | undefined, total: number): TurnTick[] {
   if (requests === undefined || requests.length < 2 || ends.size < 2 || !(total > 0)) return []
   for (const request of requests) {
     const turn = request.turn
@@ -23,7 +19,7 @@ export function turnTicksOf(
   let lastPct = 0
   for (let i = 0; i < ordered.length - 1; i++) {
     const [turn, at] = ordered[i]
-    const leftPct = at / total * 100
+    const leftPct = (at / total) * 100
     if (leftPct > lastPct && leftPct < 100) {
       ticks.push({ turn, steps: stepsOf(turn), leftPct })
       lastPct = leftPct

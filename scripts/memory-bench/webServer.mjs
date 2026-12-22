@@ -37,14 +37,7 @@ export async function startBenchmarkWeb({ plugin, corpus, work, port = '0', debu
   ].join('\n')
   const patchPath = resolve(workRoot, 'benchmark.patch.yml')
   await writeFile(patchPath, patch)
-  const child = spawn(process.execPath, [
-    '--import', offlinePath,
-    cliPath,
-    '--profile', 'web',
-    '--patch', patchPath,
-    '--no-open',
-    '--port', port,
-  ], {
+  const child = spawn(process.execPath, ['--import', offlinePath, cliPath, '--profile', 'web', '--patch', patchPath, '--no-open', '--port', port], {
     cwd: workRoot,
     env: { ...process.env, DSH_HOME: home },
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -95,12 +88,7 @@ if (process.argv[1] !== undefined && fileURLToPath(import.meta.url) === resolve(
     if (index < 0) throw new Error(`missing --${name}`)
     return args[index + 1]
   }
-  const server = await startBenchmarkWeb({
-    plugin: option('plugin'),
-    corpus: option('corpus'),
-    work: option('work'),
-    debug: true,
-  })
+  const server = await startBenchmarkWeb({ plugin: option('plugin'), corpus: option('corpus'), work: option('work'), debug: true })
   process.stdout.write(`${server.url}\n`)
   if (args.includes('--url-file')) {
     const index = args.indexOf('--url-file')

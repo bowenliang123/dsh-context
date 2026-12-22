@@ -3,9 +3,9 @@ import type { ContextTimeline } from '../shared/types'
 import type { SessionsFaceLike } from './agentTree'
 import { DETAIL_ROUTE, HEADS_ROUTE } from './apiRoutes'
 import { byteSizeOf } from './boundedCache'
+import { noteCostPending } from './costRefresh'
 import { subscribeInvalidations } from './invalidation'
 import { registerRetentionCleanup, makeRetentionCache } from './retention'
-import { noteCostPending } from './costRefresh'
 import { postRoute } from './route'
 import { asRecord, timelineOf } from './services'
 
@@ -16,12 +16,7 @@ export interface AgentHeads {
 
 export function makeHeadFetcher(sessionId: string): (() => Promise<ContextTimeline | null>) | undefined {
   if (sessionId === '') return undefined
-  return () => postRoute(
-    DETAIL_ROUTE,
-    { sessionId, head: true },
-    value => timelineOf(asRecord(value)?.head),
-    { label: 'head' },
-  )
+  return () => postRoute(DETAIL_ROUTE, { sessionId, head: true }, value => timelineOf(asRecord(value)?.head), { label: 'head' })
 }
 
 export function headsOf(value: unknown): Map<string, ContextTimeline> | null {
@@ -102,18 +97,21 @@ export function makeAgentHeads(): AgentHeads {
       const entry: HeadEntry = { promise: Promise.resolve(null), bytes: 0 }
       const pending = fetcher !== undefined ? fetcher() : Promise.resolve(null)
       const startedAt = generation
-      entry.promise = pending.then(head => {
-        if (inflight.get(id) === entry) inflight.delete(id)
-        if (startedAt === generation) {
-          entry.bytes = head === null ? 0 : byteSizeOf(head)
-          heads.set(id, entry)
-        }
-        noteCostPending(head?.costRead)
-        return head
-      }, (error: unknown) => {
-        if (inflight.get(id) === entry) inflight.delete(id)
-        throw error
-      })
+      entry.promise = pending.then(
+        head => {
+          if (inflight.get(id) === entry) inflight.delete(id)
+          if (startedAt === generation) {
+            entry.bytes = head === null ? 0 : byteSizeOf(head)
+            heads.set(id, entry)
+          }
+          noteCostPending(head?.costRead)
+          return head
+        },
+        (error: unknown) => {
+          if (inflight.get(id) === entry) inflight.delete(id)
+          throw error
+        },
+      )
       inflight.set(id, entry)
       return entry.promise
     },
@@ -145,19 +143,22 @@ export function makeAgentHeads(): AgentHeads {
         for (const id of chunk) {
           const entry: HeadEntry = { promise: Promise.resolve(null), bytes: 0 }
           const startedAt = generation
-          entry.promise = pending.then(batch => {
-            if (inflight.get(id) === entry) inflight.delete(id)
-            const head = batch?.get(id) ?? null
-            if (startedAt === generation) {
-              entry.bytes = head === null ? 0 : byteSizeOf(head)
-              heads.set(id, entry)
-            }
-            noteCostPending(head?.costRead)
-            return head
-          }, (error: unknown) => {
-            if (inflight.get(id) === entry) inflight.delete(id)
-            throw error
-          })
+          entry.promise = pending.then(
+            batch => {
+              if (inflight.get(id) === entry) inflight.delete(id)
+              const head = batch?.get(id) ?? null
+              if (startedAt === generation) {
+                entry.bytes = head === null ? 0 : byteSizeOf(head)
+                heads.set(id, entry)
+              }
+              noteCostPending(head?.costRead)
+              return head
+            },
+            (error: unknown) => {
+              if (inflight.get(id) === entry) inflight.delete(id)
+              throw error
+            },
+          )
           inflight.set(id, entry)
           entries.set(id, entry)
         }
@@ -176,16 +177,18 @@ export function makeAgentHeads(): AgentHeads {
       const fallbacks = missing.slice(0, HEAD_DETAIL_FALLBACK_MAX)
       for (let offset = 0; offset < fallbacks.length; offset += HEAD_DETAIL_FALLBACK_CONCURRENCY) {
         const chunk = fallbacks.slice(offset, offset + HEAD_DETAIL_FALLBACK_CONCURRENCY)
-        const reads = await Promise.allSettled(chunk.map(async id => {
-          const startedAt = generation
-          const head = await (makeHeadFetcher(id) as () => Promise<ContextTimeline | null>)()
-          if (head === null) return { id, head: null }
-          if (startedAt === generation) {
-            const entry: HeadEntry = { promise: Promise.resolve(head), bytes: byteSizeOf(head) }
-            heads.set(id, entry)
-          }
-          return { id, head }
-        }))
+        const reads = await Promise.allSettled(
+          chunk.map(async id => {
+            const startedAt = generation
+            const head = await (makeHeadFetcher(id) as () => Promise<ContextTimeline | null>)()
+            if (head === null) return { id, head: null }
+            if (startedAt === generation) {
+              const entry: HeadEntry = { promise: Promise.resolve(head), bytes: byteSizeOf(head) }
+              heads.set(id, entry)
+            }
+            return { id, head }
+          }),
+        )
         for (const read of reads) {
           if (read.status === 'rejected') continue
           if (read.value.head !== null) result.set(read.value.id, read.value.head)
@@ -198,24 +201,27 @@ export function makeAgentHeads(): AgentHeads {
 }
 
 export function useSessionsSnapshot(face: SessionsFaceLike | null, coalesceMs = 0): unknown {
-  const subscribe = useCallback((fn: () => void) => {
-    if (face === null) return () => {}
-    /* v8 ignore next 2 */
-    if (face.list === undefined) return () => {}
-    if (coalesceMs <= 0) return face.list.subscribe(fn)
-    let timer: ReturnType<typeof setTimeout> | null = null
-    const off = face.list.subscribe(() => {
-      if (timer !== null) return
-      timer = setTimeout(() => {
-        timer = null
-        fn()
-      }, coalesceMs)
-    })
-    return () => {
-      off()
-      if (timer !== null) clearTimeout(timer)
-    }
-  }, [face, coalesceMs])
+  const subscribe = useCallback(
+    (fn: () => void) => {
+      if (face === null) return () => {}
+      /* v8 ignore next 2 */
+      if (face.list === undefined) return () => {}
+      if (coalesceMs <= 0) return face.list.subscribe(fn)
+      let timer: ReturnType<typeof setTimeout> | null = null
+      const off = face.list.subscribe(() => {
+        if (timer !== null) return
+        timer = setTimeout(() => {
+          timer = null
+          fn()
+        }, coalesceMs)
+      })
+      return () => {
+        off()
+        if (timer !== null) clearTimeout(timer)
+      }
+    },
+    [face, coalesceMs],
+  )
   const getSnapshot = useCallback(() => {
     if (face === null) return null
     /* v8 ignore next 2 */

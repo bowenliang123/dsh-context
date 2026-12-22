@@ -1,8 +1,8 @@
-import { act, createElement as h } from 'react'
 import assert from 'node:assert/strict'
+import { act, createElement as h } from 'react'
 import { describe, test } from 'vitest'
-import type { TimingSpan } from '../../../src/shared/types'
 import { makeTimingStrip, timingGradientOf } from '../../../src/client/components/timingStrip'
+import type { TimingSpan } from '../../../src/shared/types'
 import { assertElementAttribute, assertElementHasClasses, assertElementCount, assertElementText, assertTextIncludesAll, flush, makeKit, mount, query, queryAll, hover, unhover } from '../helpers/kit'
 import { SPANS, TURN_REQUESTS, timeOf } from './statsFixtures'
 
@@ -20,10 +20,19 @@ describe('TimingStrip', () => {
     assert.equal(segs.length, 5)
     assert.deepEqual(leftsOf(m.container), [0, 12.5, 37.5, 50, 87.5])
     assert.deepEqual(widthsOf(m.container), [12.5, 25, 12.5, 37.5, 12.5])
-    assert.deepEqual(segs.map(s => s.style.background), ['var(--color-blue-500)', 'var(--color-violet-500)', 'var(--color-pink-500)', 'var(--color-teal-500)', 'var(--color-slate-400)'])
+    assert.deepEqual(
+      segs.map(s => s.style.background),
+      ['var(--color-blue-500)', 'var(--color-violet-500)', 'var(--color-pink-500)', 'var(--color-teal-500)', 'var(--color-slate-400)'],
+    )
     const ticks = queryAll(m.container, '.lc-tstrip-tick')
-    assert.deepEqual(ticks.map(t => t.textContent), ['0', '10.0s', '20.0s', '30.0s', '40.0s'])
-    assert.deepEqual(ticks.map(t => t.style.left), ['0%', '25%', '50%', '75%', '100%'])
+    assert.deepEqual(
+      ticks.map(t => t.textContent),
+      ['0', '10.0s', '20.0s', '30.0s', '40.0s'],
+    )
+    assert.deepEqual(
+      ticks.map(t => t.style.left),
+      ['0%', '25%', '50%', '75%', '100%'],
+    )
     assert.ok(ticks[0].className.includes('lc-tstrip-tick-first'))
     assert.ok(!ticks[2].className.includes('lc-tstrip-tick-first') && !ticks[2].className.includes('lc-tstrip-tick-last'))
     assert.ok(ticks[4].className.includes('lc-tstrip-tick-last'))
@@ -43,11 +52,14 @@ describe('TimingStrip', () => {
     assert.equal(strip.children[0].className, 'lc-tstrip-axis')
     assert.equal(strip.children[1].className, 'lc-tstrip-wrap')
     const turns = queryAll(m.container, '.lc-tstrip-turn')
-    assert.deepEqual(turns.map(t => t.style.left), ['37.5%', '50%'])
-    assert.deepEqual(turns.map(t => t.getAttribute('title')), [
-      kit.t('tip.turn', { t: 1, n: kit.fmt(2) }),
-      kit.t('tip.turn1', { t: 2 }),
-    ])
+    assert.deepEqual(
+      turns.map(t => t.style.left),
+      ['37.5%', '50%'],
+    )
+    assert.deepEqual(
+      turns.map(t => t.getAttribute('title')),
+      [kit.t('tip.turn', { t: 1, n: kit.fmt(2) }), kit.t('tip.turn1', { t: 2 })],
+    )
     assert.equal(query(m.container, '.lc-tstrip-axis').textContent?.replace(/\s+/g, ''), '010.0s20.0s30.0s40.0s', 'no visible turn numerals')
     await m.unmount()
   })
@@ -60,13 +72,24 @@ describe('TimingStrip', () => {
     assert.equal(wrapper.length, 1)
     assertTextIncludesAll(wrapper[0].className, ['animate-lc-stacked-in', 'motion-reduce:animate-none'])
     assert.equal(wrapper[0].querySelectorAll('.lc-tstrip-seg').length, 300)
-    assert.deepEqual(queryAll(m.container, '.lc-tstrip-seg').filter(s => s.className.includes('animate-')), [])
+    assert.deepEqual(
+      queryAll(m.container, '.lc-tstrip-seg').filter(s => s.className.includes('animate-')),
+      [],
+    )
     await m.unmount()
   })
 
   test('a span hover floats its tip and relays the kind; hairline ends pin 10% inward; an inert strip still floats its own tip', async () => {
     let relayed: string | null = 'unset'
-    const m = await mount(h(Strip, { spans: SPANS, hoverKey: null, onHoverKey: k => { relayed = k } }))
+    const m = await mount(
+      h(Strip, {
+        spans: SPANS,
+        hoverKey: null,
+        onHoverKey: k => {
+          relayed = k
+        },
+      }),
+    )
     await hover(segsOf(m.container)[1])
     assert.equal(relayed, 'reasoning')
     const tip = query(m.container, '.lc-bar-tip')
@@ -108,24 +131,34 @@ describe('TimingStrip', () => {
     const spans: TimingSpan[] = []
     for (let i = 0; i < 700; i++) spans.push({ kind: i % 2 === 0 ? 'ttft' : 'tools', start: i * 1_000, end: i * 1_000 + 500 })
     let relayed: string | null = 'unset'
-    const m = await mount(h(Strip, { spans, onHoverKey: k => { relayed = k } }))
+    const m = await mount(
+      h(Strip, {
+        spans,
+        onHoverKey: k => {
+          relayed = k
+        },
+      }),
+    )
     assert.equal(segsOf(m.container).length, 0)
     const bar = query(m.container, '.lc-tstrip-bar')
-    await act(async () => { bar.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX: 10 })) })
+    await act(async () => {
+      bar.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX: 10 }))
+    })
     await flush()
     assertElementCount(m.container, '.lc-bar-tip-on', 0)
-    Object.defineProperty(bar, 'getBoundingClientRect', {
-      configurable: true,
-      value: () => ({ left: 0, top: 0, width: 1_000, height: 12, right: 1_000, bottom: 12 }),
+    Object.defineProperty(bar, 'getBoundingClientRect', { configurable: true, value: () => ({ left: 0, top: 0, width: 1_000, height: 12, right: 1_000, bottom: 12 }) })
+    await act(async () => {
+      bar.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX: 500 }))
     })
-    await act(async () => { bar.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX: 500 })) })
     await flush()
     assert.equal(relayed, 'ttft')
     const tip = query(m.container, '.lc-bar-tip')
     assert.ok(tip.className.includes('lc-bar-tip-on'))
     assert.ok(tip.textContent?.startsWith('TTFT 500ms'))
     assert.ok(tip.textContent?.includes(timeOf(350_000)))
-    await act(async () => { bar.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX: 1_500 })) })
+    await act(async () => {
+      bar.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX: 1_500 }))
+    })
     await flush()
     assert.equal(relayed, 'tools')
     await unhover(bar)

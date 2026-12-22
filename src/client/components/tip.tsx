@@ -81,15 +81,11 @@ function clampPlacement(value: number, min: number, max: number): number {
   return Math.round(Math.min(Math.max(value, min), Math.max(min, max)))
 }
 
-export function placePanelTip(
-  panel: TipRect, anchor: TipRect, box: TipBox, viewport: TipBox,
-  align: 'center' | 'start' = 'center',
-): { left: number; top: number } {
+export function placePanelTip(panel: TipRect, anchor: TipRect, box: TipBox, viewport: TipBox, align: 'center' | 'start' = 'center'): { left: number; top: number } {
   const maxTop = viewport.height - box.height - TIP_MARGIN
   const centredLeft = clampPlacement(anchor.left + anchor.width / 2 - box.width / 2, TIP_MARGIN, viewport.width - box.width - TIP_MARGIN)
   const alignedTop = align === 'start' ? anchor.top : anchor.top + anchor.height / 2 - box.height / 2
-  if (panel.left - TIP_GAP - box.width >= TIP_MARGIN)
-    return { left: Math.round(panel.left - TIP_GAP - box.width), top: clampPlacement(alignedTop, TIP_MARGIN, maxTop) }
+  if (panel.left - TIP_GAP - box.width >= TIP_MARGIN) return { left: Math.round(panel.left - TIP_GAP - box.width), top: clampPlacement(alignedTop, TIP_MARGIN, maxTop) }
   const above = anchor.top - TIP_GAP - box.height
   if (above >= TIP_MARGIN && above <= maxTop) return { left: centredLeft, top: Math.round(above) }
   const below = anchor.bottom + TIP_GAP
@@ -128,13 +124,7 @@ export function PanelTip(props: PanelTipProps): ReactElement {
     if (wrapEl === null || tipEl === null) return
     const wrap = wrapEl.getBoundingClientRect()
     const panelEl = wrapEl.closest('[data-session-panel]')
-    const anchor = {
-      left: wrap.left + leftRef.current / 100 * wrap.width,
-      top: props.topRef?.current?.getBoundingClientRect().top ?? wrap.top,
-      width: 0,
-      height: wrap.height,
-      bottom: wrap.bottom,
-    }
+    const anchor = { left: wrap.left + (leftRef.current / 100) * wrap.width, top: props.topRef?.current?.getBoundingClientRect().top ?? wrap.top, width: 0, height: wrap.height, bottom: wrap.bottom }
     const next = placePanelTip(
       (panelEl ?? wrapEl).getBoundingClientRect(),
       anchor,
@@ -142,7 +132,7 @@ export function PanelTip(props: PanelTipProps): ReactElement {
       { width: window.innerWidth, height: window.innerHeight },
       alignRef.current,
     )
-    setPlaced(current => current !== null && current.left === next.left && current.top === next.top ? current : next)
+    setPlaced(current => (current !== null && current.left === next.left && current.top === next.top ? current : next))
   }, [props.wrapRef, props.topRef, props.tipRef])
   useLayoutEffect(() => {
     if (!props.shown) {
@@ -163,7 +153,9 @@ export function PanelTip(props: PanelTipProps): ReactElement {
     observer.observe(tip)
     const panel = wrap.closest('[data-session-panel]')
     if (panel !== null) observer.observe(panel)
-    return () => { observer.disconnect() }
+    return () => {
+      observer.disconnect()
+    }
   }, [place, props.wrapRef, props.tipRef])
   useEffect(() => {
     if (!props.shown) return
@@ -186,16 +178,14 @@ export function PanelTip(props: PanelTipProps): ReactElement {
       onMouseLeave={props.onMouseLeave}
       onPointerDown={props.onPointerDown}
       style={placed === null ? { visibility: 'hidden' } : { left: placed.left, top: placed.top }}
-    >{props.children}</TipBubble>,
+    >
+      {props.children}
+    </TipBubble>,
     document.body,
   )
 }
 
-export function useTipShift(
-  wrapRef: MutableRefObject<HTMLElement | null>,
-  tipRef: MutableRefObject<HTMLElement | null>,
-  anchor: TipAnchor | null,
-): number {
+export function useTipShift(wrapRef: MutableRefObject<HTMLElement | null>, tipRef: MutableRefObject<HTMLElement | null>, anchor: TipAnchor | null): number {
   const [shift, setShift] = useState(0)
   const anchorRef = useRef(anchor)
   anchorRef.current = anchor
@@ -205,7 +195,7 @@ export function useTipShift(
     const current = anchorRef.current
     setShift(prev => {
       if (current === null || wrapW <= 0 || tipW <= 0) return prev === 0 ? prev : 0
-      const next = tipShiftOf(current.unit === 'pct' ? current.value / 100 * wrapW : current.value, tipW, wrapW)
+      const next = tipShiftOf(current.unit === 'pct' ? (current.value / 100) * wrapW : current.value, tipW, wrapW)
       return next === prev ? prev : next
     })
   }, [wrapRef, tipRef])
@@ -222,15 +212,15 @@ export function useTipShift(
     const observer = new ResizeObserver(measure)
     observer.observe(wrap)
     observer.observe(tip)
-    return () => { observer.disconnect() }
+    return () => {
+      observer.disconnect()
+    }
   }, [measure, wrapRef, tipRef, hovering])
   return shift
 }
 
 export function tipShiftTransform(shift: number): string {
-  return shift === 0
-    ? 'translateX(-50%)'
-    : `translateX(calc(-50% ${shift > 0 ? '+' : '-'} ${Math.abs(shift)}px))`
+  return shift === 0 ? 'translateX(-50%)' : `translateX(calc(-50% ${shift > 0 ? '+' : '-'} ${Math.abs(shift)}px))`
 }
 
 export function tipShiftStyle(shift: number): CSSProperties | undefined {
@@ -255,7 +245,8 @@ function TipHead(props: { head?: string; color?: string; aside?: string }): Reac
   return (
     <b className="lc-bar-tip-head">
       {props.color !== undefined ? <i className="lc-bar-tip-dot" style={{ background: props.color }} /> : null}
-      {props.head}{props.aside === undefined ? null : ' '}
+      {props.head}
+      {props.aside === undefined ? null : ' '}
       {props.aside !== undefined ? <span className="lc-bar-tip-head-aside">{props.aside}</span> : null}
     </b>
   )
@@ -281,76 +272,63 @@ export function TipBubble(props: TipBubbleProps): ReactElement {
       onPointerDown={props.onPointerDown}
       style={props.style}
     >
-      {props.shown
-        ? props.children !== undefined
-          ? props.children
-          : layout === 'delta'
-            ? (
+      {props.shown ? (
+        props.children !== undefined ? (
+          props.children
+        ) : layout === 'delta' ? (
+          <>
+            <span className="lc-bar-tip-delta-head">
+              <TipHead head={content.head} color={content.headColor} aside={content.headAside} /> <span className={`lc-bar-tip-fig${toneClass(content.tone)}`}>{content.figure}</span>
+            </span>
+            {content.rows !== undefined && content.rows.length > 0 ? (
               <>
-                <span className="lc-bar-tip-delta-head">
-                  <TipHead head={content.head} color={content.headColor} aside={content.headAside} />{' '}
-                  <span className={`lc-bar-tip-fig${toneClass(content.tone)}`}>{content.figure}</span>
+                <span className="lc-bar-tip-divider" aria-hidden="true" />
+                <span className="lc-bar-tip-rows">
+                  {content.rows.map((row, index) => (
+                    <span key={index} className="lc-bar-tip-row">
+                      <i className="lc-bar-tip-dot" style={{ background: row.color }} />
+                      <span className="lc-bar-tip-row-label">{row.label}</span> <span className="lc-bar-tip-row-value">{row.value}</span>
+                    </span>
+                  ))}
                 </span>
-                {content.rows !== undefined && content.rows.length > 0
-                  ? (
-                    <>
-                      <span className="lc-bar-tip-divider" aria-hidden="true" />
-                      <span className="lc-bar-tip-rows">
-                        {content.rows.map((row, index) => (
-                          <span key={index} className="lc-bar-tip-row">
-                            <i className="lc-bar-tip-dot" style={{ background: row.color }} />
-                            <span className="lc-bar-tip-row-label">{row.label}</span>{' '}
-                            <span className="lc-bar-tip-row-value">{row.value}</span>
-                          </span>
-                        ))}
-                      </span>
-                    </>
-                  )
-                  : null}
-                {content.briefLoading === true && (content.brief === undefined || content.brief.length === 0)
-                  ? (
-                    <>
-                      <span className="lc-bar-tip-divider" aria-hidden="true" />
-                      <span className="lc-bar-tip-brief-skeleton animate-pulse" aria-hidden="true" />
-                    </>
-                  )
-                  : content.brief !== undefined && content.brief.length > 0
-                    ? (
-                      <>
-                        <span className="lc-bar-tip-divider" aria-hidden="true" />
-                        <span className="lc-bar-tip-brief">
-                          {content.brief.map((line, index) => (
-                            <span key={index} className={`lc-bar-tip-brief-line${line.wrap === true ? ' lc-bar-tip-brief-line-wrap' : ''}`}>
-                              <i className="lc-bar-tip-dot" style={{ background: line.color }} />
-                              {line.tag !== undefined ? <b className="lc-bar-tip-brief-tag">{line.tag}</b> : null}
-                              <span className="lc-bar-tip-brief-text">{line.text}</span>
-                              {line.more !== undefined ? <span className="lc-bar-tip-brief-more">{line.more}</span> : null}
-                            </span>
-                          ))}
-                        </span>
-                      </>
-                    )
-                    : null}
               </>
-            )
-            : layout === 'stat'
-              ? (
-                <span className="lc-bar-tip-stat">
-                  <span className="lc-bar-tip-stat-head">
-                    <TipHead head={content.head} color={content.headColor} aside={content.headAside} />
-                    {content.metric !== undefined ? <span className="lc-bar-tip-stat-fig">{content.metric}</span> : null}
-                  </span>
-                  {content.meta !== undefined ? <span className="lc-bar-tip-stat-sub">{content.meta}</span> : null}
+            ) : null}
+            {content.briefLoading === true && (content.brief === undefined || content.brief.length === 0) ? (
+              <>
+                <span className="lc-bar-tip-divider" aria-hidden="true" />
+                <span className="lc-bar-tip-brief-skeleton animate-pulse" aria-hidden="true" />
+              </>
+            ) : content.brief !== undefined && content.brief.length > 0 ? (
+              <>
+                <span className="lc-bar-tip-divider" aria-hidden="true" />
+                <span className="lc-bar-tip-brief">
+                  {content.brief.map((line, index) => (
+                    <span key={index} className={`lc-bar-tip-brief-line${line.wrap === true ? ' lc-bar-tip-brief-line-wrap' : ''}`}>
+                      <i className="lc-bar-tip-dot" style={{ background: line.color }} />
+                      {line.tag !== undefined ? <b className="lc-bar-tip-brief-tag">{line.tag}</b> : null}
+                      <span className="lc-bar-tip-brief-text">{line.text}</span>
+                      {line.more !== undefined ? <span className="lc-bar-tip-brief-more">{line.more}</span> : null}
+                    </span>
+                  ))}
                 </span>
-              )
-              : (
-                <>
-                  <TipHead head={content.head} color={content.headColor} aside={content.headAside} />{' '}
-                  <span className="lc-bar-tip-fig">{content.figure}</span>{' '}
-                  {content.note !== undefined ? <span className="lc-bar-tip-note">{content.note}</span> : null}
-                </>
-              )
-        : null}
+              </>
+            ) : null}
+          </>
+        ) : layout === 'stat' ? (
+          <span className="lc-bar-tip-stat">
+            <span className="lc-bar-tip-stat-head">
+              <TipHead head={content.head} color={content.headColor} aside={content.headAside} />
+              {content.metric !== undefined ? <span className="lc-bar-tip-stat-fig">{content.metric}</span> : null}
+            </span>
+            {content.meta !== undefined ? <span className="lc-bar-tip-stat-sub">{content.meta}</span> : null}
+          </span>
+        ) : (
+          <>
+            <TipHead head={content.head} color={content.headColor} aside={content.headAside} /> <span className="lc-bar-tip-fig">{content.figure}</span>{' '}
+            {content.note !== undefined ? <span className="lc-bar-tip-note">{content.note}</span> : null}
+          </>
+        )
+      ) : null}
     </div>
   )
 }

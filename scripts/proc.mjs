@@ -9,14 +9,9 @@ function parsePids(output) {
 }
 
 function windowsPids(pattern) {
-  const powershell = path.join(
-    process.env.SystemRoot ?? 'C:\\Windows',
-    'System32',
-    'WindowsPowerShell',
-    'v1.0',
-    'powershell.exe',
-  )
-  const command = "$ErrorActionPreference = 'Stop'; Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -and $_.CommandLine -match $env:DSH_CTX_PROC_PATTERN } | ForEach-Object { $_.ProcessId }"
+  const powershell = path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe')
+  const command =
+    "$ErrorActionPreference = 'Stop'; Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -and $_.CommandLine -match $env:DSH_CTX_PROC_PATTERN } | ForEach-Object { $_.ProcessId }"
   const output = execFileSync(powershell, ['-NoProfile', '-NonInteractive', '-Command', command], {
     encoding: 'utf8',
     env: { ...process.env, DSH_CTX_PROC_PATTERN: pattern },

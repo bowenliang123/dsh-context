@@ -2,12 +2,7 @@ import type { Context } from '@deepseek-ai/cordis'
 import type { Config } from './config'
 
 export interface SystemPromptFace {
-  section(section: {
-    name: string
-    order: number
-    text: string | ((context: unknown) => string)
-    interpolate?: boolean
-  }): () => void
+  section(section: { name: string; order: number; text: string | ((context: unknown) => string); interpolate?: boolean }): () => void
   getSectionOrder(name: string): number
 }
 
@@ -35,9 +30,7 @@ const ORDER_CLEARANCE = 1000
 export function watchPromptInjection(ctx: Context, config: Config): void {
   ctx.inject(['systemPrompt'] as never, (inner: Context) => {
     const systemPrompt = (inner as { systemPrompt?: SystemPromptFace | null }).systemPrompt
-    if (systemPrompt === null || systemPrompt === undefined
-      || typeof systemPrompt.section !== 'function'
-      || typeof systemPrompt.getSectionOrder !== 'function') return
+    if (systemPrompt === null || systemPrompt === undefined || typeof systemPrompt.section !== 'function' || typeof systemPrompt.getSectionOrder !== 'function') return
     systemPrompt.section({
       name: 'dsh-context:prompt-prefix',
       order: systemPrompt.getSectionOrder('HARNESS_IDENTITY') - ORDER_CLEARANCE,

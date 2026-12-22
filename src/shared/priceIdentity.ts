@@ -1,21 +1,8 @@
-const GATEWAY_PREFIXES = [
-  'accounts/fireworks/models/',
-  'accounts/fireworks/routers/',
-  'workers-ai/',
-  '@cf/',
-  'hf:',
-] as const
+const GATEWAY_PREFIXES = ['accounts/fireworks/models/', 'accounts/fireworks/routers/', 'workers-ai/', '@cf/', 'hf:'] as const
 
 const RESOURCE_PREFIXES = ['global.', 'us.', 'eu.', 'apac.'] as const
 
-const RESOURCE_SUFFIXES = [
-  /@default$/i,
-  /@\d{8}$/,
-  /-v\d+(?::\d+)?$/i,
-  /:\d+$/,
-  /-\d{8}$/,
-  /-\d{6}$/,
-] as const
+const RESOURCE_SUFFIXES = [/@default$/i, /@\d{8}$/, /-v\d+(?::\d+)?$/i, /:\d+$/, /-\d{8}$/, /-\d{6}$/] as const
 
 const FAMILY_VENDORS: ReadonlyArray<readonly [prefix: string, vendor: string]> = [
   ['codestral-', 'mistral'],

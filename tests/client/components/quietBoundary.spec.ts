@@ -1,5 +1,5 @@
-import { createElement as h } from 'react'
 import assert from 'node:assert/strict'
+import { createElement as h } from 'react'
 import { afterEach, test, vi } from 'vitest'
 import { QuietBoundary } from '../../../src/client/components/quietBoundary'
 import { mount, silenceWindowErrors, text } from '../helpers/kit'

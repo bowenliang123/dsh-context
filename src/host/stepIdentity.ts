@@ -10,11 +10,7 @@ export interface PreStepDecision {
 
 declare module '@deepseek-ai/cordis' {
   interface Events {
-    'agent/pre-step'(
-      this: Context,
-      input: { agent: unknown; messages: unknown[]; signal: AbortSignal; step: number; turn: number },
-      next: () => Promise<PreStepDecision>,
-    ): Promise<PreStepDecision>
+    'agent/pre-step'(this: Context, input: { agent: unknown; messages: unknown[]; signal: AbortSignal; step: number; turn: number }, next: () => Promise<PreStepDecision>): Promise<PreStepDecision>
   }
 }
 
@@ -38,16 +34,18 @@ export function identifiedMessages(messages: readonly unknown[]): unknown[] | un
 }
 
 export function watchStepIdentity(ctx: Context): void {
-  ctx.on('agent/pre-step', async (_input, next) => {
-    const decision = await next()
-    try {
-      if (decision.kind !== 'enter' || !Array.isArray(decision.messages)) return decision
-      const identified = identifiedMessages(decision.messages)
-      return identified === undefined
-        ? decision
-        : { ...decision, messages: identified }
-    } catch {
-      return decision
-    }
-  }, { prepend: true })
+  ctx.on(
+    'agent/pre-step',
+    async (_input, next) => {
+      const decision = await next()
+      try {
+        if (decision.kind !== 'enter' || !Array.isArray(decision.messages)) return decision
+        const identified = identifiedMessages(decision.messages)
+        return identified === undefined ? decision : { ...decision, messages: identified }
+      } catch {
+        return decision
+      }
+    },
+    { prepend: true },
+  )
 }

@@ -3,8 +3,8 @@ import type { ComponentType } from 'react'
 import type { AttachmentRef } from '../shared/attachment'
 import type { HeaderEpochContent } from '../shared/types'
 import { PLUGIN_NAME } from './meta'
-import { asRecord } from './wire'
 import type { ConversationNodeLike } from './seats'
+import { asRecord } from './wire'
 
 export interface LocaleService {
   register(ns: string, dicts: Record<string, Record<string, string>>): () => void
@@ -25,10 +25,7 @@ export interface SlotRegistration {
 
 export interface SlotsService {
   inject(name: string, callback: () => unknown): unknown
-  register(
-    registration: SlotRegistration,
-    component: (props: { sessionId?: string } & Record<string, unknown>) => unknown,
-  ): unknown
+  register(registration: SlotRegistration, component: (props: { sessionId?: string } & Record<string, unknown>) => unknown): unknown
   entries?(name: string): unknown
 }
 
@@ -89,10 +86,7 @@ interface UiConversationFace {
   imageUrl?(sessionId: string, attachment: ImageRefLike): Promise<string>
 }
 
-export function imageLoaderOf(
-  ctx: ClientCtx,
-  sessionId: string | undefined,
-): ImageLoader | undefined {
+export function imageLoaderOf(ctx: ClientCtx, sessionId: string | undefined): ImageLoader | undefined {
   if (typeof sessionId !== 'string' || sessionId === '') return undefined
   try {
     const conversation = ctx.get('uiConversation') as UiConversationFace | undefined
@@ -108,10 +102,7 @@ export type AttachmentLocator = (attachment: AttachmentRef) => Promise<string | 
 
 export type AttachmentOpener = (attachment: AttachmentRef) => Promise<boolean>
 
-export type ClientCtx = Context & {
-  locale: LocaleService
-  slots: SlotsService
-}
+export type ClientCtx = Context & { locale: LocaleService; slots: SlotsService }
 
 interface TriggerCandidate {
   name: string
@@ -142,16 +133,9 @@ export interface InputTriggersFace {
     trigger: '/'
     name: string
     order?: number
-    candidates(
-      session: { sessionId: string },
-      req: { query: string; position: string; signal: AbortSignal },
-    ): Promise<readonly TriggerCandidate[]>
+    candidates(session: { sessionId: string }, req: { query: string; position: string; signal: AbortSignal }): Promise<readonly TriggerCandidate[]>
     onPick(pick: TriggerPick): SourcePickOutcome
-    matchEnter?(
-      session: { sessionId: string },
-      line: string,
-      signal: AbortSignal,
-    ): Promise<SourcePickOutcome>
+    matchEnter?(session: { sessionId: string }, line: string, signal: AbortSignal): Promise<SourcePickOutcome>
   }): () => void
 }
 
@@ -169,29 +153,15 @@ export interface HistoryEntryLike {
   event?: unknown
 }
 
-export type SessionAddressLike =
-  | { kind: 'session'; sessionId: string }
-  | {
-    kind: 'subagent'
-    parentSessionId: string
-    childSessionId: string
-    mode: 'one-shot' | 'continuable' | 'unknown'
-  }
+export type SessionAddressLike = { kind: 'session'; sessionId: string } | { kind: 'subagent'; parentSessionId: string; childSessionId: string; mode: 'one-shot' | 'continuable' | 'unknown' }
 
 export interface SessionPageFace {
-  page(request: {
-    address: SessionAddressLike
-    throughSeq: number
-    beforeSeq?: number
-    maxMessages?: number
-  }, signal?: AbortSignal): Promise<unknown>
+  page(request: { address: SessionAddressLike; throughSeq: number; beforeSeq?: number; maxMessages?: number }, signal?: AbortSignal): Promise<unknown>
 }
 
 interface ConnectionFace {
   isLoopback?: boolean
-  rpc?: {
-    call?(channel: string, endpoint: string, payload: unknown, signal?: AbortSignal): Promise<unknown>
-  }
+  rpc?: { call?(channel: string, endpoint: string, payload: unknown, signal?: AbortSignal): Promise<unknown> }
 }
 
 const OPEN_CHANNEL = '/api'
@@ -210,10 +180,7 @@ function desktopFilesFaceOf(face: unknown): DesktopFilesRemote | undefined {
   if (record === null) return undefined
   const { canOpen, open } = record
   if (typeof canOpen !== 'function' || typeof open !== 'function') return undefined
-  return {
-    canOpen: (canOpen as () => unknown).bind(record),
-    open: (open as (request: { path: string }) => unknown).bind(record),
-  }
+  return { canOpen: (canOpen as () => unknown).bind(record), open: (open as (request: { path: string }) => unknown).bind(record) }
 }
 
 export function watchDesktopFiles(ctx: ClientCtx): void {
@@ -223,7 +190,9 @@ export function watchDesktopFiles(ctx: ClientCtx): void {
     } catch {
       declaredDesktopFiles = undefined
     }
-    return () => { declaredDesktopFiles = undefined }
+    return () => {
+      declaredDesktopFiles = undefined
+    }
   })
 }
 
@@ -231,8 +200,7 @@ function rpcCallOf(ctx: ClientCtx): ((channel: string, endpoint: string, payload
   try {
     const rpc = asRecord((ctx.get('connection') as ConnectionFace | undefined)?.rpc)
     const fn = rpc?.call
-    if (rpc !== null && typeof fn === 'function')
-      return (fn as (channel: string, endpoint: string, payload: unknown) => Promise<unknown>).bind(rpc)
+    if (rpc !== null && typeof fn === 'function') return (fn as (channel: string, endpoint: string, payload: unknown) => Promise<unknown>).bind(rpc)
   } catch {}
   return undefined
 }
@@ -262,12 +230,7 @@ export function sessionAddressOf(ctx: ClientCtx, sessionId: string): SessionAddr
     const parentSessionId = address?.parentSessionId
     if (typeof parentSessionId === 'string' && parentSessionId !== '' && parentSessionId !== sessionId) {
       const mode = address?.mode
-      return {
-        kind: 'subagent',
-        parentSessionId,
-        childSessionId: sessionId,
-        mode: mode === 'one-shot' || mode === 'continuable' ? mode : 'unknown',
-      }
+      return { kind: 'subagent', parentSessionId, childSessionId: sessionId, mode: mode === 'one-shot' || mode === 'continuable' ? mode : 'unknown' }
     }
     const list = asRecord(sessions.list)
     const getSnapshot = list?.getSnapshot
@@ -314,8 +277,7 @@ export function openPathVia(ctx: ClientCtx): ((path: string) => void) | undefine
     return (path: string): void => {
       try {
         const out = remote.open({ path })
-        if (out !== null && typeof out === 'object' && typeof (out as { then?: unknown }).then === 'function')
-          void (out as Promise<unknown>).catch(() => {})
+        if (out !== null && typeof out === 'object' && typeof (out as { then?: unknown }).then === 'function') void (out as Promise<unknown>).catch(() => {})
       } catch {}
     }
   }
@@ -323,8 +285,7 @@ export function openPathVia(ctx: ClientCtx): ((path: string) => void) | undefine
   if (call === undefined) return undefined
   return (path: string): void => {
     try {
-      void call(OPEN_CHANNEL, OPEN_ENDPOINT, { args: { request: { path } } })
-        .catch(() => {})
+      void call(OPEN_CHANNEL, OPEN_ENDPOINT, { args: { request: { path } } }).catch(() => {})
     } catch {}
   }
 }
@@ -333,9 +294,7 @@ export function openResourceVia(ctx: ClientCtx): ((address: string, options?: Si
   const faceOf = (): SidebarResourceFace | undefined => {
     try {
       const face = asRecord(ctx.get('sidebarRight'))
-      return face !== null && typeof face.openResource === 'function'
-        ? face as unknown as SidebarResourceFace
-        : undefined
+      return face !== null && typeof face.openResource === 'function' ? (face as unknown as SidebarResourceFace) : undefined
     } catch {
       return undefined
     }
@@ -404,10 +363,7 @@ export function openChildAsideVia(ctx: ClientCtx, address: SubagentAddressLike):
   const { parentSessionId, childSessionId, mode } = address
   if (parentSessionId === undefined) return false
   const open = openResourceVia(ctx)
-  return open?.(
-    subagentChatAddressOf({ parentSessionId, childSessionId, mode: mode ?? 'unknown' }),
-    { kind: 'subagentchat', preferNewPane: true },
-  ) ?? false
+  return open?.(subagentChatAddressOf({ parentSessionId, childSessionId, mode: mode ?? 'unknown' }), { kind: 'subagentchat', preferNewPane: true }) ?? false
 }
 
 export type ContentFetcher = (seq: number) => Promise<ConversationNodeLike | null>

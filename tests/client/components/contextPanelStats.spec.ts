@@ -1,14 +1,32 @@
-import { act, createElement as h, Fragment, useRef, type ReactElement } from 'react'
 import assert from 'node:assert/strict'
 import { useModalLayer } from '@deepseek-ai/dsh-client-ui-primitives'
+import { act, createElement as h, Fragment, useRef, type ReactElement } from 'react'
 import { describe, test } from 'vitest'
+import { subagentListOf } from '../../../src/client/agentTree'
 import { makeContextSection } from '../../../src/client/components/contextPanel'
 import { panelTallyOf } from '../../../src/client/components/contextPanelStats'
-import { subagentListOf } from '../../../src/client/agentTree'
 import type { ContextTimeline, RequestRecord } from '../../../src/shared/types'
-import { assertElementCount, assertElementText, assertElementTexts, blur, domRect, flush, focus, hover, keydown, makeKit, mount, press, query, queryAll, text, textOfElement, unhover } from '../helpers/kit'
-import { TestClientCtx, asClientCtx } from '../helpers/harness'
 import { FakeSessions } from '../helpers/agentGraphFixtures'
+import { TestClientCtx, asClientCtx } from '../helpers/harness'
+import {
+  assertElementCount,
+  assertElementText,
+  assertElementTexts,
+  blur,
+  domRect,
+  flush,
+  focus,
+  hover,
+  keydown,
+  makeKit,
+  mount,
+  press,
+  query,
+  queryAll,
+  text,
+  textOfElement,
+  unhover,
+} from '../helpers/kit'
 
 function request(): RequestRecord {
   return { seq: 1, turn: 1, step: 1, time: 1, total: 1200, system: 100, tools: 200, user: 300, inject: 50, assistant: 400, tool: 150 }
@@ -33,7 +51,7 @@ function head(over: Partial<ContextTimeline> = {}): ContextTimeline {
 }
 
 function projectionsOf(data: ContextTimeline) {
-  return (key: string): unknown => key === 'contextTimeline' ? data : undefined
+  return (key: string): unknown => (key === 'contextTimeline' ? data : undefined)
 }
 
 async function mountPanel(data: ContextTimeline, face = new FakeSessions({ s1: { running: true, updatedAt: 100 } }), docked = false) {
@@ -54,7 +72,9 @@ function tipsOf(): HTMLElement[] {
 }
 
 async function settleTip(): Promise<void> {
-  await act(async () => { await new Promise(resolve => setTimeout(resolve, 150)) })
+  await act(async () => {
+    await new Promise(resolve => setTimeout(resolve, 150))
+  })
 }
 
 function ForegroundModal(): ReactElement {
@@ -65,11 +85,7 @@ function ForegroundModal(): ReactElement {
 
 describe('Session panel stat previews', () => {
   test('ranks tools and commands by full-session invocations and replaces native titles', async () => {
-    const m = await mountPanel(head({
-      toolCalls: 1,
-      toolTally: { read: 12, pwsh: 8, grep: 8, edit: 4, write: 2, glob: 1 },
-      programTally: { git: 9, pnpm: 7, node: 5, pwsh: 3, python: 2, rg: 1 },
-    }))
+    const m = await mountPanel(head({ toolCalls: 1, toolTally: { read: 12, pwsh: 8, grep: 8, edit: 4, write: 2, glob: 1 }, programTally: { git: 9, pnpm: 7, node: 5, pwsh: 3, python: 2, rg: 1 } }))
     const stats = statsOf(m.container)
     const tips = tipsOf()
     assert.equal(stats.length, 4)
@@ -90,10 +106,14 @@ describe('Session panel stat previews', () => {
     await hover(tips[0])
     assert.ok(tips[0].classList.contains('lc-bar-tip-on'), 'the rich content stays open when hovered')
     let pointerReached = false
-    const onPointerDown = (): void => { pointerReached = true }
+    const onPointerDown = (): void => {
+      pointerReached = true
+    }
     document.addEventListener('pointerdown', onPointerDown)
     const pointer = new PointerEvent('pointerdown', { bubbles: true, cancelable: true })
-    await act(async () => { tips[0].dispatchEvent(pointer) })
+    await act(async () => {
+      tips[0].dispatchEvent(pointer)
+    })
     document.removeEventListener('pointerdown', onPointerDown)
     assert.equal(pointerReached, false, 'selecting portal content does not dismiss the Session overlay')
     assert.equal(pointer.defaultPrevented, false, 'text selection keeps its native behavior')
@@ -140,8 +160,7 @@ describe('Session panel stat previews', () => {
     const plot = query(m.container, '.lc-psec-plot')
     Object.defineProperty(plot, 'getBoundingClientRect', { configurable: true, value: () => domRect(820, 300, 336, 52) })
     const stats = statsOf(m.container)
-    for (const stat of stats)
-      Object.defineProperty(stat, 'getBoundingClientRect', { configurable: true, value: () => domRect(820, 380, 60, 18) })
+    for (const stat of stats) Object.defineProperty(stat, 'getBoundingClientRect', { configurable: true, value: () => domRect(820, 380, 60, 18) })
     const tips = tipsOf()
     for (const tip of tips) {
       Object.defineProperty(tip, 'offsetWidth', { configurable: true, get: () => 200 })
@@ -200,16 +219,24 @@ describe('Session panel stat previews', () => {
     assert.ok(tip.classList.contains('lc-bar-tip-on'))
     await unhover(stats[0])
     await unhover(stats[0])
-    await act(async () => { document.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true })) })
+    await act(async () => {
+      document.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }))
+    })
     const composingEscape = await press(document.body, { key: 'Escape' })
     assert.equal(composingEscape.ev.defaultPrevented, false)
     assert.equal(composingEscape.reachedDocument, true)
     assert.ok(tip.classList.contains('lc-bar-tip-on'), 'IME composition retains ownership of Escape')
-    await act(async () => { document.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true })) })
-    await act(async () => { document.dispatchEvent(new KeyboardEvent('keyup', { key: 'Escape', bubbles: true })) })
+    await act(async () => {
+      document.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true }))
+    })
+    await act(async () => {
+      document.dispatchEvent(new KeyboardEvent('keyup', { key: 'Escape', bubbles: true }))
+    })
     const prevented = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
     prevented.preventDefault()
-    await act(async () => { document.body.dispatchEvent(prevented) })
+    await act(async () => {
+      document.body.dispatchEvent(prevented)
+    })
     assert.ok(tip.classList.contains('lc-bar-tip-on'), 'an already-owned Escape is left alone')
     const escape = await press(document.body, { key: 'Escape' })
     assert.equal(escape.ev.defaultPrevented, true)
@@ -224,8 +251,9 @@ describe('Session panel stat previews', () => {
   test('leaves Escape to a foreground modal instead of dismissing the preview behind it', async () => {
     const ctx = new TestClientCtx({ services: { sessions: new FakeSessions({ s1: { running: true, updatedAt: 100 } }) } })
     const Section = makeContextSection(asClientCtx(ctx), makeKit('en'))
-    const m = await mount(h(Fragment, null, h('aside', { 'data-session-panel': 'docked' }, h(Section, { sessionId: 's1', useProjection: projectionsOf(head({ toolTally: { read: 12 } })) })), h(ForegroundModal),
-    ))
+    const m = await mount(
+      h(Fragment, null, h('aside', { 'data-session-panel': 'docked' }, h(Section, { sessionId: 's1', useProjection: projectionsOf(head({ toolTally: { read: 12 } })) })), h(ForegroundModal)),
+    )
     await flush()
     const stat = statsOf(m.container)[0]
     const tip = tipsOf()[0]
@@ -238,13 +266,15 @@ describe('Session panel stat previews', () => {
   })
 
   test('keeps empty previews useful and preserves the four click targets', async () => {
-    const m = await mountPanel(head({
-      toolCalls: 0,
-      toolTally: undefined,
-      programTally: undefined,
-      commandStats: { runs: 0, failed: 0, ms: 0, bg: 0 },
-      counts: { turns: 1, steps: 1, injects: 0, compactions: 0, prunes: 0, skills: 0 },
-    }))
+    const m = await mountPanel(
+      head({
+        toolCalls: 0,
+        toolTally: undefined,
+        programTally: undefined,
+        commandStats: { runs: 0, failed: 0, ms: 0, bg: 0 },
+        counts: { turns: 1, steps: 1, injects: 0, compactions: 0, prunes: 0, skills: 0 },
+      }),
+    )
     const stats = statsOf(m.container)
     const tips = tipsOf()
     for (const index of [0, 1, 2, 3]) {
@@ -273,12 +303,30 @@ describe('Session panel stat previews', () => {
 
   test('sorts tally ties by name and uses stable agent id tie breakers and labels', () => {
     assert.deepEqual(panelTallyOf(undefined), { rows: [], rest: 0, total: 0 })
-    assert.deepEqual(panelTallyOf({ beta: 2, alpha: 2 }), { rows: [{ name: 'alpha', n: 2 }, { name: 'beta', n: 2 }], rest: 0, total: 4 })
-    const rows = subagentListOf({ byId: {
-      root: { running: true, updatedAt: 0 },
-      b: { parentId: 'root', origin: 'subagent', running: false, updatedAt: 1 },
-      a: { parentId: 'root', origin: 'subagent', running: false, updatedAt: 1 },
-    } }, 'root')
-    assert.deepEqual(rows?.map(row => [row.id, row.label]), [['a', 'a'], ['b', 'b']])
+    assert.deepEqual(panelTallyOf({ beta: 2, alpha: 2 }), {
+      rows: [
+        { name: 'alpha', n: 2 },
+        { name: 'beta', n: 2 },
+      ],
+      rest: 0,
+      total: 4,
+    })
+    const rows = subagentListOf(
+      {
+        byId: {
+          root: { running: true, updatedAt: 0 },
+          b: { parentId: 'root', origin: 'subagent', running: false, updatedAt: 1 },
+          a: { parentId: 'root', origin: 'subagent', running: false, updatedAt: 1 },
+        },
+      },
+      'root',
+    )
+    assert.deepEqual(
+      rows?.map(row => [row.id, row.label]),
+      [
+        ['a', 'a'],
+        ['b', 'b'],
+      ],
+    )
   })
 })

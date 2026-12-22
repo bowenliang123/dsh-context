@@ -34,16 +34,12 @@ export function storeOf(
   const fetchers = {
     core: async () => readCore() as never,
     part: async (part: FactPart, window: unknown) => readPart(part, window) as never,
-    ...readHistory === undefined ? {} : { history: readHistory },
-    ...readLegacy === undefined ? {} : { legacy: async () => readLegacy() as never },
+    ...(readHistory === undefined ? {} : { history: readHistory }),
+    ...(readLegacy === undefined ? {} : { legacy: async () => readLegacy() as never }),
   }
   return new DetailStore(fetchers, 0)
 }
 
-export function legacyStoreOf(
-  readCore: () => Promise<unknown>,
-  readLegacy: () => Promise<unknown>,
-  readPart: (part: FactPart, window: unknown) => Promise<unknown> = async () => null,
-): DetailStore {
+export function legacyStoreOf(readCore: () => Promise<unknown>, readLegacy: () => Promise<unknown>, readPart: (part: FactPart, window: unknown) => Promise<unknown> = async () => null): DetailStore {
   return storeOf(readCore, readPart, undefined, readLegacy)
 }

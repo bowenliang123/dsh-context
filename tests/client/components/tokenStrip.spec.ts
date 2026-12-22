@@ -1,20 +1,38 @@
-import { createElement as h } from 'react'
 import assert from 'node:assert/strict'
+import { createElement as h } from 'react'
 import { describe, test } from 'vitest'
 import { RING_COLOR } from '../../../src/client/categories'
-import { makeTokenStrip, tokenBandsOf, tokenSliceTipOf, tokenStripReservedOf } from '../../../src/client/components/tokenStrip'
-import { makeStatsTokens } from '../../../src/client/components/statsTokens'
 import { Donut } from '../../../src/client/components/donut'
+import { makeStatsTokens } from '../../../src/client/components/statsTokens'
+import { makeTokenStrip, tokenBandsOf, tokenSliceTipOf, tokenStripReservedOf } from '../../../src/client/components/tokenStrip'
 import { tokenSequenceModelOf, type TokenSequenceSlice } from '../../../src/client/tokenSequence'
-import { makeKit, mount, query, queryAll, hover, unhover, assertElementAttribute, assertElementCount, assertElementExists, assertElementHasClasses, assertElementText, assertElementTexts } from '../helpers/kit'
+import {
+  makeKit,
+  mount,
+  query,
+  queryAll,
+  hover,
+  unhover,
+  assertElementAttribute,
+  assertElementCount,
+  assertElementExists,
+  assertElementHasClasses,
+  assertElementText,
+  assertElementTexts,
+} from '../helpers/kit'
 import { TOKEN_CURRENT, TOKEN_GENERATED, TOKEN_INPUT, TOKEN_NODES, TOKEN_REQUESTS, TOKEN_TURN_NODES, TOKEN_TURN_REQUESTS, TOKEN_USAGE } from '../helpers/tokenFixtures'
 
 const kit = makeKit()
 const Strip = makeTokenStrip(kit)
 const STRIP = {
-  usage: TOKEN_USAGE, current: TOKEN_CURRENT, breakdown: null,
-  generatedReasoning: TOKEN_GENERATED.reasoning, generatedAnswerTokens: TOKEN_GENERATED.answers, generatedCallTokens: TOKEN_GENERATED.calls,
-  nodes: TOKEN_NODES, requests: TOKEN_REQUESTS,
+  usage: TOKEN_USAGE,
+  current: TOKEN_CURRENT,
+  breakdown: null,
+  generatedReasoning: TOKEN_GENERATED.reasoning,
+  generatedAnswerTokens: TOKEN_GENERATED.answers,
+  generatedCallTokens: TOKEN_GENERATED.calls,
+  nodes: TOKEN_NODES,
+  requests: TOKEN_REQUESTS,
 }
 
 describe('tokenSliceTipOf', () => {
@@ -68,15 +86,18 @@ describe('TokenStrip — the token sequence band', () => {
     assert.equal(segs.length, slices.length)
     let cursor = 0
     for (const [i, slice] of slices.entries()) {
-      const left = cursor / total * 100
+      const left = (cursor / total) * 100
       cursor += slice.value
       assert.ok(Math.abs(parseFloat(segs[i].style.left) - left) < 1e-6, `left ${slice.key}`)
-      assert.ok(Math.abs(parseFloat(segs[i].style.width) - slice.value / total * 100) < 1e-6, `width ${slice.key}`)
+      assert.ok(Math.abs(parseFloat(segs[i].style.width) - (slice.value / total) * 100) < 1e-6, `width ${slice.key}`)
       assert.equal(segs[i].style.background, RING_COLOR[slice.key])
     }
     const ticks = queryAll(m.container, '.lc-tstrip-tick')
     assert.equal(ticks[0].textContent, '0')
-    assert.deepEqual(ticks.map(tick => tick.textContent), ['0', ...ticks.slice(1).map(tick => kit.fmt(total * parseFloat(tick.style.left) / 100))])
+    assert.deepEqual(
+      ticks.map(tick => tick.textContent),
+      ['0', ...ticks.slice(1).map(tick => kit.fmt((total * parseFloat(tick.style.left)) / 100))],
+    )
     assert.ok(ticks[0].className.includes('lc-tstrip-tick-first'))
     assert.ok(ticks[ticks.length - 1].className.includes('lc-tstrip-tick-last'))
     assertElementCount(m.container, '.lc-tstrip-turn', 0)
@@ -89,9 +110,14 @@ describe('TokenStrip — the token sequence band', () => {
 
   test('draws turn-boundary ticks between turns at each non-final turn end', async () => {
     const input = {
-      usage: TOKEN_USAGE, current: TOKEN_CURRENT, breakdown: null,
-      generatedReasoning: TOKEN_GENERATED.reasoning, generatedAnswerTokens: TOKEN_GENERATED.answers, generatedCallTokens: TOKEN_GENERATED.calls,
-      nodes: TOKEN_TURN_NODES, requests: TOKEN_TURN_REQUESTS,
+      usage: TOKEN_USAGE,
+      current: TOKEN_CURRENT,
+      breakdown: null,
+      generatedReasoning: TOKEN_GENERATED.reasoning,
+      generatedAnswerTokens: TOKEN_GENERATED.answers,
+      generatedCallTokens: TOKEN_GENERATED.calls,
+      nodes: TOKEN_TURN_NODES,
+      requests: TOKEN_TURN_REQUESTS,
     }
     const sequence = tokenSequenceModelOf({ ...TOKEN_INPUT, nodes: TOKEN_TURN_NODES, requests: TOKEN_TURN_REQUESTS })
     const total = sequence.slices.reduce((sum, slice) => sum + slice.value, 0)
@@ -100,14 +126,21 @@ describe('TokenStrip — the token sequence band', () => {
     const turns = queryAll(m.container, '.lc-tstrip-turn')
     assert.equal(turns.length, 1)
     assert.equal(turns[0].getAttribute('title'), kit.t('tip.turn1', { t: 1 }))
-    const expected = (sequence.turnEnds.get(1) ?? 0) / total * 100
+    const expected = ((sequence.turnEnds.get(1) ?? 0) / total) * 100
     assert.ok(Math.abs(parseFloat(turns[0].style.left) - expected) < 1e-6)
     await m.unmount()
   })
 
   test('a hovered slice floats its tip and relays its key; leaving the bar clears both', async () => {
     let relayed: string | null = 'unset'
-    const m = await mount(h(Strip, { ...STRIP, onHoverKey: key => { relayed = key } }))
+    const m = await mount(
+      h(Strip, {
+        ...STRIP,
+        onHoverKey: key => {
+          relayed = key
+        },
+      }),
+    )
     const slices = tokenSequenceModelOf(TOKEN_INPUT).slices
     const targetIndex = slices.findIndex(slice => slice.hint === 'pwsh')
     assert.ok(targetIndex >= 0)
@@ -146,24 +179,18 @@ describe('TokenStrip — the token sequence band', () => {
   })
 
   test('reserves the strip while loading and stays absent when settled without data', async () => {
-    const pending = await mount(h(Strip, {
-      usage: null, current: TOKEN_CURRENT, breakdown: null, reserve: true,
-    }))
+    const pending = await mount(h(Strip, { usage: null, current: TOKEN_CURRENT, breakdown: null, reserve: true }))
     assertElementAttribute(pending.container, '.lc-tstrip', 'aria-hidden', 'true')
     assertElementCount(pending.container, '.lc-tstrip-seg', 0)
     assert.equal(query(pending.container, '.lc-tstrip').children[0].className, 'lc-tstrip-axis')
     assert.equal(query(pending.container, '.lc-tstrip').children[1].className, 'lc-tstrip-wrap')
     await pending.unmount()
 
-    const empty = await mount(h(Strip, {
-      usage: null, current: TOKEN_CURRENT, breakdown: null,
-    }))
+    const empty = await mount(h(Strip, { usage: null, current: TOKEN_CURRENT, breakdown: null }))
     assertElementCount(empty.container, '.lc-tstrip', 0)
     await empty.unmount()
 
-    const noNodes = await mount(h(Strip, {
-      usage: TOKEN_USAGE, current: TOKEN_CURRENT, breakdown: null, requests: TOKEN_REQUESTS, reserve: true,
-    }))
+    const noNodes = await mount(h(Strip, { usage: TOKEN_USAGE, current: TOKEN_CURRENT, breakdown: null, requests: TOKEN_REQUESTS, reserve: true }))
     assertElementExists(noNodes.container, '.lc-tstrip')
     await noNodes.unmount()
   })

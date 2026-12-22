@@ -13,7 +13,10 @@ describe('overview usage series', () => {
 
   test('daily buckets skip malformed or out-of-window days and price each day', () => {
     const tokenByDay = new Map<string, number>([
-      ['2026-09-14', 7], ['2026-13-99', 4], ['2026-09-16', 5], ['2026-09-17', 6],
+      ['2026-09-14', 7],
+      ['2026-13-99', 4],
+      ['2026-09-16', 5],
+      ['2026-09-17', 6],
     ])
     const costByDay = new Map<string, SessionCostUsage | null>([
       ['2026-09-14', usageOf(7, 0, 0, 0)],
@@ -33,8 +36,14 @@ describe('overview usage series', () => {
     const costByDay = new Map<string, SessionCostUsage | null>([['2026-06-01', usageOf(10_000_000, 0, 0, 0)]])
     const buckets = seriesOf('2026-01-01', '2026-12-31', tokenByDay, costByDay, fakeCost(true))
     assert.equal(buckets.length, 8)
-    assert.equal(buckets.reduce((sum, bucket) => sum + bucket.tokens, 0), 10)
-    assert.equal(buckets.reduce((sum, bucket) => sum + (bucket.costUsd ?? 0), 0), 10)
+    assert.equal(
+      buckets.reduce((sum, bucket) => sum + bucket.tokens, 0),
+      10,
+    )
+    assert.equal(
+      buckets.reduce((sum, bucket) => sum + (bucket.costUsd ?? 0), 0),
+      10,
+    )
     assert.equal(buckets[0]?.from, '2026-01-01')
     assert.equal(buckets.at(-1)?.to, '2026-12-31')
   })

@@ -1,11 +1,7 @@
 import type { RequestRecord, TimingSpan } from '../../shared/types'
 import { turnTicksOf, type TurnTick } from './turnTicks'
 
-export function timingTurnTicksOf(
-  spans: readonly TimingSpan[],
-  requests: readonly RequestRecord[] | undefined,
-  total: number,
-): TurnTick[] {
+export function timingTurnTicksOf(spans: readonly TimingSpan[], requests: readonly RequestRecord[] | undefined, total: number): TurnTick[] {
   if (requests === undefined || requests.length < 2 || spans.length === 0) return []
   const lastTimes = new Map<number, number>()
   for (const req of requests) {

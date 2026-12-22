@@ -161,8 +161,7 @@ export class BoundedCache<K, V> {
 
   private nextExpiry(): number {
     let next = NO_TIMER
-    for (const [key, entry] of this.store)
-      if (entry.expiresAt < next && this.evictableAt(entry.value, key)) next = entry.expiresAt
+    for (const [key, entry] of this.store) if (entry.expiresAt < next && this.evictableAt(entry.value, key)) next = entry.expiresAt
     return next
   }
 
@@ -176,10 +175,13 @@ export class BoundedCache<K, V> {
     if (this.timer !== null && this.timerAt <= next) return
     this.clearTimer()
     this.timerAt = next
-    this.timer = setTimeout(() => {
-      this.timer = null
-      this.expire()
-    }, Math.max(0, next - this.now()))
+    this.timer = setTimeout(
+      () => {
+        this.timer = null
+        this.expire()
+      },
+      Math.max(0, next - this.now()),
+    )
     unrefTimer(this.timer)
   }
 

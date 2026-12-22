@@ -1,8 +1,8 @@
-import type { CostBucketTotals, CostModelUsage, RequestRecord, SessionCostUsage, TimingSpan, TimingTotals, ToolTimingTotals } from '../shared/types'
-import { plausibleTpsOf } from '../shared/tps'
 import { isDeepSeekFamilyModel, isDeepSeekProvider } from '../shared/providers'
-import type { DecodeKind } from './logShapes'
+import { plausibleTpsOf } from '../shared/tps'
+import type { CostBucketTotals, CostModelUsage, RequestRecord, SessionCostUsage, TimingSpan, TimingTotals, ToolTimingTotals } from '../shared/types'
 import type { TimelineState } from './foldState'
+import type { DecodeKind } from './logShapes'
 
 export interface UsageLike {
   inputTokens?: unknown
@@ -15,8 +15,7 @@ export interface UsageLike {
 export type BilledUsage = CostBucketTotals
 
 export function tokenCountOf(value: unknown): number | null {
-  if (typeof value === 'number')
-    return Number.isFinite(value) ? Math.max(0, Math.round(value)) : null
+  if (typeof value === 'number') return Number.isFinite(value) ? Math.max(0, Math.round(value)) : null
   if (typeof value === 'string' && value.trim() !== '') {
     const parsed = Number(value)
     return Number.isFinite(parsed) ? Math.max(0, Math.round(parsed)) : null
@@ -31,29 +30,18 @@ export function isBeijingPeak(time: number): boolean {
   const day = at.getUTCDay()
   if (day === 0 || day === 6) return false
   const h = at.getUTCHours()
-  return h >= 9 && h < 12 || h >= 14 && h < 18
+  return (h >= 9 && h < 12) || (h >= 14 && h < 18)
 }
 
-export function addBilledUsage(
-  prev: SessionCostUsage | undefined,
-  provider: string,
-  model: string,
-  time: number,
-  usage: BilledUsage,
-): SessionCostUsage {
+export function addBilledUsage(prev: SessionCostUsage | undefined, provider: string, model: string, time: number, usage: BilledUsage): SessionCostUsage {
   const period = (isDeepSeekProvider(provider) || isDeepSeekFamilyModel(model)) && !isBeijingPeak(time) ? 'off' : 'peak'
   const models = prev?.[provider] ?? {}
   const periods = models[model] ?? {}
   const b = periods[period] ?? { uncached: 0, cacheRead: 0, cacheWrite: 0, output: 0 }
   const nextPeriods: CostModelUsage = { ...periods }
-  nextPeriods[period] = {
-    uncached: b.uncached + usage.uncached,
-    cacheRead: b.cacheRead + usage.cacheRead,
-    cacheWrite: b.cacheWrite + usage.cacheWrite,
-    output: b.output + usage.output,
-  }
+  nextPeriods[period] = { uncached: b.uncached + usage.uncached, cacheRead: b.cacheRead + usage.cacheRead, cacheWrite: b.cacheWrite + usage.cacheWrite, output: b.output + usage.output }
   const nextModels: Record<string, CostModelUsage> = { ...models, [model]: nextPeriods }
-  return { ...prev ?? {}, [provider]: nextModels }
+  return { ...(prev ?? {}), [provider]: nextModels }
 }
 
 export function copyCostUsage(cost: SessionCostUsage): SessionCostUsage {
@@ -123,8 +111,7 @@ export function bumpToolTotals(timing: TimingTotals, name: string, ms: number): 
         }
       }
       const kept: Record<string, ToolTimingTotals> = {}
-      for (const k in timing.tools)
-        if (k !== minKey) kept[k] = timing.tools[k]
+      for (const k in timing.tools) if (k !== minKey) kept[k] = timing.tools[k]
       timing.tools = kept
     }
     timing.tools[name] = { calls: 1, ms }
@@ -156,14 +143,11 @@ export function idleGapWindows(beats: readonly number[], from: number, to: numbe
 
 function pushIdleGap(windows: IdleWindow[], from: number, to: number, zoneStart: number): void {
   const idleFrom = Math.max(from, zoneStart)
-  if (Number.isFinite(idleFrom) && to - idleFrom >= IDLE_MIN_MS)
-    windows.push({ start: idleFrom, end: to })
+  if (Number.isFinite(idleFrom) && to - idleFrom >= IDLE_MIN_MS) windows.push({ start: idleFrom, end: to })
 }
 
 export function mergeWindows(list: readonly IdleWindow[]): IdleWindow[] {
-  const sorted = list
-    .filter(w => Number.isFinite(w.start) && Number.isFinite(w.end) && w.end > w.start)
-    .sort((a, b) => a.start - b.start || a.end - b.end)
+  const sorted = list.filter(w => Number.isFinite(w.start) && Number.isFinite(w.end) && w.end > w.start).sort((a, b) => a.start - b.start || a.end - b.end)
   const out: IdleWindow[] = []
   for (const window of sorted) {
     const last = out.at(-1)

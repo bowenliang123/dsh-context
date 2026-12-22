@@ -1,5 +1,5 @@
-import { TestClientCtx } from '../helpers/harness'
 import type { ConversationNodeLike, UseChatLike } from '../../../src/client/services'
+import { TestClientCtx } from '../helpers/harness'
 
 export function convNodes(): ConversationNodeLike[] {
   return [
@@ -30,7 +30,9 @@ export function baselineCtx(): { ctx: TestClientCtx; calls: { page: unknown[]; i
   }
   ctx.setService('remote', { session: { page } })
   ctx.setService('remote.session', {
-    get page() { throw new Error('cannot get property "remote.session" without inject') },
+    get page() {
+      throw new Error('cannot get property "remote.session" without inject')
+    },
   })
 
   ctx.setService('uiConversation', {

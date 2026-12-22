@@ -27,48 +27,32 @@ export interface FactsFetchers {
   legacy?: CoreFetcher
 }
 
-export function makeDetailFetcher(
-  sessionId: string,
-  signal?: AbortSignal,
-): (() => Promise<ContextTimelineDetail | null>) | undefined {
+export function makeDetailFetcher(sessionId: string, signal?: AbortSignal): (() => Promise<ContextTimelineDetail | null>) | undefined {
   if (sessionId === '') return undefined
   return () => postRoute(DETAIL_ROUTE, { sessionId }, detailOf, { label: 'detail', signal })
 }
 
 export function makeDeltaFetcher(sessionId: string): DeltaFetcher | undefined {
   if (sessionId === '') return undefined
-  return (seq, baseSeq) => postRouteQuietly(
-    DELTA_ROUTE,
-    { sessionId, seq, baseSeq },
-    deltaOf,
-    { label: 'delta' },
-  )
+  return (seq, baseSeq) => postRouteQuietly(DELTA_ROUTE, { sessionId, seq, baseSeq }, deltaOf, { label: 'delta' })
 }
 
 export function makeFactsFetchers(sessionId: string, signal?: AbortSignal): FactsFetchers | undefined {
   if (sessionId === '') return undefined
-  const read = (parts: readonly (FactPart | 'head' | 'series' | 'systemArchive')[], window?: FactWindow): Promise<CoreRead | null> => postRoute(
-    FACTS_ROUTE,
-    { sessionId, parts, ...window === undefined ? {} : { window } },
-    value => factsOf(value) ?? detailOf(value),
-    { label: 'facts', signal },
-  )
-  const history: HistoryFetcher = (part, cursor, limit) => postRoute(
-    HISTORY_ROUTE,
-    {
-      sessionId,
-      part,
-      ...cursor?.beforeSeq === undefined ? {} : { beforeSeq: cursor.beforeSeq },
-      ...cursor?.beforeIndex === undefined ? {} : { beforeIndex: cursor.beforeIndex },
-      ...limit === undefined ? {} : { limit },
-    },
-    historyOf,
-    { label: 'history', signal },
-  )
-  return {
-    core: () => read(['head', 'series', 'systemArchive']),
-    part: (part, window) => read([part], window),
-    history,
-    legacy: makeDetailFetcher(sessionId, signal) as CoreFetcher,
-  }
+  const read = (parts: readonly (FactPart | 'head' | 'series' | 'systemArchive')[], window?: FactWindow): Promise<CoreRead | null> =>
+    postRoute(FACTS_ROUTE, { sessionId, parts, ...(window === undefined ? {} : { window }) }, value => factsOf(value) ?? detailOf(value), { label: 'facts', signal })
+  const history: HistoryFetcher = (part, cursor, limit) =>
+    postRoute(
+      HISTORY_ROUTE,
+      {
+        sessionId,
+        part,
+        ...(cursor?.beforeSeq === undefined ? {} : { beforeSeq: cursor.beforeSeq }),
+        ...(cursor?.beforeIndex === undefined ? {} : { beforeIndex: cursor.beforeIndex }),
+        ...(limit === undefined ? {} : { limit }),
+      },
+      historyOf,
+      { label: 'history', signal },
+    )
+  return { core: () => read(['head', 'series', 'systemArchive']), part: (part, window) => read([part], window), history, legacy: makeDetailFetcher(sessionId, signal) as CoreFetcher }
 }

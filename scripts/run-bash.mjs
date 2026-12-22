@@ -16,10 +16,7 @@ function gitRoots() {
   const roots = []
   try {
     const execPath = execFileSync('git', ['--exec-path'], { encoding: 'utf8' }).trim()
-    roots.push(
-      path.resolve(execPath, '..', '..', '..'),
-      path.resolve(execPath, '..', '..'),
-    )
+    roots.push(path.resolve(execPath, '..', '..', '..'), path.resolve(execPath, '..', '..'))
   } catch {}
   for (const base of [process.env.ProgramFiles, process.env.ProgramW6432, process.env['ProgramFiles(x86)']]) {
     if (base) roots.push(path.join(base, 'Git'))

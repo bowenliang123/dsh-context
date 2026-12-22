@@ -1,29 +1,32 @@
-import { act, createElement as h, type ReactElement } from 'react'
 import assert from 'node:assert/strict'
+import { act, createElement as h, type ReactElement } from 'react'
 import { afterEach, describe, test, vi } from 'vitest'
-import { makeKit, mount, textOfElement, until } from '../helpers/kit'
-import { readPanelBriefs } from '../../../src/client/panelSeries'
-import { briefTipRowsOf, usePanelBrief } from '../../../src/client/components/panelBrief'
 import { CAT_COLOR } from '../../../src/client/categories'
-import type { BriefNodeFacts, BriefRowFacts } from '../../../src/shared/brief'
+import { briefTipRowsOf, usePanelBrief } from '../../../src/client/components/panelBrief'
+import { readPanelBriefs } from '../../../src/client/panelSeries'
 import type { ConversationNodeLike } from '../../../src/client/seats'
+import type { BriefNodeFacts, BriefRowFacts } from '../../../src/shared/brief'
+import { makeKit, mount, textOfElement, until } from '../helpers/kit'
 
 vi.mock('../../../src/client/panelSeries', () => ({ readPanelBriefs: vi.fn() }))
 
 const readBriefs = vi.mocked(readPanelBriefs)
 
-afterEach(() => { vi.resetAllMocks() })
+afterEach(() => {
+  vi.resetAllMocks()
+})
 
 function deferred<T>(): { promise: Promise<T>; resolve: (value: T) => void } {
   let resolve!: (value: T) => void
-  const promise = new Promise<T>(done => { resolve = done })
+  const promise = new Promise<T>(done => {
+    resolve = done
+  })
   return { promise, resolve }
 }
 
 function Harness(props: { sessionId: string; headSeq: number | null; wantedSeq: number | null }): ReactElement {
   const state = usePanelBrief(props.sessionId, props.headSeq, props.wantedSeq)
-  return h('div', {}, h('span', { className: 'brief-row' }, state.row === null ? 'none' : String(state.row.seq)), h('span', { className: 'brief-loading' }, state.loading ? 'loading' : 'idle'),
-  )
+  return h('div', {}, h('span', { className: 'brief-row' }, state.row === null ? 'none' : String(state.row.seq)), h('span', { className: 'brief-loading' }, state.loading ? 'loading' : 'idle'))
 }
 
 const rowState = (container: HTMLElement): string => textOfElement(container, '.brief-row')
@@ -46,7 +49,9 @@ describe('usePanelBrief', () => {
     const m = await mount(h(Harness, { sessionId: 's1', headSeq: 5, wantedSeq: 3 }))
     assert.equal(loadingState(m.container), 'loading')
     assert.equal(rowState(m.container), 'none')
-    await act(async () => { pending.resolve([{ seq: 3, inputs: [] }]) })
+    await act(async () => {
+      pending.resolve([{ seq: 3, inputs: [] }])
+    })
     assert.equal(rowState(m.container), '3')
     assert.equal(loadingState(m.container), 'idle')
     const calls = readBriefs.mock.calls.length
@@ -64,7 +69,9 @@ describe('usePanelBrief', () => {
     assert.equal(loadingState(m.container), 'loading')
     await m.update(h(Harness, { sessionId: 's1', headSeq: 5, wantedSeq: 4 }))
     assert.equal(loadingState(m.container), 'loading')
-    await act(async () => { pending.resolve([{ seq: 3, inputs: [] }]) })
+    await act(async () => {
+      pending.resolve([{ seq: 3, inputs: [] }])
+    })
     assert.equal(loadingState(m.container), 'idle')
     assert.equal(rowState(m.container), 'none')
     await m.update(h(Harness, { sessionId: 's1', headSeq: 5, wantedSeq: 3 }))
@@ -84,7 +91,9 @@ describe('usePanelBrief', () => {
     await until(() => rowState(m.container) === '3', 'the re-entry never refetched')
     assert.equal(loadingState(m.container), 'idle')
     assert.equal(readBriefs.mock.calls.length, 2)
-    await act(async () => { pending.resolve([]) })
+    await act(async () => {
+      pending.resolve([])
+    })
     await m.unmount()
   })
 
@@ -134,27 +143,38 @@ describe('usePanelBrief', () => {
     const m = await mount(h(Harness, { sessionId: 's1', headSeq: 5, wantedSeq: 3 }))
     assert.equal(loadingState(m.container), 'loading')
     await m.unmount()
-    await act(async () => { pending.resolve([{ seq: 3, inputs: [] }]) })
+    await act(async () => {
+      pending.resolve([{ seq: 3, inputs: [] }])
+    })
   })
 })
 
 describe('briefTipRowsOf', () => {
   const kit = makeKit('en')
   const conv: ConversationNodeLike = { kind: 'tool-result', seq: 2, call: { name: 'read', argsRaw: '{"file_path":"src/a.ts"}' } }
-  const rowOf = (
-    response: BriefRowFacts['response'],
-    inputs: BriefNodeFacts[] = [],
-    extra: Partial<BriefRowFacts> = {},
-  ): BriefRowFacts => ({ seq: 3, inputs, ...extra, ...response === undefined ? {} : { response } })
+  const rowOf = (response: BriefRowFacts['response'], inputs: BriefNodeFacts[] = [], extra: Partial<BriefRowFacts> = {}): BriefRowFacts => ({
+    seq: 3,
+    inputs,
+    ...extra,
+    ...(response === undefined ? {} : { response }),
+  })
 
   test('maps the opener, category items, calls fallback, and hidden count', () => {
-    const lines = briefTipRowsOf(rowOf({ seq: 3, cat: 'assistant', tag: 'read › edit' }, [
-      { seq: 2, cat: 'tool', tag: 'read', err: true },
-      { seq: 2, cat: 'inject', form: 'notice', text: 'Injected note' },
-      { seq: 2, cat: 'skill', tag: 'skill', text: 'ponytail-gain' },
-      { seq: 2, cat: 'skill' },
-      { seq: 9, cat: 'skill' },
-    ], { opener: { seq: 1, cat: 'user', text: 'Open the turn' }, hiddenInputs: 2 }), seq => seq === 2 ? conv : undefined, kit.t)
+    const lines = briefTipRowsOf(
+      rowOf(
+        { seq: 3, cat: 'assistant', tag: 'read › edit' },
+        [
+          { seq: 2, cat: 'tool', tag: 'read', err: true },
+          { seq: 2, cat: 'inject', form: 'notice', text: 'Injected note' },
+          { seq: 2, cat: 'skill', tag: 'skill', text: 'ponytail-gain' },
+          { seq: 2, cat: 'skill' },
+          { seq: 9, cat: 'skill' },
+        ],
+        { opener: { seq: 1, cat: 'user', text: 'Open the turn' }, hiddenInputs: 2 },
+      ),
+      seq => (seq === 2 ? conv : undefined),
+      kit.t,
+    )
     assert.equal(lines.length, 6)
     assert.equal(lines[0].tag, kit.t('brief.turn'))
     assert.equal(lines[0].text, 'Open the turn')
@@ -190,13 +210,15 @@ describe('briefTipRowsOf', () => {
         'junk',
       ],
     }
-    const lines = briefTipRowsOf(
-      rowOf({ seq: 3, cat: 'assistant', text: 'Applied it', tag: 'read › apply_patch' }),
-      seq => seq === 3 ? assistant : undefined,
-      kit.t,
+    const lines = briefTipRowsOf(rowOf({ seq: 3, cat: 'assistant', text: 'Applied it', tag: 'read › apply_patch' }), seq => (seq === 3 ? assistant : undefined), kit.t)
+    assert.deepEqual(
+      lines.map(line => line.tag),
+      [kit.t('brief.think'), kit.t('brief.reply'), kit.t('brief.call')],
     )
-    assert.deepEqual(lines.map(line => line.tag), [kit.t('brief.think'), kit.t('brief.reply'), kit.t('brief.call')])
-    assert.deepEqual(lines.map(line => line.text), ['Think about the patch', 'Applied the full paragraph', 'read · src/a.ts › apply_patch'])
+    assert.deepEqual(
+      lines.map(line => line.text),
+      ['Think about the patch', 'Applied the full paragraph', 'read · src/a.ts › apply_patch'],
+    )
     for (const line of lines) {
       assert.equal(line.color, CAT_COLOR.assistant)
       assert.equal(line.wrap, true)
@@ -226,19 +248,37 @@ describe('briefTipRowsOf', () => {
       kit.t,
       ws,
     )
-    assert.deepEqual(lines.map(line => line.tag), ['read', 'grep', kit.t('brief.call')])
-    assert.deepEqual(lines.map(line => line.text), ['src\\a.ts', '.tmp\\run.jsonl', 'grep · .tmp\\run.jsonl › read · src\\a.ts'])
+    assert.deepEqual(
+      lines.map(line => line.tag),
+      ['read', 'grep', kit.t('brief.call')],
+    )
+    assert.deepEqual(
+      lines.map(line => line.text),
+      ['src\\a.ts', '.tmp\\run.jsonl', 'grep · .tmp\\run.jsonl › read · src\\a.ts'],
+    )
   })
 
   test('falls back to the facts reply and calls without a node and reads a blockless node body', () => {
     const facts = { seq: 3, cat: 'assistant' as const, text: 'Done', tag: 'read › edit' }
     const absent = briefTipRowsOf(rowOf(facts), () => {}, kit.t)
-    assert.deepEqual(absent.map(line => line.tag), [kit.t('brief.reply'), kit.t('brief.call')])
-    assert.deepEqual(absent.map(line => line.text), ['Done', 'read › edit'])
+    assert.deepEqual(
+      absent.map(line => line.tag),
+      [kit.t('brief.reply'), kit.t('brief.call')],
+    )
+    assert.deepEqual(
+      absent.map(line => line.text),
+      ['Done', 'read › edit'],
+    )
     const blockless: ConversationNodeLike = { kind: 'assistant', seq: 3, content: [{ type: 'text', text: 'legacy' }] }
     const legacy = briefTipRowsOf(rowOf({ seq: 3, cat: 'assistant', tag: 'write' }), () => blockless, kit.t)
-    assert.deepEqual(legacy.map(line => line.tag), [kit.t('brief.reply'), kit.t('brief.call')])
-    assert.deepEqual(legacy.map(line => line.text), ['legacy', 'write'])
+    assert.deepEqual(
+      legacy.map(line => line.tag),
+      [kit.t('brief.reply'), kit.t('brief.call')],
+    )
+    assert.deepEqual(
+      legacy.map(line => line.text),
+      ['legacy', 'write'],
+    )
   })
 
   test('clips the thinking preview and drops a blank one', () => {
@@ -253,13 +293,14 @@ describe('briefTipRowsOf', () => {
     const emoji = briefTipRowsOf(rowOf(response), () => assistant(`${'x'.repeat(239)}😀 tail`), kit.t)
     assert.equal(emoji[0].text, `${'x'.repeat(239)}…`)
     const blank = briefTipRowsOf(rowOf(response), () => assistant(' \n '), kit.t)
-    assert.deepEqual(blank.map(line => line.tag), [kit.t('brief.call')])
+    assert.deepEqual(
+      blank.map(line => line.tag),
+      [kit.t('brief.call')],
+    )
   })
 
   test('drops empty opener, input, and reply parts', () => {
-    const lines = briefTipRowsOf(rowOf({ seq: 3, cat: 'assistant' }, [{ seq: 2, cat: 'tool', tag: '' }], {
-      opener: { seq: 1, cat: 'user', text: '' },
-    }), () => {}, kit.t)
+    const lines = briefTipRowsOf(rowOf({ seq: 3, cat: 'assistant' }, [{ seq: 2, cat: 'tool', tag: '' }], { opener: { seq: 1, cat: 'user', text: '' } }), () => {}, kit.t)
     assert.deepEqual(lines, [])
     const empty = briefTipRowsOf({ seq: 4, inputs: [] }, () => {}, kit.t)
     assert.deepEqual(empty, [])

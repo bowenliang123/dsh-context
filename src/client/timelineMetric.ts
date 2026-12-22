@@ -1,5 +1,5 @@
-import type { RequestRecord } from '../shared/types'
 import { plausibleTpsOf } from '../shared/tps'
+import type { RequestRecord } from '../shared/types'
 import { cacheHitRate, isBilledInput } from './format'
 
 export type TimelineMetric = 'duration' | 'tps' | 'cache'
@@ -40,7 +40,7 @@ export function metricMaxOf(requests: readonly RequestRecord[], metric: Timeline
   }
   let max: number | null = null
   for (const req of requests) {
-    const value = metric === 'duration' ? req.activeMs ?? null : metricValueOf(req, 'tps')
+    const value = metric === 'duration' ? (req.activeMs ?? null) : metricValueOf(req, 'tps')
     if (value === null) continue
     if (max === null || value > max) max = value
   }

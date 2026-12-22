@@ -1,14 +1,12 @@
 import assert from 'node:assert/strict'
 import { describe, test } from 'vitest'
-import { boot, call, summaryOf, pageOf, tallyOf, revisionOf, recordOf, timelineOf, usageOf, dayOf, currentOf, type BootOptions } from './helpers/overview'
-import { withTempHome } from './helpers/tempHome'
 import type { DurableIdentity, OverviewCache } from '../../src/host/overviewCache'
 import { stableHashOf, type HostSession } from '../../src/host/overviewCorpus'
 import type { ActivityDay } from '../../src/shared/types'
+import { boot, call, summaryOf, pageOf, tallyOf, revisionOf, recordOf, timelineOf, usageOf, dayOf, currentOf, type BootOptions } from './helpers/overview'
+import { withTempHome } from './helpers/tempHome'
 
-const PERSISTENCE = {
-  stat: async (id: string): Promise<unknown> => ({ header: { id }, location: { path: `/logs/${id}` }, sizeBytes: 10 }),
-}
+const PERSISTENCE = { stat: async (id: string): Promise<unknown> => ({ header: { id }, location: { path: `/logs/${id}` }, sizeBytes: 10 }) }
 
 function identityOf(id: string, sizeBytes = 10, mtimeMs = 5): DurableIdentity {
   return { path: `/logs/${id}`, sizeBytes, mtimeMs }
@@ -39,12 +37,7 @@ function valuesOf(tokens: number, turns = 1): Record<string, unknown> {
 }
 
 async function identityBoot(options: BootOptions = {}) {
-  const harness = await boot({
-    persistence: PERSISTENCE,
-    records: [recordOf('a'), recordOf('b')],
-    values: { a: valuesOf(10), b: valuesOf(20) },
-    ...options,
-  })
+  const harness = await boot({ persistence: PERSISTENCE, records: [recordOf('a'), recordOf('b')], values: { a: valuesOf(10), b: valuesOf(20) }, ...options })
   return harness
 }
 
@@ -60,21 +53,24 @@ function seedDisk(harness: Awaited<ReturnType<typeof boot>>): void {
   }
 }
 
-function gatedBoot(ids: readonly string[], options: { idleMs?: number; tokens?: readonly number[]; gateFirstOnly?: boolean } = {}): Promise<{
-  harness: Awaited<ReturnType<typeof boot>>
-  yields: () => number
-  release: () => void
-}> {
+function gatedBoot(
+  ids: readonly string[],
+  options: { idleMs?: number; tokens?: readonly number[]; gateFirstOnly?: boolean } = {},
+): Promise<{ harness: Awaited<ReturnType<typeof boot>>; yields: () => number; release: () => void }> {
   let count = 0
   let release!: () => void
-  const gate = new Promise<void>(resolve => { release = () => { resolve() } })
+  const gate = new Promise<void>(resolve => {
+    release = () => {
+      resolve()
+    }
+  })
   return (async () => {
     const values = Object.fromEntries(ids.map((id, index) => [id, valuesOf(options.tokens?.[index] ?? 10)]))
     const harness = await boot({
       persistence: PERSISTENCE,
       records: ids.map(id => recordOf(id)),
       values,
-      ...options.idleMs === undefined ? {} : { idleMs: options.idleMs },
+      ...(options.idleMs === undefined ? {} : { idleMs: options.idleMs }),
       yieldEvery: 1,
       yieldTo: async () => {
         count += 1
@@ -129,8 +125,16 @@ describe('overview memory: disk cache, idle release, incremental updates', () =>
     let lists = 0
     let releaseFirst!: () => void
     let releaseThird!: () => void
-    const firstGate = new Promise<void>(resolve => { releaseFirst = () => { resolve() } })
-    const thirdGate = new Promise<void>(resolve => { releaseThird = () => { resolve() } })
+    const firstGate = new Promise<void>(resolve => {
+      releaseFirst = () => {
+        resolve()
+      }
+    })
+    const thirdGate = new Promise<void>(resolve => {
+      releaseThird = () => {
+        resolve()
+      }
+    })
     const harness = await boot({
       persistence: PERSISTENCE,
       records,
@@ -185,17 +189,11 @@ describe('overview memory: disk cache, idle release, incremental updates', () =>
 
   test('a rejected background-capture save requests a rebuild without changing the painted corpus', async () => {
     const ids = Array.from({ length: 130 }, (_, index) => `r${index}`)
-    const harness = await boot({
-      persistence: PERSISTENCE,
-      records: ids.map(id => recordOf(id)),
-      values: Object.fromEntries(ids.map(id => [id, valuesOf(10)])),
-      captureDelayMs: 50,
-      capturePollMs: 5,
-    })
+    const harness = await boot({ persistence: PERSISTENCE, records: ids.map(id => recordOf(id)), values: Object.fromEntries(ids.map(id => [id, valuesOf(10)])), captureDelayMs: 50, capturePollMs: 5 })
     for (const id of ids) harness.state.captureIdentities.set(id, identityOf(id))
     const originalSave = harness.cache.save.bind(harness.cache)
     let reject = false
-    harness.cache.save = async (records, retain) => reject ? false : originalSave(records, retain)
+    harness.cache.save = async (records, retain) => (reject ? false : originalSave(records, retain))
     const first = await call(harness, { part: 'summary' })
     assert.equal(summaryOf(first).sessions, 130)
     reject = true
@@ -207,13 +205,7 @@ describe('overview memory: disk cache, idle release, incremental updates', () =>
 
   test('an empty background-capture record set stays inert', async () => {
     const ids = Array.from({ length: 130 }, (_, index) => `e${index}`)
-    const harness = await boot({
-      persistence: PERSISTENCE,
-      records: ids.map(id => recordOf(id)),
-      values: Object.fromEntries(ids.map(id => [id, valuesOf(10)])),
-      captureDelayMs: 20,
-      capturePollMs: 1,
-    })
+    const harness = await boot({ persistence: PERSISTENCE, records: ids.map(id => recordOf(id)), values: Object.fromEntries(ids.map(id => [id, valuesOf(10)])), captureDelayMs: 20, capturePollMs: 1 })
     for (const id of ids) harness.state.captureIdentities.set(id, identityOf(id))
     harness.cacheMode.throwCached = true
     const first = await call(harness, { part: 'summary' })
@@ -228,13 +220,7 @@ describe('overview memory: disk cache, idle release, incremental updates', () =>
 
   test('a background capture waits for a running backfill pass before the durable stat sweep', async () => {
     const ids = Array.from({ length: 130 }, (_, index) => `w${index}`)
-    const harness = await boot({
-      persistence: PERSISTENCE,
-      records: ids.map(id => recordOf(id)),
-      values: Object.fromEntries(ids.map(id => [id, valuesOf(10)])),
-      captureDelayMs: 5,
-      capturePollMs: 5,
-    })
+    const harness = await boot({ persistence: PERSISTENCE, records: ids.map(id => recordOf(id)), values: Object.fromEntries(ids.map(id => [id, valuesOf(10)])), captureDelayMs: 5, capturePollMs: 5 })
     for (const id of ids) harness.state.captureIdentities.set(id, identityOf(id))
     harness.state.coverage.running = true
     await call(harness, { part: 'summary' })
@@ -248,13 +234,7 @@ describe('overview memory: disk cache, idle release, incremental updates', () =>
 
   test('a capture waiting on an unverified backfill starts once coverage completes, and a disposed route starts nothing', async () => {
     const ids = Array.from({ length: 130 }, (_, index) => `c${index}`)
-    const harness = await boot({
-      persistence: PERSISTENCE,
-      records: ids.map(id => recordOf(id)),
-      values: Object.fromEntries(ids.map(id => [id, valuesOf(10)])),
-      captureDelayMs: 5,
-      capturePollMs: 5,
-    })
+    const harness = await boot({ persistence: PERSISTENCE, records: ids.map(id => recordOf(id)), values: Object.fromEntries(ids.map(id => [id, valuesOf(10)])), captureDelayMs: 5, capturePollMs: 5 })
     for (const id of ids) harness.state.captureIdentities.set(id, identityOf(id))
     harness.state.coverage = { ...harness.state.coverage, complete: false, running: false }
     await call(harness, { part: 'summary' })
@@ -265,13 +245,7 @@ describe('overview memory: disk cache, idle release, incremental updates', () =>
     assert.equal(harness.cache.captureCalls.length, 1)
     void harness.dispose()
 
-    const disposed = await boot({
-      persistence: PERSISTENCE,
-      records: ids.map(id => recordOf(id)),
-      values: Object.fromEntries(ids.map(id => [id, valuesOf(10)])),
-      captureDelayMs: 5,
-      capturePollMs: 5,
-    })
+    const disposed = await boot({ persistence: PERSISTENCE, records: ids.map(id => recordOf(id)), values: Object.fromEntries(ids.map(id => [id, valuesOf(10)])), captureDelayMs: 5, capturePollMs: 5 })
     for (const id of ids) disposed.state.captureIdentities.set(id, identityOf(id))
     disposed.state.coverage = { ...disposed.state.coverage, complete: false, running: true }
     await call(disposed, { part: 'summary' })
@@ -282,13 +256,7 @@ describe('overview memory: disk cache, idle release, incremental updates', () =>
 
   test('a failing background capture degrades to unvalidated rows instead of failing the paint', async () => {
     const ids = Array.from({ length: 130 }, (_, index) => `f${index}`)
-    const harness = await boot({
-      persistence: PERSISTENCE,
-      records: ids.map(id => recordOf(id)),
-      values: Object.fromEntries(ids.map(id => [id, valuesOf(10)])),
-      captureDelayMs: 5,
-      capturePollMs: 5,
-    })
+    const harness = await boot({ persistence: PERSISTENCE, records: ids.map(id => recordOf(id)), values: Object.fromEntries(ids.map(id => [id, valuesOf(10)])), captureDelayMs: 5, capturePollMs: 5 })
     harness.state.captureThrows = true
     const first = await call(harness, { part: 'summary' })
     assert.equal(summaryOf(first).sessions, 130)
@@ -452,7 +420,10 @@ describe('overview memory: disk cache, idle release, incremental updates', () =>
     assert.equal(summaryOf(first).sessions, 1)
     assert.deepEqual(harness.calls.cached, [])
     assert.equal(harness.cache.saveCalls, 1)
-    assert.deepEqual(harness.state.savedRecords.map(record => record.session.id), ['a'])
+    assert.deepEqual(
+      harness.state.savedRecords.map(record => record.session.id),
+      ['a'],
+    )
     void harness.dispose()
   })
 
@@ -472,7 +443,7 @@ describe('overview memory: disk cache, idle release, incremental updates', () =>
     assert.equal(summaryOf(replaced).sessions, 2)
     assert.equal(harness.cache.saveCalls, 2)
     assert.deepEqual(harness.state.savedRecords.map(record => record.session.id).sort(), ['b', 'c'])
-    assert.deepEqual([...retain ?? []].sort(), ['b', 'c'])
+    assert.deepEqual([...(retain ?? [])].sort(), ['b', 'c'])
     await harness.dispose()
   })
 
@@ -504,7 +475,11 @@ describe('overview memory: disk cache, idle release, incremental updates', () =>
     const foldedRevision = revisionOf(folded)
     assert.notEqual(foldedRevision, firstRevision, 'a fold moves the revision so clients converge')
     assert.equal(harness.cache.saveCalls, 2)
-    assert.deepEqual(harness.state.savedRecords.map(record => record.session.id), ['a'], 'an incremental fold saves only the changed session')
+    assert.deepEqual(
+      harness.state.savedRecords.map(record => record.session.id),
+      ['a'],
+      'an incremental fold saves only the changed session',
+    )
     const afterFold = await call(harness, { part: 'summary', revision: foldedRevision })
     assert.deepEqual(afterFold.reply.value, { revision: foldedRevision, unchanged: true })
     harness.state.foldedVersion = 2
@@ -521,7 +496,10 @@ describe('overview memory: disk cache, idle release, incremental updates', () =>
     seedIdentities(harness)
     const first = await call(harness, { part: 'summary' })
     const reads = harness.calls.cached.length
-    for (const [id, tokens] of [['a', 10], ['b', 20]] as const) {
+    for (const [id, tokens] of [
+      ['a', 10],
+      ['b', 20],
+    ] as const) {
       harness.state.cachedSessions.set(id, hostSessionOf(id, { tokens }))
       harness.state.cachedIdentities.set(id, identityOf(id))
     }
@@ -682,8 +660,12 @@ describe('overview memory: disk cache, idle release, incremental updates', () =>
 
   test('cache failures, disposes, disabled idle timers, and post-dispose requests stay contained', async () => {
     const failing: OverviewCache = {
-      load: async () => { throw new Error('cache broken') },
-      probe: async () => { throw new Error('cache broken') },
+      load: async () => {
+        throw new Error('cache broken')
+      },
+      probe: async () => {
+        throw new Error('cache broken')
+      },
       refresh: async () => ({ identities: new Map(), changed: new Set() }),
       capture: async () => new Map(),
       save: async () => true,
@@ -742,8 +724,7 @@ describe('overview memory: disk cache, idle release, incremental updates', () =>
       for (let index = 0; index < 300 && size === 0; index++) {
         try {
           const shards = (await readdir(cachePath)).filter(name => name.endsWith('.json'))
-          size = shards.length < expectedShards ? 0 : (await Promise.all(shards.map(async shard => (await stat(join(cachePath, shard))).size)))
-            .reduce((total, bytes) => total + bytes, 0)
+          size = shards.length < expectedShards ? 0 : (await Promise.all(shards.map(async shard => (await stat(join(cachePath, shard))).size))).reduce((total, bytes) => total + bytes, 0)
         } catch {}
         if (size === 0) await sleep(2)
       }
@@ -859,7 +840,9 @@ describe('overview memory: disk cache, idle release, incremental updates', () =>
       records: [recordOf('a'), recordOf('b'), recordOf('c')],
       values: { a: valuesOf(10), b: valuesOf(20), c: valuesOf(30) },
       yieldEvery: 1,
-      yieldTo: async () => { yields += 1 },
+      yieldTo: async () => {
+        yields += 1
+      },
     })
     for (const id of ['a', 'b', 'c']) harness.state.captureIdentities.set(id, identityOf(id))
     const [summary, days, page, skills, tools, cmds] = await Promise.all([
@@ -891,7 +874,9 @@ describe('overview memory: disk cache, idle release, incremental updates', () =>
       records: [recordOf('a'), recordOf('b')],
       values: { a: valuesOf(10), b: valuesOf(20) },
       yieldEvery: 1,
-      yieldTo: async () => { yields += 1 },
+      yieldTo: async () => {
+        yields += 1
+      },
     })
     for (const id of ['a', 'b']) harness.state.captureIdentities.set(id, identityOf(id))
     const first = await call(harness, { part: 'summary' })
@@ -917,7 +902,9 @@ describe('overview memory: disk cache, idle release, incremental updates', () =>
     const readsWhileBuilding = gated.harness.calls.cached.length
     let secondSettled = false
     const second = call(gated.harness, { part: 'days' })
-    void second.then(() => { secondSettled = true })
+    void second.then(() => {
+      secondSettled = true
+    })
     await sleep(10)
     assert.equal(secondSettled, false, 'the second request waits for the in-flight critical section')
     assert.equal(gated.harness.calls.cached.length, readsWhileBuilding, 'the second request adds no cold read while waiting')
@@ -937,7 +924,9 @@ describe('overview memory: disk cache, idle release, incremental updates', () =>
       records: [recordOf('a'), recordOf('b')],
       values: { a: valuesOf(10), b: valuesOf(20) },
       yieldEvery: 1,
-      yieldTo: async () => { yields += 1 },
+      yieldTo: async () => {
+        yields += 1
+      },
     })
     for (const id of ['a', 'b']) harness.state.captureIdentities.set(id, identityOf(id))
     const first = await call(harness, { part: 'summary' })
@@ -945,11 +934,7 @@ describe('overview memory: disk cache, idle release, incremental updates', () =>
     yields = 0
     harness.state.foldedVersion = 1
     harness.state.foldedIds = ['a']
-    const [one, two, three] = await Promise.all([
-      call(harness, { part: 'summary', revision }),
-      call(harness, { part: 'days', revision }),
-      call(harness, { part: 'page', revision }),
-    ])
+    const [one, two, three] = await Promise.all([call(harness, { part: 'summary', revision }), call(harness, { part: 'days', revision }), call(harness, { part: 'page', revision })])
     assert.equal(summaryOf(one).sessions, 2)
     assert.equal(two.reply.ok, true)
     assert.equal(pageOf(three).items.length, 2)

@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
 import { describe, test, vi } from 'vitest'
-import { DETAIL_ROUTE, createDetailGate, watchDetailChannel } from '../../src/host/detail'
 import { resolveBounds } from '../../src/host/config'
+import { DETAIL_ROUTE, createDetailGate, watchDetailChannel } from '../../src/host/detail'
 import type { TimelineState } from '../../src/host/fold'
-import { buildTimelineDetail } from '../../src/host/foldWire'
 import type { TimelineEvent } from '../../src/host/foldState'
+import { buildTimelineDetail } from '../../src/host/foldWire'
 import { connectionOf, fakeCtx, postJson, type FakeCtx, type FakeRoute } from './helpers/ctx'
 import { assistantMessage, header, manyEvents, userMessage } from './helpers/events'
 import { driveTimeline } from './helpers/projection'
@@ -22,7 +22,7 @@ interface CtxSpec {
 
 function ctxOf(spec: CtxSpec): FakeCtx {
   const { stateOf, logger, ...services } = spec
-  return fakeCtx(services, { ...logger === undefined ? {} : { logger }, sessionProjections: { stateOf: stateOf ?? (() => {}) } })
+  return fakeCtx(services, { ...(logger === undefined ? {} : { logger }), sessionProjections: { stateOf: stateOf ?? (() => {}) } })
 }
 
 const call = (captured: FakeRoute, body: unknown): Promise<Record<string, unknown>> => postJson(captured, DETAIL_ROUTE, body)
@@ -30,7 +30,7 @@ const call = (captured: FakeRoute, body: unknown): Promise<Record<string, unknow
 const callRaw = (captured: FakeRoute, body: string): Promise<Record<string, unknown>> => postJson(captured, DETAIL_ROUTE, body)
 
 function sessionsWith(session: unknown): { get(id: string): unknown } {
-  return { get: (id: string) => id === 's1' ? session : undefined }
+  return { get: (id: string) => (id === 's1' ? session : undefined) }
 }
 
 function okSession(): object {
@@ -46,7 +46,13 @@ describe('watchDetailChannel gating', () => {
     assert.equal(watchDetailChannel(ctxOf({ connection: { fetch: {} }, sessions: sessionsWith(okSession()) }).ctx, BOUNDS).live, false)
     assert.equal(watchDetailChannel(ctxOf({ connection: { fetch: { register: () => () => {} } }, sessions: { get: 42 } }).ctx, BOUNDS).live, false)
     const rejecting = fakeCtx({
-      connection: { fetch: { register: () => { throw new Error('registration rejected') } } },
+      connection: {
+        fetch: {
+          register: () => {
+            throw new Error('registration rejected')
+          },
+        },
+      },
       sessions: sessionsWith(okSession()),
     })
     assert.equal(watchDetailChannel(rejecting.ctx, BOUNDS).live, false, 'a rejecting registry keeps the gate closed')
@@ -74,9 +80,7 @@ describe('the detail route', () => {
       connection: { fetch: { register: () => () => {} } },
       sessions: sessionsWith(okSession()),
       stateOf: () => state,
-      ...events === null ? {} : {
-        sessionQuery: { observeSession: () => Promise.resolve({ events, [Symbol.dispose]: () => {} }) },
-      },
+      ...(events === null ? {} : { sessionQuery: { observeSession: () => Promise.resolve({ events, [Symbol.dispose]: () => {} }) } }),
     })
   }
 
@@ -84,11 +88,11 @@ describe('the detail route', () => {
     const { ctx, captured } = liveCtx(undefined)
     watchDetailChannel(ctx, BOUNDS)
     for (const body of [null, 42, {}, { sessionId: 42 }, { sessionId: '' }]) {
-      const result = await call(captured, body) as { ok: boolean; error?: { code: string } }
+      const result = (await call(captured, body)) as { ok: boolean; error?: { code: string } }
       assert.equal(result.ok, false, `payload ${JSON.stringify(body)} rejected`)
       assert.equal(result.error?.code, 'dsh-context/bad-request')
     }
-    const raw = await callRaw(captured, 'not json') as { ok: boolean; error?: { code: string } }
+    const raw = (await callRaw(captured, 'not json')) as { ok: boolean; error?: { code: string } }
     assert.equal(raw.ok, false)
     assert.equal(raw.error?.code, 'dsh-context/bad-request')
   })
@@ -118,17 +122,21 @@ describe('the detail route', () => {
       sessionQuery: {
         observeSession: (id: string, opts: unknown) => {
           observedOptions = opts
-          return Promise.resolve(id === 'cold1'
-            ? { events, [Symbol.dispose]: () => { disposed++ } }
-            : null)
+          return Promise.resolve(
+            id === 'cold1'
+              ? {
+                  events,
+                  [Symbol.dispose]: () => {
+                    disposed++
+                  },
+                }
+              : null,
+          )
         },
       },
     })
     watchDetailChannel(ctx, BOUNDS)
-    const result = await call(captured, { sessionId: 'cold1' }) as {
-      ok: boolean
-      value: { rev: number; requests: unknown[]; nodes: unknown[]; head: { current: { total: number } } } | null
-    }
+    const result = (await call(captured, { sessionId: 'cold1' })) as { ok: boolean; value: { rev: number; requests: unknown[]; nodes: unknown[]; head: { current: { total: number } } } | null }
     assert.equal(result.ok, true)
     assert.ok(result.value !== null)
     assert.equal(result.value.requests.length, 1, 'the observed log folded')
@@ -145,17 +153,13 @@ describe('the detail route', () => {
       sessionQuery: { observeSession: () => Promise.resolve({ events: [events[1]] }) },
     })
     watchDetailChannel(bare.ctx, BOUNDS)
-    const bareResult = await call(bare.captured, { sessionId: 'cold1' }) as { ok: boolean; value: { nodes: unknown[] } | null }
+    const bareResult = (await call(bare.captured, { sessionId: 'cold1' })) as { ok: boolean; value: { nodes: unknown[] } | null }
     assert.equal(bareResult.ok, true)
     assert.equal(bareResult.value?.nodes.length, 1, 'an observation without a dispose face still serves')
   })
 
   test('a sessionQuery without the observe face (or a rejecting read) degrades cleanly', async () => {
-    const noFace = ctxOf({
-      connection: { fetch: { register: () => () => {} } },
-      sessions: sessionsWith(okSession()),
-      sessionQuery: {},
-    })
+    const noFace = ctxOf({ connection: { fetch: { register: () => () => {} } }, sessions: sessionsWith(okSession()), sessionQuery: {} })
     watchDetailChannel(noFace.ctx, BOUNDS)
     assert.deepEqual(await call(noFace.captured, { sessionId: 'cold' }), { ok: true, value: null })
     const rejecting = ctxOf({
@@ -164,7 +168,7 @@ describe('the detail route', () => {
       sessionQuery: { observeSession: () => Promise.reject(new Error('persistence down')) },
     })
     watchDetailChannel(rejecting.ctx, BOUNDS)
-    const result = await call(rejecting.captured, { sessionId: 'cold' }) as { ok: boolean; error: { code: string; message: string } }
+    const result = (await call(rejecting.captured, { sessionId: 'cold' })) as { ok: boolean; error: { code: string; message: string } }
     assert.equal(result.ok, false)
     assert.equal(result.error.code, 'gateway/internal')
     assert.equal(result.error.message, 'persistence down')
@@ -197,21 +201,21 @@ describe('the detail route', () => {
     const { state } = driveTimeline([userMessage(1, [{ type: 'text', text: 'hi' }], { kind: 'user' })])
     const live = liveCtx(state, [])
     watchDetailChannel(live.ctx, BOUNDS, { admit: <T>(_read: () => Promise<T>): Promise<T | undefined> => Promise.resolve(undefined) })
-    const refused = await call(live.captured, { sessionId: 's1' }) as { ok: boolean; value: unknown }
+    const refused = (await call(live.captured, { sessionId: 's1' })) as { ok: boolean; value: unknown }
     assert.deepEqual(refused, { ok: true, value: null }, 'a refused live seed answers the typed null')
 
     const admittedLive = liveCtx(state, liveEvents)
     watchDetailChannel(admittedLive.ctx, BOUNDS)
-    const served = await call(admittedLive.captured, { sessionId: 's1' }) as { ok: boolean; value: { nodes: unknown[] } | null }
+    const served = (await call(admittedLive.captured, { sessionId: 's1' })) as { ok: boolean; value: { nodes: unknown[] } | null }
     assert.equal(served.ok, true)
     assert.equal(served.value?.nodes.length, 2, 'an admitted live seed folds the observed log')
   })
 
-  test('serves the observed log\'s detail payload for the open session', async () => {
+  test("serves the observed log's detail payload for the open session", async () => {
     const { state } = driveTimeline(liveEvents)
     const { ctx, captured } = liveCtx(state, liveEvents)
     watchDetailChannel(ctx, BOUNDS)
-    const result = await call(captured, { sessionId: 's1' }) as { ok: true; value: { rev: number; requests: unknown[]; nodes: unknown[]; head: { current: { total: number } } } }
+    const result = (await call(captured, { sessionId: 's1' })) as { ok: true; value: { rev: number; requests: unknown[]; nodes: unknown[]; head: { current: { total: number } } } }
     assert.equal(result.ok, true)
     const reference = buildTimelineDetail(driveTimeline(liveEvents).state, BOUNDS)
     assert.deepStrictEqual(result.value, reference, 'the live detail is the full fold of the observed log')
@@ -225,7 +229,7 @@ describe('the detail route', () => {
     ])
     const live = liveCtx(state)
     watchDetailChannel(live.ctx, BOUNDS)
-    const liveHead = await call(live.captured, { sessionId: 's1', head: true }) as { ok: true; value: { rev: number; head: { current: { total: number } }; requests?: unknown } }
+    const liveHead = (await call(live.captured, { sessionId: 's1', head: true })) as { ok: true; value: { rev: number; head: { current: { total: number } }; requests?: unknown } }
     assert.equal(liveHead.ok, true)
     assert.equal(liveHead.value.rev, 2)
     assert.ok(liveHead.value.head.current.total > 0)
@@ -233,7 +237,7 @@ describe('the detail route', () => {
 
     const fresh = liveCtx(driveTimeline([header(1, { model: 'deepseek-v4-flash', provider: 'deepseek' })]).state)
     watchDetailChannel(fresh.ctx, BOUNDS)
-    const freshHead = await call(fresh.captured, { sessionId: 's1', head: true }) as { ok: true; value: { rev: number; head: { model?: unknown } } }
+    const freshHead = (await call(fresh.captured, { sessionId: 's1', head: true })) as { ok: true; value: { rev: number; head: { model?: unknown } } }
     assert.equal(freshHead.value.rev, 0)
     assert.equal(freshHead.value.head.model, 'deepseek-v4-flash')
 
@@ -241,26 +245,29 @@ describe('the detail route', () => {
       connection: { fetch: { register: () => () => {} } },
       sessions: sessionsWith(okSession()),
       stateOf: () => {},
-      sessionQuery: { observeSession: () => Promise.resolve({
-        revision: 'rev-1',
-        events: [
-          header(1, { model: 'deepseek-v4-flash', provider: 'deepseek' }),
-          userMessage(2, [{ type: 'text', text: 'hi' }], { kind: 'user' }),
-          assistantMessage(3, { turn: 1, step: 0, usage: { inputTokens: 10, outputTokens: 5 } }),
-        ],
-        [Symbol.dispose]: () => {},
-      }) },
+      sessionQuery: {
+        observeSession: () =>
+          Promise.resolve({
+            revision: 'rev-1',
+            events: [
+              header(1, { model: 'deepseek-v4-flash', provider: 'deepseek' }),
+              userMessage(2, [{ type: 'text', text: 'hi' }], { kind: 'user' }),
+              assistantMessage(3, { turn: 1, step: 0, usage: { inputTokens: 10, outputTokens: 5 } }),
+            ],
+            [Symbol.dispose]: () => {},
+          }),
+      },
       sessionPersistence: { backend: 'default' },
     })
     watchDetailChannel(cold.ctx, BOUNDS)
-    const coldHead = await call(cold.captured, { sessionId: 'cold1', head: true }) as { ok: true; value: { rev: number; head: { model?: unknown }; requests?: unknown } }
+    const coldHead = (await call(cold.captured, { sessionId: 'cold1', head: true })) as { ok: true; value: { rev: number; head: { model?: unknown }; requests?: unknown } }
     assert.equal(coldHead.ok, true)
     assert.ok(coldHead.value.head !== undefined)
     assert.equal(coldHead.value.requests, undefined, 'the cold head read serves the envelope only')
-    const full = await call(cold.captured, { sessionId: 'cold1' }) as { ok: true; value: { requests: unknown[] } }
+    const full = (await call(cold.captured, { sessionId: 'cold1' })) as { ok: true; value: { requests: unknown[] } }
     assert.equal(full.ok, true)
     assert.ok(Array.isArray(full.value.requests))
-    const cachedHead = await call(cold.captured, { sessionId: 'cold1', head: true }) as { ok: true; value: { rev: number; head?: unknown } }
+    const cachedHead = (await call(cold.captured, { sessionId: 'cold1', head: true })) as { ok: true; value: { rev: number; head?: unknown } }
     assert.equal(cachedHead.ok, true)
     assert.ok(cachedHead.value.head !== undefined)
 
@@ -268,14 +275,11 @@ describe('the detail route', () => {
       connection: { fetch: { register: () => () => {} } },
       sessions: sessionsWith(okSession()),
       stateOf: () => {},
-      sessionQuery: { observeSession: () => Promise.resolve({
-        events: [header(1, { model: 'deepseek-v4-flash', provider: 'deepseek' })],
-        [Symbol.dispose]: () => {},
-      }) },
+      sessionQuery: { observeSession: () => Promise.resolve({ events: [header(1, { model: 'deepseek-v4-flash', provider: 'deepseek' })], [Symbol.dispose]: () => {} }) },
       sessionPersistence: { backend: 'default' },
     })
     watchDetailChannel(unkeyed.ctx, BOUNDS)
-    const unkeyedHead = await call(unkeyed.captured, { sessionId: 'cold2', head: true }) as { ok: true; value: { rev: number; head: { model?: unknown } } }
+    const unkeyedHead = (await call(unkeyed.captured, { sessionId: 'cold2', head: true })) as { ok: true; value: { rev: number; head: { model?: unknown } } }
     assert.equal(unkeyedHead.ok, true)
     assert.equal(unkeyedHead.value.head.model, 'deepseek-v4-flash')
   })
@@ -290,7 +294,7 @@ describe('the detail route', () => {
       },
     })
     watchDetailChannel(throwingGet.ctx, BOUNDS)
-    const r1 = await call(throwingGet.captured, { sessionId: 's1' }) as { ok: boolean; error: { code: string; message: string } }
+    const r1 = (await call(throwingGet.captured, { sessionId: 's1' })) as { ok: boolean; error: { code: string; message: string } }
     assert.equal(r1.ok, false)
     assert.equal(r1.error.code, 'gateway/internal')
     assert.equal(r1.error.message, 'hostile sessions')
@@ -302,17 +306,13 @@ describe('the detail route', () => {
       },
     })
     watchDetailChannel(throwingState.ctx, BOUNDS)
-    const r2 = await call(throwingState.captured, { sessionId: 's1' }) as { ok: boolean; error: { message: string } }
+    const r2 = (await call(throwingState.captured, { sessionId: 's1' })) as { ok: boolean; error: { message: string } }
     assert.equal(r2.ok, false)
     assert.equal(r2.error.message, 'hostile registry')
 
-    const junkState = ctxOf({
-      connection: { fetch: { register: () => () => {} } },
-      sessions: sessionsWith(okSession()),
-      stateOf: () => ({ requests: null }),
-    })
+    const junkState = ctxOf({ connection: { fetch: { register: () => () => {} } }, sessions: sessionsWith(okSession()), stateOf: () => ({ requests: null }) })
     watchDetailChannel(junkState.ctx, BOUNDS)
-    const r3 = await call(junkState.captured, { sessionId: 's1', head: true }) as { ok: boolean }
+    const r3 = (await call(junkState.captured, { sessionId: 's1', head: true })) as { ok: boolean }
     assert.equal(r3.ok, false, 'a hostile unit state fails the head read it feeds')
 
     const stringThrow = ctxOf({
@@ -324,7 +324,7 @@ describe('the detail route', () => {
       },
     })
     watchDetailChannel(stringThrow.ctx, BOUNDS)
-    const r4 = await call(stringThrow.captured, { sessionId: 's1' }) as { ok: boolean; error: { message: string } }
+    const r4 = (await call(stringThrow.captured, { sessionId: 's1' })) as { ok: boolean; error: { message: string } }
     assert.equal(r4.ok, false)
     assert.equal(r4.error.message, 'string boom')
   })
@@ -347,7 +347,7 @@ describe('the cold fold (issue #145)', () => {
     const timerSpy = vi.spyOn(globalThis, 'setTimeout')
     try {
       watchDetailChannel(ctx, BOUNDS)
-      const result = await call(captured, { sessionId: 'cold1' }) as { ok: boolean; value: unknown }
+      const result = (await call(captured, { sessionId: 'cold1' })) as { ok: boolean; value: unknown }
       assert.equal(result.ok, true)
       const reference = buildTimelineDetail(driveTimeline(events).state, BOUNDS)
       assert.deepStrictEqual(result.value, reference, 'the yielding fold produces the identical payload')
@@ -362,14 +362,18 @@ describe('the cold fold (issue #145)', () => {
     const events = manyEvents(5)
     let eventReads = 0
     let disposed = 0
-    const { ctx, captured } = coldCtx(() => Promise.resolve({
-      revision: 'dev:ino:100:42:42',
-      get events() {
-        eventReads++
-        return events
-      },
-      [Symbol.dispose]: () => { disposed++ },
-    }))
+    const { ctx, captured } = coldCtx(() =>
+      Promise.resolve({
+        revision: 'dev:ino:100:42:42',
+        get events() {
+          eventReads++
+          return events
+        },
+        [Symbol.dispose]: () => {
+          disposed++
+        },
+      }),
+    )
     watchDetailChannel(ctx, BOUNDS)
     const first = await call(captured, { sessionId: 'cold1' })
     const second = await call(captured, { sessionId: 'cold1' })
@@ -382,14 +386,18 @@ describe('the cold fold (issue #145)', () => {
     const events = manyEvents(5)
     let eventReads = 0
     let revision: string | undefined = 'r1'
-    const { ctx, captured } = coldCtx(() => Promise.resolve({
-      get revision() { return revision },
-      get events() {
-        eventReads++
-        return events
-      },
-      [Symbol.dispose]: () => {},
-    }))
+    const { ctx, captured } = coldCtx(() =>
+      Promise.resolve({
+        get revision() {
+          return revision
+        },
+        get events() {
+          eventReads++
+          return events
+        },
+        [Symbol.dispose]: () => {},
+      }),
+    )
     watchDetailChannel(ctx, BOUNDS)
     await call(captured, { sessionId: 'cold1' })
     revision = 'r2'
@@ -403,14 +411,16 @@ describe('the cold fold (issue #145)', () => {
 
   test('the cache holds four sessions; the evicted oldest refolds, the kept newest re-serves', async () => {
     const reads = new Map<string, number>()
-    const { ctx, captured } = coldCtx(id => Promise.resolve({
-      revision: `r-${id}`,
-      get events() {
-        reads.set(id, (reads.get(id) ?? 0) + 1)
-        return manyEvents(5)
-      },
-      [Symbol.dispose]: () => {},
-    }))
+    const { ctx, captured } = coldCtx(id =>
+      Promise.resolve({
+        revision: `r-${id}`,
+        get events() {
+          reads.set(id, (reads.get(id) ?? 0) + 1)
+          return manyEvents(5)
+        },
+        [Symbol.dispose]: () => {},
+      }),
+    )
     watchDetailChannel(ctx, BOUNDS)
     for (const id of ['c1', 'c2', 'c3', 'c4', 'c5']) await call(captured, { sessionId: id })
     assert.deepEqual([...reads.values()], [1, 1, 1, 1, 1], 'every first read folded')
@@ -423,14 +433,15 @@ describe('the cold fold (issue #145)', () => {
   test('a swapped persistence instance and a remount never alias a stale payload', async () => {
     const events = manyEvents(5)
     let swappedReads = 0
-    const observe = (): Promise<unknown> => Promise.resolve({
-      revision: 'same-token-from-two-backends',
-      get events() {
-        swappedReads++
-        return events
-      },
-      [Symbol.dispose]: () => {},
-    })
+    const observe = (): Promise<unknown> =>
+      Promise.resolve({
+        revision: 'same-token-from-two-backends',
+        get events() {
+          swappedReads++
+          return events
+        },
+        [Symbol.dispose]: () => {},
+      })
     const first = coldCtx(observe, { backend: 'one' })
     watchDetailChannel(first.ctx, BOUNDS)
     await call(first.captured, { sessionId: 'cold1' })
@@ -440,14 +451,16 @@ describe('the cold fold (issue #145)', () => {
     assert.equal(swappedReads, 2, 'a replaced persistence invalidates every cached payload (the dsh trust tuple)')
 
     let remountReads = 0
-    const { ctx, captured } = coldCtx(() => Promise.resolve({
-      revision: 'r1',
-      get events() {
-        remountReads++
-        return events
-      },
-      [Symbol.dispose]: () => {},
-    }))
+    const { ctx, captured } = coldCtx(() =>
+      Promise.resolve({
+        revision: 'r1',
+        get events() {
+          remountReads++
+          return events
+        },
+        [Symbol.dispose]: () => {},
+      }),
+    )
     watchDetailChannel(ctx, BOUNDS)
     await call(captured, { sessionId: 'cold1' })
     watchDetailChannel(ctx, BOUNDS)
@@ -463,7 +476,7 @@ describe('createDetailGate projection reads', () => {
     const registry = vi.fn(() => 'registry')
     const gate = createDetailGate(ctxOf({ stateOf: registry }).ctx)
     const session = {}
-    gate.retain('contextTimeline', Promise.resolve({ stateOf: (s: unknown) => s === session ? 'handle' : 'other' }))
+    gate.retain('contextTimeline', Promise.resolve({ stateOf: (s: unknown) => (s === session ? 'handle' : 'other') }))
     await flush()
     assert.equal(gate.stateOf(session, 'contextTimeline'), 'handle')
     assert.equal(registry.mock.calls.length, 0)
@@ -512,7 +525,11 @@ describe('createDetailGate projection reads', () => {
     const error = vi.fn()
     const gate = createDetailGate(ctxOf({ stateOf: () => 'registry', logger: { error } }).ctx)
     const rejected = new Error('hostile then')
-    gate.retain('contextTimeline', { then() { throw rejected } })
+    gate.retain('contextTimeline', {
+      then() {
+        throw rejected
+      },
+    })
     await flush()
     assert.deepEqual(error.mock.calls, [[rejected]])
     assert.equal(gate.stateOf({}, 'contextTimeline'), 'registry')
@@ -527,6 +544,8 @@ describe('detail payload cache idle sweep', () => {
     await new Promise(resolve => setTimeout(resolve, 20))
     await call(fake.captured, {})
     fake.dispose()
-    assert.doesNotThrow(() => { fake.dispose() })
+    assert.doesNotThrow(() => {
+      fake.dispose()
+    })
   })
 })

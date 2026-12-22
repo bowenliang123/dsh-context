@@ -18,8 +18,7 @@ type LayoutEl = HTMLElement & { __clientW?: number; __scrollL?: number; __scroll
 let saved: [string, PropertyDescriptor | undefined][] = []
 
 beforeAll(() => {
-  saved = (['scrollWidth', 'clientWidth', 'scrollLeft'] as const)
-    .map((name): [string, PropertyDescriptor | undefined] => [name, Object.getOwnPropertyDescriptor(HTMLElement.prototype, name)])
+  saved = (['scrollWidth', 'clientWidth', 'scrollLeft'] as const).map((name): [string, PropertyDescriptor | undefined] => [name, Object.getOwnPropertyDescriptor(HTMLElement.prototype, name)])
   Object.defineProperty(HTMLElement.prototype, 'scrollWidth', {
     configurable: true,
     get(this: LayoutEl): number {
@@ -33,14 +32,20 @@ beforeAll(() => {
   })
   Object.defineProperty(HTMLElement.prototype, 'clientWidth', {
     configurable: true,
-    get(this: LayoutEl): number { return this.__clientW ?? viewport.clientW },
+    get(this: LayoutEl): number {
+      return this.__clientW ?? viewport.clientW
+    },
   })
   Object.defineProperty(HTMLElement.prototype, 'scrollLeft', {
     configurable: true,
-    get(this: LayoutEl): number { return this.__scrollL ?? 0 },
+    get(this: LayoutEl): number {
+      return this.__scrollL ?? 0
+    },
     set(this: LayoutEl, v: number) {
       this.__scrollL = Math.max(0, Math.min(v, Math.max(0, this.scrollWidth - this.clientWidth)))
-      queueMicrotask(() => { if (this.isConnected) this.dispatchEvent(new Event('scroll')) })
+      queueMicrotask(() => {
+        if (this.isConnected) this.dispatchEvent(new Event('scroll'))
+      })
     },
   })
 })
@@ -53,11 +58,7 @@ afterAll(() => {
 })
 
 function req(seq: number, over: Partial<RequestRecord> = {}): RequestRecord {
-  return {
-    time: 1700000000000 + seq * 60000, seq, turn: 1, step: seq - 1,
-    system: 100, tools: 50, user: 30, inject: 20, assistant: 40, tool: 60, total: 300,
-    ...over,
-  }
+  return { time: 1700000000000 + seq * 60000, seq, turn: 1, step: seq - 1, system: 100, tools: 50, user: 30, inject: 20, assistant: 40, tool: 60, total: 300, ...over }
 }
 
 interface Spies {
@@ -74,12 +75,24 @@ function makeSpies(): { spies: Spies; handlers: Pick<TimelineChartProps, 'onSele
   return {
     spies,
     handlers: {
-      onSelect: s => { spies.select.push(s) },
-      onHover: s => { spies.hover.push(s) },
-      onHoverTurn: t => { spies.hoverTurn.push(t) },
-      onPickTurn: t => { spies.pickTurn.push(t) },
-      onFocusTurnHandled: () => { spies.focusHandled++ },
-      onFocusSeqHandled: () => { spies.seqFocusHandled++ },
+      onSelect: s => {
+        spies.select.push(s)
+      },
+      onHover: s => {
+        spies.hover.push(s)
+      },
+      onHoverTurn: t => {
+        spies.hoverTurn.push(t)
+      },
+      onPickTurn: t => {
+        spies.pickTurn.push(t)
+      },
+      onFocusTurnHandled: () => {
+        spies.focusHandled++
+      },
+      onFocusSeqHandled: () => {
+        spies.seqFocusHandled++
+      },
     },
   }
 }
@@ -109,21 +122,23 @@ function bars(container: HTMLElement): HTMLElement[] {
 
 function assertColor(actual: string, hex: string): void {
   const n = parseInt(hex.slice(1), 16)
-  const rgb = `rgb(${n >> 16 & 255}, ${n >> 8 & 255}, ${n & 255})`
+  const rgb = `rgb(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255})`
   assert.ok(actual === hex || actual === rgb, `expected ${actual} to be ${hex}`)
 }
 
 async function scrollTo(el: LayoutEl, v: number): Promise<void> {
-  await act(async () => { el.scrollLeft = v })
+  await act(async () => {
+    el.scrollLeft = v
+  })
   await flush()
 }
 
 async function scrollEvent(el: Element): Promise<void> {
-  await act(async () => { el.dispatchEvent(new Event('scroll')) })
+  await act(async () => {
+    el.dispatchEvent(new Event('scroll'))
+  })
   await flush()
 }
 
-export {
-  BAR_CELL, CHART_H, TimelineChart, assertColor, bars, kit, makeSpies, propsOf, req, scrollEvent, scrollTo, viewport,
-}
+export { BAR_CELL, CHART_H, TimelineChart, assertColor, bars, kit, makeSpies, propsOf, req, scrollEvent, scrollTo, viewport }
 export type { LayoutEl }

@@ -1,7 +1,7 @@
-import { asRecord } from './services'
+import type { FleetSummaryMember } from '../shared/types'
 import type { AgentForest, AgentNode } from './agentTree'
 import { projectionOf, type SessionStandardProps } from './seats'
-import type { FleetSummaryMember } from '../shared/types'
+import { asRecord } from './services'
 
 export interface FleetTeamMember {
   id: string
@@ -37,13 +37,7 @@ function memberOf(value: unknown): FleetTeamMember | null {
   if (typeof rec.name !== 'string' || rec.name === '') return null
   if (rec.role !== 'lead' && rec.role !== 'teammate') return null
   if (rec.phase !== 'provisioning' && rec.phase !== 'active' && rec.phase !== 'failed') return null
-  return {
-    id: rec.id,
-    name: rec.name,
-    role: rec.role,
-    phase: rec.phase,
-    ...typeof rec.error === 'string' && rec.error !== '' ? { error: rec.error } : {},
-  }
+  return { id: rec.id, name: rec.name, role: rec.role, phase: rec.phase, ...(typeof rec.error === 'string' && rec.error !== '' ? { error: rec.error } : {}) }
 }
 
 function stringsOf(value: unknown): string[] {
@@ -62,8 +56,8 @@ function taskOf(value: unknown): FleetTeamTask | null {
     subject: rec.subject,
     description: typeof rec.description === 'string' ? rec.description : '',
     status: rec.status,
-    ...typeof rec.ownerId === 'string' && rec.ownerId !== '' ? { ownerId: rec.ownerId } : {},
-    ...typeof rec.ownerName === 'string' && rec.ownerName !== '' ? { ownerName: rec.ownerName } : {},
+    ...(typeof rec.ownerId === 'string' && rec.ownerId !== '' ? { ownerId: rec.ownerId } : {}),
+    ...(typeof rec.ownerName === 'string' && rec.ownerName !== '' ? { ownerName: rec.ownerName } : {}),
     blockedBy: stringsOf(rec.blockedBy),
     writeScopes: stringsOf(rec.writeScopes),
     ready: rec.ready === true,
@@ -82,8 +76,7 @@ export function teamOf(value: unknown, catalog?: unknown, rootId?: string): Flee
       if (member !== null) members.push(member)
     }
   } else {
-    if (typeof rootId === 'string' && rootId !== '')
-      members.push({ id: rootId, name: 'lead', role: 'lead', phase: 'active' })
+    if (typeof rootId === 'string' && rootId !== '') members.push({ id: rootId, name: 'lead', role: 'lead', phase: 'active' })
     if (Array.isArray(catalog)) {
       for (const entry of catalog) {
         const member = catalogMemberOf(entry)
@@ -98,7 +91,7 @@ export function teamOf(value: unknown, catalog?: unknown, rootId?: string): Flee
       if (task !== null) tasks.push(task)
     }
   }
-  return { members, tasks, ...typeof rec.failure === 'string' && rec.failure !== '' ? { failure: rec.failure } : {} }
+  return { members, tasks, ...(typeof rec.failure === 'string' && rec.failure !== '' ? { failure: rec.failure } : {}) }
 }
 
 function teammateOf(id: string, name: string, phase: FleetTeamMember['phase']): FleetTeamMember {
@@ -121,8 +114,7 @@ export function teamOfProjection(props: SessionStandardProps, sessionId: string 
 
 export function teamMemberOf(team: FleetTeam | null, sessionId: string): FleetTeamMember | null {
   if (team === null) return null
-  for (const member of team.members)
-    if (member.id === sessionId) return member
+  for (const member of team.members) if (member.id === sessionId) return member
   return null
 }
 
@@ -134,12 +126,10 @@ export function teammateNameOf(team: FleetTeam | null, node: AgentNode): string 
 
 export function memberIdByName(team: FleetTeam | null, name: string | undefined): string | undefined {
   if (team === null || name === undefined) return undefined
-  for (const member of team.members)
-    if (member.name === name) return member.id
+  for (const member of team.members) if (member.name === name) return member.id
   const head = name.split('/')[0]
   if (head === '' || head === name) return undefined
-  for (const member of team.members)
-    if (member.name === head) return member.id
+  for (const member of team.members) if (member.name === head) return member.id
   return undefined
 }
 

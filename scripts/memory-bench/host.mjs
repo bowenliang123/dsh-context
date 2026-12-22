@@ -3,9 +3,9 @@ import { createHash } from 'node:crypto'
 import { stat } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { join, resolve } from 'node:path'
-import { pathToFileURL } from 'node:url'
 import { performance, monitorEventLoopDelay } from 'node:perf_hooks'
 import { scheduler } from 'node:timers/promises'
+import { pathToFileURL } from 'node:url'
 import { filesOf } from './hashing.mjs'
 
 const required = name => {
@@ -59,11 +59,7 @@ await ctx.plugin(SessionTurnOutlinePlugin)
 await ctx.plugin(TokenMeter)
 await ctx.plugin(AgentLoop, { agents: [] })
 const dispose = () => {}
-ctx.provide('typert', {
-  lookups: { configure: () => dispose },
-  contexts: { configureHost: () => dispose },
-  resources: { register: () => dispose },
-})
+ctx.provide('typert', { lookups: { configure: () => dispose }, contexts: { configureHost: () => dispose }, resources: { register: () => dispose } })
 ctx.provide('fileUploads', { registerAgentResolver: () => dispose })
 ctx.provide('agentDefaultModel', { currentSelection: () => ({ provider: 'bench', model: 'bench' }) })
 ctx.provide('workspaceRegistry', { list: () => [], archivedSessionIds: [] })
@@ -71,7 +67,9 @@ ctx.provide('connection', {
   fetch: {
     register: route => {
       routes.set(route.path, route)
-      return () => { routes.delete(route.path) }
+      return () => {
+        routes.delete(route.path)
+      }
     },
   },
 })
@@ -105,8 +103,7 @@ await ctx.plugin(plugin, {})
 const bootMs = performance.now() - started
 
 const deadline = performance.now() + 30000
-while ((!routes.has('/api/dsh-context/overview') || !routes.has('/api/dsh-context/heads')
-  || !routes.has('/api/dsh-context/snapshot')) && performance.now() < deadline) {
+while ((!routes.has('/api/dsh-context/overview') || !routes.has('/api/dsh-context/heads') || !routes.has('/api/dsh-context/snapshot')) && performance.now() < deadline) {
   await scheduler.wait(5)
 }
 for (const path of ['/api/dsh-context/overview', '/api/dsh-context/heads', '/api/dsh-context/snapshot']) {
@@ -116,11 +113,7 @@ for (const path of ['/api/dsh-context/overview', '/api/dsh-context/heads', '/api
 const call = async (path, body) => {
   const route = routes.get(path)
   const before = performance.now()
-  const response = await route.fetch(new Request(`http://bench.local${path}`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify(body),
-  }))
+  const response = await route.fetch(new Request(`http://bench.local${path}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }))
   const text = await response.text()
   const elapsed = performance.now() - before
   const parsed = JSON.parse(text)
@@ -136,9 +129,7 @@ const coverageDeadline = performance.now() + Number(process.env.DSH_BENCH_COVERA
 for (;;) {
   const result = await call('/api/dsh-context/overview', { part: 'summary', scope, sort: 'recent', page: 0 })
   summary = result.value.summary
-  if (summary.coverage.complete && summary.coverage.total === expectedCount
-    && summary.coverage.covered + summary.coverage.unsupported === expectedCount
-    && summary.sessionsTotal > 0) {
+  if (summary.coverage.complete && summary.coverage.total === expectedCount && summary.coverage.covered + summary.coverage.unsupported === expectedCount && summary.sessionsTotal > 0) {
     firstCompleteOverviewMs = performance.now() - overviewStarted
     break
   }
@@ -150,10 +141,17 @@ const semantic = createHash('sha256')
 const canonical = value => {
   if (Array.isArray(value)) return value.map(canonical)
   if (value === null || typeof value !== 'object') return value
-  return Object.fromEntries(Object.keys(value).filter(key => key !== 'revision').sort()
-    .map(key => [key, canonical(value[key])]))
+  return Object.fromEntries(
+    Object.keys(value)
+      .filter(key => key !== 'revision')
+      .sort()
+      .map(key => [key, canonical(value[key])]),
+  )
 }
-const digestOf = value => createHash('sha256').update(JSON.stringify(canonical(value))).digest('hex')
+const digestOf = value =>
+  createHash('sha256')
+    .update(JSON.stringify(canonical(value)))
+    .digest('hex')
 semantic.update(JSON.stringify(canonical(summary)))
 const semanticParts = { summary: digestOf(summary), days: '', tally: '', pages: '', heads: '', snapshot: '' }
 const daysResult = await call('/api/dsh-context/overview', { part: 'days', scope, sort: 'recent', page: 0 })
@@ -187,16 +185,13 @@ if (pageIds.length !== expectedRows || new Set(pageIds).size !== expectedRows) {
 }
 
 const ids = Array.from({ length: expectedCount }, (_, rank) => `bench-${String(rank).padStart(5, '0')}`)
-const mandatoryRanks = new Set([0, 1, 30, Math.min(500, expectedCount - 1), Math.min(1000, expectedCount - 1),
-  Math.min(1100, expectedCount - 1), expectedCount - 1])
+const mandatoryRanks = new Set([0, 1, 30, Math.min(500, expectedCount - 1), Math.min(1000, expectedCount - 1), Math.min(1100, expectedCount - 1), expectedCount - 1])
 for (let rank = 0; mandatoryRanks.size < 64; rank++) mandatoryRanks.add(rank)
 const selectedRanks = [...mandatoryRanks].slice(0, 64)
 if (selectedRanks.length !== 64) throw new Error(`selected ${selectedRanks.length} of 64 head ids`)
 const selected = selectedRanks.map(rank => ids[rank])
 const { sessionShape } = await import(pathToFileURL(join(dshRoot, 'benchmarks/session-corpus/corpus-shape.ts')).href)
-const foldClasses = new Set(selectedRanks.map(rank => sessionShape(rank, expectedCount).events > 30000
-  ? 'worker'
-  : sessionShape(rank, expectedCount).events > 2000 ? 'sliced' : 'small'))
+const foldClasses = new Set(selectedRanks.map(rank => (sessionShape(rank, expectedCount).events > 30000 ? 'worker' : sessionShape(rank, expectedCount).events > 2000 ? 'sliced' : 'small')))
 for (const expected of ['small', 'sliced', 'worker']) {
   if (!foldClasses.has(expected)) throw new Error(`missing ${expected} head class`)
 }
@@ -234,12 +229,7 @@ if (process.env.DSH_BENCH_HISTORY !== '0' && routes.has('/api/dsh-context/histor
     const samples = []
     const seen = new Set()
     for (;;) {
-      const result = await call('/api/dsh-context/history', {
-        sessionId: historyId,
-        part,
-        limit: 1_000,
-        ...cursor,
-      })
+      const result = await call('/api/dsh-context/history', { sessionId: historyId, part, limit: 1_000, ...cursor })
       const value = result.value
       if (value === null || value === undefined || Array.isArray(value.rows) !== true) {
         throw new Error(`history ${part} returned no rows`)
@@ -251,19 +241,11 @@ if (process.env.DSH_BENCH_HISTORY !== '0' && routes.has('/api/dsh-context/histor
       samples.push(result.ms)
       total = value.total
       for (const [index, row] of value.rows.entries()) {
-        const key = part === 'requests'
-          ? String(row.seq)
-          : part === 'events' || part === 'milestones'
-            ? String(row.kind) + ':' + String(row.seq) + ':' + String(row.ord)
-            : String(value.first + index)
+        const key = part === 'requests' ? String(row.seq) : part === 'events' || part === 'milestones' ? String(row.kind) + ':' + String(row.seq) + ':' + String(row.ord) : String(value.first + index)
         if (seen.has(key)) throw new Error(`history ${part} returned duplicate ${key}`)
         seen.add(key)
       }
-      cursor = value.beforeSeq !== undefined
-        ? { beforeSeq: value.beforeSeq }
-        : value.beforeIndex !== undefined
-          ? { beforeIndex: value.beforeIndex }
-          : undefined
+      cursor = value.beforeSeq !== undefined ? { beforeSeq: value.beforeSeq } : value.beforeIndex !== undefined ? { beforeIndex: value.beforeIndex } : undefined
       if (cursor === undefined) break
       if (pages > 2_000) throw new Error(`history ${part} page walk did not terminate`)
     }
@@ -292,12 +274,7 @@ const collect = async () => {
   return { rssBytes: memory.rss, heapUsedBytes: memory.heapUsed, heapTotalBytes: memory.heapTotal, externalBytes: memory.external }
 }
 const activeMemory = await collect()
-const loopStats = () => ({
-  p95Ms: loop.percentile(95) / 1e6,
-  p99Ms: loop.percentile(99) / 1e6,
-  maxMs: loop.max / 1e6,
-  meanMs: loop.mean / 1e6,
-})
+const loopStats = () => ({ p95Ms: loop.percentile(95) / 1e6, p99Ms: loop.percentile(99) / 1e6, maxMs: loop.max / 1e6, meanMs: loop.mean / 1e6 })
 const activeLoop = loopStats()
 loop.reset()
 await scheduler.wait(idleMs)
@@ -305,12 +282,15 @@ const idleMemory = await collect()
 const idleLoop = loopStats()
 await ctx.fiber.dispose()
 
-const files = await Promise.all((await filesOf(join(workRoot, 'storages', 'dsh-context'), true))
-  .map(async path => ({ path, bytes: (await stat(path)).size })))
-const peakWorkingSetBytes = process.platform === 'win32'
-  ? Number(execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command',
-    `(Get-CimInstance Win32_Process -Filter "ProcessId = ${process.pid}").PeakWorkingSetSize`], { encoding: 'utf8' }).trim()) * 1024
-  : process.resourceUsage().maxRSS * 1024
+const files = await Promise.all((await filesOf(join(workRoot, 'storages', 'dsh-context'), true)).map(async path => ({ path, bytes: (await stat(path)).size })))
+const peakWorkingSetBytes =
+  process.platform === 'win32'
+    ? Number(
+        execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', `(Get-CimInstance Win32_Process -Filter "ProcessId = ${process.pid}").PeakWorkingSetSize`], {
+          encoding: 'utf8',
+        }).trim(),
+      ) * 1024
+    : process.resourceUsage().maxRSS * 1024
 const report = {
   mode,
   node: process.version,
@@ -333,14 +313,11 @@ const report = {
   semanticSha256: semantic.digest('hex'),
   semanticParts,
   history,
-  pageIdsSha256: createHash('sha256').update([...pageIds].sort().join('\n')).digest('hex'),
+  pageIdsSha256: createHash('sha256')
+    .update([...pageIds].sort().join('\n'))
+    .digest('hex'),
   coverage: summary.coverage,
-  summary: {
-    sessions: summary.sessions,
-    sessionsTotal: summary.sessionsTotal,
-    tokens: summary.tokens,
-    turns: summary.turns,
-  },
+  summary: { sessions: summary.sessions, sessionsTotal: summary.sessionsTotal, tokens: summary.tokens, turns: summary.turns },
   activeMemory,
   idleMemory,
   activeLoop,

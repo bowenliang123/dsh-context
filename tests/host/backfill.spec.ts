@@ -1,29 +1,21 @@
 import assert from 'node:assert/strict'
-import { describe, test } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
 import { interruptedTurnClosers, type SessionEvent } from '@deepseek-ai/dsh-session'
+import { describe, test } from 'vitest'
 import { BACKFILL_ROUTE, watchActivityBackfill } from '../../src/host/backfill'
-import { arm, captureLogs, coldFaces, connectionOf, FAST_PACING, fakeState, trigger, unsupportedFormatError, until, type RouteBox } from './helpers/backfill'
-import { assertTextIncludesAll } from '../assertions'
 import type { ColdReadGate } from '../../src/host/coldRead'
+import { assertTextIncludesAll } from '../assertions'
+import { arm, captureLogs, coldFaces, connectionOf, FAST_PACING, fakeState, trigger, unsupportedFormatError, until, type RouteBox } from './helpers/backfill'
 
 const settle = (ms = 30): Promise<void> => new Promise(resolve => setTimeout(resolve, ms))
 
 function crashTailEvents(filler: number): SessionEvent[] {
-  const events: SessionEvent[] = Array.from({ length: filler }, (_, seq) => ({
-    type: 'todo/write', seq, time: seq + 1, data: {},
-  })) as unknown as SessionEvent[]
+  const events: SessionEvent[] = Array.from({ length: filler }, (_, seq) => ({ type: 'todo/write', seq, time: seq + 1, data: {} })) as unknown as SessionEvent[]
   const base = filler
   const tail = [
     { type: 'turn/start', seq: base, time: base + 1, data: { turn: 1 } },
     { type: 'step/start', seq: base + 1, time: base + 2, data: { turn: 1, step: 1 } },
-    {
-      type: 'user/message',
-      seq: base + 2,
-      time: base + 3,
-      data: { id: 'u1', role: 'user', content: [{ type: 'text', text: 'run it' }], source: { kind: 'user' } },
-      surfaceOp: 'append',
-    },
+    { type: 'user/message', seq: base + 2, time: base + 3, data: { id: 'u1', role: 'user', content: [{ type: 'text', text: 'run it' }], source: { kind: 'user' } }, surfaceOp: 'append' },
     {
       type: 'assistant/message',
       seq: base + 3,
@@ -31,39 +23,24 @@ function crashTailEvents(filler: number): SessionEvent[] {
       data: {
         turn: 1,
         step: 1,
-        message: {
-          id: 'a1',
-          role: 'assistant',
-          content: [{ type: 'tool-call', id: 'c1', name: 'bash', arguments: '{"command":"true"}' }],
-          source: { kind: 'model', provider: 'p', model: 'm' },
-        },
+        message: { id: 'a1', role: 'assistant', content: [{ type: 'tool-call', id: 'c1', name: 'bash', arguments: '{"command":"true"}' }], source: { kind: 'model', provider: 'p', model: 'm' } },
         stream: [],
         usage: { inputTokens: 1, outputTokens: 1 },
       },
       surfaceOp: 'append',
     },
-    {
-      type: 'tool/call',
-      seq: base + 4,
-      time: base + 5,
-      data: { turn: 1, step: 1, callId: 'c1', name: 'bash', arguments: '{"command":"true"}' },
-    },
+    { type: 'tool/call', seq: base + 4, time: base + 5, data: { turn: 1, step: 1, callId: 'c1', name: 'bash', arguments: '{"command":"true"}' } },
   ]
-  return [...events, ...tail as unknown as SessionEvent[]]
+  return [...events, ...(tail as unknown as SessionEvent[])]
 }
 
 function fakePersistence(events: SessionEvent[], stat?: (id: string) => Promise<unknown>, opened?: string[]) {
   return {
     open: async (id: string) => {
       opened?.push(id)
-      return {
-        header: { id, version: 1, createdAt: 1, cwd: `/repo/${id}`, isSeeded: false },
-        inheritedEventCount: 0,
-        read: async () => ({ events }),
-        close: async () => {},
-      }
+      return { header: { id, version: 1, createdAt: 1, cwd: `/repo/${id}`, isSeeded: false }, inheritedEventCount: 0, read: async () => ({ events }), close: async () => {} }
     },
-    ...stat === undefined ? {} : { stat },
+    ...(stat === undefined ? {} : { stat }),
   }
 }
 
@@ -79,7 +56,13 @@ describe('watchActivityBackfill', () => {
     for (const connection of [
       { notFetch: true },
       { fetch: { notRegister: true } },
-      { fetch: { register: () => { throw new Error('registry hostile') } } },
+      {
+        fetch: {
+          register: () => {
+            throw new Error('registry hostile')
+          },
+        },
+      },
     ]) {
       const ctx = new Context()
       const state = fakeState([{ header: { id: 'a', cwd: '/repo/a' } }])
@@ -101,17 +84,24 @@ describe('watchActivityBackfill', () => {
     ctx.provide('appReady', {
       onReady: (listener: () => void) => {
         ready = listener
-        return () => { cancelled = true }
+        return () => {
+          cancelled = true
+        }
       },
     })
     let started = 0
-    const handle = watchActivityBackfill(ctx, undefined, undefined, { autoStart: true, onStart: () => { started++ } })
+    const handle = watchActivityBackfill(ctx, undefined, undefined, {
+      autoStart: true,
+      onStart: () => {
+        started++
+      },
+    })
     await settle()
     assert.equal(started, 0, 'catalog warm-up waits for readiness too')
     assert.deepEqual(state.coldReads, [], 'startup work waits for the readiness commit')
     assert.equal(typeof ready, 'function')
     ;(ready as unknown as () => void)()
-    await until(() => state.coldSnapshots.length === 1 ? true : undefined, 'readiness started the cold fold')
+    await until(() => (state.coldSnapshots.length === 1 ? true : undefined), 'readiness started the cold fold')
     assert.equal(started, 1)
     handle()
     assert.equal(cancelled, true, 'the readiness listener is disposed with backfill')
@@ -122,9 +112,13 @@ describe('watchActivityBackfill', () => {
     const ctx = new Context()
     const state = fakeState([{ header: { id: 'a', cwd: '/repo/a' } }])
     coldFaces(ctx, state)
-    ctx.provide('appReady', { onReady: () => { throw new Error('not ready') } })
+    ctx.provide('appReady', {
+      onReady: () => {
+        throw new Error('not ready')
+      },
+    })
     const handle = watchActivityBackfill(ctx, undefined, FAST_PACING, { autoStart: true })
-    await until(() => state.coldSnapshots.length === 1 ? true : undefined, 'the readiness failure did not block startup')
+    await until(() => (state.coldSnapshots.length === 1 ? true : undefined), 'the readiness failure did not block startup')
     handle()
   })
 
@@ -140,9 +134,9 @@ describe('watchActivityBackfill', () => {
       },
     }
     const handle = watchActivityBackfill(ctx, gate, FAST_PACING, { autoStart: true })
-    await until(() => admissions === 1 && !handle.coverage().running ? true : undefined, 'the default retry was scheduled')
+    await until(() => (admissions === 1 && !handle.coverage().running ? true : undefined), 'the default retry was scheduled')
     handle.request()
-    await until(() => state.coldSnapshots.length === 1 ? true : undefined, 'the manual nudge completed without waiting for the timer')
+    await until(() => (state.coldSnapshots.length === 1 ? true : undefined), 'the manual nudge completed without waiting for the timer')
     handle()
   })
 
@@ -152,8 +146,13 @@ describe('watchActivityBackfill', () => {
     state.served.add('a')
     coldFaces(ctx, state)
     let changes = 0
-    const handle = watchActivityBackfill(ctx, undefined, FAST_PACING, { autoStart: true, onChange: () => { changes++ } })
-    await until(() => changes > 0 ? true : undefined, 'the warm pass published its completion')
+    const handle = watchActivityBackfill(ctx, undefined, FAST_PACING, {
+      autoStart: true,
+      onChange: () => {
+        changes++
+      },
+    })
+    await until(() => (changes > 0 ? true : undefined), 'the warm pass published its completion')
     handle()
     assert.deepEqual(state.coldReads, [])
   })
@@ -164,14 +163,16 @@ describe('watchActivityBackfill', () => {
     const state = fakeState(listed)
     coldFaces(ctx, state)
     const handle = watchActivityBackfill(ctx, undefined, FAST_PACING, { autoStart: true })
-    await until(() => state.coldSnapshots.length === 1 ? true : undefined, 'startup folded the first session')
+    await until(() => (state.coldSnapshots.length === 1 ? true : undefined), 'startup folded the first session')
     state.served.add('a')
     listed.push({ header: { id: 'b', cwd: '/repo/b' } })
     let observed = 0
-    ctx.on('session/disposed', () => { observed++ })
+    ctx.on('session/disposed', () => {
+      observed++
+    })
     ctx.emit('session/disposed', { id: 'b' } as never)
     assert.equal(observed, 1, 'the test context emits the lifecycle event')
-    await until(() => state.coldSnapshots.length === 2 ? true : undefined, 'disposal scheduled the new cold session')
+    await until(() => (state.coldSnapshots.length === 2 ? true : undefined), 'disposal scheduled the new cold session')
     handle()
     assert.deepEqual(state.coldSnapshots, ['a', 'b'])
   })
@@ -188,7 +189,7 @@ describe('watchActivityBackfill', () => {
       },
     }
     const handle = watchActivityBackfill(ctx, gate, FAST_PACING, { autoStart: true, retryBaseMs: 2 })
-    await until(() => state.coldSnapshots.length === 1 ? true : undefined, 'the host resumed the paused startup pass')
+    await until(() => (state.coldSnapshots.length === 1 ? true : undefined), 'the host resumed the paused startup pass')
     handle()
     assert.ok(admissions >= 2)
     assert.equal(handle.coverage().complete, true)
@@ -206,7 +207,7 @@ describe('watchActivityBackfill', () => {
       },
     }
     const handle = watchActivityBackfill(ctx, gate, FAST_PACING, { autoStart: true, retryBaseMs: 0 })
-    await until(() => admissions >= 11 ? true : undefined, 'the bounded retries ran')
+    await until(() => (admissions >= 11 ? true : undefined), 'the bounded retries ran')
     await settle()
     assert.equal(admissions, 11)
     assert.equal(handle.coverage().complete, false)
@@ -236,10 +237,7 @@ describe('watchActivityBackfill', () => {
 
   test('the probe passes its keys: a served row skips the cold read while a version-stale activity-only row refolds', async () => {
     const ctx = new Context()
-    const state = fakeState([
-      { header: { id: 'b', cwd: '/repo/b' } },
-      { header: { id: 'stale', cwd: '/repo/stale' } },
-    ])
+    const state = fakeState([{ header: { id: 'b', cwd: '/repo/b' } }, { header: { id: 'stale', cwd: '/repo/stale' } }])
     const route = arm(ctx, state, {
       sessionProjectionCache: {
         cachedSnapshot: (header: { id: string }, keys?: unknown) => {
@@ -255,7 +253,7 @@ describe('watchActivityBackfill', () => {
     })
     const dispose = watchActivityBackfill(ctx)
     await trigger(route)
-    await until(() => state.coldSnapshots.length === 1 ? true : undefined, 'the stale session refolded')
+    await until(() => (state.coldSnapshots.length === 1 ? true : undefined), 'the stale session refolded')
     await settle(40)
     dispose()
     assert.deepEqual(state.coldReads, ['stale'], 'the served row skips the cold read; the version-stale timeline row does not')
@@ -267,17 +265,26 @@ describe('watchActivityBackfill', () => {
     const state = fakeState({ not: 'an array' })
     let listed = 0
     const route = arm(ctx, state, {
-      sessionQuery: { listSessions: async () => { listed++; return state.listed } },
+      sessionQuery: {
+        listSessions: async () => {
+          listed++
+          return state.listed
+        },
+      },
     })
     const lines = captureLogs(ctx)
     const dispose = watchActivityBackfill(ctx)
     await trigger(route)
-    await until(() => listed === 1 ? true : undefined, 'the corpus was listed')
+    await until(() => (listed === 1 ? true : undefined), 'the corpus was listed')
     await settle()
     dispose()
     assert.deepEqual(state.coldReads, [])
     assert.deepEqual(state.coldSnapshots, [])
-    assert.deepEqual(lines.filter(l => l.text.includes('backfilled')), [], 'a non-list answer ends the pass without a fold line')
+    assert.deepEqual(
+      lines.filter(l => l.text.includes('backfilled')),
+      [],
+      'a non-list answer ends the pass without a fold line',
+    )
   })
 
   test('a fully-served corpus folds nothing and logs no backfilled line', async () => {
@@ -286,36 +293,46 @@ describe('watchActivityBackfill', () => {
     state.served.add('a')
     let listed = 0
     const route = arm(ctx, state, {
-      sessionQuery: { listSessions: async () => { listed++; return state.listed } },
+      sessionQuery: {
+        listSessions: async () => {
+          listed++
+          return state.listed
+        },
+      },
     })
     const lines = captureLogs(ctx)
     const dispose = watchActivityBackfill(ctx)
     await trigger(route)
-    await until(() => listed === 1 ? true : undefined, 'the corpus was listed')
+    await until(() => (listed === 1 ? true : undefined), 'the corpus was listed')
     await settle(60)
     dispose()
     assert.deepEqual(state.coldReads, [], 'nothing was read')
     assert.deepEqual(state.coldSnapshots, [], 'nothing was folded')
-    assert.deepEqual(lines.filter(l => l.text.includes('backfilled')), [], 'the served row suppresses the fold count line')
+    assert.deepEqual(
+      lines.filter(l => l.text.includes('backfilled')),
+      [],
+      'the served row suppresses the fold count line',
+    )
   })
 
   test('an admission refused from the first read folds nothing and logs exactly one heap-pressure line', async () => {
     const ctx = new Context()
-    const state = fakeState([
-      { header: { id: 'a', cwd: '/repo/a' } },
-      { header: { id: 'b', cwd: '/repo/b' } },
-    ])
+    const state = fakeState([{ header: { id: 'a', cwd: '/repo/a' } }, { header: { id: 'b', cwd: '/repo/b' } }])
     const route = arm(ctx, state)
     const lines = captureLogs(ctx)
     const dispose = watchActivityBackfill(ctx, { admit: () => Promise.resolve(undefined) })
     await trigger(route)
-    await until(() => lines.some(l => l.text.includes('heap pressure')) ? true : undefined, 'the early-stop line')
+    await until(() => (lines.some(l => l.text.includes('heap pressure')) ? true : undefined), 'the early-stop line')
     await settle(20)
     dispose()
     assert.deepEqual(state.coldReads, [], 'nothing was read')
     assert.deepEqual(state.coldSnapshots, [], 'nothing was folded')
     assert.equal(lines.filter(l => l.text.includes('heap pressure')).length, 1, 'one line, not one per session')
-    assert.deepEqual(lines.filter(l => l.text.includes('backfilled')), [], 'no fold, no fold count line')
+    assert.deepEqual(
+      lines.filter(l => l.text.includes('backfilled')),
+      [],
+      'no fold, no fold count line',
+    )
   })
 
   test('a throwing cachedSnapshot probe reads as not-served and backfills a hostile read answer', async () => {
@@ -323,7 +340,9 @@ describe('watchActivityBackfill', () => {
     const state = fakeState([{ header: { id: 'a', cwd: '/repo/a' } }])
     const route = arm(ctx, state, {
       sessionProjectionCache: {
-        cachedSnapshot: () => { throw new Error('identity mismatch') },
+        cachedSnapshot: () => {
+          throw new Error('identity mismatch')
+        },
         coldSnapshot: (header: { id: string }) => {
           state.coldSnapshots.push(header.id)
           return {}
@@ -340,7 +359,7 @@ describe('watchActivityBackfill', () => {
     })
     const dispose = watchActivityBackfill(ctx)
     await trigger(route)
-    await until(() => state.coldSnapshots.length === 1 ? true : undefined, 'the fold ran')
+    await until(() => (state.coldSnapshots.length === 1 ? true : undefined), 'the fold ran')
     dispose()
     assert.deepEqual(state.coldSnapshots, ['a'])
   })
@@ -362,7 +381,7 @@ describe('watchActivityBackfill', () => {
     const route = arm(ctx, state)
     const dispose = watchActivityBackfill(ctx)
     await trigger(route)
-    await until(() => state.coldSnapshots.length >= 2 ? true : undefined, 'two cold folds')
+    await until(() => (state.coldSnapshots.length >= 2 ? true : undefined), 'two cold folds')
     await settle(60)
     dispose()
     assert.deepEqual(state.coldReads.sort(), ['a', 'c'])
@@ -382,15 +401,19 @@ describe('watchActivityBackfill', () => {
     state.failReads.set('legacy-1', unsupportedFormatError('SessionFormatUnsupportedError'))
     state.failReads.set('legacy-2', unsupportedFormatError('SessionFormatUnsupportedMigrationError'))
     state.failReads.set('hostile', {
-      get name(): string { throw new Error('no name for you') },
-      toString(): string { throw new Error('no string for you') },
+      get name(): string {
+        throw new Error('no name for you')
+      },
+      toString(): string {
+        throw new Error('no string for you')
+      },
     })
     const route = arm(ctx, state)
     const lines = captureLogs(ctx)
     const dispose = watchActivityBackfill(ctx)
     await trigger(route)
-    await until(() => state.coldSnapshots.length === 1 ? true : undefined, 'the good session folded')
-    await until(() => lines.filter(l => l.level === 'info').length >= 2 ? true : undefined, 'the summary lines landed')
+    await until(() => (state.coldSnapshots.length === 1 ? true : undefined), 'the good session folded')
+    await until(() => (lines.filter(l => l.level === 'info').length >= 2 ? true : undefined), 'the summary lines landed')
     dispose()
     assert.deepEqual(state.coldReads.sort(), ['bad', 'good', 'hostile', 'legacy-1', 'legacy-2'])
     assert.deepEqual(state.coldSnapshots, ['good'])
@@ -398,7 +421,11 @@ describe('watchActivityBackfill', () => {
     assert.equal(warns.length, 2, 'the generic and the hostile failure each keep their own warn')
     assert.ok(warns.some(w => w.text.includes('"bad"')))
     assert.ok(warns.some(w => w.text.includes('unprintable error')))
-    assert.deepEqual(lines.filter(l => l.level === 'warn').filter(l => l.text.includes('legacy')), [], 'a migration refusal never warns')
+    assert.deepEqual(
+      lines.filter(l => l.level === 'warn').filter(l => l.text.includes('legacy')),
+      [],
+      'a migration refusal never warns',
+    )
     const debugs = lines.filter(l => l.level === 'debug')
     assert.equal(debugs.length, 2, 'each refused session keeps a debug detail')
     const infos = lines.filter(l => l.level === 'info')
@@ -409,19 +436,19 @@ describe('watchActivityBackfill', () => {
 
   test('a mid-read failure closes the handle (a close failure adds nothing) and the run continues', async () => {
     const ctx = new Context()
-    const state = fakeState([
-      { header: { id: 'torn', cwd: '/repo/torn' } },
-      { header: { id: 'good', cwd: '/repo/good' } },
-    ])
+    const state = fakeState([{ header: { id: 'torn', cwd: '/repo/torn' } }, { header: { id: 'good', cwd: '/repo/good' } }])
     let closes = 0
     const route = arm(ctx, state, {
       sessionPersistence: {
         open: async (id: string) => ({
           header: { id, version: 1, createdAt: 1, cwd: '/repo', isSeeded: false },
           inheritedEventCount: 0,
-          read: id === 'torn'
-            ? async () => { throw new Error('torn tail') }
-            : async () => ({ events: [] }),
+          read:
+            id === 'torn'
+              ? async () => {
+                  throw new Error('torn tail')
+                }
+              : async () => ({ events: [] }),
           close: async () => {
             closes++
             if (id === 'torn') throw new Error('close failed too')
@@ -431,7 +458,7 @@ describe('watchActivityBackfill', () => {
     })
     const dispose = watchActivityBackfill(ctx)
     await trigger(route)
-    await until(() => state.coldSnapshots.length === 1 ? true : undefined, 'the good session folded')
+    await until(() => (state.coldSnapshots.length === 1 ? true : undefined), 'the good session folded')
     dispose()
     assert.equal(closes, 2, 'both handles closed — the torn one before the error propagated')
     assert.deepEqual(state.coldSnapshots, ['good'])
@@ -454,25 +481,25 @@ describe('watchActivityBackfill', () => {
     assert.equal(handle.version(), 0)
     const first = await trigger(route)
     assert.equal(route.path, BACKFILL_ROUTE)
-    const firstBody = await first.json() as { ok: boolean; coverage: { running: boolean } }
+    const firstBody = (await first.json()) as { ok: boolean; coverage: { running: boolean } }
     assert.equal(firstBody.ok, true)
     assert.equal(firstBody.coverage.running, true, 'the reply carries the running coverage')
-    await until(() => handle.coverage().complete ? true : undefined, 'the first pass finished')
+    await until(() => (handle.coverage().complete ? true : undefined), 'the first pass finished')
     assert.deepEqual(handle.coverage(), { complete: true, remaining: 0, failed: 0, running: false, total: 1, covered: 1, unsupported: 0, unreadable: 0 })
     assert.equal(handle.version(), 1)
     state.served.add('a')
     const second = await trigger(route)
-    const secondBody = await second.json() as { ok: boolean; coverage: { complete: boolean; running: boolean } }
+    const secondBody = (await second.json()) as { ok: boolean; coverage: { complete: boolean; running: boolean } }
     assert.equal(secondBody.ok, true)
-    await until(() => listed >= 2 ? true : undefined, 'the verified rerun listed the corpus')
-    await until(() => !handle.coverage().running ? true : undefined, 'the verified-warm rerun ends without probing')
+    await until(() => (listed >= 2 ? true : undefined), 'the verified rerun listed the corpus')
+    await until(() => (!handle.coverage().running ? true : undefined), 'the verified-warm rerun ends without probing')
     assert.deepEqual(handle.coverage(), { complete: true, remaining: 0, failed: 0, running: false, total: 1, covered: 1, unsupported: 0, unreadable: 0 })
     assert.deepEqual(state.coldReads, ['a'], 'the warm session is not read again')
     assert.equal(handle.version(), 1, 'a skipped pass keeps the revision')
     ;(state.listed as { header: Record<string, unknown> }[]).push({ header: { id: 'new', cwd: '/repo/new' } })
     await trigger(route)
-    await until(() => listed >= 3 ? true : undefined, 'a corpus change starts a new pass')
-    await until(() => !handle.coverage().running ? true : undefined, 'the corpus-change pass finished')
+    await until(() => (listed >= 3 ? true : undefined), 'a corpus change starts a new pass')
+    await until(() => (!handle.coverage().running ? true : undefined), 'the corpus-change pass finished')
     assert.equal(handle.version(), 2, 'the new folded row bumped the version')
     assert.deepEqual(state.coldReads, ['a', 'new'], 'only the new session was folded')
     handle()
@@ -480,36 +507,27 @@ describe('watchActivityBackfill', () => {
 
   test('a running pass publishes its coverage before it settles', async () => {
     const ctx = new Context()
-    const state = fakeState([
-      { header: { id: 'a', cwd: '/repo/a' } },
-      { header: { id: 'b', cwd: '/repo/b' } },
-      { header: { id: 'c', cwd: '/repo/c' } },
-    ])
+    const state = fakeState([{ header: { id: 'a', cwd: '/repo/a' } }, { header: { id: 'b', cwd: '/repo/b' } }, { header: { id: 'c', cwd: '/repo/c' } }])
     let opens = 0
     let release: (() => void) | null = null
     const route = arm(ctx, state, {
       sessionPersistence: {
         open: async (id: string) => {
           opens++
-          if (opens === 2) await new Promise<void>(resolve => { release = resolve })
-          return {
-            header: { id, version: 1, createdAt: 1, cwd: '/repo', isSeeded: false },
-            inheritedEventCount: 0,
-            read: async () => ({ events: [] }),
-            close: async () => {},
-          }
+          if (opens === 2)
+            await new Promise<void>(resolve => {
+              release = resolve
+            })
+          return { header: { id, version: 1, createdAt: 1, cwd: '/repo', isSeeded: false }, inheritedEventCount: 0, read: async () => ({ events: [] }), close: async () => {} }
         },
       },
     })
     const handle = watchActivityBackfill(ctx, undefined, FAST_PACING)
     await trigger(route)
-    await until(
-      () => handle.coverage().total === 3 && handle.coverage().covered === 1 ? true : undefined,
-      'the pass published the corpus total and the first folded session',
-    )
+    await until(() => (handle.coverage().total === 3 && handle.coverage().covered === 1 ? true : undefined), 'the pass published the corpus total and the first folded session')
     assert.deepEqual(handle.coverage(), { complete: false, remaining: 2, failed: 0, running: true, total: 3, covered: 1, unsupported: 0, unreadable: 0 })
     release!()
-    await until(() => handle.coverage().complete ? true : undefined, 'the pass settled')
+    await until(() => (handle.coverage().complete ? true : undefined), 'the pass settled')
     assert.deepEqual(handle.coverage(), { complete: true, remaining: 0, failed: 0, running: false, total: 3, covered: 3, unsupported: 0, unreadable: 0 })
     handle()
   })
@@ -535,7 +553,9 @@ describe('watchActivityBackfill', () => {
             opens++
             if (opens > 1) return { events: [] }
             return new Promise(resolve => {
-              gate = () => { resolve({ events: [] }) }
+              gate = () => {
+                resolve({ events: [] })
+              }
             })
           },
           close: async () => {},
@@ -544,11 +564,11 @@ describe('watchActivityBackfill', () => {
     })
     const handle = watchActivityBackfill(ctx, undefined, FAST_PACING)
     await trigger(route)
-    await until(() => gate !== null ? true : undefined, 'the first pass opened its log')
+    await until(() => (gate !== null ? true : undefined), 'the first pass opened its log')
     await trigger(route)
     await trigger(route)
     gate!()
-    await until(() => listed >= 2 ? true : undefined, 'the coalesced rerun listed the corpus')
+    await until(() => (listed >= 2 ? true : undefined), 'the coalesced rerun listed the corpus')
     await settle()
     assert.equal(opens, 1, 'the verified-complete rerun never re-opens cold logs')
     assert.equal(listed, 2, 'two queued POSTs share one rerun')
@@ -564,7 +584,7 @@ describe('watchActivityBackfill', () => {
     const dispose = watchActivityBackfill(ctx)
     await trigger(route)
     coldFaces(ctx, state)
-    await until(() => state.coldSnapshots.length === 1 ? true : undefined, 'the delayed pass ran')
+    await until(() => (state.coldSnapshots.length === 1 ? true : undefined), 'the delayed pass ran')
     dispose()
     assert.deepEqual(state.coldReads, ['a'])
   })
@@ -576,7 +596,7 @@ describe('watchActivityBackfill', () => {
     const route = arm(ctx, state)
     const dispose = watchActivityBackfill(ctx)
     await trigger(route)
-    await until(() => state.coldReads.length >= 1 ? true : undefined, 'the run started')
+    await until(() => (state.coldReads.length >= 1 ? true : undefined), 'the run started')
     dispose()
     const seen = state.coldReads.length
     await settle()
@@ -586,7 +606,15 @@ describe('watchActivityBackfill', () => {
   test('a missing sessions face folds, while a throwing live probe skips conservatively', async () => {
     for (const [label, sessions, folded] of [
       ['present-but-undefined', undefined, true],
-      ['throwing get', { get: () => { throw new Error('registry broken') } }, false],
+      [
+        'throwing get',
+        {
+          get: () => {
+            throw new Error('registry broken')
+          },
+        },
+        false,
+      ],
     ] as const) {
       const ctx = new Context()
       const state = fakeState([{ header: { id: 'a', cwd: '/repo/a' } }])
@@ -595,7 +623,7 @@ describe('watchActivityBackfill', () => {
       coldFaces(ctx, state, { sessions })
       const dispose = watchActivityBackfill(ctx)
       await trigger(route)
-      if (folded) await until(() => state.coldSnapshots.length === 1 ? true : undefined, label)
+      if (folded) await until(() => (state.coldSnapshots.length === 1 ? true : undefined), label)
       else await settle(80)
       dispose()
       assert.deepEqual(state.coldReads, folded ? ['a'] : [], label)
@@ -618,10 +646,13 @@ describe('watchActivityBackfill', () => {
     const liveLines = captureLogs(liveCtx)
     const disposeLive = watchActivityBackfill(liveCtx)
     await trigger(liveRoute)
-    await until(() => listed > 0 ? true : undefined, 'the corpus was queried')
+    await until(() => (listed > 0 ? true : undefined), 'the corpus was queried')
     await settle()
     disposeLive()
-    assert.ok(liveLines.some(l => l.level === 'warn' && l.text.includes('stopped early')), 'an unarmed rejection warns')
+    assert.ok(
+      liveLines.some(l => l.level === 'warn' && l.text.includes('stopped early')),
+      'an unarmed rejection warns',
+    )
 
     const abortCtx = new Context()
     const abortRoute: RouteBox = {}
@@ -630,29 +661,30 @@ describe('watchActivityBackfill', () => {
     abortCtx.provide('connection', connectionOf(abortRoute))
     coldFaces(abortCtx, fakeState([]), {
       sessionQuery: {
-        listSessions: async () => new Promise((_resolve, reject) => {
-          started = true
-          rejectListed = reject
-        }),
+        listSessions: async () =>
+          new Promise((_resolve, reject) => {
+            started = true
+            rejectListed = reject
+          }),
       },
     })
     const abortLines = captureLogs(abortCtx)
     const disposeAbort = watchActivityBackfill(abortCtx)
     await trigger(abortRoute)
-    await until(() => started ? true : undefined, 'the run listed the corpus')
+    await until(() => (started ? true : undefined), 'the run listed the corpus')
     disposeAbort()
     rejectListed(new Error('corpus down'))
     await settle(20)
-    assert.deepEqual(abortLines.filter(l => l.level === 'warn'), [], 'the unload owns the silence')
+    assert.deepEqual(
+      abortLines.filter(l => l.level === 'warn'),
+      [],
+      'the unload owns the silence',
+    )
   })
 
   test('every cold read runs through the shared gate, and a skip stops the pass early', async () => {
     const ctx = new Context()
-    const state = fakeState([
-      { header: { id: 'a', cwd: '/repo/a' } },
-      { header: { id: 'b', cwd: '/repo/b' } },
-      { header: { id: 'c', cwd: '/repo/c' } },
-    ])
+    const state = fakeState([{ header: { id: 'a', cwd: '/repo/a' } }, { header: { id: 'b', cwd: '/repo/b' } }, { header: { id: 'c', cwd: '/repo/c' } }])
     const route = arm(ctx, state)
     const lines = captureLogs(ctx)
     let admitted = 0
@@ -663,14 +695,20 @@ describe('watchActivityBackfill', () => {
       },
     })
     await trigger(route)
-    await until(() => lines.some(l => l.text.includes('heap pressure')) ? true : undefined, 'the early-stop line')
+    await until(() => (lines.some(l => l.text.includes('heap pressure')) ? true : undefined), 'the early-stop line')
     await settle(40)
     dispose()
     assert.deepEqual(state.coldReads, ['a'], 'the pass stopped at the first skip')
     assert.deepEqual(state.coldSnapshots, ['a'], 'the folded session kept its row')
     assert.equal(admitted, 2, 'one run plus one skip — the loop did not hammer the gate')
-    assert.ok(lines.some(l => l.level === 'info' && l.text.includes('backfilled for 1 session(s)')), 'the folded count still reports')
-    assert.ok(lines.some(l => l.level === 'info' && l.text.includes('stopped early under heap pressure')), 'the early stop reports once')
+    assert.ok(
+      lines.some(l => l.level === 'info' && l.text.includes('backfilled for 1 session(s)')),
+      'the folded count still reports',
+    )
+    assert.ok(
+      lines.some(l => l.level === 'info' && l.text.includes('stopped early under heap pressure')),
+      'the early stop reports once',
+    )
   })
 
   test('a crash-tailed log is written from the durable stored events: no synthetic closer reaches the cold write-back', async () => {
@@ -694,9 +732,13 @@ describe('watchActivityBackfill', () => {
     })
     const dispose = watchActivityBackfill(ctx)
     await trigger(route)
-    await until(() => coldCalls === 1 ? true : undefined, 'the cold fold ran')
+    await until(() => (coldCalls === 1 ? true : undefined), 'the cold fold ran')
     dispose()
-    assert.deepEqual(written.map(event => event.seq), durable.map(event => event.seq), 'the write-back sees the durable log verbatim')
+    assert.deepEqual(
+      written.map(event => event.seq),
+      durable.map(event => event.seq),
+      'the write-back sees the durable log verbatim',
+    )
     assert.equal(written.at(-1)?.seq, durableLast)
   })
 
@@ -723,7 +765,7 @@ describe('watchActivityBackfill', () => {
     })
     const dispose = watchActivityBackfill(ctx)
     await trigger(route)
-    await until(() => state.coldSnapshots.length >= 2 ? true : undefined, 'the stale rows refolded')
+    await until(() => (state.coldSnapshots.length >= 2 ? true : undefined), 'the stale rows refolded')
     await settle(40)
     dispose()
     assert.deepEqual(state.coldReads.sort(), ['ahead', 'behind'])
@@ -748,7 +790,10 @@ describe('watchActivityBackfill', () => {
     for (const id of ['a', 'b', 'c']) state.served.add(id)
     let probes = 0
     const route = arm(ctx, state, {
-      sessionPersistence: fakePersistence([], async () => { probes++; return { header: { id: 'x' } } }),
+      sessionPersistence: fakePersistence([], async () => {
+        probes++
+        return { header: { id: 'x' } }
+      }),
     })
     const dispose = watchActivityBackfill(ctx)
     await trigger(route)
@@ -760,7 +805,12 @@ describe('watchActivityBackfill', () => {
 
   test('an unhelpful stat face falls back to the presence check', async () => {
     const statVariants: [string, (id: string) => Promise<unknown>][] = [
-      ['throwing', async () => { throw new Error('no stat') }],
+      [
+        'throwing',
+        async () => {
+          throw new Error('no stat')
+        },
+      ],
       ['non-record', async () => 'junk'],
       ['string count', async () => ({ eventCount: '2' })],
       ['fractional count', async () => ({ eventCount: 1.5 })],
@@ -802,7 +852,7 @@ describe('watchActivityBackfill', () => {
     })
     const dispose = watchActivityBackfill(ctx)
     await trigger(route)
-    await until(() => state.coldSnapshots.length >= 3 ? true : undefined, 'the unusable blocks refolded')
+    await until(() => (state.coldSnapshots.length >= 3 ? true : undefined), 'the unusable blocks refolded')
     await settle(30)
     dispose()
     assert.deepEqual(state.coldReads.sort(), ['activity-only', 'fractional', 'missing'])
@@ -812,17 +862,14 @@ describe('watchActivityBackfill', () => {
 describe('watchActivityBackfill — folded session journal', () => {
   test('folded ids drain once, an equal marker is empty, and overflow reports null', async () => {
     const ctx = new Context()
-    const state = fakeState([
-      { header: { id: 'a', cwd: '/repo/a' } },
-      { header: { id: 'b', cwd: '/repo/b' } },
-    ])
+    const state = fakeState([{ header: { id: 'a', cwd: '/repo/a' } }, { header: { id: 'b', cwd: '/repo/b' } }])
     const route = arm(ctx, state, { sessionQuery: { listSessions: async () => state.listed } })
     const handle = watchActivityBackfill(ctx, undefined, FAST_PACING)
     await trigger(route)
-    await until(() => handle.coverage().complete ? true : undefined, 'the first pass finished')
+    await until(() => (handle.coverage().complete ? true : undefined), 'the first pass finished')
     const drained = handle.foldedSince(0)
     assert.equal(drained.version, 2, 'one journal version per folded session')
-    assert.deepEqual([...drained.ids ?? []].sort(), ['a', 'b'])
+    assert.deepEqual([...(drained.ids ?? [])].sort(), ['a', 'b'])
     assert.deepEqual(handle.foldedSince(drained.version), { version: drained.version, ids: [], workerIds: [] })
     handle()
 
@@ -832,17 +879,12 @@ describe('watchActivityBackfill — folded session journal', () => {
     const bigRoute = arm(many, big, {
       sessionQuery: { listSessions: async () => big.listed },
       sessionPersistence: {
-        open: async (id: string) => ({
-          header: { id, version: 1, createdAt: 1, cwd: '/repo/x', isSeeded: false },
-          inheritedEventCount: 0,
-          read: async () => ({ events: [] }),
-          close: async () => {},
-        }),
+        open: async (id: string) => ({ header: { id, version: 1, createdAt: 1, cwd: '/repo/x', isSeeded: false }, inheritedEventCount: 0, read: async () => ({ events: [] }), close: async () => {} }),
       },
     })
     const bigHandle = watchActivityBackfill(many, undefined, FAST_PACING)
     await trigger(bigRoute)
-    await until(() => bigHandle.coverage().complete ? true : undefined, 'the big pass finished')
+    await until(() => (bigHandle.coverage().complete ? true : undefined), 'the big pass finished')
     const overflow = bigHandle.foldedSince(0)
     assert.equal(overflow.ids, null, 'more folded ids than the journal holds report the whole corpus dirty')
     bigHandle()

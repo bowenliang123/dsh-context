@@ -17,7 +17,9 @@ try {
 const ownPids = ancestorPids()
 const hosting = pids.filter(pid => ownPids.has(pid))
 if (hosting.length > 0) {
-  console.error(`refusing to replace the running dsh web (pid: ${hosting.join(' ')}): it is this process's own ancestor, so it hosts the session that launched this command. Restart it from outside the session.`)
+  console.error(
+    `refusing to replace the running dsh web (pid: ${hosting.join(' ')}): it is this process's own ancestor, so it hosts the session that launched this command. Restart it from outside the session.`,
+  )
   process.exit(1)
 }
 const stale = pids.filter(pid => !ownPids.has(pid))
@@ -42,9 +44,7 @@ const capture = chunk => {
   }
 }
 
-const [command, args] = process.platform === 'win32'
-  ? [process.env.ComSpec ?? 'cmd.exe', ['/d', '/s', '/c', 'dsh web --no-open']]
-  : ['dsh', ['web', '--no-open']]
+const [command, args] = process.platform === 'win32' ? [process.env.ComSpec ?? 'cmd.exe', ['/d', '/s', '/c', 'dsh web --no-open']] : ['dsh', ['web', '--no-open']]
 const startedAt = new Date()
 const child = spawn(command, args, { stdio: ['inherit', 'pipe', 'inherit'] })
 serverPid = child.pid ?? 0

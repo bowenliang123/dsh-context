@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
-import { describe, test, vi } from 'vitest'
 import type { Worker } from 'node:worker_threads'
 import type { SessionEvent } from '@deepseek-ai/dsh-session'
+import { describe, test, vi } from 'vitest'
 import { createFoldPool } from '../../src/host/foldWorker'
 
 interface SentMessage {
@@ -49,18 +49,27 @@ describe('fold pool backpressure and bounded queue', () => {
     const rig = workerRig()
     const pool = createFoldPool(() => rig.worker)
     const pending = pool.fold({}, events(4_001))
-    assert.deepEqual(rig.sent.map(message => message.kind), ['begin', 'chunk'])
+    assert.deepEqual(
+      rig.sent.map(message => message.kind),
+      ['begin', 'chunk'],
+    )
     assert.equal(rig.sent[1].events?.length, 2_000)
     rig.emit('message', { kind: 'ack' })
     await flush()
-    assert.deepEqual(rig.sent.map(message => message.kind), ['begin', 'chunk', 'chunk'])
+    assert.deepEqual(
+      rig.sent.map(message => message.kind),
+      ['begin', 'chunk', 'chunk'],
+    )
     assert.equal(rig.sent[2].events?.length, 2_000)
     rig.emit('message', { kind: 'ack' })
     await flush()
     assert.equal(rig.sent[3].events?.length, 1)
     rig.emit('message', { kind: 'ack' })
     await flush()
-    assert.deepEqual(rig.sent.map(message => message.kind), ['begin', 'chunk', 'chunk', 'chunk', 'end'])
+    assert.deepEqual(
+      rig.sent.map(message => message.kind),
+      ['begin', 'chunk', 'chunk', 'chunk', 'end'],
+    )
     rig.done()
     await pending
     rig.done()
@@ -89,7 +98,10 @@ describe('fold pool backpressure and bounded queue', () => {
     await assert.rejects(active, /boom/)
     await flush()
     assert.equal(rig.terminations(), 1)
-    assert.deepEqual(rig.sent.map(message => message.kind), ['begin', 'chunk', 'begin', 'chunk'])
+    assert.deepEqual(
+      rig.sent.map(message => message.kind),
+      ['begin', 'chunk', 'begin', 'chunk'],
+    )
     rig.emit('message', { kind: 'ack' })
     await flush()
     rig.done()
@@ -111,7 +123,10 @@ describe('fold pool backpressure and bounded queue', () => {
     spawned.emit('message', { kind: 'ack' })
     spawned.done()
     await second
-    assert.deepEqual(spawned.sent.map(message => message.kind), ['begin', 'chunk', 'end'])
+    assert.deepEqual(
+      spawned.sent.map(message => message.kind),
+      ['begin', 'chunk', 'end'],
+    )
     pool.dispose()
 
     const broken = workerRig(false, new Error('post failed'))
@@ -124,7 +139,10 @@ describe('fold pool backpressure and bounded queue', () => {
     replacement.emit('message', { kind: 'ack' })
     replacement.done()
     await restarted
-    assert.deepEqual(replacement.sent.map(message => message.kind), ['begin', 'chunk', 'end'])
+    assert.deepEqual(
+      replacement.sent.map(message => message.kind),
+      ['begin', 'chunk', 'end'],
+    )
     posting.dispose()
 
     const ackBroken = workerRig(false, 'post failed', 2)
@@ -138,7 +156,10 @@ describe('fold pool backpressure and bounded queue', () => {
     ackReplacement.emit('message', { kind: 'ack' })
     ackReplacement.done()
     await nextAfterAck
-    assert.deepEqual(ackReplacement.sent.map(message => message.kind), ['begin', 'chunk', 'end'])
+    assert.deepEqual(
+      ackReplacement.sent.map(message => message.kind),
+      ['begin', 'chunk', 'end'],
+    )
     acknowledged.dispose()
 
     const errorBroken = workerRig(false, new Error('post failed'), 2)
@@ -152,7 +173,10 @@ describe('fold pool backpressure and bounded queue', () => {
     errorReplacement.emit('message', { kind: 'ack' })
     errorReplacement.done()
     await nextAfterError
-    assert.deepEqual(errorReplacement.sent.map(message => message.kind), ['begin', 'chunk', 'end'])
+    assert.deepEqual(
+      errorReplacement.sent.map(message => message.kind),
+      ['begin', 'chunk', 'end'],
+    )
     errors.dispose()
   })
 

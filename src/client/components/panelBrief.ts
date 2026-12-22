@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import type { BriefNodeFacts, BriefRowFacts } from '../../shared/brief'
-import type { ViewKit } from '../viewkit'
-import type { ConversationNodeLike } from '../seats'
 import { callPreviewsOf, callSummaryOf } from '../callSummary'
 import { CAT_COLOR } from '../categories'
 import { answerTextOf, reasoningTextOf } from '../conversationText'
 import { formLabelOf } from '../labels'
 import { readPanelBriefs } from '../panelSeries'
+import type { ConversationNodeLike } from '../seats'
+import type { ViewKit } from '../viewkit'
 import type { TipBriefLine } from './tip'
 
 const RETRIES = 2
@@ -37,8 +37,7 @@ export function usePanelBrief(sessionId: string, headSeq: number | null, wantedS
       setLoading(false)
       return
     }
-    if (state?.sessionId === sessionId && wantedRef.current !== null
-      && state.rows.some(row => row.seq === wantedRef.current)) {
+    if (state?.sessionId === sessionId && wantedRef.current !== null && state.rows.some(row => row.seq === wantedRef.current)) {
       setLoading(false)
       return
     }
@@ -59,32 +58,30 @@ export function usePanelBrief(sessionId: string, headSeq: number | null, wantedS
           setLoading(false)
           return
         }
-        if (attempt < RETRIES) await new Promise<void>(resolve => { setTimeout(resolve, RETRY_MS) })
+        if (attempt < RETRIES)
+          await new Promise<void>(resolve => {
+            setTimeout(resolve, RETRY_MS)
+          })
       }
       loadedKey.current = key
       setState({ sessionId, rows: [] })
       setLoading(false)
     }
     void load()
-    return () => { controller.abort() }
+    return () => {
+      controller.abort()
+    }
   }, [active, sessionId, headSeq, state])
-  const row = state?.sessionId === sessionId && wantedSeq !== null
-    ? state.rows.find(entry => entry.seq === wantedSeq) ?? null
-    : null
+  const row = state?.sessionId === sessionId && wantedSeq !== null ? (state.rows.find(entry => entry.seq === wantedSeq) ?? null) : null
   return { row, loading }
 }
 
-function briefInputLine(
-  node: BriefNodeFacts,
-  conv: ConversationNodeLike | undefined,
-  t: ViewKit['t'],
-  workspace?: string,
-): TipBriefLine | null {
+function briefInputLine(node: BriefNodeFacts, conv: ConversationNodeLike | undefined, t: ViewKit['t'], workspace?: string): TipBriefLine | null {
   const summary = callSummaryOf(conv, workspace)
   const tag = node.tag ?? (node.form === undefined ? undefined : formLabelOf(t, node.form))
-  const text = node.cat === 'tool' ? summary ?? node.text ?? '' : node.text ?? summary ?? ''
+  const text = node.cat === 'tool' ? (summary ?? node.text ?? '') : (node.text ?? summary ?? '')
   if ((tag === undefined || tag === '') && text === '') return null
-  return { color: CAT_COLOR[node.cat], ...tag === undefined || tag === '' ? {} : { tag }, text }
+  return { color: CAT_COLOR[node.cat], ...(tag === undefined || tag === '' ? {} : { tag }), text }
 }
 
 function clipPreview(text: string): string {
@@ -92,31 +89,22 @@ function clipPreview(text: string): string {
   if (flat.length <= PREVIEW_MAX) return flat
   const cut = flat.slice(0, PREVIEW_MAX)
   const last = cut.charCodeAt(cut.length - 1)
-  const safe = last >= 0xD800 && last <= 0xDBFF ? cut.slice(0, -1) : cut
+  const safe = last >= 0xd800 && last <= 0xdbff ? cut.slice(0, -1) : cut
   return `${safe.trimEnd()}…`
 }
 
 function callLineOf(conv: ConversationNodeLike | undefined, workspace?: string): string {
   return callPreviewsOf(conv, workspace)
-    .map(call => call.summary === null ? call.name : `${call.name} · ${call.summary}`)
+    .map(call => (call.summary === null ? call.name : `${call.name} · ${call.summary}`))
     .join(' › ')
 }
 
-export function briefTipRowsOf(
-  row: BriefRowFacts,
-  convOf: (seq: number) => ConversationNodeLike | undefined,
-  t: ViewKit['t'],
-  workspace?: string,
-): TipBriefLine[] {
+export function briefTipRowsOf(row: BriefRowFacts, convOf: (seq: number) => ConversationNodeLike | undefined, t: ViewKit['t'], workspace?: string): TipBriefLine[] {
   const lines: TipBriefLine[] = []
   const opener = row.opener
-  if (opener !== undefined && opener.text !== undefined && opener.text !== '')
-    lines.push({ color: CAT_COLOR.user, tag: t('brief.turn'), text: opener.text })
-  const inputs = row.inputs
-    .map(node => briefInputLine(node, convOf(node.seq), t, workspace))
-    .filter((line): line is TipBriefLine => line !== null)
-  if (row.hiddenInputs !== undefined && inputs.length > 0)
-    inputs[inputs.length - 1] = { ...inputs[inputs.length - 1], more: t('brief.more', { n: row.hiddenInputs }) }
+  if (opener !== undefined && opener.text !== undefined && opener.text !== '') lines.push({ color: CAT_COLOR.user, tag: t('brief.turn'), text: opener.text })
+  const inputs = row.inputs.map(node => briefInputLine(node, convOf(node.seq), t, workspace)).filter((line): line is TipBriefLine => line !== null)
+  if (row.hiddenInputs !== undefined && inputs.length > 0) inputs[inputs.length - 1] = { ...inputs[inputs.length - 1], more: t('brief.more', { n: row.hiddenInputs }) }
   lines.push(...inputs)
   const response = row.response
   if (response !== undefined) {

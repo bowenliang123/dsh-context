@@ -2,11 +2,7 @@ import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
 
-export function storagePathOf(
-  file: string,
-  env: Record<string, string | undefined> = process.env,
-  home: string = homedir(),
-): string {
+export function storagePathOf(file: string, env: Record<string, string | undefined> = process.env, home: string = homedir()): string {
   const root = typeof env.DSH_HOME === 'string' && env.DSH_HOME.trim() !== '' ? env.DSH_HOME : join(home, '.dsh')
   return join(root, 'storages', 'dsh-context', file)
 }
@@ -37,7 +33,4 @@ export interface FileIo {
   write(path: string, data: string): Promise<void>
 }
 
-export const NODE_FILE_IO: FileIo = {
-  read: path => readFile(path, 'utf8'),
-  write: (path, data) => writeFileAtomic(NODE_ATOMIC_FS, path, data),
-}
+export const NODE_FILE_IO: FileIo = { read: path => readFile(path, 'utf8'), write: (path, data) => writeFileAtomic(NODE_ATOMIC_FS, path, data) }

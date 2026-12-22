@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useSyncExternalStore } from 'react'
 import type { ContextTimeline } from '../shared/types'
 import { noteCostPending } from './costRefresh'
-import { projectionOf, timelineOf, type SessionStandardProps } from './services'
 import { detailStoreOf, EMPTY_SNAP, type DetailState, type FactPart, type FactWindow } from './detailStore'
+import { projectionOf, timelineOf, type SessionStandardProps } from './services'
 import { useShadowWatch } from './shadowWatch'
 import { zeroUnreportedCacheReads } from './timelineMetric'
 
@@ -20,7 +20,7 @@ export interface TimelineSource {
   ensureHistory: () => void
 }
 
-const noopSubscribe = (): () => void => () => {}
+const noopSubscribe = (): (() => void) => () => {}
 const noopRetry = (): void => {}
 const noopEnsurePart = (): void => {}
 const noopEnsureHistory = noopEnsurePart
@@ -37,14 +37,8 @@ export function useTimelineSource(props: SessionStandardProps): TimelineSource {
   const headRev = head !== null && typeof head.detailRev === 'number' ? head.detailRev : null
   const slim = headRev !== null
   const cold = head === null
-  const store = useMemo(
-    () => sessionId !== '' && (slim || cold) ? detailStoreOf(sessionId) : null,
-    [sessionId, slim, cold],
-  )
-  const snap = useSyncExternalStore(
-    store !== null ? store.subscribe : noopSubscribe,
-    store !== null ? store.getSnapshot : () => EMPTY_SNAP,
-  )
+  const store = useMemo(() => (sessionId !== '' && (slim || cold) ? detailStoreOf(sessionId) : null), [sessionId, slim, cold])
+  const snap = useSyncExternalStore(store !== null ? store.subscribe : noopSubscribe, store !== null ? store.getSnapshot : () => EMPTY_SNAP)
   useEffect(() => {
     if (store !== null) store.request(headRev ?? 0)
   }, [store, headRev])
@@ -74,21 +68,21 @@ export function useTimelineSource(props: SessionStandardProps): TimelineSource {
     noteCostPending(detail.head?.costRead ?? base.costRead)
     const data: ContextTimeline = {
       ...base,
-      ...detail.head?.costRead === undefined ? {} : { costRead: detail.head.costRead },
+      ...(detail.head?.costRead === undefined ? {} : { costRead: detail.head.costRead }),
       requests: detail.requests,
       events: detail.events,
       nodes: detail.nodes,
       droppedNodes: detail.droppedNodes,
       archive: detail.archive,
-      ...detail.systemArchive !== undefined ? { systemArchive: detail.systemArchive } : {},
-      ...detail.surfaceFloor !== undefined ? { surfaceFloor: detail.surfaceFloor } : {},
-      ...detail.archiveFloor !== undefined ? { archiveFloor: detail.archiveFloor } : {},
-      ...detail.fileOps !== undefined ? { fileOps: detail.fileOps } : {},
-      ...detail.fileOpsFloor !== undefined ? { fileOpsFloor: detail.fileOpsFloor } : {},
-      ...detail.commands !== undefined ? { commands: detail.commands } : {},
-      ...detail.commandsFloor !== undefined ? { commandsFloor: detail.commandsFloor } : {},
-      ...detail.commandStats !== undefined ? { commandStats: detail.commandStats } : {},
-      ...detail.spans !== undefined ? { spans: detail.spans } : {},
+      ...(detail.systemArchive !== undefined ? { systemArchive: detail.systemArchive } : {}),
+      ...(detail.surfaceFloor !== undefined ? { surfaceFloor: detail.surfaceFloor } : {}),
+      ...(detail.archiveFloor !== undefined ? { archiveFloor: detail.archiveFloor } : {}),
+      ...(detail.fileOps !== undefined ? { fileOps: detail.fileOps } : {}),
+      ...(detail.fileOpsFloor !== undefined ? { fileOpsFloor: detail.fileOpsFloor } : {}),
+      ...(detail.commands !== undefined ? { commands: detail.commands } : {}),
+      ...(detail.commandsFloor !== undefined ? { commandsFloor: detail.commandsFloor } : {}),
+      ...(detail.commandStats !== undefined ? { commandStats: detail.commandStats } : {}),
+      ...(detail.spans !== undefined ? { spans: detail.spans } : {}),
     }
     return { data: withZeroedCacheReads(data), detailState: 'ready', retryDetail: retry, ensurePart, ensureHistory }
   }, [head, slim, store, snap])

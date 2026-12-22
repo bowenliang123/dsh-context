@@ -1,16 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, test } from 'vitest'
-import {
-  activityOf,
-  costFullyQuantified,
-  entrySeated,
-  headersOf,
-  seedConversationViewVia,
-  sessionAddressOf,
-  workspaceOf,
-  CONTEXT_VIEW_ID,
-  type ClientCtx,
-} from '../../src/client/services'
+import { activityOf, costFullyQuantified, entrySeated, headersOf, seedConversationViewVia, sessionAddressOf, workspaceOf, CONTEXT_VIEW_ID, type ClientCtx } from '../../src/client/services'
 import { ctxWith } from './helpers/servicesCtx'
 
 describe('headersOf', () => {
@@ -32,7 +22,8 @@ describe('headersOf', () => {
       { headers: [{ tools: [{ name: 'bash', tokens: 'x' }] }] },
       { headers: [{ tools: [{ name: 'bash', tokens: Number.NaN }] }] },
       { headers: [{ tools: [{ name: 'bash', tokens: 1, plugin: 7 }] }] },
-    ]) assert.equal(headersOf(value), null, JSON.stringify(value))
+    ])
+      assert.equal(headersOf(value), null, JSON.stringify(value))
   })
 
   test('a tool entry with an optional plugin string passes, and a valid value keeps its reference', () => {
@@ -65,7 +56,12 @@ describe('headersOf', () => {
     assert.equal(out?.headers[1]?.systemTokens, Math.ceil(6 / 4) + 4)
     assert.equal(out?.headers[2]?.systemTokens, 55)
     assert.equal(out?.headers[3]?.systemTokens, undefined)
-    const unpriced = headersOf({ headers: [{ seq: 1, time: 1, system: '', tools: [] }, { seq: 2, time: 2, system: 7, tools: [] }] })
+    const unpriced = headersOf({
+      headers: [
+        { seq: 1, time: 1, system: '', tools: [] },
+        { seq: 2, time: 2, system: 7, tools: [] },
+      ],
+    })
     assert.equal(unpriced?.headers[0]?.systemTokens, undefined)
     assert.equal(unpriced?.headers[1]?.systemTokens, undefined)
   })
@@ -79,7 +75,9 @@ describe('workspaceOf', () => {
   })
 
   test('absent, malformed, or hostile faces degrade to undefined', () => {
-    const throwProp = (): never => { throw new Error('boom') }
+    const throwProp = (): never => {
+      throw new Error('boom')
+    }
     assert.equal(workspaceOf(ctxWith({}), 'sv'), undefined)
     assert.equal(workspaceOf(ctxWith({ sessions: {} }), 'sv'), undefined)
     assert.equal(workspaceOf(ctxWith({ sessions: { list: { getSnapshot: () => ({ byId: { sv: { cwd: 7 } } }) } } }), 'sv'), undefined)
@@ -104,7 +102,12 @@ describe('sessionAddressOf — the address a history read must carry', () => {
   test('a subagent child carries its direct parent and the harness mode', () => {
     const ctx = ctxWith({ sessions: { subagentAddress: address } })
     assert.deepEqual(sessionAddressOf(ctx, 'c'), { kind: 'subagent', parentSessionId: 'p', childSessionId: 'c', mode: 'continuable' })
-    assert.deepEqual(sessionAddressOf(ctxWith({ sessions: { subagentAddress:() =>({ ...address('c'), mode: 'one-shot' }) } }), 'c'), { kind: 'subagent', parentSessionId: 'p', childSessionId: 'c', mode: 'one-shot' })
+    assert.deepEqual(sessionAddressOf(ctxWith({ sessions: { subagentAddress: () => ({ ...address('c'), mode: 'one-shot' }) } }), 'c'), {
+      kind: 'subagent',
+      parentSessionId: 'p',
+      childSessionId: 'c',
+      mode: 'one-shot',
+    })
   })
 
   test('an unrecognized or absent mode degrades to the host-accepted unknown', () => {
@@ -122,11 +125,7 @@ describe('sessionAddressOf — the address a history read must carry', () => {
   })
 
   test('a shapeless parent never becomes an address', () => {
-    const cases = [
-      { parentSessionId: '' },
-      { parentSessionId: 7 },
-      { parentSessionId: 'c' },
-    ]
+    const cases = [{ parentSessionId: '' }, { parentSessionId: 7 }, { parentSessionId: 'c' }]
     for (const shape of cases) {
       const ctx = ctxWith({ sessions: { subagentAddress: () => ({ ...shape, childSessionId: 'c' }) } })
       assert.deepEqual(sessionAddressOf(ctx, 'c'), { kind: 'session', sessionId: 'c' })
@@ -140,15 +139,16 @@ describe('sessionAddressOf — the address a history read must carry', () => {
       const ctx = ctxWith({ sessions: { list: { getSnapshot: () => ({ byId: { c: row } }) } } })
       assert.deepEqual(sessionAddressOf(ctx, 'c'), { kind: 'session', sessionId: 'c' })
     }
-    const throwAll = (): never => { throw new Error('boom') }
+    const throwAll = (): never => {
+      throw new Error('boom')
+    }
     assert.deepEqual(sessionAddressOf({ get: throwAll } as unknown as ClientCtx, 'c'), { kind: 'session', sessionId: 'c' })
     assert.deepEqual(sessionAddressOf(ctxWith({ sessions: { subagentAddress: throwAll } }), 'c'), { kind: 'session', sessionId: 'c' })
   })
 })
 
 describe('activityOf', () => {
-  const dayOf = (out: unknown, key = '2026-09-16'): Record<string, unknown> =>
-    (out as { days: Record<string, Record<string, unknown>> }).days[key]
+  const dayOf = (out: unknown, key = '2026-09-16'): Record<string, unknown> => (out as { days: Record<string, Record<string, unknown>> }).days[key]
 
   test('absent or non-record values stay null; a well-formed payload passes through untouched (reference-stable)', () => {
     assert.equal(activityOf(null), null)
@@ -192,29 +192,25 @@ describe('activityOf', () => {
   })
 
   test('a malformed day fee drops whole or zero-fills its own day; sibling days ride untouched', () => {
-    assert.deepEqual(activityOf({
-      days: {
-        '2026-09-16': { tokens: 15, requests: 1, cost: 'x' },
-        '2026-09-15': { tokens: 3, requests: 1, cost: { deepseek: 7 } },
-        '2026-09-14': { tokens: 2, requests: 1, cost: {} },
-      },
-    }), {
-      days: {
-        '2026-09-16': { tokens: 15, requests: 1 },
-        '2026-09-15': { tokens: 3, requests: 1 },
-        '2026-09-14': { tokens: 2, requests: 1 },
-      },
-    }, 'a malformed or empty fee drops whole; the day survives')
+    assert.deepEqual(
+      activityOf({
+        days: { '2026-09-16': { tokens: 15, requests: 1, cost: 'x' }, '2026-09-15': { tokens: 3, requests: 1, cost: { deepseek: 7 } }, '2026-09-14': { tokens: 2, requests: 1, cost: {} } },
+      }),
+      { days: { '2026-09-16': { tokens: 15, requests: 1 }, '2026-09-15': { tokens: 3, requests: 1 }, '2026-09-14': { tokens: 2, requests: 1 } } },
+      'a malformed or empty fee drops whole; the day survives',
+    )
     const garbage = { deepseek: { 'deepseek-v4': { peak: { uncached: 'x', cacheRead: 5, cacheWrite: 0, output: 2 } } } }
-    const mixed = activityOf({
-      days: { '2026-09-16': { tokens: 15, requests: 1, cost: garbage }, '2026-09-15': { tokens: 3, requests: 1 } },
-    })
-    assert.deepEqual(mixed, {
-      days: {
-        '2026-09-16': { tokens: 15, requests: 1, cost: { deepseek: { 'deepseek-v4': { peak: { uncached: 0, cacheRead: 5, cacheWrite: 0, output: 2 } } } } },
-        '2026-09-15': { tokens: 3, requests: 1 },
+    const mixed = activityOf({ days: { '2026-09-16': { tokens: 15, requests: 1, cost: garbage }, '2026-09-15': { tokens: 3, requests: 1 } } })
+    assert.deepEqual(
+      mixed,
+      {
+        days: {
+          '2026-09-16': { tokens: 15, requests: 1, cost: { deepseek: { 'deepseek-v4': { peak: { uncached: 0, cacheRead: 5, cacheWrite: 0, output: 2 } } } } },
+          '2026-09-15': { tokens: 3, requests: 1 },
+        },
       },
-    }, 'the malformed leaf zero-fills; the sibling day rides untouched')
+      'the malformed leaf zero-fills; the sibling day rides untouched',
+    )
   })
 
   test('the clean proof reads own keys only; an inherited key neither proves nor drops a record', () => {
@@ -230,8 +226,10 @@ describe('activityOf', () => {
       [{ deepseek: [1] }, undefined],
       [{ deepseek: { 'deepseek-v4': [1] } }, { deepseek: {} }],
       [{ deepseek: { 'deepseek-v4': 7 } }, { deepseek: {} }],
-      [{ deepseek: { 'deepseek-v4': { peak: { uncached: 1, cacheRead: 1, cacheWrite: 1, output: 'x' } } } },
-        { deepseek: { 'deepseek-v4': { peak: { uncached: 1, cacheRead: 1, cacheWrite: 1, output: 0 } } } }],
+      [
+        { deepseek: { 'deepseek-v4': { peak: { uncached: 1, cacheRead: 1, cacheWrite: 1, output: 'x' } } } },
+        { deepseek: { 'deepseek-v4': { peak: { uncached: 1, cacheRead: 1, cacheWrite: 1, output: 0 } } } },
+      ],
     ]
     for (const [cost, expected] of cases) {
       const out = activityOf({ days: { '2026-09-16': { tokens: 1, requests: 1, cost } } })
@@ -257,42 +255,33 @@ describe('activityOf', () => {
         '2026-09-16': {
           tokens: 15,
           requests: 1,
-          skills: {
-            tdd: { n: 1, last: 5 },
-            'bad-count': { n: 'x', last: 5 },
-            'bad-last': { n: 1, last: Number.NaN },
-            'neg-count': { n: -1, last: 5 },
-            'not-record': null,
-          },
+          skills: { tdd: { n: 1, last: 5 }, 'bad-count': { n: 'x', last: 5 }, 'bad-last': { n: 1, last: Number.NaN }, 'neg-count': { n: -1, last: 5 }, 'not-record': null },
         },
         '2026-09-17': { tokens: 1, requests: 1, skills: 'x' },
         '2026-09-18': { tokens: 1, requests: 1, skills: [] },
         '2026-09-19': { tokens: 1, requests: 1, skills: {} },
       },
     })
-    assert.deepEqual(out, {
-      days: {
-        '2026-09-16': { tokens: 15, requests: 1, skills: { tdd: { n: 1, last: 5 } } },
-        '2026-09-17': { tokens: 1, requests: 1 },
-        '2026-09-18': { tokens: 1, requests: 1 },
-        '2026-09-19': { tokens: 1, requests: 1 },
+    assert.deepEqual(
+      out,
+      {
+        days: {
+          '2026-09-16': { tokens: 15, requests: 1, skills: { tdd: { n: 1, last: 5 } } },
+          '2026-09-17': { tokens: 1, requests: 1 },
+          '2026-09-18': { tokens: 1, requests: 1 },
+          '2026-09-19': { tokens: 1, requests: 1 },
+        },
       },
-    }, 'non-record and empty-after-scrubbing tables drop whole; the days survive')
+      'non-record and empty-after-scrubbing tables drop whole; the days survive',
+    )
   })
 
   test('the tool and command tables repair like the skill table', () => {
-    const clean = {
-      days: { '2026-09-16': { tokens: 1, requests: 1, tools: { read: { n: 2, last: 5 } }, cmds: { git: { n: 1, last: 6 } } } },
-    }
+    const clean = { days: { '2026-09-16': { tokens: 1, requests: 1, tools: { read: { n: 2, last: 5 } }, cmds: { git: { n: 1, last: 6 } } } } }
     assert.ok(activityOf(clean) === (clean as never), 'clean tables ride the pass-through')
     const dirty = activityOf({
       days: {
-        '2026-09-16': {
-          tokens: 1,
-          requests: 1,
-          tools: { read: { n: 1 }, 'bad-name': { n: -1, last: 2 } },
-          cmds: { git: { n: 2, last: 3 } },
-        },
+        '2026-09-16': { tokens: 1, requests: 1, tools: { read: { n: 1 }, 'bad-name': { n: -1, last: 2 } }, cmds: { git: { n: 2, last: 3 } } },
         '2026-09-17': { tokens: 1, requests: 1, tools: { read: { n: 2, last: 4 } }, cmds: [1] },
       },
     })
@@ -307,20 +296,16 @@ describe('activityOf', () => {
     assert.ok(activityOf(wire) === wire, 'a clean payload keeps its reference')
     const dirty = { days: { '2026-09-16': { tokens: 15, requests: 1, ...tallies }, bad: { tokens: 1, requests: 1 } } }
     assert.deepEqual(activityOf(dirty), { days: { '2026-09-16': { tokens: 15, requests: 1, ...tallies } } })
-    const out = activityOf({
-      days: { '2026-09-16': { tokens: 15, requests: 1, turns: 'x', toolCalls: -1, toolsMs: Number.NaN, wallMs: Number.POSITIVE_INFINITY } },
-    })
+    const out = activityOf({ days: { '2026-09-16': { tokens: 15, requests: 1, turns: 'x', toolCalls: -1, toolsMs: Number.NaN, wallMs: Number.POSITIVE_INFINITY } } })
     assert.deepEqual(out, { days: { '2026-09-16': { tokens: 15, requests: 1 } } }, 'each malformed tally drops, the day survives')
   })
 })
 
 describe('entrySeated — the slot-ledger second-mount guard', () => {
-  const ctxWith = (entries: unknown): ClientCtx => ({ slots: { entries: () => entries } } as unknown as ClientCtx)
+  const ctxWith = (entries: unknown): ClientCtx => ({ slots: { entries: () => entries } }) as unknown as ClientCtx
 
   test('true when the ledger seats the id; false when the slot seats other ids only, or nothing', () => {
-    const ctx = ctxWith([
-      { component: () => null, options: { id: 'context-jump', order: 20 } },
-    ])
+    const ctx = ctxWith([{ component: () => null, options: { id: 'context-jump', order: 20 } }])
     assert.equal(entrySeated(ctx, 'conversation.chat.assistant-actions', 'context-jump'), true)
     const other = ctxWith([{ component: () => null, options: { id: 'feedback' } }])
     assert.equal(entrySeated(other, 'conversation.chat.assistant-actions', 'context-jump'), false)
@@ -333,14 +318,15 @@ describe('entrySeated — the slot-ledger second-mount guard', () => {
     const primitive = { slots: { entries: 7 } } as unknown as ClientCtx
     assert.equal(entrySeated(primitive, 's', 'x'), false, 'entries is not callable')
     assert.equal(entrySeated(ctxWith('nope'), 's', 'x'), false, 'ledger is not an array')
-    const hostile = { slots: { entries: () => { throw new Error('boom') } } } as unknown as ClientCtx
+    const hostile = {
+      slots: {
+        entries: () => {
+          throw new Error('boom')
+        },
+      },
+    } as unknown as ClientCtx
     assert.equal(entrySeated(hostile, 's', 'x'), false, 'the read throws')
-    const mixed = ctxWith([
-      null,
-      'row',
-      { component: () => null, options: 'not-a-record' },
-      { component: () => null, options: { id: 'context-jump' } },
-    ])
+    const mixed = ctxWith([null, 'row', { component: () => null, options: 'not-a-record' }, { component: () => null, options: { id: 'context-jump' } }])
     assert.equal(entrySeated(mixed, 's', 'context-jump'), true)
     assert.equal(entrySeated(ctxWith([{ component: () => null, options: 7 }]), 's', 'context-jump'), false)
   })
@@ -348,7 +334,12 @@ describe('entrySeated — the slot-ledger second-mount guard', () => {
   test('the ledger read is keyed by slot: the face is asked for the named slot only', () => {
     const asked: string[] = []
     const ctx = {
-      slots: { entries: (name: string) => { asked.push(name); return [] } },
+      slots: {
+        entries: (name: string) => {
+          asked.push(name)
+          return []
+        },
+      },
     } as unknown as ClientCtx
     assert.equal(entrySeated(ctx, 'conversation.chat.assistant-actions', 'context-jump'), false)
     assert.deepEqual(asked, ['conversation.chat.assistant-actions'])
@@ -374,7 +365,9 @@ describe('seedConversationViewVia — the pre-jump view preference', () => {
     globalThis.localStorage.setItem('dsh.conversation.session-4', '[1]')
     seedConversationViewVia('session-4', CONTEXT_VIEW_ID)
     assert.equal(globalThis.localStorage.getItem('dsh.conversation.session-4'), JSON.stringify({ view: 'context' }))
-    const denied = (): never => { throw new Error('denied') }
+    const denied = (): never => {
+      throw new Error('denied')
+    }
     const getItem = Object.getOwnPropertyDescriptor(Storage.prototype, 'getItem')
     const setItem = Object.getOwnPropertyDescriptor(Storage.prototype, 'setItem')
     Object.defineProperty(Storage.prototype, 'getItem', { value: denied, configurable: true })
@@ -409,7 +402,12 @@ describe('costFullyQuantified', () => {
     const out = activityOf({
       days: {
         '2026-09-16': {
-          tokens: 5, requests: 1, turns: 'x', toolCalls: -1, toolsMs: Number.NaN, wallMs: 7,
+          tokens: 5,
+          requests: 1,
+          turns: 'x',
+          toolCalls: -1,
+          toolsMs: Number.NaN,
+          wallMs: 7,
           cost: { deepseek: { m: { peak: [1], off: { uncached: 2, cacheRead: 2, cacheWrite: 2, output: 2 } } } },
         },
         '2026-09-15': { tokens: 5, requests: 1, skills: { tdd: { n: 0, last: 5 } } },
@@ -417,23 +415,16 @@ describe('costFullyQuantified', () => {
     })
     assert.deepEqual(out, {
       days: {
-        '2026-09-16': {
-          tokens: 5, requests: 1, wallMs: 7,
-          cost: { deepseek: { m: { off: { uncached: 2, cacheRead: 2, cacheWrite: 2, output: 2 } } } },
-        },
+        '2026-09-16': { tokens: 5, requests: 1, wallMs: 7, cost: { deepseek: { m: { off: { uncached: 2, cacheRead: 2, cacheWrite: 2, output: 2 } } } } },
         '2026-09-15': { tokens: 5, requests: 1, skills: { tdd: { n: 0, last: 5 } } },
       },
     })
-    const counters = activityOf({
-      days: {
-        '2026-09-16': {
-          tokens: 9, requests: 2, turns: 3, toolCalls: 4, toolsMs: 500, wallMs: 900,
-          cost: { deepseek: 7 },
-          skills: { tdd: { n: 1, last: 'x' } },
-        },
-      },
-    })
-    assert.deepEqual(counters, { days: { '2026-09-16': { tokens: 9, requests: 2, turns: 3, toolCalls: 4, toolsMs: 500, wallMs: 900 } } }, 'the malformed fee drops, the bad-last tally drops the table, the counters stay')
+    const counters = activityOf({ days: { '2026-09-16': { tokens: 9, requests: 2, turns: 3, toolCalls: 4, toolsMs: 500, wallMs: 900, cost: { deepseek: 7 }, skills: { tdd: { n: 1, last: 'x' } } } } })
+    assert.deepEqual(
+      counters,
+      { days: { '2026-09-16': { tokens: 9, requests: 2, turns: 3, toolCalls: 4, toolsMs: 500, wallMs: 900 } } },
+      'the malformed fee drops, the bad-last tally drops the table, the counters stay',
+    )
     const nanLast = activityOf({ days: { '2026-09-16': { tokens: 1, requests: 1, skills: { tdd: { n: 1, last: Number.NaN } } } } })
     assert.deepEqual(nanLast, { days: { '2026-09-16': { tokens: 1, requests: 1 } } })
   })

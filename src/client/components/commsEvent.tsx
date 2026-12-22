@@ -1,11 +1,11 @@
-import { type ReactElement, type ReactNode } from 'react'
 import { StateDot, IconPanelLeftOutlineRegular, IconRightUpOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives'
+import { type ReactElement, type ReactNode } from 'react'
+import type { FleetMessage } from '../../shared/types'
 import { fromPartyOf, previewOf, settledToneOf, type CommsAgent } from '../commsModel'
 import { settledVariantOf, type CommsRow, type FleetDelegationRow } from '../fleetDetail'
 import { fmtDateTime, fmtTime } from '../format'
 import { IconChevronDown, IconChevronUp, IconClose } from '../primitives'
 import type { ViewKit } from '../viewkit'
-import type { FleetMessage } from '../../shared/types'
 import { AgentAvatar, channelStyle, roleTextOf } from './commsAgent'
 import { jsonOf, type RichKit } from './richText'
 
@@ -44,31 +44,26 @@ function CommsEventFrame(props: CommsEventFrameProps): ReactElement {
   const fromRole = roleTextOf(from, t)
   const toRole = roleTextOf(to, t)
   return (
-    <li
-      className={`lc-comms-event ${props.kindClass}${props.open ? ' lc-comms-event-open' : ''}`}
-      style={channelStyle(from.hue, to.hue)}
-      data-comms-key={props.detailKey}
-      data-kind={props.dataKind}
-    >
-      <button
-        type="button"
-        className="lc-comms-hit"
-        aria-expanded={props.open}
-        aria-controls={detailIdOf(props.detailKey)}
-        onClick={props.onToggle}
-      >
+    <li className={`lc-comms-event ${props.kindClass}${props.open ? ' lc-comms-event-open' : ''}`} style={channelStyle(from.hue, to.hue)} data-comms-key={props.detailKey} data-kind={props.dataKind}>
+      <button type="button" className="lc-comms-hit" aria-expanded={props.open} aria-controls={detailIdOf(props.detailKey)} onClick={props.onToggle}>
         <span className="lc-comms-event-head">
           <time className="lc-comms-time">{fmtTime(props.time)}</time>
           <span className="lc-comms-flow">
             <span className="lc-comms-party">
               <AgentAvatar agent={from} t={t} />
-              <span className="lc-comms-party-name" title={from.name}>{from.name}</span>
+              <span className="lc-comms-party-name" title={from.name}>
+                {from.name}
+              </span>
               {fromRole !== '' ? <span className="lc-comms-role">{fromRole}</span> : null}
             </span>
-            <span className="lc-comms-arrow" aria-hidden="true">{props.arrow}</span>
+            <span className="lc-comms-arrow" aria-hidden="true">
+              {props.arrow}
+            </span>
             <span className="lc-comms-party">
               <AgentAvatar agent={to} t={t} />
-              <span className="lc-comms-party-name" title={to.name}>{to.name}</span>
+              <span className="lc-comms-party-name" title={to.name}>
+                {to.name}
+              </span>
               {toRole !== '' ? <span className="lc-comms-role">{toRole}</span> : null}
             </span>
           </span>
@@ -88,13 +83,11 @@ export function CommsEvent(props: CommsEventProps): ReactElement {
   const { row, t } = props
   const from = props.agentOf(fromPartyOf(row))
   const to = props.agentOf(row.to)
-  const summary = row.kind === 'settled' ? row.summary ?? row.text : undefined
+  const summary = row.kind === 'settled' ? (row.summary ?? row.text) : undefined
   const variant = summary !== undefined ? settledVariantOf(summary) : null
   const tone = settledToneOf(variant)
-  const short = variant !== null ? t(`fleet.settledShort.${variant}`) : summary ?? ''
-  const preview = row.kind === 'settled'
-    ? row.report !== undefined ? previewOf(row.report) : ''
-    : previewOf(props.full?.text ?? row.text)
+  const short = variant !== null ? t(`fleet.settledShort.${variant}`) : (summary ?? '')
+  const preview = row.kind === 'settled' ? (row.report !== undefined ? previewOf(row.report) : '') : previewOf(props.full?.text ?? row.text)
   const kindClass = `lc-comms-kind-${row.kind}${variant !== null ? ` lc-comms-tone-${tone}` : ''}`
   return (
     <CommsEventFrame
@@ -105,20 +98,18 @@ export function CommsEvent(props: CommsEventProps): ReactElement {
       dataKind={row.kind}
       detailKey={row.key}
       arrow={row.kind === 'settled' ? '⇢' : '→'}
-      kind={(
+      kind={
         <>
           {variant !== null ? <StateDot state={tone} size={8} /> : null}
           {t(`fleet.kind.${row.kind}`)}
         </>
-      )}
-      preview={(
+      }
+      preview={
         <>
-          {row.kind === 'settled'
-            ? <span className={`lc-comms-outcome lc-comms-tone-${tone}`}>{short}</span>
-            : null}
+          {row.kind === 'settled' ? <span className={`lc-comms-outcome lc-comms-tone-${tone}`}>{short}</span> : null}
           {preview !== '' ? <span className="lc-comms-preview-text">{preview}</span> : null}
         </>
-      )}
+      }
       open={props.open}
       onToggle={props.onToggle}
       t={t}
@@ -182,27 +173,19 @@ export function CommsEventDetail(props: CommsEventDetailProps): ReactElement {
   const resolvedVariant = resolvedSummary !== undefined ? settledVariantOf(resolvedSummary) : null
   const resolvedTone = settledToneOf(resolvedVariant)
   const settledBody = props.full?.report ?? row.report ?? ''
-  const body = row.kind === 'settled'
-    ? settledBody !== '' ? settledBody : resolvedSummary === undefined ? props.full?.text ?? row.text : ''
-    : props.full?.text ?? row.text
+  const body = row.kind === 'settled' ? (settledBody !== '' ? settledBody : resolvedSummary === undefined ? (props.full?.text ?? row.text) : '') : (props.full?.text ?? row.text)
   const structured = props.full?.structured ?? row.structured
   const diagnostic = props.full?.diagnostic ?? row.diagnostic
-  const copyText = body !== '' ? body : resolvedSummary ?? row.text
+  const copyText = body !== '' ? body : (resolvedSummary ?? row.text)
   const view = props.rich.useRichView(body, false)
   const stillClipped = props.full?.clipped === true
   const excerptOnly = row.clipped === true && !props.fullPending && (props.full === null || stillClipped)
-  const loadingNote = props.fullPending
-    ? t('fleet.comms.detail.loading')
-    : excerptOnly ? t('fleet.comms.detail.excerptOnly') : null
+  const loadingNote = props.fullPending ? t('fleet.comms.detail.loading') : excerptOnly ? t('fleet.comms.detail.excerptOnly') : null
   const people = from.id === to.id ? [from] : [from, to]
   const kindClass = `lc-comms-kind-${row.kind}${resolvedVariant !== null ? ` lc-comms-tone-${resolvedTone}` : ''}`
 
   return (
-    <div
-      className={`lc-comms-detail ${kindClass}`}
-      id={detailIdOf(row.key)}
-      style={channelStyle(from.hue, to.hue)}
-    >
+    <div className={`lc-comms-detail ${kindClass}`} id={detailIdOf(row.key)} style={channelStyle(from.hue, to.hue)}>
       <div className="lc-comms-detail-meta">
         <span className="lc-agents-badge">{t(`fleet.kind.${row.kind}`)}</span>
         <span className="lc-comms-detail-time">{fmtDateTime(row.time)}</span>
@@ -212,13 +195,7 @@ export function CommsEventDetail(props: CommsEventDetailProps): ReactElement {
         <span className="lc-comms-detail-seq">{t('fleet.comms.detail.seq', { n: row.seq })}</span>
         <span className="lc-comms-detail-actions">
           {body === '' ? <props.rich.RichCopy text={copyText} /> : null}
-          <button
-            type="button"
-            className="lc-inspector-btn lc-comms-detail-close"
-            title={t('fleet.collapse')}
-            aria-label={t('fleet.collapse')}
-            onClick={props.onClose}
-          >
+          <button type="button" className="lc-inspector-btn lc-comms-detail-close" title={t('fleet.collapse')} aria-label={t('fleet.collapse')} onClick={props.onClose}>
             <IconClose size={11} />
           </button>
         </span>
@@ -241,7 +218,9 @@ export function CommsEventDetail(props: CommsEventDetailProps): ReactElement {
                     {person.self ? <span className="lc-agents-badge">{t('agents.self')}</span> : null}
                   </div>
                   {person.description !== undefined && person.description !== '' ? (
-                    <div className="lc-comms-person-desc" title={person.description}>{person.description}</div>
+                    <div className="lc-comms-person-desc" title={person.description}>
+                      {person.description}
+                    </div>
                   ) : null}
                 </div>
                 <span className="lc-comms-person-actions">
@@ -250,7 +229,9 @@ export function CommsEventDetail(props: CommsEventDetailProps): ReactElement {
                       type="button"
                       className={`lc-inspector-btn${props.pinnedId === person.id ? ' lc-comms-person-pin-on' : ''}`}
                       title={t(props.pinnedId === person.id ? 'fleet.comms.detail.unfilter' : 'fleet.comms.detail.filter')}
-                      onClick={() => { props.onSelect(person.id) }}
+                      onClick={() => {
+                        props.onSelect(person.id)
+                      }}
                     >
                       {t(props.pinnedId === person.id ? 'fleet.comms.detail.unfilter' : 'fleet.comms.detail.filter')}
                     </button>
@@ -262,7 +243,9 @@ export function CommsEventDetail(props: CommsEventDetailProps): ReactElement {
                         className="lc-inspector-btn"
                         title={t('fleet.openSidebar')}
                         aria-label={t('fleet.openSidebar')}
-                        onClick={() => { props.onOpen(person.id) }}
+                        onClick={() => {
+                          props.onOpen(person.id)
+                        }}
                       >
                         <IconPanelLeftOutlineRegular size={11} />
                       </button>
@@ -271,7 +254,9 @@ export function CommsEventDetail(props: CommsEventDetailProps): ReactElement {
                         className="lc-inspector-btn"
                         title={t('fleet.open')}
                         aria-label={t('fleet.open')}
-                        onClick={() => { props.onEnter(person.id) }}
+                        onClick={() => {
+                          props.onEnter(person.id)
+                        }}
                       >
                         <IconRightUpOutlineRegular size={11} />
                       </button>
@@ -284,9 +269,7 @@ export function CommsEventDetail(props: CommsEventDetailProps): ReactElement {
         </div>
       </section>
 
-      {row.kind === 'settled' ? (
-        <div className="lc-comms-detail-note">{t('fleet.comms.detail.settledNote')}</div>
-      ) : null}
+      {row.kind === 'settled' ? <div className="lc-comms-detail-note">{t('fleet.comms.detail.settledNote')}</div> : null}
 
       {resolvedVariant !== null ? (
         <div className={`lc-comms-outcome lc-comms-tone-${resolvedTone}`}>
@@ -305,9 +288,9 @@ export function CommsEventDetail(props: CommsEventDetailProps): ReactElement {
             <div className="lc-comms-detail-tools">{view.tools}</div>
             {view.body}
           </>
-        ) : <div className="lc-comms-detail-empty">
-          {t(row.kind === 'settled' ? 'fleet.comms.detail.noReport' : 'fleet.comms.detail.noBody')}
-        </div>}
+        ) : (
+          <div className="lc-comms-detail-empty">{t(row.kind === 'settled' ? 'fleet.comms.detail.noReport' : 'fleet.comms.detail.noBody')}</div>
+        )}
       </div>
 
       {structured !== undefined ? (

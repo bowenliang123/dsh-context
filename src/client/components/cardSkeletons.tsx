@@ -30,7 +30,9 @@ export function makeCardSkeletons(kit: ViewKit): CardSkeletons {
             </span>
           </div>
         </div>
-        <div className="lc-br-scroll"><SkeletonRows rows={8} /></div>
+        <div className="lc-br-scroll">
+          <SkeletonRows rows={8} />
+        </div>
       </div>
     )
   }
@@ -63,7 +65,9 @@ export function makeCardSkeletons(kit: ViewKit): CardSkeletons {
             <IconWorkspaceTree size={14} />
             {t('files.title')}
           </span>
-          <span className="lc-fa-meta"><span>{t('files.files', { n: 0 })}</span></span>
+          <span className="lc-fa-meta">
+            <span>{t('files.files', { n: 0 })}</span>
+          </span>
           <div className="lc-gran lc-fa-chips @max-[380px]/lc-card:flex-wrap">
             {FILE_KINDS.map(k => (
               <span key={k} className="lc-gran-btn">
@@ -75,9 +79,15 @@ export function makeCardSkeletons(kit: ViewKit): CardSkeletons {
         </div>
         <div>
           <div className="lc-fa-ctl">
-            <span className="lc-searchbox"><span className="lc-skel-bar lc-skel-search" /></span>
+            <span className="lc-searchbox">
+              <span className="lc-skel-bar lc-skel-search" />
+            </span>
             <span className="lc-gran lc-fa-sort">
-              {FILE_SORTS.map(k => <span key={k} className="lc-gran-btn">{t(`files.sort.${k}`)}</span>)}
+              {FILE_SORTS.map(k => (
+                <span key={k} className="lc-gran-btn">
+                  {t(`files.sort.${k}`)}
+                </span>
+              ))}
             </span>
           </div>
           <LoadingLane />

@@ -1,18 +1,12 @@
-import { act, createElement as h } from 'react'
 import assert from 'node:assert/strict'
+import { act, createElement as h } from 'react'
 import { afterEach, describe, test, vi } from 'vitest'
-import {
-  aggregateFleetFileActivity,
-  resetFleetFileActivityCache,
-  useFleetFileActivity,
-  type FleetFileActivityState,
-  type FleetFileTarget,
-} from '../../src/client/fleetFileActivity'
 import { FACTS_ROUTE, HISTORY_ROUTE } from '../../src/client/apiRoutes'
-import type { FileOpRecord, HistoryPage, HistoryPart, HistoryRow } from '../../src/shared/types'
-import { cleanupMounts, flush, mount, until } from './helpers/kit'
-import { stubFetch, valueReply, type FetchCall } from './helpers/fetch'
+import { aggregateFleetFileActivity, resetFleetFileActivityCache, useFleetFileActivity, type FleetFileActivityState, type FleetFileTarget } from '../../src/client/fleetFileActivity'
 import { disposeRetention } from '../../src/client/retention'
+import type { FileOpRecord, HistoryPage, HistoryPart, HistoryRow } from '../../src/shared/types'
+import { stubFetch, valueReply, type FetchCall } from './helpers/fetch'
+import { cleanupMounts, flush, mount, until } from './helpers/kit'
 
 const T0 = 1_700_000_000_000
 
@@ -27,33 +21,12 @@ function op(seq: number, path: string, over: Partial<FileOpRecord> = {}): FileOp
   return { seq, path, kind: 'read', tool: 'read', err: false, added: 0, removed: 0, ...over }
 }
 
-function factsBody(
-  rev: number,
-  files: FileOpRecord[],
-  filesFloor?: number,
-): unknown {
-  return {
-    rev,
-    live: true,
-    parts: {
-      files: { fileOps: files, ...filesFloor === undefined ? {} : { fileOpsFloor: filesFloor } },
-    },
-  }
+function factsBody(rev: number, files: FileOpRecord[], filesFloor?: number): unknown {
+  return { rev, live: true, parts: { files: { fileOps: files, ...(filesFloor === undefined ? {} : { fileOpsFloor: filesFloor }) } } }
 }
 
 function historyPage(part: HistoryPart, rows: HistoryRow[], over: Partial<HistoryPage> = {}): HistoryPage {
-  return {
-    rev: 1,
-    live: true,
-    part,
-    rows,
-    first: 0,
-    last: rows.length - 1,
-    total: rows.length,
-    atStart: true,
-    atEnd: true,
-    ...over,
-  }
+  return { rev: 1, live: true, part, rows, first: 0, last: rows.length - 1, total: rows.length, atStart: true, atEnd: true, ...over }
 }
 
 interface Deferred<T> {
@@ -139,7 +112,12 @@ describe('useFleetFileActivity', () => {
     assert.equal(probe.box.current?.loaded, 0)
     assert.equal(probe.box.current?.total, 2)
     assert.equal(probe.box.current?.activity.entries.length, 0)
-    assert.deepEqual(factsCalls(calls).map(call => call.body.sessionId).sort(), ['subset-a', 'subset-b'])
+    assert.deepEqual(
+      factsCalls(calls)
+        .map(call => call.body.sessionId)
+        .sort(),
+      ['subset-a', 'subset-b'],
+    )
     for (const call of factsCalls(calls)) {
       assert.deepEqual(call.body.parts, ['files'])
       assert.equal(call.body.window, undefined)
@@ -152,8 +130,14 @@ describe('useFleetFileActivity', () => {
     await until(() => probe.box.current?.loaded === 2, 'agent b never landed')
     assert.equal(probe.box.current?.pending, false)
     assert.equal(probe.box.current?.failed, 0)
-    assert.deepEqual(probe.box.current?.activity.entries.map(entry => entry.path), ['b.ts', 'a.ts'])
-    assert.equal(factsCalls(calls).some(call => call.body.sessionId === 'subset-excluded'), false)
+    assert.deepEqual(
+      probe.box.current?.activity.entries.map(entry => entry.path),
+      ['b.ts', 'a.ts'],
+    )
+    assert.equal(
+      factsCalls(calls).some(call => call.body.sessionId === 'subset-excluded'),
+      false,
+    )
     assert.equal(historyCalls(calls).length, 0)
   })
 
@@ -188,13 +172,19 @@ describe('useFleetFileActivity', () => {
     assert.deepEqual(state.activity.totals.search, { files: 1, ops: 1 })
     assert.equal(state.activity.totals.added, 8)
     assert.equal(state.activity.totals.removed, 2)
-    assert.deepEqual(state.activity.entries.map(entry => entry.path), ['*.ts', 'src/a.ts', 'src/b.ts'])
+    assert.deepEqual(
+      state.activity.entries.map(entry => entry.path),
+      ['*.ts', 'src/a.ts', 'src/b.ts'],
+    )
     const a = state.activity.entries[1]
     assert.equal(a.reads, 1)
     assert.equal(a.writes, 2)
     assert.equal(a.added, 8)
     assert.equal(a.removed, 2)
-    assert.deepEqual(a.ops.map(entry => entry.seq), [4, 3, 2])
+    assert.deepEqual(
+      a.ops.map(entry => entry.seq),
+      [4, 3, 2],
+    )
     assert.equal(a.ops[0].time, T0 + 300)
     assert.equal(a.ops[0].gone, undefined)
     assert.equal(a.ops[0].err, true)
@@ -222,9 +212,7 @@ describe('useFleetFileActivity', () => {
       history: () => {
         filesPage += 1
         if (filesPage === 1) return firstFiles.promise
-        return historyPage('files', [op(1, 'f1.ts', { time: T0 + 10 }), op(2, 'f2.ts', { time: T0 + 20 })], {
-          rev: 5, first: 0, last: 1, total: 4, atStart: true, atEnd: false,
-        })
+        return historyPage('files', [op(1, 'f1.ts', { time: T0 + 10 }), op(2, 'f2.ts', { time: T0 + 20 })], { rev: 5, first: 0, last: 1, total: 4, atStart: true, atEnd: false })
       },
     })
     const probe = await probeOf([{ id: 'floor-a', updatedAt: 1 }])
@@ -233,29 +221,36 @@ describe('useFleetFileActivity', () => {
     assert.equal(probe.box.current?.loaded, 0)
     assert.equal(probe.box.current?.activity.entries.length, 2)
     assert.equal(probe.box.current?.activity.entries[0]?.path, 'f4.ts')
-    firstFiles.resolve(historyPage('files', [op(3, 'f3.ts', { time: T0 + 30 }), op(4, 'f4.ts', { time: T0 + 40 })], {
-      rev: 5, first: 2, last: 3, total: 4, atStart: false, atEnd: true, beforeIndex: 2,
-    }))
+    firstFiles.resolve(
+      historyPage('files', [op(3, 'f3.ts', { time: T0 + 30 }), op(4, 'f4.ts', { time: T0 + 40 })], { rev: 5, first: 2, last: 3, total: 4, atStart: false, atEnd: true, beforeIndex: 2 }),
+    )
     await until(() => probe.box.current?.loaded === 1, 'the complete files never landed')
     assert.equal(probe.box.current?.pending, false)
     assert.equal(probe.box.current?.failed, 0)
     const entries = probe.box.current?.activity.entries ?? []
-    assert.deepEqual(entries.map(entry => entry.path), ['f4.ts', 'f3.ts', 'f2.ts', 'f1.ts'])
+    assert.deepEqual(
+      entries.map(entry => entry.path),
+      ['f4.ts', 'f3.ts', 'f2.ts', 'f1.ts'],
+    )
     const byPath = new Map(entries.map(entry => [entry.path, entry]))
     assert.equal(byPath.get('f1.ts')?.ops[0].seq, 1)
     assert.equal(byPath.get('f4.ts')?.ops[0].seq, 4)
     assert.equal(probe.box.current?.activity.totals.read.ops, 4)
     const history = historyCalls(calls)
-    assert.deepEqual(history.map(call => call.body.part), ['files', 'files'])
+    assert.deepEqual(
+      history.map(call => call.body.part),
+      ['files', 'files'],
+    )
     assert.equal(history[0].body.limit, 1000)
     assert.equal(history[1].body.beforeIndex, 2)
-    assert.equal(history.some(call => call.body.part === 'requests' || call.body.part === 'events'), false)
+    assert.equal(
+      history.some(call => call.body.part === 'requests' || call.body.part === 'events'),
+      false,
+    )
   })
 
   test('legacy detail payloads are decoded, including their floor', async () => {
-    stubRoutes({
-      facts: () => ({ rev: 4, requests: [], events: [], nodes: [], droppedNodes: 0, archive: [], fileOps: [op(1, 'legacy.ts', { time: T0 + 10 })] }),
-    })
+    stubRoutes({ facts: () => ({ rev: 4, requests: [], events: [], nodes: [], droppedNodes: 0, archive: [], fileOps: [op(1, 'legacy.ts', { time: T0 + 10 })] }) })
     const first = await probeOf([{ id: 'legacy-a', updatedAt: 1 }])
     await until(() => first.box.current?.loaded === 1, 'the legacy payload never landed')
     assert.equal(first.box.current?.activity.entries[0]?.path, 'legacy.ts')
@@ -266,7 +261,10 @@ describe('useFleetFileActivity', () => {
     })
     const second = await probeOf([{ id: 'legacy-b', updatedAt: 1 }])
     await until(() => second.box.current?.loaded === 1, 'the legacy floor never landed')
-    assert.deepEqual(historyCalls(calls).map(call => call.body.part), ['files'])
+    assert.deepEqual(
+      historyCalls(calls).map(call => call.body.part),
+      ['files'],
+    )
     assert.equal(second.box.current?.activity.entries.length, 2)
   })
 
@@ -312,12 +310,18 @@ describe('useFleetFileActivity', () => {
     })
     const probe = await probeOf([{ id: 'keep-full', updatedAt: 1 }])
     await until(() => probe.box.current?.loaded === 1, 'the initial full result never landed')
-    assert.deepEqual(probe.box.current?.activity.entries.map(entry => entry.path), ['old.ts'])
+    assert.deepEqual(
+      probe.box.current?.activity.entries.map(entry => entry.path),
+      ['old.ts'],
+    )
     await probe.set([{ id: 'keep-full', updatedAt: 2 }])
     await until(() => historyCalls(calls).length === 1, 'the replacement history never started')
     assert.equal(probe.box.current?.pending, true)
     assert.equal(probe.box.current?.loaded, 0)
-    assert.deepEqual(probe.box.current?.activity.entries.map(entry => entry.path), ['old.ts'])
+    assert.deepEqual(
+      probe.box.current?.activity.entries.map(entry => entry.path),
+      ['old.ts'],
+    )
     replacement.resolve(historyPage('files', [op(2, 'new.ts', { time: T0 + 20 }), op(1, 'old.ts', { time: T0 + 10 })], { rev: 2 }))
     await until(() => probe.box.current?.loaded === 1, 'the replacement full result never landed')
     assert.equal(probe.box.current?.pending, false)
@@ -341,11 +345,15 @@ describe('useFleetFileActivity', () => {
     assert.equal(probe.box.current?.pending, false)
     assert.equal(probe.box.current?.loaded, 0)
     assert.equal(probe.box.current?.activity.entries.length, 0)
-    await act(async () => { probe.box.current?.retry() })
+    await act(async () => {
+      probe.box.current?.retry()
+    })
     await until(() => probe.box.current?.loaded === 1, 'the first retry never recovered')
     assert.equal(probe.box.current?.failed, 0)
     assert.equal(probe.box.current?.activity.entries[0]?.path, 'ok.ts')
-    await act(async () => { probe.box.current?.retry() })
+    await act(async () => {
+      probe.box.current?.retry()
+    })
     await flush()
     assert.equal(call, 2)
     await probe.set([{ id: 'fail-a', updatedAt: 2 }])
@@ -353,7 +361,9 @@ describe('useFleetFileActivity', () => {
     assert.equal(probe.box.current?.loaded, 0)
     assert.equal(probe.box.current?.pending, false)
     assert.equal(probe.box.current?.activity.entries[0]?.path, 'ok.ts')
-    await act(async () => { probe.box.current?.retry() })
+    await act(async () => {
+      probe.box.current?.retry()
+    })
     await until(() => probe.box.current?.loaded === 1, 'the second retry never recovered')
     assert.equal(probe.box.current?.failed, 0)
     assert.equal(probe.box.current?.activity.entries.length, 2)
@@ -377,7 +387,9 @@ describe('useFleetFileActivity', () => {
     assert.equal(factsCalls(calls).length, 3)
     assert.equal(historyCalls(calls).length, 3)
     failHistory = false
-    await act(async () => { probe.box.current?.retry() })
+    await act(async () => {
+      probe.box.current?.retry()
+    })
     await until(() => probe.box.current?.loaded === 1, 'the history retry never landed')
     assert.equal(probe.box.current?.failed, 0)
     assert.equal(probe.box.current?.activity.entries.length, 3)
@@ -399,16 +411,15 @@ describe('useFleetFileActivity', () => {
     assert.equal(thrown.box.current?.activity.entries[0]?.path, 's2.ts')
     assert.equal(factsCalls(thrownCalls).length, 1)
     throwHistory = false
-    await act(async () => { thrown.box.current?.retry() })
+    await act(async () => {
+      thrown.box.current?.retry()
+    })
     await until(() => thrown.box.current?.loaded === 1, 'the thrown history never recovered')
     assert.equal(thrown.box.current?.activity.entries.length, 2)
   })
 
   test('cancels a scheduled history retry when its scope is released', async () => {
-    const calls = stubRoutes({
-      facts: () => factsBody(1, [op(2, 'tail.ts', { time: T0 + 20 })], 1),
-      history: () => null,
-    })
+    const calls = stubRoutes({ facts: () => factsBody(1, [op(2, 'tail.ts', { time: T0 + 20 })], 1), history: () => null })
     const probe = await probeOf([{ id: 'retry-cancel', updatedAt: 1 }])
     await until(() => factsCalls(calls).length === 1 && historyCalls(calls).length === 1, 'the first history attempt never landed')
     await probe.set([])
@@ -434,9 +445,13 @@ describe('useFleetFileActivity', () => {
     const probe = await probeOf([{ id: 'missing-a', updatedAt: 1 }])
     await until(() => probe.box.current?.failed === 1, 'the null payload never failed')
     assert.equal(probe.box.current?.pending, false)
-    await act(async () => { probe.box.current?.retry() })
+    await act(async () => {
+      probe.box.current?.retry()
+    })
     await until(() => factsCalls(calls).length === 2 && probe.box.current?.failed === 1 && probe.box.current !== null && !probe.box.current.pending, 'the missing-files payload never settled')
-    await act(async () => { probe.box.current?.retry() })
+    await act(async () => {
+      probe.box.current?.retry()
+    })
     await until(() => factsCalls(calls).length === 3 && probe.box.current?.failed === 1 && probe.box.current !== null && !probe.box.current.pending, 'the legacy missing payload never settled')
     assert.equal(probe.box.current?.activity.entries.length, 0)
   })
@@ -469,7 +484,10 @@ describe('useFleetFileActivity', () => {
     assert.equal(probe.box.current?.total, 1)
     assert.equal(probe.box.current?.loaded, 1)
     assert.equal(probe.box.current?.pending, false)
-    assert.deepEqual(probe.box.current?.activity.entries.map(entry => entry.path), ['b.ts'])
+    assert.deepEqual(
+      probe.box.current?.activity.entries.map(entry => entry.path),
+      ['b.ts'],
+    )
     await probe.mounted.unmount()
     const after = deferred<unknown>()
     let mounted = 0
@@ -560,7 +578,10 @@ describe('useFleetFileActivity', () => {
     })
     const probe = await probeOf([{ id: 'cache-a', updatedAt: 1 }])
     await until(() => probe.box.current?.loaded === 1, 'cache-a never landed')
-    await probe.set([{ id: 'cache-a', updatedAt: 1 }, { id: 'cache-b', updatedAt: 1 }])
+    await probe.set([
+      { id: 'cache-a', updatedAt: 1 },
+      { id: 'cache-b', updatedAt: 1 },
+    ])
     await until(() => probe.box.current?.loaded === 2, 'cache-b never landed')
     assert.equal(perAgent.get('cache-a'), 1)
     assert.equal(perAgent.get('cache-b'), 1)
@@ -568,7 +589,10 @@ describe('useFleetFileActivity', () => {
     await probe.set([{ id: 'cache-b', updatedAt: 1 }])
     assert.equal(probe.box.current?.loaded, 1)
     assert.equal(probe.box.current?.total, 1)
-    assert.deepEqual(probe.box.current?.activity.entries.map(entry => entry.path), ['cache-b.ts'])
+    assert.deepEqual(
+      probe.box.current?.activity.entries.map(entry => entry.path),
+      ['cache-b.ts'],
+    )
     await probe.mounted.unmount()
     const remounted = await probeOf([{ id: 'cache-b', updatedAt: 1 }])
     await flush()
@@ -625,7 +649,10 @@ describe('useFleetFileActivity', () => {
     filler.box.current?.retry()
     await flush()
     assert.equal(retryCalls, 2)
-    assert.equal(factsCalls(calls).some(call => call.body.sessionId === 'retry-a'), true)
+    assert.equal(
+      factsCalls(calls).some(call => call.body.sessionId === 'retry-a'),
+      true,
+    )
   })
 
   test('two consumers share one cached load', async () => {
@@ -680,10 +707,7 @@ describe('useFleetFileActivity', () => {
 describe('aggregateFleetFileActivity', () => {
   test('orders ops by time with deterministic agent, seq, path, and index ties', () => {
     const sources = [
-      {
-        id: 'b',
-        ops: [op(1, 'b1.ts', { time: T0 + 20 }), op(2, 'b0.ts', { time: T0 + 10 })],
-      },
+      { id: 'b', ops: [op(1, 'b1.ts', { time: T0 + 20 }), op(2, 'b0.ts', { time: T0 + 10 })] },
       {
         id: 'a',
         ops: [
@@ -712,7 +736,10 @@ describe('aggregateFleetFileActivity', () => {
     assert.equal(byPath.get('b0.ts')?.ops[0].agent, 'b')
     assert.equal(byPath.get('a1.ts')?.ops[0].seq, 4)
     assert.equal(byPath.get('b1.ts')?.ops[0].seq, 5)
-    assert.deepEqual(byPath.get('same.ts')?.ops.map(entry => entry.seq), [7, 6])
+    assert.deepEqual(
+      byPath.get('same.ts')?.ops.map(entry => entry.seq),
+      [7, 6],
+    )
     assert.equal(byPath.get('p1.ts')?.ops[0].seq, 8)
     assert.equal(byPath.get('p2.ts')?.ops[0].seq, 9)
     assert.equal(byPath.get('seq6.ts')?.ops[0].seq, 10)

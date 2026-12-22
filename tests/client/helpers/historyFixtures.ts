@@ -1,5 +1,5 @@
-import type { ContextEventRecord, FileOpRecord, HistoryPage, HistoryPart, HistoryRow, RequestRecord, SurfaceNode } from '../../../src/shared/types'
 import { DetailStore, type FactPart, type HistoryCursor, type HistoryFetcher } from '../../../src/client/timelineSource'
+import type { ContextEventRecord, FileOpRecord, HistoryPage, HistoryPart, HistoryRow, RequestRecord, SurfaceNode } from '../../../src/shared/types'
 import { head, T0 } from './factsFixtures'
 
 export function request(seq: number): RequestRecord {
@@ -22,14 +22,9 @@ export function injectEvent(seq: number, over: Partial<ContextEventRecord> = {})
   return { seq, time: T0, kind: 'inject', form: 'context', ...over }
 }
 
-type HistorySource =
-  | HistoryRow[]
-  | ((rev: number, cursor: HistoryCursor | undefined) => HistoryPage | HistoryRow[] | null | Promise<HistoryPage | HistoryRow[] | null>)
+type HistorySource = HistoryRow[] | ((rev: number, cursor: HistoryCursor | undefined) => HistoryPage | HistoryRow[] | null | Promise<HistoryPage | HistoryRow[] | null>)
 
-export function historyPagesOf(
-  sources: Partial<Record<HistoryPart, HistorySource>>,
-  revOf: () => number = () => 1,
-): HistoryFetcher {
+export function historyPagesOf(sources: Partial<Record<HistoryPart, HistorySource>>, revOf: () => number = () => 1): HistoryFetcher {
   return async (part, cursor) => {
     const rev = revOf()
     const source = sources[part]
@@ -50,13 +45,14 @@ interface HistoryStoreOptions {
 
 export function historyStoreOf(pages: HistoryFetcher, options: HistoryStoreOptions = {}): DetailStore {
   const revOf = options.rev ?? (() => 1)
-  const coreRead = options.core ?? (() => {
-    const rev = revOf()
-    return { rev, live: true, parts: { head: head(rev), series: [request(rev)] } }
-  })
-  return new DetailStore({
-    core: async () => coreRead() as never,
-    part: async (part: FactPart, window: unknown) => ((options.part === undefined ? null : await options.part(part, window)) as never),
-    history: pages,
-  }, options.delay ?? 0)
+  const coreRead =
+    options.core ??
+    (() => {
+      const rev = revOf()
+      return { rev, live: true, parts: { head: head(rev), series: [request(rev)] } }
+    })
+  return new DetailStore(
+    { core: async () => coreRead() as never, part: async (part: FactPart, window: unknown) => (options.part === undefined ? null : await options.part(part, window)) as never, history: pages },
+    options.delay ?? 0,
+  )
 }

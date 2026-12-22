@@ -17,7 +17,9 @@ export function modalStoreOf(sessionId: string): ModalStore {
   const store: ModalStore = {
     subscribe(listener) {
       listeners.add(listener)
-      return () => { listeners.delete(listener) }
+      return () => {
+        listeners.delete(listener)
+      }
     },
     getSnapshot: () => open,
     set(next) {
@@ -30,9 +32,7 @@ export function modalStoreOf(sessionId: string): ModalStore {
   return store
 }
 
-export type ConsumeGuard =
-  | { kind: 'span'; span: TokenSpan }
-  | { kind: 'bare-token'; token: string }
+export type ConsumeGuard = { kind: 'span'; span: TokenSpan } | { kind: 'bare-token'; token: string }
 
 const pendingConsume = new Map<string, ConsumeGuard>()
 

@@ -28,8 +28,7 @@ export function packageNameFrom(file: string): string | undefined {
           packageCache.set(dir, name)
           return name
         }
-      } catch {
-      }
+      } catch {}
     }
     const parent = dirname(dir)
     packageCache.set(dir, undefined)
@@ -71,18 +70,15 @@ export function callerPackageFrom(stack: string | undefined): string | undefined
     const position = FRAME_POSITION.exec(line)
     if (!position) continue
     let target = line.slice(0, -position[0].length)
-    if (target.includes('('))
-      target = target.slice(target.lastIndexOf('(') + 1)
+    if (target.includes('(')) target = target.slice(target.lastIndexOf('(') + 1)
     if (target.startsWith('file://')) {
       try {
         target = normalize(fileURLToPath(target))
       } catch {
         continue
       }
-    } else if (!/^[A-Za-z]:[\\/]/.test(target) && !target.startsWith('/') && !target.startsWith('\\\\'))
-      continue
-    else
-      target = normalize(target)
+    } else if (!/^[A-Za-z]:[\\/]/.test(target) && !target.startsWith('/') && !target.startsWith('\\\\')) continue
+    else target = normalize(target)
     if (target === selfUrl) continue
     const name = packageNameFrom(target)
     if (name !== undefined && name !== selfPackage) return name
@@ -91,13 +87,7 @@ export function callerPackageFrom(stack: string | undefined): string | undefined
 }
 
 interface ToolServiceLike {
-  layers?: {
-    global?: {
-      tools?: {
-        entries?: () => Iterable<[string, unknown]>
-      }
-    }
-  }
+  layers?: { global?: { tools?: { entries?: () => Iterable<[string, unknown]> } } }
 }
 
 export function createToolAttribution(ctx: Context, harnessVersion?: string): ToolAttribution {
@@ -118,8 +108,7 @@ export function createToolAttribution(ctx: Context, harnessVersion?: string): To
     const wrappedRegister = function (this: unknown, definition?: { name?: unknown }, ...args: unknown[]) {
       const toolName = definition?.name
       let owner = receiverFiberNameOf(this) ?? lastReader
-      if (!owner || owner === 'root' || owner === self)
-        owner = callerPackageFrom(new Error().stack)
+      if (!owner || owner === 'root' || owner === self) owner = callerPackageFrom(new Error().stack)
       const dispose: unknown = Reflect.apply(original, this, [definition, ...args])
       if (typeof toolName === 'string' && owner && owner !== 'root' && owner !== self && owner !== selfPackage) {
         live.set(toolName, owner)
@@ -150,22 +139,19 @@ export function createToolAttribution(ctx: Context, harnessVersion?: string): To
     return tools
   })
 
-  ctx.effect(() => () => {
-    for (const restore of patched.splice(0)) restore()
-  }, 'tools.register attribution')
+  ctx.effect(
+    () => () => {
+      for (const restore of patched.splice(0)) restore()
+    },
+    'tools.register attribution',
+  )
 
   const toolsService = rawInstanceOf(ctx.get('tools', false)) as ToolServiceLike | undefined
   wrapInstance(toolsService)
   const boot = new Set<string>()
   try {
     const toolEntries = toolsService?.layers?.global?.tools
-    if (toolEntries !== undefined && typeof toolEntries.entries === 'function')
-      for (const [name] of toolEntries.entries()) boot.add(name)
-  } catch {
-  }
-  return {
-    ownerOf: name =>
-      mcpSourceOf(name) ?? live.get(name) ?? pinnedSourceOf(name, harnessVersion)
-        ?? (boot.has(name) ? UNKNOWN_TOOL_SOURCE : undefined),
-  }
+    if (toolEntries !== undefined && typeof toolEntries.entries === 'function') for (const [name] of toolEntries.entries()) boot.add(name)
+  } catch {}
+  return { ownerOf: name => mcpSourceOf(name) ?? live.get(name) ?? pinnedSourceOf(name, harnessVersion) ?? (boot.has(name) ? UNKNOWN_TOOL_SOURCE : undefined) }
 }

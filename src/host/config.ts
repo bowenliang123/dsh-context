@@ -1,6 +1,6 @@
 import z from '@deepseek-ai/schemastery'
-import type { PluginSettings } from '../shared/types'
 import { RECENT_STEP_ROWS } from '../shared/panel'
+import type { PluginSettings } from '../shared/types'
 
 export const DEFAULT_BOUNDS = {
   maxRequestSteps: 1500,
@@ -14,9 +14,7 @@ export const DEFAULT_BOUNDS = {
   maxCommandChars: 4096,
 }
 
-export type FoldBounds = typeof DEFAULT_BOUNDS & {
-  headOnly?: boolean
-}
+export type FoldBounds = typeof DEFAULT_BOUNDS & { headOnly?: boolean }
 
 export type Config = Partial<FoldBounds> & Partial<PluginSettings>
 

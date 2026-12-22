@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type { Command } from '../commands'
 import type { CommandPageFetcher } from '../commandPages'
+import type { Command } from '../commands'
 
 const PAGE_PAUSE_MS = 30
 
@@ -50,19 +50,12 @@ function knownWithPage(prev: ReadonlyMap<number, Command>, incoming: readonly Co
   return next ?? prev
 }
 
-export function useCommandLog(
-  served: readonly Command[],
-  floor: number | undefined,
-  fetchOlder: CommandPageFetcher | undefined,
-  scope?: string,
-): CommandLog {
+export function useCommandLog(served: readonly Command[], floor: number | undefined, fetchOlder: CommandPageFetcher | undefined, scope?: string): CommandLog {
   const scopeKey = scope ?? ''
   const [store, setStore] = useState<LogStore>(() => ({ scope: scopeKey, fetcher: fetchOlder, known: new Map(), fill: { status: 'idle' } }))
   const sourceChanged = store.fetcher !== undefined && fetchOlder !== undefined && store.fetcher !== fetchOlder
-  if (store.scope !== scopeKey || sourceChanged)
-    setStore({ scope: scopeKey, fetcher: fetchOlder, known: new Map(), fill: { status: 'idle' } })
-  else if (store.fetcher !== fetchOlder)
-    setStore({ ...store, fetcher: fetchOlder })
+  if (store.scope !== scopeKey || sourceChanged) setStore({ scope: scopeKey, fetcher: fetchOlder, known: new Map(), fill: { status: 'idle' } })
+  else if (store.fetcher !== fetchOlder) setStore({ ...store, fetcher: fetchOlder })
   const cursorTarget = useRef(0)
   useEffect(() => {
     if (served.length === 0 || floor === undefined) return
@@ -138,14 +131,10 @@ export function useCommandLog(
   useEffect(() => {
     if (store.fill.status !== 'paused' || fetchOlder === undefined) return
     const timer = setTimeout(resume, PAGE_PAUSE_MS)
-    return () => { clearTimeout(timer) }
+    return () => {
+      clearTimeout(timer)
+    }
   }, [store.fill, fetchOlder, resume])
   const fill = store.fill
-  return {
-    records,
-    status: fill.status,
-    ...fill.status === 'loading' && fill.total !== undefined ? { total: fill.total } : {},
-    retry,
-    resume,
-  }
+  return { records, status: fill.status, ...(fill.status === 'loading' && fill.total !== undefined ? { total: fill.total } : {}), retry, resume }
 }

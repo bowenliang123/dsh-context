@@ -91,11 +91,7 @@ function resolveRunningModule(specifier: string): string {
   return import.meta.resolve(specifier)
 }
 
-export function detectHarnessVersion(
-  ctx: Context,
-  resolveUrl: ResolveUrl = resolveRunningModule,
-  pluginRoot: string = PLUGIN_ROOT,
-): string | undefined {
+export function detectHarnessVersion(ctx: Context, resolveUrl: ResolveUrl = resolveRunningModule, pluginRoot: string = PLUGIN_ROOT): string | undefined {
   const running = probeRunningTree(specifier => {
     const url = resolveUrl(specifier)
     if (!url.startsWith('file:')) throw new Error(`dsh-context: non-file module URL for ${specifier}`)

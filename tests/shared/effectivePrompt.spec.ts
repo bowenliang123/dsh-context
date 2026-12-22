@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'vitest'
-import { changedPromptOf, effectivePromptOf, effectiveTextOf } from '../../src/shared/effectivePrompt'
 import { listedSystemsOf, systemsAt } from '../../src/shared/assemble'
+import { changedPromptOf, effectivePromptOf, effectiveTextOf } from '../../src/shared/effectivePrompt'
 import type { HeaderEpochContent, SystemPromptNode } from '../../src/shared/types'
 
 function content(...texts: string[]): HeaderEpochContent {
@@ -22,7 +22,10 @@ test('lists meaningful system nodes even when they carry no tokens', () => {
     node(6, undefined, { tokens: 5 }),
     node(7, [], { tokens: 0 }),
   ]
-  assert.deepEqual(listedSystemsOf(nodes).map(entry => entry.seq), [2, 3, 4, 5, 6])
+  assert.deepEqual(
+    listedSystemsOf(nodes).map(entry => entry.seq),
+    [2, 3, 4, 5, 6],
+  )
 })
 
 test('folds effective sections in canonical order and retains previous values for updates', () => {
@@ -39,12 +42,18 @@ test('folds effective sections in canonical order and retains previous values fo
   ])
   const prompt = effectivePromptOf(systems, contents)
   assert.ok(prompt)
-  assert.deepEqual(prompt.blocks.map(block => block.name), ['deployment:persona-prefix', 'tool:z'])
+  assert.deepEqual(
+    prompt.blocks.map(block => block.name),
+    ['deployment:persona-prefix', 'tool:z'],
+  )
   assert.equal(prompt.blocks[0].previous?.text, 'old model')
   assert.equal(prompt.blocks[0].change, 'updated')
   assert.equal(prompt.blocks[0].notice, 'The following replaces the earlier instructions from deployment:persona-prefix.')
   assert.equal(effectiveTextOf(prompt), 'The following replaces the earlier instructions from deployment:persona-prefix.\n\nnew model\n\nZ instruction')
-  assert.deepEqual(changedPromptOf(prompt, [systems[1]]).blocks.map(block => block.name), ['deployment:persona-prefix'])
+  assert.deepEqual(
+    changedPromptOf(prompt, [systems[1]]).blocks.map(block => block.name),
+    ['deployment:persona-prefix'],
+  )
 })
 
 test('distinguishes clearing from retirement and keeps initial additions out of delta', () => {
@@ -71,10 +80,16 @@ test('distinguishes clearing from retirement and keeps initial additions out of 
   assert.equal(prompt.removed[0]?.previous?.text, '')
   assert.equal(prompt.removed[0]?.change, 'removed')
   const delta = changedPromptOf(prompt, systems)
-  assert.deepEqual(delta.blocks.map(block => block.name), ['first'])
+  assert.deepEqual(
+    delta.blocks.map(block => block.name),
+    ['first'],
+  )
   assert.equal(delta.removed.length, 1)
   const deltaAtUpdate = changedPromptOf(prompt, [systems[1]])
-  assert.deepEqual(deltaAtUpdate.blocks.map(block => block.name), ['first'])
+  assert.deepEqual(
+    deltaAtUpdate.blocks.map(block => block.name),
+    ['first'],
+  )
   assert.equal(deltaAtUpdate.removed.length, 0)
 })
 
@@ -84,17 +99,28 @@ test('keeps a pre-reset baseline for complete changes and rebuilds', () => {
     node(30, [{ name: 'exclusive', order: 2, state: 'active', contentIndex: 1 }], { reset: true, complete: true }),
     node(40, [{ name: 'exclusive', order: 2, state: 'active', contentIndex: 1 }], { reset: true, complete: true }),
     node(50, [{ name: 'exclusive', order: 2, state: 'active', contentIndex: 1 }], { reset: true, complete: true }),
-    node(60, [
-      { name: 'normal', order: 1, state: 'active', contentIndex: 1 },
-      { name: 'exclusive', state: 'retired', noticeIndex: [2] },
-    ], { reset: true }),
+    node(
+      60,
+      [
+        { name: 'normal', order: 1, state: 'active', contentIndex: 1 },
+        { name: 'exclusive', state: 'retired', noticeIndex: [2] },
+      ],
+      { reset: true },
+    ),
   ]
   const contents = new Map([
     [10, content('Ordinary instructions.')],
     [30, content('From this point onward, the following complete system prompt replaces all earlier system-prompt sections.', 'Exclusive instructions.')],
     [40, content('From this point onward, the following complete system prompt replaces all earlier system-prompt sections.', 'Changed exclusive instructions.')],
     [50, content('From this point onward, none of the earlier system-prompt sections apply.', '')],
-    [60, content('From this point onward, the following system-prompt sections replace all earlier system-prompt sections.', 'Ordinary instructions.', 'The earlier instructions from exclusive no longer apply.')],
+    [
+      60,
+      content(
+        'From this point onward, the following system-prompt sections replace all earlier system-prompt sections.',
+        'Ordinary instructions.',
+        'The earlier instructions from exclusive no longer apply.',
+      ),
+    ],
   ])
   const prompt = effectivePromptOf(systems, contents)
   assert.ok(prompt)
@@ -107,10 +133,7 @@ test('keeps a pre-reset baseline for complete changes and rebuilds', () => {
 })
 
 test('keeps unsectioned prompts as opaque blocks without inventing section metadata', () => {
-  const systems = [
-    node(7, [{ name: 'harness:identity', order: -1000, state: 'active', contentIndex: 0 }], { reset: true, complete: true, rebuilt: true }),
-    node(9, undefined),
-  ]
+  const systems = [node(7, [{ name: 'harness:identity', order: -1000, state: 'active', contentIndex: 0 }], { reset: true, complete: true, rebuilt: true }), node(9, undefined)]
   const contents = new Map<number, HeaderEpochContent>([
     [7, content('Identity.')],
     [9, { system: 'Unsectioned current prompt', tools: [] }],
@@ -122,7 +145,10 @@ test('keeps unsectioned prompts as opaque blocks without inventing section metad
   assert.equal(prompt.blocks[1].text, 'Unsectioned current prompt')
   assert.equal(prompt.blocks[0].complete, true)
   assert.equal(prompt.blocks[0].rebuilt, true)
-  assert.deepEqual(changedPromptOf(prompt, [systems[1]]).blocks.map(block => block.seq), [9])
+  assert.deepEqual(
+    changedPromptOf(prompt, [systems[1]]).blocks.map(block => block.seq),
+    [9],
+  )
 })
 
 test('renders entirely unsectioned prompts as opaque and returns null for unavailable section text', () => {
@@ -151,7 +177,10 @@ test('distinguishes reordered and unchanged sections and preserves prior notices
   const unchanged = effectivePromptOf(systems, contents)
   assert.equal(unchanged?.blocks[0].change, 'unchanged')
   assert.deepEqual(changedPromptOf(unchanged, [systems[2]]).blocks, [])
-  assert.deepEqual(changedPromptOf(reordered, systems.slice(0, 2)).blocks.map(block => block.change), ['reordered'])
+  assert.deepEqual(
+    changedPromptOf(reordered, systems.slice(0, 2)).blocks.map(block => block.change),
+    ['reordered'],
+  )
 })
 
 test('folds removed opaque and structured systems and filters them by delta', () => {
@@ -172,7 +201,10 @@ test('folds removed opaque and structured systems and filters them by delta', ()
   assert.equal(prompt.removed[0].previous?.text, 'old opaque')
   assert.equal(prompt.removed[1].previous?.text, 'old structured')
   assert.equal(prompt.removed[1].order, Number.MAX_SAFE_INTEGER)
-  assert.deepEqual(changedPromptOf(prompt, [], [structuredRemoved]).removed.map(block => block.seq), [3])
+  assert.deepEqual(
+    changedPromptOf(prompt, [], [structuredRemoved]).removed.map(block => block.seq),
+    [3],
+  )
 })
 
 test('deduplicates explicit retirements against removed system nodes', () => {
@@ -223,7 +255,10 @@ test('keeps unattributed notices without inventing section ownership', () => {
 test('uses archived systems as the previous baseline for a replacement', () => {
   const old = node(7, [{ name: 'x', order: 1, state: 'active', contentIndex: 0 }], { position: 7, gone: 9, reset: true })
   const rebuilt = node(9, [{ name: 'x', order: 1, state: 'active', contentIndex: 0 }], { position: 7, reset: true })
-  const contents = new Map([[7, content('old', 'old notice')], [9, content('new')]])
+  const contents = new Map([
+    [7, content('old', 'old notice')],
+    [9, content('new')],
+  ])
   const prompt = effectivePromptOf([rebuilt], contents, [old])
   assert.equal(prompt?.blocks[0].previous?.text, 'old')
   assert.equal(prompt?.blocks[0].change, 'updated')
@@ -238,26 +273,48 @@ test('keeps the current head when removed baselines precede cleanup and reset', 
   const a0 = node(1, [{ name: 'A', order: 1, state: 'active', contentIndex: 0 }])
   const a2 = node(2, [{ name: 'A', order: 1, state: 'active', contentIndex: 0 }])
   const a4 = node(4, [{ name: 'A', order: 1, state: 'active', contentIndex: 0 }], { reset: true })
-  const contents = new Map([[1, content('A0')], [2, content('A2')], [4, content('A4')]])
+  const contents = new Map([
+    [1, content('A0')],
+    [2, content('A2')],
+    [4, content('A4')],
+  ])
   const prompt = effectivePromptOf([a4], contents, [a0, a2])
   assert.equal(prompt?.blocks[0].text, 'A4')
   assert.equal(prompt?.blocks[0].previous?.text, 'A2')
   const delta = changedPromptOf(prompt, [a4], [a0, a2])
-  assert.deepEqual(delta.blocks.map(block => block.text), ['A4'])
+  assert.deepEqual(
+    delta.blocks.map(block => block.text),
+    ['A4'],
+  )
   assert.equal(delta.removed.length, 0)
 })
 
 test('does not label an unchanged reset section as a delta', () => {
   const initial = node(7, [{ name: 'x', order: 1, state: 'active', contentIndex: 0 }])
   const reset = node(9, [{ name: 'x', order: 1, state: 'active', contentIndex: 0 }], { reset: true })
-  const prompt = effectivePromptOf([initial, reset], new Map([[7, content('same')], [9, content('same')]]))
+  const prompt = effectivePromptOf(
+    [initial, reset],
+    new Map([
+      [7, content('same')],
+      [9, content('same')],
+    ]),
+  )
   assert.deepEqual(changedPromptOf(prompt!, [reset]).blocks, [])
 })
 
 test('keeps opaque blocks in numeric event order', () => {
   const systems = [node(2, undefined), node(10, undefined)]
-  const prompt = effectivePromptOf(systems, new Map([[2, { system: 'two', tools: [] }], [10, { system: 'ten', tools: [] }]]))
-  assert.deepEqual(prompt?.blocks.map(block => block.seq), [2, 10])
+  const prompt = effectivePromptOf(
+    systems,
+    new Map([
+      [2, { system: 'two', tools: [] }],
+      [10, { system: 'ten', tools: [] }],
+    ]),
+  )
+  assert.deepEqual(
+    prompt?.blocks.map(block => block.seq),
+    [2, 10],
+  )
 })
 
 test('handles opaque removal after reset and removed sections without order', () => {
@@ -281,25 +338,40 @@ test('sorts same-order structured sections by name', () => {
     { name: 'B', order: 1, state: 'active', contentIndex: 1 },
   ])
   const prompt = effectivePromptOf([system], new Map([[1, content('a', 'B')]]))
-  assert.deepEqual(prompt?.blocks.map(block => block.name), ['B', 'a'])
-  const reversed = effectivePromptOf([{ ...system, sections: [...system.sections ?? []].reverse() }], new Map([[1, content('a', 'B')]]))
-  assert.deepEqual(reversed?.blocks.map(block => block.name), ['B', 'a'])
+  assert.deepEqual(
+    prompt?.blocks.map(block => block.name),
+    ['B', 'a'],
+  )
+  const reversed = effectivePromptOf([{ ...system, sections: [...(system.sections ?? [])].reverse() }], new Map([[1, content('a', 'B')]]))
+  assert.deepEqual(
+    reversed?.blocks.map(block => block.name),
+    ['B', 'a'],
+  )
 })
 
 test('effective text follows section order and excludes earlier reset content', () => {
   const first = node(1, [{ name: 'x', order: 1, state: 'active', contentIndex: 1 }])
   const second = node(2, [{ name: 'x', order: 1, state: 'active', contentIndex: 1 }], { reset: true, position: 1 })
-  const contents = new Map([[1, content('old notice', 'old x')], [2, content('new notice', 'new x')]])
+  const contents = new Map([
+    [1, content('old notice', 'old x')],
+    [2, content('new notice', 'new x')],
+  ])
   const prompt = effectivePromptOf([first, second], contents)
   assert.equal(effectiveTextOf(prompt!), 'new notice\n\nnew x')
   const update = node(3, [{ name: 'x', order: 1, state: 'active', contentIndex: 1, noticeIndex: [0] }])
   const all = [first, update]
-  const withUpdate = new Map([[1, content('', 'old x')], [3, content('update notice', 'new x')]])
+  const withUpdate = new Map([
+    [1, content('', 'old x')],
+    [3, content('update notice', 'new x')],
+  ])
   const updatedPrompt = effectivePromptOf(all, withUpdate)
   assert.equal(effectiveTextOf(updatedPrompt!), 'update notice\n\nnew x')
   const superseded = node(4, [{ name: 'x', order: 1, state: 'active', contentIndex: 1, noticeIndex: [0] }])
   const replacement = node(5, [{ name: 'x', order: 1, state: 'active', contentIndex: 0 }])
-  const replacementContents = new Map([[4, content('old notice', 'old x')], [5, content('new x')]])
+  const replacementContents = new Map([
+    [4, content('old notice', 'old x')],
+    [5, content('new x')],
+  ])
   const replacementPrompt = effectivePromptOf([superseded, replacement], replacementContents)
   assert.equal(effectiveTextOf(replacementPrompt!), 'new x')
   const retired = node(6, [{ name: 'x', state: 'retired', noticeIndex: [0] }])
@@ -325,9 +397,25 @@ test('systemsAt reconstructs archived positions and excludes shadowed nodes', ()
   const current = [node(20, [], { position: 20 }), node(9, [], { position: 7 })]
   const archive = [node(7, [], { position: 7, gone: 9 }), node(10, [], { position: 10, gone: 20 })]
   const data = { systems: current, systemArchive: archive }
-  assert.deepEqual(systemsAt(data, null)?.map(node => node.seq), [9, 20])
-  assert.deepEqual(current.map(node => node.seq), [20, 9], 'live assembly does not mutate its input')
-  assert.deepEqual(systemsAt(data, 12)?.map(node => node.seq), [9, 10])
-  assert.deepEqual(systemsAt(data, 8)?.map(node => node.seq), [7])
-  assert.deepEqual(systemsAt(data, 21)?.map(node => node.seq), [9, 20])
+  assert.deepEqual(
+    systemsAt(data, null)?.map(node => node.seq),
+    [9, 20],
+  )
+  assert.deepEqual(
+    current.map(node => node.seq),
+    [20, 9],
+    'live assembly does not mutate its input',
+  )
+  assert.deepEqual(
+    systemsAt(data, 12)?.map(node => node.seq),
+    [9, 10],
+  )
+  assert.deepEqual(
+    systemsAt(data, 8)?.map(node => node.seq),
+    [7],
+  )
+  assert.deepEqual(
+    systemsAt(data, 21)?.map(node => node.seq),
+    [9, 20],
+  )
 })

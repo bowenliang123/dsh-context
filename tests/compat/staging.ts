@@ -3,8 +3,8 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import type { Baseline } from '../baselines'
 import { promisify } from 'node:util'
+import type { Baseline } from '../baselines'
 
 export const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 export const DSH_REPO = process.env.DSH_REPO || join(homedir(), 'dev', 'deepseek-harness')
@@ -20,10 +20,8 @@ export function artifactsMissing(): boolean {
 
 export function skipReasons(): string[] {
   const reasons: string[] = []
-  if (checkoutMissing())
-    reasons.push(`no dsh checkout at ${DSH_REPO} (set DSH_REPO to a deepseek-harness clone with the baseline tags)`)
-  if (artifactsMissing())
-    reasons.push('lib/ is not built — the matrix exercises the BUILT plugin, run `pnpm run build` first')
+  if (checkoutMissing()) reasons.push(`no dsh checkout at ${DSH_REPO} (set DSH_REPO to a deepseek-harness clone with the baseline tags)`)
+  if (artifactsMissing()) reasons.push('lib/ is not built — the matrix exercises the BUILT plugin, run `pnpm run build` first')
   return reasons
 }
 
@@ -43,8 +41,10 @@ export function dshHasString(tag: string, pattern: string, pathspec: string): Pr
   const key = `${tag}\u0000${pattern}\u0000${pathspec}`
   let cached = hasStringCache.get(key)
   if (cached === undefined) {
-    cached = execFileP('git', ['-C', DSH_REPO, 'grep', '-l', pattern, tag, '--', pathspec], { maxBuffer: GIT_MAX_BUFFER })
-      .then(run => run.stdout.trim() !== '', () => false)
+    cached = execFileP('git', ['-C', DSH_REPO, 'grep', '-l', pattern, tag, '--', pathspec], { maxBuffer: GIT_MAX_BUFFER }).then(
+      run => run.stdout.trim() !== '',
+      () => false,
+    )
     hasStringCache.set(key, cached)
   }
   return cached
@@ -87,7 +87,10 @@ function inlineConstEnum(source: string, name: string, members: ReadonlyMap<stri
     return value === undefined ? whole : String(value)
   })
   return inlined.replace(/(import\s*\{)([^}]*)(\}\s*from\s*'@deepseek-ai\/cordis')/g, (_whole, open: string, names: string, close: string) => {
-    const kept = names.split(',').map(part => part.trim()).filter(part => part !== name)
+    const kept = names
+      .split(',')
+      .map(part => part.trim())
+      .filter(part => part !== name)
     return `${open} ${kept.join(', ')} ${close}`
   })
 }
@@ -100,22 +103,14 @@ function stageFileIfPresent(baseline: Baseline, tagPath: string, localName: stri
 }
 
 function hostDepsOf(baseline: Baseline): Record<string, string> {
-  return {
-    '@deepseek-ai/cordis': baseline.cordis,
-    '@deepseek-ai/dsh-session': baseline.session,
-    semver: '^7.8.5',
-    ...baseline.driverDeps,
-  }
+  return { '@deepseek-ai/cordis': baseline.cordis, '@deepseek-ai/dsh-session': baseline.session, semver: '^7.8.5', ...baseline.driverDeps }
 }
 
 export function ensureHostDeps(baseline: Baseline): void {
   const dir = join(STAGE, baseline.id)
   const deps = hostDepsOf(baseline)
   mkdirSync(dir, { recursive: true })
-  writeFileSync(join(dir, 'package.json'), JSON.stringify({
-    name: `dsh-context-compat-${baseline.id}`, private: true, type: 'module',
-    dependencies: deps,
-  }, null, 2))
+  writeFileSync(join(dir, 'package.json'), JSON.stringify({ name: `dsh-context-compat-${baseline.id}`, private: true, type: 'module', dependencies: deps }, null, 2))
   const missing = Object.keys(deps).filter(name => !existsSync(join(dir, 'node_modules', ...name.split('/'))))
   if (missing.length === 0) return
   const run = spawnSync('npm', ['install', '--no-audit', '--no-fund', '--loglevel=error'], { cwd: dir, encoding: 'utf8', shell: process.platform === 'win32' })
@@ -526,11 +521,7 @@ export function runDriver(baseline: Baseline): Promise<DriverReport> {
       const registryFile = 'packages/session/session-projection/src/index.ts'
       const fiberState = constEnumMembers(baseline.tag, 'vendor/cordis/src/fiber.ts', 'FiberState')
       const registry = dshShow(baseline.tag, registryFile)
-      stageSource(
-        baseline,
-        join('registry', 'index.ts'),
-        fiberState === undefined ? registry : inlineConstEnum(registry, 'FiberState', fiberState),
-      )
+      stageSource(baseline, join('registry', 'index.ts'), fiberState === undefined ? registry : inlineConstEnum(registry, 'FiberState', fiberState))
       stageFile(baseline, 'packages/session/session-projection/src/types.ts', join('registry', 'types.ts'))
       stageFile(baseline, 'packages/util/values/src/index.ts', join('dsh', 'index.ts'))
       stageFileIfPresent(baseline, 'packages/util/values/src/partial-json.ts', join('dsh', 'partial-json.ts'))
@@ -538,11 +529,7 @@ export function runDriver(baseline: Baseline): Promise<DriverReport> {
       if (baseline.driver === 'data') {
         stageFile(baseline, 'packages/test-support/agent-loop-testkit/src/session-data.ts', join('testkit', 'session-data.ts'))
         const fixtures = dshShow(baseline.tag, 'packages/test-support/agent-loop-testkit/src/session-fixtures.ts')
-        stageSource(
-          baseline,
-          join('testkit', 'session-fixtures.ts'),
-          fiberState === undefined ? fixtures : inlineConstEnum(fixtures, 'FiberState', fiberState),
-        )
+        stageSource(baseline, join('testkit', 'session-fixtures.ts'), fiberState === undefined ? fixtures : inlineConstEnum(fixtures, 'FiberState', fiberState))
       }
       const driver = join(STAGE, baseline.id, 'driver.mjs')
       writeFileSync(driver, driverSource(`file://${join(REPO, 'lib', 'index.js')}`, baseline.driver))
@@ -563,9 +550,7 @@ export function primeBaselines(baselines: readonly Baseline[]): void {
 
 export function moduleRequiresOf(source: string): string[] {
   const callee = /factory\s*:\s*(?:function\s*)?\(?\s*([A-Za-z_$][\w$]*)/.exec(source)?.[1] ?? 'require'
-  const calls = [...source.matchAll(/([A-Za-z_$][\w$]*)\("([^"]+)"\)/g)]
-    .filter(match => match[1] === callee)
-    .map(match => match[2])
+  const calls = [...source.matchAll(/([A-Za-z_$][\w$]*)\("([^"]+)"\)/g)].filter(match => match[1] === callee).map(match => match[2])
   return [...new Set(calls)]
 }
 
@@ -575,11 +560,7 @@ export function bundleRequires(): string[] {
   return requires
 }
 
-export const SLOT_SEAMS = [
-  'conversation.view',
-  'conversation.chat.assistant-actions',
-  'conversation.input.overlay',
-] as const
+export const SLOT_SEAMS = ['conversation.view', 'conversation.chat.assistant-actions', 'conversation.input.overlay'] as const
 
 export const ICON_SEAMS = [
   'IconBranchOutlineRegular',
@@ -620,12 +601,12 @@ export function foldEventTypesFromSource(): readonly string[] {
 
 export async function knownEventTypesOf(baseline: Baseline): Promise<ReadonlySet<string>> {
   const file = stageFile(baseline, 'packages/core/session/src/known-event-types.ts', join('dsh', 'known-event-types.ts'))
-  const mod = await import(file) as { KNOWN_SESSION_EVENT_TYPES: ReadonlySet<string> }
+  const mod = (await import(file)) as { KNOWN_SESSION_EVENT_TYPES: ReadonlySet<string> }
   return mod.KNOWN_SESSION_EVENT_TYPES
 }
 
 export async function platformModulesOf(baseline: Baseline): Promise<readonly string[]> {
   const file = stageFile(baseline, 'packages/client/web/src/platform.ts', join('dsh', 'platform.ts'))
-  const mod = await import(file) as { PLATFORM_MODULES: readonly string[] }
+  const mod = (await import(file)) as { PLATFORM_MODULES: readonly string[] }
   return mod.PLATFORM_MODULES
 }

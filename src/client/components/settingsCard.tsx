@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactElement, type ReactNode } from 'react'
 import { Menu } from '@deepseek-ai/dsh-client-ui-primitives'
+import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactElement, type ReactNode } from 'react'
 import { IconChevronDown } from '../primitives'
 import { seatKeyOf, seatOf } from '../services'
-import { ClearButton, clearOnEscape } from './clearableInput'
 import type { SettingsField, SettingsState } from '../settings'
 import type { ViewKit } from '../viewkit'
+import { ClearButton, clearOnEscape } from './clearableInput'
 
 interface SettingsCardProps {
   useContextSettings?: <T>(selector: (state: SettingsState) => T) => T
@@ -59,13 +59,18 @@ function PrefRow(props: PrefRowProps): ReactElement {
       <span className="lc-settings-label">{props.label}</span>
       <Menu
         open={open}
-        onClose={() => { setOpen(false) }}
+        onClose={() => {
+          setOpen(false)
+        }}
         items={props.options}
         selectedId={props.value}
-        onSelect={id => { setOpen(false); props.onPick(id) }}
+        onSelect={id => {
+          setOpen(false)
+          props.onPick(id)
+        }}
         align="end"
         side={side}
-        anchor={(
+        anchor={
           <button
             type="button"
             className="lc-settings-select hover:enabled:bg-(--dsw-alias-interactive-bg-hover) disabled:opacity-50 disabled:cursor-default"
@@ -77,7 +82,7 @@ function PrefRow(props: PrefRowProps): ReactElement {
             {active}
             <IconChevronDown />
           </button>
-        )}
+        }
       />
     </div>
   )
@@ -101,10 +106,13 @@ function PromptTextRow(props: PromptTextRowProps): ReactElement {
   const latest = useRef({ draft: props.value, value: props.value, commit: props.onCommit })
   latest.current = { draft, value: props.value, commit: props.onCommit }
   if (!focused && draft !== props.value) setDraft(props.value)
-  useEffect(() => () => {
-    const { draft: text, value, commit } = latest.current
-    if (text !== value) commit(text)
-  }, [])
+  useEffect(
+    () => () => {
+      const { draft: text, value, commit } = latest.current
+      if (text !== value) commit(text)
+    },
+    [],
+  )
   const rows = Math.min(8, Math.max(2, draft.split('\n').length))
   const clear = (): void => {
     setDraft('')
@@ -122,17 +130,21 @@ function PromptTextRow(props: PromptTextRowProps): ReactElement {
           disabled={props.disabled}
           value={draft}
           data-lc-clearable=""
-          onFocus={() => { setFocused(true) }}
+          onFocus={() => {
+            setFocused(true)
+          }}
           onBlur={() => {
             setFocused(false)
             if (draft !== props.value) props.onCommit(draft)
           }}
-          onChange={event => { setDraft(event.target.value) }}
-          onKeyDown={event => { clearOnEscape(event, clear) }}
+          onChange={event => {
+            setDraft(event.target.value)
+          }}
+          onKeyDown={event => {
+            clearOnEscape(event, clear)
+          }}
         />
-        {!props.disabled && draft !== '' ? (
-          <ClearButton label={props.clearLabel} className="lc-settings-textx" onClick={clear} />
-        ) : null}
+        {!props.disabled && draft !== '' ? <ClearButton label={props.clearLabel} className="lc-settings-textx" onClick={clear} /> : null}
       </div>
     </div>
   )
@@ -178,14 +190,37 @@ function PreferenceRows(props: { t: Translate; state: SettingsState; set?: Setti
             { id: 'sidebar', label: t('placement.sidebar') },
             { id: 'hide', label: t('placement.hide') },
           ]}
-          onPick={id => { set?.('defaultPlacement', id) }}
+          onPick={id => {
+            set?.('defaultPlacement', id)
+          }}
         />
-        <ShowHideRow t={t} label={t('settings.insightsEntry')} value={state.insightsEntry} disabled={disabled}
-          onPick={id => { set?.('insightsEntry', id) }} />
-        <ShowHideRow t={t} label={t('settings.fleetTab')} value={state.fleetTab} disabled={disabled}
-          onPick={id => { set?.('fleetTab', id) }} />
-        <ShowHideRow t={t} label={t('settings.sessionPanelCard')} value={state.sessionPanelCard} disabled={disabled}
-          onPick={id => { set?.('sessionPanelCard', id) }} />
+        <ShowHideRow
+          t={t}
+          label={t('settings.insightsEntry')}
+          value={state.insightsEntry}
+          disabled={disabled}
+          onPick={id => {
+            set?.('insightsEntry', id)
+          }}
+        />
+        <ShowHideRow
+          t={t}
+          label={t('settings.fleetTab')}
+          value={state.fleetTab}
+          disabled={disabled}
+          onPick={id => {
+            set?.('fleetTab', id)
+          }}
+        />
+        <ShowHideRow
+          t={t}
+          label={t('settings.sessionPanelCard')}
+          value={state.sessionPanelCard}
+          disabled={disabled}
+          onPick={id => {
+            set?.('sessionPanelCard', id)
+          }}
+        />
       </Group>
       <Group title={t('settings.group.view')}>
         <PrefRow
@@ -197,7 +232,9 @@ function PreferenceRows(props: { t: Translate; state: SettingsState; set?: Setti
             { id: '7d', label: t('ov.range.7d') },
             { id: '30d', label: t('ov.range.30d') },
           ]}
-          onPick={id => { set?.('defaultOverviewRange', id) }}
+          onPick={id => {
+            set?.('defaultOverviewRange', id)
+          }}
         />
         <PrefRow
           label={t('settings.gran')}
@@ -207,7 +244,9 @@ function PreferenceRows(props: { t: Translate; state: SettingsState; set?: Setti
             { id: 'step', label: t('gran.step') },
             { id: 'turn', label: t('gran.turn') },
           ]}
-          onPick={id => { set?.('defaultGranularity', id) }}
+          onPick={id => {
+            set?.('defaultGranularity', id)
+          }}
         />
         <PrefRow
           label={t('settings.mode')}
@@ -217,7 +256,9 @@ function PreferenceRows(props: { t: Translate; state: SettingsState; set?: Setti
             { id: 'total', label: t('gran.total') },
             { id: 'delta', label: t('gran.delta') },
           ]}
-          onPick={id => { set?.('defaultTimelineMode', id) }}
+          onPick={id => {
+            set?.('defaultTimelineMode', id)
+          }}
         />
         <PrefRow
           label={t('settings.metric')}
@@ -229,7 +270,9 @@ function PreferenceRows(props: { t: Translate; state: SettingsState; set?: Setti
             { id: 'cache', label: t('timeline.cacheAxis') },
             { id: 'none', label: t('timeline.none') },
           ]}
-          onPick={id => { set?.('defaultTimelineMetric', id) }}
+          onPick={id => {
+            set?.('defaultTimelineMetric', id)
+          }}
         />
         <PrefRow
           label={t('settings.overviewAuto')}
@@ -241,7 +284,9 @@ function PreferenceRows(props: { t: Translate; state: SettingsState; set?: Setti
             { id: '300', label: t('settings.overviewAutoSteps', { n: 300 }) },
             { id: 'off', label: t('settings.overviewAutoOff') },
           ]}
-          onPick={id => { set?.('overviewAutoSteps', id) }}
+          onPick={id => {
+            set?.('overviewAutoSteps', id)
+          }}
         />
         <PrefRow
           label={t('settings.deltaBase')}
@@ -251,7 +296,9 @@ function PreferenceRows(props: { t: Translate; state: SettingsState; set?: Setti
             { id: 'step', label: t('browser.base.step') },
             { id: 'turn', label: t('browser.base.turn') },
           ]}
-          onPick={id => { set?.('defaultDeltaBase', id) }}
+          onPick={id => {
+            set?.('defaultDeltaBase', id)
+          }}
         />
         <PrefRow
           label={t('settings.toolSort')}
@@ -262,7 +309,9 @@ function PreferenceRows(props: { t: Translate; state: SettingsState; set?: Setti
             { id: 'count', label: t('tool.sort.count') },
             { id: 'name', label: t('tool.sort.name') },
           ]}
-          onPick={id => { set?.('defaultToolSort', id) }}
+          onPick={id => {
+            set?.('defaultToolSort', id)
+          }}
         />
         <PrefRow
           label={t('settings.fileSort')}
@@ -275,7 +324,9 @@ function PreferenceRows(props: { t: Translate; state: SettingsState; set?: Setti
             { id: 'path', label: t('files.sort.path') },
             { id: 'name', label: t('files.sort.name') },
           ]}
-          onPick={id => { set?.('defaultFileSort', id) }}
+          onPick={id => {
+            set?.('defaultFileSort', id)
+          }}
         />
         <PrefRow
           label={t('settings.balanceSource')}
@@ -285,7 +336,9 @@ function PreferenceRows(props: { t: Translate; state: SettingsState; set?: Setti
             { id: 'account', label: t('balance.account') },
             { id: 'api', label: t('balance.api') },
           ]}
-          onPick={id => { set?.('balanceSource', id) }}
+          onPick={id => {
+            set?.('balanceSource', id)
+          }}
         />
       </Group>
       <Group title={t('settings.group.prompt')}>
@@ -296,7 +349,9 @@ function PreferenceRows(props: { t: Translate; state: SettingsState; set?: Setti
           value={state.promptPrefix}
           disabled={disabled}
           clearLabel={t('field.clear')}
-          onCommit={text => { set?.('promptPrefix', text) }}
+          onCommit={text => {
+            set?.('promptPrefix', text)
+          }}
         />
         <PromptTextRow
           label={t('settings.promptSuffix')}
@@ -304,7 +359,9 @@ function PreferenceRows(props: { t: Translate; state: SettingsState; set?: Setti
           value={state.promptSuffix}
           disabled={disabled}
           clearLabel={t('field.clear')}
-          onCommit={text => { set?.('promptSuffix', text) }}
+          onCommit={text => {
+            set?.('promptSuffix', text)
+          }}
         />
       </Group>
     </>
@@ -322,9 +379,11 @@ export function makePluginConfigCard(kit: ViewKit): (props: SettingsCardProps) =
     if (state === undefined || state.status === 'unavailable') return null
     return (
       <div className="lc-settings-prefs">
-        {!state.writable && state.status === 'ready'
-          ? <p className="lc-settings-note" role="status">{t('settings.readOnly')}</p>
-          : null}
+        {!state.writable && state.status === 'ready' ? (
+          <p className="lc-settings-note" role="status">
+            {t('settings.readOnly')}
+          </p>
+        ) : null}
         <PreferenceRows t={t} state={state} set={props.set} />
       </div>
     )

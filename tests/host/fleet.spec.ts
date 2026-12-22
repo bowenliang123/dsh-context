@@ -11,8 +11,7 @@ const armed = (spec: Record<string, unknown> = {}): FakeCtx => {
 
 const call = (captured: FakeRoute, body: unknown): Promise<Record<string, unknown>> => postJson(captured, FLEET_ROUTE, body)
 
-const observing = (events: unknown, inheritedEventCount?: number): ReturnType<typeof observingOf> =>
-  observingOf(events, inheritedEventCount === undefined ? {} : { inheritedEventCount })
+const observing = (events: unknown, inheritedEventCount?: number): ReturnType<typeof observingOf> => observingOf(events, inheritedEventCount === undefined ? {} : { inheritedEventCount })
 
 describe('watchFleetChannel gating', () => {
   test('no route without the connection service or its fetch registry; a rejecting registry keeps it absent without throwing', () => {
@@ -23,15 +22,25 @@ describe('watchFleetChannel gating', () => {
     }
     const { captured } = armed()
     assert.equal(captured.path, FLEET_ROUTE)
-    const rejecting = fakeCtx({ connection: { fetch: { register: () => { throw new Error('registration rejected') } } } })
-    assert.doesNotThrow(() => { watchFleetChannel(rejecting.ctx, OPEN_GATE) })
+    const rejecting = fakeCtx({
+      connection: {
+        fetch: {
+          register: () => {
+            throw new Error('registration rejected')
+          },
+        },
+      },
+    })
+    assert.doesNotThrow(() => {
+      watchFleetChannel(rejecting.ctx, OPEN_GATE)
+    })
     assert.equal(rejecting.captured.path, undefined)
   })
 
   test('bad bodies and missing session ids are typed failures', async () => {
     const { captured } = armed()
     const badJson = await captured.fetch!(new Request(`http://dsh.test${FLEET_ROUTE}`, { method: 'POST', body: '{' }))
-    assert.equal((await badJson.json() as { ok: boolean }).ok, false)
+    assert.equal(((await badJson.json()) as { ok: boolean }).ok, false)
     for (const body of [undefined, null, {}, { sessionId: 42 }, { sessionId: '' }]) {
       const r = await call(captured, body)
       assert.equal(r.ok, false, JSON.stringify(body))
@@ -48,9 +57,7 @@ describe('watchFleetChannel gating', () => {
   })
 
   test('events fold into the detail and the observation disposes', async () => {
-    const query = observing([
-      { type: 'user/message', seq: 1, time: 100, data: { content: [{ type: 'text', text: 'do the thing' }] } },
-    ])
+    const query = observing([{ type: 'user/message', seq: 1, time: 100, data: { content: [{ type: 'text', text: 'do the thing' }] } }])
     const { captured } = armed({ sessionQuery: query })
     const r = await call(captured, { sessionId: 's1' })
     assert.equal(r.ok, true)
@@ -62,31 +69,27 @@ describe('watchFleetChannel gating', () => {
   test('a full body lifts the excerpt caps; an absent or junk full flag reads excerpts', async () => {
     const long = { type: 'assistant/message', seq: 1, time: 1, data: { message: { content: [{ type: 'text', text: 'z'.repeat(400) }] } } }
     const { captured } = armed({ sessionQuery: observing([long]) })
-    const excerpt = await call(captured, { sessionId: 's1' }) as { value: { lastReply: { text: string }; truncated: boolean } }
+    const excerpt = (await call(captured, { sessionId: 's1' })) as { value: { lastReply: { text: string }; truncated: boolean } }
     assert.equal(excerpt.value.lastReply.text.length, 301)
     assert.equal(excerpt.value.truncated, true)
-    const full = await call(captured, { sessionId: 's1', full: true }) as typeof excerpt
+    const full = (await call(captured, { sessionId: 's1', full: true })) as typeof excerpt
     assert.equal(full.value.lastReply.text.length, 400)
     assert.equal(full.value.truncated, false)
-    const junk = await call(captured, { sessionId: 's1', full: 42 }) as typeof excerpt
+    const junk = (await call(captured, { sessionId: 's1', full: 42 })) as typeof excerpt
     assert.equal(junk.value.lastReply.text.length, 301)
   })
 
   test('a history body uses the complete-event mode rather than full text mode', async () => {
     const long = { type: 'assistant/message', seq: 1, time: 1, data: { message: { content: [{ type: 'text', text: 'z'.repeat(400) }] } } }
     const { captured } = armed({ sessionQuery: observing([long]) })
-    const history = await call(captured, { sessionId: 's1', history: true }) as { value: { lastReply: { text: string }; truncated: boolean } }
+    const history = (await call(captured, { sessionId: 's1', history: true })) as { value: { lastReply: { text: string }; truncated: boolean } }
     assert.equal(history.value.lastReply.text.length, 301)
     assert.equal(history.value.truncated, true)
   })
 
   test('an observation without a dispose method still serves', async () => {
     const { captured } = armed({
-      sessionQuery: {
-        observeSession: () => Promise.resolve({
-          events: [{ type: 'user/message', seq: 1, time: 1, data: { content: [{ type: 'text', text: 'plain' }] } }],
-        }),
-      },
+      sessionQuery: { observeSession: () => Promise.resolve({ events: [{ type: 'user/message', seq: 1, time: 1, data: { content: [{ type: 'text', text: 'plain' }] } }] }) },
     })
     const r = await call(captured, { sessionId: 's1' })
     assert.equal((r.value as { initialPrompt: string }).initialPrompt, 'plain')
@@ -181,11 +184,14 @@ describe('fleetDetailOfEvents — durable delegations', () => {
 
   test('the route excludes inherited catalog and Team creation records', async () => {
     const { captured } = armed({
-      sessionQuery: observing([
-        { type: 'subagent/catalog', seq: 1, time: 100, data: { version: 0, childId: 'inherited', childCreatedAt: 100, mode: 'one-shot' } },
-        { type: 'team/member', seq: 2, time: 200, data: { teamId: 'root', member: { id: 'inherited-team', name: 'inherited-team', description: 'Inherited', phase: 'active' } } },
-        { type: 'subagent/catalog', seq: 3, time: 300, data: { version: 1, childId: 'own', childCreatedAt: 300, mode: 'continuable', label: 'Own' } },
-      ], 3),
+      sessionQuery: observing(
+        [
+          { type: 'subagent/catalog', seq: 1, time: 100, data: { version: 0, childId: 'inherited', childCreatedAt: 100, mode: 'one-shot' } },
+          { type: 'team/member', seq: 2, time: 200, data: { teamId: 'root', member: { id: 'inherited-team', name: 'inherited-team', description: 'Inherited', phase: 'active' } } },
+          { type: 'subagent/catalog', seq: 3, time: 300, data: { version: 1, childId: 'own', childCreatedAt: 300, mode: 'continuable', label: 'Own' } },
+        ],
+        3,
+      ),
     })
     const r = await call(captured, { sessionId: 's1' })
     assert.deepEqual((r.value as { delegations?: unknown[] }).delegations, [{ seq: 3, time: 300, to: 'own', mode: 'continuable', label: 'Own' }])
@@ -233,7 +239,10 @@ describe('fleetDetailOfEvents — roster facts and latest reply', () => {
       { type: 'team/member', seq: 4, time: 4, data: { member: { name: '' } } },
       { type: 'team/member', seq: 5, time: 5, data: { member: { name: 'bare', description: 7, provider: 9, context: 'sideways' } } },
     ])
-    assert.deepEqual(detail.roster, [{ name: 'worker', description: 'duty', provider: 'spawn', context: 'fresh' }, { name: 'bare', description: '' }])
+    assert.deepEqual(detail.roster, [
+      { name: 'worker', description: 'duty', provider: 'spawn', context: 'fresh' },
+      { name: 'bare', description: '' },
+    ])
   })
 
   test('the latest assistant text is the reply; a timeless reply zeros the clock', () => {
@@ -248,9 +257,7 @@ describe('fleetDetailOfEvents — roster facts and latest reply', () => {
     ])
     assert.deepEqual(detail.lastReply, { time: 30, text: 'latest report' })
     assert.equal(fleetDetailOfEvents([]).lastReply, undefined)
-    const timeless = fleetDetailOfEvents([
-      { type: 'assistant/message', seq: 1, data: { message: { content: [{ type: 'text', text: 'hi' }] } } },
-    ])
+    const timeless = fleetDetailOfEvents([{ type: 'assistant/message', seq: 1, data: { message: { content: [{ type: 'text', text: 'hi' }] } } }])
     assert.deepEqual(timeless.lastReply, { time: 0, text: 'hi' })
   })
 })
@@ -261,16 +268,18 @@ describe('fleetDetailOfEvents — inter-agent messages', () => {
     type: 'user/message',
     seq,
     time,
-    data: {
-      source: { kind: 'subagent-settled', form: 'notice', ...summary === undefined ? {} : { summary }, senderSessionId: 'w-2' },
-      content: [{ type: 'text', text }],
-    },
+    data: { source: { kind: 'subagent-settled', form: 'notice', ...(summary === undefined ? {} : { summary }), senderSessionId: 'w-2' }, content: [{ type: 'text', text }] },
   })
 
   test('relay, mailbox (transport preamble stripped), and settled rows each carry their attribution', () => {
     const detail = fleetDetailOfEvents([
       { type: 'user/message', seq: 3, time: 30, data: { source: { kind: 'agent-message', form: 'relay', senderSessionId: 'lead-1' }, content: [{ type: 'text', text: 'how far along?' }] } },
-      { type: 'user/message', seq: 1, time: 10, data: { source: { kind: 'team-message', senderId: 'w-1', senderName: 'worker' }, content: [{ type: 'text', text: 'Team message team-message-abc from lead: done' }] } },
+      {
+        type: 'user/message',
+        seq: 1,
+        time: 10,
+        data: { source: { kind: 'team-message', senderId: 'w-1', senderName: 'worker' }, content: [{ type: 'text', text: 'Team message team-message-abc from lead: done' }] },
+      },
       settled('unused', 'child finished', 2, 20),
     ])
     assert.deepEqual(detail.messages, [
@@ -279,25 +288,36 @@ describe('fleetDetailOfEvents — inter-agent messages', () => {
       { seq: 1, time: 10, kind: 'mailbox', from: 'w-1', fromName: 'worker', text: 'done' },
     ])
     const framed = fleetDetailOfEvents([
-      { type: 'user/message', seq: 1, time: 10, data: { source: { kind: 'agent-message', form: 'relay', senderSessionId: 'w-1' }, content: [{ type: 'text', text: 'Team message from host-cleaner:task-2 is done' }] } },
+      {
+        type: 'user/message',
+        seq: 1,
+        time: 10,
+        data: { source: { kind: 'agent-message', form: 'relay', senderSessionId: 'w-1' }, content: [{ type: 'text', text: 'Team message from host-cleaner:task-2 is done' }] },
+      },
     ])
-    assert.deepEqual(framed.messages, [{ seq: 1, time: 10, kind: 'relay', from: 'w-1', fromName: 'host-cleaner', text: 'task-2 is done' }], 'a Team relay framing line attests the sender name the source id alone cannot')
+    assert.deepEqual(
+      framed.messages,
+      [{ seq: 1, time: 10, kind: 'relay', from: 'w-1', fromName: 'host-cleaner', text: 'task-2 is done' }],
+      'a Team relay framing line attests the sender name the source id alone cannot',
+    )
   })
 
   test('a settled notice splits its summary, closing report, structured result, and diagnostic', () => {
     const fullText = `${SETTLEMENT}Its closing message:All gates green {but not the end}.\nStructured result: {"ok":true,"note":"a } brace"}provider diagnostic tail`
     const detail = fleetDetailOfEvents([settled(fullText, SETTLEMENT)])
-    assert.deepEqual(detail.messages, [{
-      seq: 1,
-      time: 10,
-      kind: 'settled',
-      from: 'w-2',
-      text: fullText,
-      summary: SETTLEMENT,
-      report: 'All gates green {but not the end}.',
-      structured: '{"ok":true,"note":"a } brace"}',
-      diagnostic: 'provider diagnostic tail',
-    }])
+    assert.deepEqual(detail.messages, [
+      {
+        seq: 1,
+        time: 10,
+        kind: 'settled',
+        from: 'w-2',
+        text: fullText,
+        summary: SETTLEMENT,
+        report: 'All gates green {but not the end}.',
+        structured: '{"ok":true,"note":"a } brace"}',
+        diagnostic: 'provider diagnostic tail',
+      },
+    ])
     const structured = JSON.stringify({ note: 'a "quoted" \\ path', nested: { x: 1 } })
     const nested = fleetDetailOfEvents([settled(`${SETTLEMENT}Its closing message:done.Structured result: ${structured}tail`, SETTLEMENT)])
     assert.equal(nested.messages[0]?.structured, structured, 'nested braces and escaped characters stay whole')
@@ -341,7 +361,10 @@ describe('fleetDetailOfEvents — inter-agent messages', () => {
       { type: 'user/message', seq: 3, time: 30, data: { source: { kind: 'agent-message', senderSessionId: 'x' }, content: [{ type: 'text', text: '' }] } },
       { type: 'user/message', seq: 4, time: 40, data: { source: { kind: 'team-message', senderId: '', senderName: 9 }, content: [{ type: 'text', text: 'hi' }] } },
     ])
-    assert.deepEqual(detail.messages, [{ seq: 4, time: 40, kind: 'mailbox', text: 'hi' }, { seq: 2, time: 20, kind: 'settled', text: 'content account' }])
+    assert.deepEqual(detail.messages, [
+      { seq: 4, time: 40, kind: 'mailbox', text: 'hi' },
+      { seq: 2, time: 20, kind: 'settled', text: 'content account' },
+    ])
   })
 
   test('the message list caps at the newest 80 on an excerpt and lifts on a full read, keeping the total', () => {
@@ -385,36 +408,40 @@ describe('fleetDetailOfEvents — inter-agent messages', () => {
 describe('the fleet fold cache', () => {
   test('an unkeyed stored observation is never extended from an old fold', async () => {
     const relay = (seq: number, text: string): unknown => ({
-      type: 'user/message', seq, time: seq, data: { source: { kind: 'agent-message', senderSessionId: 'lead' }, content: [{ type: 'text', text }] },
+      type: 'user/message',
+      seq,
+      time: seq,
+      data: { source: { kind: 'agent-message', senderSessionId: 'lead' }, content: [{ type: 'text', text }] },
     })
     let events: unknown[] = [relay(1, 'one')]
     const { captured } = armed({ sessionQuery: { observeSession: () => Promise.resolve({ events }) } })
-    const first = await call(captured, { sessionId: 's1' }) as { value: { messages: Array<{ text: string }> } }
-    assert.deepEqual(first.value.messages.map(m => m.text), ['one'])
+    const first = (await call(captured, { sessionId: 's1' })) as { value: { messages: Array<{ text: string }> } }
+    assert.deepEqual(
+      first.value.messages.map(m => m.text),
+      ['one'],
+    )
     events = [...events, relay(2, 'two')]
-    const grown = await call(captured, { sessionId: 's1' }) as { value: { messages: Array<{ text: string }> } }
+    const grown = (await call(captured, { sessionId: 's1' })) as { value: { messages: Array<{ text: string }> } }
     assert.deepEqual(grown.value.messages.map(m => m.text).sort(), ['one', 'two'], 'the appended message is served, not a cached prefix')
   })
 
   test('a keyed stored cache trims past its bound and a live append extends its fold', async () => {
     const { captured } = armed({
       sessionQuery: {
-        observeSession: (id: string) => Promise.resolve({
-          source: 'stored', revision: `r-${id}`,
-          events: [{ type: 'user/message', seq: 1, time: 1, data: { content: [{ type: 'text', text: id }] } }],
-        }),
+        observeSession: (id: string) =>
+          Promise.resolve({ source: 'stored', revision: `r-${id}`, events: [{ type: 'user/message', seq: 1, time: 1, data: { content: [{ type: 'text', text: id }] } }] }),
       },
       sessionPersistence: { id: 'p1' },
     })
     for (let i = 0; i < 9; i++) await call(captured, { sessionId: `s${i}` })
-    assert.equal((await call(captured, { sessionId: 's0' }) as { value: { initialPrompt: string } }).value.initialPrompt, 's0')
-    assert.equal((await call(captured, { sessionId: 's8' }) as { value: { initialPrompt: string } }).value.initialPrompt, 's8')
+    assert.equal(((await call(captured, { sessionId: 's0' })) as { value: { initialPrompt: string } }).value.initialPrompt, 's0')
+    assert.equal(((await call(captured, { sessionId: 's8' })) as { value: { initialPrompt: string } }).value.initialPrompt, 's8')
 
     let liveEvents: unknown[] = [{ type: 'user/message', seq: 1, time: 1, data: { content: [{ type: 'text', text: 'live' }] } }]
     const live = armed({ sessionQuery: { observeSession: () => Promise.resolve({ source: 'live', events: liveEvents }) } })
-    assert.equal((await call(live.captured, { sessionId: 'l1' }) as { value: { initialPrompt: string } }).value.initialPrompt, 'live')
+    assert.equal(((await call(live.captured, { sessionId: 'l1' })) as { value: { initialPrompt: string } }).value.initialPrompt, 'live')
     liveEvents = [...liveEvents, { type: 'team/member', seq: 2, time: 2, data: { member: { name: 'worker' } } }]
-    const extended = await call(live.captured, { sessionId: 'l1' }) as { value: { roster: unknown } }
+    const extended = (await call(live.captured, { sessionId: 'l1' })) as { value: { roster: unknown } }
     assert.deepEqual(extended.value.roster, [{ name: 'worker', description: '' }])
   })
 
@@ -438,37 +465,47 @@ describe('fleet observeSession live source', () => {
 describe('a live fold prefix reset', () => {
   test('a shorter live log refolds instead of serving the longer cached prefix', async () => {
     const relay = (seq: number, text: string): unknown => ({
-      type: 'user/message', seq, time: seq, data: { source: { kind: 'agent-message', senderSessionId: 'lead' }, content: [{ type: 'text', text }] },
+      type: 'user/message',
+      seq,
+      time: seq,
+      data: { source: { kind: 'agent-message', senderSessionId: 'lead' }, content: [{ type: 'text', text }] },
     })
     let events: unknown[] = [relay(1, 'one'), relay(2, 'two')]
     const { captured } = armed({ sessionQuery: { observeSession: () => Promise.resolve({ source: 'live', events }) } })
-    const first = await call(captured, { sessionId: 'l2' }) as { value: { messages: Array<{ text: string }> } }
+    const first = (await call(captured, { sessionId: 'l2' })) as { value: { messages: Array<{ text: string }> } }
     assert.deepEqual(first.value.messages.map(m => m.text).sort(), ['one', 'two'])
     events = [relay(2, 'two')]
-    const reset = await call(captured, { sessionId: 'l2' }) as { value: { messages: Array<{ text: string }> } }
-    assert.deepEqual(reset.value.messages.map(m => m.text), ['two'])
+    const reset = (await call(captured, { sessionId: 'l2' })) as { value: { messages: Array<{ text: string }> } }
+    assert.deepEqual(
+      reset.value.messages.map(m => m.text),
+      ['two'],
+    )
   })
 })
 
 const catalogEvent = (seq: number, childId: string, over: Record<string, unknown> = {}): unknown => ({
-  type: 'subagent/catalog', seq, time: seq, data: { version: 0, childId, childCreatedAt: seq, mode: 'one-shot', ...over },
+  type: 'subagent/catalog',
+  seq,
+  time: seq,
+  data: { version: 0, childId, childCreatedAt: seq, mode: 'one-shot', ...over },
 })
 
-const teamMemberEvent = (seq: number, member: Record<string, unknown>, teamId = 'root'): unknown => ({
-  type: 'team/member', seq, time: seq, data: { teamId, member },
-})
+const teamMemberEvent = (seq: number, member: Record<string, unknown>, teamId = 'root'): unknown => ({ type: 'team/member', seq, time: seq, data: { teamId, member } })
 
-function observingMap(byId: Record<string, unknown>, over: Record<string, unknown> = {}): {
-  observeSession(id: string): Promise<unknown>
-  disposeCount(): number
-} {
+function observingMap(byId: Record<string, unknown>, over: Record<string, unknown> = {}): { observeSession(id: string): Promise<unknown>; disposeCount(): number } {
   let disposed = 0
   return {
     observeSession: (id: string) => {
       const events = byId[id]
       if (events === undefined) return Promise.reject(new Error(`missing ${id}`))
       if (events instanceof Error) return Promise.reject(events)
-      return Promise.resolve({ events, ...over, [Symbol.dispose]() { disposed += 1 } })
+      return Promise.resolve({
+        events,
+        ...over,
+        [Symbol.dispose]() {
+          disposed += 1
+        },
+      })
     },
     disposeCount: () => disposed,
   }
@@ -487,7 +524,7 @@ describe('fleet summary', () => {
     ]
     const query = observingMap({ root: events }, { source: 'stored', revision: 'r1', header: { createdAt: 1234 } })
     const { captured } = armed({ sessionQuery: query })
-    const r = await call(captured, { sessionId: 'root', summary: true }) as {
+    const r = (await call(captured, { sessionId: 'root', summary: true })) as {
       value: {
         rootId: string
         rootCreatedAt: number
@@ -523,17 +560,18 @@ describe('fleet summary', () => {
       { type: 'team/member', seq: 5, time: 5, data: null },
     ]
     const { captured } = armed({ sessionQuery: observingMap({ root: events }) })
-    const r = await call(captured, { sessionId: 'root', summary: true }) as { value: { members: unknown[] } }
+    const r = (await call(captured, { sessionId: 'root', summary: true })) as { value: { members: unknown[] } }
     assert.deepEqual(r.value.members, [{ id: 'kid', createdAt: 2, name: 'agent-x', mode: 'continuable', label: 'from-catalog', description: 'duty', phase: 'active' }])
   })
 
   test('orders same-creation members by id without depending on the fold order', async () => {
-    const sameTime = (seq: number, childId: string): unknown => ({
-      type: 'subagent/catalog', seq, time: 10, data: { version: 0, childId, childCreatedAt: 10, mode: 'one-shot' },
-    })
+    const sameTime = (seq: number, childId: string): unknown => ({ type: 'subagent/catalog', seq, time: 10, data: { version: 0, childId, childCreatedAt: 10, mode: 'one-shot' } })
     const { captured } = armed({ sessionQuery: observingMap({ root: [sameTime(1, 'zulu'), sameTime(2, 'alpha'), sameTime(3, 'mike')] }) })
-    const r = await call(captured, { sessionId: 'root', summary: true }) as { value: { members: Array<{ id: string }> } }
-    assert.deepEqual(r.value.members.map(member => member.id), ['alpha', 'mike', 'zulu'])
+    const r = (await call(captured, { sessionId: 'root', summary: true })) as { value: { members: Array<{ id: string }> } }
+    assert.deepEqual(
+      r.value.members.map(member => member.id),
+      ['alpha', 'mike', 'zulu'],
+    )
   })
 
   test('degrades to a typed null without a query, an event list, or an admitted cold read', async () => {
@@ -547,7 +585,7 @@ describe('fleet summary', () => {
 
   test('a summary flag that is not exactly true keeps the single detail shape', async () => {
     const { captured } = armed({ sessionQuery: observing([{ type: 'user/message', seq: 1, time: 1, data: { content: [{ type: 'text', text: 'plain' }] } }]) })
-    const r = await call(captured, { sessionId: 's1', summary: 1 }) as { value: { initialPrompt?: string; members?: unknown } }
+    const r = (await call(captured, { sessionId: 's1', summary: 1 })) as { value: { initialPrompt?: string; members?: unknown } }
     assert.equal(r.value.initialPrompt, 'plain')
     assert.equal(r.value.members, undefined)
   })
@@ -561,67 +599,75 @@ describe('fleet summary', () => {
 
   test('tolerates missing or hostile header and inherited-count facts', async () => {
     const header: Record<string, unknown> = {}
-    const query = observingMap({
-      root: [catalogEvent(1, 'inherited'), catalogEvent(3, 'own')],
-    }, { header, inheritedEventCount: Number.NaN })
+    const query = observingMap({ root: [catalogEvent(1, 'inherited'), catalogEvent(3, 'own')] }, { header, inheritedEventCount: Number.NaN })
     const { captured } = armed({ sessionQuery: query })
-    const first = await call(captured, { sessionId: 'root', summary: true }) as { value: { rootCreatedAt?: number; members: unknown[] } }
+    const first = (await call(captured, { sessionId: 'root', summary: true })) as { value: { rootCreatedAt?: number; members: unknown[] } }
     assert.equal(first.value.rootCreatedAt, undefined)
     assert.equal(first.value.members.length, 2, 'a non-finite inherited count reads as zero')
     header.createdAt = 'soon'
-    const second = await call(captured, { sessionId: 'root', summary: true }) as { value: { rootCreatedAt?: number } }
+    const second = (await call(captured, { sessionId: 'root', summary: true })) as { value: { rootCreatedAt?: number } }
     assert.equal(second.value.rootCreatedAt, undefined)
     const negative = armed({ sessionQuery: observingMap({ root: [catalogEvent(1, 'a')] }, { inheritedEventCount: -2 }) })
-    const third = await call(negative.captured, { sessionId: 'root', summary: true }) as { value: { members: unknown[] } }
+    const third = (await call(negative.captured, { sessionId: 'root', summary: true })) as { value: { members: unknown[] } }
     assert.equal(third.value.members.length, 1)
     const inherited = armed({ sessionQuery: observingMap({ root: [catalogEvent(1, 'inherited'), catalogEvent(3, 'own')] }, { inheritedEventCount: 2 }) })
-    const fourth = await call(inherited.captured, { sessionId: 'root', summary: true }) as { value: { members: Array<{ id: string }> } }
-    assert.deepEqual(fourth.value.members.map(m => m.id), ['own'])
+    const fourth = (await call(inherited.captured, { sessionId: 'root', summary: true })) as { value: { members: Array<{ id: string }> } }
+    assert.deepEqual(
+      fourth.value.members.map(m => m.id),
+      ['own'],
+    )
   })
 
   test('returns the per-child counts observed so far and rewrites them when the root lifecycle changes', async () => {
     const header: { createdAt?: number } = { createdAt: 5 }
-    const query = observingMap({
-      root: [catalogEvent(1, 'kid-a'), catalogEvent(2, 'kid-b')],
-      'kid-a': [{ type: 'user/message', seq: 1, time: 1, data: { source: { kind: 'team-message', senderId: 'root', senderName: 'lead' }, content: [{ type: 'text', text: 'hello' }] } }],
-      'kid-b': [],
-    }, { header })
+    const query = observingMap(
+      {
+        root: [catalogEvent(1, 'kid-a'), catalogEvent(2, 'kid-b')],
+        'kid-a': [{ type: 'user/message', seq: 1, time: 1, data: { source: { kind: 'team-message', senderId: 'root', senderName: 'lead' }, content: [{ type: 'text', text: 'hello' }] } }],
+        'kid-b': [],
+      },
+      { header },
+    )
     const { captured } = armed({ sessionQuery: query })
-    const root = await call(captured, { sessionId: 'root', summary: true }) as { value: { counts: Record<string, unknown> } }
+    const root = (await call(captured, { sessionId: 'root', summary: true })) as { value: { counts: Record<string, unknown> } }
     assert.deepEqual(Object.keys(root.value.counts), ['root'])
-    const batch = await call(captured, { batch: { ids: ['kid-a', 'kid-b'], rootId: 'root' } }) as { value: { rows: Record<string, { messagesTotal?: number }>; total: number } }
+    const batch = (await call(captured, { batch: { ids: ['kid-a', 'kid-b'], rootId: 'root' } })) as { value: { rows: Record<string, { messagesTotal?: number }>; total: number } }
     assert.deepEqual(Object.keys(batch.value.rows).sort(), ['kid-a', 'kid-b'])
-    const grown = await call(captured, { sessionId: 'root', summary: true }) as { value: { counts: Record<string, { messagesTotal: number; delegationsCount: number }> } }
+    const grown = (await call(captured, { sessionId: 'root', summary: true })) as { value: { counts: Record<string, { messagesTotal: number; delegationsCount: number }> } }
     assert.deepEqual(Object.keys(grown.value.counts).sort(), ['kid-a', 'kid-b', 'root'])
     assert.equal(grown.value.counts['kid-a']?.messagesTotal, 1)
     assert.equal(grown.value.counts['kid-b']?.messagesTotal, 0)
 
     header.createdAt = 6
-    const reset = await call(captured, { sessionId: 'root', summary: true }) as { value: { counts: Record<string, unknown>; rootCreatedAt?: number } }
+    const reset = (await call(captured, { sessionId: 'root', summary: true })) as { value: { counts: Record<string, unknown>; rootCreatedAt?: number } }
     assert.equal(reset.value.rootCreatedAt, 6)
     assert.deepEqual(Object.keys(reset.value.counts), ['root'], 'a recreated root never inherits the old counts')
 
     const mismatched = fakeCtx({
       connection: connectionOf(),
       sessionQuery: observingMap({ root: [catalogEvent(1, 'kid-a')], 'kid-a': [] }, { header: { createdAt: 6 } }),
-      sessions: { get: (id: string) => id === 'root' ? { header: { createdAt: 7 } } : undefined },
+      sessions: { get: (id: string) => (id === 'root' ? { header: { createdAt: 7 } } : undefined) },
     })
     watchFleetChannel(mismatched.ctx, OPEN_GATE)
-    const adapted = await call(mismatched.captured, { sessionId: 'root', summary: true }) as { value: { counts: Record<string, unknown> } }
+    const adapted = (await call(mismatched.captured, { sessionId: 'root', summary: true })) as { value: { counts: Record<string, unknown> } }
     assert.deepEqual(Object.keys(adapted.value.counts), ['root'])
     await call(mismatched.captured, { batch: { ids: ['kid-a'], rootId: 'root' } })
-    const afterMismatch = await call(mismatched.captured, { sessionId: 'root', summary: true }) as { value: { counts: Record<string, unknown> } }
+    const afterMismatch = (await call(mismatched.captured, { sessionId: 'root', summary: true })) as { value: { counts: Record<string, unknown> } }
     assert.deepEqual(Object.keys(afterMismatch.value.counts), ['root'], 'a different live root identity blocks the update')
 
     const throwing = fakeCtx({
       connection: connectionOf(),
       sessionQuery: observingMap({ root: [catalogEvent(1, 'kid-a')], 'kid-a': [] }),
-      sessions: { get: () => { throw new Error('gone') } },
+      sessions: {
+        get: () => {
+          throw new Error('gone')
+        },
+      },
     })
     watchFleetChannel(throwing.ctx, OPEN_GATE)
     await call(throwing.captured, { sessionId: 'root', summary: true })
     await call(throwing.captured, { batch: { ids: ['kid-a'], rootId: 'root' } })
-    const caught = await call(throwing.captured, { sessionId: 'root', summary: true }) as { value: { counts: Record<string, unknown> } }
+    const caught = (await call(throwing.captured, { sessionId: 'root', summary: true })) as { value: { counts: Record<string, unknown> } }
     assert.deepEqual(Object.keys(caught.value.counts).sort(), ['kid-a', 'root'], 'an unreadable live root keeps the buckets usable')
   })
 
@@ -632,7 +678,7 @@ describe('fleet summary', () => {
     const { captured } = armed({ sessionQuery: observingMap(eventsByRoot) })
     for (let i = 0; i < 9; i++) await call(captured, { sessionId: `root-${i}`, summary: true })
     await call(captured, { batch: { ids: ['kid-0'], rootId: 'root-0' } })
-    const evicted = await call(captured, { sessionId: 'root-0', summary: true }) as { value: { counts: Record<string, unknown> } }
+    const evicted = (await call(captured, { sessionId: 'root-0', summary: true })) as { value: { counts: Record<string, unknown> } }
     assert.deepEqual(Object.keys(evicted.value.counts), ['root-0'], 'the oldest root bucket was dropped')
 
     const wide = ['root', ...Array.from({ length: 1024 }, (_, i) => `kid-${i}`)]
@@ -644,7 +690,7 @@ describe('fleet summary', () => {
       const ids = wide.slice(1 + offset, 1 + offset + 16)
       await call(wideCtx.captured, { batch: { ids, rootId: 'root' } })
     }
-    const bounded = await call(wideCtx.captured, { sessionId: 'root', summary: true }) as { value: { counts: Record<string, unknown> } }
+    const bounded = (await call(wideCtx.captured, { sessionId: 'root', summary: true })) as { value: { counts: Record<string, unknown> } }
     assert.equal(Object.keys(bounded.value.counts).length, 1024, 'the root plus the newest children stay within the bound')
     assert.equal(bounded.value.counts['kid-0'], undefined, 'the oldest child count was evicted')
     assert.ok(bounded.value.counts['kid-1023'] !== undefined)
@@ -653,13 +699,24 @@ describe('fleet summary', () => {
   test('a cached live fold extends its family facts without losing the summary shape', async () => {
     const events: unknown[] = [catalogEvent(1, 'kid-a')]
     let reads = 0
-    const query = { observeSession: () => { reads++; return Promise.resolve({ source: 'live', events, [Symbol.dispose]() {} }) } }
+    const query = {
+      observeSession: () => {
+        reads++
+        return Promise.resolve({ source: 'live', events, [Symbol.dispose]() {} })
+      },
+    }
     const { captured } = armed({ sessionQuery: query })
-    const first = await call(captured, { sessionId: 'live-root', summary: true }) as { value: { members: Array<{ id: string }> } }
-    assert.deepEqual(first.value.members.map(m => m.id), ['kid-a'])
+    const first = (await call(captured, { sessionId: 'live-root', summary: true })) as { value: { members: Array<{ id: string }> } }
+    assert.deepEqual(
+      first.value.members.map(m => m.id),
+      ['kid-a'],
+    )
     events.push(catalogEvent(2, 'kid-b'))
-    const second = await call(captured, { sessionId: 'live-root', summary: true }) as { value: { members: Array<{ id: string }> } }
-    assert.deepEqual(second.value.members.map(m => m.id), ['kid-a', 'kid-b'])
+    const second = (await call(captured, { sessionId: 'live-root', summary: true })) as { value: { members: Array<{ id: string }> } }
+    assert.deepEqual(
+      second.value.members.map(m => m.id),
+      ['kid-a', 'kid-b'],
+    )
     assert.equal(reads, 2)
   })
 })
@@ -671,9 +728,7 @@ describe('fleet batch', () => {
     const query = observingMap(byId)
     const { captured } = armed({ sessionQuery: query })
     const ids: unknown[] = ['a', 'a', 42, '', 'drop', 'junk', ...Array.from({ length: 13 }, (_, i) => `ok-${i}`)]
-    const r = await call(captured, { batch: { ids, mode: 'preview' } }) as {
-      value: { rows: Record<string, unknown>; missing: string[]; total: number }
-    }
+    const r = (await call(captured, { batch: { ids, mode: 'preview' } })) as { value: { rows: Record<string, unknown>; missing: string[]; total: number } }
     assert.equal(r.value.total, 16, 'the batch is capped at sixteen accepted ids')
     assert.deepEqual(r.value.missing.sort(), ['drop', 'junk'])
     assert.deepEqual(Object.keys(r.value.rows).sort(), ['a', 'ok-0', 'ok-1', 'ok-10', 'ok-11', 'ok-12', 'ok-2', 'ok-3', 'ok-4', 'ok-5', 'ok-6', 'ok-7', 'ok-8', 'ok-9'])
@@ -682,29 +737,31 @@ describe('fleet batch', () => {
 
   test('serves complete history on request and the bounded excerpt otherwise', async () => {
     const messages = Array.from({ length: 85 }, (_, i) => ({
-      type: 'user/message', seq: i + 1, time: i + 1,
+      type: 'user/message',
+      seq: i + 1,
+      time: i + 1,
       data: { source: { kind: 'agent-message', senderSessionId: 'lead' }, content: [{ type: 'text', text: `event ${String(i)}` }] },
     }))
     const { captured } = armed({ sessionQuery: observingMap({ p: messages }) })
-    const preview = await call(captured, { batch: { ids: ['p'], mode: 'preview' } }) as { value: { rows: Record<string, { messages: unknown[]; messagesTotal?: number }> } }
+    const preview = (await call(captured, { batch: { ids: ['p'], mode: 'preview' } })) as { value: { rows: Record<string, { messages: unknown[]; messagesTotal?: number }> } }
     assert.equal(preview.value.rows.p?.messages.length, 80)
     assert.equal(preview.value.rows.p?.messagesTotal, 85)
-    const history = await call(captured, { batch: { ids: ['p'], mode: 'history' } }) as { value: { rows: Record<string, { messages: unknown[]; messagesTotal?: number }> } }
+    const history = (await call(captured, { batch: { ids: ['p'], mode: 'history' } })) as { value: { rows: Record<string, { messages: unknown[]; messagesTotal?: number }> } }
     assert.equal(history.value.rows.p?.messages.length, 85)
     assert.equal(history.value.rows.p?.messagesTotal, undefined)
-    const junkMode = await call(captured, { batch: { ids: ['p'], mode: 'full' } }) as { value: { rows: Record<string, { messages: unknown[] }> } }
+    const junkMode = (await call(captured, { batch: { ids: ['p'], mode: 'full' } })) as { value: { rows: Record<string, { messages: unknown[] }> } }
     assert.equal(junkMode.value.rows.p?.messages.length, 80)
-    const noRoot = await call(captured, { batch: { ids: ['p'], mode: 'preview', rootId: '', extra: 1 } }) as { value: { rows: Record<string, unknown> } }
+    const noRoot = (await call(captured, { batch: { ids: ['p'], mode: 'preview', rootId: '', extra: 1 } })) as { value: { rows: Record<string, unknown> } }
     assert.equal(Object.keys(noRoot.value.rows).length, 1)
   })
 
   test('answers a typed empty value without a query or an admitted cold read, and surfaces a gate rejection', async () => {
     const empty = armed()
-    const noQuery = await call(empty.captured, { batch: { ids: ['a', 'b'] } }) as { value: { rows: Record<string, unknown>; missing: string[]; total: number } }
+    const noQuery = (await call(empty.captured, { batch: { ids: ['a', 'b'] } })) as { value: { rows: Record<string, unknown>; missing: string[]; total: number } }
     assert.deepEqual(noQuery.value, { rows: {}, missing: ['a', 'b'], total: 2 })
     const skipped = fakeCtx({ connection: connectionOf(), sessionQuery: observingMap({ a: [] }) })
     watchFleetChannel(skipped.ctx, SKIP_GATE)
-    const gateSkipped = await call(skipped.captured, { batch: { ids: ['a'] } }) as { value: { rows: Record<string, unknown>; missing: string[]; total: number } }
+    const gateSkipped = (await call(skipped.captured, { batch: { ids: ['a'] } })) as { value: { rows: Record<string, unknown>; missing: string[]; total: number } }
     assert.deepEqual(gateSkipped.value, { rows: {}, missing: ['a'], total: 1 })
     const rejected = fakeCtx({ connection: connectionOf(), sessionQuery: observingMap({ a: [] }) })
     watchFleetChannel(rejected.ctx, { admit: () => Promise.reject(new Error('gate down')) })
@@ -720,10 +777,10 @@ describe('fleet batch', () => {
     let events: unknown[] = [catalogEvent(1, 'kid')]
     const query = { observeSession: () => Promise.resolve({ source: 'live', events, [Symbol.dispose]() {} }) }
     const { captured } = armed({ sessionQuery: query })
-    const first = await call(captured, { batch: { ids: ['live'] } }) as { value: { rows: Record<string, { delegations?: unknown[] }> } }
+    const first = (await call(captured, { batch: { ids: ['live'] } })) as { value: { rows: Record<string, { delegations?: unknown[] }> } }
     assert.equal(first.value.rows.live?.delegations?.length, 1)
     events = [...events, catalogEvent(2, 'kid-2')]
-    const second = await call(captured, { batch: { ids: ['live'] } }) as { value: { rows: Record<string, { delegations?: unknown[] }> } }
+    const second = (await call(captured, { batch: { ids: ['live'] } })) as { value: { rows: Record<string, { delegations?: unknown[] }> } }
     assert.equal(second.value.rows.live?.delegations?.length, 2)
   })
 
@@ -743,7 +800,15 @@ describe('the fleet fold cache bounds', () => {
       { type: 'user/message', seq: 2, time: 2, data: { content: [{ type: 'text', text: 'prompt' }] } },
       { type: 'assistant/message', seq: 3, time: 3, data: { message: { content: [{ type: 'text', text: 'reply' }] } } },
       { type: 'user/message', seq: 4, time: 4, data: { source: { kind: 'team-message', senderId: 'peer', senderName: 'peer' }, content: [{ type: 'text', text: 'Team message m from peer: hi' }] } },
-      { type: 'user/message', seq: 5, time: 5, data: { source: { kind: 'subagent-settled', summary: 'child done', senderSessionId: 'w' }, content: [{ type: 'text', text: 'child done. Its closing message:report. Structured result: {"ok":true}tail' }] } },
+      {
+        type: 'user/message',
+        seq: 5,
+        time: 5,
+        data: {
+          source: { kind: 'subagent-settled', summary: 'child done', senderSessionId: 'w' },
+          content: [{ type: 'text', text: 'child done. Its closing message:report. Structured result: {"ok":true}tail' }],
+        },
+      },
       teamMemberEvent(6, { id: 'mate', name: 'mate', description: 'duty', phase: 'active' }),
       catalogEvent(7, 'kid', { label: 'Inspect', name: 'agent-1' }),
     ]
@@ -777,7 +842,9 @@ describe('fleet fold cache idle sweep', () => {
     const third = await postJson(fake.captured, FLEET_ROUTE, { sessionId: 's1', summary: true })
     assert.equal(third.ok, true)
     fake.dispose()
-    assert.doesNotThrow(() => { fake.dispose() })
+    assert.doesNotThrow(() => {
+      fake.dispose()
+    })
     const untimed = fakeCtx({ connection: connectionOf() })
     watchFleetChannel(untimed.ctx, OPEN_GATE, { idleSweepMs: 10 })
     untimed.dispose()

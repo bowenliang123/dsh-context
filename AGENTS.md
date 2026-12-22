@@ -126,6 +126,7 @@ Complete ALL of these before ANY commit(except only version code changes):
   - Run `pnpm run build` after code changes to emit the full release artifacts.
   - A running `pnpm run watch` rebuilds `lib/` itself.
 - Lint uses Bun 1.5.0+ (`bun lint` / `bun lint --fix`), provisioned by pnpm from `devEngines.runtime`.
+- Format uses Bun 1.5.0+ (`bun fmt` / `pnpm fmt`), configured by `.oxfmtrc.json`; CSS and i18n sources are excluded from width reflow.
 - jsDelivr cache: after pushing a change to any jsDelivr-served file (README images, `data/recoms.json`, etc), purge it with `pnpm jsdelivr:purge <path>...` (e.g. `pnpm jsdelivr:purge data/recoms.json`).
 - Watch
   - `pnpm run watch` hot-reloads the local plugin in dsh during browser development.

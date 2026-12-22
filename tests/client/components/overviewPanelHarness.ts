@@ -14,11 +14,7 @@ export function makeCtx(sessions: Record<string, unknown> = {}): TestClientCtx {
 export function settingsWith(range?: DefaultOverviewRange): ContextSettings {
   const settings = createContextSettings()
   if (range !== undefined) {
-    settings.attach({
-      getSnapshot: () => ({ status: 'ready', value: { defaultOverviewRange: range }, writable: true }),
-      subscribe: () => () => {},
-      set: () => Promise.resolve(),
-    })
+    settings.attach({ getSnapshot: () => ({ status: 'ready', value: { defaultOverviewRange: range }, writable: true }), subscribe: () => () => {}, set: () => Promise.resolve() })
   }
   return settings
 }
@@ -46,6 +42,8 @@ export async function openPanelFake(
 ): Promise<{ m: Mounted; Panel: ReturnType<typeof makeOverviewPanel> }> {
   const Panel = makeOverviewPanel(asClientCtx(ctx), makeKit(), settings)
   const m = await mount(h(Panel, propsOf(props)))
-  await act(async () => { await vi.advanceTimersByTimeAsync(1) })
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(1)
+  })
   return { m, Panel }
 }

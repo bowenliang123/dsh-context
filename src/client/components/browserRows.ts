@@ -1,12 +1,12 @@
-import { formLabelOf } from '../labels'
+import { attachmentsIn } from '../../shared/attachment'
 import type { Category, HeaderEpochContent, HeaderTool, SurfaceNode } from '../../shared/types'
+import { blockSummaryOf, callNamesOf, callSummaryOf } from '../callSummary'
+import { reasoningTextOf } from '../conversationText'
+import { formLabelOf } from '../labels'
+import type { ConversationNodeLike } from '../services'
 import type { DefaultToolSort } from '../settings'
 import type { ViewKit } from '../viewkit'
-import type { ConversationNodeLike } from '../services'
-import { attachmentsIn } from '../../shared/attachment'
-import { blockSummaryOf, callNamesOf, callSummaryOf } from '../callSummary'
 import { ROW_KINDS, msgKindsOf, nodeNameOf, type RowKind } from './browserNodes'
-import { reasoningTextOf } from '../conversationText'
 import { toolErrOf } from './browserToolCard'
 
 export interface NodeRow {
@@ -41,48 +41,29 @@ export function makeNodeRowOf(
       preview = callSummaryOf(conv, workspace) ?? t('node.toolResult')
     } else if (n.cat === 'skill') {
       tag = n.skill !== undefined ? t('node.skillTag', { name: n.skill }) : formLabelOf(t, n.form)
-      preview = (n.skill === undefined && id !== '' ? id : null)
-        ?? (n.text !== undefined && n.text !== '' ? n.text : null)
-        ?? callSummaryOf(conv, workspace) ?? preview
+      preview = (n.skill === undefined && id !== '' ? id : null) ?? (n.text !== undefined && n.text !== '' ? n.text : null) ?? callSummaryOf(conv, workspace) ?? preview
     } else if (n.cat === 'assistant') {
       const names = Array.isArray(n.calls) && n.calls.length > 0 ? n.calls : callNamesOf(conv)
       if (names.length > 0) {
         tag = names.join(' › ')
         tagNames = names
-        preview = (n.text !== undefined && n.text !== '' ? n.text : null)
-          ?? blockSummaryOf(conv, workspace)
-          ?? t('node.empty')
-      } else if (n.text === undefined || n.text === '')
-        preview = blockSummaryOf(conv, workspace) ?? preview
+        preview = (n.text !== undefined && n.text !== '' ? n.text : null) ?? blockSummaryOf(conv, workspace) ?? t('node.empty')
+      } else if (n.text === undefined || n.text === '') preview = blockSummaryOf(conv, workspace) ?? preview
     } else if (n.cat === 'user') {
       const attCount = attachmentsIn(conv?.content).length
-      if (attCount > 0 && openElem !== `n${n.seq}`)
-        tag = t('attach.title') + (attCount > 1 ? ` ×${String(attCount)}` : '')
+      if (attCount > 0 && openElem !== `n${n.seq}`) tag = t('attach.title') + (attCount > 1 ? ` ×${String(attCount)}` : '')
     } else {
       tag = formLabelOf(t, n.form)
-      if (id !== '')
-        preview = id
-      else if (n.text !== undefined && n.text !== '')
-        preview = n.form === 'snapshot' ? t('node.snapshot') + n.text : n.text
+      if (id !== '') preview = id
+      else if (n.text !== undefined && n.text !== '') preview = n.form === 'snapshot' ? t('node.snapshot') + n.text : n.text
       if (n.agent !== undefined) preview = `${preview} · ${n.agent}`
     }
-    return {
-      n,
-      conv,
-      rowErr,
-      tag,
-      tagNames,
-      preview,
-      reasoning: n.cat === 'assistant' ? reasoningTextOf(conv) : '',
-      kinds: msgKindsOf(n, conv),
-    }
+    return { n, conv, rowErr, tag, tagNames, preview, reasoning: n.cat === 'assistant' ? reasoningTextOf(conv) : '', kinds: msgKindsOf(n, conv) }
   }
 }
 
 export function rowMatches(r: NodeRow, q: string): boolean {
-  return (r.tag ?? '').toLowerCase().includes(q) || r.preview.toLowerCase().includes(q)
-    || typeof r.n.text === 'string' && r.n.text.toLowerCase().includes(q)
-    || r.reasoning.toLowerCase().includes(q)
+  return (r.tag ?? '').toLowerCase().includes(q) || r.preview.toLowerCase().includes(q) || (typeof r.n.text === 'string' && r.n.text.toLowerCase().includes(q)) || r.reasoning.toLowerCase().includes(q)
 }
 
 export function flatNodesModelOf(
@@ -114,24 +95,13 @@ export interface CatNodesModel {
   shownTokens: number
 }
 
-export function catNodesModelOf(
-  nodes: readonly SurfaceNode[],
-  c: Category,
-  query: string,
-  rowKind: RowKind | null,
-  nodeRowOf: (n: SurfaceNode) => NodeRow,
-  fullTokens: number,
-): CatNodesModel {
+export function catNodesModelOf(nodes: readonly SurfaceNode[], c: Category, query: string, rowKind: RowKind | null, nodeRowOf: (n: SurfaceNode) => NodeRow, fullTokens: number): CatNodesModel {
   const rows = nodes.slice().reverse().map(nodeRowOf)
   const q = query.trim().toLowerCase()
   const matched = q === '' ? rows : rows.filter(r => rowMatches(r, q))
-  const kindCounts = c === 'assistant'
-    ? ROW_KINDS.map(k => ({ k, n: matched.reduce((acc, r) => acc + (r.kinds[k] ? 1 : 0), 0) }))
-    : null
+  const kindCounts = c === 'assistant' ? ROW_KINDS.map(k => ({ k, n: matched.reduce((acc, r) => acc + (r.kinds[k] ? 1 : 0), 0) })) : null
   const shown = rowKind === null ? matched : matched.filter(r => r.kinds[rowKind])
-  const shownTokens = shown.length === rows.length
-    ? fullTokens
-    : shown.reduce((sum, r) => sum + r.n.tokens, 0)
+  const shownTokens = shown.length === rows.length ? fullTokens : shown.reduce((sum, r) => sum + r.n.tokens, 0)
   return { c, rows, matched, shown, kindCounts, shownTokens }
 }
 
@@ -159,17 +129,12 @@ export function catToolsModelOf(
       if ((tool.plugin ?? '').toLowerCase().includes(q)) return true
       const row = contentByName.get(tool.name)
       if (row === undefined) return false
-      return (row.description ?? '').toLowerCase().includes(q)
-        || schemaText(row.schema).toLowerCase().includes(q)
+      return (row.description ?? '').toLowerCase().includes(q) || schemaText(row.schema).toLowerCase().includes(q)
     })
-    .sort((a, b) => sort === 'count'
-      ? hitsOf(b) - hitsOf(a) || (a.name < b.name ? -1 : 1)
-      : sort === 'size'
-        ? b.tokens - a.tokens
-        : a.name < b.name ? -1 : 1)
+    .sort((a, b) => (sort === 'count' ? hitsOf(b) - hitsOf(a) || (a.name < b.name ? -1 : 1) : sort === 'size' ? b.tokens - a.tokens : a.name < b.name ? -1 : 1))
   const allPrices = tools.reduce((sum, tool) => sum + tool.tokens, 0)
   const shownPrices = shown.reduce((sum, tool) => sum + tool.tokens, 0)
   /* v8 ignore next 1 */
-  const shownTokens = allPrices > 0 ? Math.round(fullTokens * shownPrices / allPrices) : 0
+  const shownTokens = allPrices > 0 ? Math.round((fullTokens * shownPrices) / allPrices) : 0
   return { shown, contentByName, shownTokens }
 }

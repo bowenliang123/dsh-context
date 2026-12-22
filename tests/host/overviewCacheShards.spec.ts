@@ -2,13 +2,7 @@ import assert from 'node:assert/strict'
 import { mkdtemp, mkdir, readFile, readdir, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, test } from 'vitest'
-import {
-  createOverviewCache,
-  type CacheFs,
-  type CachedSession,
-  type DurableIdentity,
-  type OverviewCache,
-} from '../../src/host/overviewCache'
+import { createOverviewCache, type CacheFs, type CachedSession, type DurableIdentity, type OverviewCache } from '../../src/host/overviewCache'
 import { stableHashOf, type HostSession } from '../../src/host/overviewCorpus'
 
 interface Rig {
@@ -51,9 +45,15 @@ beforeEach(async () => {
       await writeFile(path, data, 'utf8')
       writes.push(path)
     },
-    rename: async (from, to) => { await rename(from, to) },
-    mkdir: async path => { await mkdir(path, { recursive: true }) },
-    rm: async path => { await rm(path, { force: true }) },
+    rename: async (from, to) => {
+      await rename(from, to)
+    },
+    mkdir: async path => {
+      await mkdir(path, { recursive: true })
+    },
+    rm: async path => {
+      await rm(path, { force: true })
+    },
   }
   rig = {
     root,
@@ -65,8 +65,12 @@ beforeEach(async () => {
     blockWrite: () => {
       let entered!: () => void
       let release!: () => void
-      const enteredPromise = new Promise<void>(resolve => { entered = resolve })
-      const gate = new Promise<void>(resolve => { release = resolve })
+      const enteredPromise = new Promise<void>(resolve => {
+        entered = resolve
+      })
+      const gate = new Promise<void>(resolve => {
+        release = resolve
+      })
       gated = { entered, gate, release }
       return { entered: enteredPromise, release }
     },
@@ -214,8 +218,7 @@ describe('overview cache shards and capacity', () => {
     assert.equal(await cache.save([recordOf('a', 'first')]), true)
     await new Promise(resolve => setTimeout(resolve, 2))
     assert.equal(await cache.save([recordOf('a', '界'), recordOf('b')]), true)
-    for (let i = 0; i < 100 && rig.writes.length === 0; i++)
-      await new Promise(resolve => setTimeout(resolve, 5))
+    for (let i = 0; i < 100 && rig.writes.length === 0; i++) await new Promise(resolve => setTimeout(resolve, 5))
     const loaded = await cache.load(new Set(['a', 'b']), known(['a', 'b']))
     assert.equal(loaded.sessions.get('a')?.title, '界')
     assert.deepEqual([...loaded.sessions.keys()].sort(), ['a', 'b'])
@@ -239,7 +242,12 @@ describe('overview cache shards and capacity', () => {
     void cache.dispose()
 
     for (const file of legacy) await writeFile(file, 'legacy')
-    const failingFs = { ...rig.fs, mkdir: async () => { throw new Error('mkdir failed') } }
+    const failingFs = {
+      ...rig.fs,
+      mkdir: async () => {
+        throw new Error('mkdir failed')
+      },
+    }
     const failing = createOverviewCache({ path: join(parent, 'other.v3'), fs: failingFs })
     await failing.save([recordOf('new')])
     await failing.flush()
@@ -253,8 +261,12 @@ describe('overview cache shards and capacity', () => {
     const originalRm = Reflect.get(rig.fs, 'rm')
     let entered!: () => void
     let release!: () => void
-    const enteredPromise = new Promise<void>(resolve => { entered = resolve })
-    const gate = new Promise<void>(resolve => { release = resolve })
+    const enteredPromise = new Promise<void>(resolve => {
+      entered = resolve
+    })
+    const gate = new Promise<void>(resolve => {
+      release = resolve
+    })
     let first = true
     rig.fs.rm = async path => {
       if (first && path === legacy) {
@@ -288,8 +300,12 @@ describe('overview cache shards and capacity', () => {
     const originalRead = Reflect.get(rig.fs, 'readFile')
     let releaseRead!: () => void
     let readStarted!: () => void
-    const readGate = new Promise<void>(resolve => { releaseRead = resolve })
-    const readStartedPromise = new Promise<void>(resolve => { readStarted = resolve })
+    const readGate = new Promise<void>(resolve => {
+      releaseRead = resolve
+    })
+    const readStartedPromise = new Promise<void>(resolve => {
+      readStarted = resolve
+    })
     let pause = true
     rig.fs.readFile = async path => {
       if (pause) {

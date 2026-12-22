@@ -56,6 +56,7 @@
     "build": "tsdown",
     "lint": "bun lint",
     "lint:fix": "bun lint --fix",
+    "fmt": "bun fmt",
     "check": "node scripts/run-bash.mjs scripts/check.sh",
     "cleantmp": "node scripts/cleanTmp.mjs",
     "watch": "node scripts/watch.mjs",

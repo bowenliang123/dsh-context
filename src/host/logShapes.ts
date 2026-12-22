@@ -6,7 +6,7 @@ export function isTokenChunk(chunk: unknown): boolean {
     case 'reasoning-delta':
       return typeof c.text === 'string' && c.text !== ''
     case 'tool-call-delta':
-      return typeof c.argumentsDelta === 'string' && c.argumentsDelta !== '' || c.name !== undefined
+      return (typeof c.argumentsDelta === 'string' && c.argumentsDelta !== '') || c.name !== undefined
     default:
       return false
   }
@@ -27,7 +27,7 @@ function runFirstTokenTime(record: Record<string, unknown>): number | undefined 
   if (record.type === 'tool-call-chunks' && record.name !== undefined) return time0
   const fragments = record.type === 'tool-call-chunks' ? record.args : record.texts
   if (!Array.isArray(fragments)) return undefined
-  const dt: readonly unknown[] = Array.isArray(record.dt) ? record.dt as unknown[] : []
+  const dt: readonly unknown[] = Array.isArray(record.dt) ? (record.dt as unknown[]) : []
   let time = time0
   for (const [index, fragment] of fragments.entries()) {
     if (index > 0) {
@@ -71,15 +71,14 @@ export function streamTimingOf(stream: unknown, endTime: number): StreamTiming {
     if (record === null || typeof record !== 'object') continue
     const r = record as Record<string, unknown>
     if (r.type === 'chunk') {
-      const chunk = r.chunk !== null && typeof r.chunk === 'object' ? r.chunk as { type?: unknown; blockType?: unknown } : null
+      const chunk = r.chunk !== null && typeof r.chunk === 'object' ? (r.chunk as { type?: unknown; blockType?: unknown }) : null
       const time = r.time
       if (!Number.isFinite(time)) continue
       if (markersReadable && chunk?.type === 'block-start') {
         close(time as number)
         kind = decodeKindOfBlock(chunk.blockType)
         since = time as number
-      } else if (firstToken === undefined && isTokenChunk(chunk))
-        firstToken = time as number
+      } else if (firstToken === undefined && isTokenChunk(chunk)) firstToken = time as number
       if (!markersReadable && firstToken !== undefined) break
       continue
     }

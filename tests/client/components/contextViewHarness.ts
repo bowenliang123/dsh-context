@@ -1,11 +1,11 @@
+import assert from 'node:assert/strict'
 import { act, createElement as h, type ReactElement } from 'react'
 import { createRoot } from 'react-dom/client'
-import assert from 'node:assert/strict'
 import { afterEach, vi } from 'vitest'
-import { makeContextView } from '../../../src/client/components/contextView'
 import { makeAgentHeads } from '../../../src/client/agentHeads'
-import { resetTimelineDetailStores } from '../../../src/client/timelineSource'
+import { makeContextView } from '../../../src/client/components/contextView'
 import { createContextSettings } from '../../../src/client/settings'
+import { resetTimelineDetailStores } from '../../../src/client/timelineSource'
 import type { ContextEventRecord, ContextTimeline, RequestRecord, SurfaceNode, TimelineCounts } from '../../../src/shared/types'
 import { TestClientCtx, asClientCtx } from '../helpers/harness'
 import { makeKit, mount, query, queryAll, text } from '../helpers/kit'
@@ -106,11 +106,7 @@ export function makeView(ctx: TestClientCtx, settings = createContextSettings())
 
 export function settingsWith(value: Record<string, unknown>) {
   const settings = createContextSettings()
-  settings.attach({
-    getSnapshot: () => ({ status: 'ready', writable: true, value }),
-    subscribe: () => () => {},
-    set: async () => {},
-  })
+  settings.attach({ getSnapshot: () => ({ status: 'ready', writable: true, value }), subscribe: () => () => {}, set: async () => {} })
   return settings
 }
 
@@ -174,13 +170,12 @@ export async function mountInScroller(el: ReactElement, scroller: HTMLElement) {
 
 export async function mountRich(sessionId: string) {
   const View = makeView(new TestClientCtx())
-  const m = await mount(h(View, {
-    sessionId,
-    useProjection: projectionsFor(richTimeline(), {
-      contextHeaders: { headers: [{ seq: 1, time: T0, system: 'SYS', tools: [{ name: 'bash', tokens: 12, description: 'run' }] }] },
+  const m = await mount(
+    h(View, {
+      sessionId,
+      useProjection: projectionsFor(richTimeline(), { contextHeaders: { headers: [{ seq: 1, time: T0, system: 'SYS', tools: [{ name: 'bash', tokens: 12, description: 'run' }] }] } }),
+      useChat: sel => sel({ legacy: { nodes: [] } }),
     }),
-    useChat: sel =>
-        sel({ legacy: { nodes: [] } }),
-  }))
+  )
   return m
 }

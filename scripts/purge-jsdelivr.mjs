@@ -11,7 +11,7 @@ if (args.length === 0) {
 }
 
 const manifest = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8'))
-const repository = typeof manifest.repository === 'string' ? manifest.repository : manifest.repository?.url ?? ''
+const repository = typeof manifest.repository === 'string' ? manifest.repository : (manifest.repository?.url ?? '')
 const repoMatch = /github\.com[/:]([^/]+)\/([^/]+?)(?:\.git)?\/?$/u.exec(repository)
 if (!repoMatch) {
   console.error(`cannot resolve a GitHub repository from package.json repository: ${repository || '(missing)'}`)

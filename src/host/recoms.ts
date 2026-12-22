@@ -1,5 +1,5 @@
-import type { Context } from '@deepseek-ai/cordis'
 import { homedir } from 'node:os'
+import type { Context } from '@deepseek-ai/cordis'
 import { DEFAULT_RECOM, RECOM_CDN_URL, RECOM_DATA_URL, recomsOfPayload, type Recom, type RecomsRead } from '../shared/recoms'
 import { mountPostRoute, reply } from './postRoute'
 import { asRecord } from './record'
@@ -25,10 +25,7 @@ const RECOM_RAW_TIMEOUT_MS = 1_800
 
 export type RecomCacheIo = FileIo
 
-export function recomCachePath(
-  env: Record<string, string | undefined> = process.env,
-  home: string = homedir(),
-): string {
+export function recomCachePath(env: Record<string, string | undefined> = process.env, home: string = homedir()): string {
   return storagePathOf(RECOM_CACHE_FILE, env, home)
 }
 
@@ -57,14 +54,16 @@ export function setRecomFetcher(next: RecomFetcher | null): void {
 }
 
 export async function readRecoms(): Promise<RecomsRead & { sourceUrl?: string }> {
-  for (const [url, timeoutMs] of [[RECOM_CDN_URL, RECOM_CDN_TIMEOUT_MS], [RECOM_DATA_URL, RECOM_RAW_TIMEOUT_MS]] as const) {
+  for (const [url, timeoutMs] of [
+    [RECOM_CDN_URL, RECOM_CDN_TIMEOUT_MS],
+    [RECOM_DATA_URL, RECOM_RAW_TIMEOUT_MS],
+  ] as const) {
     try {
       const response = await fetcher(url, { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(timeoutMs) })
       if (!response.ok) continue
       const recoms = recomsOfPayload(await response.json())
       if (recoms.length > 0) return { recoms, degraded: false, sourceUrl: url }
-    } catch {
-    }
+    } catch {}
   }
   return { recoms: [DEFAULT_RECOM], degraded: true }
 }
@@ -123,8 +122,7 @@ export function watchRecomChannel(ctx: Context, options: RecomChannelOptions = {
     if (cachePath === null) return
     try {
       await cacheIo.write(cachePath, JSON.stringify({ format: RECOM_CACHE_FORMAT, fetchedAt, recoms, sourceUrl }, null, 2))
-    } catch {
-    }
+    } catch {}
   }
 
   const load = async (): Promise<RecomsRead> => {
@@ -137,9 +135,7 @@ export function watchRecomChannel(ctx: Context, options: RecomChannelOptions = {
         return read
       }
       const remembered = cached !== null && withinMaxAge(cached) ? cached : null
-      const fallback: RecomsRead = remembered === null
-        ? read
-        : { recoms: remembered.recoms, degraded: now() - remembered.fetchedAt >= ttlMs }
+      const fallback: RecomsRead = remembered === null ? read : { recoms: remembered.recoms, degraded: now() - remembered.fetchedAt >= ttlMs }
       slot = { read: fallback, at: now() }
       return fallback
     } finally {

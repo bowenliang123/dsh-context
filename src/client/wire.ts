@@ -1,8 +1,21 @@
-import { estimateSystemTokens } from '../shared/estimate'
-import type { ActivityDay, ActivityTally, ContextActivity, ContextBreakdown, ContextHeaders, ContextPressure, ContextTimeline, CostConfidence, CostModelUsage, SystemPromptNode, TimingTotals, TokenUsage, ToolTimingTotals } from '../shared/types'
-
 import { asRecord } from '../shared/decode'
+import { estimateSystemTokens } from '../shared/estimate'
 import { systemSectionsOf } from '../shared/systemSections'
+import type {
+  ActivityDay,
+  ActivityTally,
+  ContextActivity,
+  ContextBreakdown,
+  ContextHeaders,
+  ContextPressure,
+  ContextTimeline,
+  CostConfidence,
+  CostModelUsage,
+  SystemPromptNode,
+  TimingTotals,
+  TokenUsage,
+  ToolTimingTotals,
+} from '../shared/types'
 
 export { asRecord }
 
@@ -15,9 +28,25 @@ function objectsOf<T>(value: unknown): T[] {
   return value.filter((v): v is T => v !== null && typeof v === 'object')
 }
 
-export function collectionsOf(data: Record<string, unknown>): Pick<ContextTimeline,
-  'requests' | 'events' | 'nodes' | 'droppedNodes' | 'archive'
-  | 'surfaceFloor' | 'archiveFloor' | 'systemArchive' | 'fileOps' | 'fileOpsFloor' | 'commands' | 'commandsFloor' | 'commandStats' | 'spans'> {
+export function collectionsOf(
+  data: Record<string, unknown>,
+): Pick<
+  ContextTimeline,
+  | 'requests'
+  | 'events'
+  | 'nodes'
+  | 'droppedNodes'
+  | 'archive'
+  | 'surfaceFloor'
+  | 'archiveFloor'
+  | 'systemArchive'
+  | 'fileOps'
+  | 'fileOpsFloor'
+  | 'commands'
+  | 'commandsFloor'
+  | 'commandStats'
+  | 'spans'
+> {
   const commandStats = commandStatsOf(data.commandStats)
   return {
     requests: objectsOf(data.requests),
@@ -25,15 +54,15 @@ export function collectionsOf(data: Record<string, unknown>): Pick<ContextTimeli
     nodes: objectsOf(data.nodes),
     droppedNodes: numOf(data.droppedNodes),
     archive: objectsOf(data.archive),
-    ...typeof data.surfaceFloor === 'number' ? { surfaceFloor: data.surfaceFloor } : {},
-    ...typeof data.archiveFloor === 'number' ? { archiveFloor: data.archiveFloor } : {},
-    ...data.systemArchive !== undefined ? { systemArchive: systemsOf(data.systemArchive) } : {},
-    ...data.fileOps !== undefined ? { fileOps: objectsOf(data.fileOps) } : {},
-    ...typeof data.fileOpsFloor === 'number' ? { fileOpsFloor: data.fileOpsFloor } : {},
-    ...data.commands !== undefined ? { commands: objectsOf(data.commands) } : {},
-    ...typeof data.commandsFloor === 'number' ? { commandsFloor: data.commandsFloor } : {},
-    ...commandStats !== undefined ? { commandStats } : {},
-    ...data.spans !== undefined ? { spans: objectsOf(data.spans) } : {},
+    ...(typeof data.surfaceFloor === 'number' ? { surfaceFloor: data.surfaceFloor } : {}),
+    ...(typeof data.archiveFloor === 'number' ? { archiveFloor: data.archiveFloor } : {}),
+    ...(data.systemArchive !== undefined ? { systemArchive: systemsOf(data.systemArchive) } : {}),
+    ...(data.fileOps !== undefined ? { fileOps: objectsOf(data.fileOps) } : {}),
+    ...(typeof data.fileOpsFloor === 'number' ? { fileOpsFloor: data.fileOpsFloor } : {}),
+    ...(data.commands !== undefined ? { commands: objectsOf(data.commands) } : {}),
+    ...(typeof data.commandsFloor === 'number' ? { commandsFloor: data.commandsFloor } : {}),
+    ...(commandStats !== undefined ? { commandStats } : {}),
+    ...(data.spans !== undefined ? { spans: objectsOf(data.spans) } : {}),
   }
 }
 
@@ -48,7 +77,7 @@ function recordsOnly(value: unknown): boolean {
 }
 
 function optionalStringsOk(value: unknown): boolean {
-  return value === undefined || Array.isArray(value) && value.every(e => typeof e === 'string')
+  return value === undefined || (Array.isArray(value) && value.every(e => typeof e === 'string'))
 }
 
 export function unsupportedOf(value: unknown): { current: string; minimum: string } | null {
@@ -73,12 +102,7 @@ function costOf(value: unknown): ContextTimeline['cost'] | undefined {
       for (const period of ['peak', 'off'] as const) {
         const b = asRecord(periods[period])
         if (b === null || Array.isArray(b)) continue
-        copy[period] = {
-          uncached: numOf(b.uncached),
-          cacheRead: numOf(b.cacheRead),
-          cacheWrite: numOf(b.cacheWrite),
-          output: numOf(b.output),
-        }
+        copy[period] = { uncached: numOf(b.uncached), cacheRead: numOf(b.cacheRead), cacheWrite: numOf(b.cacheWrite), output: numOf(b.output) }
       }
       branch[model] = copy
     }
@@ -108,8 +132,7 @@ function costFaceOk(value: unknown): boolean {
   if (!costFaceBaseOk(value)) return false
   const canonical = face?.canonical
   const deepseekPeak = face?.deepseekPeak
-  return (canonical === undefined || typeof canonical === 'string')
-    && (deepseekPeak === undefined || deepseekPeak === true)
+  return (canonical === undefined || typeof canonical === 'string') && (deepseekPeak === undefined || deepseekPeak === true)
 }
 
 function costMissBaseOk(value: unknown): boolean {
@@ -121,8 +144,7 @@ function costMissBaseOk(value: unknown): boolean {
 function costMissOk(value: unknown): boolean {
   const miss = asRecord(value)
   if (!costMissBaseOk(value)) return false
-  return miss?.candidates === undefined
-    || typeof miss.candidates === 'number' && Number.isFinite(miss.candidates) && miss.candidates >= 0
+  return miss?.candidates === undefined || (typeof miss.candidates === 'number' && Number.isFinite(miss.candidates) && miss.candidates >= 0)
 }
 
 function costReadOf(value: unknown): ContextTimeline['costRead'] | undefined {
@@ -145,8 +167,8 @@ function costReadOf(value: unknown): ContextTimeline['costRead'] | undefined {
         rate: { hit: rate.hit, miss: rate.miss, write: rate.write, out: rate.out },
         via: face.via as string,
         confidence: face.confidence as CostConfidence,
-        ...typeof face.canonical === 'string' ? { canonical: face.canonical } : {},
-        ...face.deepseekPeak === true ? { deepseekPeak: true } : {},
+        ...(typeof face.canonical === 'string' ? { canonical: face.canonical } : {}),
+        ...(face.deepseekPeak === true ? { deepseekPeak: true } : {}),
       })
     }
     if (faces.length > 0) out.faces = faces
@@ -161,9 +183,7 @@ function costReadOf(value: unknown): ContextTimeline['costRead'] | undefined {
         provider: miss.provider as string,
         model: miss.model as string,
         reason: miss.reason as string,
-        ...typeof miss.candidates === 'number' && Number.isFinite(miss.candidates) && miss.candidates >= 0
-          ? { candidates: miss.candidates }
-          : {},
+        ...(typeof miss.candidates === 'number' && Number.isFinite(miss.candidates) && miss.candidates >= 0 ? { candidates: miss.candidates } : {}),
       })
     }
     if (misses.length > 0) out.misses = misses
@@ -196,22 +216,25 @@ export function timelineOf(value: unknown): ContextTimeline | null {
   const data = asRecord(value)
   if (data === null) return null
   const current = data.current
-  const numericBreakdown = current !== null && typeof current === 'object'
-    && ['system', 'tools', 'user', 'inject', 'skill', 'assistant', 'tool', 'total']
-      .every(k => typeof (current as Record<string, unknown>)[k] === 'number')
-  if (numericBreakdown
-    && recordsOnly(data.requests)
-    && recordsOnly(data.events)
-    && recordsOnly(data.nodes)
-    && recordsOnly(data.archive)
-    && optionalStringsOk(data.skillNames)
-    && systemsFastOk(data.systems)
-    && systemsFastOk(data.systemArchive)
-    && timingFastOk(data.timing)
-    && costFastOk(data.cost)
-    && costReadFastOk(data.costRead))
+  const numericBreakdown =
+    current !== null &&
+    typeof current === 'object' &&
+    ['system', 'tools', 'user', 'inject', 'skill', 'assistant', 'tool', 'total'].every(k => typeof (current as Record<string, unknown>)[k] === 'number')
+  if (
+    numericBreakdown &&
+    recordsOnly(data.requests) &&
+    recordsOnly(data.events) &&
+    recordsOnly(data.nodes) &&
+    recordsOnly(data.archive) &&
+    optionalStringsOk(data.skillNames) &&
+    systemsFastOk(data.systems) &&
+    systemsFastOk(data.systemArchive) &&
+    timingFastOk(data.timing) &&
+    costFastOk(data.cost) &&
+    costReadFastOk(data.costRead)
+  )
     return data as unknown as ContextTimeline
-  const safeCurrent: Record<string, unknown> = current !== null && typeof current === 'object' ? current as Record<string, unknown> : {}
+  const safeCurrent: Record<string, unknown> = current !== null && typeof current === 'object' ? (current as Record<string, unknown>) : {}
   const cost = costOf(data.cost)
   const costRead = costReadOf(data.costRead)
   const timing = timingOf(data.timing)
@@ -226,14 +249,12 @@ export function timelineOf(value: unknown): ContextTimeline | null {
   const generatedCallTokens = optNumOf(data.generatedCallTokens)
   const safe: ContextTimeline = {
     ok: true,
-    ...unsupported !== null ? { unsupported } : {},
-    ...typeof data.model === 'string' ? { model: data.model } : {},
-    ...typeof data.provider === 'string' ? { provider: data.provider } : {},
-    ...typeof data.reasoningEffort === 'string' ? { reasoningEffort: data.reasoningEffort } : {},
-    ...typeof data.contextWindow === 'number' ? { contextWindow: data.contextWindow } : {},
-    ...typeof data.maxOutputTokens === 'number' && Number.isFinite(data.maxOutputTokens) && data.maxOutputTokens > 0
-      ? { maxOutputTokens: data.maxOutputTokens }
-      : {},
+    ...(unsupported !== null ? { unsupported } : {}),
+    ...(typeof data.model === 'string' ? { model: data.model } : {}),
+    ...(typeof data.provider === 'string' ? { provider: data.provider } : {}),
+    ...(typeof data.reasoningEffort === 'string' ? { reasoningEffort: data.reasoningEffort } : {}),
+    ...(typeof data.contextWindow === 'number' ? { contextWindow: data.contextWindow } : {}),
+    ...(typeof data.maxOutputTokens === 'number' && Number.isFinite(data.maxOutputTokens) && data.maxOutputTokens > 0 ? { maxOutputTokens: data.maxOutputTokens } : {}),
     current: {
       system: numOf(safeCurrent.system),
       tools: numOf(safeCurrent.tools),
@@ -248,25 +269,25 @@ export function timelineOf(value: unknown): ContextTimeline | null {
       total: numOf(safeCurrent.total),
     },
     ...collectionsOf(data),
-    ...typeof data.images === 'number' ? { images: data.images } : {},
-    ...generatedReasoning !== undefined ? { generatedReasoning } : {},
-    ...generatedAnswerTokens !== undefined ? { generatedAnswerTokens } : {},
-    ...generatedCallTokens !== undefined ? { generatedCallTokens } : {},
-    ...typeof data.toolCalls === 'number' ? { toolCalls: data.toolCalls } : {},
-    ...toolTally !== undefined ? { toolTally } : {},
-    ...programTally !== undefined ? { programTally } : {},
-    ...Array.isArray(data.skillNames) ? { skillNames: data.skillNames.filter((name): name is string => typeof name === 'string') } : {},
-    ...commandStats !== undefined ? { commandStats } : {},
-    ...typeof data.humanInputs === 'number' ? { humanInputs: data.humanInputs } : {},
-    ...typeof data.answers === 'number' && Number.isFinite(data.answers) ? { answers: data.answers } : {},
-    ...typeof data.lastUser === 'string' && data.lastUser !== '' ? { lastUser: data.lastUser.slice(0, 200) } : {},
-    ...counts !== undefined ? { counts } : {},
-    ...last !== undefined ? { last } : {},
-    ...typeof data.detailRev === 'number' && Number.isFinite(data.detailRev) ? { detailRev: data.detailRev } : {},
-    ...cost !== undefined ? { cost } : {},
-    ...costRead !== undefined ? { costRead } : {},
-    ...timing !== null ? { timing } : {},
-    ...data.systems !== undefined ? { systems: systemsOf(data.systems) } : {},
+    ...(typeof data.images === 'number' ? { images: data.images } : {}),
+    ...(generatedReasoning !== undefined ? { generatedReasoning } : {}),
+    ...(generatedAnswerTokens !== undefined ? { generatedAnswerTokens } : {}),
+    ...(generatedCallTokens !== undefined ? { generatedCallTokens } : {}),
+    ...(typeof data.toolCalls === 'number' ? { toolCalls: data.toolCalls } : {}),
+    ...(toolTally !== undefined ? { toolTally } : {}),
+    ...(programTally !== undefined ? { programTally } : {}),
+    ...(Array.isArray(data.skillNames) ? { skillNames: data.skillNames.filter((name): name is string => typeof name === 'string') } : {}),
+    ...(commandStats !== undefined ? { commandStats } : {}),
+    ...(typeof data.humanInputs === 'number' ? { humanInputs: data.humanInputs } : {}),
+    ...(typeof data.answers === 'number' && Number.isFinite(data.answers) ? { answers: data.answers } : {}),
+    ...(typeof data.lastUser === 'string' && data.lastUser !== '' ? { lastUser: data.lastUser.slice(0, 200) } : {}),
+    ...(counts !== undefined ? { counts } : {}),
+    ...(last !== undefined ? { last } : {}),
+    ...(typeof data.detailRev === 'number' && Number.isFinite(data.detailRev) ? { detailRev: data.detailRev } : {}),
+    ...(cost !== undefined ? { cost } : {}),
+    ...(costRead !== undefined ? { costRead } : {}),
+    ...(timing !== null ? { timing } : {}),
+    ...(data.systems !== undefined ? { systems: systemsOf(data.systems) } : {}),
   }
   return safe
 }
@@ -282,8 +303,7 @@ export function systemsOf(value: unknown): SystemPromptNode[] {
     const node: SystemPromptNode = { seq, time, tokens }
     if (typeof entry.position === 'number' && Number.isFinite(entry.position)) node.position = entry.position
     if (typeof entry.gone === 'number' && Number.isFinite(entry.gone)) node.gone = entry.gone
-    for (const key of ['reset', 'complete', 'rebuilt'] as const)
-      if (entry[key] === true) node[key] = true
+    for (const key of ['reset', 'complete', 'rebuilt'] as const) if (entry[key] === true) node[key] = true
     const sections = systemSectionsOf(entry.sections)
     if (sections !== undefined) node.sections = sections
     out.push(node)
@@ -298,9 +318,7 @@ function systemsFastOk(value: unknown): boolean {
     if (entry === null || typeof entry !== 'object') return false
     const { seq, time, tokens } = entry as Record<string, unknown>
     if (!Object.keys(entry as Record<string, unknown>).every(key => key === 'seq' || key === 'time' || key === 'tokens')) return false
-    return typeof seq === 'number' && Number.isFinite(seq)
-      && typeof time === 'number' && Number.isFinite(time)
-      && typeof tokens === 'number' && Number.isFinite(tokens)
+    return typeof seq === 'number' && Number.isFinite(seq) && typeof time === 'number' && Number.isFinite(time) && typeof tokens === 'number' && Number.isFinite(tokens)
   })
 }
 
@@ -316,8 +334,8 @@ function countsOf(value: unknown): ContextTimeline['counts'] {
     compactions: numOf(data.compactions),
     prunes: numOf(data.prunes),
     skills: numOf(data.skills),
-    ...events !== undefined ? { events } : {},
-    ...modelSwitches !== undefined ? { modelSwitches } : {},
+    ...(events !== undefined ? { events } : {}),
+    ...(modelSwitches !== undefined ? { modelSwitches } : {}),
   }
 }
 
@@ -342,11 +360,7 @@ function lastOf(value: unknown): ContextTimeline['last'] {
   if (data === null) return undefined
   if (typeof data.seq !== 'number' || !Number.isFinite(data.seq)) return undefined
   if (typeof data.total !== 'number' || !Number.isFinite(data.total)) return undefined
-  return {
-    seq: data.seq,
-    total: data.total,
-    ...typeof data.prompt === 'number' && Number.isFinite(data.prompt) ? { prompt: data.prompt } : {},
-  }
+  return { seq: data.seq, total: data.total, ...(typeof data.prompt === 'number' && Number.isFinite(data.prompt) ? { prompt: data.prompt } : {}) }
 }
 
 export function contextPressureOf(value: unknown): ContextPressure | null {
@@ -392,8 +406,7 @@ function timingFastOk(value: unknown): boolean {
   if (value === undefined) return true
   if (value === null || typeof value !== 'object' || Array.isArray(value)) return false
   const t = value as Record<string, unknown>
-  for (const k of ['wallMs', 'ttftMs', 'genMs', 'calls', 'toolsMs', 'toolCalls'])
-    if (typeof t[k] !== 'number') return false
+  for (const k of ['wallMs', 'ttftMs', 'genMs', 'calls', 'toolsMs', 'toolCalls']) if (typeof t[k] !== 'number') return false
   for (const k of ['reasoningMs', 'textMs', 'toolArgMs', 'reasoningBlocks', 'textBlocks', 'toolArgBlocks', 'toolBusyMs', 'idleMs', 'speedTokens', 'speedMs']) {
     const v = t[k]
     if (v !== undefined && (typeof v !== 'number' || !Number.isFinite(v) || v < 0)) return false
@@ -458,9 +471,7 @@ export function timingOf(value: unknown): TimingTotals | null {
 }
 
 export function activeMsOf(timing: TimingTotals | null | undefined): number {
-  const wall = timing !== null && timing !== undefined && Number.isFinite(timing.wallMs) && timing.wallMs > 0
-    ? timing.wallMs
-    : 0
+  const wall = timing !== null && timing !== undefined && Number.isFinite(timing.wallMs) && timing.wallMs > 0 ? timing.wallMs : 0
   const idle = timing?.idleMs
   const carved = idle !== undefined && Number.isFinite(idle) && idle > 0 ? Math.min(idle, wall) : 0
   return wall - carved
@@ -515,7 +526,7 @@ export function activityOf(value: unknown): ContextActivity | null {
   const days: Record<string, ActivityDay> = {}
   for (const key of Object.keys(rawDays)) {
     if (drops?.has(key) === true) continue
-    days[key] = fixes?.get(key) ?? rawDays[key] as ActivityDay
+    days[key] = fixes?.get(key) ?? (rawDays[key] as ActivityDay)
   }
   return { days }
 }
@@ -526,23 +537,31 @@ function dayEntryOf(key: string, raw: unknown): ActivityDay | undefined {
   const entry = asRecord(raw)
   const tokens = entry?.tokens
   const requests = entry?.requests
-  if (!DAY_KEY.test(key)
-    || entry === null || Array.isArray(entry)
-    || typeof tokens !== 'number' || !Number.isFinite(tokens) || tokens < 0
-    || typeof requests !== 'number' || !Number.isFinite(requests) || requests < 0)
+  if (
+    !DAY_KEY.test(key) ||
+    entry === null ||
+    Array.isArray(entry) ||
+    typeof tokens !== 'number' ||
+    !Number.isFinite(tokens) ||
+    tokens < 0 ||
+    typeof requests !== 'number' ||
+    !Number.isFinite(requests) ||
+    requests < 0
+  )
     return undefined
   const turns = nonNegativeOf(entry.turns)
   const toolCalls = nonNegativeOf(entry.toolCalls)
   const toolsMs = nonNegativeOf(entry.toolsMs)
   const wallMs = nonNegativeOf(entry.wallMs)
-  const clean = costWellFormed(entry.cost)
-    && talliesWellFormed(entry.skills)
-    && talliesWellFormed(entry.tools)
-    && talliesWellFormed(entry.cmds)
-    && (entry.turns === undefined || turns !== undefined)
-    && (entry.toolCalls === undefined || toolCalls !== undefined)
-    && (entry.toolsMs === undefined || toolsMs !== undefined)
-    && (entry.wallMs === undefined || wallMs !== undefined)
+  const clean =
+    costWellFormed(entry.cost) &&
+    talliesWellFormed(entry.skills) &&
+    talliesWellFormed(entry.tools) &&
+    talliesWellFormed(entry.cmds) &&
+    (entry.turns === undefined || turns !== undefined) &&
+    (entry.toolCalls === undefined || toolCalls !== undefined) &&
+    (entry.toolsMs === undefined || toolsMs !== undefined) &&
+    (entry.wallMs === undefined || wallMs !== undefined)
   if (clean) return entry as unknown as ActivityDay
   const costRaw = costOf(entry.cost)
   const cost = costRaw !== undefined && Object.keys(costRaw).length > 0 ? costRaw : undefined
@@ -552,14 +571,14 @@ function dayEntryOf(key: string, raw: unknown): ActivityDay | undefined {
   return {
     tokens,
     requests,
-    ...cost !== undefined ? { cost } : {},
-    ...turns !== undefined ? { turns } : {},
-    ...toolCalls !== undefined ? { toolCalls } : {},
-    ...toolsMs !== undefined ? { toolsMs } : {},
-    ...wallMs !== undefined ? { wallMs } : {},
-    ...skills !== undefined ? { skills } : {},
-    ...tools !== undefined ? { tools } : {},
-    ...cmds !== undefined ? { cmds } : {},
+    ...(cost !== undefined ? { cost } : {}),
+    ...(turns !== undefined ? { turns } : {}),
+    ...(toolCalls !== undefined ? { toolCalls } : {}),
+    ...(toolsMs !== undefined ? { toolsMs } : {}),
+    ...(wallMs !== undefined ? { wallMs } : {}),
+    ...(skills !== undefined ? { skills } : {}),
+    ...(tools !== undefined ? { tools } : {}),
+    ...(cmds !== undefined ? { cmds } : {}),
   }
 }
 
@@ -647,8 +666,7 @@ function talliesOf(value: unknown): Record<string, ActivityTally> | undefined {
     const tally = asRecord(data[name])
     const n = tally?.n
     const last = tally?.last
-    if (typeof n !== 'number' || !Number.isFinite(n) || n < 0
-      || typeof last !== 'number' || !Number.isFinite(last)) continue
+    if (typeof n !== 'number' || !Number.isFinite(n) || n < 0 || typeof last !== 'number' || !Number.isFinite(last)) continue
     tallies[name] = { n, last }
     any = true
   }

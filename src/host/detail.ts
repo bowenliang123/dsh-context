@@ -1,15 +1,15 @@
 import type { Context } from '@deepseek-ai/cordis'
-import type { FoldBounds } from './config'
-import { asRecord } from './record'
-import { serviceIdentityOf } from './serviceIdentity'
+import type { ContextTimelineDetail, Snapshot } from '../shared/types'
 import { type ColdReadGate, makeColdReadGate } from './coldRead'
-import { buildTimelineDetail, buildTimelineHead } from './foldWire'
+import type { FoldBounds } from './config'
 import { withCost, withDetailCost, type CostSource } from './cost'
 import { DetailShadow, foldLog } from './detailShadow'
 import { makeFoldCache } from './foldCache'
-import { failure, leaseOf, mountPostRoute, observeOf, readBody, reply, revisionOf } from './postRoute'
-import type { ContextTimelineDetail, Snapshot } from '../shared/types'
 import type { TimelineState } from './foldState'
+import { buildTimelineDetail, buildTimelineHead } from './foldWire'
+import { failure, leaseOf, mountPostRoute, observeOf, readBody, reply, revisionOf } from './postRoute'
+import { asRecord } from './record'
+import { serviceIdentityOf } from './serviceIdentity'
 
 export const DETAIL_ROUTE = '/api/dsh-context/detail'
 
@@ -38,7 +38,7 @@ interface ProjectionHandleLike {
 function handleOf(value: unknown): ProjectionHandleLike | undefined {
   if (value === null || typeof value !== 'object') return undefined
   const stateOf = (value as { stateOf?: unknown }).stateOf
-  return typeof stateOf === 'function' ? value as ProjectionHandleLike : undefined
+  return typeof stateOf === 'function' ? (value as ProjectionHandleLike) : undefined
 }
 
 export function createDetailGate(ctx: Context): DetailChannelGate {
@@ -46,7 +46,7 @@ export function createDetailGate(ctx: Context): DetailChannelGate {
   return {
     live: false,
     retain(key: string, registration: unknown): void {
-      if (registration === null || typeof registration !== 'object' && typeof registration !== 'function') return
+      if (registration === null || (typeof registration !== 'object' && typeof registration !== 'function')) return
       const then = (registration as { then?: unknown }).then
       if (typeof then !== 'function') return
       void Promise.resolve(registration as Promise<unknown>).then(
@@ -54,7 +54,9 @@ export function createDetailGate(ctx: Context): DetailChannelGate {
           const retained = handleOf(handle)
           if (retained !== undefined) handles.set(key, retained)
         },
-        (error: unknown) => { ctx.logger.error(error) },
+        (error: unknown) => {
+          ctx.logger.error(error)
+        },
       )
     },
     stateOf(session: unknown, key: string): unknown {
@@ -96,12 +98,9 @@ export function watchDetailChannel(
         const read = await readBody(request)
         if (!read.ok) return read.response
         const body = read.body
-        const sessionId = body !== null && typeof body === 'object'
-          ? (body as { sessionId?: unknown }).sessionId
-          : undefined
+        const sessionId = body !== null && typeof body === 'object' ? (body as { sessionId?: unknown }).sessionId : undefined
         const headOnly = body !== null && typeof body === 'object' && (body as { head?: unknown }).head === true
-        if (typeof sessionId !== 'string' || sessionId === '')
-          return failure('dsh-context/bad-request', 'missing sessionId')
+        if (typeof sessionId !== 'string' || sessionId === '') return failure('dsh-context/bad-request', 'missing sessionId')
         try {
           const session = getSession(sessionId)
           if (session !== undefined && session !== null) {
@@ -125,9 +124,7 @@ export function watchDetailChannel(
                 if (hit !== undefined) {
                   if (headOnly) {
                     /* v8 ignore next 1 */
-                    return hit.value.head === undefined
-                      ? { rev: hit.value.rev }
-                      : { rev: hit.value.rev, head: withCost(cost, hit.value.head) }
+                    return hit.value.head === undefined ? { rev: hit.value.rev } : { rev: hit.value.rev, head: withCost(cost, hit.value.head) }
                   }
                   return withDetailCost(cost, hit.value)
                 }

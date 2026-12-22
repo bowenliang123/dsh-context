@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
+import { isNewerRelease } from '../shared/version'
 import { VERSION_ROUTE } from './apiRoutes'
+import { PLUGIN_VERSION } from './meta'
 import { postRoute } from './route'
 import { asRecord } from './services'
-import { PLUGIN_VERSION } from './meta'
-import { isNewerRelease } from '../shared/version'
 
 const CACHE_TTL_MS = 60 * 60 * 1000
 
@@ -31,10 +31,8 @@ function versionOf(value: unknown): VersionRead | null {
     failed: data.failed,
     checkedAt: data.checkedAt,
     current,
-    ...typeof data.updateAvailable === 'boolean'
-      ? { updateAvailable: data.updateAvailable }
-      : { updateAvailable: latest !== undefined && current !== null ? isNewerRelease(latest, current) : null },
-    ...latest === undefined ? {} : { latest },
+    ...(typeof data.updateAvailable === 'boolean' ? { updateAvailable: data.updateAvailable } : { updateAvailable: latest !== undefined && current !== null ? isNewerRelease(latest, current) : null }),
+    ...(latest === undefined ? {} : { latest }),
   }
 }
 
@@ -49,14 +47,19 @@ export async function readVersion(): Promise<VersionRead | null> {
   if (cached !== null && Date.now() - cached.at < ttlOf(cached.read)) return cached.read
   if (inflight !== null) return inflight
   inflight = postRoute(VERSION_ROUTE, {}, versionOf, { label: 'version' })
-    .then(read => {
-      cached = { at: Date.now(), read }
-      return read
-    }, () => {
-      cached = { at: Date.now(), read: null }
-      return null
+    .then(
+      read => {
+        cached = { at: Date.now(), read }
+        return read
+      },
+      () => {
+        cached = { at: Date.now(), read: null }
+        return null
+      },
+    )
+    .finally(() => {
+      inflight = null
     })
-    .finally(() => { inflight = null })
   return inflight
 }
 
@@ -76,9 +79,7 @@ export function useNewerVersion(): string | null {
       void readVersion().then(entry => {
         if (!on) return
         if (entry?.ready === true && entry.latest !== undefined) {
-          if (entry.updateAvailable === true
-            || entry.updateAvailable === null && isNewerRelease(entry.latest, PLUGIN_VERSION))
-            setLatest(entry.latest)
+          if (entry.updateAvailable === true || (entry.updateAvailable === null && isNewerRelease(entry.latest, PLUGIN_VERSION))) setLatest(entry.latest)
           return
         }
         attempts++

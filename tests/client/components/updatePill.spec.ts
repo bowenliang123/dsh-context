@@ -1,8 +1,8 @@
-import { createElement as h } from 'react'
 import assert from 'node:assert/strict'
+import { createElement as h } from 'react'
 import { afterEach, beforeEach, describe, test, vi } from 'vitest'
-import { assertElementCount, assertElementText, flush, makeKit, mount, query } from '../helpers/kit'
 import { asClientCtx, TestClientCtx } from '../helpers/harness'
+import { assertElementCount, assertElementText, flush, makeKit, mount, query } from '../helpers/kit'
 import { stubVersion } from './versionHarness'
 
 ;(globalThis as Record<string, unknown>).__DSH_CTX_VERSION__ = '1.0.0'
@@ -29,7 +29,15 @@ describe('UpdatePill', () => {
   test('a newer version paints the capsule jumping to the Plugins page', async () => {
     const fetchMock = stubVersion('1.1.0')
     const opened: string[] = []
-    const nav = new TestClientCtx({ services: { pluginNavigation: { openBundle: (name: string) => { opened.push(name) } } } })
+    const nav = new TestClientCtx({
+      services: {
+        pluginNavigation: {
+          openBundle: (name: string) => {
+            opened.push(name)
+          },
+        },
+      },
+    })
     const Pill = makeUpdatePill(makeKit(), asClientCtx(nav))
     const m = await mount(h(Pill, {}))
     await flush()
@@ -46,7 +54,9 @@ describe('UpdatePill', () => {
     assert.equal(pill.getAttribute('data-lc-tip-side'), 'bottom')
     assert.equal(pill.getAttribute('aria-label'), pill.getAttribute('data-lc-tip'))
     let prevented: boolean | null = null
-    m.container.addEventListener('click', event => { prevented = (event as MouseEvent).defaultPrevented })
+    m.container.addEventListener('click', event => {
+      prevented = (event as MouseEvent).defaultPrevented
+    })
     fireClick(pill)
     assert.deepEqual(opened, ['dsh-context'], 'the pill jumps through the Plugins panel navigator')
     assert.equal(prevented, true, 'the GitHub release-notes link stays unpainted')
@@ -60,7 +70,9 @@ describe('UpdatePill', () => {
     await flush()
     const pill = query(m.container, '.lc-ov-update')
     let prevented: boolean | null = null
-    m.container.addEventListener('click', event => { prevented = (event as MouseEvent).defaultPrevented })
+    m.container.addEventListener('click', event => {
+      prevented = (event as MouseEvent).defaultPrevented
+    })
     fireClick(pill)
     assert.equal(prevented, false, 'the release-notes link keeps its default action')
     await m.unmount()

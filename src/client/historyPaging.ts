@@ -35,11 +35,7 @@ export async function readHistoryPage(
   return page === null || page.rev !== options.rev ? null : page
 }
 
-export async function loadAllHistory<T extends HistoryRow>(
-  history: HistoryFetcher,
-  part: HistoryPart,
-  options: HistoryPagingOptions,
-): Promise<HistoryRows<T>> {
+export async function loadAllHistory<T extends HistoryRow>(history: HistoryFetcher, part: HistoryPart, options: HistoryPagingOptions): Promise<HistoryRows<T>> {
   let cursor: HistoryCursor | undefined
   const collected: T[][] = []
   for (let pages = 0; ; pages++) {
@@ -95,31 +91,19 @@ export function mergeHistoryRows<T extends HistorySeqRow>(old: T[], add: T[]): T
   return [...old.slice(0, start), ...[...region.values()].sort(compareRows)]
 }
 
-export async function loadTailHistory<T extends HistorySeqRow>(
-  history: HistoryFetcher,
-  part: HistoryPart,
-  old: T[],
-  options: HistoryPagingOptions,
-): Promise<HistoryRows<T>> {
+export async function loadTailHistory<T extends HistorySeqRow>(history: HistoryFetcher, part: HistoryPart, old: T[], options: HistoryPagingOptions): Promise<HistoryRows<T>> {
   const collected: T[][] = []
   let unseen = 0
   let cursor: number | undefined
   for (let pages = 0; ; pages++) {
     /* v8 ignore next 1 */
     if (pages >= HISTORY_PAGES_MAX) return null
-    const page = await readHistoryPage(
-      history,
-      part,
-      cursor === undefined ? undefined : { beforeSeq: cursor },
-      HISTORY_PAGE_MAX,
-      options,
-    )
+    const page = await readHistoryPage(history, part, cursor === undefined ? undefined : { beforeSeq: cursor }, HISTORY_PAGE_MAX, options)
     if (page === CANCELLED || page === null) return page
     const rows = page.rows as unknown as T[]
     collected.push(rows)
     unseen += Math.max(0, page.first + rows.length - Math.max(page.first, old.length))
-    if (unseen >= Math.max(0, page.total - old.length)
-      || page.atStart || page.beforeSeq === undefined || rows.length === 0) break
+    if (unseen >= Math.max(0, page.total - old.length) || page.atStart || page.beforeSeq === undefined || rows.length === 0) break
     if (page.beforeSeq === cursor) return null
     cursor = page.beforeSeq
   }

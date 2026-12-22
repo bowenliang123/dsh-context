@@ -7,17 +7,14 @@ export const RISE_CLASS = ' animate-lc-bar-in motion-reduce:animate-none'
 export const STAGGER_CAP = 20
 const DNA_MAX_STOPS = 64
 
-export function capDnaRuns(
-  runs: { color: string; from: number; to: number }[],
-  maxStops: number,
-): { color: string; from: number; to: number }[] {
+export function capDnaRuns(runs: { color: string; from: number; to: number }[], maxStops: number): { color: string; from: number; to: number }[] {
   if (runs.length <= maxStops) return runs
   const end = runs[runs.length - 1].to
   const out: { color: string; from: number; to: number }[] = []
   let j = 0
   for (let k = 0; k < maxStops; k++) {
-    const from = end * k / maxStops
-    const to = end * (k + 1) / maxStops
+    const from = (end * k) / maxStops
+    const to = (end * (k + 1)) / maxStops
     const mid = (from + to) / 2
     while (j < runs.length - 1 && runs[j].to <= mid) j++
     const color = runs[j].color
@@ -30,10 +27,7 @@ export function capDnaRuns(
 
 export const DNA_SNAP_PX = 2
 
-export function snapDnaRuns(
-  runs: { color: string; from: number; to: number }[],
-  grid: number = DNA_SNAP_PX,
-): { color: string; from: number; to: number }[] {
+export function snapDnaRuns(runs: { color: string; from: number; to: number }[], grid: number = DNA_SNAP_PX): { color: string; from: number; to: number }[] {
   if (runs.length === 0) return runs
   const out: { color: string; from: number; to: number }[] = []
   const end = runs[runs.length - 1].to
@@ -76,9 +70,7 @@ export const DnaBar = function DnaBar(props: DnaBarProps): ReactElement | null {
     else runs.push({ color: b.color, from, to })
   }
   const stops = snapDnaRuns(runs, DNA_SNAP_PX)
-  const background = stops.length === 0
-    ? visible[visible.length - 1].color
-    : `linear-gradient(to top, ${stops.map(r => `${r.color} ${r.from}px, ${r.color} ${r.to}px`).join(', ')})`
+  const background = stops.length === 0 ? visible[visible.length - 1].color : `linear-gradient(to top, ${stops.map(r => `${r.color} ${r.from}px, ${r.color} ${r.to}px`).join(', ')})`
   const hitAt = (e: { clientY: number; currentTarget: HTMLDivElement }): TimelineBand => {
     const rect = e.currentTarget.getBoundingClientRect()
     const frac = rect.height > 0 ? Math.min(1, Math.max(0, 1 - (e.clientY - rect.top) / rect.height)) : 0
@@ -93,13 +85,13 @@ export const DnaBar = function DnaBar(props: DnaBarProps): ReactElement | null {
   return (
     <div
       className={`lc-bar-dna${props.rise ? RISE_CLASS : ''}`}
-      style={{
-        height: `${Math.max(1, Math.round(props.total * pxPerToken))}px`,
-        background,
-        '--lc-i': Math.min(props.enterIndex, STAGGER_CAP),
-      } as CSSProperties}
-      onMouseMove={e => { props.onHit(hitAt(e).key) }}
-      onMouseLeave={() => { props.onHit(null) }}
+      style={{ height: `${Math.max(1, Math.round(props.total * pxPerToken))}px`, background, '--lc-i': Math.min(props.enterIndex, STAGGER_CAP) } as CSSProperties}
+      onMouseMove={e => {
+        props.onHit(hitAt(e).key)
+      }}
+      onMouseLeave={() => {
+        props.onHit(null)
+      }}
       onClick={e => {
         if (props.onPick !== undefined) props.onPick(props.seq, hitAt(e))
       }}
@@ -123,8 +115,8 @@ export const DnaDeltaBar = function DnaDeltaBar(props: DnaDeltaBarProps): ReactE
   if (sum === 0) return null
   const runs: { color: string; from: number; to: number }[] = []
   const pushRun = (color: string, mag: number, at: number): number => {
-    const from = Math.round(at / sum * 10000) / 100
-    const to = Math.round((at + mag) / sum * 10000) / 100
+    const from = Math.round((at / sum) * 10000) / 100
+    const to = Math.round(((at + mag) / sum) * 10000) / 100
     const last = runs.length > 0 ? runs[runs.length - 1] : null
     if (last?.color === color && last.to === from) last.to = to
     else runs.push({ color, from, to })
@@ -148,16 +140,24 @@ export const DnaDeltaBar = function DnaDeltaBar(props: DnaDeltaBarProps): ReactE
   return (
     <div
       className={`lc-bar-dna${props.rise ? RISE_CLASS : ''}`}
-      style={{
-        position: 'absolute',
-        bottom: 0,
-        height: `${height}px`,
-        background: `linear-gradient(to top, ${stops.map(r => `${r.color} ${r.from}%, ${r.color} ${r.to}%`).join(', ')})`,
-        '--lc-i': Math.min(props.enterIndex, STAGGER_CAP),
-      } as CSSProperties}
-      onMouseMove={e => { props.onHit(hitAt(e).key) }}
-      onMouseLeave={() => { props.onHit(null) }}
-      onClick={e => { if (props.onPick !== undefined) props.onPick(props.seq, hitAt(e)) }}
+      style={
+        {
+          position: 'absolute',
+          bottom: 0,
+          height: `${height}px`,
+          background: `linear-gradient(to top, ${stops.map(r => `${r.color} ${r.from}%, ${r.color} ${r.to}%`).join(', ')})`,
+          '--lc-i': Math.min(props.enterIndex, STAGGER_CAP),
+        } as CSSProperties
+      }
+      onMouseMove={e => {
+        props.onHit(hitAt(e).key)
+      }}
+      onMouseLeave={() => {
+        props.onHit(null)
+      }}
+      onClick={e => {
+        if (props.onPick !== undefined) props.onPick(props.seq, hitAt(e))
+      }}
     />
   )
 }
@@ -176,9 +176,7 @@ export const DnaHighlights = memo((props: DnaHighlightsProps): ReactElement | nu
       {props.pads.left > 0 ? <span className="lc-dna-cell" style={{ width: `${props.pads.left}px` }} aria-hidden="true" /> : null}
       {props.slices.slice(props.from, props.to + 1).map((s, k) => (
         <span key={props.from + k} className="lc-dna-cell">
-          {s !== null ? (
-            <span className="lc-dna-slice" style={{ bottom: `${s.bottom}px`, height: `${s.height}px` }} />
-          ) : null}
+          {s !== null ? <span className="lc-dna-slice" style={{ bottom: `${s.bottom}px`, height: `${s.height}px` }} /> : null}
         </span>
       ))}
       {props.pads.right > 0 ? <span className="lc-dna-cell" style={{ width: `${props.pads.right}px` }} aria-hidden="true" /> : null}

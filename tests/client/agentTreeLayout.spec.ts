@@ -1,16 +1,7 @@
 // @vitest-environment node
 import assert from 'node:assert/strict'
 import { describe, test } from 'vitest'
-import {
-  AGENT_CARD_H,
-  agentForestOf,
-  barSegments,
-  familyHue,
-  layoutForest,
-  neighborhoodOf,
-  pressureColorOf,
-  type AgentForest,
-} from '../../src/client/agentTree'
+import { AGENT_CARD_H, agentForestOf, barSegments, familyHue, layoutForest, neighborhoodOf, pressureColorOf, type AgentForest } from '../../src/client/agentTree'
 import { row, snap } from './helpers/agentTreeFixtures'
 
 const LEVEL = 180
@@ -22,7 +13,7 @@ describe('layoutForest', () => {
     const nodes = ids.map(([id, parent], i) => ({
       id,
       label: id,
-      ...parent !== undefined ? { parentId: parent } : {},
+      ...(parent !== undefined ? { parentId: parent } : {}),
       depth: 0,
       family: 0,
       isCurrent: i === 0,
@@ -52,11 +43,7 @@ describe('layoutForest', () => {
       while (cur.depth > 1) cur = nodes.find(m => m.id === cur.parentId) as typeof cur
       n.family = cur.depth === 0 ? -1 : levelOne.indexOf(cur)
     }
-    return {
-      nodes,
-      edges: ids.filter(pair => pair[1] !== undefined).map(([to, from]) => ({ from: from as string, to })),
-      solo: ids.length === 1,
-    }
+    return { nodes, edges: ids.filter(pair => pair[1] !== undefined).map(([to, from]) => ({ from: from as string, to })), solo: ids.length === 1 }
   }
 
   test('single node: no links, minimal stage (even when a stage width is given)', () => {
@@ -154,14 +141,7 @@ describe('layoutForest', () => {
   })
 
   test('responsive: child bands interleave with later parent bands; a partial band flushes before an overflowing sibling group', () => {
-    const layout = layoutForest(forestOf([
-      ['root'],
-      ['p1', 'root'],
-      ['p2', 'root'],
-      ['p3', 'root'],
-      ['k1', 'p1'],
-      ['k2', 'p1'],
-    ]), 400)
+    const layout = layoutForest(forestOf([['root'], ['p1', 'root'], ['p2', 'root'], ['p3', 'root'], ['k1', 'p1'], ['k2', 'p1']]), 400)
     const pointOf = new Map(layout.points.map(p => [p.id, p]))
     assert.equal(pointOf.get('root')?.y, 48)
     assert.equal(pointOf.get('p1')?.y, 48 + LEVEL)
@@ -172,14 +152,7 @@ describe('layoutForest', () => {
     assert.equal(layout.width, 400)
     assert.equal(layout.height, 48 + 3 * LEVEL + AGENT_CARD_H + 24)
 
-    const partial = layoutForest(forestOf([
-      ['root'],
-      ['p1', 'root'],
-      ['p2', 'root'],
-      ['k1', 'p1'],
-      ['k2a', 'p2'],
-      ['k2b', 'p2'],
-    ]), 400)
+    const partial = layoutForest(forestOf([['root'], ['p1', 'root'], ['p2', 'root'], ['k1', 'p1'], ['k2a', 'p2'], ['k2b', 'p2']]), 400)
     const partialPoint = new Map(partial.points.map(p => [p.id, p]))
     assert.equal(partialPoint.get('p1')?.y, 48 + LEVEL)
     assert.equal(partialPoint.get('k1')?.y, 48 + 2 * LEVEL)
@@ -219,12 +192,10 @@ describe('layoutForest', () => {
 })
 
 describe('neighborhoodOf', () => {
-  const forest = agentForestOf(snap({
-    root: row({}),
-    a: row({ parentId: 'root', origin: 'subagent' }),
-    b: row({ parentId: 'root', origin: 'subagent' }),
-    g: row({ parentId: 'a', origin: 'subagent' }),
-  }), 'root')
+  const forest = agentForestOf(
+    snap({ root: row({}), a: row({ parentId: 'root', origin: 'subagent' }), b: row({ parentId: 'root', origin: 'subagent' }), g: row({ parentId: 'a', origin: 'subagent' }) }),
+    'root',
+  )
   assert.ok(forest !== null)
 
   test('null or unknown id lights nothing', () => {
@@ -233,26 +204,27 @@ describe('neighborhoodOf', () => {
   })
 
   test('lights the node with its parent and direct children only; a parentage cycle terminates', () => {
-    assert.deepEqual([...neighborhoodOf(forest, 'g') ?? []].sort(), ['a', 'g'])
-    assert.deepEqual([...neighborhoodOf(forest, 'root') ?? []].sort(), ['a', 'b', 'root'])
-    assert.deepEqual([...neighborhoodOf(forest, 'a') ?? []].sort(), ['a', 'g', 'root'])
-    const cycle = agentForestOf(snap({
-      a: row({ parentId: 'b', origin: 'subagent' }),
-      b: row({ parentId: 'a', origin: 'subagent' }),
-    }), 'a')
+    assert.deepEqual([...(neighborhoodOf(forest, 'g') ?? [])].sort(), ['a', 'g'])
+    assert.deepEqual([...(neighborhoodOf(forest, 'root') ?? [])].sort(), ['a', 'b', 'root'])
+    assert.deepEqual([...(neighborhoodOf(forest, 'a') ?? [])].sort(), ['a', 'g', 'root'])
+    const cycle = agentForestOf(snap({ a: row({ parentId: 'b', origin: 'subagent' }), b: row({ parentId: 'a', origin: 'subagent' }) }), 'a')
     assert.ok(cycle !== null)
-    assert.deepEqual([...neighborhoodOf(cycle, 'a') ?? []].sort(), ['a', 'b'])
+    assert.deepEqual([...(neighborhoodOf(cycle, 'a') ?? [])].sort(), ['a', 'b'])
   })
 })
 
 describe('barSegments', () => {
   test('no window: composition fills the whole bar (negatives excluded); no composition yields no segments', () => {
     assert.deepEqual(barSegments([], null, 'gray'), [])
-    const segs = barSegments([
-      { key: 'system', color: 'red', value: 1 },
-      { key: 'user', color: 'green', value: -5 },
-      { key: 'tool', color: 'blue', value: 3 },
-    ], null, 'gray')
+    const segs = barSegments(
+      [
+        { key: 'system', color: 'red', value: 1 },
+        { key: 'user', color: 'green', value: -5 },
+        { key: 'tool', color: 'blue', value: 3 },
+      ],
+      null,
+      'gray',
+    )
     assert.equal(segs.length, 2)
     assert.equal(segs[0].share, 0.25)
     assert.equal(segs[0].free, false)
@@ -260,10 +232,14 @@ describe('barSegments', () => {
   })
 
   test('a known window scales composition to the occupancy share and appends the free remainder', () => {
-    const segs = barSegments([
-      { key: 'system', color: 'red', value: 1 },
-      { key: 'tool', color: 'blue', value: 3 },
-    ], 50, 'gray')
+    const segs = barSegments(
+      [
+        { key: 'system', color: 'red', value: 1 },
+        { key: 'tool', color: 'blue', value: 3 },
+      ],
+      50,
+      'gray',
+    )
     assert.equal(segs.length, 3)
     assert.equal(segs[0].share, 0.125)
     assert.equal(segs[1].share, 0.375)

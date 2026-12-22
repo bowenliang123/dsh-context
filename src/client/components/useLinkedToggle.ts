@@ -1,9 +1,6 @@
 import { useState } from 'react'
 
-export function useLinkedToggle(
-  linked: boolean | undefined,
-  onChange: ((on: boolean) => void) | undefined,
-): [boolean, (on: boolean) => void] {
+export function useLinkedToggle(linked: boolean | undefined, onChange: ((on: boolean) => void) | undefined): [boolean, (on: boolean) => void] {
   const [local, setLocal] = useState(false)
   const controlled = linked !== undefined && onChange !== undefined
   const accept = controlled ? onChange : undefined

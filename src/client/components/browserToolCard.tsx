@@ -1,32 +1,24 @@
 import { useMemo, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactElement, type ReactNode } from 'react'
-import type { SurfaceNode } from '../../shared/types'
-import type { ConversationNodeLike } from '../services'
-import { parseCallArgs } from '../callSummary'
 import { attachmentOf, type AttachmentRef } from '../../shared/attachment'
-import type { AttachmentKit } from './attachments'
-import type { RichKit } from './richText'
-import { ClearableInput } from './clearableInput'
-import { Section } from './section'
-import { typeOf, paramsOf, type ParamSchema } from './browserSchema'
+import type { SurfaceNode } from '../../shared/types'
+import { parseCallArgs } from '../callSummary'
 import { fmt } from '../format'
+import type { ConversationNodeLike } from '../services'
+import type { AttachmentKit } from './attachments'
+import { typeOf, paramsOf, type ParamSchema } from './browserSchema'
+import { ClearableInput } from './clearableInput'
+import type { RichKit } from './richText'
+import { Section } from './section'
 
-function ParamRow(props: {
-  name: string
-  schema: ParamSchema
-  required: boolean
-}): ReactElement {
+function ParamRow(props: { name: string; schema: ParamSchema; required: boolean }): ReactElement {
   const typeLabel = typeOf(props.schema)
   const desc = props.schema.description
   return (
     <div className="lc-ts-param-row">
       <span className="lc-ts-param-name">{props.name}</span>
       <span className="lc-ts-param-type">{typeLabel}</span>
-      <span className={props.required ? 'lc-ts-param-req' : 'lc-ts-param-req-off'}>
-        {props.required ? '✓' : '·'}
-      </span>
-      {typeof desc === 'string' && desc !== ''
-        ? <span className="lc-ts-param-desc">{desc}</span>
-        : null}
+      <span className={props.required ? 'lc-ts-param-req' : 'lc-ts-param-req-off'}>{props.required ? '✓' : '·'}</span>
+      {typeof desc === 'string' && desc !== '' ? <span className="lc-ts-param-desc">{desc}</span> : null}
     </div>
   )
 }
@@ -35,22 +27,12 @@ function lineCountOf(text: string): number {
   return text.split(/\r\n|\r|\n/).length
 }
 
-export function TextSection(props: {
-  label: string
-  text: string
-  rich: RichKit
-  lines: (n: number) => string
-}): ReactElement {
+export function TextSection(props: { label: string; text: string; rich: RichKit; lines: (n: number) => string }): ReactElement {
   const { rich } = props
   const view = rich.useRichView(props.text)
   const lineCount = useMemo(() => lineCountOf(props.text), [props.text])
   return (
-    <Section
-      label={props.label}
-      foldHead
-      actions={view.tools}
-      meta={<span className="lc-ts-card-meta">{props.lines(lineCount)}</span>}
-    >
+    <Section label={props.label} foldHead actions={view.tools} meta={<span className="lc-ts-card-meta">{props.lines(lineCount)}</span>}>
       {view.body}
     </Section>
   )
@@ -99,13 +81,7 @@ export function ToolSchema(props: {
   schema: unknown
   rich: RichKit
   lines: (n: number) => string
-  labels: {
-    desc: string
-    title: string
-    empty: string
-    show: string
-    hide: string
-  }
+  labels: { desc: string; title: string; empty: string; show: string; hide: string }
 }): ReactElement {
   const { rich } = props
   const [jsonOpen, setJsonOpen] = useState(false)
@@ -114,10 +90,7 @@ export function ToolSchema(props: {
     if (params === null) return []
     const props = (params as { properties?: unknown }).properties
     if (props === null || typeof props !== 'object') return []
-    const req = Array.isArray((params as { required?: unknown }).required)
-      ? new Set((params as { required: unknown[] }).required
-        .filter((x): x is string => typeof x === 'string'))
-      : new Set<string>()
+    const req = Array.isArray((params as { required?: unknown }).required) ? new Set((params as { required: unknown[] }).required.filter((x): x is string => typeof x === 'string')) : new Set<string>()
     const out: { name: string; schema: ParamSchema; required: boolean }[] = []
     for (const k of Object.keys(props)) {
       const v = (props as Record<string, unknown>)[k]
@@ -126,18 +99,15 @@ export function ToolSchema(props: {
     }
     return out
   }, [params])
-  const schemaJson = useMemo(
-    () => jsonOpen ? JSON.stringify(props.schema, null, 2) : '',
-    [props.schema, jsonOpen],
-  )
+  const schemaJson = useMemo(() => (jsonOpen ? JSON.stringify(props.schema, null, 2) : ''), [props.schema, jsonOpen])
   return (
     <>
-      {props.description !== undefined ? (
-        <TextSection label={props.labels.desc} text={props.description} rich={rich} lines={props.lines} />
-      ) : null}
+      {props.description !== undefined ? <TextSection label={props.labels.desc} text={props.description} rich={rich} lines={props.lines} /> : null}
       {params !== null && rows.length > 0 ? (
         <Section label={props.labels.title} count={rows.length}>
-          {rows.map(r => <ParamRow key={r.name} name={r.name} schema={r.schema} required={r.required} />)}
+          {rows.map(r => (
+            <ParamRow key={r.name} name={r.name} schema={r.schema} required={r.required} />
+          ))}
         </Section>
       ) : params !== null ? (
         <div className="lc-ts-params-empty">{props.labels.empty}</div>
@@ -146,8 +116,12 @@ export function ToolSchema(props: {
         <button
           type="button"
           className="lc-ts-json-toggle hover:text-(--dsw-alias-label-primary) hover:underline"
-          onClick={() => { setJsonOpen(o => !o) }}
-        >{(jsonOpen ? '▾ ' : '▸ ') + (jsonOpen ? props.labels.hide : props.labels.show)}</button>
+          onClick={() => {
+            setJsonOpen(o => !o)
+          }}
+        >
+          {(jsonOpen ? '▾ ' : '▸ ') + (jsonOpen ? props.labels.hide : props.labels.show)}
+        </button>
         {jsonOpen ? <pre className="lc-ts-desc-body lc-br-dim">{schemaJson}</pre> : null}
       </div>
     </>
@@ -165,13 +139,7 @@ export interface DetailLabels {
   callState: (err: boolean, exit: number | null) => ReactNode
 }
 
-export function BlocksBody(props: {
-  blocks: readonly unknown[]
-  textLabel: string
-  rich: RichKit
-  att: AttachmentKit
-  labels: DetailLabels
-}): ReactElement {
+export function BlocksBody(props: { blocks: readonly unknown[]; textLabel: string; rich: RichKit; att: AttachmentKit; labels: DetailLabels }): ReactElement {
   const { rich, att, labels } = props
   const out: ReactNode[] = []
   const refs = props.blocks.map(attachmentOf)
@@ -179,53 +147,29 @@ export function BlocksBody(props: {
   const firstAt = refs.findIndex(ref => ref !== null)
   for (const [i, b] of props.blocks.entries()) {
     if (i === firstAt) {
-      out.push(
-        <att.Section
-          key={`att${String(out.length)}`}
-          attachments={attachments}
-          load={att.load}
-          open={att.open}
-        />,
-      )
+      out.push(<att.Section key={`att${String(out.length)}`} attachments={attachments} load={att.load} open={att.open} />)
     }
     if (refs[i] !== null) continue
-    const blk = b !== null && typeof b === 'object'
-      ? b as { type?: unknown; kind?: unknown; text?: unknown; name?: unknown; argsRaw?: unknown; arguments?: unknown; content?: unknown }
-      : null
-    const blockKind = blk !== null
-      ? typeof blk.type === 'string' ? blk.type : typeof blk.kind === 'string' ? blk.kind : ''
-      : ''
+    const blk = b !== null && typeof b === 'object' ? (b as { type?: unknown; kind?: unknown; text?: unknown; name?: unknown; argsRaw?: unknown; arguments?: unknown; content?: unknown }) : null
+    const blockKind = blk !== null ? (typeof blk.type === 'string' ? blk.type : typeof blk.kind === 'string' ? blk.kind : '') : ''
     if ((blockKind === 'text' || blockKind === 'reasoning') && typeof blk?.text === 'string') {
       const label = blockKind === 'reasoning' ? labels.thinking : props.textLabel
-      out.push(<TextSection
-        key={out.length}
-        label={label}
-        text={blk.text}
-        rich={rich}
-        lines={labels.lines}
-      />)
+      out.push(<TextSection key={out.length} label={label} text={blk.text} rich={rich} lines={labels.lines} />)
       continue
     }
     if (blockKind === 'tool-call') {
-      out.push(<ToolCallCard
-        key={out.length}
-        name={typeof blk?.name === 'string' ? blk.name : '?'}
-        argsRaw={blk?.argsRaw ?? blk?.arguments}
-      />)
+      out.push(<ToolCallCard key={out.length} name={typeof blk?.name === 'string' ? blk.name : '?'} argsRaw={blk?.argsRaw ?? blk?.arguments} />)
       continue
     }
     if (blockKind === 'tool-result' && Array.isArray(blk?.content)) {
-      out.push(<BlocksBody
-        key={out.length}
-        blocks={blk.content as unknown[]}
-        textLabel={labels.result}
-        rich={rich}
-        att={att}
-        labels={labels}
-      />)
+      out.push(<BlocksBody key={out.length} blocks={blk.content as unknown[]} textLabel={labels.result} rich={rich} att={att} labels={labels} />)
       continue
     }
-    out.push(<Section key={out.length} label={labels.other}><pre className="lc-ts-desc-body lc-br-dim">{JSON.stringify(b, null, 2)}</pre></Section>)
+    out.push(
+      <Section key={out.length} label={labels.other}>
+        <pre className="lc-ts-desc-body lc-br-dim">{JSON.stringify(b, null, 2)}</pre>
+      </Section>,
+    )
   }
   return <>{out}</>
 }
@@ -258,24 +202,15 @@ export function toolErrOf(node: SurfaceNode, conv: ConversationNodeLike | undefi
   return { err, exit: tail.exit }
 }
 
-export function ToolCallCard(props: {
-  name: string
-  argsRaw: unknown
-  arrow?: string
-  status?: ReactNode
-}): ReactElement {
+export function ToolCallCard(props: { name: string; argsRaw: unknown; arrow?: string; status?: ReactNode }): ReactElement {
   const args = useMemo(() => parseCallArgs(props.argsRaw), [props.argsRaw])
   return (
-    <Section
-      label={`${props.arrow ?? '→'} ${props.name}`}
-      labelClass="lc-ts-call-name"
-      meta={props.status}
-    >
-      {args !== null
-        ? Object.keys(args).map(k => <CallArgRow key={k} name={k} value={args[k]} />)
-        : typeof props.argsRaw === 'string' && props.argsRaw !== ''
-          ? <pre className="lc-ts-desc-body lc-br-dim">{props.argsRaw}</pre>
-          : null}
+    <Section label={`${props.arrow ?? '→'} ${props.name}`} labelClass="lc-ts-call-name" meta={props.status}>
+      {args !== null ? (
+        Object.keys(args).map(k => <CallArgRow key={k} name={k} value={args[k]} />)
+      ) : typeof props.argsRaw === 'string' && props.argsRaw !== '' ? (
+        <pre className="lc-ts-desc-body lc-br-dim">{props.argsRaw}</pre>
+      ) : null}
     </Section>
   )
 }
@@ -283,9 +218,7 @@ export function ToolCallCard(props: {
 function CallArgRow(props: { name: string; value: unknown }): ReactElement {
   const v = props.value
   /* v8 ignore next 2 */
-  const text = typeof v === 'string' ? v
-    : v === undefined ? ''
-      : JSON.stringify(v)
+  const text = typeof v === 'string' ? v : v === undefined ? '' : JSON.stringify(v)
   return (
     <div className="lc-ts-arg-row">
       <span className="lc-ts-param-name">{props.name}</span>

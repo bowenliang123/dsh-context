@@ -9,7 +9,9 @@ export function TimelineReserved(props: { children: ReactNode; catLabel: (cat: C
       <div className="lc-detail">
         <div className="lc-detail-head" />
         <div className="lc-brief" />
-        <div className="lc-stacked-wrap"><div className="lc-stacked" /></div>
+        <div className="lc-stacked-wrap">
+          <div className="lc-stacked" />
+        </div>
         <div className="lc-legend">
           {CATS.map(c => (
             <span key={c.key} className="lc-chip">

@@ -14,12 +14,7 @@ export const PREVIEWS_MAX_DIRS = 512
 
 const PREVIEWS_SWEEP_DELAY_MS = 60_000
 
-const IMAGE_MEDIA_EXTENSION: Readonly<Record<string, string>> = {
-  'image/png': 'png',
-  'image/jpeg': 'jpg',
-  'image/webp': 'webp',
-  'image/gif': 'gif',
-}
+const IMAGE_MEDIA_EXTENSION: Readonly<Record<string, string>> = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/gif': 'gif' }
 
 interface AttachmentStoreFace {
   fileHostPath?(ref: unknown): string | undefined
@@ -86,11 +81,11 @@ async function imageAliasOf(store: AttachmentStoreFace | undefined, ref: Attachm
   try {
     objectPath = store.imageHostPath({
       attachmentId: ref.attachmentId,
-      ...ref.mediaType !== undefined ? { mediaType: ref.mediaType } : {},
-      ...ref.bytes !== undefined ? { bytes: ref.bytes } : {},
-      ...ref.width !== undefined ? { width: ref.width } : {},
-      ...ref.height !== undefined ? { height: ref.height } : {},
-      ...ref.name !== undefined ? { name: ref.name } : {},
+      ...(ref.mediaType !== undefined ? { mediaType: ref.mediaType } : {}),
+      ...(ref.bytes !== undefined ? { bytes: ref.bytes } : {}),
+      ...(ref.width !== undefined ? { width: ref.width } : {}),
+      ...(ref.height !== undefined ? { height: ref.height } : {}),
+      ...(ref.name !== undefined ? { name: ref.name } : {}),
     })
   } catch {
     return null
@@ -115,11 +110,7 @@ async function imageAliasOf(store: AttachmentStoreFace | undefined, ref: Attachm
   }
 }
 
-async function previewPathOf(
-  store: AttachmentStoreFace | undefined,
-  ref: AttachmentRef,
-  sweeper?: PreviewSweeper,
-): Promise<string | null> {
+async function previewPathOf(store: AttachmentStoreFace | undefined, ref: AttachmentRef, sweeper?: PreviewSweeper): Promise<string | null> {
   return ref.kind === 'file' ? filePathOf(store, ref) : await imageAliasOf(store, ref, sweeper)
 }
 
@@ -129,12 +120,7 @@ export interface PreviewSweeper {
   dispose(): void
 }
 
-export function makePreviewSweeper(
-  now: () => number = Date.now,
-  delayMs: number = PREVIEWS_SWEEP_DELAY_MS,
-  ttlMs: number = PREVIEWS_TTL_MS,
-  maxDirs: number = PREVIEWS_MAX_DIRS,
-): PreviewSweeper {
+export function makePreviewSweeper(now: () => number = Date.now, delayMs: number = PREVIEWS_SWEEP_DELAY_MS, ttlMs: number = PREVIEWS_TTL_MS, maxDirs: number = PREVIEWS_MAX_DIRS): PreviewSweeper {
   let timer: ReturnType<typeof setTimeout> | null = null
   const pending = new Set<string>()
   const clear = (): void => {
@@ -158,15 +144,13 @@ export function makePreviewSweeper(
         const info = await stat(join(directory, name))
         if (!info.isDirectory()) continue
         dated.push({ name, mtimeMs: info.mtimeMs })
-      } catch {
-      }
+      } catch {}
     }
     const expired = dated.filter(entry => entry.mtimeMs < cutoff)
     for (const entry of expired) {
       try {
         await rm(join(directory, entry.name), { recursive: true, force: true })
-      } catch {
-      }
+      } catch {}
     }
     const kept = dated.length - expired.length
     if (kept <= maxDirs) return
@@ -177,8 +161,7 @@ export function makePreviewSweeper(
     for (const entry of removable) {
       try {
         await rm(join(directory, entry.name), { recursive: true, force: true })
-      } catch {
-      }
+      } catch {}
     }
   }
   return {
@@ -197,49 +180,50 @@ export function makePreviewSweeper(
   }
 }
 
-export function watchAttachmentChannel(
-  ctx: Context,
-  coldReads: ColdReadGate = makeColdReadGate(),
-  sweeper: PreviewSweeper = makePreviewSweeper(),
-): void {
-  ctx.effect(() => () => { sweeper.dispose() }, 'dsh-context: attachment previews sweeper')
+export function watchAttachmentChannel(ctx: Context, coldReads: ColdReadGate = makeColdReadGate(), sweeper: PreviewSweeper = makePreviewSweeper()): void {
+  ctx.effect(
+    () => () => {
+      sweeper.dispose()
+    },
+    'dsh-context: attachment previews sweeper',
+  )
   mountPostRoute({
     ctx,
     deps: ['connection'],
     path: ATTACHMENT_ROUTE,
     label: 'dsh-context: attachment route',
-    handler: () => async (request: Request): Promise<Response> => {
-      const read = await readBody(request)
-      if (!read.ok) return read.response
-      const body = asRecord(read.body)
-      const sessionId = body?.sessionId
-      const attachmentId = body?.attachmentId
-      if (typeof sessionId !== 'string' || sessionId === '')
-        return failure('dsh-context/bad-request', 'missing sessionId')
-      if (typeof attachmentId !== 'string' || attachmentId === '')
-        return failure('dsh-context/bad-request', 'missing attachmentId')
-      try {
-        const observe = observeOf(ctx)
-        if (observe === undefined) return reply({ ok: true, value: null })
-        const store = ctx.get('attachments') as AttachmentStoreFace | undefined
-        const value = await coldReads.admit(async () => {
-          const observation = await observe(sessionId, { projectionMode: 'none' })
-          const release = leaseOf(observation)
-          try {
-            const events = (observation as { events?: unknown } | null)?.events
-            if (!Array.isArray(events)) return null
-            const ref = referencedAttachmentOf(events, attachmentId)
-            if (ref === null) return null
-            const path = await previewPathOf(store, ref, sweeper)
-            return path === null ? null : { path }
-          } finally {
-            release()
-          }
-        })
-        return reply({ ok: true, value: value ?? null })
-      } catch (err) {
-        return failure('gateway/internal', err instanceof Error ? err.message : String(err))
-      }
-    },
+    handler:
+      () =>
+      async (request: Request): Promise<Response> => {
+        const read = await readBody(request)
+        if (!read.ok) return read.response
+        const body = asRecord(read.body)
+        const sessionId = body?.sessionId
+        const attachmentId = body?.attachmentId
+        if (typeof sessionId !== 'string' || sessionId === '') return failure('dsh-context/bad-request', 'missing sessionId')
+        if (typeof attachmentId !== 'string' || attachmentId === '') return failure('dsh-context/bad-request', 'missing attachmentId')
+        try {
+          const observe = observeOf(ctx)
+          if (observe === undefined) return reply({ ok: true, value: null })
+          const store = ctx.get('attachments') as AttachmentStoreFace | undefined
+          const value = await coldReads.admit(async () => {
+            const observation = await observe(sessionId, { projectionMode: 'none' })
+            const release = leaseOf(observation)
+            try {
+              const events = (observation as { events?: unknown } | null)?.events
+              if (!Array.isArray(events)) return null
+              const ref = referencedAttachmentOf(events, attachmentId)
+              if (ref === null) return null
+              const path = await previewPathOf(store, ref, sweeper)
+              return path === null ? null : { path }
+            } finally {
+              release()
+            }
+          })
+          return reply({ ok: true, value: value ?? null })
+        } catch (err) {
+          return failure('gateway/internal', err instanceof Error ? err.message : String(err))
+        }
+      },
   })
 }

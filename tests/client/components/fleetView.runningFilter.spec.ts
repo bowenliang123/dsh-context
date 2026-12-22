@@ -1,8 +1,8 @@
-import { createElement as h } from 'react'
 import assert from 'node:assert/strict'
+import { createElement as h } from 'react'
 import { afterEach, describe, test, vi } from 'vitest'
-import { makeFleetView } from '../../../src/client/components/fleetView'
 import { makeAgentHeads } from '../../../src/client/agentHeads'
+import { makeFleetView } from '../../../src/client/components/fleetView'
 import { DICT_EN } from '../../../src/client/i18n'
 import { resetTimelineDetailStores } from '../../../src/client/timelineSource'
 import { TestClientCtx, asClientCtx } from '../helpers/harness'
@@ -16,7 +16,18 @@ const TEAM = {
     { id: 'w9', name: 'ghost-nine', role: 'teammate', phase: 'active' },
   ],
   tasks: [
-    { id: 'task-1', revision: 1, subject: 'schema parsing', description: 'Parse it.', status: 'pending', ownerName: 'worker-bee', blockedBy: ['task-0', 'task-missing'], writeScopes: ['src/'], ready: false, writeScopeWarnings: ['overlap warning'] },
+    {
+      id: 'task-1',
+      revision: 1,
+      subject: 'schema parsing',
+      description: 'Parse it.',
+      status: 'pending',
+      ownerName: 'worker-bee',
+      blockedBy: ['task-0', 'task-missing'],
+      writeScopes: ['src/'],
+      ready: false,
+      writeScopeWarnings: ['overlap warning'],
+    },
     { id: 'task-0', revision: 1, subject: 'schema research', description: 'Research it.', status: 'completed', ownerName: 'lead', blockedBy: [], writeScopes: [], ready: true, writeScopeWarnings: [] },
   ],
   failure: 'invalid revision',
@@ -26,17 +37,17 @@ function familySessions() {
   const snapshot = {
     byId: {
       root: { displayTitle: 'Main Agent', running: true, updatedAt: 10, projectionValues: { agentTeam: TEAM } },
-      w1: {
-        parentId: 'root', origin: 'subagent', running: true, updatedAt: 8,
-        projectionValues: { subagent: { mode: 'continuable', label: 'worker-bee' } },
-      },
+      w1: { parentId: 'root', origin: 'subagent', running: true, updatedAt: 8, projectionValues: { subagent: { mode: 'continuable', label: 'worker-bee' } } },
       w2: {
-        parentId: 'root', origin: 'subagent', running: false, updatedAt: 6,
+        parentId: 'root',
+        origin: 'subagent',
+        running: false,
+        updatedAt: 6,
         projectionValues: { subagent: { mode: 'one-shot', label: 'side-quest' }, subagentTiming: { lastTurnCompleted: true } },
       },
     },
   }
-  return { list: { getSnapshot: (): unknown => snapshot, subscribe: (): () => void => () => {} } }
+  return { list: { getSnapshot: (): unknown => snapshot, subscribe: (): (() => void) => () => {} } }
 }
 
 function makeView(ctx: TestClientCtx) {
@@ -53,17 +64,18 @@ describe('Fleet running filter', () => {
   test('syncs the Agent Network running filter to collaboration lanes and records', async () => {
     vi.stubGlobal('fetch', (_url: unknown, init: { body: string }) => {
       const { sessionId } = JSON.parse(init.body) as { sessionId: string }
-      const value = sessionId === 'w1'
-        ? {
-          messages: [
-            { seq: 1, time: 1000, kind: 'relay', from: 'root', text: 'Parse the schema' },
-            { seq: 2, time: 2000, kind: 'relay', from: 'w2', text: 'Handoff from a finished worker' },
-          ],
-          truncated: false,
-        }
-        : sessionId === 'root'
-          ? { messages: [{ seq: 1, time: 3000, kind: 'relay', from: 'w1', text: 'Report back' }], truncated: false }
-          : { messages: [], truncated: false }
+      const value =
+        sessionId === 'w1'
+          ? {
+              messages: [
+                { seq: 1, time: 1000, kind: 'relay', from: 'root', text: 'Parse the schema' },
+                { seq: 2, time: 2000, kind: 'relay', from: 'w2', text: 'Handoff from a finished worker' },
+              ],
+              truncated: false,
+            }
+          : sessionId === 'root'
+            ? { messages: [{ seq: 1, time: 3000, kind: 'relay', from: 'w1', text: 'Report back' }], truncated: false }
+            : { messages: [], truncated: false }
       return Promise.resolve({ ok: true, json: () => Promise.resolve({ ok: true, value }) } as Response)
     })
     const sessions = familySessions()

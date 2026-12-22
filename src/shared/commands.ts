@@ -1,6 +1,6 @@
-import type { CommandRecord } from './types'
 import { asPlainObject, stringOf } from './decode'
 import { parseCallArgs } from './fileOps'
+import type { CommandRecord } from './types'
 
 export type CommandTool = 'bash' | 'pwsh' | 'run_code'
 
@@ -23,14 +23,11 @@ export function commandArgsRecordOf(value: unknown): Record<string, unknown> | n
   return asPlainObject(value)
 }
 
-export function commandArgsOf(tool: string, raw: unknown, maxChars: number): CommandArgs & { truncated?: true } | null {
+export function commandArgsOf(tool: string, raw: unknown, maxChars: number): (CommandArgs & { truncated?: true }) | null {
   const args = commandArgsRecordOf(raw)
   const cmd = tool === 'run_code' ? stringOf(args?.code) : stringOf(args?.command)
   if (cmd === undefined) return null
-  const out: CommandArgs & { truncated?: true } = {
-    cmd: cmd.length > maxChars ? cmd.slice(0, maxChars) : cmd,
-    ...cmd.length > maxChars ? { truncated: true as const } : {},
-  }
+  const out: CommandArgs & { truncated?: true } = { cmd: cmd.length > maxChars ? cmd.slice(0, maxChars) : cmd, ...(cmd.length > maxChars ? { truncated: true as const } : {}) }
   const description = stringOf(args?.description)
   if (description !== undefined) out.description = description
   const workdir = stringOf(args?.workdir)
@@ -54,10 +51,7 @@ export interface CommandMarkers {
   backgroundAck?: true
 }
 
-const PROMOTED_ACK = new RegExp(
-  '(?:^|\\n)\\[still running after \\d+ms; moved to background job [^\\]\\n]+\\]'
-  + '(?:\\nThe command keeps running in the background\\.[^\\n]*)?\\s*$',
-)
+const PROMOTED_ACK = new RegExp('(?:^|\\n)\\[still running after \\d+ms; moved to background job [^\\]\\n]+\\](?:\\nThe command keeps running in the background\\.[^\\n]*)?\\s*$')
 
 export function markersOfText(text: string): CommandMarkers {
   const out: CommandMarkers = {}
@@ -66,13 +60,10 @@ export function markersOfText(text: string): CommandMarkers {
     out.backgroundAck = true
     return out
   }
-  const signal = /(?:^|\n)\[killed by signal: ([^\]\n]+)\]\s*$/.exec(text)
-    ?? /(?:^|\n)\[shell killed by signal: ([^\]\n]+)\](?=\n|$)/.exec(text)
+  const signal = /(?:^|\n)\[killed by signal: ([^\]\n]+)\]\s*$/.exec(text) ?? /(?:^|\n)\[shell killed by signal: ([^\]\n]+)\](?=\n|$)/.exec(text)
   if (signal?.[1] !== undefined) out.signal = signal[1]
   else {
-    const exit = /(?:^|\n)\[exit code: (\d+)\]\s*$/.exec(text)
-      ?? /(?:^|\n)\[Command finished with exit code (\d+)\]\s*$/.exec(text)
-      ?? /(?:^|\n)\[shell exited: code (\d+)\](?=\n|$)/.exec(text)
+    const exit = /(?:^|\n)\[exit code: (\d+)\]\s*$/.exec(text) ?? /(?:^|\n)\[Command finished with exit code (\d+)\]\s*$/.exec(text) ?? /(?:^|\n)\[shell exited: code (\d+)\](?=\n|$)/.exec(text)
     if (exit?.[1] !== undefined) out.exit = Number(exit[1])
     else if (/(?:^|\n)\[shell exited\](?=\n|$)/.test(text)) out.stopped = true
   }
@@ -148,7 +139,33 @@ const WRAPPER_VALUE_LETTERS = new Map<string, ReadonlySet<string>>([
 
 const BASH_HEADS = new Set(['[', '[[', 'for', 'if', 'while', 'until', 'case', 'do', 'then', 'else', 'elif', 'function', 'select', 'coproc', 'done', 'fi', 'esac'])
 const BASH_DECLARATIONS = new Set(['export', 'local', 'declare', 'readonly', 'typeset'])
-const PWSH_HEADS = new Set(['if', 'elseif', 'else', 'for', 'foreach', 'while', 'do', 'switch', 'function', 'filter', 'param', 'begin', 'process', 'end', 'try', 'catch', 'finally', 'trap', 'return', 'throw', 'break', 'continue', 'using', 'class', 'enum'])
+const PWSH_HEADS = new Set([
+  'if',
+  'elseif',
+  'else',
+  'for',
+  'foreach',
+  'while',
+  'do',
+  'switch',
+  'function',
+  'filter',
+  'param',
+  'begin',
+  'process',
+  'end',
+  'try',
+  'catch',
+  'finally',
+  'trap',
+  'return',
+  'throw',
+  'break',
+  'continue',
+  'using',
+  'class',
+  'enum',
+])
 
 interface Word {
   word: string
@@ -164,14 +181,23 @@ function readWord(text: string): Word | null {
       const quote = c
       i++
       while (i < text.length && text[i] !== quote) {
-        if (quote === '"' && text[i] === '\\' && i + 1 < text.length && /[\\$`"\n]/.test(text[i + 1])) { i++; word += text[i]; i++; continue }
+        if (quote === '"' && text[i] === '\\' && i + 1 < text.length && /[\\$`"\n]/.test(text[i + 1])) {
+          i++
+          word += text[i]
+          i++
+          continue
+        }
         word += text[i]
         i++
       }
       if (i < text.length) i++
       continue
     }
-    if (c === '\\' && i + 1 < text.length && /\s/.test(text[i + 1])) { word += text[i + 1]; i += 2; continue }
+    if (c === '\\' && i + 1 < text.length && /\s/.test(text[i + 1])) {
+      word += text[i + 1]
+      i += 2
+      continue
+    }
     if (/\s/.test(c) || c === ';' || c === '&' || c === '|' || c === ')' || c === '}') break
     word += c
     i++
@@ -206,19 +232,22 @@ function readAssignment(text: string): { name: string; value: string | null; end
     let j = i + 1
     let raw = ''
     while (j < text.length && text[j] !== first) {
-      if (first === '"' && text[j] === '\\' && j + 1 < text.length && /[\\$`"\n]/.test(text[j + 1])) { j++; raw += text[j]; j++; continue }
+      if (first === '"' && text[j] === '\\' && j + 1 < text.length && /[\\$`"\n]/.test(text[j + 1])) {
+        j++
+        raw += text[j]
+        j++
+        continue
+      }
       raw += text[j]
       j++
     }
     i = j < text.length ? j + 1 : text.length
     value = first === "'" || !/[$`]/.test(raw) ? raw : null
-  } else if (text.startsWith('$(', i))
-    i = scanParens(text, i + 1)
+  } else if (text.startsWith('$(', i)) i = scanParens(text, i + 1)
   else if (first === '`') {
     const end = text.indexOf('`', i + 1)
     i = end === -1 ? text.length : end + 1
-  } else if (first === '(')
-    i = scanParens(text, i)
+  } else if (first === '(') i = scanParens(text, i)
   else {
     const start = i
     while (i < text.length && !/[\s;&|]/.test(text[i])) i++
@@ -230,7 +259,10 @@ function readAssignment(text: string): { name: string; value: string | null; end
     const quote = text[tail]
     if (quote === '"' || quote === "'") {
       const close = text.indexOf(quote, tail + 1)
-      if (close === -1) { tail = text.length; break }
+      if (close === -1) {
+        tail = text.length
+        break
+      }
       tail = close + 1
       continue
     }
@@ -332,10 +364,16 @@ function readWrapper(text: string): string | null {
     i += ws[0].length
     const tail = text.slice(i)
     if (tail === '' || /^[;|&#]/.test(tail)) return null
-    if (/^--(?:\s|$)/.test(tail)) { i += 2; continue }
+    if (/^--(?:\s|$)/.test(tail)) {
+      i += 2
+      continue
+    }
     if (name === 'env' || name === 'sudo' || name === 'doas') {
       const assigned = readAssignment(tail)
-      if (assigned !== null) { i += assigned.end; continue }
+      if (assigned !== null) {
+        i += assigned.end
+        continue
+      }
     }
     const flag = /^(-{1,2}[A-Za-z0-9][A-Za-z0-9_-]*)(?:=[^\s]+)?/.exec(tail)
     if (flag !== null) {
@@ -362,7 +400,11 @@ function readWrapper(text: string): string | null {
     }
     if (name === 'timeout' && !duration) {
       const durationWord = readWord(tail)
-      if (durationWord !== null) { i += durationWord.end; duration = true; continue }
+      if (durationWord !== null) {
+        i += durationWord.end
+        duration = true
+        continue
+      }
     }
     break
   }
@@ -406,17 +448,15 @@ function skipPwshStatement(text: string, from: number): number {
       continue
     }
     if (c === '(' || c === '[' || c === '{') depth++
-    else if (c === ')' || c === ']' || c === '}') { if (depth > 0) depth-- }
-    else if (depth === 0 && (c === ';' || c === '\n')) return i
+    else if (c === ')' || c === ']' || c === '}') {
+      if (depth > 0) depth--
+    } else if (depth === 0 && (c === ';' || c === '\n')) return i
   }
   return text.length
 }
 
 const PWSH_ASSIGNMENT = new RegExp(
-  '^\\s*(?:\\[[^\\]]+\\]\\s*)?\\$('
-  + '[A-Za-z_][A-Za-z0-9_]*'
-  + '(?:(?::[A-Za-z_][A-Za-z0-9_-]*)|(?:\\[[^\\]]*\\])|(?:\\.[A-Za-z_][A-Za-z0-9_]*))*'
-  + ')\\s*(?:\\+|-|\\*|\\/|%|\\?\\?)?=\\s*',
+  '^\\s*(?:\\[[^\\]]+\\]\\s*)?\\$([A-Za-z_][A-Za-z0-9_]*(?:(?::[A-Za-z_][A-Za-z0-9_-]*)|(?:\\[[^\\]]*\\])|(?:\\.[A-Za-z_][A-Za-z0-9_]*))*)\\s*(?:\\+|-|\\*|\\/|%|\\?\\?)?=\\s*',
 )
 
 function readPwshAssignment(text: string): { name: string; value: string | null; end: number } | null {
@@ -431,7 +471,12 @@ function readPwshAssignment(text: string): { name: string; value: string | null;
     let j = i + 1
     let raw = ''
     while (j < text.length && text[j] !== first) {
-      if (first === '"' && text[j] === '`' && j + 1 < text.length) { j++; raw += text[j]; j++; continue }
+      if (first === '"' && text[j] === '`' && j + 1 < text.length) {
+        j++
+        raw += text[j]
+        j++
+        continue
+      }
       raw += text[j]
       j++
     }
@@ -442,8 +487,7 @@ function readPwshAssignment(text: string): { name: string; value: string | null;
       end = skipPwshStatement(text, end)
       value = null
     }
-  } else
-    end = skipPwshStatement(text, i)
+  } else end = skipPwshStatement(text, i)
   return { name: head[1], value: compound ? null : value, end }
 }
 
@@ -495,7 +539,10 @@ function skipHeredocs(text: string, from: number, pending: readonly Heredoc[]): 
       if (line.endsWith('\r')) line = line.slice(0, -1)
       if (heredoc.stripTabs) line = line.replace(/^\t+/, '')
       at = newline === -1 ? text.length : newline + 1
-      if (line === heredoc.delimiter) { closed = true; break }
+      if (line === heredoc.delimiter) {
+        closed = true
+        break
+      }
     }
     if (!closed) return text.length
   }
@@ -516,8 +563,14 @@ function commandSegments(cmd: string, dialect: CommandDialect): CommandSegment[]
   }
   while (i < cmd.length) {
     const c = cmd[i]
-    if (dialect === 'bash' && c === '\\') { i += 2; continue }
-    if (dialect === 'pwsh' && c === '`') { i += 2; continue }
+    if (dialect === 'bash' && c === '\\') {
+      i += 2
+      continue
+    }
+    if (dialect === 'pwsh' && c === '`') {
+      i += 2
+      continue
+    }
     if (dialect === 'pwsh' && c === '<' && cmd[i + 1] === '#') {
       const end = cmd.indexOf('#>', i + 2)
       i = end === -1 ? cmd.length : end + 2
@@ -537,13 +590,15 @@ function commandSegments(cmd: string, dialect: CommandDialect): CommandSegment[]
       let j = i + 1
       while (j < cmd.length) {
         const current = cmd[j]
-        if (quote === '"' && j + 1 < cmd.length
-          && (dialect === 'bash' && current === '\\' && /[\\$`"\n]/.test(cmd[j + 1]) || dialect === 'pwsh' && current === '`')) {
+        if (quote === '"' && j + 1 < cmd.length && ((dialect === 'bash' && current === '\\' && /[\\$`"\n]/.test(cmd[j + 1])) || (dialect === 'pwsh' && current === '`'))) {
           j += 2
           continue
         }
         if (current === quote) {
-          if (dialect === 'pwsh' && cmd[j + 1] === quote) { j += 2; continue }
+          if (dialect === 'pwsh' && cmd[j + 1] === quote) {
+            j += 2
+            continue
+          }
           break
         }
         j++
@@ -580,7 +635,11 @@ function commandSegments(cmd: string, dialect: CommandDialect): CommandSegment[]
         i = next
         continue
       }
-      if (round === 0 && curly === 0) { push(i, '\n', i + 1); i += 1; continue }
+      if (round === 0 && curly === 0) {
+        push(i, '\n', i + 1)
+        i += 1
+        continue
+      }
     } else if (round === 0 && curly === 0) {
       let separator = ''
       let width = 1
@@ -588,9 +647,15 @@ function commandSegments(cmd: string, dialect: CommandDialect): CommandSegment[]
       else if (c === '|') {
         separator = cmd[i + 1] === '|' ? '||' : '|'
         width = cmd[i + 1] === '|' || cmd[i + 1] === '&' ? 2 : 1
-      } else if (c === '&' && cmd[i + 1] === '&') { separator = '&&'; width = 2 }
-      else if (dialect === 'bash' && c === '&' && cmd[i - 1] !== '>' && cmd[i + 1] !== '>') separator = '&'
-      if (separator !== '') { push(i, separator, i + width); i += width; continue }
+      } else if (c === '&' && cmd[i + 1] === '&') {
+        separator = '&&'
+        width = 2
+      } else if (dialect === 'bash' && c === '&' && cmd[i - 1] !== '>' && cmd[i + 1] !== '>') separator = '&'
+      if (separator !== '') {
+        push(i, separator, i + width)
+        i += width
+        continue
+      }
     }
     i++
   }
@@ -610,8 +675,14 @@ function bashProgram(cmd: string, vars = new Map<string, string | null>()): stri
       rest = rest.slice(newline + 1)
       continue
     }
-    if (/^\\\r?\n/.test(rest)) { rest = rest.replace(/^\\\r?\n[ \t]*/, ''); continue }
-    if (/^!\s/.test(rest)) { rest = rest.slice(1).trimStart(); continue }
+    if (/^\\\r?\n/.test(rest)) {
+      rest = rest.replace(/^\\\r?\n[ \t]*/, '')
+      continue
+    }
+    if (/^!\s/.test(rest)) {
+      rest = rest.slice(1).trimStart()
+      continue
+    }
     const unredirected = trimRedirections(rest)
     if (unredirected !== rest) {
       rest = unredirected.trimStart()
@@ -619,9 +690,15 @@ function bashProgram(cmd: string, vars = new Map<string, string | null>()): stri
       continue
     }
     const cd = readCdPrefix(rest)
-    if (cd !== null) { rest = cd; continue }
+    if (cd !== null) {
+      rest = cd
+      continue
+    }
     const declared = readDeclaration(rest, vars)
-    if (declared !== null) { rest = declared; continue }
+    if (declared !== null) {
+      rest = declared
+      continue
+    }
     const assigned = readAssignment(rest)
     if (assigned !== null) {
       vars.set(assigned.name, assigned.value)
@@ -629,7 +706,10 @@ function bashProgram(cmd: string, vars = new Map<string, string | null>()): stri
       continue
     }
     const wrapped = readWrapper(rest)
-    if (wrapped !== null) { rest = wrapped; continue }
+    if (wrapped !== null) {
+      rest = wrapped
+      continue
+    }
     break
   }
   if (rest === '' || rest.startsWith('#')) return 'shell'
@@ -669,7 +749,10 @@ function pwshProgram(cmd: string, vars = new Map<string, string | null>()): stri
       continue
     }
     const cd = readPwshCdPrefix(rest)
-    if (cd !== null) { rest = cd; continue }
+    if (cd !== null) {
+      rest = cd
+      continue
+    }
     if (/^\s*\[[^\]]+\]::[A-Za-z_][A-Za-z0-9_.]*\s*(?:\+|-|\*|\/|%|\?\?)?=/.test(rest)) {
       rest = rest.slice(skipPwshStatement(rest, 0)).trimStart()
       continue
@@ -716,7 +799,7 @@ export function headProgramOf(cmd: string, dialect: CommandDialect = 'bash'): st
 export function programOfCommand(tool: CommandTool, cmd: string): string {
   if (tool === 'run_code') return 'run_code'
   const head = headProgramOf(cmd, tool)
-  return head === '' ? tool === 'pwsh' ? 'pwsh' : 'shell' : head
+  return head === '' ? (tool === 'pwsh' ? 'pwsh' : 'shell') : head
 }
 
 const PROGRAM_SCAN_CHARS = 4096
@@ -771,9 +854,5 @@ export interface CommandShape {
 export function shapeOfCmd(cmd: string): CommandShape {
   let lines = 1
   for (let i = 0; i < cmd.length; i++) if (cmd[i] === '\n') lines++
-  return {
-    lines,
-    heredoc: /<<-?\s*['"]?\w/.test(cmd),
-    inline: /(?:^|[|;&]\s*)(?:node|deno|bun|python3?|ruby|perl|php)\s+(?:[^\n|;&]*\s)?-[ec]\s/.test(cmd),
-  }
+  return { lines, heredoc: /<<-?\s*['"]?\w/.test(cmd), inline: /(?:^|[|;&]\s*)(?:node|deno|bun|python3?|ruby|perl|php)\s+(?:[^\n|;&]*\s)?-[ec]\s/.test(cmd) }
 }

@@ -1,7 +1,7 @@
-import { readFile, readdir } from 'node:fs/promises'
-import { DICTS } from '../../src/client/i18n'
 import assert from 'node:assert/strict'
+import { readFile, readdir } from 'node:fs/promises'
 import { describe, test } from 'vitest'
+import { DICTS } from '../../src/client/i18n'
 
 interface PackageManifest {
   exports: Record<string, string>
@@ -18,9 +18,7 @@ describe('package meta localization', () => {
     assert.deepEqual(names, locales.map(locale => `${locale}.json`).sort())
     for (const name of names) {
       assert.match(name, /^en\.json$|^[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*\.json$/, `${name}: language-id filename`)
-      const parsed = JSON.parse(await readFile(`locale/${name}`, 'utf8')) as {
-        meta?: { title?: unknown; description?: unknown; detail?: unknown }
-      }
+      const parsed = JSON.parse(await readFile(`locale/${name}`, 'utf8')) as { meta?: { title?: unknown; description?: unknown; detail?: unknown } }
       assert.equal(typeof parsed.meta?.title, 'string', `${name}: meta.title`)
       assert.equal(typeof parsed.meta?.description, 'string', `${name}: meta.description`)
       const detail = parsed.meta?.detail
@@ -38,8 +36,7 @@ describe('package meta localization', () => {
     for (const locale of locales.filter(locale => locale !== 'en')) {
       const dict = JSON.parse(await readFile(`locale/${locale}.json`, 'utf8')) as { meta: Record<string, string> }
       assert.deepEqual(Object.keys(dict.meta).sort(), Object.keys(en.meta).sort(), locale)
-      for (const field of Object.keys(en.meta).filter(field => field !== 'detail'))
-        assert.notEqual(dict.meta[field], en.meta[field], `${locale} ${field} is translated`)
+      for (const field of Object.keys(en.meta).filter(field => field !== 'detail')) assert.notEqual(dict.meta[field], en.meta[field], `${locale} ${field} is translated`)
     }
   })
 

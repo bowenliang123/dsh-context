@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, test } from 'vitest'
-import type { RequestRecord } from '../../src/shared/types'
 import { metricCeilingOf, metricMaxOf, metricOfChoice, metricPercentLabel, metricValueOf, zeroUnreportedCacheReads } from '../../src/client/timelineMetric'
+import type { RequestRecord } from '../../src/shared/types'
 
 function req(over: Partial<RequestRecord> = {}): RequestRecord {
   return { time: 1, seq: 1, total: 10, system: 0, tools: 0, user: 0, inject: 0, assistant: 0, tool: 0, ...over }

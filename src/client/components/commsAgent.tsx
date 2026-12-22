@@ -23,11 +23,7 @@ export function channelStyle(a: string, b: string): CSSProperties {
   return { '--lc-ch-a': a, '--lc-ch-b': b } as CSSProperties
 }
 
-export function AgentAvatar(props: {
-  agent: CommsAgent
-  size?: 'sm' | 'md' | 'lg'
-  t: ViewKit['t']
-}): ReactElement {
+export function AgentAvatar(props: { agent: CommsAgent; size?: 'sm' | 'md' | 'lg'; t: ViewKit['t'] }): ReactElement {
   const size = props.size ?? 'sm'
   const label = avatarLabelOf(props.agent.initials ?? initialsOf(props.agent.name))
   const modifier = label.lines.length > 1 ? ' lc-comms-avatar-stack' : label.condensed ? ' lc-comms-avatar-condensed' : ''
@@ -39,7 +35,9 @@ export function AgentAvatar(props: {
       aria-hidden="true"
     >
       {label.lines.map((line, index) => (
-        <span key={index} className={`lc-comms-avatar-text${index > 0 ? ' lc-comms-avatar-num' : ''}`}>{line}</span>
+        <span key={index} className={`lc-comms-avatar-text${index > 0 ? ' lc-comms-avatar-num' : ''}`}>
+          {line}
+        </span>
       ))}
     </span>
   )

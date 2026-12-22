@@ -1,24 +1,19 @@
-import type { Category, ContextHeaders, ContextTimeline, RequestRecord, SurfaceNode } from '../shared/types'
-import { assembleCached } from './components/derivedCache'
 import { headerAt, systemAt, type Assembled } from '../shared/assemble'
+import type { Category, ContextHeaders, ContextTimeline, RequestRecord, SurfaceNode } from '../shared/types'
 import { CAT_COLOR } from './categories'
+import { assembleCached } from './components/derivedCache'
 import type { Translate } from './i18n'
 import { formLabelOf } from './labels'
 
-export type DnaItem =
-  | { key: string; cat: 'system' | 'tools'; tokens: number; time?: number }
-  | { key: string; cat: Category; tokens: number; time?: number; node: SurfaceNode }
+export type DnaItem = { key: string; cat: 'system' | 'tools'; tokens: number; time?: number } | { key: string; cat: Category; tokens: number; time?: number; node: SurfaceNode }
 
 export function dnaOf(view: Assembled): DnaItem[] {
   const items: DnaItem[] = []
-  if (view.system !== null)
-    items.push({ key: 'sys', cat: 'system', tokens: view.system.tokens, time: view.system.time })
+  if (view.system !== null) items.push({ key: 'sys', cat: 'system', tokens: view.system.tokens, time: view.system.time })
   if (view.header !== null) {
-    for (const tool of view.header.tools)
-      items.push({ key: `tool:${tool.name}`, cat: 'tools', tokens: tool.tokens })
+    for (const tool of view.header.tools) items.push({ key: `tool:${tool.name}`, cat: 'tools', tokens: tool.tokens })
   }
-  for (const n of view.nodes)
-    items.push({ key: `n${String(n.seq)}`, cat: n.cat, tokens: n.tokens, node: n, ...n.time !== undefined ? { time: n.time } : {} })
+  for (const n of view.nodes) items.push({ key: `n${String(n.seq)}`, cat: n.cat, tokens: n.tokens, node: n, ...(n.time !== undefined ? { time: n.time } : {}) })
   return items
 }
 
@@ -30,10 +25,8 @@ export function timelineBandsOf(view: Assembled): TimelineBand[] {
   const bands: TimelineBand[] = []
   let off = 0
   for (const it of dnaOf(view)) {
-    if ('node' in it)
-      bands.push({ key: it.key, cat: it.cat, tokens: it.tokens, off, color: CAT_COLOR[it.cat], node: it.node })
-    else
-      bands.push({ key: it.key, cat: it.cat, tokens: it.tokens, off, color: CAT_COLOR[it.cat] })
+    if ('node' in it) bands.push({ key: it.key, cat: it.cat, tokens: it.tokens, off, color: CAT_COLOR[it.cat], node: it.node })
+    else bands.push({ key: it.key, cat: it.cat, tokens: it.tokens, off, color: CAT_COLOR[it.cat] })
     off += it.tokens
   }
   return bands
@@ -76,21 +69,23 @@ export function deltaBandsOf(bands: TimelineBand[], prev: TimelineBand[] | null)
   for (const b of bands) {
     const d = b.tokens - (before.get(b.key) ?? 0)
     if (d <= 0) continue
-    up.push('node' in b
-      ? { key: b.key, cat: b.cat, tokens: d, off: 0, color: b.color, node: b.node }
-      : { key: b.key, cat: b.cat, tokens: d, off: 0, color: b.color })
+    up.push('node' in b ? { key: b.key, cat: b.cat, tokens: d, off: 0, color: b.color, node: b.node } : { key: b.key, cat: b.cat, tokens: d, off: 0, color: b.color })
   }
   for (const b of prev) {
     const d = (after.get(b.key) ?? 0) - b.tokens
     if (d >= 0) continue
-    down.push('node' in b
-      ? { key: b.key, cat: b.cat, tokens: d, off: 0, color: b.color, node: b.node }
-      : { key: b.key, cat: b.cat, tokens: d, off: 0, color: b.color })
+    down.push('node' in b ? { key: b.key, cat: b.cat, tokens: d, off: 0, color: b.color, node: b.node } : { key: b.key, cat: b.cat, tokens: d, off: 0, color: b.color })
   }
   let u = 0
-  for (const x of up) { x.off = u; u += x.tokens }
+  for (const x of up) {
+    x.off = u
+    u += x.tokens
+  }
   let dn = 0
-  for (const x of down) { x.off = dn; dn -= x.tokens }
+  for (const x of down) {
+    x.off = dn
+    dn -= x.tokens
+  }
   return { up, down }
 }
 
@@ -125,8 +120,7 @@ function surfaceMaximaOf(data: ContextTimeline, headers: ContextHeaders | null, 
       const system = systemAt(data, headerAt(headers, seq), seq)
       prevSys = system === null ? undefined : system.tokens
       const header = headerAt(headers, seq)
-      if (header !== null)
-        prevTools = new Map(header.tools.map(tool => [`tool:${tool.name}`, tool.tokens] as const))
+      if (header !== null) prevTools = new Map(header.tools.map(tool => [`tool:${tool.name}`, tool.tokens] as const))
       continue
     }
     let stepUp = 0
@@ -142,8 +136,7 @@ function surfaceMaximaOf(data: ContextTimeline, headers: ContextHeaders | null, 
     else if (sysDelta < 0) stepDown -= sysDelta
     const header = headerAt(headers, seq)
     const tools = new Map<string, number>()
-    if (header !== null)
-      for (const tool of header.tools) tools.set(`tool:${tool.name}`, tool.tokens)
+    if (header !== null) for (const tool of header.tools) tools.set(`tool:${tool.name}`, tool.tokens)
     if (prevTools !== null || tools.size > 0) {
       const before = prevTools ?? new Map<string, number>()
       for (const [key, tokens] of tools) {
@@ -165,11 +158,7 @@ function surfaceMaximaOf(data: ContextTimeline, headers: ContextHeaders | null, 
   return { up, down }
 }
 
-export function dnaDeltaMaximaOf(
-  data: ContextTimeline,
-  headers: ContextHeaders | null,
-  requests: readonly RequestRecord[],
-): DeltaMaxima {
+export function dnaDeltaMaximaOf(data: ContextTimeline, headers: ContextHeaders | null, requests: readonly RequestRecord[]): DeltaMaxima {
   const fallback = (): DeltaMaxima => bandsMaximaOf(requests.map(req => timelineBandsOf(assembleCached(data, headers, req.seq))))
   if (requests.length === 0) return { up: 0, down: 0 }
   if (data.archive.length > 0) return fallback()
@@ -187,8 +176,7 @@ export function dnaDeltaMaximaOf(
     }
   }
   if (!sorted) return fallback()
-  for (let i = 1; i < requests.length; i++)
-    if (requests[i].seq < requests[i - 1].seq) return fallback()
+  for (let i = 1; i < requests.length; i++) if (requests[i].seq < requests[i - 1].seq) return fallback()
   if (headers !== null) {
     for (const entry of headers.headers) {
       const names = new Set<string>()
@@ -204,8 +192,5 @@ export function dnaDeltaMaximaOf(
 export function dnaBaseLabel(b: DnaItem | TimelineBand | DeltaBand, t: Translate, catLabel: (key: string) => string): string {
   if (!('node' in b)) return b.cat === 'system' ? catLabel('system') : b.key.slice('tool:'.length)
   const n = b.node
-  return n.skill !== undefined ? t('node.skillTag', { name: n.skill })
-    : n.cat === 'tool' ? n.tool ?? '?'
-      : n.cat === 'inject' ? formLabelOf(t, n.form)
-        : catLabel(n.cat)
+  return n.skill !== undefined ? t('node.skillTag', { name: n.skill }) : n.cat === 'tool' ? (n.tool ?? '?') : n.cat === 'inject' ? formLabelOf(t, n.form) : catLabel(n.cat)
 }

@@ -3,12 +3,19 @@ import { describe, test } from 'vitest'
 import { billedLedger } from '../../src/client/categories'
 import { allocateTokenTotal, tokenSequenceModelOf, tokenWindowCompleteOf, type TokenSequenceInput } from '../../src/client/tokenSequence'
 import type { SurfaceNode } from '../../src/shared/types'
-import { TOKEN_CURRENT as CURRENT, TOKEN_GENERATED as GENERATED, TOKEN_NODES as NODES, TOKEN_TURN_NODES, TOKEN_TURN_REQUESTS, TOKEN_USAGE as USAGE, tokenRequest as request } from './helpers/tokenFixtures'
+import {
+  TOKEN_CURRENT as CURRENT,
+  TOKEN_GENERATED as GENERATED,
+  TOKEN_NODES as NODES,
+  TOKEN_TURN_NODES,
+  TOKEN_TURN_REQUESTS,
+  TOKEN_USAGE as USAGE,
+  tokenRequest as request,
+} from './helpers/tokenFixtures'
 
 function totalsOf(input: TokenSequenceInput): Record<string, number> {
   const totals: Record<string, number> = {}
-  for (const slice of tokenSequenceModelOf(input).slices)
-    totals[slice.key] = (totals[slice.key] ?? 0) + slice.value
+  for (const slice of tokenSequenceModelOf(input).slices) totals[slice.key] = (totals[slice.key] ?? 0) + slice.value
   return totals
 }
 
@@ -44,14 +51,15 @@ describe('tokenSequenceModelOf', () => {
 
   test('packs system, node categories, assistant output, tool results, and output gaps into one ordered accounting', () => {
     const requests = [request(4, { turn: 1, step: 4, output: 100 })]
-    const slices = tokenSequenceModelOf({
-      usage: USAGE, current: CURRENT, breakdown: null, generated: GENERATED, nodes: NODES, requests,
-    }).slices
+    const slices = tokenSequenceModelOf({ usage: USAGE, current: CURRENT, breakdown: null, generated: GENERATED, nodes: NODES, requests }).slices
     const ledger = billedLedger(CURRENT, null, USAGE, GENERATED)
     const totals = totalsOf({ usage: USAGE, current: CURRENT, breakdown: null, generated: GENERATED, nodes: NODES, requests })
     for (const part of ledger.parts) assert.equal(totals[part.key] ?? 0, part.value, part.key)
 
-    assert.deepEqual(slices.slice(0, 2).map(slice => slice.key), ['system', 'tools'])
+    assert.deepEqual(
+      slices.slice(0, 2).map(slice => slice.key),
+      ['system', 'tools'],
+    )
     const inject = slices.find(slice => slice.key === 'inject')
     assert.equal(inject?.hint, 'AGENTS.md')
     const skill = slices.find(slice => slice.key === 'skill')
@@ -74,9 +82,7 @@ describe('tokenSequenceModelOf', () => {
     assert.ok(aggreg.filter(slice => slice.generated === true).every(slice => slice.turn === undefined))
 
     const requests = [request(4, { output: 40, turn: 2, step: 7 }), request(99, { output: 60, turn: 3 })]
-    const withOutput = tokenSequenceModelOf({
-      usage: USAGE, current: CURRENT, breakdown: null, generated: GENERATED, nodes: NODES, requests,
-    }).slices
+    const withOutput = tokenSequenceModelOf({ usage: USAGE, current: CURRENT, breakdown: null, generated: GENERATED, nodes: NODES, requests }).slices
     const generated = withOutput.filter(slice => slice.generated === true)
     assert.equal(generated.length, 6)
     const unmatched = generated.filter(slice => slice.step === undefined)
@@ -90,9 +96,7 @@ describe('tokenSequenceModelOf', () => {
       { seq: 40, cat: 'tool', tokens: 200, tool: 'pwsh' },
     ]
     const requests = [request(20, { output: 40, turn: 1, step: 1 }), request(30, { output: 60, turn: 1, step: 2 })]
-    const input: TokenSequenceInput = {
-      usage: USAGE, current: CURRENT, breakdown: null, generated: GENERATED, nodes, requests,
-    }
+    const input: TokenSequenceInput = { usage: USAGE, current: CURRENT, breakdown: null, generated: GENERATED, nodes, requests }
     const slices = tokenSequenceModelOf(input).slices
     const totals = totalsOf(input)
     const ledger = billedLedger(CURRENT, null, USAGE, GENERATED)
@@ -115,9 +119,7 @@ describe('tokenSequenceModelOf', () => {
       { seq: 6, cat: 'assistant', tokens: 100, reasoning: 50 },
     ]
     const requests = [request(7), request(6, { output: 100 })]
-    const slices = tokenSequenceModelOf({
-      usage: USAGE, current: CURRENT, breakdown: null, generated: GENERATED, nodes, requests,
-    }).slices
+    const slices = tokenSequenceModelOf({ usage: USAGE, current: CURRENT, breakdown: null, generated: GENERATED, nodes, requests }).slices
     assert.ok(slices.length > 0)
     assert.ok(!slices.some(slice => slice.hint === ''), 'empty hints are not emitted')
     const fallbackInject = slices.find(slice => slice.key === 'inject' && slice.hint === 'snapshot')
@@ -129,19 +131,14 @@ describe('tokenSequenceModelOf', () => {
   })
 
   test('records each turn end at the cumulative token position of its last emitted output', () => {
-    const model = tokenSequenceModelOf({
-      usage: USAGE, current: CURRENT, breakdown: null, generated: GENERATED, nodes: TOKEN_TURN_NODES, requests: TOKEN_TURN_REQUESTS,
-    })
+    const model = tokenSequenceModelOf({ usage: USAGE, current: CURRENT, breakdown: null, generated: GENERATED, nodes: TOKEN_TURN_NODES, requests: TOKEN_TURN_REQUESTS })
     const total = model.slices.reduce((sum, slice) => sum + slice.value, 0)
     const first = model.turnEnds.get(1)
     const second = model.turnEnds.get(2)
     assert.ok(first !== undefined && second !== undefined)
     assert.ok(first > 0 && first < second && second <= total)
     assert.equal(model.turnEnds.size, 2)
-    const fallback = tokenSequenceModelOf({
-      usage: USAGE, current: CURRENT, breakdown: null, nodes: TOKEN_TURN_NODES,
-      requests: [request(2), request(4, { output: 100 })],
-    })
+    const fallback = tokenSequenceModelOf({ usage: USAGE, current: CURRENT, breakdown: null, nodes: TOKEN_TURN_NODES, requests: [request(2), request(4, { output: 100 })] })
     assert.equal(fallback.turnEnds.size, 0)
   })
 })

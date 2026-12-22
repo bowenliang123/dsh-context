@@ -20,25 +20,29 @@ export function Probe(props: ProbeProps) {
   const ref = useRef<HTMLDivElement | null>(null)
   const keys = useMemo(() => props.keys ?? keysOf(props.count), [props.keys, props.count])
   const getKey = useCallback((index: number): string => keys[index] ?? '', [keys])
-  const options: SurfaceWindowOptions = { ...props.options ?? {}, count: props.count, getKey }
+  const options: SurfaceWindowOptions = { ...(props.options ?? {}), count: props.count, getKey }
   const scope = useSurfaceWindow(ref, options)
   props.onScope?.(scope)
   const rows = props.rows === undefined ? keys.map((key, index) => ({ key, index })) : null
-  return h('div', {
-    ...props.attachRef === false ? {} : { ref },
-    onKeyDown: scope.onKeyDown,
-    'data-from': scope.from,
-    'data-to': scope.to,
-    'data-top': scope.topPad,
-    'data-bottom': scope.bottomPad,
-    'data-enabled': String(scope.enabled),
-  }, rows === null
-    ? props.rows?.(keys, scope)
-    : rows.slice(scope.from, scope.to + 1).map(({ key, index }) => h('div', {
-      key,
-      'data-row': key,
-      ref: scope.measure(key),
-    }, h('button', { 'data-focus': key, tabIndex: scope.tabIndexFor(key) }, `${key}:${String(index)}`))), h('input', { key: 'guard-input', 'data-guard': 'input' }), h('div', { key: 'guard-editable', 'data-guard': 'editable', contentEditable: true }))
+  return h(
+    'div',
+    {
+      ...(props.attachRef === false ? {} : { ref }),
+      onKeyDown: scope.onKeyDown,
+      'data-from': scope.from,
+      'data-to': scope.to,
+      'data-top': scope.topPad,
+      'data-bottom': scope.bottomPad,
+      'data-enabled': String(scope.enabled),
+    },
+    rows === null
+      ? props.rows?.(keys, scope)
+      : rows
+          .slice(scope.from, scope.to + 1)
+          .map(({ key, index }) => h('div', { key, 'data-row': key, ref: scope.measure(key) }, h('button', { 'data-focus': key, tabIndex: scope.tabIndexFor(key) }, `${key}:${String(index)}`))),
+    h('input', { key: 'guard-input', 'data-guard': 'input' }),
+    h('div', { key: 'guard-editable', 'data-guard': 'editable', contentEditable: true }),
+  )
 }
 
 export function sizeOf(el: HTMLElement, height: number, width = 300): void {
@@ -58,15 +62,25 @@ export function pinScrollX(el: HTMLElement): void {
   Object.defineProperty(el, 'scrollLeft', {
     configurable: true,
     get: () => value,
-    set: (next: number) => { value = next },
+    set: (next: number) => {
+      value = next
+    },
   })
 }
 
 export async function scrollBy(el: HTMLElement, top: number, frames?: FrameRequestCallback[]): Promise<void> {
   el.scrollTop = top
-  await act(async () => { el.dispatchEvent(new Event('scroll')) })
-  if (frames !== undefined) await act(async () => { for (const frame of frames.splice(0)) frame(0) })
-  else await act(async () => { await new Promise(resolve => setTimeout(resolve, 30)) })
+  await act(async () => {
+    el.dispatchEvent(new Event('scroll'))
+  })
+  if (frames !== undefined)
+    await act(async () => {
+      for (const frame of frames.splice(0)) frame(0)
+    })
+  else
+    await act(async () => {
+      await new Promise(resolve => setTimeout(resolve, 30))
+    })
   await act(async () => {})
 }
 

@@ -11,9 +11,7 @@ export interface AttachmentRef {
   originalDimensions?: { width: number; height: number }
 }
 
-const EXTENSION_IMAGE: ReadonlySet<string> = new Set([
-  'png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp', 'ico', 'svg',
-])
+const EXTENSION_IMAGE: ReadonlySet<string> = new Set(['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp', 'ico', 'svg'])
 
 export function leafNameOf(name: string): string {
   return name.slice(Math.max(name.lastIndexOf('/'), name.lastIndexOf('\\')) + 1)
@@ -52,12 +50,7 @@ export function attachmentOf(block: unknown): AttachmentRef | null {
   const name = typeof a.name === 'string' && a.name !== '' ? a.name : undefined
   const bytes = numOf(a.bytes)
   if (spelling === 'file') {
-    return {
-      kind: 'file',
-      attachmentId: a.attachmentId,
-      ...name !== undefined ? { name } : {},
-      ...bytes !== undefined ? { bytes } : {},
-    }
+    return { kind: 'file', attachmentId: a.attachmentId, ...(name !== undefined ? { name } : {}), ...(bytes !== undefined ? { bytes } : {}) }
   }
   const origDims = dimensionsOf(a.originalDimensions)
   const width = numOf(a.width)
@@ -66,12 +59,12 @@ export function attachmentOf(block: unknown): AttachmentRef | null {
   return {
     kind: 'image',
     attachmentId: a.attachmentId,
-    ...name !== undefined ? { name } : {},
-    ...mediaType !== undefined ? { mediaType } : {},
-    ...bytes !== undefined ? { bytes } : {},
-    ...width !== undefined ? { width } : {},
-    ...height !== undefined ? { height } : {},
-    ...origDims !== undefined ? { originalDimensions: origDims } : {},
+    ...(name !== undefined ? { name } : {}),
+    ...(mediaType !== undefined ? { mediaType } : {}),
+    ...(bytes !== undefined ? { bytes } : {}),
+    ...(width !== undefined ? { width } : {}),
+    ...(height !== undefined ? { height } : {}),
+    ...(origDims !== undefined ? { originalDimensions: origDims } : {}),
   }
 }
 

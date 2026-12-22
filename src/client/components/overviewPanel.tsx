@@ -1,40 +1,44 @@
 import { useEffect, useMemo, useState, useSyncExternalStore, type ReactElement } from 'react'
-import { formatCost, toCurrency, type CostCurrency } from '../cost'
+import { daysBackOf, shiftDayKey } from '../../shared/days'
+import type { OverviewRange as HostRange, OverviewScope, OverviewSummary, BackfillSessionIssue, SkillInfo } from '../../shared/types'
 import { RING_COLOR } from '../categories'
+import { formatCost, toCurrency, type CostCurrency } from '../cost'
 import { fmt } from '../format'
 import {
-  currentSessionOf, dayRangeWindow, UNGROUPED_KEY,
-  type DayRange, type DayTotals, type OverviewCoverage, type OverviewRange, type OverviewSort,
-  type TallyField, type TallyStat,
+  currentSessionOf,
+  dayRangeWindow,
+  UNGROUPED_KEY,
+  type DayRange,
+  type DayTotals,
+  type OverviewCoverage,
+  type OverviewRange,
+  type OverviewSort,
+  type TallyField,
+  type TallyStat,
 } from '../overview'
-import {
-  foldStateOf, retryBackfill, useOverviewDays, useOverviewPage, useOverviewProjects, useOverviewSummary,
-  useOverviewTally, type PartState,
-} from '../overviewSource'
-import type { OverviewRange as HostRange, OverviewScope, OverviewSummary, BackfillSessionIssue, SkillInfo } from '../../shared/types'
+import { foldStateOf, retryBackfill, useOverviewDays, useOverviewPage, useOverviewProjects, useOverviewSummary, useOverviewTally, type PartState } from '../overviewSource'
+import { IconGauge, IconSettings } from '../primitives'
 import { openPluginSettings, openSessionVia, seatKeyOf, type ClientCtx } from '../services'
-import { readSkillCatalog } from '../skills'
 import type { ContextSettings } from '../settings'
-import { daysBackOf, shiftDayKey } from '../../shared/days'
+import { readSkillCatalog } from '../skills'
 import type { ViewKit } from '../viewkit'
 import { makeBalanceCapsule } from './balanceCapsule'
 import { StepPick } from './browserPick'
 import { ClearableInput } from './clearableInput'
 import { makeDateRange } from './dateRange'
+import { Donut } from './donut'
 import { makeErrorBoundary } from './errorBoundary'
 import { makeHeatmap, todayKey, type HeatMetric } from './heatmap'
-import { Donut } from './donut'
 import { useHoverTip } from './hoverTip'
-import { makeOverviewTokens } from './overviewTokens'
-import { makeOverviewUsage } from './overviewUsage'
-import { makeStatsTiming } from './statsTiming'
 import { makeOverviewCard, type OverviewCardRow } from './overviewCard'
 import { makeOverviewProjects } from './overviewProjects'
 import { makeOverviewSkills } from './overviewSkills'
 import { makeOverviewTally, type TallyCardKind } from './overviewTally'
+import { makeOverviewTokens } from './overviewTokens'
+import { makeOverviewUsage } from './overviewUsage'
+import { makeStatsTiming } from './statsTiming'
 import { makeUpdatePill } from './updatePill'
 import { useLazyMount } from './useLazyMount'
-import { IconGauge, IconSettings } from '../primitives'
 
 export interface OverviewPanelProps {
   useSessions?: unknown
@@ -58,11 +62,7 @@ function awaitingValueOf<T>(state: PartState<T>): boolean {
 
 const SESSION_SKELETON = Array.from({ length: 12 }, (_, index) => index)
 
-export function makeOverviewPanel(
-  ctx: ClientCtx,
-  kit: ViewKit,
-  settings: ContextSettings,
-): (props: OverviewPanelProps) => ReactElement | null {
+export function makeOverviewPanel(ctx: ClientCtx, kit: ViewKit, settings: ContextSettings): (props: OverviewPanelProps) => ReactElement | null {
   const { t, fmtDuration } = kit
   const subscribeSettings = settings.store.subscribe.bind(settings.store)
   const Heatmap = makeHeatmap(kit)
@@ -111,11 +111,17 @@ export function makeOverviewPanel(
     useEffect(() => {
       let alive = true
       setCatalog(null)
-      void readSkillCatalog(currentCwd, currentId).then(next => { if (alive && next !== null) setCatalog(next) })
-      return () => { alive = false }
+      void readSkillCatalog(currentCwd, currentId).then(next => {
+        if (alive && next !== null) setCatalog(next)
+      })
+      return () => {
+        alive = false
+      }
     }, [currentCwd, currentId])
 
-    useEffect(() => { setPage(0) }, [preset, custom, coverage, day, query, group, pick, sort])
+    useEffect(() => {
+      setPage(0)
+    }, [preset, custom, coverage, day, query, group, pick, sort])
 
     const currency = activeCurrency()
     const nowForCards = Date.now()
@@ -123,21 +129,15 @@ export function makeOverviewPanel(
       const window = custom === null ? null : dayRangeWindow(custom)
       return window === null ? preset : { start: window.start, end: window.end }
     }, [custom, preset])
-    const redBoxScope = useMemo<OverviewScope>(() => ({
-      range: hostRange,
-      ...custom === null ? {} : { calendar: custom },
-      ...day === null ? {} : { day },
-    }), [hostRange, custom, day])
-    const listScope = useMemo<OverviewScope>(() => ({
-      ...redBoxScope,
-      coverage,
-      ...group === null ? {} : { group: group === UNGROUPED_KEY ? '__ungrouped__' : group },
-      ...query.trim() === '' ? {} : { query: query.trim() },
-    }), [redBoxScope, coverage, group, query])
+    const redBoxScope = useMemo<OverviewScope>(() => ({ range: hostRange, ...(custom === null ? {} : { calendar: custom }), ...(day === null ? {} : { day }) }), [hostRange, custom, day])
+    const listScope = useMemo<OverviewScope>(
+      () => ({ ...redBoxScope, coverage, ...(group === null ? {} : { group: group === UNGROUPED_KEY ? '__ungrouped__' : group }), ...(query.trim() === '' ? {} : { query: query.trim() }) }),
+      [redBoxScope, coverage, group, query],
+    )
     const summaryState = useOverviewSummary(redBoxScope, true)
     const daysState = useOverviewDays(ALL_DAYS_SCOPE, true)
     const hostToday = daysState.data?.today ?? todayKey()
-    const pageState = useOverviewPage({ part: 'page', scope: listScope, sort, page, ...pick === null ? {} : { pick } }, true)
+    const pageState = useOverviewPage({ part: 'page', scope: listScope, sort, page, ...(pick === null ? {} : { pick }) }, true)
     const skillsState = useOverviewTally({ part: 'tally', tally: 'skills' }, bodyMounted)
     const toolsState = useOverviewTally({ part: 'tally', tally: 'tools' }, bodyMounted)
     const cmdsState = useOverviewTally({ part: 'tally', tally: 'cmds' }, bodyMounted)
@@ -155,35 +155,35 @@ export function makeOverviewPanel(
     const failedCount = backfill?.failed ?? 0
     const coveredCount = backfill?.covered ?? 0
     const totalSessions = backfill?.total ?? 0
-    const retryable = fold === 'stalled' || fold === 'idle' && unreadable > 0
-    const issues: BackfillSessionIssue[] = [...backfill?.failedSessions ?? [], ...backfill?.unreadableSessions ?? []]
+    const retryable = fold === 'stalled' || (fold === 'idle' && unreadable > 0)
+    const issues: BackfillSessionIssue[] = [...(backfill?.failedSessions ?? []), ...(backfill?.unreadableSessions ?? [])]
     const issueTotal = failedCount + unreadable
     const foldTip = [
       fold === 'idle' ? t('ov.fold.unreadableTip') : fold === 'stalled' ? t('ov.fold.stalledTip') : t('ov.fold.tip'),
-      ...retryable ? [t('ov.fold.retry')] : [],
+      ...(retryable ? [t('ov.fold.retry')] : []),
       ...issues.map(entry => `${entry.id} — ${entry.reason}`),
-      ...issues.length > 0 && issues.length < issueTotal ? [t('ov.fold.more', { n: issues.length, total: issueTotal })] : [],
+      ...(issues.length > 0 && issues.length < issueTotal ? [t('ov.fold.more', { n: issues.length, total: issueTotal })] : []),
     ].join('\n')
-    const foldLabel = fold === 'stalled'
-      ? t('ov.fold.stalled', { n: fmt(failedCount) })
-      : fold === 'idle'
-        ? t('ov.fold.unreadable', { n: unreadable })
-        : totalSessions === 0
-          ? t('ov.fold.starting')
-          : t('ov.fold.progress', { n: coveredCount, total: totalSessions })
+    const foldLabel =
+      fold === 'stalled'
+        ? t('ov.fold.stalled', { n: fmt(failedCount) })
+        : fold === 'idle'
+          ? t('ov.fold.unreadable', { n: unreadable })
+          : totalSessions === 0
+            ? t('ov.fold.starting')
+            : t('ov.fold.progress', { n: coveredCount, total: totalSessions })
     const retryFold = (): void => {
       setRetrying(true)
-      void retryBackfill().finally(() => { setRetrying(false) })
+      void retryBackfill().finally(() => {
+        setRetrying(false)
+      })
     }
     const pageValue = pageState.data?.page ?? null
     const pageIndex = pageValue?.index ?? 0
     const pageCount = pageValue?.count ?? 1
     const listTotal = pageValue?.total ?? 0
     const scopeTotal = pageValue?.scopeTotal ?? 0
-    const rows = useMemo<OverviewCardRow[]>(
-      () => (pageValue?.items ?? []).map(row => ({ ...row, current: currentId === row.id })),
-      [pageValue, currentId],
-    )
+    const rows = useMemo<OverviewCardRow[]>(() => (pageValue?.items ?? []).map(row => ({ ...row, current: currentId === row.id })), [pageValue, currentId])
     const chips = useMemo(() => {
       const base = pageValue?.groups ?? []
       return group !== null && !base.some(chip => chip.key === group) ? [...base, { key: group, count: 0 }] : base
@@ -192,11 +192,7 @@ export function makeOverviewPanel(
     const days = useMemo<Record<string, DayTotals>>(() => {
       const out: Record<string, DayTotals> = {}
       for (const entry of daysState.data?.days ?? []) {
-        out[entry.key] = {
-          tokens: entry.tokens,
-          sessions: entry.sessions,
-          cost: entry.costUsd === null ? null : toCurrency(entry.costUsd, currency),
-        }
+        out[entry.key] = { tokens: entry.tokens, sessions: entry.sessions, cost: entry.costUsd === null ? null : toCurrency(entry.costUsd, currency) }
       }
       return out
     }, [daysState.data, currency])
@@ -212,10 +208,10 @@ export function makeOverviewPanel(
       }
       return { parts: shown, total }
     }, [summary])
-    const skillStats = useMemo(() => [...skillsState.data?.tally.stats ?? []], [skillsState.data])
-    const toolStats = useMemo(() => [...toolsState.data?.tally.stats ?? []], [toolsState.data])
-    const commandStats = useMemo(() => [...cmdsState.data?.tally.stats ?? []], [cmdsState.data])
-    const projectStats = useMemo(() => [...projectsState.data?.projects ?? []], [projectsState.data])
+    const skillStats = useMemo(() => [...(skillsState.data?.tally.stats ?? [])], [skillsState.data])
+    const toolStats = useMemo(() => [...(toolsState.data?.tally.stats ?? [])], [toolsState.data])
+    const commandStats = useMemo(() => [...(cmdsState.data?.tally.stats ?? [])], [cmdsState.data])
+    const projectStats = useMemo(() => [...(projectsState.data?.projects ?? [])], [projectsState.data])
     const series = summary?.series ?? null
     const tallyCards: readonly { kind: TallyCardKind; field: TallyField; stats: TallyStat[] }[] = [
       { kind: 'tool', field: 'tools', stats: toolStats },
@@ -239,24 +235,28 @@ export function makeOverviewPanel(
     const sessionsSub = summary === null ? '—' : t('ov.kpi.inclArchived', { n: summary.archivedScoped })
 
     return (
-      <section
-        className={`lc-ov-page${busy ? ' lc-ov-busy' : ''}`}
-        aria-label={t('ov.title')}
-        aria-busy={busy || undefined}
-        {...zoneProps}
-      >
+      <section className={`lc-ov-page${busy ? ' lc-ov-busy' : ''}`} aria-label={t('ov.title')} aria-busy={busy || undefined} {...zoneProps}>
         {bubble}
         <div className="lc-ov-pagescroll">
           <div className="lc-ov-pagecontent">
             <div className="lc-ov-pagehead" data-window-drag>
               <h1 className="lc-ov-pagetitle">{t('ov.title')}</h1>
-              <button type="button" className="lc-ov-settings" title={t('plugin.settingsOpen')} onClick={() => { openPluginSettings(ctx) }}>
-                <IconSettings size={14} />{t('plugin.settings')}
+              <button
+                type="button"
+                className="lc-ov-settings"
+                title={t('plugin.settingsOpen')}
+                onClick={() => {
+                  openPluginSettings(ctx)
+                }}
+              >
+                <IconSettings size={14} />
+                {t('plugin.settings')}
               </button>
               <BalanceCapsule />
               <UpdatePill />
-              {backfill !== null && (fold !== 'idle' || unreadable > 0) && (
-                retryable ? (
+              {backfill !== null &&
+                (fold !== 'idle' || unreadable > 0) &&
+                (retryable ? (
                   <button
                     type="button"
                     className="lc-ov-folding lc-ov-folding-action"
@@ -265,21 +265,34 @@ export function makeOverviewPanel(
                     aria-busy={retrying || undefined}
                     disabled={retrying}
                     onClick={retryFold}
-                  >{foldLabel}</button>
+                  >
+                    {foldLabel}
+                  </button>
                 ) : (
-                  <span className="lc-ov-folding" title={foldTip}>{foldLabel}</span>
-                )
-              )}
+                  <span className="lc-ov-folding" title={foldTip}>
+                    {foldLabel}
+                  </span>
+                ))}
               <div className="lc-ov-headctl">
                 {day !== null && (
-                  <button type="button" className="lc-ov-day-chip" title={t('ov.list.dayClear')} onClick={() => { setDay(null) }}>
+                  <button
+                    type="button"
+                    className="lc-ov-day-chip"
+                    title={t('ov.list.dayClear')}
+                    onClick={() => {
+                      setDay(null)
+                    }}
+                  >
                     {t('ov.list.dayFilter', { day })} ×
                   </button>
                 )}
                 <DateRange
                   value={span}
                   picked={custom !== null}
-                  onChange={next => { setCustom(next); setDay(null) }}
+                  onChange={next => {
+                    setCustom(next)
+                    setDay(null)
+                  }}
                   today={hostToday}
                   locale={activeLocale()}
                 />
@@ -290,8 +303,12 @@ export function makeOverviewPanel(
                       type="button"
                       className={`lc-gran-btn${custom === null && preset === r ? ' lc-gran-on' : ''}`}
                       aria-pressed={custom === null && preset === r}
-                      onClick={() => { pickPreset(r) }}
-                    >{t(`ov.range.${r}`)}</button>
+                      onClick={() => {
+                        pickPreset(r)
+                      }}
+                    >
+                      {t(`ov.range.${r}`)}
+                    </button>
                   ))}
                 </div>
               </div>
@@ -311,7 +328,9 @@ export function makeOverviewPanel(
                     <div className="lc-stat lc-ov-kpi">
                       <span className="lc-stat-label">{t('ov.kpi.tokens')}</span>
                       <span className="lc-stat-value">{summary === null ? '—' : fmt(summary.tokens)}</span>
-                      <span className="lc-stat-sub">{t('stats.turns')} {summary === null ? '—' : fmt(summary.turns)}</span>
+                      <span className="lc-stat-sub">
+                        {t('stats.turns')} {summary === null ? '—' : fmt(summary.turns)}
+                      </span>
                     </div>
                     <div className="lc-stat lc-ov-kpi">
                       <span className="lc-stat-label">{t('stats.cost')}</span>
@@ -350,8 +369,12 @@ export function makeOverviewPanel(
                               type="button"
                               className={`lc-gran-btn${metric === m ? ' lc-gran-on' : ''}`}
                               aria-pressed={metric === m}
-                              onClick={() => { setMetric(m) }}
-                            >{t(`ov.heat.metric.${m}`)}</button>
+                              onClick={() => {
+                                setMetric(m)
+                              }}
+                            >
+                              {t(`ov.heat.metric.${m}`)}
+                            </button>
                           ))}
                         </div>
                       </span>
@@ -364,143 +387,173 @@ export function makeOverviewPanel(
                   <StatsTiming timing={teamTiming} note={t('ov.timing.range')} />
                 </div>
                 <div className="lc-ov-body" ref={bodyRef}>
-                  {bodyMounted ? (<>
-                    <div className="lc-ov-tiles">
-                      <OverviewProjects
-                        stats={projectStats}
-                        scope={t('ov.scope.lifetime')}
-                        selected={group}
-                        onSelect={setGroup}
-                        pending={awaitingValueOf(projectsState)}
-                      />
-                      <OverviewSkills
-                        stats={skillStats}
-                        scope={t('ov.scope.lifetime')}
-                        selected={pick !== null && pick.field === 'skills' ? pick.name : null}
-                        onSelect={name => { setPick(name === null ? null : { field: 'skills', name }) }}
-                        catalog={catalog}
-                        pending={awaitingValueOf(skillsState)}
-                      />
-                      {tallyCards.map(card => (
-                        <OverviewTally
-                          key={card.kind}
-                          kind={card.kind}
-                          stats={card.stats}
+                  {bodyMounted ? (
+                    <>
+                      <div className="lc-ov-tiles">
+                        <OverviewProjects stats={projectStats} scope={t('ov.scope.lifetime')} selected={group} onSelect={setGroup} pending={awaitingValueOf(projectsState)} />
+                        <OverviewSkills
+                          stats={skillStats}
                           scope={t('ov.scope.lifetime')}
-                          selected={pick !== null && pick.field === card.field ? pick.name : null}
-                          onSelect={name => { setPick(name === null ? null : { field: card.field, name }) }}
-                          pending={card.kind === 'tool' ? awaitingValueOf(toolsState) : awaitingValueOf(cmdsState)}
+                          selected={pick !== null && pick.field === 'skills' ? pick.name : null}
+                          onSelect={name => {
+                            setPick(name === null ? null : { field: 'skills', name })
+                          }}
+                          catalog={catalog}
+                          pending={awaitingValueOf(skillsState)}
                         />
-                      ))}
-                    </div>
-
-                    <div className="lc-ov-list">
-                      <div className="lc-ov-list-head">
-                        <span className="lc-ov-list-title">{t('ov.list.title')}</span>
-                        <span className="lc-ov-list-count">{listTotal}</span>
-                        {pick !== null && (
-                          <button type="button" className="lc-ov-day-chip" title={t(PICK_FILTER[pick.field].clear)} onClick={() => { setPick(null) }}>
-                            {t(PICK_FILTER[pick.field].label, { name: pick.name })} ×
-                          </button>
-                        )}
-                        <ClearableInput
-                          className="lc-ov-search"
-                          type="search"
-                          value={query}
-                          placeholder={t('ov.list.search')}
-                          clearLabel={t('field.clear')}
-                          onChange={setQuery}
-                        />
-                        <StepPick
-                          value={coverage}
-                          options={COVERAGE.map(c => ({ value: c, label: t(`ov.cover.${c}`) }))}
-                          ariaLabel={t('ov.cover.label')}
-                          onChange={next => { setCoverage(next as OverviewCoverage) }}
-                        />
-                        <div className="lc-gran" role="group" aria-label={t('ov.list.sortLabel')}>
-                          {SORTS.map(s => (
-                            <button
-                              key={s}
-                              type="button"
-                              className={`lc-gran-btn${sort === s ? ' lc-gran-on' : ''}`}
-                              aria-pressed={sort === s}
-                              onClick={() => { setSort(s) }}
-                            >{t(`ov.list.sort.${s}`)}</button>
-                          ))}
-                        </div>
+                        {tallyCards.map(card => (
+                          <OverviewTally
+                            key={card.kind}
+                            kind={card.kind}
+                            stats={card.stats}
+                            scope={t('ov.scope.lifetime')}
+                            selected={pick !== null && pick.field === card.field ? pick.name : null}
+                            onSelect={name => {
+                              setPick(name === null ? null : { field: card.field, name })
+                            }}
+                            pending={card.kind === 'tool' ? awaitingValueOf(toolsState) : awaitingValueOf(cmdsState)}
+                          />
+                        ))}
                       </div>
 
-                      {pageValue !== null && (
-                        <div className="lc-ov-groups" role="group" aria-label={t('ov.group.label')}>
-                          <button
-                            type="button"
-                            className={`lc-ov-chip${group === null ? ' lc-ov-chip-on' : ''}`}
-                            onClick={() => { setGroup(null) }}
-                          >{t('ov.group.all')}<span className="lc-ov-chip-n">{scopeTotal}</span></button>
-                          {chips.map(c => (
+                      <div className="lc-ov-list">
+                        <div className="lc-ov-list-head">
+                          <span className="lc-ov-list-title">{t('ov.list.title')}</span>
+                          <span className="lc-ov-list-count">{listTotal}</span>
+                          {pick !== null && (
                             <button
-                              key={c.key}
                               type="button"
-                              className={`lc-ov-chip${group === c.key ? ' lc-ov-chip-on' : ''}`}
-                              onClick={() => { setGroup(group === c.key ? null : c.key) }}
-                            >{c.key === UNGROUPED_KEY ? t('ov.group.ungrouped') : c.key}<span className="lc-ov-chip-n">{c.count}</span></button>
-                          ))}
-                        </div>
-                      )}
-
-                      {pageLoading ? (
-                        <div className="lc-ov-grid" aria-hidden="true">
-                          {SESSION_SKELETON.map(i => <div key={i} className="lc-card lc-ov-skel-card" />)}
-                        </div>
-                      ) : rows.length === 0 ? (
-                        <div className="lc-empty">{t((summary?.sessionsTotal ?? 0) === 0 ? 'ov.list.empty' : 'ov.list.noMatch')}</div>
-                      ) : (
-                        <>
-                          <div className="lc-ov-grid">
-                            {rows.map(row => (
-                              <OverviewCard
-                                key={row.id}
-                                row={row}
-                                {...(row.group === undefined ? {} : { group: row.group })}
-                                costLabel={cardCostOf(row, currency)}
-                                now={nowForCards}
-                                onOpen={openOne}
-                              />
+                              className="lc-ov-day-chip"
+                              title={t(PICK_FILTER[pick.field].clear)}
+                              onClick={() => {
+                                setPick(null)
+                              }}
+                            >
+                              {t(PICK_FILTER[pick.field].label, { name: pick.name })} ×
+                            </button>
+                          )}
+                          <ClearableInput className="lc-ov-search" type="search" value={query} placeholder={t('ov.list.search')} clearLabel={t('field.clear')} onChange={setQuery} />
+                          <StepPick
+                            value={coverage}
+                            options={COVERAGE.map(c => ({ value: c, label: t(`ov.cover.${c}`) }))}
+                            ariaLabel={t('ov.cover.label')}
+                            onChange={next => {
+                              setCoverage(next as OverviewCoverage)
+                            }}
+                          />
+                          <div className="lc-gran" role="group" aria-label={t('ov.list.sortLabel')}>
+                            {SORTS.map(s => (
+                              <button
+                                key={s}
+                                type="button"
+                                className={`lc-gran-btn${sort === s ? ' lc-gran-on' : ''}`}
+                                aria-pressed={sort === s}
+                                onClick={() => {
+                                  setSort(s)
+                                }}
+                              >
+                                {t(`ov.list.sort.${s}`)}
+                              </button>
                             ))}
                           </div>
-                          {pageCount > 1 && (
-                            <div className="lc-ov-pager" role="navigation" aria-label={t('ov.list.pager')}>
+                        </div>
+
+                        {pageValue !== null && (
+                          <div className="lc-ov-groups" role="group" aria-label={t('ov.group.label')}>
+                            <button
+                              type="button"
+                              className={`lc-ov-chip${group === null ? ' lc-ov-chip-on' : ''}`}
+                              onClick={() => {
+                                setGroup(null)
+                              }}
+                            >
+                              {t('ov.group.all')}
+                              <span className="lc-ov-chip-n">{scopeTotal}</span>
+                            </button>
+                            {chips.map(c => (
                               <button
+                                key={c.key}
                                 type="button"
-                                className="lc-ov-pager-btn"
-                                disabled={pageIndex === 0}
-                                aria-label={t('ov.list.prev')}
-                                onClick={() => { setPage(pageIndex - 1) }}
-                              >‹</button>
-                              <span className="lc-ov-pager-n">{t('ov.list.page', { n: pageIndex + 1, total: pageCount })}</span>
-                              <button
-                                type="button"
-                                className="lc-ov-pager-btn"
-                                disabled={pageIndex === pageCount - 1}
-                                aria-label={t('ov.list.next')}
-                                onClick={() => { setPage(pageIndex + 1) }}
-                              >›</button>
+                                className={`lc-ov-chip${group === c.key ? ' lc-ov-chip-on' : ''}`}
+                                onClick={() => {
+                                  setGroup(group === c.key ? null : c.key)
+                                }}
+                              >
+                                {c.key === UNGROUPED_KEY ? t('ov.group.ungrouped') : c.key}
+                                <span className="lc-ov-chip-n">{c.count}</span>
+                              </button>
+                            ))}
+                          </div>
+                        )}
+
+                        {pageLoading ? (
+                          <div className="lc-ov-grid" aria-hidden="true">
+                            {SESSION_SKELETON.map(i => (
+                              <div key={i} className="lc-card lc-ov-skel-card" />
+                            ))}
+                          </div>
+                        ) : rows.length === 0 ? (
+                          <div className="lc-empty">{t((summary?.sessionsTotal ?? 0) === 0 ? 'ov.list.empty' : 'ov.list.noMatch')}</div>
+                        ) : (
+                          <>
+                            <div className="lc-ov-grid">
+                              {rows.map(row => (
+                                <OverviewCard
+                                  key={row.id}
+                                  row={row}
+                                  {...(row.group === undefined ? {} : { group: row.group })}
+                                  costLabel={cardCostOf(row, currency)}
+                                  now={nowForCards}
+                                  onOpen={openOne}
+                                />
+                              ))}
                             </div>
-                          )}
-                        </>
-                      )}
-                    </div>
-                  </>) : (<>
-                    <div className="lc-ov-tiles">
-                      <div className="lc-card lc-deferred-skeleton lc-ov-tile" aria-hidden="true" />
-                      <div className="lc-card lc-deferred-skeleton lc-ov-tile" aria-hidden="true" />
-                      <div className="lc-card lc-deferred-skeleton lc-ov-tile" aria-hidden="true" />
-                      <div className="lc-card lc-deferred-skeleton lc-ov-tile" aria-hidden="true" />
-                    </div>
-                    <div className="lc-ov-grid" aria-hidden="true">
-                      {SESSION_SKELETON.map(i => <div key={i} className="lc-card lc-ov-skel-card" />)}
-                    </div>
-                  </>)}
+                            {pageCount > 1 && (
+                              <div className="lc-ov-pager" role="navigation" aria-label={t('ov.list.pager')}>
+                                <button
+                                  type="button"
+                                  className="lc-ov-pager-btn"
+                                  disabled={pageIndex === 0}
+                                  aria-label={t('ov.list.prev')}
+                                  onClick={() => {
+                                    setPage(pageIndex - 1)
+                                  }}
+                                >
+                                  ‹
+                                </button>
+                                <span className="lc-ov-pager-n">{t('ov.list.page', { n: pageIndex + 1, total: pageCount })}</span>
+                                <button
+                                  type="button"
+                                  className="lc-ov-pager-btn"
+                                  disabled={pageIndex === pageCount - 1}
+                                  aria-label={t('ov.list.next')}
+                                  onClick={() => {
+                                    setPage(pageIndex + 1)
+                                  }}
+                                >
+                                  ›
+                                </button>
+                              </div>
+                            )}
+                          </>
+                        )}
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <div className="lc-ov-tiles">
+                        <div className="lc-card lc-deferred-skeleton lc-ov-tile" aria-hidden="true" />
+                        <div className="lc-card lc-deferred-skeleton lc-ov-tile" aria-hidden="true" />
+                        <div className="lc-card lc-deferred-skeleton lc-ov-tile" aria-hidden="true" />
+                        <div className="lc-card lc-deferred-skeleton lc-ov-tile" aria-hidden="true" />
+                      </div>
+                      <div className="lc-ov-grid" aria-hidden="true">
+                        {SESSION_SKELETON.map(i => (
+                          <div key={i} className="lc-card lc-ov-skel-card" />
+                        ))}
+                      </div>
+                    </>
+                  )}
                 </div>
               </>
             )}
@@ -511,7 +564,11 @@ export function makeOverviewPanel(
   }
 
   return function OverviewPanel(props: OverviewPanelProps): ReactElement | null {
-    return <ErrorBoundary><OverviewBody key={seatKeyOf(props)} {...props} /></ErrorBoundary>
+    return (
+      <ErrorBoundary>
+        <OverviewBody key={seatKeyOf(props)} {...props} />
+      </ErrorBoundary>
+    )
   }
 }
 

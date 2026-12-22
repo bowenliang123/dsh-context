@@ -1,9 +1,6 @@
+import { IconPanelLeftOutlineRegular, IconQueueOutlineRegular, IconRightUpOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives'
 import { memo, useEffect, useRef, type ReactElement } from 'react'
-import {
-  IconPanelLeftOutlineRegular,
-  IconQueueOutlineRegular,
-  IconRightUpOutlineRegular,
-} from '@deepseek-ai/dsh-client-ui-primitives'
+import type { FleetMessage } from '../../shared/types'
 import { previewOf, type CommsAgent, type CommsKindFilter } from '../commsModel'
 import type { CommsRow, FleetDelegationRow } from '../fleetDetail'
 import { agentPromptOf, type FleetDetailState } from '../fleetModel'
@@ -11,7 +8,6 @@ import { fmtDateTime } from '../format'
 import { pulseEventGroupOf, pulseEventRowsOf, type PulseTimelineItem } from '../pulseModel'
 import { scrollIntoViewIfPossible, scrollToPos, settleReveal } from '../revealScroll'
 import type { ViewKit } from '../viewkit'
-import type { FleetMessage } from '../../shared/types'
 import { ClearableInput } from './clearableInput'
 import { AgentAvatar, channelStyle } from './commsAgent'
 import { CommsEvent, CommsEventDetail, DelegationEvent } from './commsEvent'
@@ -66,14 +62,22 @@ function PulseDelegationDetail(props: PulseDelegationDetailProps): ReactElement 
         <span className="lc-comms-detail-time">{fmtDateTime(delegation.time)}</span>
         <span className="lc-comms-detail-seq">{t('fleet.comms.detail.seq', { n: delegation.seq })}</span>
         <span className="lc-comms-detail-actions">
-          <button type="button" className="lc-inspector-btn lc-comms-detail-close" aria-label={t('fleet.collapse')} onClick={props.onClose}>×</button>
+          <button type="button" className="lc-inspector-btn lc-comms-detail-close" aria-label={t('fleet.collapse')} onClick={props.onClose}>
+            ×
+          </button>
         </span>
       </div>
       <div className="lc-comms-detail-note">{t('fleet.pulse.delegationNote')}</div>
       <div className="lc-pulse-delegation-route">
-        <span><AgentAvatar agent={from} size="lg" t={t} /><b>{from.name}</b></span>
+        <span>
+          <AgentAvatar agent={from} size="lg" t={t} />
+          <b>{from.name}</b>
+        </span>
         <i>→</i>
-        <span><AgentAvatar agent={to} size="lg" t={t} /><b>{to.name}</b></span>
+        <span>
+          <AgentAvatar agent={to} size="lg" t={t} />
+          <b>{to.name}</b>
+        </span>
       </div>
       {delegation.label !== undefined ? (
         <section className="lc-comms-detail-section">
@@ -98,15 +102,35 @@ function PulseDelegationDetail(props: PulseDelegationDetailProps): ReactElement 
         </section>
       ) : null}
       <div className="lc-pulse-delegation-actions">
-        <button type="button" className="lc-inspector-btn" onClick={() => { props.onSelect(to.id) }}>
+        <button
+          type="button"
+          className="lc-inspector-btn"
+          onClick={() => {
+            props.onSelect(to.id)
+          }}
+        >
           {t(props.pinnedId === to.id ? 'fleet.comms.detail.unfilter' : 'fleet.comms.detail.filter')}
         </button>
         {delegation.mode !== 'external' ? (
           <>
-            <button type="button" className="lc-inspector-btn" aria-label={t('fleet.openSidebar')} onClick={() => { props.onOpen(to.id) }}>
+            <button
+              type="button"
+              className="lc-inspector-btn"
+              aria-label={t('fleet.openSidebar')}
+              onClick={() => {
+                props.onOpen(to.id)
+              }}
+            >
               <IconPanelLeftOutlineRegular size={11} />
             </button>
-            <button type="button" className="lc-inspector-btn" aria-label={t('fleet.open')} onClick={() => { props.onEnter(to.id) }}>
+            <button
+              type="button"
+              className="lc-inspector-btn"
+              aria-label={t('fleet.open')}
+              onClick={() => {
+                props.onEnter(to.id)
+              }}
+            >
               <IconRightUpOutlineRegular size={11} />
             </button>
           </>
@@ -151,13 +175,7 @@ export const PulseEvents = memo((props: PulseEventsProps): ReactElement => {
   for (const item of props.scopedEvents) counts[pulseEventGroupOf(item)] += 1
   const shown = props.selectedItem ?? (props.events.length > 0 ? props.events[0] : undefined)
   const full = shown?.kind === 'message' ? fullMessageOf(props.details, shown.row) : null
-  const geometry = useRowGeometry(
-    listRef,
-    props.events.length,
-    '.lc-comms-event',
-    `${props.kind}|${props.query}|${props.selectedAgent ?? ''}|${String(props.events.length)}`,
-    props.events.length > 0,
-  )
+  const geometry = useRowGeometry(listRef, props.events.length, '.lc-comms-event', `${props.kind}|${props.query}|${props.selectedAgent ?? ''}|${String(props.events.length)}`, props.events.length > 0)
   const windowed = geometry !== null
   const rows = useWindowedRows(listRef, props.events.length, geometry, windowed)
   const shownEvents = windowed ? props.events.slice(rows.from, rows.to + 1) : props.events
@@ -184,7 +202,10 @@ export const PulseEvents = memo((props: PulseEventsProps): ReactElement => {
       if (row === null) {
         if (estimateRef.current === selectedKey) return false
         estimateRef.current = selectedKey
-        const index = Math.max(0, props.events.findIndex(entry => entry.key === selectedKey))
+        const index = Math.max(
+          0,
+          props.events.findIndex(entry => entry.key === selectedKey),
+        )
         const target = index * rows.pitch
         if (Math.abs(list.scrollTop - target) <= 1) return false
         scrollToPos(list, { top: target })
@@ -199,13 +220,15 @@ export const PulseEvents = memo((props: PulseEventsProps): ReactElement => {
     settleReveal(list, align)
   }, [geometry, props.events, rows.from, rows.pitch, selectedKey])
   useEffect(() => {
-    if (selectedKey !== null)
-      scrollIntoViewIfPossible(inspectorRef.current, { block: 'nearest', behavior: 'smooth' })
+    if (selectedKey !== null) scrollIntoViewIfPossible(inspectorRef.current, { block: 'nearest', behavior: 'smooth' })
   }, [selectedKey])
   return (
     <section className="lc-card lc-pulse-events">
       <div className="lc-card-title">
-        <span className="lc-card-title-text"><IconQueueOutlineRegular size={14} />{t('fleet.pulse.events')}</span>
+        <span className="lc-card-title-text">
+          <IconQueueOutlineRegular size={14} />
+          {t('fleet.pulse.events')}
+        </span>
         <span className="lc-card-sub">{t('fleet.comms.filtered', { n: props.events.length, total: props.scopedEvents.length })}</span>
       </div>
       <div className="lc-fleet-toolbar lc-pulse-event-tools">
@@ -216,56 +239,52 @@ export const PulseEvents = memo((props: PulseEventsProps): ReactElement => {
               type="button"
               className={`lc-gran-btn${props.kind === kind ? ' lc-gran-on' : ''}`}
               aria-pressed={props.kind === kind}
-              onClick={() => { props.onKind(kind) }}
+              onClick={() => {
+                props.onKind(kind)
+              }}
             >
-              {t(`fleet.comms.kind.${kind}`)}<span className="lc-kind-n">{counts[kind]}</span>
+              {t(`fleet.comms.kind.${kind}`)}
+              <span className="lc-kind-n">{counts[kind]}</span>
             </button>
           ))}
         </div>
-        <ClearableInput
-          type="search"
-          className="lc-fleet-search lc-pulse-search"
-          placeholder={t('fleet.comms.search')}
-          clearLabel={t('field.clear')}
-          value={props.query}
-          onChange={props.onQuery}
-        />
-        {props.selectedAgent !== null ? (
-          <PulseSelectionPill agent={props.agentOf(props.selectedAgent)} onClear={props.onClearSelection} t={t} />
-        ) : null}
+        <ClearableInput type="search" className="lc-fleet-search lc-pulse-search" placeholder={t('fleet.comms.search')} clearLabel={t('field.clear')} value={props.query} onChange={props.onQuery} />
+        {props.selectedAgent !== null ? <PulseSelectionPill agent={props.agentOf(props.selectedAgent)} onClear={props.onClearSelection} t={t} /> : null}
       </div>
       <div className="lc-pulse-event-layout">
         <div className="lc-pulse-event-stream">
           {props.events.length === 0 ? <div className="lc-empty">{t(props.scopedEvents.length === 0 ? 'fleet.comms.empty' : 'fleet.comms.noMatch')}</div> : null}
           <ul className="lc-comms-list lc-pulse-event-list" ref={listRef} hidden={props.events.length === 0}>
             {windowed && rows.topPad > 0 ? <li aria-hidden="true" style={{ height: rows.topPad }} /> : null}
-            {shownEvents.map(item => item.kind === 'delegation' ? (
-              <DelegationEvent
-                key={item.key}
-                delegation={item.delegation}
-                agentOf={props.agentOf}
-                preview={delegationPreviewOf(props.details, item.delegation)}
-                open={shown?.key === item.key}
-                onToggle={() => {
-                  listClickRef.current = item.key
-                  props.onSelectDelegation(item.delegation)
-                }}
-                t={t}
-              />
-            ) : (
-              <CommsEvent
-                key={item.key}
-                row={item.row}
-                agentOf={props.agentOf}
-                open={shown?.key === item.key}
-                onToggle={() => {
-                  listClickRef.current = item.key
-                  props.onSelectEvent(item.row)
-                }}
-                full={shown?.key === item.key ? full : null}
-                t={t}
-              />
-            ))}
+            {shownEvents.map(item =>
+              item.kind === 'delegation' ? (
+                <DelegationEvent
+                  key={item.key}
+                  delegation={item.delegation}
+                  agentOf={props.agentOf}
+                  preview={delegationPreviewOf(props.details, item.delegation)}
+                  open={shown?.key === item.key}
+                  onToggle={() => {
+                    listClickRef.current = item.key
+                    props.onSelectDelegation(item.delegation)
+                  }}
+                  t={t}
+                />
+              ) : (
+                <CommsEvent
+                  key={item.key}
+                  row={item.row}
+                  agentOf={props.agentOf}
+                  open={shown?.key === item.key}
+                  onToggle={() => {
+                    listClickRef.current = item.key
+                    props.onSelectEvent(item.row)
+                  }}
+                  full={shown?.key === item.key ? full : null}
+                  t={t}
+                />
+              ),
+            )}
             {windowed && rows.bottomPad > 0 ? <li aria-hidden="true" style={{ height: rows.bottomPad }} /> : null}
           </ul>
         </div>
@@ -275,8 +294,7 @@ export const PulseEvents = memo((props: PulseEventsProps): ReactElement => {
               key={shown.key}
               delegation={shown.delegation}
               prompt={agentPromptOf(props.details, shown.delegation.to)}
-              promptPending={props.details.fullPending.has(shown.delegation.to)
-                || props.details.pending.has(shown.delegation.to)}
+              promptPending={props.details.fullPending.has(shown.delegation.to) || props.details.pending.has(shown.delegation.to)}
               agentOf={props.agentOf}
               rich={props.rich}
               pinnedId={props.selectedAgent}
@@ -301,13 +319,14 @@ export const PulseEvents = memo((props: PulseEventsProps): ReactElement => {
               rich={props.rich}
               t={t}
             />
-          ) : <div className="lc-pulse-inspector-empty">{t('fleet.pulse.selectEvent')}</div>}
+          ) : (
+            <div className="lc-pulse-inspector-empty">{t('fleet.pulse.selectEvent')}</div>
+          )}
         </div>
       </div>
       {props.events.length < props.scopedEvents.length || clipped > 0 || hidden > 0 ? (
         <div className="lc-comms-notes">
-          {props.events.length < props.scopedEvents.length
-            ? <span>{t('fleet.comms.filtered', { n: props.events.length, total: props.scopedEvents.length })}</span> : null}
+          {props.events.length < props.scopedEvents.length ? <span>{t('fleet.comms.filtered', { n: props.events.length, total: props.scopedEvents.length })}</span> : null}
           {clipped > 0 ? <span>{t('fleet.comms.clipped', { n: clipped })}</span> : null}
           {hidden > 0 ? <span>{t('fleet.comms.hidden', { n: hidden })}</span> : null}
         </div>

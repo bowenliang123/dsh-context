@@ -1,11 +1,26 @@
-import { act, createElement as h } from 'react'
 import assert from 'node:assert/strict'
+import { act, createElement as h } from 'react'
 import { afterEach, describe, test, vi } from 'vitest'
-import { makeBalanceCapsule } from '../../../src/client/components/balanceCapsule'
 import { PLATFORM_BALANCES_STORAGE_KEY, resetPlatformBalances } from '../../../src/client/balance'
+import { makeBalanceCapsule } from '../../../src/client/components/balanceCapsule'
 import { createContextSettings, type ContextSettings } from '../../../src/client/settings'
 import type { BalanceSource } from '../../../src/shared/types'
-import { assertElementCount, assertElementExists, assertElementMissing, assertElementTexts, click, flush, keydown, makeKit, mount, query, queryAll, text, type Mounted, assertElementText } from '../helpers/kit'
+import {
+  assertElementCount,
+  assertElementExists,
+  assertElementMissing,
+  assertElementTexts,
+  click,
+  flush,
+  keydown,
+  makeKit,
+  mount,
+  query,
+  queryAll,
+  text,
+  type Mounted,
+  assertElementText,
+} from '../helpers/kit'
 
 const ACCOUNT = {
   isAvailable: true,
@@ -29,10 +44,7 @@ function stubRoute(value: unknown, ok = true): void {
   vi.stubGlobal('fetch', async () => ({ ok, json: async () => ({ ok: true, value }) }))
 }
 
-function settingsWith(
-  source: BalanceSource = 'account',
-  over: { writable?: boolean; status?: string } = {},
-): { settings: ContextSettings; sets: { field: string; value: unknown }[] } {
+function settingsWith(source: BalanceSource = 'account', over: { writable?: boolean; status?: string } = {}): { settings: ContextSettings; sets: { field: string; value: unknown }[] } {
   const settings = createContextSettings()
   const sets: { field: string; value: unknown }[] = []
   settings.attach({
@@ -98,7 +110,9 @@ afterEach(() => {
 describe('availability and labels', () => {
   test('nothing renders while the first read is pending', async () => {
     let release!: () => void
-    const gate = new Promise<void>(resolve => { release = resolve })
+    const gate = new Promise<void>(resolve => {
+      release = resolve
+    })
     vi.stubGlobal('fetch', async () => {
       await gate
       return { ok: true, json: async () => ({ ok: true, value: REPORT }) }
@@ -167,23 +181,13 @@ describe('availability and labels', () => {
   })
 
   test('an arm with an unknown currency shows the code-prefixed figure', async () => {
-    const { m } = await open({
-      value: { account: { isAvailable: true, balances: [{ currency: 'EUR', total: 5, granted: 0, toppedUp: 5 }] }, api: null },
-    })
+    const { m } = await open({ value: { account: { isAvailable: true, balances: [{ currency: 'EUR', total: 5, granted: 0, toppedUp: 5 }] }, api: null } })
     assertElementText(m.container, '.lc-ov-balance-value', 'EUR 5.00')
     await m.unmount()
   })
 
   test('sub-cent balances are cut to cents like Platform and the total equals the shown parts', async () => {
-    const { m } = await open({
-      value: {
-        account: {
-          isAvailable: true,
-          balances: [{ currency: 'CNY', total: 2235.28220736, granted: 2215.46223948, toppedUp: 19.81996788 }],
-        },
-        api: null,
-      },
-    })
+    const { m } = await open({ value: { account: { isAvailable: true, balances: [{ currency: 'CNY', total: 2235.28220736, granted: 2215.46223948, toppedUp: 19.81996788 }] }, api: null } })
     assertElementText(m.container, '.lc-ov-balance-value', '¥2235.27')
     await openPanel(m)
     assert.deepEqual(rowValues(options()[0]), ['¥2235.27', '¥19.81', '¥2215.46'])
@@ -191,24 +195,14 @@ describe('availability and labels', () => {
   })
 
   test('exact-cent amounts are not cut down by binary floating point', async () => {
-    const { m } = await open({
-      value: {
-        account: { isAvailable: true, balances: [{ currency: 'CNY', total: 20.1, granted: 0.29, toppedUp: 19.81 }] },
-        api: null,
-      },
-    })
+    const { m } = await open({ value: { account: { isAvailable: true, balances: [{ currency: 'CNY', total: 20.1, granted: 0.29, toppedUp: 19.81 }] }, api: null } })
     await openPanel(m)
     assert.deepEqual(rowValues(options()[0]), ['¥20.10', '¥19.81', '¥0.29'])
     await m.unmount()
   })
 
   test('a large exact-cent balance is not cut down by fractional-number multiplication', async () => {
-    const { m } = await open({
-      value: {
-        account: { isAvailable: true, balances: [{ currency: 'CNY', total: 262144.04, granted: 262144.04, toppedUp: 0 }] },
-        api: null,
-      },
-    })
+    const { m } = await open({ value: { account: { isAvailable: true, balances: [{ currency: 'CNY', total: 262144.04, granted: 262144.04, toppedUp: 0 }] }, api: null } })
     assertElementText(m.container, '.lc-ov-balance-value', '¥262144.04')
     await openPanel(m)
     assert.deepEqual(rowValues(options()[0]), ['¥262144.04', '¥0.00', '¥262144.04'])
@@ -220,12 +214,7 @@ describe('availability and labels', () => {
       { currency: 'CNY', total: 0.009999999999, granted: 0.009999999999, toppedUp: 0 },
       { currency: 'USD', total: 1e-8, granted: 0, toppedUp: 1e-8 },
     ]
-    const { m } = await open({
-      value: {
-        account: { isAvailable: true, balances },
-        api: { isAvailable: true, balances },
-      },
-    })
+    const { m } = await open({ value: { account: { isAvailable: true, balances }, api: { isAvailable: true, balances } } })
     assertElementText(m.container, '.lc-ov-balance-value', '<¥0.01 + <$0.01')
     await openPanel(m)
     const rows = ['<¥0.01 + <$0.01', '¥0.00 + <$0.01', '<¥0.01 + $0.00']
@@ -240,12 +229,7 @@ describe('availability and labels', () => {
       { currency: 'CNY', total: 0.009 + 0.001, granted: 0.009, toppedUp: 0.001 },
       { currency: 'USD', total: 0.009999999999, granted: 0.006, toppedUp: 0.003999999999 },
     ]
-    const { m } = await open({
-      value: {
-        account: { isAvailable: true, balances },
-        api: { isAvailable: true, balances },
-      },
-    })
+    const { m } = await open({ value: { account: { isAvailable: true, balances }, api: { isAvailable: true, balances } } })
     assertElementText(m.container, '.lc-ov-balance-value', '¥0.01 + <$0.01')
     await openPanel(m)
     const rows = ['¥0.01 + <$0.01', '<¥0.01 + <$0.01', '<¥0.01 + <$0.01']
@@ -266,8 +250,14 @@ describe('the dropdown', () => {
     assert.equal(shown.getAttribute('aria-label'), 'DeepSeek balance')
     const cards = options()
     assert.equal(cards.length, 2)
-    assert.deepEqual(cards.map(card => query(card, '.lc-bal-option-name').textContent), ['DeepSeek account balance', 'DeepSeek API balance'])
-    assert.deepEqual(cards.map(card => card.getAttribute('aria-pressed')), ['true', 'false'])
+    assert.deepEqual(
+      cards.map(card => query(card, '.lc-bal-option-name').textContent),
+      ['DeepSeek account balance', 'DeepSeek API balance'],
+    )
+    assert.deepEqual(
+      cards.map(card => card.getAttribute('aria-pressed')),
+      ['true', 'false'],
+    )
     assert.deepEqual(rowValues(cards[0]), ['¥110.00 + $12.50', '¥100.00 + $10.00', '¥10.00 + $2.50'])
     assert.deepEqual(rowValues(cards[1]), ['¥90.00 + $20.00', '¥70.00 + $15.00', '¥20.00 + $5.00'])
     assertElementCount(cards[0], '.lc-bal-option-check', 1, 'the shown arm carries the check')
@@ -337,21 +327,31 @@ describe('the dropdown', () => {
     assert.equal(panel(), null, 'Escape closes the panel')
 
     await openPanel(m)
-    await act(async () => { panel()!.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true })) })
+    await act(async () => {
+      panel()!.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }))
+    })
     assert.ok(panel() !== null, 'a press inside the portaled panel keeps it open')
 
-    await act(async () => { window.dispatchEvent(new MouseEvent('pointerdown')) })
+    await act(async () => {
+      window.dispatchEvent(new MouseEvent('pointerdown'))
+    })
     assert.ok(panel() !== null, 'an event with no node target is ignored')
 
-    await act(async () => { document.body.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true })) })
+    await act(async () => {
+      document.body.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }))
+    })
     assert.equal(panel(), null, 'a press outside closes it')
 
     await openPanel(m)
-    await act(async () => { window.dispatchEvent(new Event('scroll')) })
+    await act(async () => {
+      window.dispatchEvent(new Event('scroll'))
+    })
     assert.equal(panel(), null, 'a scroll retracts the panel')
 
     await openPanel(m)
-    await act(async () => { window.dispatchEvent(new Event('resize')) })
+    await act(async () => {
+      window.dispatchEvent(new Event('resize'))
+    })
     assert.equal(panel(), null, 'a resize retracts the panel')
     await m.unmount()
   })
@@ -369,8 +369,7 @@ describe('the dropdown', () => {
     try {
       const { m } = await open()
       const rect = { left: 800, right: 900, top: 680, bottom: 700 }
-      pill(m).getBoundingClientRect = () =>
-        ({ ...rect, x: rect.left, y: rect.top, width: 100, height: 20, toJSON: () => '' })
+      pill(m).getBoundingClientRect = () => ({ ...rect, x: rect.left, y: rect.top, width: 100, height: 20, toJSON: () => '' })
 
       const shown = await openPanel(m)
       assert.notEqual(shown.style.visibility, 'hidden', 'measured before paint, so no hidden stage is left')
@@ -397,7 +396,9 @@ describe('data freshness', () => {
     globalThis.localStorage.setItem(PLATFORM_BALANCES_STORAGE_KEY, JSON.stringify({ at: Date.now(), balances: REPORT }))
     const fresh = { account: null, api: { isAvailable: true, balances: [{ currency: 'USD', total: 9.99, granted: 0.99, toppedUp: 9 }] } }
     let release!: () => void
-    const gate = new Promise<void>(resolve => { release = resolve })
+    const gate = new Promise<void>(resolve => {
+      release = resolve
+    })
     vi.stubGlobal('fetch', async () => {
       await gate
       return { ok: true, json: async () => ({ ok: true, value: fresh }) }
@@ -414,7 +415,9 @@ describe('data freshness', () => {
 
   test('a reopen inside the read window joins it and settles on the landing figure (issue #82)', async () => {
     let release!: () => void
-    const gate = new Promise<void>(resolve => { release = resolve })
+    const gate = new Promise<void>(resolve => {
+      release = resolve
+    })
     vi.stubGlobal('fetch', async () => {
       await gate
       return { ok: true, json: async () => ({ ok: true, value: REPORT }) }
@@ -435,7 +438,9 @@ describe('data freshness', () => {
   test('the report emptying while the panel is open hides the pill on the next landing', async () => {
     globalThis.localStorage.setItem(PLATFORM_BALANCES_STORAGE_KEY, JSON.stringify({ at: Date.now(), balances: REPORT }))
     let release!: () => void
-    const gate = new Promise<void>(resolve => { release = resolve })
+    const gate = new Promise<void>(resolve => {
+      release = resolve
+    })
     vi.stubGlobal('fetch', async () => {
       await gate
       return { ok: true, json: async () => ({ ok: true, value: { account: null, api: null } }) }

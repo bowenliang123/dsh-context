@@ -1,22 +1,61 @@
-import { act, createElement as h, useState } from 'react'
 import assert from 'node:assert/strict'
+import { act, createElement as h, useState } from 'react'
 import { afterEach, beforeEach, describe, test, vi } from 'vitest'
 import { makeOverviewPanel } from '../../../src/client/components/overviewPanel'
-import { makeCtx, openPanel, propsOf, settingsWith } from './overviewPanelHarness'
 import { resetInvalidations } from '../../../src/client/invalidation'
-import { createContextSettings, type ContextSettings } from '../../../src/client/settings'
-import type { DefaultOverviewRange } from '../../../src/shared/types'
-import { shiftDayKey } from '../../../src/shared/days'
-import { TestClientCtx, asClientCtx } from '../helpers/harness'
-import { assertElementAttribute, assertElementHasClasses, assertElementCount, assertElementExists, assertElementMissing, assertElementText, assertElementTexts, assertTextIncludesAll, textOfElement, textsOfElements, click, flush, hover, makeKit, mount, query, queryAll, settle, text, typeText, unhover, type Mounted } from '../helpers/kit'
-import {
-  NOW, TODAY, YESTERDAY, panelDaysValue as daysValueFor, panelRows, panelRowsWithArchivedBeta,
-  panelSessionsSnapshot as sessionsSnapshot, panelSummaryRaw as summaryRaw, panelSummaryValue as summaryValueFor, scopeOf,
-  panelPageValue as pageValueFor, panelTallies as talliesValue,
-  hookOf, panelTalliesZero as talliesZero, pinCurrentSession, stubPanelRoutes as stubRoutes, overviewBodies,
-  calendarDay, cardsOf, cardWith, miniValues,
-} from '../overview.fixtures'
 import { dayRangeWindow } from '../../../src/client/overview'
+import { createContextSettings, type ContextSettings } from '../../../src/client/settings'
+import { shiftDayKey } from '../../../src/shared/days'
+import type { DefaultOverviewRange } from '../../../src/shared/types'
+import { TestClientCtx, asClientCtx } from '../helpers/harness'
+import {
+  assertElementAttribute,
+  assertElementHasClasses,
+  assertElementCount,
+  assertElementExists,
+  assertElementMissing,
+  assertElementText,
+  assertElementTexts,
+  assertTextIncludesAll,
+  textOfElement,
+  textsOfElements,
+  click,
+  flush,
+  hover,
+  makeKit,
+  mount,
+  query,
+  queryAll,
+  settle,
+  text,
+  typeText,
+  unhover,
+  type Mounted,
+} from '../helpers/kit'
+import {
+  NOW,
+  TODAY,
+  YESTERDAY,
+  panelDaysValue as daysValueFor,
+  panelRows,
+  panelRowsWithArchivedBeta,
+  panelSessionsSnapshot as sessionsSnapshot,
+  panelSummaryRaw as summaryRaw,
+  panelSummaryValue as summaryValueFor,
+  scopeOf,
+  panelPageValue as pageValueFor,
+  panelTallies as talliesValue,
+  hookOf,
+  panelTalliesZero as talliesZero,
+  pinCurrentSession,
+  stubPanelRoutes as stubRoutes,
+  overviewBodies,
+  calendarDay,
+  cardsOf,
+  cardWith,
+  miniValues,
+} from '../overview.fixtures'
+import { makeCtx, openPanel, propsOf, settingsWith } from './overviewPanelHarness'
 
 function bodyOf(calls: readonly RequestCall[], part: string): Record<string, unknown>[] {
   return overviewBodies(calls as never, part)
@@ -41,17 +80,19 @@ function skillsBodyOf(calls: readonly RequestCall[]): Record<string, unknown> {
   return last
 }
 
-function writableSettings(range: DefaultOverviewRange = '30d', writable = true): {
-  settings: ContextSettings
-  sets: { field: string; value: unknown }[]
-} {
+function writableSettings(range: DefaultOverviewRange = '30d', writable = true): { settings: ContextSettings; sets: { field: string; value: unknown }[] } {
   let value: Record<string, unknown> = { defaultOverviewRange: range }
   const listeners = new Set<() => void>()
   const sets: { field: string; value: unknown }[] = []
   const settings = createContextSettings()
   settings.attach({
     getSnapshot: () => ({ status: 'ready', value, writable }),
-    subscribe: listener => { listeners.add(listener); return () => { listeners.delete(listener) } },
+    subscribe: listener => {
+      listeners.add(listener)
+      return () => {
+        listeners.delete(listener)
+      }
+    },
     set: async (field, next) => {
       sets.push({ field, value: next })
       value = { ...value, [field]: next }
@@ -77,7 +118,12 @@ describe('OverviewPanel', () => {
   test('the host summary paints the KPI band, the host page draws the grid, and the host tallies feed the tiles', async () => {
     let pulls = 0
     const calls = stubRoutes()
-    const ctx = makeCtx({ refresh: () => { pulls++; return Promise.resolve() } })
+    const ctx = makeCtx({
+      refresh: () => {
+        pulls++
+        return Promise.resolve()
+      },
+    })
     const { m } = await openPanel(ctx)
     assert.equal(pulls, 0, 'the panel reads the live session store without re-listing the corpus')
     assert.equal(calls.filter(c => c.route.endsWith('/snapshot')).length, 0, 'the panel never reads the snapshot route')
@@ -88,8 +134,14 @@ describe('OverviewPanel', () => {
     assert.deepEqual(bodyOf(calls, 'projects')[0], { part: 'projects' })
     const tallyBodies = bodyOf(calls, 'tally')
     assert.equal(tallyBodies.length, 3, 'skills, tools, and commands each read their own tally')
-    assert.deepEqual(tallyBodies.map(body => body.tally), ['skills', 'tools', 'cmds'])
-    assert.ok(tallyBodies.every(body => body.scope === undefined), 'tallies no longer carry a list scope')
+    assert.deepEqual(
+      tallyBodies.map(body => body.tally),
+      ['skills', 'tools', 'cmds'],
+    )
+    assert.ok(
+      tallyBodies.every(body => body.scope === undefined),
+      'tallies no longer carry a list scope',
+    )
     assert.ok(text(m.container).includes('Context Insights'))
     const scrollRows = [...query(m.container, '.lc-ov-pagecontent').children].map(el => el.className.split(' ')[0])
     assert.deepEqual(scrollRows, ['lc-ov-pagehead', 'lc-ov-first', 'lc-ov-stats', 'lc-ov-body'])
@@ -129,13 +181,20 @@ describe('OverviewPanel', () => {
 
   test('the KPI band dashes until the summary lands; the page drives the list and its cost labels meanwhile', async () => {
     let releaseSummary: ((value: unknown) => void) | null = null
-    stubRoutes({ summary: () => new Promise<unknown>(resolve => { releaseSummary = resolve }) })
+    stubRoutes({
+      summary: () =>
+        new Promise<unknown>(resolve => {
+          releaseSummary = resolve
+        }),
+    })
     const { m } = await openPanel(makeCtx())
     const page = query(m.container, '.lc-ov-page')
     assert.equal(page.getAttribute('aria-busy'), 'true')
     assert.ok(page.className.includes('lc-ov-busy'))
     assertElementTexts(m.container, '.lc-stat-value', ['—', '—', '—', '—', '—', '—'])
-    await act(async () => { releaseSummary?.(summaryValueFor({ scope: { range: '30d', coverage: 'all' } })) })
+    await act(async () => {
+      releaseSummary?.(summaryValueFor({ scope: { range: '30d', coverage: 'all' } }))
+    })
     await flush()
     await settle(1)
     assert.equal(page.getAttribute('aria-busy'), null)
@@ -228,7 +287,14 @@ describe('OverviewPanel', () => {
     const opened: string[] = []
     const calls = stubRoutes({ rows: panelRowsWithArchivedBeta() })
     const ctx = new TestClientCtx({
-      services: { uiWorkspace: { openSession: (id: string) => { opened.push(id) } }, sessions: {} },
+      services: {
+        uiWorkspace: {
+          openSession: (id: string) => {
+            opened.push(id)
+          },
+        },
+        sessions: {},
+      },
     })
     const { m } = await openPanel(ctx)
     assertElementText(m.container, '.lc-stat-label', 'Sessions')
@@ -279,17 +345,22 @@ describe('OverviewPanel', () => {
     let ready = false
     let notify: (() => void) | undefined
     settings.attach({
-      getSnapshot: () => ready
-        ? { status: 'ready', value: { defaultOverviewRange: '7d' }, writable: true }
-        : { status: 'loading', value: {}, writable: false },
-      subscribe: listener => { notify = listener; return () => { notify = undefined } },
+      getSnapshot: () => (ready ? { status: 'ready', value: { defaultOverviewRange: '7d' }, writable: true } : { status: 'loading', value: {}, writable: false }),
+      subscribe: listener => {
+        notify = listener
+        return () => {
+          notify = undefined
+        }
+      },
       set: () => Promise.resolve(),
     })
     const late = await openPanel(makeCtx(), {}, settings)
     const lateButtons = queryAll<HTMLButtonElement>(late.m.container, '.lc-ov-range .lc-gran-btn')
     assert.ok(lateButtons[2].className.includes('lc-gran-on'), 'the schema default opens while settings load')
     ready = true
-    await act(async () => { notify?.() })
+    await act(async () => {
+      notify?.()
+    })
     assert.ok(lateButtons[1].className.includes('lc-gran-on'), 'the served default takes over once it lands')
     assert.ok(!lateButtons[2].className.includes('lc-gran-on'))
     await late.m.unmount()
@@ -344,7 +415,9 @@ describe('OverviewPanel', () => {
     loading.attach({
       getSnapshot: () => ({ status: 'loading', value: {}, writable: false }),
       subscribe: () => () => {},
-      set: () => { throw new Error('a loading form must never be written') },
+      set: () => {
+        throw new Error('a loading form must never be written')
+      },
     })
     const loadingPanel = await openPanel(makeCtx(), {}, loading)
     const loadingButtons = queryAll<HTMLButtonElement>(loadingPanel.m.container, '.lc-ov-range .lc-gran-btn')
@@ -354,7 +427,11 @@ describe('OverviewPanel', () => {
   })
 
   test('a failed page read shows the unavailable note while the summary and days keep loading', async () => {
-    const calls = stubRoutes({ page: () => { throw new Error('page down') } })
+    const calls = stubRoutes({
+      page: () => {
+        throw new Error('page down')
+      },
+    })
     const { m } = await openPanel(makeCtx())
     assert.ok(text(m.container).includes('The session list is unavailable'))
     assertElementCount(m.container, '.lc-ov-kpi', 0)
@@ -398,16 +475,19 @@ describe('OverviewPanel', () => {
     await settle(5)
     const pickedWindow = dayRangeWindow({ from: YESTERDAY, to: TODAY })
     assert.ok(pickedWindow !== null)
-    assert.deepEqual(lastBodyOf(calls, 'page').scope, {
-      range: { start: pickedWindow.start, end: pickedWindow.end },
-      calendar: { from: YESTERDAY, to: TODAY },
-      coverage: 'all',
-    }, 'the page request carries both the legacy bounds and host calendar keys')
+    assert.deepEqual(
+      lastBodyOf(calls, 'page').scope,
+      { range: { start: pickedWindow.start, end: pickedWindow.end }, calendar: { from: YESTERDAY, to: TODAY }, coverage: 'all' },
+      'the page request carries both the legacy bounds and host calendar keys',
+    )
     assertElementHasClasses(calendar.m.container, '.lc-dp-trigger', ['lc-dp-trigger-on'], 'the chip carries the picked range')
     assertElementTexts(calendar.m.container, '.lc-dp-trigger .lc-dp-half', [YESTERDAY, TODAY], 'the head names both ends, start first')
     assert.equal(cardsOf(calendar.m.container).length, 2)
     assertElementText(calendar.m.container, '.lc-stat-value', '2', 'the host summary takes the picked window')
-    assert.ok(calendarButtons.every(b => !b.className.includes('lc-gran-on')), 'a picked range and a preset are never both lit')
+    assert.ok(
+      calendarButtons.every(b => !b.className.includes('lc-gran-on')),
+      'a picked range and a preset are never both lit',
+    )
     await click(calendarButtons[2])
     await settle(5)
     assert.equal(cardsOf(calendar.m.container).length, 2, 'the preset leaves the stale session out again')
@@ -426,12 +506,7 @@ describe('OverviewPanel', () => {
   })
 
   test('the head names the window the host reports, so the span matches the billed days', async () => {
-    stubRoutes({
-      summary: body => ({
-        ...summaryValueFor(body),
-        summary: summaryRaw({ window: { start: 0, end: 1, from: '2026-11-23', to: '2026-11-29' } }),
-      }),
-    })
+    stubRoutes({ summary: body => ({ ...summaryValueFor(body), summary: summaryRaw({ window: { start: 0, end: 1, from: '2026-11-23', to: '2026-11-29' } }) }) })
     const { m } = await openPanel(makeCtx())
     assertElementTexts(m.container, '.lc-dp-half', ['2026-11-23', '2026-11-29'])
     await m.unmount()
@@ -465,20 +540,20 @@ describe('OverviewPanel', () => {
     await m.unmount()
 
     const metric = await openPanel(ctx)
-    const todayCellClass = (): string | undefined =>
-      queryAll<HTMLButtonElement>(metric.m.container, 'button.lc-heat-cell')
-        .find(c => c.getAttribute('aria-label')?.startsWith(TODAY))?.className
+    const todayCellClass = (): string | undefined => queryAll<HTMLButtonElement>(metric.m.container, 'button.lc-heat-cell').find(c => c.getAttribute('aria-label')?.startsWith(TODAY))?.className
     assert.ok(todayCellClass()?.includes('lc-heat-4'), 'tokens mode (default): today holds the hosted token peak')
     const metricButtons = queryAll<HTMLButtonElement>(metric.m.container, '.lc-heat-ctl .lc-gran-btn')
-    assert.deepEqual(metricButtons.map(b => b.textContent), ['Sessions', 'Tokens'])
+    assert.deepEqual(
+      metricButtons.map(b => b.textContent),
+      ['Sessions', 'Tokens'],
+    )
     assert.ok(metricButtons[1].className.includes('lc-gran-on'), 'tokens starts selected')
     await click(metricButtons[0])
     const after = queryAll<HTMLButtonElement>(metric.m.container, '.lc-heat-ctl .lc-gran-btn')
     assert.ok(after[0].className.includes('lc-gran-on'), 'the click selects sessions')
     assert.ok(!after[1].className.includes('lc-gran-on'))
     assert.ok(todayCellClass()?.includes('lc-heat-2'), 'sessions mode re-prices today down its own scale')
-    const cell = queryAll<HTMLButtonElement>(metric.m.container, 'button.lc-heat-cell')
-      .find(c => c.getAttribute('aria-label')?.startsWith(TODAY))
+    const cell = queryAll<HTMLButtonElement>(metric.m.container, 'button.lc-heat-cell').find(c => c.getAttribute('aria-label')?.startsWith(TODAY))
     assert.ok(cell !== undefined)
     await act(async () => {
       cell.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }))
@@ -542,12 +617,17 @@ describe('OverviewPanel', () => {
   test('a skill catalog that lands after unmount never paints, and a current id without a cwd reads the catalog by session', async () => {
     let releaseSkills: ((value: unknown) => void) | null = null
     const gatedCalls = stubRoutes({
-      skills: () => new Promise<unknown>(resolve => { releaseSkills = resolve }),
+      skills: () =>
+        new Promise<unknown>(resolve => {
+          releaseSkills = resolve
+        }),
     })
     const { m } = await openPanel(makeCtx())
     assert.deepEqual(skillsBodyOf(gatedCalls), { cwd: '/repo/alpha', sessionId: 'a' })
     await m.unmount()
-    await act(async () => { releaseSkills?.({ skills: [{ name: 'tdd', path: '/p/tdd/SKILL.md' }] }) })
+    await act(async () => {
+      releaseSkills?.({ skills: [{ name: 'tdd', path: '/p/tdd/SKILL.md' }] })
+    })
     await flush()
 
     const noCwdCalls = stubRoutes()
@@ -603,17 +683,7 @@ describe('OverviewPanel', () => {
     await m.unmount()
 
     const ids = Array.from({ length: 30 }, (_, i) => `s${i}`)
-    const pagedRows = ids.map((id, i) => ({
-      id,
-      title: `session ${i}`,
-      updatedAt: NOW - i * 60_000,
-      tokens: 0,
-      turns: 0,
-      parts: [],
-      total: 0,
-      costUsd: null,
-      activeDays: [TODAY],
-    }))
+    const pagedRows = ids.map((id, i) => ({ id, title: `session ${i}`, updatedAt: NOW - i * 60_000, tokens: 0, turns: 0, parts: [], total: 0, costUsd: null, activeDays: [TODAY] }))
     const pagedCalls = stubRoutes({ rows: pagedRows })
     const paged = await openPanel(ctx, { useSessions: hookOf({ ids, byId: {}, phase: 'ready' }) })
     assert.equal(cardsOf(paged.m.container).length, 12, 'the first page caps at 12 cards')
@@ -646,7 +716,10 @@ describe('OverviewPanel', () => {
     const calls = stubRoutes()
     const { m } = await openPanel(makeCtx())
     const chips = queryAll<HTMLButtonElement>(m.container, '.lc-ov-chip')
-    assert.deepEqual(chips.map(c => c.textContent), ['All2', 'workspace-one1', 'Ungrouped1'])
+    assert.deepEqual(
+      chips.map(c => c.textContent),
+      ['All2', 'workspace-one1', 'Ungrouped1'],
+    )
     await click(chips[1])
     await settle(5)
     assert.equal(scopeOf(lastBodyOf(calls, 'page')).group, 'workspace-one')
@@ -675,7 +748,10 @@ describe('OverviewPanel', () => {
     await typeText(query<HTMLInputElement>(m.container, 'input.lc-ov-search'), 'zzz')
     await settle(5)
     const phantom = queryAll<HTMLButtonElement>(m.container, '.lc-ov-chip')
-    assert.deepEqual(phantom.map(c => c.textContent), ['All0', 'workspace-one0'])
+    assert.deepEqual(
+      phantom.map(c => c.textContent),
+      ['All0', 'workspace-one0'],
+    )
     assert.ok(phantom[1].className.includes('lc-ov-chip-on'))
     assert.equal(cardsOf(m.container).length, 0)
     await m.unmount()
@@ -683,11 +759,7 @@ describe('OverviewPanel', () => {
 
   test('every project renders in the scrollable tile body', async () => {
     stubRoutes({
-      projects: () => ({
-        revision: 'rev-projects',
-        pricingReady: true,
-        projects: Array.from({ length: 25 }, (_, index) => ({ key: `project-${index}`, tokens: 100 - index, sessions: 1 })),
-      }),
+      projects: () => ({ revision: 'rev-projects', pricingReady: true, projects: Array.from({ length: 25 }, (_, index) => ({ key: `project-${index}`, tokens: 100 - index, sessions: 1 })) }),
     })
     const { m } = await openPanel(makeCtx())
     const project = queryAll(m.container, '.lc-ov-tiles > .lc-card')[0]
@@ -726,7 +798,9 @@ describe('OverviewPanel', () => {
         pageCalls++
         if (pageCalls === 1) return pageValueFor(body, rows)
         pendingBody = body
-        return new Promise<unknown>(resolve => { release = resolve })
+        return new Promise<unknown>(resolve => {
+          release = resolve
+        })
       },
     })
     const { m } = await openPanel(makeCtx())
@@ -739,7 +813,9 @@ describe('OverviewPanel', () => {
     assertElementCount(m.container, '.lc-ov-skel-card', 0, 'no skeleton replaces the painted grid')
     assertElementCount(m.container, '.lc-ov-chip', 3, 'the chips row stays painted')
     assert.ok(pendingBody !== null)
-    await act(async () => { release?.(pageValueFor(pendingBody!, rows)) })
+    await act(async () => {
+      release?.(pageValueFor(pendingBody!, rows))
+    })
     await settle(5)
     assert.equal(cardsOf(m.container).length, 1)
     await m.unmount()
@@ -751,8 +827,16 @@ describe('OverviewPanel', () => {
     const bundles: string[] = []
     const ctx = new TestClientCtx({
       services: {
-        uiWorkspace: { openSession: (id: string) => { opened.push(id) } },
-        pluginNavigation: { openBundle: (name: string) => { bundles.push(name) } },
+        uiWorkspace: {
+          openSession: (id: string) => {
+            opened.push(id)
+          },
+        },
+        pluginNavigation: {
+          openBundle: (name: string) => {
+            bundles.push(name)
+          },
+        },
         sessions: {},
       },
     })
@@ -775,7 +859,11 @@ describe('OverviewPanel', () => {
     stubRoutes({ days: () => daysValueFor() })
     const ctx = makeCtx()
     pinCurrentSession(null)
-    const hostile = await openPanel(ctx, { useSessions: () => { throw new Error('boom') } })
+    const hostile = await openPanel(ctx, {
+      useSessions: () => {
+        throw new Error('boom')
+      },
+    })
     assert.equal(cardsOf(hostile.m.container).length, 2, 'a hostile sessions seat never blocks the hosted list')
     assertElementCount(hostile.m.container, '.lc-ov-current', 0)
     await hostile.m.unmount()
@@ -786,22 +874,20 @@ describe('OverviewPanel', () => {
         revision: 's1',
         pricingReady: true,
         summary: summaryRaw({
-          sessions: 1, sessionsTotal: 1, tokens: 0, turns: 0, costUsd: null, costSessions: 0, usageSessions: 0,
-          cacheHit: null, tokenParts: null, timing: null,
+          sessions: 1,
+          sessionsTotal: 1,
+          tokens: 0,
+          turns: 0,
+          costUsd: null,
+          costSessions: 0,
+          usageSessions: 0,
+          cacheHit: null,
+          tokenParts: null,
+          timing: null,
           windowTiming: { calls: 0, toolCalls: 0, toolsMs: 0, activeMs: 0 },
         }),
       }),
-      rows: [{
-        id: 'x',
-        title: 'plain session',
-        updatedAt: NOW - 1000,
-        tokens: 0,
-        turns: 0,
-        parts: [],
-        total: 0,
-        costUsd: null,
-        activeDays: [TODAY],
-      }],
+      rows: [{ id: 'x', title: 'plain session', updatedAt: NOW - 1000, tokens: 0, turns: 0, parts: [], total: 0, costUsd: null, activeDays: [TODAY] }],
     })
     const noTimeline = await openPanel(ctx)
     assert.ok(text(noTimeline.m.container).includes('No context data yet'))
@@ -845,13 +931,7 @@ describe('OverviewPanel', () => {
     assert.ok(values[2].startsWith('¥'), 'CNY under the zh locale')
     await m.unmount()
 
-    const bare = {
-      locale: {
-        register: () => () => {},
-        bind: () => makeKit().t,
-      },
-      get: () => {},
-    }
+    const bare = { locale: { register: () => () => {}, bind: () => makeKit().t }, get: () => {} }
     const fallback = makeOverviewPanel(bare as never, makeKit(), settingsWith())
     const mf = await mount(h(fallback, propsOf()))
     await flush()
@@ -862,21 +942,35 @@ describe('OverviewPanel', () => {
 
   test('busy flags follow the days and page parts as well as the summary', async () => {
     let releaseDays: ((value: unknown) => void) | null = null
-    stubRoutes({ days: () => new Promise<unknown>(resolve => { releaseDays = resolve }) })
+    stubRoutes({
+      days: () =>
+        new Promise<unknown>(resolve => {
+          releaseDays = resolve
+        }),
+    })
     const daysPending = await openPanel(makeCtx())
     assertElementAttribute(daysPending.m.container, '.lc-ov-page', 'aria-busy', 'true', 'a pending days part keeps the page busy')
-    await act(async () => { releaseDays?.(daysValueFor()) })
+    await act(async () => {
+      releaseDays?.(daysValueFor())
+    })
     await flush()
     await settle(1)
     assertElementAttribute(daysPending.m.container, '.lc-ov-page', 'aria-busy', null)
     await daysPending.m.unmount()
 
     let releasePage: ((value: unknown) => void) | null = null
-    stubRoutes({ page: () => new Promise<unknown>(resolve => { releasePage = resolve }) })
+    stubRoutes({
+      page: () =>
+        new Promise<unknown>(resolve => {
+          releasePage = resolve
+        }),
+    })
     const pagePending = await openPanel(makeCtx())
     assertElementAttribute(pagePending.m.container, '.lc-ov-page', 'aria-busy', 'true', 'a pending page part keeps the page busy')
     assertElementTexts(pagePending.m.container, '.lc-stat-value', ['2', '1.8k', '$1.50', '33.33%', '14', '3m0s'], 'the KPI band paints without the page')
-    await act(async () => { releasePage?.(pageValueFor({ part: 'page', scope: { range: '30d', coverage: 'all' }, sort: 'recent', page: 0 })) })
+    await act(async () => {
+      releasePage?.(pageValueFor({ part: 'page', scope: { range: '30d', coverage: 'all' }, sort: 'recent', page: 0 }))
+    })
     await flush()
     await settle(1)
     assertElementAttribute(pagePending.m.container, '.lc-ov-page', 'aria-busy', null)

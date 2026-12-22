@@ -59,7 +59,10 @@ export function useSessionDetailWarm(sessionId: unknown, useProjection: unknown)
   useEffect(() => {
     scheduleSessionWarm(sessionId, warmRev)
   }, [sessionId, warmRev])
-  useEffect(() => () => {
-    if (typeof sessionId === 'string') cancelSessionWarm(sessionId)
-  }, [sessionId])
+  useEffect(
+    () => () => {
+      if (typeof sessionId === 'string') cancelSessionWarm(sessionId)
+    },
+    [sessionId],
+  )
 }

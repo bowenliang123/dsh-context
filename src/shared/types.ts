@@ -1,8 +1,8 @@
-import type { ActivityState } from '../host/activity'
-import type { HeadersState } from '../host/headers'
-import type { TimelineState } from '../host/foldState'
 import type {} from '@deepseek-ai/dsh-session-projection'
 import type {} from '@deepseek-ai/dsh-session-projection/types'
+import type { ActivityState } from '../host/activity'
+import type { TimelineState } from '../host/foldState'
+import type { HeadersState } from '../host/headers'
 
 declare module '@deepseek-ai/dsh-session-projection/types' {
   interface SessionProjectionMap {
@@ -78,9 +78,7 @@ export interface ContextActivity {
   days: Record<string, ActivityDay>
 }
 
-export const TOKEN_PART_KEYS = [
-  'system', 'tools', 'user', 'inject', 'skill', 'toolCalls', 'thinking', 'answers', 'unattributed',
-] as const
+export const TOKEN_PART_KEYS = ['system', 'tools', 'user', 'inject', 'skill', 'toolCalls', 'thinking', 'answers', 'unattributed'] as const
 
 export type TokenPartKey = (typeof TOKEN_PART_KEYS)[number]
 
@@ -236,10 +234,7 @@ export interface SurfaceNodeWindow {
 
 export interface Snapshot extends SurfaceNodeWindow {
   ok: boolean
-  unsupported?: {
-    current: string
-    minimum: string
-  }
+  unsupported?: { current: string; minimum: string }
   model?: string
   provider?: string
   reasoningEffort?: string
@@ -446,9 +441,7 @@ export interface ToolTimingTotals {
   ms: number
 }
 
-export const TIMING_OPTIONAL_KEYS = [
-  'reasoningMs', 'reasoningBlocks', 'textMs', 'textBlocks', 'toolArgMs', 'toolArgBlocks', 'speedTokens', 'speedMs', 'idleMs',
-] as const
+export const TIMING_OPTIONAL_KEYS = ['reasoningMs', 'reasoningBlocks', 'textMs', 'textBlocks', 'toolArgMs', 'toolArgBlocks', 'speedTokens', 'speedMs', 'idleMs'] as const
 
 export type TimingOptionalKey = (typeof TIMING_OPTIONAL_KEYS)[number]
 
@@ -525,10 +518,25 @@ export interface ContextEventRecord {
   seq: number
   ord?: number
   time: number
-  kind: 'compaction' | 'prune' | 'inject' | 'model' | 'mode' | 'agent'
-    | 'goal-create' | 'goal-complete' | 'todo-add' | 'todo-done' | 'ask'
-    | 'team-task-create' | 'team-task-complete' | 'cua'
-    | 'timeline-task-done' | 'timeline-task-blocked' | 'timeline-task-add' | 'timeline-tree-create'
+  kind:
+    | 'compaction'
+    | 'prune'
+    | 'inject'
+    | 'model'
+    | 'mode'
+    | 'agent'
+    | 'goal-create'
+    | 'goal-complete'
+    | 'todo-add'
+    | 'todo-done'
+    | 'ask'
+    | 'team-task-create'
+    | 'team-task-complete'
+    | 'cua'
+    | 'timeline-task-done'
+    | 'timeline-task-blocked'
+    | 'timeline-task-add'
+    | 'timeline-tree-create'
   form?: string
   tokens?: number
   grossTokens?: number
@@ -570,11 +578,7 @@ export interface ContextHeaders {
 export interface HeaderEpochContent {
   system?: string
   systemBlocks?: Array<{ text: string }>
-  tools: Array<{
-    name: string
-    description?: string
-    schema?: unknown
-  }>
+  tools: Array<{ name: string; description?: string; schema?: unknown }>
 }
 
 export interface PlatformBalanceEntry {
@@ -789,8 +793,7 @@ export interface OverviewProjectsValue {
   projects: OverviewProjectStat[]
 }
 
-export type OverviewValue = OverviewUnchanged | OverviewSummaryValue | OverviewDaysValue | OverviewPageValue
-  | OverviewTallyValue | OverviewProjectsValue
+export type OverviewValue = OverviewUnchanged | OverviewSummaryValue | OverviewDaysValue | OverviewPageValue | OverviewTallyValue | OverviewProjectsValue
 
 export const HISTORY_PARTS = ['requests', 'events', 'milestones', 'nodes', 'archive', 'files', 'spans'] as const
 

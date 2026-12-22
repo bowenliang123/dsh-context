@@ -1,6 +1,6 @@
+import type { CodeHighlighter, HighlightSpan } from '@deepseek-ai/dsh-client-ui-primitives'
 import { commandTool } from '../shared/commands'
 import { makeRetentionCache, registerRetentionCleanup } from './retention'
-import type { CodeHighlighter, HighlightSpan } from '@deepseek-ai/dsh-client-ui-primitives'
 
 type ShellGrammar = 'bash' | 'powershell'
 
@@ -16,7 +16,9 @@ const LONG_LINE = new RegExp(`^.{${MAX_LINE_CHARS + 1},}`, 'm')
 
 const runs = makeRetentionCache<string, readonly HighlightSpan[][]>('commandHighlight')
 
-registerRetentionCleanup(() => { runs.dispose() })
+registerRetentionCleanup(() => {
+  runs.dispose()
+})
 
 export function highlightRuns(highlight: CodeHighlighter, grammar: ShellGrammar, text: string): readonly HighlightSpan[][] | undefined {
   if (LONG_LINE.test(text)) return undefined

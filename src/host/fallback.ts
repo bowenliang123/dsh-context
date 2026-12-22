@@ -1,18 +1,15 @@
-import { z } from 'zod'
 import type { SessionProjectionMap } from '@deepseek-ai/dsh-session-projection/types'
-import type { WiredProjection } from './projection'
+import { z } from 'zod'
 import { BASELINE_DSH_VERSION } from '../shared/version'
 import { contextActivitySchema } from './activity'
 import { contextHeadersSchema } from './headers'
+import type { WiredProjection } from './projection'
 import { contextTimelineSchema } from './timeline'
 
 const fallbackStateSchema = z.object({})
 type FallbackState = z.infer<typeof fallbackStateSchema>
 
-type FallbackDefinition<K extends keyof SessionProjectionMap> = WiredProjection<K, FallbackState> & {
-  schema: z.ZodType<SessionProjectionMap[K]>
-  view(state: FallbackState): SessionProjectionMap[K]
-}
+type FallbackDefinition<K extends keyof SessionProjectionMap> = WiredProjection<K, FallbackState> & { schema: z.ZodType<SessionProjectionMap[K]>; view(state: FallbackState): SessionProjectionMap[K] }
 
 function fallbackDefinition<K extends 'contextTimeline' | 'contextHeaders' | 'contextActivity'>(
   key: K,
@@ -20,16 +17,7 @@ function fallbackDefinition<K extends 'contextTimeline' | 'contextHeaders' | 'co
   value: SessionProjectionMap[K],
 ): FallbackDefinition<K> {
   const view = (): SessionProjectionMap[K] => value
-  return {
-    key,
-    stateSchema: fallbackStateSchema,
-    init: () => ({}),
-    apply: state => state,
-    wire: { viewSchema: wireSchema, view },
-    schema: wireSchema,
-    view,
-    stateVersion: 1,
-  }
+  return { key, stateSchema: fallbackStateSchema, init: () => ({}), apply: state => state, wire: { viewSchema: wireSchema, view }, schema: wireSchema, view, stateVersion: 1 }
 }
 
 export function createFallbackTimelineDefinition(current: string) {

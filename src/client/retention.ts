@@ -51,21 +51,11 @@ function policyOf(name: RetentionName): RetentionPolicy {
   return RETENTION[name]
 }
 
-type RetentionCacheHooks<K, V> = Partial<Pick<
-  BoundedCacheOptions<K, V>,
-  'sizeOf' | 'weightOf' | 'evictable' | 'onEvict' | 'now'
->>
+type RetentionCacheHooks<K, V> = Partial<Pick<BoundedCacheOptions<K, V>, 'sizeOf' | 'weightOf' | 'evictable' | 'onEvict' | 'now'>>
 
 export function makeRetentionCache<K, V>(name: RetentionName, hooks: RetentionCacheHooks<K, V> = {}): BoundedCache<K, V> {
   const policy = policyOf(name)
-  return new BoundedCache<K, V>({
-    maxEntries: policy.maxEntries,
-    maxBytes: policy.maxBytes,
-    maxWeight: policy.maxWeight,
-    minEntries: policy.minEntries,
-    ttlMs: policy.ttlMs,
-    ...hooks,
-  })
+  return new BoundedCache<K, V>({ maxEntries: policy.maxEntries, maxBytes: policy.maxBytes, maxWeight: policy.maxWeight, minEntries: policy.minEntries, ttlMs: policy.ttlMs, ...hooks })
 }
 
 export function trimRetentionMap<K, V>(map: Map<K, V>, name: RetentionName): void {
@@ -76,7 +66,9 @@ const cleanups = new Set<() => void>()
 
 export function registerRetentionCleanup(cleanup: () => void): () => void {
   cleanups.add(cleanup)
-  return () => { cleanups.delete(cleanup) }
+  return () => {
+    cleanups.delete(cleanup)
+  }
 }
 
 export function disposeRetention(): void {

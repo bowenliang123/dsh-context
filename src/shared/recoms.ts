@@ -44,8 +44,7 @@ export const DEFAULT_RECOM: Recom = {
 
 function textOf(value: unknown): RecomText | null {
   const record = asPlainObject(value)
-  if (record === null || typeof record.en !== 'string' || record.en.trim() === ''
-    || typeof record.zh !== 'string' || record.zh.trim() === '') return null
+  if (record === null || typeof record.en !== 'string' || record.en.trim() === '' || typeof record.zh !== 'string' || record.zh.trim() === '') return null
   return { en: record.en, zh: record.zh }
 }
 
@@ -71,8 +70,7 @@ function iconOf(value: unknown): string | null {
 
 export function recomOf(value: unknown): Recom | null {
   const record = asPlainObject(value)
-  if (record === null || typeof record.id !== 'string' || record.id.trim() === ''
-    || typeof record.name !== 'string' || record.name.trim() === '') return null
+  if (record === null || typeof record.id !== 'string' || record.id.trim() === '' || typeof record.name !== 'string' || record.name.trim() === '') return null
   const url = httpsOf(record.url)
   const icon = iconOf(record.icon)
   const slogan = textOf(record.slogan)

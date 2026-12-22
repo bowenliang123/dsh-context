@@ -1,13 +1,4 @@
-import {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-  type KeyboardEvent as ReactKeyboardEvent,
-  type RefObject,
-} from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type RefObject } from 'react'
 
 export const ROW_WINDOW_OVERSCAN = 8
 
@@ -16,13 +7,7 @@ export interface RowRange {
   to: number
 }
 
-export function rowWindowFor(
-  scrollTop: number,
-  viewport: number,
-  rowHeight: number,
-  count: number,
-  overscan: number = ROW_WINDOW_OVERSCAN,
-): RowRange {
+export function rowWindowFor(scrollTop: number, viewport: number, rowHeight: number, count: number, overscan: number = ROW_WINDOW_OVERSCAN): RowRange {
   if (count <= 0 || rowHeight <= 0 || viewport <= 0) return { from: 0, to: Math.max(0, count - 1) }
   const from = Math.min(count - 1, Math.max(0, Math.floor(scrollTop / rowHeight) - overscan))
   const to = Math.min(count - 1, Math.ceil((scrollTop + viewport) / rowHeight) + overscan)
@@ -103,12 +88,7 @@ function entryHeightOf(entry: ResizeObserverEntry): number {
   return entry.contentRect.height
 }
 
-function heightOf(
-  heights: ReadonlyMap<string, number>,
-  estimate: (index: number) => number,
-  key: string,
-  index: number,
-): number {
+function heightOf(heights: ReadonlyMap<string, number>, estimate: (index: number) => number, key: string, index: number): number {
   const measured = heights.get(key)
   if (measured !== undefined && Number.isFinite(measured) && measured > 0) return measured
   const value = estimate(index)
@@ -125,10 +105,7 @@ interface SurfaceWindowSnapshot {
   range: RowRange
 }
 
-export function useSurfaceWindow(
-  ref: RefObject<HTMLElement | null>,
-  options: SurfaceWindowOptions,
-): SurfaceWindow {
+export function useSurfaceWindow(ref: RefObject<HTMLElement | null>, options: SurfaceWindowOptions): SurfaceWindow {
   const axis = options.axis ?? 'row'
   const count = Math.max(0, Math.floor(options.count))
   const getKey = options.getKey
@@ -147,10 +124,7 @@ export function useSurfaceWindow(
   const seed = Math.max(0, Math.floor(options.seed ?? DEFAULT_SEED))
   const onFocusKeyHandled = options.onFocusKeyHandled
 
-  const keys = useMemo(
-    () => Array.from({ length: count }, (_, index) => getKey(index)),
-    [count, getKey],
-  )
+  const keys = useMemo(() => Array.from({ length: count }, (_, index) => getKey(index)), [count, getKey])
   const indexOf = useMemo(() => new Map(keys.map((key, index) => [key, index])), [keys])
 
   const heights = useRef(new Map<string, number>())
@@ -170,107 +144,108 @@ export function useSurfaceWindow(
 
   const offsets = useMemo(() => {
     const out = new Float64Array(keys.length + 1)
-    for (let index = 0; index < keys.length; index++)
-      out[index + 1] = out[index] + heightOf(heights.current, estimateSize, keys[index], index)
+    for (let index = 0; index < keys.length; index++) out[index + 1] = out[index] + heightOf(heights.current, estimateSize, keys[index], index)
     return out
   }, [estimateSize, keys, version])
 
-  const readScroll = useCallback((el: HTMLElement): number =>
-    axis === 'row' ? el.scrollTop : el.scrollLeft
-  , [axis])
+  const readScroll = useCallback((el: HTMLElement): number => (axis === 'row' ? el.scrollTop : el.scrollLeft), [axis])
 
-  const readViewport = useCallback((el: HTMLElement): number =>
-    axis === 'row' ? el.clientHeight : el.clientWidth
-  , [axis])
+  const readViewport = useCallback((el: HTMLElement): number => (axis === 'row' ? el.clientHeight : el.clientWidth), [axis])
 
-  const writeScroll = useCallback((el: HTMLElement, value: number): void => {
-    if (axis === 'row') el.scrollTop = value
-    else el.scrollLeft = value
-  }, [axis])
+  const writeScroll = useCallback(
+    (el: HTMLElement, value: number): void => {
+      if (axis === 'row') el.scrollTop = value
+      else el.scrollLeft = value
+    },
+    [axis],
+  )
 
-  const measureLeading = useCallback((el: HTMLElement): number => {
-    if (leadingEl === null) return staticLeading
-    const boxRect = el.getBoundingClientRect()
-    /* v8 ignore next 1 */
-    if (!(boxRect.width > 0) && !(boxRect.height > 0)) return staticLeading
-    const listRect = leadingEl.getBoundingClientRect()
-    const raw = axis === 'row' ? listRect.top - boxRect.top : listRect.left - boxRect.left
-    const value = raw + readScroll(el)
-    return Number.isFinite(value) && value > 0 ? value : 0
-  }, [axis, leadingEl, readScroll, staticLeading])
+  const measureLeading = useCallback(
+    (el: HTMLElement): number => {
+      if (leadingEl === null) return staticLeading
+      const boxRect = el.getBoundingClientRect()
+      /* v8 ignore next 1 */
+      if (!(boxRect.width > 0) && !(boxRect.height > 0)) return staticLeading
+      const listRect = leadingEl.getBoundingClientRect()
+      const raw = axis === 'row' ? listRect.top - boxRect.top : listRect.left - boxRect.left
+      const value = raw + readScroll(el)
+      return Number.isFinite(value) && value > 0 ? value : 0
+    },
+    [axis, leadingEl, readScroll, staticLeading],
+  )
 
-  const apply = useCallback((force: boolean): void => {
-    const el = ref.current
-    if (el === null) {
-      last.current = null
-      if (appliedRange.current !== null) {
-        appliedRange.current = null
-        setRange(null)
+  const apply = useCallback(
+    (force: boolean): void => {
+      const el = ref.current
+      if (el === null) {
+        last.current = null
+        if (appliedRange.current !== null) {
+          appliedRange.current = null
+          setRange(null)
+        }
+        return
       }
-      return
-    }
-    let viewport = readViewport(el)
-    let scrollTop = readScroll(el)
-    if (!Number.isFinite(viewport) || viewport < 0) viewport = 0
-    if (!Number.isFinite(scrollTop)) scrollTop = 0
-    const leading = measureLeading(el)
-    const totalContent = leading + offsets[count]
-    const previous = last.current
-    if (!force && previous !== null && Math.abs(scrollTop - previous.scrollTop) < hysteresis && viewport === previous.viewport)
-      return
-    if (previous?.keys === keys && previous.leadingEl === leadingEl) {
-      const anchorIndex = anchorKey !== null && indexOf.has(anchorKey)
-        ? indexOf.get(anchorKey) as number
-        : clampIndex(previous.range.from, count)
-      const nextTop = offsets[anchorIndex] + leading
-      const previousTop = previous.offsets[anchorIndex] + previous.leading
-      const delta = nextTop - previousTop
-      if (Math.abs(delta) >= 0.5) {
-        const shifted = scrollTop + delta
-        scrollTop = shifted < 0 ? 0 : shifted
-        writeScroll(el, scrollTop)
+      let viewport = readViewport(el)
+      let scrollTop = readScroll(el)
+      if (!Number.isFinite(viewport) || viewport < 0) viewport = 0
+      if (!Number.isFinite(scrollTop)) scrollTop = 0
+      const leading = measureLeading(el)
+      const totalContent = leading + offsets[count]
+      const previous = last.current
+      if (!force && previous !== null && Math.abs(scrollTop - previous.scrollTop) < hysteresis && viewport === previous.viewport) return
+      if (previous?.keys === keys && previous.leadingEl === leadingEl) {
+        const anchorIndex = anchorKey !== null && indexOf.has(anchorKey) ? (indexOf.get(anchorKey) as number) : clampIndex(previous.range.from, count)
+        const nextTop = offsets[anchorIndex] + leading
+        const previousTop = previous.offsets[anchorIndex] + previous.leading
+        const delta = nextTop - previousTop
+        if (Math.abs(delta) >= 0.5) {
+          const shifted = scrollTop + delta
+          scrollTop = shifted < 0 ? 0 : shifted
+          writeScroll(el, scrollTop)
+        }
       }
-    }
-    if (!inited.current) {
-      if (initial === 'start')
-        inited.current = true
-      else if (viewport > 0) {
-        const maxTop = Math.max(0, totalContent - viewport)
-        scrollTop = maxTop
-        writeScroll(el, maxTop)
-        inited.current = true
+      if (!inited.current) {
+        if (initial === 'start') inited.current = true
+        else if (viewport > 0) {
+          const maxTop = Math.max(0, totalContent - viewport)
+          scrollTop = maxTop
+          writeScroll(el, maxTop)
+          inited.current = true
+        }
       }
-    }
-    const top = scrollTop - overscan - leading
-    const bottom = viewport > 0
-      ? scrollTop + viewport + overscan - leading
-      : top + overscan * 2
-    let from = 0
-    let low = 0
-    let high = count - 1
-    while (low <= high) {
-      const mid = low + high >> 1
-      if (offsets[mid + 1] <= top) { from = mid + 1; low = mid + 1 } else high = mid - 1
-    }
-    from = clampIndex(from, count)
-    let to = from
-    low = from
-    high = count - 1
-    while (low <= high) {
-      const mid = low + high >> 1
-      if (offsets[mid] <= bottom) { to = mid; low = mid + 1 } else high = mid - 1
-    }
-    to = clampIndex(Math.max(from, to), count)
-    const next: RowRange = { from, to: Math.max(from, to) }
-    last.current = { scrollTop, viewport, leading, leadingEl, offsets, keys, range: next }
-    const applied = appliedRange.current
-    if (applied !== null && applied.from === next.from && applied.to === next.to) return
-    appliedRange.current = next
-    setRange(next)
-  }, [
-    anchorKey, count, enabled, hysteresis, indexOf, initial, keys, measureLeading,
-    offsets, overscan, readScroll, readViewport, ref, writeScroll,
-  ])
+      const top = scrollTop - overscan - leading
+      const bottom = viewport > 0 ? scrollTop + viewport + overscan - leading : top + overscan * 2
+      let from = 0
+      let low = 0
+      let high = count - 1
+      while (low <= high) {
+        const mid = (low + high) >> 1
+        if (offsets[mid + 1] <= top) {
+          from = mid + 1
+          low = mid + 1
+        } else high = mid - 1
+      }
+      from = clampIndex(from, count)
+      let to = from
+      low = from
+      high = count - 1
+      while (low <= high) {
+        const mid = (low + high) >> 1
+        if (offsets[mid] <= bottom) {
+          to = mid
+          low = mid + 1
+        } else high = mid - 1
+      }
+      to = clampIndex(Math.max(from, to), count)
+      const next: RowRange = { from, to: Math.max(from, to) }
+      last.current = { scrollTop, viewport, leading, leadingEl, offsets, keys, range: next }
+      const applied = appliedRange.current
+      if (applied !== null && applied.from === next.from && applied.to === next.to) return
+      appliedRange.current = next
+      setRange(next)
+    },
+    [anchorKey, count, enabled, hysteresis, indexOf, initial, keys, measureLeading, offsets, overscan, readScroll, readViewport, ref, writeScroll],
+  )
 
   useLayoutEffect(() => {
     if (!enabled) {
@@ -295,7 +270,7 @@ export function useSurfaceWindow(
     const onFocusIn = (event: FocusEvent): void => {
       const key = watchedKeyOf(watched.current, event.target)
       if (key === null) return
-      setActiveKeyState(current => current === key ? current : key)
+      setActiveKeyState(current => (current === key ? current : key))
     }
     el.addEventListener('scroll', schedule, { passive: true })
     el.addEventListener('focusin', onFocusIn)
@@ -333,20 +308,23 @@ export function useSurfaceWindow(
     return rowObserver.current
   }, [])
 
-  useEffect(() => () => {
-    rowObserver.current?.disconnect()
-    rowObserver.current = null
-    watched.current = new WeakMap()
-    elements.current.clear()
-    callbacks.current.clear()
-    heights.current.clear()
-    last.current = null
-    appliedRange.current = null
-    pendingFocus.current = null
-    inited.current = false
-    if (focusFrame.current !== 0) cancelAnimationFrame(focusFrame.current)
-    focusFrame.current = 0
-  }, [])
+  useEffect(
+    () => () => {
+      rowObserver.current?.disconnect()
+      rowObserver.current = null
+      watched.current = new WeakMap()
+      elements.current.clear()
+      callbacks.current.clear()
+      heights.current.clear()
+      last.current = null
+      appliedRange.current = null
+      pendingFocus.current = null
+      inited.current = false
+      if (focusFrame.current !== 0) cancelAnimationFrame(focusFrame.current)
+      focusFrame.current = 0
+    },
+    [],
+  )
 
   useEffect(() => {
     const live = new Set(keys)
@@ -359,49 +337,52 @@ export function useSurfaceWindow(
     if (activeKey !== null && !live.has(activeKey)) setActiveKeyState(null)
   }, [activeKey, keys])
 
-  const measure = useCallback((key: string): (el: HTMLElement | null) => void => {
-    if (!enabled) return noopMeasure
-    const known = callbacks.current.get(key)
-    if (known !== undefined) return known
-    const callback = (el: HTMLElement | null): void => {
-      const observer = ensureObserver()
-      if (el === null) {
-        const previous = elements.current.get(key)
-        /* v8 ignore next 1 */
-        if (previous !== undefined) observer?.unobserve(previous)
-        elements.current.delete(key)
-        return
+  const measure = useCallback(
+    (key: string): ((el: HTMLElement | null) => void) => {
+      if (!enabled) return noopMeasure
+      const known = callbacks.current.get(key)
+      if (known !== undefined) return known
+      const callback = (el: HTMLElement | null): void => {
+        const observer = ensureObserver()
+        if (el === null) {
+          const previous = elements.current.get(key)
+          /* v8 ignore next 1 */
+          if (previous !== undefined) observer?.unobserve(previous)
+          elements.current.delete(key)
+          return
+        }
+        elements.current.set(key, el)
+        watched.current.set(el, key)
+        observer?.observe(el)
       }
-      elements.current.set(key, el)
-      watched.current.set(el, key)
-      observer?.observe(el)
-    }
-    callbacks.current.set(key, callback)
-    return callback
-  }, [enabled, ensureObserver])
+      callbacks.current.set(key, callback)
+      return callback
+    },
+    [enabled, ensureObserver],
+  )
 
-  const scrollToIndex = useCallback((index: number, align: WindowAlign = scrollAlign): void => {
-    const el = ref.current
-    const target = clampIndex(index, count)
-    if (el === null || target < 0) return
-    const viewport = readViewport(el)
-    const leading = measureLeading(el)
-    const top = leading + offsets[target]
-    const size = offsets[target + 1] - offsets[target]
-    const current = readScroll(el)
-    const total = leading + offsets[count]
-    let next = current
-    if (align === 'start')
-      next = top
-    else if (align === 'center')
-      next = top + size / 2 - viewport / 2
-    else if (viewport > 0 && (top < current || top + size > current + viewport))
-      next = top + size > current + viewport ? top + size - viewport : top
-    const maxTop = Math.max(0, total - viewport)
-    next = next < 0 ? 0 : next > maxTop ? maxTop : next
-    if (next !== current) writeScroll(el, next)
-    apply(true)
-  }, [apply, count, measureLeading, offsets, readScroll, readViewport, ref, scrollAlign, writeScroll])
+  const scrollToIndex = useCallback(
+    (index: number, align: WindowAlign = scrollAlign): void => {
+      const el = ref.current
+      const target = clampIndex(index, count)
+      if (el === null || target < 0) return
+      const viewport = readViewport(el)
+      const leading = measureLeading(el)
+      const top = leading + offsets[target]
+      const size = offsets[target + 1] - offsets[target]
+      const current = readScroll(el)
+      const total = leading + offsets[count]
+      let next = current
+      if (align === 'start') next = top
+      else if (align === 'center') next = top + size / 2 - viewport / 2
+      else if (viewport > 0 && (top < current || top + size > current + viewport)) next = top + size > current + viewport ? top + size - viewport : top
+      const maxTop = Math.max(0, total - viewport)
+      next = next < 0 ? 0 : next > maxTop ? maxTop : next
+      if (next !== current) writeScroll(el, next)
+      apply(true)
+    },
+    [apply, count, measureLeading, offsets, readScroll, readViewport, ref, scrollAlign, writeScroll],
+  )
 
   const scheduleFocus = useCallback((key: string): void => {
     pendingFocus.current = key
@@ -437,7 +418,7 @@ export function useSurfaceWindow(
     if (handledFocusKey.current === focusKey) return
     handledFocusKey.current = focusKey
     const index = indexOf.get(focusKey)
-    setActiveKeyState(current => current === focusKey ? current : focusKey)
+    setActiveKeyState(current => (current === focusKey ? current : focusKey))
     if (index !== undefined) {
       scrollToIndex(index, scrollAlign)
       scheduleFocus(focusKey)
@@ -445,59 +426,68 @@ export function useSurfaceWindow(
     if (onFocusKeyHandled !== undefined) onFocusKeyHandled()
   }, [enabled, focusKey, indexOf, onFocusKeyHandled, scheduleFocus, scrollAlign, scrollToIndex])
 
-  const scrollToKey = useCallback((key: string, align: WindowAlign = scrollAlign): void => {
-    const index = indexOf.get(key)
-    if (index === undefined) return
-    scrollToIndex(index, align)
-  }, [indexOf, scrollAlign, scrollToIndex])
+  const scrollToKey = useCallback(
+    (key: string, align: WindowAlign = scrollAlign): void => {
+      const index = indexOf.get(key)
+      if (index === undefined) return
+      scrollToIndex(index, align)
+    },
+    [indexOf, scrollAlign, scrollToIndex],
+  )
 
   const setActiveKey = useCallback((key: string | null): void => {
-    setActiveKeyState(current => current === key ? current : key)
+    setActiveKeyState(current => (current === key ? current : key))
   }, [])
 
-  const onKeyDown = useCallback((event: ReactKeyboardEvent<HTMLElement>): void => {
-    if (!enabled || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return
-    const target = event.target
-    if (target instanceof HTMLElement && (target.isContentEditable || target.matches('input, textarea, select'))) return
-    const el = ref.current
-    if (el === null) return
-    const key = watchedKeyOf(watched.current, target)
-    const known = key !== null ? indexOf.get(key) : undefined
-    /* v8 ignore next 1 */
-    const current = known ?? clampIndex(range !== null ? range.from : 0, count)
-    const page = nextPageRows(readViewport(el), offsets, count, overscan)
-    let next: number
-    if (event.key === 'ArrowDown' || event.key === 'ArrowRight') next = current + 1
-    else if (event.key === 'ArrowUp' || event.key === 'ArrowLeft') next = current - 1
-    else if (event.key === 'PageDown') next = current + page
-    else if (event.key === 'PageUp') next = current - page
-    else if (event.key === 'Home') next = 0
-    else if (event.key === 'End') next = count - 1
-    else return
-    event.preventDefault()
-    const nextIndex = clampIndex(next, count)
-    const nextKey = getKey(nextIndex)
-    setActiveKeyState(cur => cur === nextKey ? cur : nextKey)
-    scrollToIndex(nextIndex, 'nearest')
-    scheduleFocus(nextKey)
-  }, [count, enabled, getKey, indexOf, offsets, overscan, range, readViewport, ref, scheduleFocus, scrollToIndex])
+  const onKeyDown = useCallback(
+    (event: ReactKeyboardEvent<HTMLElement>): void => {
+      if (!enabled || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return
+      const target = event.target
+      if (target instanceof HTMLElement && (target.isContentEditable || target.matches('input, textarea, select'))) return
+      const el = ref.current
+      if (el === null) return
+      const key = watchedKeyOf(watched.current, target)
+      const known = key !== null ? indexOf.get(key) : undefined
+      /* v8 ignore next 1 */
+      const current = known ?? clampIndex(range !== null ? range.from : 0, count)
+      const page = nextPageRows(readViewport(el), offsets, count, overscan)
+      let next: number
+      if (event.key === 'ArrowDown' || event.key === 'ArrowRight') next = current + 1
+      else if (event.key === 'ArrowUp' || event.key === 'ArrowLeft') next = current - 1
+      else if (event.key === 'PageDown') next = current + page
+      else if (event.key === 'PageUp') next = current - page
+      else if (event.key === 'Home') next = 0
+      else if (event.key === 'End') next = count - 1
+      else return
+      event.preventDefault()
+      const nextIndex = clampIndex(next, count)
+      const nextKey = getKey(nextIndex)
+      setActiveKeyState(cur => (cur === nextKey ? cur : nextKey))
+      scrollToIndex(nextIndex, 'nearest')
+      scheduleFocus(nextKey)
+    },
+    [count, enabled, getKey, indexOf, offsets, overscan, range, readViewport, ref, scheduleFocus, scrollToIndex],
+  )
 
-  const tabIndexFor = useCallback((key: string): number => {
-    if (!enabled) return 0
-    const index = indexOf.get(key)
-    if (index === undefined) return -1
-    const windowed = range
-    if (windowed === null) return index === 0 ? 0 : -1
-    if (activeKey !== null) {
-      const active = indexOf.get(activeKey)
-      if (active !== undefined && active >= windowed.from && active <= windowed.to) return index === active ? 0 : -1
-    }
-    return index === windowed.from ? 0 : -1
-  }, [activeKey, count, enabled, indexOf, range])
+  const tabIndexFor = useCallback(
+    (key: string): number => {
+      if (!enabled) return 0
+      const index = indexOf.get(key)
+      if (index === undefined) return -1
+      const windowed = range
+      if (windowed === null) return index === 0 ? 0 : -1
+      if (activeKey !== null) {
+        const active = indexOf.get(activeKey)
+        if (active !== undefined && active >= windowed.from && active <= windowed.to) return index === active ? 0 : -1
+      }
+      return index === windowed.from ? 0 : -1
+    },
+    [activeKey, count, enabled, indexOf, range],
+  )
 
   const fullRange: RowRange = { from: 0, to: Math.max(0, count - 1) }
   const seeded: RowRange = { from: 0, to: Math.max(0, Math.min(seed, count) - 1) }
-  const shown = !enabled ? fullRange : range ?? (count > seed ? seeded : fullRange)
+  const shown = !enabled ? fullRange : (range ?? (count > seed ? seeded : fullRange))
   return {
     from: shown.from,
     to: shown.to,
@@ -520,15 +510,9 @@ function nextPageRows(viewport: number, offsets: Float64Array, count: number, ov
   return Math.max(1, Math.floor(span / pitch))
 }
 
-export function useRowWindow(
-  ref: RefObject<HTMLElement | null>,
-  count: number,
-  rowHeight: number,
-  enabled: boolean,
-  overscan: number = ROW_WINDOW_OVERSCAN,
-): RowRange {
+export function useRowWindow(ref: RefObject<HTMLElement | null>, count: number, rowHeight: number, enabled: boolean, overscan: number = ROW_WINDOW_OVERSCAN): RowRange {
   const getKey = useCallback((index: number): string => String(index), [])
-  const estimateSize = useCallback((): number => rowHeight > 0 ? rowHeight : 1, [rowHeight])
+  const estimateSize = useCallback((): number => (rowHeight > 0 ? rowHeight : 1), [rowHeight])
   const scope = useSurfaceWindow(ref, {
     axis: 'row',
     count,
@@ -543,15 +527,9 @@ export function useRowWindow(
   return { from: scope.from, to: scope.to }
 }
 
-export function useColumnWindow(
-  ref: RefObject<HTMLElement | null>,
-  count: number,
-  pitch: number,
-  enabled: boolean,
-  overscan: number = ROW_WINDOW_OVERSCAN,
-): RowRange {
+export function useColumnWindow(ref: RefObject<HTMLElement | null>, count: number, pitch: number, enabled: boolean, overscan: number = ROW_WINDOW_OVERSCAN): RowRange {
   const getKey = useCallback((index: number): string => String(index), [])
-  const estimateSize = useCallback((): number => pitch > 0 ? pitch : 1, [pitch])
+  const estimateSize = useCallback((): number => (pitch > 0 ? pitch : 1), [pitch])
   const scope = useSurfaceWindow(ref, {
     axis: 'column',
     count,
@@ -579,12 +557,7 @@ const MEASURED_OVERSCAN_PX = 240
 const MEASURED_WINDOW_SEED = 12
 const MEASURED_WINDOW_MIN = 30
 
-export function useMeasuredWindow(
-  ref: RefObject<HTMLElement | null>,
-  keys: readonly string[],
-  estimate: (index: number) => number,
-  rowCount: number = keys.length,
-): MeasuredWindow {
+export function useMeasuredWindow(ref: RefObject<HTMLElement | null>, keys: readonly string[], estimate: (index: number) => number, rowCount: number = keys.length): MeasuredWindow {
   const getKey = useCallback((index: number): string => keys[index], [keys])
   const scope = useSurfaceWindow(ref, {
     count: keys.length,
@@ -597,14 +570,7 @@ export function useMeasuredWindow(
     seed: MEASURED_WINDOW_SEED,
     scrollAlign: 'start',
   })
-  return {
-    from: scope.from,
-    to: scope.to,
-    topPad: scope.topPad,
-    bottomPad: scope.bottomPad,
-    measure: scope.measure,
-    scrollToKey: scope.scrollToKey,
-  }
+  return { from: scope.from, to: scope.to, topPad: scope.topPad, bottomPad: scope.bottomPad, measure: scope.measure, scrollToKey: scope.scrollToKey }
 }
 
 export interface RowGeometry {
@@ -626,13 +592,7 @@ export function rowGeometryOf(items: readonly HTMLElement[]): RowGeometry | null
   return { pitch, gap: Math.max(0, pitch - height) }
 }
 
-export function useRowGeometry(
-  ref: RefObject<HTMLElement | null>,
-  count: number,
-  selector: string,
-  signature: string,
-  enabled = true,
-): RowGeometry | null {
+export function useRowGeometry(ref: RefObject<HTMLElement | null>, count: number, selector: string, signature: string, enabled = true): RowGeometry | null {
   const [measured, setMeasured] = useState<{ signature: string; geometry: RowGeometry | null } | null>(null)
   useLayoutEffect(() => {
     if (!enabled || count < 2) return
@@ -655,23 +615,12 @@ export interface WindowedRows {
   pitch: number
 }
 
-export function useWindowedRows(
-  ref: RefObject<HTMLElement | null>,
-  count: number,
-  geometry: RowGeometry | null,
-  enabled: boolean,
-): WindowedRows {
+export function useWindowedRows(ref: RefObject<HTMLElement | null>, count: number, geometry: RowGeometry | null, enabled: boolean): WindowedRows {
   const pitch = geometry === null ? 1 : geometry.pitch
   const gap = geometry === null ? 0 : geometry.gap
   const range = useRowWindow(ref, count, pitch, enabled)
   const last = Math.max(0, count - 1)
   const from = Math.min(range.from, last)
   const to = Math.min(range.to, last)
-  return {
-    from,
-    to,
-    topPad: from > 0 ? Math.max(0, from * pitch - gap) : 0,
-    bottomPad: to < last ? Math.max(0, (last - to) * pitch - gap) : 0,
-    pitch,
-  }
+  return { from, to, topPad: from > 0 ? Math.max(0, from * pitch - gap) : 0, bottomPad: to < last ? Math.max(0, (last - to) * pitch - gap) : 0, pitch }
 }

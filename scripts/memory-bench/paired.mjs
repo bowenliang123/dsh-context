@@ -18,38 +18,58 @@ const idleMs = option('idle-ms', '22000')
 const baselineMetaPath = resolve(option('baseline-meta', '.tmp/memory-bench/baseline.json'))
 const candidateMetaPath = resolve(option('candidate-meta', '.tmp/memory-bench/candidate.json'))
 const runPath = fileURLToPath(new URL('run.mjs', import.meta.url))
-const runner = (plugin, label, pair) => new Promise((resolveRun, reject) => {
-  const child = spawn(process.execPath, [runPath,
-    '--plugin', plugin,
-    '--corpus', corpus,
-    '--count', count,
-    '--root', resolve(root, 'raw'),
-    '--label', `${label}-p${pair}`,
-    '--pairs', '1',
-    '--modes', 'pair',
-    '--idle-ms', idleMs,
-    '--corpus-sha256', corpusSha256,
-    '--plugin-sha256', metadataByLabel[label].hostSha256,
-    '--dsh-commit', dshCommit,
-    '--config', JSON.stringify(metadataByLabel[label].config),
-  ], { stdio: ['ignore', 'pipe', 'pipe'] })
-  let stdout = ''
-  let stderr = ''
-  child.stdout.on('data', chunk => {
-    stdout += chunk
-    process.stdout.write(chunk)
+const runner = (plugin, label, pair) =>
+  new Promise((resolveRun, reject) => {
+    const child = spawn(
+      process.execPath,
+      [
+        runPath,
+        '--plugin',
+        plugin,
+        '--corpus',
+        corpus,
+        '--count',
+        count,
+        '--root',
+        resolve(root, 'raw'),
+        '--label',
+        `${label}-p${pair}`,
+        '--pairs',
+        '1',
+        '--modes',
+        'pair',
+        '--idle-ms',
+        idleMs,
+        '--corpus-sha256',
+        corpusSha256,
+        '--plugin-sha256',
+        metadataByLabel[label].hostSha256,
+        '--dsh-commit',
+        dshCommit,
+        '--config',
+        JSON.stringify(metadataByLabel[label].config),
+      ],
+      { stdio: ['ignore', 'pipe', 'pipe'] },
+    )
+    let stdout = ''
+    let stderr = ''
+    child.stdout.on('data', chunk => {
+      stdout += chunk
+      process.stdout.write(chunk)
+    })
+    child.stderr.on('data', chunk => {
+      stderr += chunk
+    })
+    child.on('error', reject)
+    child.on('close', code => {
+      if (code !== 0) {
+        reject(new Error(`${label} pair ${pair} exited ${code}\n${stdout}\n${stderr}`))
+        return
+      }
+      const manifest = resolve(root, 'raw', `${label}-p${pair}-summary.json`)
+      resolveRun(readFile(manifest, 'utf8').then(JSON.parse))
+    })
   })
-  child.stderr.on('data', chunk => { stderr += chunk })
-  child.on('error', reject)
-  child.on('close', code => {
-    if (code !== 0) {
-      reject(new Error(`${label} pair ${pair} exited ${code}\n${stdout}\n${stderr}`))
-      return
-    }
-    const manifest = resolve(root, 'raw', `${label}-p${pair}-summary.json`)
-    resolveRun(readFile(manifest, 'utf8').then(JSON.parse))
-  })
-})
 
 const baselineMeta = JSON.parse(await readFile(baselineMetaPath, 'utf8'))
 const candidateMeta = JSON.parse(await readFile(candidateMetaPath, 'utf8'))
@@ -82,15 +102,21 @@ for (let pair = 0; pair < pairs; pair++) {
   }
 }
 
-const byMode = (label, mode) => samples[label].filter(sample => sample.mode === mode)
-  .sort((left, right) => left.pair - right.pair).map(sample => sample.report)
+const byMode = (label, mode) =>
+  samples[label]
+    .filter(sample => sample.mode === mode)
+    .sort((left, right) => left.pair - right.pair)
+    .map(sample => sample.report)
 for (const mode of ['cold', 'warm']) {
   const left = byMode('v2', mode)
   const right = byMode('v3', mode)
   assert.equal(left.length, pairs)
   assert.equal(right.length, pairs)
   for (let pair = 0; pair < pairs; pair++) {
-    for (const [label, report] of [['v2', left[pair]], ['v3', right[pair]]]) {
+    for (const [label, report] of [
+      ['v2', left[pair]],
+      ['v3', right[pair]],
+    ]) {
       const metadata = metadataByLabel[label]
       assert.equal(report.node, process.version, `${mode} pair ${pair} ${label} node`)
       assert.equal(report.dshCommit, dshCommit, `${mode} pair ${pair} ${label} dsh commit`)
@@ -127,44 +153,34 @@ const median = values => {
   const middle = Math.floor(sorted.length / 2)
   return sorted.length % 2 === 0 ? (sorted[middle - 1] + sorted[middle]) / 2 : sorted[middle]
 }
-const summarize = values => ({
-  median: median(values),
-  min: Math.min(...values),
-  max: Math.max(...values),
-  values,
-})
+const summarize = values => ({ median: median(values), min: Math.min(...values), max: Math.max(...values), values })
 const cacheIoPath = fileURLToPath(new URL('cache-io.ts', import.meta.url))
 const runCacheIo = async label => {
-  const source = resolve(option(`${label}-source`, label === 'v2'
-    ? '.tmp/memory-bench/baseline-src/host/overviewCache.ts'
-    : 'src/host/overviewCache.ts'))
+  const source = resolve(option(`${label}-source`, label === 'v2' ? '.tmp/memory-bench/baseline-src/host/overviewCache.ts' : 'src/host/overviewCache.ts'))
   const fixture = resolve(root, 'raw', `v2-p0-0-work/storages/dsh-context/overview-cache.v2.json`)
   const work = resolve(root, `${label}-cache-io-work`)
   const output = resolve(root, `${label}-cache-io.json`)
-  const command = process.platform === 'win32' ? process.env.ComSpec ?? 'cmd.exe' : 'pnpm'
-  const child = spawn(command, [...(process.platform === 'win32' ? ['/d', '/s', '/c', 'pnpm'] : []),
-    '--dir', dshRoot, 'exec', 'tsx', cacheIoPath,
-    '--source', source, '--fixture', fixture, '--work', work, '--output', output], {
-    stdio: ['ignore', 'pipe', 'pipe'],
-  })
+  const command = process.platform === 'win32' ? (process.env.ComSpec ?? 'cmd.exe') : 'pnpm'
+  const child = spawn(
+    command,
+    [...(process.platform === 'win32' ? ['/d', '/s', '/c', 'pnpm'] : []), '--dir', dshRoot, 'exec', 'tsx', cacheIoPath, '--source', source, '--fixture', fixture, '--work', work, '--output', output],
+    { stdio: ['ignore', 'pipe', 'pipe'] },
+  )
   let stdout = ''
   let stderr = ''
-  child.stdout.on('data', chunk => { stdout += chunk })
-  child.stderr.on('data', chunk => { stderr += chunk })
+  child.stdout.on('data', chunk => {
+    stdout += chunk
+  })
+  child.stderr.on('data', chunk => {
+    stderr += chunk
+  })
   const code = await new Promise(resolveExit => child.once('close', resolveExit))
   if (code !== 0) throw new Error(`${label} cache I/O failed\n${stdout}\n${stderr}`)
   const report = JSON.parse(await readFile(output, 'utf8'))
-  return {
-    ...report,
-    writeAmplification: {
-      cold: report.cold.writeBytes / report.final.bytes,
-      prune: report.prune.writeBytes / report.final.bytes,
-    },
-  }
+  return { ...report, writeAmplification: { cold: report.cold.writeBytes / report.final.bytes, prune: report.prune.writeBytes / report.final.bytes } }
 }
 
-const result = { pairs, corpus, count, idleMs: Number(idleMs), orders, dshCommit, corpusSha256,
-  baselineMetadata: baselineMeta, candidateMetadata: candidateMeta, modes: {}, io: {} }
+const result = { pairs, corpus, count, idleMs: Number(idleMs), orders, dshCommit, corpusSha256, baselineMetadata: baselineMeta, candidateMetadata: candidateMeta, modes: {}, io: {} }
 result.io.v2 = await runCacheIo('v2')
 result.io.v3 = await runCacheIo('v3')
 for (const mode of ['cold', 'warm']) {
@@ -177,10 +193,7 @@ for (const mode of ['cold', 'warm']) {
     const differences = rightValues.map((value, index) => value - leftValues[index])
     modeResult.v2[name] = summarize(leftValues)
     modeResult.v3[name] = summarize(rightValues)
-    modeResult.pairedDifference[name] = {
-      ...summarize(differences),
-      crossesZero: Math.min(...differences) <= 0 && Math.max(...differences) >= 0,
-    }
+    modeResult.pairedDifference[name] = { ...summarize(differences), crossesZero: Math.min(...differences) <= 0 && Math.max(...differences) >= 0 }
   }
   result.modes[mode] = modeResult
 }
@@ -188,13 +201,17 @@ await writeFile(resolve(root, 'paired-summary.json'), `${JSON.stringify(result, 
 for (const mode of ['cold', 'warm']) {
   for (const name of ['firstCompleteOverviewMs', 'peakWorkingSetBytes', 'idleRssBytes', 'idleHeapUsedBytes', 'cacheBytes']) {
     const metric = result.modes[mode]
-    process.stdout.write(`${JSON.stringify({ mode, metric: name,
-      v2Median: metric.v2[name].median,
-      v3Median: metric.v3[name].median,
-      differenceMedian: metric.pairedDifference[name].median,
-      differenceRange: [metric.pairedDifference[name].min, metric.pairedDifference[name].max],
-      crossesZero: metric.pairedDifference[name].crossesZero,
-    })}\n`)
+    process.stdout.write(
+      `${JSON.stringify({
+        mode,
+        metric: name,
+        v2Median: metric.v2[name].median,
+        v3Median: metric.v3[name].median,
+        differenceMedian: metric.pairedDifference[name].median,
+        differenceRange: [metric.pairedDifference[name].min, metric.pairedDifference[name].max],
+        crossesZero: metric.pairedDifference[name].crossesZero,
+      })}\n`,
+    )
   }
 }
 process.stdout.write(`${resolve(root, 'paired-summary.json')}\n`)

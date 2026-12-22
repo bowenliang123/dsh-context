@@ -1,7 +1,14 @@
 import {
-  TIMING_OPTIONAL_KEYS, TOKEN_PART_KEYS,
-  type ActivityDay, type ActivityTally, type ContextActivity, type SessionCostUsage,
-  type Snapshot, type TimingDay, type TimingTotals, type TokenPartTotals,
+  TIMING_OPTIONAL_KEYS,
+  TOKEN_PART_KEYS,
+  type ActivityDay,
+  type ActivityTally,
+  type ContextActivity,
+  type SessionCostUsage,
+  type Snapshot,
+  type TimingDay,
+  type TimingTotals,
+  type TokenPartTotals,
 } from '../shared/types'
 import { asRecord } from './record'
 
@@ -17,7 +24,7 @@ export function optionalNumOf(value: unknown): number | undefined {
 
 export function usageOf(value: unknown): SessionCostUsage | undefined {
   const data = asRecord(value)
-  return data === null ? undefined : data as SessionCostUsage
+  return data === null ? undefined : (data as SessionCostUsage)
 }
 
 function tallyTableOf(value: unknown): Record<string, ActivityTally> | undefined {
@@ -92,9 +99,7 @@ export function timingOf(value: unknown): TimingTotals | undefined {
   const toolsMs = optionalNumOf(data.toolsMs)
   const toolCalls = optionalNumOf(data.toolCalls)
   const rawTools = asRecord(data.tools)
-  if (wallMs === undefined || ttftMs === undefined || genMs === undefined
-    || calls === undefined || toolsMs === undefined || toolCalls === undefined
-    || rawTools === null) return undefined
+  if (wallMs === undefined || ttftMs === undefined || genMs === undefined || calls === undefined || toolsMs === undefined || toolCalls === undefined || rawTools === null) return undefined
   const timing: TimingTotals = { wallMs, ttftMs, genMs, calls, toolsMs, toolCalls, tools: {} }
   for (const key of Object.keys(rawTools)) {
     const entry = asRecord(rawTools[key])
@@ -120,9 +125,7 @@ function timingDayOf(value: unknown): TimingDay | null {
   const toolsMs = optionalNumOf(data.toolsMs)
   const toolBusyMs = optionalNumOf(data.toolBusyMs)
   const toolCalls = optionalNumOf(data.toolCalls)
-  if (wallMs === undefined || ttftMs === undefined || genMs === undefined
-    || calls === undefined || toolsMs === undefined || toolBusyMs === undefined
-    || toolCalls === undefined) return null
+  if (wallMs === undefined || ttftMs === undefined || genMs === undefined || calls === undefined || toolsMs === undefined || toolBusyMs === undefined || toolCalls === undefined) return null
   const day: TimingDay = { wallMs, ttftMs, genMs, calls, toolsMs, toolBusyMs, toolCalls }
   for (const field of TIMING_OPTIONAL_KEYS) {
     const figure = optionalNumOf(data[field])

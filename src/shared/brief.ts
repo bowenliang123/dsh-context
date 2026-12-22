@@ -50,7 +50,7 @@ function lowerBound(nodes: readonly SurfaceNode[], seq: number): number {
   let lo = 0
   let hi = nodes.length
   while (lo < hi) {
-    const mid = lo + hi >> 1
+    const mid = (lo + hi) >> 1
     if (nodes[mid].seq < seq) lo = mid + 1
     else hi = mid
   }
@@ -74,14 +74,20 @@ export function briefOf(nodes: readonly SurfaceNode[], requests: readonly StepBr
   for (let i = lowerBound(nodes, upper) - 1; i >= 0; i--) {
     const n = nodes[i]
     if (n.seq <= lower) break
-    if (n.cat === 'user') { opener = n; break }
+    if (n.cat === 'user') {
+      opener = n
+      break
+    }
   }
 
   const inputs: SurfaceNode[] = []
   const previousRequestSeq = firstIdx > 0 ? lower : undefined
-  const scanAfter = turnStart ? previousRequestSeq ?? opener?.seq ?? lower : requests[idx - 1].seq
+  const scanAfter = turnStart ? (previousRequestSeq ?? opener?.seq ?? lower) : requests[idx - 1].seq
   for (let i = lowerBound(nodes, scanAfter + 1); i < nodes.length && nodes[i].seq < req.seq; i++) {
-    if (turnStart && nodes[i].cat === 'assistant') { inputs.length = 0; break }
+    if (turnStart && nodes[i].cat === 'assistant') {
+      inputs.length = 0
+      break
+    }
     if (turnStart && nodes[i].seq === opener?.seq) continue
     inputs.push(nodes[i])
   }

@@ -22,7 +22,10 @@ export const filesOf = async (root, allowMissing = false) => {
   return files.sort()
 }
 
-export const hashFile = async path => createHash('sha256').update(await readFile(path)).digest('hex')
+export const hashFile = async path =>
+  createHash('sha256')
+    .update(await readFile(path))
+    .digest('hex')
 
 export const hashTree = async root => {
   const hash = createHash('sha256')

@@ -1,16 +1,16 @@
-import { createElement as h } from 'react'
 import assert from 'node:assert/strict'
+import { createElement as h } from 'react'
 import { describe, test, vi } from 'vitest'
-import { BASELINES } from '../../baselines'
-import { conversationNodesOf, imageLoaderOf, openResourceVia, openSessionVia, sessionAddressOf, type SessionStandardProps } from '../../../src/client/services'
-import { makeContentFetcher, watchHistoryFaces } from '../../../src/client/historyPage'
-import { makeRichText } from '../../../src/client/components/richText'
-import { makeContextView } from '../../../src/client/components/contextView'
 import { makeAgentHeads } from '../../../src/client/agentHeads'
+import { makeContextView } from '../../../src/client/components/contextView'
+import { makeRichText } from '../../../src/client/components/richText'
+import { makeContentFetcher, watchHistoryFaces } from '../../../src/client/historyPage'
+import { DICT_EN } from '../../../src/client/i18n'
+import { conversationNodesOf, imageLoaderOf, openResourceVia, openSessionVia, sessionAddressOf, type SessionStandardProps } from '../../../src/client/services'
 import { createContextSettings } from '../../../src/client/settings'
 import { watchSidebarContextTab } from '../../../src/client/sidebar'
-import { DICT_EN } from '../../../src/client/i18n'
 import type { ContextTimeline } from '../../../src/shared/types'
+import { BASELINES } from '../../baselines'
 import { asClientCtx, TestClientCtx } from '../helpers/harness'
 import { click, makeKit, mount, queryAll, text } from '../helpers/kit'
 import { baselineCtx, chatSeat, convNodes } from './baselineFaces'
@@ -46,9 +46,7 @@ function timeline(): ContextTimeline {
     current: { system: 100, tools: 200, user: 300, inject: 50, skill: 0, assistant: 400, tool: 150, total: 1200 },
     requests: [],
     events: [],
-    nodes: [
-      { seq: 4, cat: 'user', tokens: 10, text: 'surface hello', time: 1 },
-    ],
+    nodes: [{ seq: 4, cat: 'user', tokens: 10, text: 'surface hello', time: 1 }],
     droppedNodes: 0,
     archive: [],
   }
@@ -58,11 +56,7 @@ function mountTab(ctx: TestClientCtx) {
   const settings = createContextSettings()
   const View = makeContextView(asClientCtx(ctx), kit, settings, makeAgentHeads())
   const nodes = convNodes()
-  const props: SessionStandardProps = {
-    sessionId: 's-face',
-    useProjection: (key: string) => key === 'contextTimeline' ? timeline() : undefined,
-    useChat: chatSeat(nodes),
-  }
+  const props: SessionStandardProps = { sessionId: 's-face', useProjection: (key: string) => (key === 'contextTimeline' ? timeline() : undefined), useChat: chatSeat(nodes) }
   return mount(h(View, props))
 }
 
@@ -103,29 +97,34 @@ for (const baseline of BASELINES) {
 
     test('a subagent child read carries its durable parent address (issue #193)', async () => {
       const { ctx, calls } = baselineCtx()
-      ctx.setService('sessions', {
-        subagentAddress: (id: string) => ({ parentSessionId: 's-parent', childSessionId: id, mode: 'continuable' }),
-      })
+      ctx.setService('sessions', { subagentAddress: (id: string) => ({ parentSessionId: 's-parent', childSessionId: id, mode: 'continuable' }) })
       watchHistoryFaces(asClientCtx(ctx))
       const fetcher = makeContentFetcher(() => sessionAddressOf(asClientCtx(ctx), 's-child'))
       assert.ok(fetcher !== undefined)
       assert.equal((await fetcher(4))?.kind, 'user')
-      assert.deepEqual(calls.page, [{
-        address: { kind: 'subagent', parentSessionId: 's-parent', childSessionId: 's-child', mode: 'continuable' },
-        throughSeq: 4,
-        beforeSeq: 5,
-      }])
+      assert.deepEqual(calls.page, [{ address: { kind: 'subagent', parentSessionId: 's-parent', childSessionId: 's-child', mode: 'continuable' }, throughSeq: 4, beforeSeq: 5 }])
       ctx.dispose()
     })
 
-    test('the session jump rides this generation\'s navigation seam (issue #90)', () => {
+    test("the session jump rides this generation's navigation seam (issue #90)", () => {
       const { ctx } = baselineCtx()
       const nav = baseline.client.sessionNav
       const jumped: string[] = []
-      ctx.setService('uiWorkspace', { openSession: (id: string) => { jumped.push(id) } })
-      ctx.setService('sessions', nav.sessionsOpen
-        ? { open: (id: string) => { jumped.push(`legacy:${id}`) } }
-        : { list: { getSnapshot: () => ({}) } })
+      ctx.setService('uiWorkspace', {
+        openSession: (id: string) => {
+          jumped.push(id)
+        },
+      })
+      ctx.setService(
+        'sessions',
+        nav.sessionsOpen
+          ? {
+              open: (id: string) => {
+                jumped.push(`legacy:${id}`)
+              },
+            }
+          : { list: { getSnapshot: () => ({}) } },
+      )
       openSessionVia(asClientCtx(ctx), 's-jump')
       assert.deepEqual(jumped, ['s-jump'], 'the jump landed through the view owner')
       ctx.dispose()
@@ -176,7 +175,11 @@ for (const baseline of BASELINES) {
       const { ctx } = baselineCtx()
       assert.equal(openResourceVia(asClientCtx(ctx)), undefined, 'no navigation face = no preview opener')
       const opened: string[] = []
-      ctx.setService('sidebarRight', { openResource: (address: string) => { opened.push(address) } })
+      ctx.setService('sidebarRight', {
+        openResource: (address: string) => {
+          opened.push(address)
+        },
+      })
       const open = openResourceVia(asClientCtx(ctx))
       assert.ok(open !== undefined, 'the generation with the column serves the opener')
       assert.equal(open('dsh-resource://file/session/s/a.ts'), true)
@@ -187,10 +190,14 @@ for (const baseline of BASELINES) {
     test('a throwing history-service proxy degrades the tab, never crashes it', async () => {
       const ctx = new TestClientCtx()
       ctx.setService('remote', {
-        get session() { throw new Error('cannot get property "remote.session" without inject') },
+        get session() {
+          throw new Error('cannot get property "remote.session" without inject')
+        },
       })
       ctx.setService('remote.session', {
-        get page() { throw new Error('cannot get property "remote.session" without inject') },
+        get page() {
+          throw new Error('cannot get property "remote.session" without inject')
+        },
       })
       watchHistoryFaces(asClientCtx(ctx))
       assert.equal(makeContentFetcher(plainOf('s-face')), undefined, 'the hostile face left the slot unset')

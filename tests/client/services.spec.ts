@@ -16,9 +16,15 @@ import {
 import type { TimingTotals } from '../../src/shared/types'
 import { ctxWith } from './helpers/servicesCtx'
 
-const useChatOf = (snapshot: unknown) => <T>(sel: (s: unknown) => T) => sel(snapshot)
+const useChatOf =
+  (snapshot: unknown) =>
+  <T>(sel: (s: unknown) => T) =>
+    sel(snapshot)
 describe('conversationNodesOf — the chat-seat window join', () => {
-  const nodes: ConversationNodeLike[] = [{ kind: 'user', seq: 1 }, { kind: 'assistant', seq: 2 }]
+  const nodes: ConversationNodeLike[] = [
+    { kind: 'user', seq: 1 },
+    { kind: 'assistant', seq: 2 },
+  ]
 
   test('serves the chat seat (ChatSnapshot.legacy.nodes)', () => {
     const out = conversationNodesOf({ useChat: useChatOf({ legacy: { nodes } }) })
@@ -29,7 +35,15 @@ describe('conversationNodesOf — the chat-seat window join', () => {
     assert.equal(conversationNodesOf({}), undefined)
     assert.equal(conversationNodesOf({ useChat: useChatOf({}) }), undefined, 'chat snapshot without legacy')
     assert.equal(conversationNodesOf({ useChat: useChatOf(null) }), undefined, 'null snapshot')
-    assert.equal(conversationNodesOf({ useChat: () => { throw new Error('boom') } }), undefined, 'hostile seat')
+    assert.equal(
+      conversationNodesOf({
+        useChat: () => {
+          throw new Error('boom')
+        },
+      }),
+      undefined,
+      'hostile seat',
+    )
   })
 })
 
@@ -38,10 +52,17 @@ describe('imageLoaderOf — the uiConversation loader', () => {
 
   test('uses the uiConversation.imageUrl face', async () => {
     const calls: string[] = []
-    const load = imageLoaderOf(ctxWith({ uiConversation: { imageUrl: (sid: string, att: { attachmentId: string }) => {
-      calls.push(`${sid}:${att.attachmentId}`)
-      return Promise.resolve('blob:modern')
-    } } }), 'sv')
+    const load = imageLoaderOf(
+      ctxWith({
+        uiConversation: {
+          imageUrl: (sid: string, att: { attachmentId: string }) => {
+            calls.push(`${sid}:${att.attachmentId}`)
+            return Promise.resolve('blob:modern')
+          },
+        },
+      }),
+      'sv',
+    )
     assert.equal(await load!(attachment), 'blob:modern')
     assert.deepEqual(calls, ['sv:a1'])
   })
@@ -51,7 +72,11 @@ describe('imageLoaderOf — the uiConversation loader', () => {
     assert.equal(imageLoaderOf(ctxWith({ uiConversation: {} }), 'sv'), undefined)
     assert.equal(imageLoaderOf(ctxWith({}), undefined), undefined)
     assert.equal(imageLoaderOf(ctxWith({}), ''), undefined)
-    const ctxThrows = { get: (): never => { throw new Error('service absent') } } as unknown as ClientCtx
+    const ctxThrows = {
+      get: (): never => {
+        throw new Error('service absent')
+      },
+    } as unknown as ClientCtx
     assert.equal(imageLoaderOf(ctxThrows, 'sv'), undefined)
   })
 })
@@ -68,12 +93,12 @@ describe('timelineOf — head tallies on the safe path', () => {
     const out = timelineOf({
       current: { system: 1 },
       requests: 'nope',
-      toolTally: { bash: 2, bad: 'x', '__proto__': 1, empty: -1 },
+      toolTally: { bash: 2, bad: 'x', __proto__: 1, empty: -1 },
       programTally: { ls: 3.9 },
       skillNames: ['tdd', 7, 'ponytail'],
       commandStats: { runs: 3, failed: 'x', ms: 0, bg: 1 },
     })
-    assert.deepEqual(out?.toolTally, { bash: 2, '__proto__': 0 })
+    assert.deepEqual(out?.toolTally, { bash: 2, __proto__: 0 })
     assert.deepEqual(out?.programTally, { ls: 3 })
     assert.deepEqual(out?.skillNames, ['tdd', 'ponytail'])
     assert.deepEqual(out?.commandStats, { runs: 3, failed: 0, ms: 0, bg: 1 })
@@ -83,7 +108,10 @@ describe('timelineOf — head tallies on the safe path', () => {
     const clamped = timelineOf({ current: { system: 1 }, requests: 'nope', toolTally: { [longKey]: 2, ...many } })
     assert.equal(Object.keys(clamped?.toolTally ?? {}).length, 128)
     assert.equal(clamped?.toolTally?.['y'.repeat(120)], 2)
-    assert.equal(Object.keys(clamped?.toolTally ?? {}).some(key => key.length > 120), false)
+    assert.equal(
+      Object.keys(clamped?.toolTally ?? {}).some(key => key.length > 120),
+      false,
+    )
     const empty = timelineOf({ current: { system: 1 }, requests: 'nope', toolTally: {}, programTally: null, commandStats: null })
     assert.equal(empty?.toolTally, undefined)
     assert.equal(empty?.programTally, undefined)
@@ -118,17 +146,32 @@ describe('timelineOf', () => {
 
   test('current missing/non-object rebuilds a zeroed breakdown; partial fields are numOf-coerced', () => {
     for (const bad of [{}, { current: null }, { current: 7 }]) {
-      assert.deepEqual(
-        timelineOf(bad)?.current,
-        { system: 0, tools: 0, user: 0, inject: 0, skill: 0, assistant: 0, assistantReasoning: 0, assistantAnswerTokens: 0, assistantCallTokens: 0, tool: 0, total: 0 },
-      )
+      assert.deepEqual(timelineOf(bad)?.current, {
+        system: 0,
+        tools: 0,
+        user: 0,
+        inject: 0,
+        skill: 0,
+        assistant: 0,
+        assistantReasoning: 0,
+        assistantAnswerTokens: 0,
+        assistantCallTokens: 0,
+        tool: 0,
+        total: 0,
+      })
     }
     const out = timelineOf({ current: { system: 12, tools: 'x', user: undefined } })
     assert.deepEqual(out?.current, { system: 12, tools: 0, user: 0, inject: 0, skill: 0, assistant: 0, assistantReasoning: 0, assistantAnswerTokens: 0, assistantCallTokens: 0, tool: 0, total: 0 })
   })
 
   test('the assistant subset fields survive the sanitizing path; a hostile generated count drops alone', () => {
-    const out = timelineOf({ current: { system: 1, assistant: 5, assistantReasoning: 3, assistantAnswerTokens: 2, assistantCallTokens: 1 }, generatedReasoning: 4, generatedAnswerTokens: 1, generatedCallTokens: 1, requests: 'nope' })
+    const out = timelineOf({
+      current: { system: 1, assistant: 5, assistantReasoning: 3, assistantAnswerTokens: 2, assistantCallTokens: 1 },
+      generatedReasoning: 4,
+      generatedAnswerTokens: 1,
+      generatedCallTokens: 1,
+      requests: 'nope',
+    })
     assert.equal(out?.current.assistantReasoning, 3)
     assert.equal(out?.current.assistantAnswerTokens, 2)
     assert.equal(out?.current.assistantCallTokens, 1)
@@ -182,9 +225,7 @@ describe('timelineOf', () => {
     const scalars = timelineOf({ current: 1, images: 3, toolCalls: 2, humanInputs: 5, surfaceFloor: 10, archiveFloor: 4, droppedNodes: 4 })
     assert.ok(scalars !== null)
     assert.deepEqual([scalars.images, scalars.toolCalls, scalars.humanInputs, scalars.surfaceFloor, scalars.archiveFloor, scalars.droppedNodes], [3, 2, 5, 10, 4, 4])
-    const droppedScalars = timelineOf({
-      current: 1, images: 'n', toolCalls: {}, humanInputs: 'x', surfaceFloor: null, archiveFloor: true, droppedNodes: 'x',
-    })
+    const droppedScalars = timelineOf({ current: 1, images: 'n', toolCalls: {}, humanInputs: 'x', surfaceFloor: null, archiveFloor: true, droppedNodes: 'x' })
     assert.ok(droppedScalars !== null)
     for (const key of ['images', 'toolCalls', 'humanInputs', 'surfaceFloor', 'archiveFloor']) assert.ok(!(key in droppedScalars), key)
     assert.equal(droppedScalars.droppedNodes, 0)
@@ -221,10 +262,7 @@ describe('timelineOf', () => {
     assert.ok(kept !== null)
     assert.deepEqual(kept.cost, {
       'deepseek-official': {
-        'deepseek-v4-flash': {
-          peak: { uncached: 5, cacheRead: 0, cacheWrite: 0, output: 7 },
-          off: { uncached: 1, cacheRead: 2, cacheWrite: 3, output: 4 },
-        },
+        'deepseek-v4-flash': { peak: { uncached: 5, cacheRead: 0, cacheWrite: 0, output: 7 }, off: { uncached: 1, cacheRead: 2, cacheWrite: 3, output: 4 } },
         'deepseek-v4-pro': {},
       },
       empty: {},
@@ -326,7 +364,8 @@ describe('contextBreakdownOf', () => {
       { systemTokens: 1, toolsTokens: Infinity, messageTokens: 3 },
       { systemTokens: 1, toolsTokens: 2, messageTokens: undefined },
       { systemTokens: 1, toolsTokens: 2, messageTokens: -Infinity },
-    ]) assert.equal(contextBreakdownOf(bad), null, JSON.stringify(bad))
+    ])
+      assert.equal(contextBreakdownOf(bad), null, JSON.stringify(bad))
   })
 })
 
@@ -345,10 +384,7 @@ describe('tokenUsageOf', () => {
 })
 
 describe('timingOf', () => {
-  const wellFormed = {
-    wallMs: 60_000, ttftMs: 8_000, genMs: 12_000, calls: 4, toolsMs: 30_000, toolCalls: 9,
-    tools: { bash: { calls: 5, ms: 20_000 }, read: { calls: 4, ms: 10_000 } },
-  }
+  const wellFormed = { wallMs: 60_000, ttftMs: 8_000, genMs: 12_000, calls: 4, toolsMs: 30_000, toolCalls: 9, tools: { bash: { calls: 5, ms: 20_000 }, read: { calls: 4, ms: 10_000 } } }
 
   test('a well-formed value round-trips every scalar and row; non-records stay null', () => {
     assert.deepEqual(timingOf(wellFormed), wellFormed)
@@ -361,11 +397,9 @@ describe('timingOf', () => {
   })
 
   test('rows failing the shape drop individually; a non-record tools map degrades to an empty ranking', () => {
-    const out = timingOf({
-      wallMs: 10, tools: { good: { calls: 1, ms: 5 }, noCalls: { ms: 5 }, negMs: { calls: 1, ms: -5 }, nullRow: null, numRow: 7 },
-    })
+    const out = timingOf({ wallMs: 10, tools: { good: { calls: 1, ms: 5 }, noCalls: { ms: 5 }, negMs: { calls: 1, ms: -5 }, nullRow: null, numRow: 7 } })
     assert.deepEqual(out?.tools, { good: { calls: 1, ms: 5 } })
-    for (const tools of [null, 'x', 5, [ { calls: 1, ms: 1 } ]]) {
+    for (const tools of [null, 'x', 5, [{ calls: 1, ms: 1 }]]) {
       const empty = timingOf({ wallMs: 1, tools })
       assert.deepEqual(empty?.tools, {})
     }
@@ -392,8 +426,7 @@ describe('timingOf', () => {
   test('optional split and block fields stay ABSENT when absent, pass through when well-formed, and drop alone when hostile', () => {
     const bare = timingOf(wellFormed)
     assert.ok(bare !== null)
-    for (const k of ['reasoningMs', 'textMs', 'toolArgMs', 'reasoningBlocks', 'textBlocks', 'toolArgBlocks'])
-      assert.equal(Object.hasOwn(bare, k), false, `${k} stays absent`)
+    for (const k of ['reasoningMs', 'textMs', 'toolArgMs', 'reasoningBlocks', 'textBlocks', 'toolArgBlocks']) assert.equal(Object.hasOwn(bare, k), false, `${k} stays absent`)
     const split = { reasoningMs: 5_000, textMs: 2_000, toolArgMs: 3_000, reasoningBlocks: 3, textBlocks: 1, toolArgBlocks: 9 }
     assert.deepEqual(timingOf({ ...wellFormed, ...split }), { ...wellFormed, ...split })
     const out = timingOf({ ...wellFormed, reasoningMs: 'x', textMs: -5, toolArgMs: 1_000, reasoningBlocks: 'x', textBlocks: -1, toolArgBlocks: 4 })
@@ -436,29 +469,68 @@ describe('timelineOf — the live system-prompt nodes', () => {
     }
     const out = timelineOf(wire)
     assert.ok(out !== (wire as unknown))
-    assert.deepEqual(out?.systems, [{ seq: 2, time: 200, tokens: 8 }, { seq: 5, time: 500, tokens: 3 }, { seq: 9, time: 900, tokens: 5 }])
+    assert.deepEqual(out?.systems, [
+      { seq: 2, time: 200, tokens: 8 },
+      { seq: 5, time: 500, tokens: 3 },
+      { seq: 9, time: 900, tokens: 5 },
+    ])
   })
 
   test('section metadata keeps retired entries without an order', () => {
     const out = timelineOf({
       ...base,
-      systems: [null, {
-        seq: 7,
-        time: 700,
-        tokens: 10,
-        sections: [
-          { name: 'retired', state: 'retired', noticeIndex: [0] },
-          { name: 'active', order: 1, state: 'active', contentIndex: 1 },
-        ],
-      }],
+      systems: [
+        null,
+        {
+          seq: 7,
+          time: 700,
+          tokens: 10,
+          sections: [
+            { name: 'retired', state: 'retired', noticeIndex: [0] },
+            { name: 'active', order: 1, state: 'active', contentIndex: 1 },
+          ],
+        },
+      ],
     })
-    assert.deepEqual(out?.systems?.[0].sections, [{ name: 'retired', state: 'retired', noticeIndex: [0] }, { name: 'active', order: 1, state: 'active', contentIndex: 1 }])
+    assert.deepEqual(out?.systems?.[0].sections, [
+      { name: 'retired', state: 'retired', noticeIndex: [0] },
+      { name: 'active', order: 1, state: 'active', contentIndex: 1 },
+    ])
   })
 
   test('sanitizes system lifecycle fields and malformed section entries', () => {
     const out = timelineOf({
       ...base,
-      systems: [null, {
+      systems: [
+        null,
+        {
+          seq: 7,
+          time: 700,
+          tokens: 10,
+          position: 7,
+          gone: 9,
+          reset: true,
+          complete: true,
+          rebuilt: true,
+          sections: [
+            null,
+            { name: '', state: 'active', order: 1 },
+            { name: 'bad-state', state: 'other', order: 1 },
+            { name: 'missing-order', state: 'active' },
+            { name: 'nan-order', state: 'active', order: Number.NaN },
+            { name: 'bad-retired-order', state: 'retired', order: 'old' },
+            { name: 'nan-retired-order', state: 'retired', order: Number.NaN },
+            { name: 'ordered-retired', state: 'retired', order: 2 },
+            { name: 'valid', state: 'active', order: 1, contentIndex: -1, noticeIndex: [0, 'x', 2, -1] },
+          ],
+        },
+        { seq: 8, time: 800, tokens: 5, position: Number.NaN, gone: Number.NaN },
+      ],
+      systemArchive: [{ seq: 1, time: 100, tokens: 1, gone: 7 }],
+    })
+    assert.deepEqual(out?.systemArchive, [{ seq: 1, time: 100, tokens: 1, gone: 7 }])
+    assert.deepEqual(out?.systems, [
+      {
         seq: 7,
         time: 700,
         tokens: 10,
@@ -468,44 +540,20 @@ describe('timelineOf — the live system-prompt nodes', () => {
         complete: true,
         rebuilt: true,
         sections: [
-          null,
-          { name: '', state: 'active', order: 1 },
-          { name: 'bad-state', state: 'other', order: 1 },
-          { name: 'missing-order', state: 'active' },
-          { name: 'nan-order', state: 'active', order: Number.NaN },
-          { name: 'bad-retired-order', state: 'retired', order: 'old' },
-          { name: 'nan-retired-order', state: 'retired', order: Number.NaN },
-          { name: 'ordered-retired', state: 'retired', order: 2 },
-          { name: 'valid', state: 'active', order: 1, contentIndex: -1, noticeIndex: [0, 'x', 2, -1] },
+          { name: 'ordered-retired', order: 2, state: 'retired' },
+          { name: 'valid', order: 1, state: 'active', noticeIndex: [0, 2] },
         ],
-      }, { seq: 8, time: 800, tokens: 5, position: Number.NaN, gone: Number.NaN }],
-      systemArchive: [{ seq: 1, time: 100, tokens: 1, gone: 7 }],
-    })
-    assert.deepEqual(out?.systemArchive, [{ seq: 1, time: 100, tokens: 1, gone: 7 }])
-    assert.deepEqual(out?.systems, [{
-      seq: 7,
-      time: 700,
-      tokens: 10,
-      position: 7,
-      gone: 9,
-      reset: true,
-      complete: true,
-      rebuilt: true,
-      sections: [
-        { name: 'ordered-retired', order: 2, state: 'retired' },
-        { name: 'valid', order: 1, state: 'active', noticeIndex: [0, 2] },
-      ],
-    }, { seq: 8, time: 800, tokens: 5 }])
+      },
+      { seq: 8, time: 800, tokens: 5 },
+    ])
   })
 
   test('system sorting uses seq as the tie breaker for inherited positions', () => {
-    const out = timelineOf({
-      ...base,
-      systems: [null,
-        { seq: 9, time: 900, tokens: 5, position: 1 },
-        { seq: 2, time: 200, tokens: 3, position: 1 }],
-    })
-    assert.deepEqual(out?.systems?.map(node => node.seq), [2, 9])
+    const out = timelineOf({ ...base, systems: [null, { seq: 9, time: 900, tokens: 5, position: 1 }, { seq: 2, time: 200, tokens: 3, position: 1 }] })
+    assert.deepEqual(
+      out?.systems?.map(node => node.seq),
+      [2, 9],
+    )
   })
 
   test('new system fields and systemArchive always take the sanitizing path', () => {
@@ -555,8 +603,7 @@ describe('timelineOf — timing integration', () => {
       return out.timing as TimingTotals
     }
     assert.deepEqual(sanitized({ ...timing, wallMs: 'x' }), { ...timing, wallMs: 0 })
-    for (const tools of [null, [{ calls: 1, ms: 1 }], 5])
-      assert.deepEqual(sanitized({ ...timing, tools }), { ...timing, tools: {} })
+    for (const tools of [null, [{ calls: 1, ms: 1 }], 5]) assert.deepEqual(sanitized({ ...timing, tools }), { ...timing, tools: {} })
     assert.deepEqual(sanitized({ ...timing, tools: { bash: null } }), { ...timing, tools: {} })
     assert.deepEqual(sanitized({ ...timing, tools: { bash: 5 } }), { ...timing, tools: {} })
     assert.deepEqual(sanitized({ ...timing, tools: { bash: { calls: 'x', ms: 1 } } }), { ...timing, tools: {} })

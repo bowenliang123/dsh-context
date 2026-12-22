@@ -1,26 +1,19 @@
-import type { ReactElement } from 'react'
 import assert from 'node:assert/strict'
+import type { ReactElement } from 'react'
 import { describe, test, vi } from 'vitest'
+import { noteCostPending, resetCostRefresh } from '../../src/client/costRefresh'
 import { DICTS } from '../../src/client/i18n'
 import { modalStoreOf, type ModalStore } from '../../src/client/modalStore'
 import type { SettingsField, SettingsScopeLike, SettingsState } from '../../src/client/settings'
 import { TestClientCtx, TestSessions, asClientCtx } from './helpers/harness'
-import { noteCostPending, resetCostRefresh } from '../../src/client/costRefresh'
 
-const { name, inject, apply } = (await import('../../src/client/index')) as unknown as {
-  name: string
-  inject: string[]
-  apply: (ctx: unknown) => void
-}
+const { name, inject, apply } = (await import('../../src/client/index')) as unknown as { name: string; inject: string[]; apply: (ctx: unknown) => void }
 
 function applyTo(ctx: TestClientCtx): void {
   apply(asClientCtx(ctx))
 }
 
-function makeScope(snapshot: { status: string; value: unknown; writable: boolean }): SettingsScopeLike & {
-  subscribes: number
-  sets: { field: string; value: unknown }[]
-} {
+function makeScope(snapshot: { status: string; value: unknown; writable: boolean }): SettingsScopeLike & { subscribes: number; sets: { field: string; value: unknown }[] } {
   const rec = {
     subscribes: 0,
     sets: [] as { field: string; value: unknown }[],
@@ -36,26 +29,20 @@ function makeScope(snapshot: { status: string; value: unknown; writable: boolean
   return rec
 }
 
-function formsServing(form: SettingsScopeLike): {
-  get(namespace: string): SettingsScopeLike
-  whileServed(namespaces: readonly string[], register: () => () => void): () => void
-} {
-  return {
-    get: () => form,
-    whileServed: () => () => {},
-  }
+function formsServing(form: SettingsScopeLike): { get(namespace: string): SettingsScopeLike; whileServed(namespaces: readonly string[], register: () => () => void): () => void } {
+  return { get: () => form, whileServed: () => () => {} }
 }
 
-function scopeWith(snapshot: { status: string; value: unknown; writable: boolean }): SettingsScopeLike & {
-  emit(next: { status: string; value: unknown; writable: boolean }): void
-} {
+function scopeWith(snapshot: { status: string; value: unknown; writable: boolean }): SettingsScopeLike & { emit(next: { status: string; value: unknown; writable: boolean }): void } {
   let current = snapshot
   const listeners = new Set<() => void>()
   return {
     getSnapshot: () => current,
     subscribe(listener) {
       listeners.add(listener)
-      return () => { listeners.delete(listener) }
+      return () => {
+        listeners.delete(listener)
+      }
     },
     set: () => Promise.resolve(),
     emit(next) {
@@ -111,11 +98,13 @@ describe('client entry: conversation.view slot', () => {
 
     const zh = new TestClientCtx({ locale: 'zh' })
     applyTo(zh)
-    assert.deepEqual(zh.slots.of('conversation.view').map(e => e.registration.label?.()), ['上下文', '编队'])
+    assert.deepEqual(
+      zh.slots.of('conversation.view').map(e => e.registration.label?.()),
+      ['上下文', '编队'],
+    )
     zh.dispose()
     ctx.dispose()
   })
-
 })
 
 describe('client entry: assistant-actions seat', () => {
@@ -169,15 +158,18 @@ describe('client entry: Session panel section', () => {
       if (name === slot) throw new Error('no such slot')
       return original(name, callback)
     })
-    assert.doesNotThrow(() => { applyTo(throwing) })
+    assert.doesNotThrow(() => {
+      applyTo(throwing)
+    })
     assert.equal(throwing.slots.of('conversation.view').length, 2)
     assert.deepEqual(throwing.slots.of(slot), [])
     throwing.dispose()
 
     const malformed = new TestClientCtx()
-    vi.spyOn(malformed.slots, 'inject').mockImplementation((name, callback) =>
-      name === slot ? undefined : callback())
-    assert.doesNotThrow(() => { applyTo(malformed) })
+    vi.spyOn(malformed.slots, 'inject').mockImplementation((name, callback) => (name === slot ? undefined : callback()))
+    assert.doesNotThrow(() => {
+      applyTo(malformed)
+    })
     assert.equal(malformed.slots.of('conversation.view').length, 2)
     malformed.dispose()
   })
@@ -190,7 +182,9 @@ describe('client entry: Session panel section', () => {
       if (registration.name === slot) throw new Error('occupied')
       return original(registration, component)
     })
-    assert.doesNotThrow(() => { applyTo(ctx) })
+    assert.doesNotThrow(() => {
+      applyTo(ctx)
+    })
     assert.deepEqual(ctx.slots.of(slot), [])
     assert.equal(ctx.slots.of('conversation.view').length, 2)
     ctx.dispose()
@@ -250,10 +244,7 @@ describe('client entry: conversation.input.overlay slot', () => {
     const face = registration.inject?.('sess-1') as { hooks: { contextModal: ModalStore } }
     assert.equal(face.hooks.contextModal, modalStoreOf('sess-1'))
 
-    const el = component({
-      sessionId: 'sess-1',
-      useContextModal: (sel: (open: boolean) => boolean) => sel(modalStoreOf('sess-1').getSnapshot()),
-    }) as ReactElement
+    const el = component({ sessionId: 'sess-1', useContextModal: (sel: (open: boolean) => boolean) => sel(modalStoreOf('sess-1').getSnapshot()) }) as ReactElement
     assert.equal((el.type as { name: string }).name, 'ContextModal')
     ctx.dispose()
   })
@@ -274,7 +265,6 @@ describe('client entry: Context Insights page seats', () => {
     assert.equal(entries[0].registration.id, 'dsh-context', 'the entry id addresses the main panel')
     ctx.dispose()
   })
-
 })
 
 describe('client entry: configForms inject', () => {
@@ -287,7 +277,7 @@ describe('client entry: configForms inject', () => {
     const rec = {
       gets: [] as string[],
       whileServedCalls: [] as string[][],
-      register: (): () => void => () => {},
+      register: (): (() => void) => () => {},
       get(namespace: string): SettingsScopeLike {
         rec.gets.push(namespace)
         return form
@@ -331,19 +321,11 @@ describe('client entry: configForms inject', () => {
     const disposeRegistration = forms.register()
     const entries = ctx.slots.of('plugins.bundle.config')
     assert.equal(entries.length, 1)
-    const registration = entries[0].registration as never as {
-      name: string
-      key?: string
-      locale?: string
-      inject?: () => unknown
-    }
+    const registration = entries[0].registration as never as { name: string; key?: string; locale?: string; inject?: () => unknown }
     assert.equal(registration.name, 'plugins.bundle.config')
     assert.equal(registration.key, 'dsh-context')
     assert.equal(registration.locale, 'dsh-context')
-    const face = registration.inject?.() as {
-      hooks: { contextSettings: { getSnapshot(): SettingsState } }
-      set: (field: SettingsField, value: string) => void
-    }
+    const face = registration.inject?.() as { hooks: { contextSettings: { getSnapshot(): SettingsState } }; set: (field: SettingsField, value: string) => void }
     assert.equal(face.hooks.contextSettings.getSnapshot().mode, 'delta', 'the card reads the form snapshot')
     face.set('defaultToolSort', 'name')
     assert.deepEqual(scope.sets, [{ field: 'defaultToolSort', value: 'name' }])
@@ -386,7 +368,9 @@ describe('client entry: placement gating', () => {
       disposed: 0,
       register(d: unknown): () => void {
         rec.definitions.push(d)
-        return () => { rec.disposed += 1 }
+        return () => {
+          rec.disposed += 1
+        }
       },
     }
     return rec
@@ -404,7 +388,11 @@ describe('client entry: placement gating', () => {
     const scope = scopeWith({ status: 'ready', value: { defaultPlacement: 'sidebar' }, writable: true })
     const ctx = new TestClientCtx({ services: { configForms: formsServing(scope) } })
     applyTo(ctx)
-    assert.deepEqual(ctx.slots.of('conversation.view').map(e => e.registration.id), ['fleet'], 'the Context tab is dropped; the Fleet tab is not')
+    assert.deepEqual(
+      ctx.slots.of('conversation.view').map(e => e.registration.id),
+      ['fleet'],
+      'the Context tab is dropped; the Fleet tab is not',
+    )
     const tabs = registry()
     ctx.setService('sidebarRightTabs', tabs)
     assert.equal(tabs.definitions.length, 1, 'the kept sidebar still registers')
@@ -418,7 +406,11 @@ describe('client entry: placement gating', () => {
     const scope = scopeWith({ status: 'ready', value: { defaultPlacement: 'hide' }, writable: true })
     const ctx = new TestClientCtx({ services: { configForms: formsServing(scope) } })
     applyTo(ctx)
-    assert.deepEqual(ctx.slots.of('conversation.view').map(e => e.registration.id), ['fleet'], 'only the independent Fleet tab is served')
+    assert.deepEqual(
+      ctx.slots.of('conversation.view').map(e => e.registration.id),
+      ['fleet'],
+      'only the independent Fleet tab is served',
+    )
     const tabs = registry()
     ctx.setService('sidebarRightTabs', tabs)
     assert.equal(tabs.definitions.length, 0, 'the sidebar never registers')
@@ -452,13 +444,25 @@ describe('client entry: placement gating', () => {
     const scope = scopeWith({ status: 'ready', value: { fleetTab: 'hide' }, writable: true })
     const ctx = new TestClientCtx({ services: { configForms: formsServing(scope) } })
     applyTo(ctx)
-    assert.deepEqual(ctx.slots.of('conversation.view').map(e => e.registration.id), ['context'], 'the Context tab still serves')
+    assert.deepEqual(
+      ctx.slots.of('conversation.view').map(e => e.registration.id),
+      ['context'],
+      'the Context tab still serves',
+    )
 
     scope.emit({ status: 'ready', value: { fleetTab: 'show' }, writable: true })
-    assert.deepEqual(ctx.slots.of('conversation.view').map(e => e.registration.id), ['context', 'fleet'], 'showing seats the Fleet tab')
+    assert.deepEqual(
+      ctx.slots.of('conversation.view').map(e => e.registration.id),
+      ['context', 'fleet'],
+      'showing seats the Fleet tab',
+    )
 
     scope.emit({ status: 'ready', value: { fleetTab: 'hide' }, writable: true })
-    assert.deepEqual(ctx.slots.of('conversation.view').map(e => e.registration.id), ['context'], 'the Fleet tab alone is withdrawn')
+    assert.deepEqual(
+      ctx.slots.of('conversation.view').map(e => e.registration.id),
+      ['context'],
+      'the Fleet tab alone is withdrawn',
+    )
     ctx.dispose()
   })
 
@@ -468,7 +472,11 @@ describe('client entry: placement gating', () => {
     const ctx = new TestClientCtx({ services: { configForms: formsServing(scope) } })
     applyTo(ctx)
     assert.deepEqual(ctx.slots.of(slot), [], 'the hidden card seats no section')
-    assert.deepEqual(ctx.slots.of('conversation.view').map(e => e.registration.id), ['context', 'fleet'], 'the views are untouched')
+    assert.deepEqual(
+      ctx.slots.of('conversation.view').map(e => e.registration.id),
+      ['context', 'fleet'],
+      'the views are untouched',
+    )
 
     scope.emit({ status: 'ready', value: { sessionPanelCard: 'show' }, writable: true })
     assert.equal(ctx.slots.of(slot).length, 1, 'showing seats the section')
@@ -478,19 +486,24 @@ describe('client entry: placement gating', () => {
     ctx.dispose()
     assert.deepEqual(ctx.slots.of(slot), [])
   })
-
 })
 
 describe('client entry: second-mount guard', () => {
   test('a ledger already seating the jump marker skips the whole apply', () => {
     const sources: unknown[] = []
-    const ctx = new TestClientCtx({ services: { inputTriggers: { registerSource: (src: unknown) => {
-      sources.push(src)
-      return () => {
-        const i = sources.indexOf(src)
-        if (i >= 0) sources.splice(i, 1)
-      }
-    } } } })
+    const ctx = new TestClientCtx({
+      services: {
+        inputTriggers: {
+          registerSource: (src: unknown) => {
+            sources.push(src)
+            return () => {
+              const i = sources.indexOf(src)
+              if (i >= 0) sources.splice(i, 1)
+            }
+          },
+        },
+      },
+    })
     applyTo(ctx)
     const first = ctx.slots.of('conversation.view').length
     assert.ok(first > 0, 'the first mount registers')
@@ -529,9 +542,15 @@ describe('client entry: cost refresh retries', () => {
     const ctx = new TestClientCtx({
       services: {
         sessions: {
-          refresh: () => { calls.list += 1; return Promise.resolve() },
+          refresh: () => {
+            calls.list += 1
+            return Promise.resolve()
+          },
           getSnapshot: () => ({ current: 's1' }),
-          refreshProjections: (id: string) => { calls.projections.push(id); return Promise.resolve() },
+          refreshProjections: (id: string) => {
+            calls.projections.push(id)
+            return Promise.resolve()
+          },
         },
       },
     })
@@ -561,7 +580,16 @@ describe('client entry: cost refresh retries', () => {
       resetCostRefresh()
       bare.dispose()
     }
-    const throwing = new TestClientCtx({ services: { sessions: { refresh: () => { throw new Error('down') }, getSnapshot: () => null } } })
+    const throwing = new TestClientCtx({
+      services: {
+        sessions: {
+          refresh: () => {
+            throw new Error('down')
+          },
+          getSnapshot: () => null,
+        },
+      },
+    })
     applyTo(throwing)
     vi.useFakeTimers()
     try {
@@ -572,7 +600,17 @@ describe('client entry: cost refresh retries', () => {
       resetCostRefresh()
       throwing.dispose()
     }
-    const noCurrent = new TestClientCtx({ services: { sessions: { refresh: () => Promise.resolve(), getSnapshot: () => ({ current: 7 }), refreshProjections: () => { throw new Error('must not run') } } } })
+    const noCurrent = new TestClientCtx({
+      services: {
+        sessions: {
+          refresh: () => Promise.resolve(),
+          getSnapshot: () => ({ current: 7 }),
+          refreshProjections: () => {
+            throw new Error('must not run')
+          },
+        },
+      },
+    })
     applyTo(noCurrent)
     vi.useFakeTimers()
     try {
@@ -583,7 +621,9 @@ describe('client entry: cost refresh retries', () => {
       resetCostRefresh()
       noCurrent.dispose()
     }
-    const rejecting = new TestClientCtx({ services: { sessions: { refresh: () => Promise.reject(new Error('down')), getSnapshot: () => ({ current: 's1' }), refreshProjections: () => Promise.reject(new Error('down')) } } })
+    const rejecting = new TestClientCtx({
+      services: { sessions: { refresh: () => Promise.reject(new Error('down')), getSnapshot: () => ({ current: 's1' }), refreshProjections: () => Promise.reject(new Error('down')) } },
+    })
     applyTo(rejecting)
     vi.useFakeTimers()
     try {

@@ -17,7 +17,7 @@ export function wheelZoomFactor(deltaY: number, deltaMode: number, pagePx: numbe
 
 export function maxZoomOf(paneWidth: number, indexSpan: number): number {
   if (paneWidth <= 0 || indexSpan <= 0) return ZOOM_MAX
-  return Math.min(ZOOM_MAX, Math.max(ZOOM_CAP_FLOOR, ZOOM_PITCH_PX * indexSpan / paneWidth))
+  return Math.min(ZOOM_MAX, Math.max(ZOOM_CAP_FLOOR, (ZOOM_PITCH_PX * indexSpan) / paneWidth))
 }
 
 export function clampZoom(zoom: number, maxZoom: number): number {

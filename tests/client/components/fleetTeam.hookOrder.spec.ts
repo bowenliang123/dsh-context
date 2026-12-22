@@ -1,5 +1,5 @@
-import { act, createElement as h, useMemo, useSyncExternalStore, type ReactElement } from 'react'
 import assert from 'node:assert/strict'
+import { act, createElement as h, useMemo, useSyncExternalStore, type ReactElement } from 'react'
 import { describe, test } from 'vitest'
 import { teamOfProjection } from '../../../src/client/fleetTeam'
 import type { SessionStandardProps } from '../../../src/client/services'
@@ -8,19 +8,16 @@ import { mount } from '../helpers/kit'
 const TEAM = { enabled: true, tasks: [] }
 
 function catalogOf(size: number) {
-  return Array.from({ length: size - 1 }, (_, index) => ({
-    id: `w${index + 1}`,
-    name: `worker-${index + 1}`,
-    mode: 'continuable',
-    createdAt: index + 1,
-  }))
+  return Array.from({ length: size - 1 }, (_, index) => ({ id: `w${index + 1}`, name: `worker-${index + 1}`, mode: 'continuable', createdAt: index + 1 }))
 }
 
 function projectionSeat(values: Record<string, unknown>) {
   const listeners = new Set<() => void>()
-  const subscribe = (listener: () => void): () => void => {
+  const subscribe = (listener: () => void): (() => void) => {
     listeners.add(listener)
-    return () => { listeners.delete(listener) }
+    return () => {
+      listeners.delete(listener)
+    }
   }
   const notify = async (): Promise<void> => {
     await act(async () => {

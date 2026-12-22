@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactElement } from 'react'
 import { createPortal } from 'react-dom'
 import { IconCheck, IconChevronDown } from '../primitives'
-import type { StepPickOption } from './browserHelpers'
 import { HIDDEN_PANEL, useAnchoredPanel } from './anchoredPanel'
+import type { StepPickOption } from './browserHelpers'
 import { ClearableInput } from './clearableInput'
 import { useEscapeClose } from './escapeClose'
 
@@ -47,10 +47,18 @@ export function StepPick(props: StepPickProps): ReactElement {
     if (focusTrigger) triggerRef.current?.focus()
   }, [])
 
-  const dismiss = useCallback((): void => { close(false) }, [close])
+  const dismiss = useCallback((): void => {
+    close(false)
+  }, [close])
 
   const spot = useAnchoredPanel(open, triggerRef, panelRef, dismiss)
-  useEscapeClose(open, () => { close(true) }, false)
+  useEscapeClose(
+    open,
+    () => {
+      close(true)
+    },
+    false,
+  )
 
   useEffect(() => {
     if (!open) return
@@ -75,7 +83,12 @@ export function StepPick(props: StepPickProps): ReactElement {
   const show = (): void => {
     setOpen(true)
     setQuery('')
-    setActive(Math.max(0, props.options.findIndex(o => o.value === props.value)))
+    setActive(
+      Math.max(
+        0,
+        props.options.findIndex(o => o.value === props.value),
+      ),
+    )
   }
 
   const onListKeyDown = (ev: KeyboardEvent<HTMLInputElement | HTMLSpanElement>): void => {
@@ -112,65 +125,75 @@ export function StepPick(props: StepPickProps): ReactElement {
         aria-expanded={open}
         aria-controls={open ? listId : undefined}
         aria-label={`${props.ariaLabel}: ${selectedAria}`}
-        onClick={() => { if (open) close(true); else show() }}
+        onClick={() => {
+          if (open) close(true)
+          else show()
+        }}
         onKeyDown={onTriggerKeyDown}
       >
         <span className="lc-br-pick-label">{selectedLabel}</span>
         <IconChevronDown size={12} />
       </button>
-      {open ? createPortal(
-        <span
-          ref={panelRef}
-          className="lc-br-pick-pop"
-          style={spot ?? HIDDEN_PANEL}
-        >
-          {props.search !== undefined ? (
-            <ClearableInput
-              className="lc-br-pick-search"
-              value={query}
-              placeholder={props.search.placeholder}
-              clearLabel={props.search.clearLabel}
-              onChange={value => { setQuery(value); setActive(0) }}
-              onKeyDown={onListKeyDown}
-              inputRef={searchRef}
-              combobox={{ controls: listId, active: activeOf >= 0 ? optionId(activeOf) : undefined }}
-            />
-          ) : null}
-          <span
-            ref={listRef}
-            id={listId}
-            className="lc-br-pick-list"
-            role="listbox"
-            aria-label={props.ariaLabel}
-            aria-activedescendant={!searchable && activeOf >= 0 ? optionId(activeOf) : undefined}
-            tabIndex={searchable ? undefined : -1}
-            onKeyDown={searchable ? undefined : onListKeyDown}
-          >
-            {rows.length === 0 && props.search !== undefined
-              ? <span className="lc-br-pick-empty">{props.search.emptyLabel}</span>
-              : rows.map((o, i) => (
-                <button
-                  key={o.value}
-                  id={optionId(i)}
-                  type="button"
-                  role="option"
-                  tabIndex={-1}
-                  aria-selected={o.value === props.value}
-                  className={`lc-br-pick-opt${i === activeOf ? ' lc-br-pick-opt-on' : ''}`}
-                  data-value={o.value}
-                  aria-label={o.ariaLabel}
-                  title={o.title}
-                  onMouseEnter={() => { setActive(i) }}
-                  onClick={() => { pick(o.value) }}
-                >
-                  <span className="lc-br-pick-tick">{o.value === props.value ? <IconCheck size={11} /> : null}</span>
-                  <span className="lc-br-pick-opt-label">{o.label}</span>
-                </button>
-              ))}
-          </span>
-        </span>,
-        document.body,
-      ) : null}
+      {open
+        ? createPortal(
+            <span ref={panelRef} className="lc-br-pick-pop" style={spot ?? HIDDEN_PANEL}>
+              {props.search !== undefined ? (
+                <ClearableInput
+                  className="lc-br-pick-search"
+                  value={query}
+                  placeholder={props.search.placeholder}
+                  clearLabel={props.search.clearLabel}
+                  onChange={value => {
+                    setQuery(value)
+                    setActive(0)
+                  }}
+                  onKeyDown={onListKeyDown}
+                  inputRef={searchRef}
+                  combobox={{ controls: listId, active: activeOf >= 0 ? optionId(activeOf) : undefined }}
+                />
+              ) : null}
+              <span
+                ref={listRef}
+                id={listId}
+                className="lc-br-pick-list"
+                role="listbox"
+                aria-label={props.ariaLabel}
+                aria-activedescendant={!searchable && activeOf >= 0 ? optionId(activeOf) : undefined}
+                tabIndex={searchable ? undefined : -1}
+                onKeyDown={searchable ? undefined : onListKeyDown}
+              >
+                {rows.length === 0 && props.search !== undefined ? (
+                  <span className="lc-br-pick-empty">{props.search.emptyLabel}</span>
+                ) : (
+                  rows.map((o, i) => (
+                    <button
+                      key={o.value}
+                      id={optionId(i)}
+                      type="button"
+                      role="option"
+                      tabIndex={-1}
+                      aria-selected={o.value === props.value}
+                      className={`lc-br-pick-opt${i === activeOf ? ' lc-br-pick-opt-on' : ''}`}
+                      data-value={o.value}
+                      aria-label={o.ariaLabel}
+                      title={o.title}
+                      onMouseEnter={() => {
+                        setActive(i)
+                      }}
+                      onClick={() => {
+                        pick(o.value)
+                      }}
+                    >
+                      <span className="lc-br-pick-tick">{o.value === props.value ? <IconCheck size={11} /> : null}</span>
+                      <span className="lc-br-pick-opt-label">{o.label}</span>
+                    </button>
+                  ))
+                )}
+              </span>
+            </span>,
+            document.body,
+          )
+        : null}
     </span>
   )
 }

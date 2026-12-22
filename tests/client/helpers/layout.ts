@@ -47,13 +47,10 @@ function metricOf(el: HTMLElement, name: 'clientWidth' | 'clientHeight'): number
 }
 
 function rectFor(el: HTMLElement): DOMRect | null {
-  if (listRectConfig !== null && el.classList.contains(listRectConfig.className))
-    return makeRect(0, listRectConfig.width, listRectConfig.height)
+  if (listRectConfig !== null && el.classList.contains(listRectConfig.className)) return makeRect(0, listRectConfig.width, listRectConfig.height)
   if (rectConfig === null || !el.classList.contains(rectConfig.selector)) return null
   const parent = el.parentElement
-  const siblings = parent === null
-    ? [el]
-    : ([...parent.children].filter(child => child instanceof HTMLElement && child.classList.contains(rectConfig!.selector)) as HTMLElement[])
+  const siblings = parent === null ? [el] : ([...parent.children].filter(child => child instanceof HTMLElement && child.classList.contains(rectConfig!.selector)) as HTMLElement[])
   const index = Math.max(0, siblings.indexOf(el))
   let top = 0
   for (let i = 0; i < index; i++) top += rectConfig.heightOf(i) + rectConfig.gap
@@ -82,11 +79,14 @@ function install(): void {
 }
 
 export function stubResizeObserver(): void {
-  vi.stubGlobal('ResizeObserver', class {
-    observe = (): void => {}
-    unobserve = (): void => {}
-    disconnect = (): void => {}
-  })
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe = (): void => {}
+      unobserve = (): void => {}
+      disconnect = (): void => {}
+    },
+  )
 }
 
 export function stubClientSizes(next: Record<string, Size>): void {

@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react'
 import { CAT_COLOR } from '../categories'
-import { projectOf, relativeTime } from '../overview'
 import { fmt, fmtShare } from '../format'
+import { projectOf, relativeTime } from '../overview'
 import type { ViewKit } from '../viewkit'
 import { Donut } from './donut'
 
@@ -39,28 +39,32 @@ export function makeOverviewCard(kit: ViewKit): (props: OverviewCardProps) => Re
   const { t } = kit
   return function OverviewCard(props: OverviewCardProps): ReactElement {
     const { row } = props
-    const occupancy = row.contextWindow !== undefined && row.contextWindow > 0
-      ? fmtShare(row.total, row.contextWindow)
-      : null
+    const occupancy = row.contextWindow !== undefined && row.contextWindow > 0 ? fmtShare(row.total, row.contextWindow) : null
     const turnsLabel = row.steps === undefined ? String(row.turns) : t('ov.card.turns', { n: row.turns, s: row.steps })
     const project = projectOf(row.cwd)
     const group = props.group !== undefined && props.group !== project ? props.group : undefined
     const colorOf = CAT_COLOR as Record<string, string | undefined>
-    const segments = row.parts
-      .filter(part => part.value > 0)
-      .map(part => ({ key: part.key, color: colorOf[part.key] ?? FALLBACK_COLOR, value: part.value }))
+    const segments = row.parts.filter(part => part.value > 0).map(part => ({ key: part.key, color: colorOf[part.key] ?? FALLBACK_COLOR, value: part.value }))
     return (
       <button
         type="button"
         className={`lc-ov-session${row.current ? ' lc-ov-session-current' : ''}`}
         aria-disabled={row.archived || undefined}
-        onClick={() => { if (!row.archived) props.onOpen(row.id) }}
+        onClick={() => {
+          if (!row.archived) props.onOpen(row.id)
+        }}
       >
         <span className="lc-ov-session-head">
           {row.running && <span className="lc-ov-running" title={t('ov.running')} />}
-          <span className="lc-ov-session-title" title={row.title}>{row.title}</span>
+          <span className="lc-ov-session-title" title={row.title}>
+            {row.title}
+          </span>
           {row.current && <span className="lc-ov-current">{t('ov.current')}</span>}
-          {row.archived && <span className="lc-ov-archived" title={t('ov.card.archivedTip')}>{t('ov.card.archived')}</span>}
+          {row.archived && (
+            <span className="lc-ov-archived" title={t('ov.card.archivedTip')}>
+              {t('ov.card.archived')}
+            </span>
+          )}
           <span className="lc-ov-session-times">
             <span className="lc-ov-session-time">{relativeTime(t, row.updatedAt, props.now)}</span>
             {row.createdDay !== undefined && <span className="lc-ov-session-created">{row.createdDay}</span>}
@@ -77,12 +81,7 @@ export function makeOverviewCard(kit: ViewKit): (props: OverviewCardProps) => Re
           <span className="lc-ov-session-empty">{t('ov.list.noData')}</span>
         ) : (
           <span className="lc-ov-session-body">
-            <Donut
-              size={64}
-              segments={segments}
-              centerTop={fmt(row.total)}
-              centerSub={occupancy ?? undefined}
-            />
+            <Donut size={64} segments={segments} centerTop={fmt(row.total)} centerSub={occupancy ?? undefined} />
             <span className="lc-ov-mini-stats">
               <span className="lc-ov-mini-stat">
                 <span className="lc-ov-mini-label">{t('stats.turns')}</span>

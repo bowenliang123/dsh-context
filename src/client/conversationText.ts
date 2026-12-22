@@ -8,10 +8,8 @@ function blocksTextOf(conv: ConversationNodeLike | undefined, kind: TextBlockKin
   for (const blocks of [conv.blocks, conv.content]) {
     if (!Array.isArray(blocks)) continue
     for (const b of blocks) {
-      const blk = b !== null && typeof b === 'object' ? b as { type?: unknown; kind?: unknown; text?: unknown } : null
-      const k = blk !== null
-        ? typeof blk.kind === 'string' ? blk.kind : typeof blk.type === 'string' ? blk.type : ''
-        : ''
+      const blk = b !== null && typeof b === 'object' ? (b as { type?: unknown; kind?: unknown; text?: unknown }) : null
+      const k = blk !== null ? (typeof blk.kind === 'string' ? blk.kind : typeof blk.type === 'string' ? blk.type : '') : ''
       if (k === kind && typeof blk?.text === 'string') out += `${blk.text}\n`
     }
   }

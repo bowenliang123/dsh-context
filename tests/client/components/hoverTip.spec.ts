@@ -1,656 +1,735 @@
-import { act, createElement as h, type ReactElement } from 'react'
 import assert from 'node:assert/strict'
+import { act, createElement as h, type ReactElement } from 'react'
 import { afterEach, describe, test, vi } from 'vitest'
-import { useHoverTip } from '../../../src/client/components/hoverTip'
-import { assertElementCount, assertElementExists, assertElementTexts, assertTextIncludesAll, flush, mount, query, type Mounted, until, click, makeKit, queryAll, text, textOfElement, textsOfElements, assertElementHasClasses } from '../helpers/kit'
-import { fetchMissNote, useFetchOnMiss, type FetchOnMiss } from '../../../src/client/components/fetchOnMiss'
-import { CommsEvent, CommsEventDetail, DelegationEvent } from '../../../src/client/components/commsEvent'
-import { makeRichText } from '../../../src/client/components/richText'
 import { type CommsAgent } from '../../../src/client/commsModel'
+import { CommsEvent, CommsEventDetail, DelegationEvent } from '../../../src/client/components/commsEvent'
+import { fetchMissNote, useFetchOnMiss, type FetchOnMiss } from '../../../src/client/components/fetchOnMiss'
+import { useHoverTip } from '../../../src/client/components/hoverTip'
+import { makeRichText } from '../../../src/client/components/richText'
 import { type CommsRow } from '../../../src/client/fleetDetail'
 import { type FleetMessage } from '../../../src/shared/types'
+import {
+  assertElementCount,
+  assertElementExists,
+  assertElementTexts,
+  assertTextIncludesAll,
+  flush,
+  mount,
+  query,
+  type Mounted,
+  until,
+  click,
+  makeKit,
+  queryAll,
+  text,
+  textOfElement,
+  textsOfElements,
+  assertElementHasClasses,
+} from '../helpers/kit'
 
 describe('hoverTip', () => {
+  function Zone(): ReactElement {
+    const { zoneProps, bubble } = useHoverTip()
+    return h(
+      'div',
+      zoneProps,
+      h('button', { id: 'a', 'data-lc-tip': 'tip A' }, h('span', { id: 'a-child' }, 'A')),
+      h('button', { id: 'b', 'data-lc-tip': 'tip B', 'data-lc-tip-side': 'bottom' }, 'B'),
+      h('span', { id: 'plain' }, 'plain'),
+      h('span', { id: 'empty', 'data-lc-tip': '' }, 'empty'),
+      bubble,
+    )
+  }
 
-function Zone(): ReactElement {
-  const { zoneProps, bubble } = useHoverTip()
-  return h(
-    'div',
-    zoneProps,
-    h('button', { id: 'a', 'data-lc-tip': 'tip A' }, h('span', { id: 'a-child' }, 'A')),
-    h('button', { id: 'b', 'data-lc-tip': 'tip B', 'data-lc-tip-side': 'bottom' }, 'B'),
-    h('span', { id: 'plain' }, 'plain'),
-    h('span', { id: 'empty', 'data-lc-tip': '' }, 'empty'),
-    bubble,
-  )
-}
+  const bubble = (): HTMLElement | null => document.body.querySelector('#lc-hovertip-bubble')
 
-const bubble = (): HTMLElement | null => document.body.querySelector('#lc-hovertip-bubble')
-
-async function mouseover(target: Element): Promise<void> {
-  await act(async () => { target.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })) })
-}
-
-async function mouseout(target: Element, relatedTarget: EventTarget | null): Promise<void> {
-  await act(async () => { target.dispatchEvent(new MouseEvent('mouseout', { bubbles: true, relatedTarget })) })
-}
-
-async function focusIn(target: Element): Promise<void> {
-  await act(async () => { target.dispatchEvent(new FocusEvent('focusin', { bubbles: true })) })
-}
-
-async function blurOut(target: Element, relatedTarget: EventTarget | null): Promise<void> {
-  await act(async () => { target.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget })) })
-}
-
-function pinRect(anchor: Element, rect: { left: number; top: number; width: number; height: number }): void {
-  const { left, top, width, height } = rect
-  Object.defineProperty(anchor, 'getBoundingClientRect', {
-    configurable: true,
-    value: () => ({ left, top, width, height, bottom: top + height, right: left + width }),
-  })
-}
-
-function CountingZone(props: { onRender: () => void }): ReactElement {
-  props.onRender()
-  const { zoneProps, bubble } = useHoverTip()
-  return h('div', zoneProps, h('button', { id: 'a', 'data-lc-tip': 'tip A' }, 'A'), bubble)
-}
-
-afterEach(() => {
-  bubble()?.remove()
-})
-
-describe('useHoverTip', () => {
-  test('hovering an anchor shows its portaled tip and described-by; leaving hides both', async () => {
-    const m = await mount(h(Zone))
-    const a = query(m.container, '#a')
-    await mouseover(a)
-    const el = bubble()
-    assert.ok(el !== null, 'the bubble portaled to <body>')
-    assert.equal(el.getAttribute('role'), 'tooltip')
-    assert.equal(el.textContent, 'tip A')
-    assertTextIncludesAll(el.className, ['lc-tip', 'lc-hovertip'])
-    assert.equal(el.style.opacity, '1', 'the measured pass revealed the bubble')
-    assert.equal(el.style.left, '8px')
-    assert.equal(el.style.top, '8px')
-    assert.equal(a.getAttribute('aria-describedby'), 'lc-hovertip-bubble')
-
-    await mouseout(a, m.container)
-    assert.equal(bubble(), null, 'leaving to a non-anchor hides the bubble')
-    assert.equal(a.getAttribute('aria-describedby'), null, 'the described-by goes with it')
-    await m.unmount()
-  })
-
-  test('moving across the anchor subtree keeps the tip, switching anchors re-anchors, and focus/blur mirror hover', async () => {
-    const m = await mount(h(Zone))
-    const a = query(m.container, '#a')
-    const b = query(m.container, '#b')
-    await mouseover(a)
-    const shown = bubble()?.style.cssText
-
-    await mouseover(query(m.container, '#a-child'))
-    assert.equal(bubble()?.style.cssText, shown, 'same anchor keeps the measured spot')
-    assert.equal(a.getAttribute('aria-describedby'), 'lc-hovertip-bubble')
-
-    await mouseout(a, b)
-    assert.ok(bubble() !== null, 'anchor-to-anchor movement never hides')
-    await mouseover(b)
-    assert.equal(bubble()?.textContent, 'tip B')
-    assert.equal(a.getAttribute('aria-describedby'), null, 'the old anchor released')
-    assert.equal(b.getAttribute('aria-describedby'), 'lc-hovertip-bubble')
-
-    await focusIn(a)
-    assert.equal(bubble()?.textContent, 'tip A')
-    await blurOut(a, b)
-    assert.ok(bubble() !== null, 'focus moving anchor-to-anchor never hides')
-    await focusIn(b)
-    assert.equal(bubble()?.textContent, 'tip B')
-    await blurOut(b, null)
-    assert.equal(bubble(), null, 'focus leaving the zone hides')
-    await m.unmount()
-  })
-
-  test('a zone scroll or a viewport resize retracts the tip; non-anchors and empty labels never show one', async () => {
-    const m = await mount(h(Zone))
-    const a = query(m.container, '#a')
-    await mouseover(query(m.container, '#plain'))
-    assert.equal(bubble(), null, 'a non-anchor target shows nothing')
-    await mouseover(query(m.container, '#empty'))
-    assert.equal(bubble(), null, 'an empty data-lc-tip shows nothing')
-
-    await mouseover(a)
-    assert.ok(bubble() !== null)
+  async function mouseover(target: Element): Promise<void> {
     await act(async () => {
-      query(m.container, '#plain').dispatchEvent(new Event('scroll', { bubbles: false }))
+      target.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }))
     })
-    assert.equal(bubble(), null, 'any zone scroll retracts the bubble')
-    assert.equal(a.getAttribute('aria-describedby'), null)
+  }
 
-    await mouseover(a)
-    assert.ok(bubble() !== null)
+  async function mouseout(target: Element, relatedTarget: EventTarget | null): Promise<void> {
     await act(async () => {
-      window.dispatchEvent(new Event('resize'))
+      target.dispatchEvent(new MouseEvent('mouseout', { bubbles: true, relatedTarget }))
     })
-    assert.equal(bubble(), null, 'the resize retracted the bubble')
-    assert.equal(a.getAttribute('aria-describedby'), null)
+  }
+
+  async function focusIn(target: Element): Promise<void> {
     await act(async () => {
-      window.dispatchEvent(new Event('resize'))
+      target.dispatchEvent(new FocusEvent('focusin', { bubbles: true }))
     })
-    assert.equal(bubble(), null)
-    await m.unmount()
-  })
+  }
 
-  test('the measure pass centers on the anchor, clamps horizontally, and flips a bottom tip that overflows', async () => {
-    const m = await mount(h(Zone))
-    const b = query(m.container, '#b')
-    pinRect(b, { left: 100, top: 100, width: 20, height: 20 })
-    await mouseover(b)
-    assert.equal(bubble()?.style.left, '110px')
-    assert.equal(bubble()?.style.top, '126px', 'anchor bottom + gap')
-
-    pinRect(b, { left: 2000, top: 740, width: 20, height: 20 })
-    await mouseout(b, m.container)
-    await mouseover(b)
-    assert.equal(bubble()?.style.left, '1016px', 'clamped to innerWidth - margin (width 0)')
-    assert.equal(bubble()?.style.top, '734px', 'flipped above the anchor')
-    await m.unmount()
-  })
-
-  test('hovering repaints only the bubble, and a re-shown tip reuses its measurement', async () => {
-    let renders = 0
-    const m = await mount(h(CountingZone, { onRender: () => { renders += 1 } }))
-    const a = query(m.container, '#a')
-    pinRect(a, { left: 100, top: 100, width: 40, height: 20 })
-
-    renders = 0
-    await mouseover(a)
-    assert.equal(bubble()?.style.left, '120px')
-    assert.equal(renders, 0, 'the zone never repaints for a hover')
-
-    renders = 0
-    await mouseout(a, m.container)
-    assert.equal(bubble(), null)
-    assert.equal(renders, 0, 'hiding the bubble leaves the zone untouched')
-
-    await mouseover(a)
-    assert.equal(bubble()?.textContent, 'tip A')
-    assert.equal(bubble()?.style.left, '120px', 'the measured spot is reused')
-
-    pinRect(a, { left: 300, top: 100, width: 40, height: 20 })
-    await mouseout(a, m.container)
-    await mouseover(a)
-    assert.equal(bubble()?.style.left, '320px')
-
-    a.setAttribute('data-lc-tip', 'tip A, longer')
-    await mouseout(a, m.container)
-    await mouseover(a)
-    assert.equal(bubble()?.textContent, 'tip A, longer')
-    assert.equal(bubble()?.style.left, '320px')
-
-    await m.unmount()
-  })
-
-  test('a relabelled tip and a changed viewport both re-measure the bubble', async () => {
-    const m = await mount(h(Zone))
-    const a = query(m.container, '#a')
-    pinRect(a, { left: 600, top: 100, width: 40, height: 20 })
-    let widths = 0
-    const descriptor = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetWidth')
-    Object.defineProperty(HTMLElement.prototype, 'offsetWidth', {
-      configurable: true,
-      get: () => { widths += 1; return 10 },
+  async function blurOut(target: Element, relatedTarget: EventTarget | null): Promise<void> {
+    await act(async () => {
+      target.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget }))
     })
-    try {
+  }
+
+  function pinRect(anchor: Element, rect: { left: number; top: number; width: number; height: number }): void {
+    const { left, top, width, height } = rect
+    Object.defineProperty(anchor, 'getBoundingClientRect', { configurable: true, value: () => ({ left, top, width, height, bottom: top + height, right: left + width }) })
+  }
+
+  function CountingZone(props: { onRender: () => void }): ReactElement {
+    props.onRender()
+    const { zoneProps, bubble } = useHoverTip()
+    return h('div', zoneProps, h('button', { id: 'a', 'data-lc-tip': 'tip A' }, 'A'), bubble)
+  }
+
+  afterEach(() => {
+    bubble()?.remove()
+  })
+
+  describe('useHoverTip', () => {
+    test('hovering an anchor shows its portaled tip and described-by; leaving hides both', async () => {
+      const m = await mount(h(Zone))
+      const a = query(m.container, '#a')
       await mouseover(a)
-      assert.equal(bubble()?.style.left, '615px')
-      widths = 0
+      const el = bubble()
+      assert.ok(el !== null, 'the bubble portaled to <body>')
+      assert.equal(el.getAttribute('role'), 'tooltip')
+      assert.equal(el.textContent, 'tip A')
+      assertTextIncludesAll(el.className, ['lc-tip', 'lc-hovertip'])
+      assert.equal(el.style.opacity, '1', 'the measured pass revealed the bubble')
+      assert.equal(el.style.left, '8px')
+      assert.equal(el.style.top, '8px')
+      assert.equal(a.getAttribute('aria-describedby'), 'lc-hovertip-bubble')
+
+      await mouseout(a, m.container)
+      assert.equal(bubble(), null, 'leaving to a non-anchor hides the bubble')
+      assert.equal(a.getAttribute('aria-describedby'), null, 'the described-by goes with it')
+      await m.unmount()
+    })
+
+    test('moving across the anchor subtree keeps the tip, switching anchors re-anchors, and focus/blur mirror hover', async () => {
+      const m = await mount(h(Zone))
+      const a = query(m.container, '#a')
+      const b = query(m.container, '#b')
+      await mouseover(a)
+      const shown = bubble()?.style.cssText
+
+      await mouseover(query(m.container, '#a-child'))
+      assert.equal(bubble()?.style.cssText, shown, 'same anchor keeps the measured spot')
+      assert.equal(a.getAttribute('aria-describedby'), 'lc-hovertip-bubble')
+
+      await mouseout(a, b)
+      assert.ok(bubble() !== null, 'anchor-to-anchor movement never hides')
+      await mouseover(b)
+      assert.equal(bubble()?.textContent, 'tip B')
+      assert.equal(a.getAttribute('aria-describedby'), null, 'the old anchor released')
+      assert.equal(b.getAttribute('aria-describedby'), 'lc-hovertip-bubble')
+
+      await focusIn(a)
+      assert.equal(bubble()?.textContent, 'tip A')
+      await blurOut(a, b)
+      assert.ok(bubble() !== null, 'focus moving anchor-to-anchor never hides')
+      await focusIn(b)
+      assert.equal(bubble()?.textContent, 'tip B')
+      await blurOut(b, null)
+      assert.equal(bubble(), null, 'focus leaving the zone hides')
+      await m.unmount()
+    })
+
+    test('a zone scroll or a viewport resize retracts the tip; non-anchors and empty labels never show one', async () => {
+      const m = await mount(h(Zone))
+      const a = query(m.container, '#a')
+      await mouseover(query(m.container, '#plain'))
+      assert.equal(bubble(), null, 'a non-anchor target shows nothing')
+      await mouseover(query(m.container, '#empty'))
+      assert.equal(bubble(), null, 'an empty data-lc-tip shows nothing')
+
+      await mouseover(a)
+      assert.ok(bubble() !== null)
+      await act(async () => {
+        query(m.container, '#plain').dispatchEvent(new Event('scroll', { bubbles: false }))
+      })
+      assert.equal(bubble(), null, 'any zone scroll retracts the bubble')
+      assert.equal(a.getAttribute('aria-describedby'), null)
+
+      await mouseover(a)
+      assert.ok(bubble() !== null)
+      await act(async () => {
+        window.dispatchEvent(new Event('resize'))
+      })
+      assert.equal(bubble(), null, 'the resize retracted the bubble')
+      assert.equal(a.getAttribute('aria-describedby'), null)
+      await act(async () => {
+        window.dispatchEvent(new Event('resize'))
+      })
+      assert.equal(bubble(), null)
+      await m.unmount()
+    })
+
+    test('the measure pass centers on the anchor, clamps horizontally, and flips a bottom tip that overflows', async () => {
+      const m = await mount(h(Zone))
+      const b = query(m.container, '#b')
+      pinRect(b, { left: 100, top: 100, width: 20, height: 20 })
+      await mouseover(b)
+      assert.equal(bubble()?.style.left, '110px')
+      assert.equal(bubble()?.style.top, '126px', 'anchor bottom + gap')
+
+      pinRect(b, { left: 2000, top: 740, width: 20, height: 20 })
+      await mouseout(b, m.container)
+      await mouseover(b)
+      assert.equal(bubble()?.style.left, '1016px', 'clamped to innerWidth - margin (width 0)')
+      assert.equal(bubble()?.style.top, '734px', 'flipped above the anchor')
+      await m.unmount()
+    })
+
+    test('hovering repaints only the bubble, and a re-shown tip reuses its measurement', async () => {
+      let renders = 0
+      const m = await mount(
+        h(CountingZone, {
+          onRender: () => {
+            renders += 1
+          },
+        }),
+      )
+      const a = query(m.container, '#a')
+      pinRect(a, { left: 100, top: 100, width: 40, height: 20 })
+
+      renders = 0
+      await mouseover(a)
+      assert.equal(bubble()?.style.left, '120px')
+      assert.equal(renders, 0, 'the zone never repaints for a hover')
+
+      renders = 0
+      await mouseout(a, m.container)
+      assert.equal(bubble(), null)
+      assert.equal(renders, 0, 'hiding the bubble leaves the zone untouched')
+
+      await mouseover(a)
+      assert.equal(bubble()?.textContent, 'tip A')
+      assert.equal(bubble()?.style.left, '120px', 'the measured spot is reused')
+
+      pinRect(a, { left: 300, top: 100, width: 40, height: 20 })
       await mouseout(a, m.container)
       await mouseover(a)
-      assert.equal(widths, 0, 'an unchanged tip reuses its measurement')
+      assert.equal(bubble()?.style.left, '320px')
+
       a.setAttribute('data-lc-tip', 'tip A, longer')
       await mouseout(a, m.container)
       await mouseover(a)
-      assert.equal(widths, 1, 'a relabelled tip re-measures')
-      const width = window.innerWidth
-      Object.defineProperty(window, 'innerWidth', { configurable: true, value: width - 400 })
+      assert.equal(bubble()?.textContent, 'tip A, longer')
+      assert.equal(bubble()?.style.left, '320px')
+
+      await m.unmount()
+    })
+
+    test('a relabelled tip and a changed viewport both re-measure the bubble', async () => {
+      const m = await mount(h(Zone))
+      const a = query(m.container, '#a')
+      pinRect(a, { left: 600, top: 100, width: 40, height: 20 })
+      let widths = 0
+      const descriptor = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetWidth')
+      Object.defineProperty(HTMLElement.prototype, 'offsetWidth', {
+        configurable: true,
+        get: () => {
+          widths += 1
+          return 10
+        },
+      })
       try {
+        await mouseover(a)
+        assert.equal(bubble()?.style.left, '615px')
+        widths = 0
         await mouseout(a, m.container)
         await mouseover(a)
-        assert.equal(widths, 2, 'a changed viewport re-measures')
-        assert.equal(bubble()?.style.left, '606px', 'the narrowed viewport re-clamps')
+        assert.equal(widths, 0, 'an unchanged tip reuses its measurement')
+        a.setAttribute('data-lc-tip', 'tip A, longer')
+        await mouseout(a, m.container)
+        await mouseover(a)
+        assert.equal(widths, 1, 'a relabelled tip re-measures')
+        const width = window.innerWidth
+        Object.defineProperty(window, 'innerWidth', { configurable: true, value: width - 400 })
+        try {
+          await mouseout(a, m.container)
+          await mouseover(a)
+          assert.equal(widths, 2, 'a changed viewport re-measures')
+          assert.equal(bubble()?.style.left, '606px', 'the narrowed viewport re-clamps')
+        } finally {
+          Object.defineProperty(window, 'innerWidth', { configurable: true, value: width })
+        }
       } finally {
-        Object.defineProperty(window, 'innerWidth', { configurable: true, value: width })
+        if (descriptor !== undefined) Object.defineProperty(HTMLElement.prototype, 'offsetWidth', descriptor)
       }
-    } finally {
-      if (descriptor !== undefined) Object.defineProperty(HTMLElement.prototype, 'offsetWidth', descriptor)
-    }
-    await m.unmount()
-  })
+      await m.unmount()
+    })
 
-  test('unmounting the zone removes the portaled bubble', async () => {
-    const m: Mounted = await mount(h(Zone))
-    await mouseover(query(m.container, '#a'))
-    assert.ok(bubble() !== null)
-    await m.unmount()
-    await flush()
-    assert.equal(bubble(), null, 'the portal goes down with the zone')
+    test('unmounting the zone removes the portaled bubble', async () => {
+      const m: Mounted = await mount(h(Zone))
+      await mouseover(query(m.container, '#a'))
+      assert.ok(bubble() !== null)
+      await m.unmount()
+      await flush()
+      assert.equal(bubble(), null, 'the portal goes down with the zone')
+    })
   })
-})
 })
 
 describe('fetchOnMiss', () => {
+  let current: FetchOnMiss<string> | null = null
 
-let current: FetchOnMiss<string> | null = null
+  function Probe(props: { missKey: number | null; fetcher?: (key: number) => Promise<string | null>; scope?: string }): ReactElement {
+    const miss = useFetchOnMiss<string>(props.missKey, props.fetcher, 'test warn', props.scope)
+    current = miss
+    return h('div', null, h('span', { 'data-k': 'values' }, JSON.stringify([...miss.values])))
+  }
 
-function Probe(props: {
-  missKey: number | null
-  fetcher?: (key: number) => Promise<string | null>
-  scope?: string
-}): ReactElement {
-  const miss = useFetchOnMiss<string>(props.missKey, props.fetcher, 'test warn', props.scope)
-  current = miss
-  return h('div', null, h('span', { 'data-k': 'values' }, JSON.stringify([...miss.values])))
-}
+  const values = (): [number, string][] => (current === null ? [] : [...current.values])
 
-const values = (): [number, string][] => current === null ? [] : [...current.values]
+  const t = (key: string): string => key
 
-const t = (key: string): string => key
-
-afterEach(() => {
-  vi.useRealTimers()
-  vi.restoreAllMocks()
-  current = null
-})
-
-describe('useFetchOnMiss scope isolation', () => {
-  test('a same-seq value from another session never leaks into the new session', async () => {
-    const a = vi.fn(async () => 'A body')
-    const b = vi.fn(async () => 'B body')
-    const m = await mount(h(Probe, { missKey: 7, fetcher: a, scope: 'A' }))
-    try {
-      await until(() => current?.state !== 'loading' && current?.values.has(7) === true, 'A never loaded')
-      assert.deepEqual(values(), [[7, 'A body']])
-      await m.update(h(Probe, { missKey: 7, fetcher: b, scope: 'B' }))
-      await until(() => current?.values.get(7) === 'B body', 'B never re-read the seq')
-      assert.equal(b.mock.calls.length, 1, 'the new session fetched instead of replaying A')
-      assert.deepEqual(values(), [[7, 'B body']], 'no stale A entry survives')
-    } finally {
-      await m.unmount()
-    }
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.restoreAllMocks()
+    current = null
   })
 
-  test('a scope change with the same fetcher resets the values and re-reads', async () => {
-    const fetcher = vi.fn(async () => 'shared body')
-    const m = await mount(h(Probe, { missKey: 3, fetcher, scope: 'A' }))
-    try {
-      await until(() => current?.values.has(3) === true, 'the first read never landed')
-      await m.update(h(Probe, { missKey: 3, fetcher, scope: 'B' }))
-      await until(() => fetcher.mock.calls.length === 2, 'the scope change never re-read')
-      assert.deepEqual(values(), [[3, 'shared body']])
-    } finally {
-      await m.unmount()
-    }
-  })
-
-  test('a response from the previous session never lands after the switch', async () => {
-    let resolveOld!: (value: string | null) => void
-    const oldFetcher = (): Promise<string | null> => new Promise(resolve => { resolveOld = resolve })
-    const newFetcher = vi.fn(async () => 'B body')
-    const m = await mount(h(Probe, { missKey: 9, fetcher: oldFetcher, scope: 'A' }))
-    try {
-      await m.update(h(Probe, { missKey: 9, fetcher: newFetcher, scope: 'B' }))
-      await until(() => current?.values.get(9) === 'B body', 'B never landed')
-      await act(async () => { resolveOld('A body') })
-      assert.deepEqual(values(), [[9, 'B body']], 'the stale A response was dropped')
-    } finally {
-      await m.unmount()
-    }
-  })
-})
-
-describe('useFetchOnMiss retry and bounds', () => {
-  test('a rejection from the previous session never lands after the switch', async () => {
-    let rejectOld!: (reason: unknown) => void
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
-    const oldFetcher = (): Promise<string | null> => new Promise((_resolve, reject) => { rejectOld = reject })
-    const newFetcher = async (): Promise<string | null> => 'B body'
-    const m = await mount(h(Probe, { missKey: 9, fetcher: oldFetcher, scope: 'A' }))
-    try {
-      await m.update(h(Probe, { missKey: 9, fetcher: newFetcher, scope: 'B' }))
-      await until(() => current?.values.get(9) === 'B body', 'B never landed')
-      await act(async () => { rejectOld(new Error('late')) })
-      assert.equal(current?.state, 'idle', 'the stale rejection changed nothing')
-      assert.equal(warn.mock.calls.length, 0, 'the stale rejection was not even reported')
-    } finally {
-      await m.unmount()
-    }
-  })
-
-  test('a failed read retries with bounded backoff and lands without user action', async () => {
-    vi.useFakeTimers()
-    vi.spyOn(console, 'warn').mockImplementation(() => {})
-    let calls = 0
-    const fetcher = async (): Promise<string | null> => {
-      calls++
-      if (calls <= 2) throw new Error('offline')
-      return 'landed'
-    }
-    const m = await mount(h(Probe, { missKey: 1, fetcher, scope: 's' }))
-    try {
-      await act(async () => { await vi.advanceTimersByTimeAsync(0) })
-      assert.equal(calls, 1)
-      assert.equal(current?.state, 'loading', 'an armed retry keeps the placeholder in place')
-      await act(async () => { await vi.advanceTimersByTimeAsync(1_000) })
-      assert.equal(calls, 2)
-      await act(async () => { await vi.advanceTimersByTimeAsync(2_000) })
-      assert.equal(calls, 3)
-      await until(() => current?.values.get(1) === 'landed', 'the retried read never landed')
-      assert.equal(current?.state, 'idle')
-    } finally {
-      await m.unmount()
-    }
-  })
-
-  test('the retry budget ends in a failed state that a manual retry revives', async () => {
-    vi.useFakeTimers()
-    vi.spyOn(console, 'warn').mockImplementation(() => {})
-    let calls = 0
-    const fetcher = async (): Promise<string | null> => {
-      calls++
-      if (calls <= 4) throw new Error('offline')
-      return 'revived'
-    }
-    const m = await mount(h(Probe, { missKey: 2, fetcher, scope: 's' }))
-    try {
-      await act(async () => { await vi.advanceTimersByTimeAsync(0) })
-      await act(async () => { await vi.advanceTimersByTimeAsync(1_000) })
-      await act(async () => { await vi.advanceTimersByTimeAsync(2_000) })
-      await act(async () => { await vi.advanceTimersByTimeAsync(4_000) })
-      assert.equal(calls, 4)
-      assert.equal(current?.state, 'failed')
-      await act(async () => { current?.retry() })
-      await until(() => current?.values.get(2) === 'revived', 'the manual retry never landed')
-      assert.equal(current?.state, 'idle')
-    } finally {
-      await m.unmount()
-    }
-  })
-
-  test('a null answer is absent and is not retried', async () => {
-    vi.useFakeTimers()
-    const fetcher = vi.fn(async () => null)
-    const m = await mount(h(Probe, { missKey: 4, fetcher, scope: 's' }))
-    try {
-      await act(async () => { await vi.advanceTimersByTimeAsync(0) })
-      assert.equal(current?.state, 'absent')
-      await act(async () => { await vi.advanceTimersByTimeAsync(60_000) })
-      assert.equal(fetcher.mock.calls.length, 1)
-    } finally {
-      await m.unmount()
-    }
-  })
-
-  test('the value map stays bounded under heavy churn', async () => {
-    const fetcher = async (key: number): Promise<string | null> => `body ${String(key)}`
-    const m = await mount(h(Probe, { missKey: 0, fetcher, scope: 's' }))
-    try {
-      for (let key = 0; key < 40; key++) {
-        await m.update(h(Probe, { missKey: key, fetcher, scope: 's' }))
-        await until(() => current?.values.has(key) === true, `key ${String(key)} never landed`)
+  describe('useFetchOnMiss scope isolation', () => {
+    test('a same-seq value from another session never leaks into the new session', async () => {
+      const a = vi.fn(async () => 'A body')
+      const b = vi.fn(async () => 'B body')
+      const m = await mount(h(Probe, { missKey: 7, fetcher: a, scope: 'A' }))
+      try {
+        await until(() => current?.state !== 'loading' && current?.values.has(7) === true, 'A never loaded')
+        assert.deepEqual(values(), [[7, 'A body']])
+        await m.update(h(Probe, { missKey: 7, fetcher: b, scope: 'B' }))
+        await until(() => current?.values.get(7) === 'B body', 'B never re-read the seq')
+        assert.equal(b.mock.calls.length, 1, 'the new session fetched instead of replaying A')
+        assert.deepEqual(values(), [[7, 'B body']], 'no stale A entry survives')
+      } finally {
+        await m.unmount()
       }
-      assert.equal(current?.values.size, 32, 'the miss cache is bounded')
-      assert.equal(current?.values.has(39), true)
-      assert.equal(current?.values.has(0), false)
-    } finally {
+    })
+
+    test('a scope change with the same fetcher resets the values and re-reads', async () => {
+      const fetcher = vi.fn(async () => 'shared body')
+      const m = await mount(h(Probe, { missKey: 3, fetcher, scope: 'A' }))
+      try {
+        await until(() => current?.values.has(3) === true, 'the first read never landed')
+        await m.update(h(Probe, { missKey: 3, fetcher, scope: 'B' }))
+        await until(() => fetcher.mock.calls.length === 2, 'the scope change never re-read')
+        assert.deepEqual(values(), [[3, 'shared body']])
+      } finally {
+        await m.unmount()
+      }
+    })
+
+    test('a response from the previous session never lands after the switch', async () => {
+      let resolveOld!: (value: string | null) => void
+      const oldFetcher = (): Promise<string | null> =>
+        new Promise(resolve => {
+          resolveOld = resolve
+        })
+      const newFetcher = vi.fn(async () => 'B body')
+      const m = await mount(h(Probe, { missKey: 9, fetcher: oldFetcher, scope: 'A' }))
+      try {
+        await m.update(h(Probe, { missKey: 9, fetcher: newFetcher, scope: 'B' }))
+        await until(() => current?.values.get(9) === 'B body', 'B never landed')
+        await act(async () => {
+          resolveOld('A body')
+        })
+        assert.deepEqual(values(), [[9, 'B body']], 'the stale A response was dropped')
+      } finally {
+        await m.unmount()
+      }
+    })
+  })
+
+  describe('useFetchOnMiss retry and bounds', () => {
+    test('a rejection from the previous session never lands after the switch', async () => {
+      let rejectOld!: (reason: unknown) => void
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+      const oldFetcher = (): Promise<string | null> =>
+        new Promise((_resolve, reject) => {
+          rejectOld = reject
+        })
+      const newFetcher = async (): Promise<string | null> => 'B body'
+      const m = await mount(h(Probe, { missKey: 9, fetcher: oldFetcher, scope: 'A' }))
+      try {
+        await m.update(h(Probe, { missKey: 9, fetcher: newFetcher, scope: 'B' }))
+        await until(() => current?.values.get(9) === 'B body', 'B never landed')
+        await act(async () => {
+          rejectOld(new Error('late'))
+        })
+        assert.equal(current?.state, 'idle', 'the stale rejection changed nothing')
+        assert.equal(warn.mock.calls.length, 0, 'the stale rejection was not even reported')
+      } finally {
+        await m.unmount()
+      }
+    })
+
+    test('a failed read retries with bounded backoff and lands without user action', async () => {
+      vi.useFakeTimers()
+      vi.spyOn(console, 'warn').mockImplementation(() => {})
+      let calls = 0
+      const fetcher = async (): Promise<string | null> => {
+        calls++
+        if (calls <= 2) throw new Error('offline')
+        return 'landed'
+      }
+      const m = await mount(h(Probe, { missKey: 1, fetcher, scope: 's' }))
+      try {
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(0)
+        })
+        assert.equal(calls, 1)
+        assert.equal(current?.state, 'loading', 'an armed retry keeps the placeholder in place')
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(1_000)
+        })
+        assert.equal(calls, 2)
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(2_000)
+        })
+        assert.equal(calls, 3)
+        await until(() => current?.values.get(1) === 'landed', 'the retried read never landed')
+        assert.equal(current?.state, 'idle')
+      } finally {
+        await m.unmount()
+      }
+    })
+
+    test('the retry budget ends in a failed state that a manual retry revives', async () => {
+      vi.useFakeTimers()
+      vi.spyOn(console, 'warn').mockImplementation(() => {})
+      let calls = 0
+      const fetcher = async (): Promise<string | null> => {
+        calls++
+        if (calls <= 4) throw new Error('offline')
+        return 'revived'
+      }
+      const m = await mount(h(Probe, { missKey: 2, fetcher, scope: 's' }))
+      try {
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(0)
+        })
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(1_000)
+        })
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(2_000)
+        })
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(4_000)
+        })
+        assert.equal(calls, 4)
+        assert.equal(current?.state, 'failed')
+        await act(async () => {
+          current?.retry()
+        })
+        await until(() => current?.values.get(2) === 'revived', 'the manual retry never landed')
+        assert.equal(current?.state, 'idle')
+      } finally {
+        await m.unmount()
+      }
+    })
+
+    test('a null answer is absent and is not retried', async () => {
+      vi.useFakeTimers()
+      const fetcher = vi.fn(async () => null)
+      const m = await mount(h(Probe, { missKey: 4, fetcher, scope: 's' }))
+      try {
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(0)
+        })
+        assert.equal(current?.state, 'absent')
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(60_000)
+        })
+        assert.equal(fetcher.mock.calls.length, 1)
+      } finally {
+        await m.unmount()
+      }
+    })
+
+    test('the value map stays bounded under heavy churn', async () => {
+      const fetcher = async (key: number): Promise<string | null> => `body ${String(key)}`
+      const m = await mount(h(Probe, { missKey: 0, fetcher, scope: 's' }))
+      try {
+        for (let key = 0; key < 40; key++) {
+          await m.update(h(Probe, { missKey: key, fetcher, scope: 's' }))
+          await until(() => current?.values.has(key) === true, `key ${String(key)} never landed`)
+        }
+        assert.equal(current?.values.size, 32, 'the miss cache is bounded')
+        assert.equal(current?.values.has(39), true)
+        assert.equal(current?.values.has(0), false)
+      } finally {
+        await m.unmount()
+      }
+    })
+
+    test('an unmount cancels an armed retry', async () => {
+      vi.useFakeTimers()
+      vi.spyOn(console, 'warn').mockImplementation(() => {})
+      let calls = 0
+      const fetcher = async (): Promise<string | null> => {
+        calls++
+        throw new Error('offline')
+      }
+      const m = await mount(h(Probe, { missKey: 5, fetcher, scope: 's' }))
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(0)
+      })
+      assert.equal(calls, 1)
       await m.unmount()
-    }
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(60_000)
+      })
+      assert.equal(calls, 1, 'the detached hook retried nothing')
+    })
+
+    test('no fetcher and no key are inert', async () => {
+      const m = await mount(h(Probe, { missKey: null }))
+      try {
+        await act(async () => {
+          await new Promise(resolve => setTimeout(resolve, 5))
+        })
+        assert.deepEqual(values(), [])
+        assert.equal(current?.state, 'idle')
+      } finally {
+        await m.unmount()
+      }
+    })
   })
 
-  test('an unmount cancels an armed retry', async () => {
-    vi.useFakeTimers()
-    vi.spyOn(console, 'warn').mockImplementation(() => {})
-    let calls = 0
-    const fetcher = async (): Promise<string | null> => {
-      calls++
-      throw new Error('offline')
-    }
-    const m = await mount(h(Probe, { missKey: 5, fetcher, scope: 's' }))
-    await act(async () => { await vi.advanceTimersByTimeAsync(0) })
-    assert.equal(calls, 1)
-    await m.unmount()
-    await act(async () => { await vi.advanceTimersByTimeAsync(60_000) })
-    assert.equal(calls, 1, 'the detached hook retried nothing')
+  describe('fetchMissNote', () => {
+    test('renders the empty, absent, failed, and loading notes', () => {
+      assert.equal(
+        fetchMissNote(t, undefined, 'idle', () => {}, 'browser.noContent'),
+        'browser.noContent',
+      )
+      assert.equal(
+        fetchMissNote(
+          t,
+          () => {},
+          'absent',
+          () => {},
+          'browser.noContent',
+        ),
+        'browser.notInLog',
+      )
+      assert.equal(
+        fetchMissNote(
+          t,
+          () => {},
+          'loading',
+          () => {},
+          'browser.noContent',
+        ),
+        'browser.loading',
+      )
+      let retries = 0
+      const node = fetchMissNote(
+        t,
+        () => {},
+        'failed',
+        () => {
+          retries++
+        },
+        'browser.noContent',
+      )
+      assert.ok(node !== null && typeof node === 'object')
+      const button = node as { props: { onClick: () => void; children: string } }
+      assert.equal(button.props.children, 'browser.loadFailed')
+      button.props.onClick()
+      assert.equal(retries, 1)
+    })
   })
-
-  test('no fetcher and no key are inert', async () => {
-    const m = await mount(h(Probe, { missKey: null }))
-    try {
-      await act(async () => { await new Promise(resolve => setTimeout(resolve, 5)) })
-      assert.deepEqual(values(), [])
-      assert.equal(current?.state, 'idle')
-    } finally {
-      await m.unmount()
-    }
-  })
-})
-
-describe('fetchMissNote', () => {
-  test('renders the empty, absent, failed, and loading notes', () => {
-    assert.equal(fetchMissNote(t, undefined, 'idle', () => {}, 'browser.noContent'), 'browser.noContent')
-    assert.equal(fetchMissNote(t, () => {}, 'absent', () => {}, 'browser.noContent'), 'browser.notInLog')
-    assert.equal(fetchMissNote(t, () => {}, 'loading', () => {}, 'browser.noContent'), 'browser.loading')
-    let retries = 0
-    const node = fetchMissNote(t, () => {}, 'failed', () => { retries++ }, 'browser.noContent')
-    assert.ok(node !== null && typeof node === 'object')
-    const button = node as { props: { onClick: () => void; children: string } }
-    assert.equal(button.props.children, 'browser.loadFailed')
-    button.props.onClick()
-    assert.equal(retries, 1)
-  })
-})
 })
 
 describe('commsEvent', () => {
+  const kit = makeKit()
+  const rich = makeRichText(kit)
+  const SUMMARY = 'Background subagent w1 finished and will do no further work unless you send it more.'
+  const AGENTS = new Map<string, CommsAgent>([
+    ['root', { id: 'root', name: 'Lead', role: 'lead', self: true, hue: 'blue' }],
+    ['w1', { id: 'w1', name: 'worker-bee', role: 'teammate', self: false, hue: 'green' }],
+    ['w2', { id: 'w2', name: 'dsh-source-map child 45', role: 'subagent', self: false, hue: 'red', initials: 'DS45' }],
+    ['w3', { id: 'w3', name: 'dsh-source-map child 1', role: 'subagent', self: false, hue: 'teal', initials: 'DS1' }],
+  ])
 
-const kit = makeKit()
-const rich = makeRichText(kit)
-const SUMMARY = 'Background subagent w1 finished and will do no further work unless you send it more.'
-const AGENTS = new Map<string, CommsAgent>([
-  ['root', { id: 'root', name: 'Lead', role: 'lead', self: true, hue: 'blue' }],
-  ['w1', { id: 'w1', name: 'worker-bee', role: 'teammate', self: false, hue: 'green' }],
-  ['w2', { id: 'w2', name: 'dsh-source-map child 45', role: 'subagent', self: false, hue: 'red', initials: 'DS45' }],
-  ['w3', { id: 'w3', name: 'dsh-source-map child 1', role: 'subagent', self: false, hue: 'teal', initials: 'DS1' }],
-])
+  function agentOf(id: string): CommsAgent {
+    return AGENTS.get(id) ?? { id, name: id, role: 'other', self: false, hue: 'gray' }
+  }
 
-function agentOf(id: string): CommsAgent {
-  return AGENTS.get(id) ?? { id, name: id, role: 'other', self: false, hue: 'gray' }
-}
+  function mountEvent(row: CommsRow, options: { full?: FleetMessage | null; fullPending?: boolean } = {}) {
+    const full = options.full ?? null
+    return mount(
+      h(
+        CommsEvent,
+        { row, agentOf, open: true, onToggle: vi.fn(), full, t: kit.t },
+        h(CommsEventDetail, { row, agentOf, full, fullPending: options.fullPending === true, pinnedId: null, onSelect: vi.fn(), onOpen: vi.fn(), onEnter: vi.fn(), onClose: vi.fn(), rich, t: kit.t }),
+      ),
+    )
+  }
 
-function mountEvent(row: CommsRow, options: { full?: FleetMessage | null; fullPending?: boolean } = {}) {
-  const full = options.full ?? null
-  return mount(h(CommsEvent, { row, agentOf, open: true, onToggle: vi.fn(), full, t: kit.t }, h(CommsEventDetail, {
-    row,
-    agentOf,
-    full,
-    fullPending: options.fullPending === true,
-    pinnedId: null,
-    onSelect: vi.fn(),
-    onOpen: vi.fn(),
-    onEnter: vi.fn(),
-    onClose: vi.fn(),
-    rich,
-    t: kit.t,
-  })))
-}
+  describe('CommsEvent and detail', () => {
+    test('a recognized settlement exposes its outcome, report, structured result and diagnostic', async () => {
+      const row: CommsRow = {
+        key: 'root:8:6000:settled',
+        to: 'root',
+        seq: 8,
+        time: 6000,
+        kind: 'settled',
+        from: 'w1',
+        text: `${SUMMARY}Its closing message:All gates green.`,
+        summary: SUMMARY,
+        report: 'All gates green.\n\n- check passed',
+        structured: '{"ok":true}',
+        diagnostic: 'provider warning',
+      }
+      const mounted = await mountEvent(row)
+      assertTextIncludesAll(textOfElement(mounted.container, '.lc-comms-preview'), [kit.t('fleet.settledShort.finished'), 'All gates green.'])
+      const detail = query(mounted.container, '.lc-comms-detail')
+      assertTextIncludesAll(text(detail), [kit.t('fleet.comms.detail.settledNote'), kit.t('fleet.settled.finished'), 'check passed'])
+      assertTextIncludesAll(text(detail), [kit.t('fleet.comms.detail.structured'), 'provider warning'])
+      const participants = query(detail, '.lc-comms-participants')
+      const body = query(detail, '.lc-comms-detail-body')
+      assert.ok((participants.compareDocumentPosition(body) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0)
+      assertTextIncludesAll(textOfElement(detail, '[data-party="from"]'), ['worker-bee', kit.t('fleet.comms.detail.sender')])
+      assertTextIncludesAll(textOfElement(detail, '[data-party="to"]'), ['Lead', kit.t('fleet.comms.detail.recipient')])
+      assertElementCount(detail, '.lc-comms-person', 2)
+      await mounted.unmount()
+    })
 
-describe('CommsEvent and detail', () => {
-  test('a recognized settlement exposes its outcome, report, structured result and diagnostic', async () => {
-    const row: CommsRow = {
-      key: 'root:8:6000:settled', to: 'root', seq: 8, time: 6000, kind: 'settled', from: 'w1',
-      text: `${SUMMARY}Its closing message:All gates green.`,
-      summary: SUMMARY,
-      report: 'All gates green.\n\n- check passed',
-      structured: '{"ok":true}',
-      diagnostic: 'provider warning',
-    }
-    const mounted = await mountEvent(row)
-    assertTextIncludesAll(textOfElement(mounted.container, '.lc-comms-preview'), [kit.t('fleet.settledShort.finished'), 'All gates green.'])
-    const detail = query(mounted.container, '.lc-comms-detail')
-    assertTextIncludesAll(text(detail), [kit.t('fleet.comms.detail.settledNote'), kit.t('fleet.settled.finished'), 'check passed'])
-    assertTextIncludesAll(text(detail), [kit.t('fleet.comms.detail.structured'), 'provider warning'])
-    const participants = query(detail, '.lc-comms-participants')
-    const body = query(detail, '.lc-comms-detail-body')
-    assert.ok((participants.compareDocumentPosition(body) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0)
-    assertTextIncludesAll(textOfElement(detail, '[data-party="from"]'), ['worker-bee', kit.t('fleet.comms.detail.sender')])
-    assertTextIncludesAll(textOfElement(detail, '[data-party="to"]'), ['Lead', kit.t('fleet.comms.detail.recipient')])
-    assertElementCount(detail, '.lc-comms-person', 2)
-    await mounted.unmount()
+    test('unknown settlements and empty bodies degrade without hiding the raw record', async () => {
+      const future: CommsRow = {
+        key: 'root:20:9000:settled',
+        to: 'root',
+        seq: 20,
+        time: 9000,
+        kind: 'settled',
+        from: 'w1',
+        text: 'a future summary',
+        summary: 'a future summary',
+        structured: 'not-json',
+      }
+      const mounted = await mountEvent(future)
+      assert.ok(textOfElement(mounted.container, '.lc-comms-preview').includes('a future summary'))
+      const detail = query(mounted.container, '.lc-comms-detail')
+      assertTextIncludesAll(text(detail), ['a future summary', 'not-json', kit.t('fleet.comms.detail.noReport')])
+      assert.ok(!text(detail).includes(kit.t('fleet.settled.finished')))
+      await mounted.unmount()
+
+      const raw: CommsRow = { key: 'root:21:9100:settled', to: 'root', seq: 21, time: 9100, kind: 'settled', from: 'w1', text: 'a brand-new phrasing' }
+      const rawMount = await mountEvent(raw)
+      assertElementCount(rawMount.container, '.lc-comms-preview-text', 0)
+      assert.ok(textOfElement(rawMount.container, '.lc-comms-detail-body').includes('a brand-new phrasing'))
+      assert.ok(!text(rawMount.container).includes(kit.t('fleet.comms.detail.noReport')))
+      await rawMount.unmount()
+
+      const empty: CommsRow = { key: 'root:22:9200:relay', to: 'root', seq: 22, time: 9200, kind: 'relay', from: 'w1', text: '' }
+      const emptyMount = await mountEvent(empty)
+      assert.ok(textOfElement(emptyMount.container, '.lc-comms-detail-body').includes(kit.t('fleet.comms.detail.noBody')))
+      await emptyMount.unmount()
+    })
+
+    test('a settlement without a report uses the summary for copying and explains the missing body', async () => {
+      const row: CommsRow = { key: 'root:23:9300:settled', to: 'root', seq: 23, time: 9300, kind: 'settled', from: 'w1', text: SUMMARY, summary: SUMMARY }
+      const mounted = await mountEvent(row)
+      assert.ok(textOfElement(mounted.container, '.lc-comms-detail-body').includes(kit.t('fleet.comms.detail.noReport')))
+      assert.ok(textOfElement(mounted.container, '.lc-comms-detail').includes(kit.t('fleet.settled.finished')))
+      await mounted.unmount()
+    })
+
+    test('self messages show one participant and clipped records disclose excerpt-only content', async () => {
+      const row: CommsRow = { key: 'root:4:2000:relay', to: 'root', seq: 4, time: 2000, kind: 'relay', from: 'root', text: 'note to self', clipped: true }
+      const mounted = await mountEvent(row)
+      assertElementCount(mounted.container, '.lc-comms-person', 1)
+      assertElementHasClasses(mounted.container, '.lc-comms-people', ['lc-comms-people-self'])
+      assertElementCount(mounted.container, '.lc-comms-role', 0)
+      assert.ok(textOfElement(mounted.container, '.lc-comms-detail').includes(kit.t('fleet.comms.detail.excerptOnly')))
+      await mounted.unmount()
+    })
+
+    test('long labels stack into stem and digits inside the badge', async () => {
+      const row: CommsRow = { key: 'root:30:10000:relay', to: 'root', seq: 30, time: 10000, kind: 'relay', from: 'w2', text: 'note' }
+      const mounted = await mountEvent(row)
+      const avatar = query(mounted.container, '.lc-comms-avatar')
+      assert.ok(avatar.className.includes('lc-comms-avatar-stack'))
+      assertElementTexts(avatar, '.lc-comms-avatar-text', ['DS', '45'])
+      assert.equal(text(avatar), 'DS45')
+      await mounted.unmount()
+
+      const short = await mountEvent({ ...row, from: 'w3' })
+      const three = query(short.container, '.lc-comms-avatar')
+      assert.ok(three.className.includes('lc-comms-avatar-condensed'))
+      assertElementTexts(three, '.lc-comms-avatar-text', ['DS1'])
+      await short.unmount()
+    })
+
+    test('full content replaces the excerpt and pending state names the read', async () => {
+      const row: CommsRow = { key: 'root:5:2500:relay', to: 'root', seq: 5, time: 2500, kind: 'relay', from: 'w1', text: 'excerpt…', clipped: true }
+      const full: FleetMessage = { seq: 5, time: 2500, kind: 'relay', from: 'w1', text: 'complete body' }
+      const mounted = await mountEvent(row, { full })
+      assert.ok(textOfElement(mounted.container, '.lc-comms-detail-body').includes('complete body'))
+      assert.ok(!textOfElement(mounted.container, '.lc-comms-detail').includes(kit.t('fleet.comms.detail.excerptOnly')))
+      await mounted.unmount()
+      const pending = await mountEvent(row, { fullPending: true })
+      assert.ok(textOfElement(pending.container, '.lc-comms-detail').includes(kit.t('fleet.comms.detail.loading')))
+      await pending.unmount()
+    })
+
+    test('the body offers raw, markdown, copy and find controls', async () => {
+      const row: CommsRow = { key: 'root:40:11000:relay', to: 'root', seq: 40, time: 11000, kind: 'relay', from: 'w1', text: '# Report\n\nsome **bold** body' }
+      const mounted = await mountEvent(row)
+      const detail = query(mounted.container, '.lc-comms-detail')
+      const tools = query(detail, '.lc-comms-detail-tools')
+      assertElementTexts(tools, '.lc-gran-btn', [kit.t('rich.raw'), kit.t('rich.md')])
+      assertElementExists(tools, '.lc-rich-copy')
+      assertElementExists(detail, '.lc-comms-detail-body .lc-ts-desc-md')
+      await click(queryAll(tools, '.lc-gran-btn')[0])
+      assertElementTexts(detail, '.lc-comms-detail-body .lc-ts-line', ['# Report', '', 'some **bold** body'])
+      assertElementCount(detail, '.lc-comms-detail-body .lc-ts-desc-md', 0)
+      await click(queryAll(tools, '.lc-gran-btn')[1])
+      assertElementExists(detail, '.lc-comms-detail-body .lc-ts-desc-md')
+      await click(query(tools, '.lc-find-btn'))
+      assertElementExists(detail, '.lc-comms-detail-body .lc-find')
+      await click(queryAll(query(detail, '.lc-find'), '.lc-find-btn')[2])
+      assertElementCount(detail, '.lc-find', 0)
+      await mounted.unmount()
+    })
+
+    test('json-shaped message text still opens as markdown', async () => {
+      const row: CommsRow = { key: 'root:41:11100:relay', to: 'root', seq: 41, time: 11100, kind: 'relay', from: 'w1', text: '{"ok":true}' }
+      const mounted = await mountEvent(row)
+      const body = query(mounted.container, '.lc-comms-detail-body')
+      assertElementExists(body, '.lc-ts-desc-md')
+      assertElementCount(body, '.lc-ts-desc-json', 0)
+      assertElementTexts(body, '.lc-gran-btn', [kit.t('rich.raw'), kit.t('rich.md')])
+      await mounted.unmount()
+    })
+
+    test('a delegation row keeps the task preview and folds its route and duty into the head', async () => {
+      const delegation = { key: 'root:9:w2', seq: 9, time: 9000, from: 'root', to: 'w2', mode: 'continuable' as const, label: 'Map host boundaries' }
+      const mounted = await mount(h(DelegationEvent, { delegation, agentOf, preview: 'Scan the host package tree.', open: false, onToggle: vi.fn(), t: kit.t }))
+      assert.equal(query(mounted.container, '.lc-comms-event').dataset.commsKey, 'root:9:w2')
+      assertElementExists(mounted.container, '.lc-comms-kind-delegation')
+      assert.ok(textOfElement(mounted.container, '.lc-comms-kind').includes(kit.t('fleet.pulse.delegation')))
+      assertTextIncludesAll(textOfElement(mounted.container, '.lc-comms-flow'), ['Lead', 'dsh-source-map child 45'])
+      assert.ok(textOfElement(mounted.container, '.lc-comms-preview').includes('Scan the host package tree.'))
+      assert.equal(query(mounted.container, '.lc-comms-event').children.length, 1)
+      await mounted.unmount()
+      const namedMounted = await mount(
+        h(DelegationEvent, {
+          delegation: { ...delegation, from: 'w1', to: 'root' },
+          agentOf,
+          preview: '',
+          open: true,
+          onToggle: vi.fn(),
+          children: h('div', { className: 'lc-comms-detail' }, 'detail body'),
+          t: kit.t,
+        }),
+      )
+      const roles = textsOfElements(namedMounted.container, '.lc-comms-role')
+      assert.deepEqual(roles, [kit.t('fleet.role.teammate')])
+      assert.ok(textOfElement(namedMounted.container, '.lc-comms-event').includes('detail body'))
+      assert.equal(textOfElement(namedMounted.container, '.lc-comms-preview').trim(), '')
+      await namedMounted.unmount()
+    })
   })
-
-  test('unknown settlements and empty bodies degrade without hiding the raw record', async () => {
-    const future: CommsRow = {
-      key: 'root:20:9000:settled', to: 'root', seq: 20, time: 9000, kind: 'settled', from: 'w1',
-      text: 'a future summary', summary: 'a future summary', structured: 'not-json',
-    }
-    const mounted = await mountEvent(future)
-    assert.ok(textOfElement(mounted.container, '.lc-comms-preview').includes('a future summary'))
-    const detail = query(mounted.container, '.lc-comms-detail')
-    assertTextIncludesAll(text(detail), ['a future summary', 'not-json', kit.t('fleet.comms.detail.noReport')])
-    assert.ok(!text(detail).includes(kit.t('fleet.settled.finished')))
-    await mounted.unmount()
-
-    const raw: CommsRow = { key: 'root:21:9100:settled', to: 'root', seq: 21, time: 9100, kind: 'settled', from: 'w1', text: 'a brand-new phrasing' }
-    const rawMount = await mountEvent(raw)
-    assertElementCount(rawMount.container, '.lc-comms-preview-text', 0)
-    assert.ok(textOfElement(rawMount.container, '.lc-comms-detail-body').includes('a brand-new phrasing'))
-    assert.ok(!text(rawMount.container).includes(kit.t('fleet.comms.detail.noReport')))
-    await rawMount.unmount()
-
-    const empty: CommsRow = { key: 'root:22:9200:relay', to: 'root', seq: 22, time: 9200, kind: 'relay', from: 'w1', text: '' }
-    const emptyMount = await mountEvent(empty)
-    assert.ok(textOfElement(emptyMount.container, '.lc-comms-detail-body').includes(kit.t('fleet.comms.detail.noBody')))
-    await emptyMount.unmount()
-  })
-
-  test('a settlement without a report uses the summary for copying and explains the missing body', async () => {
-    const row: CommsRow = {
-      key: 'root:23:9300:settled', to: 'root', seq: 23, time: 9300, kind: 'settled', from: 'w1', text: SUMMARY, summary: SUMMARY,
-    }
-    const mounted = await mountEvent(row)
-    assert.ok(textOfElement(mounted.container, '.lc-comms-detail-body').includes(kit.t('fleet.comms.detail.noReport')))
-    assert.ok(textOfElement(mounted.container, '.lc-comms-detail').includes(kit.t('fleet.settled.finished')))
-    await mounted.unmount()
-  })
-
-  test('self messages show one participant and clipped records disclose excerpt-only content', async () => {
-    const row: CommsRow = {
-      key: 'root:4:2000:relay', to: 'root', seq: 4, time: 2000, kind: 'relay', from: 'root', text: 'note to self', clipped: true,
-    }
-    const mounted = await mountEvent(row)
-    assertElementCount(mounted.container, '.lc-comms-person', 1)
-    assertElementHasClasses(mounted.container, '.lc-comms-people', ['lc-comms-people-self'])
-    assertElementCount(mounted.container, '.lc-comms-role', 0)
-    assert.ok(textOfElement(mounted.container, '.lc-comms-detail').includes(kit.t('fleet.comms.detail.excerptOnly')))
-    await mounted.unmount()
-  })
-
-  test('long labels stack into stem and digits inside the badge', async () => {
-    const row: CommsRow = { key: 'root:30:10000:relay', to: 'root', seq: 30, time: 10000, kind: 'relay', from: 'w2', text: 'note' }
-    const mounted = await mountEvent(row)
-    const avatar = query(mounted.container, '.lc-comms-avatar')
-    assert.ok(avatar.className.includes('lc-comms-avatar-stack'))
-    assertElementTexts(avatar, '.lc-comms-avatar-text', ['DS', '45'])
-    assert.equal(text(avatar), 'DS45')
-    await mounted.unmount()
-
-    const short = await mountEvent({ ...row, from: 'w3' })
-    const three = query(short.container, '.lc-comms-avatar')
-    assert.ok(three.className.includes('lc-comms-avatar-condensed'))
-    assertElementTexts(three, '.lc-comms-avatar-text', ['DS1'])
-    await short.unmount()
-  })
-
-  test('full content replaces the excerpt and pending state names the read', async () => {
-    const row: CommsRow = {
-      key: 'root:5:2500:relay', to: 'root', seq: 5, time: 2500, kind: 'relay', from: 'w1', text: 'excerpt…', clipped: true,
-    }
-    const full: FleetMessage = { seq: 5, time: 2500, kind: 'relay', from: 'w1', text: 'complete body' }
-    const mounted = await mountEvent(row, { full })
-    assert.ok(textOfElement(mounted.container, '.lc-comms-detail-body').includes('complete body'))
-    assert.ok(!textOfElement(mounted.container, '.lc-comms-detail').includes(kit.t('fleet.comms.detail.excerptOnly')))
-    await mounted.unmount()
-    const pending = await mountEvent(row, { fullPending: true })
-    assert.ok(textOfElement(pending.container, '.lc-comms-detail').includes(kit.t('fleet.comms.detail.loading')))
-    await pending.unmount()
-  })
-
-  test('the body offers raw, markdown, copy and find controls', async () => {
-    const row: CommsRow = {
-      key: 'root:40:11000:relay', to: 'root', seq: 40, time: 11000, kind: 'relay', from: 'w1',
-      text: '# Report\n\nsome **bold** body',
-    }
-    const mounted = await mountEvent(row)
-    const detail = query(mounted.container, '.lc-comms-detail')
-    const tools = query(detail, '.lc-comms-detail-tools')
-    assertElementTexts(tools, '.lc-gran-btn', [kit.t('rich.raw'), kit.t('rich.md')])
-    assertElementExists(tools, '.lc-rich-copy')
-    assertElementExists(detail, '.lc-comms-detail-body .lc-ts-desc-md')
-    await click(queryAll(tools, '.lc-gran-btn')[0])
-    assertElementTexts(detail, '.lc-comms-detail-body .lc-ts-line', ['# Report', '', 'some **bold** body'])
-    assertElementCount(detail, '.lc-comms-detail-body .lc-ts-desc-md', 0)
-    await click(queryAll(tools, '.lc-gran-btn')[1])
-    assertElementExists(detail, '.lc-comms-detail-body .lc-ts-desc-md')
-    await click(query(tools, '.lc-find-btn'))
-    assertElementExists(detail, '.lc-comms-detail-body .lc-find')
-    await click(queryAll(query(detail, '.lc-find'), '.lc-find-btn')[2])
-    assertElementCount(detail, '.lc-find', 0)
-    await mounted.unmount()
-  })
-
-  test('json-shaped message text still opens as markdown', async () => {
-    const row: CommsRow = { key: 'root:41:11100:relay', to: 'root', seq: 41, time: 11100, kind: 'relay', from: 'w1', text: '{"ok":true}' }
-    const mounted = await mountEvent(row)
-    const body = query(mounted.container, '.lc-comms-detail-body')
-    assertElementExists(body, '.lc-ts-desc-md')
-    assertElementCount(body, '.lc-ts-desc-json', 0)
-    assertElementTexts(body, '.lc-gran-btn', [kit.t('rich.raw'), kit.t('rich.md')])
-    await mounted.unmount()
-  })
-
-  test('a delegation row keeps the task preview and folds its route and duty into the head', async () => {
-    const delegation = {
-      key: 'root:9:w2', seq: 9, time: 9000, from: 'root', to: 'w2', mode: 'continuable' as const, label: 'Map host boundaries',
-    }
-    const mounted = await mount(h(DelegationEvent, {
-      delegation,
-      agentOf,
-      preview: 'Scan the host package tree.',
-      open: false,
-      onToggle: vi.fn(),
-      t: kit.t,
-    }))
-    assert.equal(query(mounted.container, '.lc-comms-event').dataset.commsKey, 'root:9:w2')
-    assertElementExists(mounted.container, '.lc-comms-kind-delegation')
-    assert.ok(textOfElement(mounted.container, '.lc-comms-kind').includes(kit.t('fleet.pulse.delegation')))
-    assertTextIncludesAll(textOfElement(mounted.container, '.lc-comms-flow'), ['Lead', 'dsh-source-map child 45'])
-    assert.ok(textOfElement(mounted.container, '.lc-comms-preview').includes('Scan the host package tree.'))
-    assert.equal(query(mounted.container, '.lc-comms-event').children.length, 1)
-    await mounted.unmount()
-    const namedMounted = await mount(h(DelegationEvent, {
-      delegation: { ...delegation, from: 'w1', to: 'root' },
-      agentOf,
-      preview: '',
-      open: true,
-      onToggle: vi.fn(),
-      children: h('div', { className: 'lc-comms-detail' }, 'detail body'),
-      t: kit.t,
-    }))
-    const roles = textsOfElements(namedMounted.container, '.lc-comms-role')
-    assert.deepEqual(roles, [kit.t('fleet.role.teammate')])
-    assert.ok(textOfElement(namedMounted.container, '.lc-comms-event').includes('detail body'))
-    assert.equal(textOfElement(namedMounted.container, '.lc-comms-preview').trim(), '')
-    await namedMounted.unmount()
-  })
-})
 })

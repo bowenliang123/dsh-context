@@ -33,16 +33,13 @@ export function platformBalanceOf(value: unknown): PlatformBalance | null {
       const total = amountOf(entry.total)
       const granted = amountOf(entry.granted)
       const toppedUp = amountOf(entry.toppedUp)
-      if (typeof currency !== 'string' || currency === ''
-        || total === null || granted === null || toppedUp === null) continue
+      if (typeof currency !== 'string' || currency === '' || total === null || granted === null || toppedUp === null) continue
       balances.push({ currency, total, granted, toppedUp })
     } catch {
       continue
     }
   }
-  return balances.length > 0
-    ? { isAvailable: data.isAvailable === true, balances }
-    : null
+  return balances.length > 0 ? { isAvailable: data.isAvailable === true, balances } : null
 }
 
 function armOf(value: unknown): PlatformBalance | null {
@@ -82,7 +79,7 @@ function storageFn(): StorageFace | null {
   if (storage !== undefined) return storage
   try {
     const found: unknown = globalThis.localStorage
-    storage = found === null || found === undefined ? null : found as StorageFace
+    storage = found === null || found === undefined ? null : (found as StorageFace)
   } catch {
     storage = null
   }
@@ -110,8 +107,7 @@ function storedBalances(): PlatformBalances | null {
 function rememberBalances(value: PlatformBalances | null): void {
   try {
     storageFn()?.setItem(STORAGE_KEY, JSON.stringify({ at: Date.now(), balances: value }))
-  } catch {
-  }
+  } catch {}
 }
 
 async function readRoute(): Promise<PlatformBalances | null> {
@@ -139,7 +135,6 @@ export function resetPlatformBalances(): void {
   landingCallbacks.clear()
   try {
     storageFn()?.removeItem(STORAGE_KEY)
-  } catch {
-  }
+  } catch {}
   storage = undefined
 }

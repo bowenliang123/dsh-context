@@ -6,16 +6,11 @@ import { agentUsageOf, buildPulseIncrement, compactSpanOf, elapsedLabel, increme
 
 const request = (time: number, total: number): IncrementRequest => ({ time, total })
 
-const delegation = (key: string, to: string, time: number): FleetDelegationRow => ({
-  key, from: 'root', to, time, seq: 1, mode: 'one-shot',
-})
+const delegation = (key: string, to: string, time: number): FleetDelegationRow => ({ key, from: 'root', to, time, seq: 1, mode: 'one-shot' })
 
-const settled = (key: string, from: string, time: number): CommsRow => ({
-  key, to: 'root', from, time, seq: 1, kind: 'settled', text: 'done',
-})
+const settled = (key: string, from: string, time: number): CommsRow => ({ key, to: 'root', from, time, seq: 1, kind: 'settled', text: 'done' })
 
 describe('pulseIncrementModel', () => {
-
   test('labels and ticks adapt to the session span', () => {
     assert.equal(elapsedLabel(0), '0:00')
     assert.equal(elapsedLabel(61), '1:01')
@@ -42,7 +37,18 @@ describe('pulseIncrementModel', () => {
     assert.equal(buildPulseIncrement({ currentId: 'root', series: new Map(), delegations: [], comms: [] }), null)
     assert.equal(buildPulseIncrement({ currentId: 'root', series: new Map([['root', []]]), delegations: [], comms: [] }), null)
     assert.equal(buildPulseIncrement({ currentId: 'root', series: new Map([['kid', [request(0, 1)]]]), delegations: [], comms: [] }), null)
-    assert.equal(buildPulseIncrement({ currentId: 'root', series: new Map([['root', []], ['kid', [request(0, 1)]]]), delegations: [], comms: [] }), null)
+    assert.equal(
+      buildPulseIncrement({
+        currentId: 'root',
+        series: new Map([
+          ['root', []],
+          ['kid', [request(0, 1)]],
+        ]),
+        delegations: [],
+        comms: [],
+      }),
+      null,
+    )
   })
 
   test('buckets natural-time increments, keeps stacked totals, waves, and team flags', () => {
@@ -83,7 +89,10 @@ describe('pulseIncrementModel', () => {
     assert.equal(model.current.peak, 15)
     assert.equal(model.current.firstIdx, 0)
     assert.equal(model.current.lastIdx, 2)
-    assert.deepEqual(model.others.map(agent => agent.id), ['p1', 'p2', 'p3'])
+    assert.deepEqual(
+      model.others.map(agent => agent.id),
+      ['p1', 'p2', 'p3'],
+    )
     const p1 = model.others.find(agent => agent.id === 'p1')!
     assert.deepEqual(p1.values, [0, 6, 0, 0, 8])
     assert.equal(p1.total, 14)
@@ -95,20 +104,26 @@ describe('pulseIncrementModel', () => {
     assert.equal(model.currentTotal, 25)
     assert.equal(model.otherTotal, 27)
     assert.equal(model.totalSteps, 7)
-    assert.deepEqual(model.waves.map(wave => ({ id: wave.id, index: wave.index, startIdx: wave.startIdx, endIdx: wave.endIdx, agentIds: wave.agentIds })), [
-      { id: 'w1', index: 1, startIdx: 1, endIdx: 4, agentIds: ['p1', 'p2'] },
-      { id: 'w2', index: 2, startIdx: 3, endIdx: 3, agentIds: ['p3'] },
-    ])
+    assert.deepEqual(
+      model.waves.map(wave => ({ id: wave.id, index: wave.index, startIdx: wave.startIdx, endIdx: wave.endIdx, agentIds: wave.agentIds })),
+      [
+        { id: 'w1', index: 1, startIdx: 1, endIdx: 4, agentIds: ['p1', 'p2'] },
+        { id: 'w2', index: 2, startIdx: 3, endIdx: 3, agentIds: ['p3'] },
+      ],
+    )
     assert.deepEqual(model.waves[0].startLabel, '0:01')
     assert.equal(model.waves[0].endLabel, '0:05')
     assert.equal(model.waves[1].startLabel, '0:03')
     assert.equal(model.waves[1].endLabel, '0:04')
-    assert.deepEqual(model.flags.map(flag => ({ bucket: flag.bucket, events: flag.events.map(event => `${event.kind}:${event.agentId}`) })), [
-      { bucket: 1, events: ['delegation:p1', 'delegation:p2'] },
-      { bucket: 2, events: ['delegation:p1'] },
-      { bucket: 3, events: ['delegation:p3', 'report:p2'] },
-      { bucket: 4, events: ['delegation:p3', 'report:p1'] },
-    ])
+    assert.deepEqual(
+      model.flags.map(flag => ({ bucket: flag.bucket, events: flag.events.map(event => `${event.kind}:${event.agentId}`) })),
+      [
+        { bucket: 1, events: ['delegation:p1', 'delegation:p2'] },
+        { bucket: 2, events: ['delegation:p1'] },
+        { bucket: 3, events: ['delegation:p3', 'report:p2'] },
+        { bucket: 4, events: ['delegation:p3', 'report:p1'] },
+      ],
+    )
     assert.equal(model.flags[0].events[0].key, 'd2')
     assert.equal(model.flags[0].events[0].kind === 'delegation' ? model.flags[0].events[0].delegation.to : '', 'p1')
     const report = model.flags[2].events[1]
@@ -123,7 +138,10 @@ describe('pulseIncrementModel', () => {
     ])
     const model = buildPulseIncrement({ currentId: 'root', series, delegations: [], comms: [] })
     assert.ok(model !== null)
-    assert.deepEqual(model.waves.map(wave => wave.agentIds), [['p1'], ['p2']])
+    assert.deepEqual(
+      model.waves.map(wave => wave.agentIds),
+      [['p1'], ['p2']],
+    )
     assert.equal(model.waves[0].startIdx, 1)
     assert.equal(model.waves[1].startIdx, 3)
     assert.deepEqual(model.flags, [])
@@ -135,15 +153,13 @@ describe('pulseIncrementModel', () => {
       ['p1', [request(60_000, 2)]],
       ['p2', [request(60_000, 3)]],
     ])
-    const model = buildPulseIncrement({
-      currentId: 'root',
-      series,
-      delegations: [delegation('d1', 'p1', 60_000), delegation('d2', 'p2', 60_000)],
-      comms: [],
-    })
+    const model = buildPulseIncrement({ currentId: 'root', series, delegations: [delegation('d1', 'p1', 60_000), delegation('d2', 'p2', 60_000)], comms: [] })
     assert.ok(model !== null)
     assert.deepEqual(model.waves, [])
-    assert.deepEqual(model.flags.map(flag => flag.bucket), [1])
+    assert.deepEqual(
+      model.flags.map(flag => flag.bucket),
+      [1],
+    )
   })
 
   test('very long windows aggregate buckets to keep the chart bounded', () => {
@@ -172,25 +188,26 @@ describe('pulseIncrementModel', () => {
     assert.equal(model.others[0].values[10_000], 5)
     assert.equal(model.minuteTotals[10_000], 5)
     assert.equal(model.otherMax, 5)
-    assert.deepEqual(model.flags.map(flag => flag.bucket), [10_000])
+    assert.deepEqual(
+      model.flags.map(flag => flag.bucket),
+      [10_000],
+    )
     assert.deepEqual(model.waves, [])
   })
 
   test('per-agent usage matches the agent-card rule', () => {
     const usage = agentUsageOf([
-      {
-        id: 'root',
-        billed: 2_600_000,
-        costUsage: { p: { m: { peak: { uncached: 1, cacheRead: 2, cacheWrite: 3, output: 4 } } } },
-      },
-      {
-        id: 'p1',
-        billed: null,
-        costUsage: { p: { m: { off: { uncached: 10, cacheRead: 20, cacheWrite: 30, output: 40 } } } },
-      },
+      { id: 'root', billed: 2_600_000, costUsage: { p: { m: { peak: { uncached: 1, cacheRead: 2, cacheWrite: 3, output: 4 } } } } },
+      { id: 'p1', billed: null, costUsage: { p: { m: { off: { uncached: 10, cacheRead: 20, cacheWrite: 30, output: 40 } } } } },
       { id: 'p2', billed: 0, costUsage: null },
     ])
-    assert.deepEqual([...usage], [['root', 2_600_000], ['p1', 100]])
+    assert.deepEqual(
+      [...usage],
+      [
+        ['root', 2_600_000],
+        ['p1', 100],
+      ],
+    )
     assert.equal(agentUsageOf(null).size, 0)
     assert.equal(agentUsageOf(undefined).size, 0)
   })
@@ -202,7 +219,13 @@ describe('pulseIncrementModel', () => {
       ['p2', [request(900_000, 4)]],
     ])
     const spans = new Map<string, readonly { start: number; end: number }[]>([
-      ['root', [{ start: -30_000, end: 30_000 }, { start: 570_000, end: 630_000 }]],
+      [
+        'root',
+        [
+          { start: -30_000, end: 30_000 },
+          { start: 570_000, end: 630_000 },
+        ],
+      ],
       ['p1', [{ start: 270_000, end: 330_000 }]],
       ['p2', [{ start: 870_000, end: 930_000 }]],
     ])
@@ -221,39 +244,45 @@ describe('pulseIncrementModel', () => {
     assert.deepEqual(model.bucketEndLabels, ['0:01', '0:02', '0:03', '0:04'])
     assert.deepEqual(model.tickOffsets, [0, 4])
     assert.deepEqual(model.current.values, [1, 0, 1, 0])
-    assert.deepEqual(model.others.map(agent => agent.values), [[0, 3, 0, 0], [0, 0, 0, 4]])
+    assert.deepEqual(
+      model.others.map(agent => agent.values),
+      [
+        [0, 3, 0, 0],
+        [0, 0, 0, 4],
+      ],
+    )
     assert.deepEqual(model.minuteTotals, [0, 3, 0, 4])
-    assert.deepEqual(model.waves.map(wave => ({
-      startIdx: wave.startIdx,
-      endIdx: wave.endIdx,
-      startLabel: wave.startLabel,
-      endLabel: wave.endLabel,
-      agentIds: wave.agentIds,
-    })), [
-      { startIdx: 1, endIdx: 1, startLabel: '0:01', endLabel: '0:02', agentIds: ['p1'] },
-      { startIdx: 3, endIdx: 3, startLabel: '0:03', endLabel: '0:04', agentIds: ['p2'] },
-    ])
-    assert.deepEqual(model.flags.map(flag => ({
-      bucket: flag.bucket,
-      events: flag.events.map(event => `${event.kind}:${event.key}`),
-    })), [
-      { bucket: 0, events: ['report:r0'] },
-      { bucket: 1, events: ['delegation:d1'] },
-      { bucket: 3, events: ['report:r1', 'delegation:d2'] },
-    ])
+    assert.deepEqual(
+      model.waves.map(wave => ({ startIdx: wave.startIdx, endIdx: wave.endIdx, startLabel: wave.startLabel, endLabel: wave.endLabel, agentIds: wave.agentIds })),
+      [
+        { startIdx: 1, endIdx: 1, startLabel: '0:01', endLabel: '0:02', agentIds: ['p1'] },
+        { startIdx: 3, endIdx: 3, startLabel: '0:03', endLabel: '0:04', agentIds: ['p2'] },
+      ],
+    )
+    assert.deepEqual(
+      model.flags.map(flag => ({ bucket: flag.bucket, events: flag.events.map(event => `${event.kind}:${event.key}`) })),
+      [
+        { bucket: 0, events: ['report:r0'] },
+        { bucket: 1, events: ['delegation:d1'] },
+        { bucket: 3, events: ['report:r1', 'delegation:d2'] },
+      ],
+    )
   })
 
   test('a fractional active total rounds the axis down without leaving an extra bucket', () => {
     const model = buildPulseIncrement({
       currentId: 'root',
-      series: new Map<string, readonly IncrementRequest[]>([['root', [
-        request(0, 1),
-        request(60_000, 2),
-        request(200_000, 3),
-        request(330_000, 4),
-        request(600_000, 5),
-      ]]]),
-      spans: new Map([['root', [{ start: 0, end: 120_000 }, { start: 200_000, end: 340_000 }, { start: 500_000, end: 500_000 }]]]),
+      series: new Map<string, readonly IncrementRequest[]>([['root', [request(0, 1), request(60_000, 2), request(200_000, 3), request(330_000, 4), request(600_000, 5)]]]),
+      spans: new Map([
+        [
+          'root',
+          [
+            { start: 0, end: 120_000 },
+            { start: 200_000, end: 340_000 },
+            { start: 500_000, end: 500_000 },
+          ],
+        ],
+      ]),
       delegations: [],
       comms: [],
     })
@@ -277,7 +306,10 @@ describe('pulseIncrementModel', () => {
         ['root', [request(0, 1)]],
         ['p1', [request(-15_000, 2)]],
       ]),
-      spans: new Map([['root', [{ start: 0, end: 60_000 }]], ['p1', [{ start: 0, end: 30_000 }]]]),
+      spans: new Map([
+        ['root', [{ start: 0, end: 60_000 }]],
+        ['p1', [{ start: 0, end: 30_000 }]],
+      ]),
       delegations: [],
       comms: [],
     })
@@ -286,6 +318,9 @@ describe('pulseIncrementModel', () => {
     assert.equal(model.bucketCount, 1)
     assert.equal(model.windowEndLabel, '0:01')
     assert.deepEqual(model.current.values, [1])
-    assert.deepEqual(model.others.map(agent => agent.values), [[2]])
+    assert.deepEqual(
+      model.others.map(agent => agent.values),
+      [[2]],
+    )
   })
 })

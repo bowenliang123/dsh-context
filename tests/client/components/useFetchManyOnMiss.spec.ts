@@ -1,8 +1,8 @@
-import { act, createElement as h } from 'react'
 import assert from 'node:assert/strict'
+import { act, createElement as h } from 'react'
 import { afterEach, describe, test, vi } from 'vitest'
-import { useFetchManyOnMiss } from '../../../src/client/components/useFetchManyOnMiss'
 import type { FetchMissState } from '../../../src/client/components/fetchOnMiss'
+import { useFetchManyOnMiss } from '../../../src/client/components/useFetchManyOnMiss'
 import { click, mount, query, until } from '../helpers/kit'
 
 interface Snapshot {
@@ -27,7 +27,10 @@ function Harness(props: HarnessProps) {
 function deferred<T>() {
   let resolve!: (value: T) => void
   let reject!: (error: Error) => void
-  const promise = new Promise<T>((res, rej) => { resolve = res; reject = rej })
+  const promise = new Promise<T>((res, rej) => {
+    resolve = res
+    reject = rej
+  })
   return { promise, resolve, reject }
 }
 
@@ -39,8 +42,11 @@ afterEach(() => {
 describe('useFetchManyOnMiss', () => {
   test('keeps partial absence visible and retries only missing keys', async () => {
     let current: Snapshot | undefined
-    const on = (value: Snapshot) => { current = value }
-    const fetcher = vi.fn()
+    const on = (value: Snapshot) => {
+      current = value
+    }
+    const fetcher = vi
+      .fn()
       .mockImplementationOnce(() => Promise.resolve(null))
       .mockImplementationOnce(() => Promise.resolve('two'))
       .mockImplementationOnce(() => Promise.resolve('one'))
@@ -50,7 +56,10 @@ describe('useFetchManyOnMiss', () => {
     await click(query(m.container, 'button'))
     await until(() => current?.values.size === 2, 'missing value is retried')
     assert.equal(current?.state, 'idle')
-    assert.deepEqual(fetcher.mock.calls.map(call => call[0] as number), [1, 2, 1])
+    assert.deepEqual(
+      fetcher.mock.calls.map(call => call[0] as number),
+      [1, 2, 1],
+    )
     await m.unmount()
   })
 
@@ -58,15 +67,18 @@ describe('useFetchManyOnMiss', () => {
     vi.useFakeTimers()
     vi.spyOn(console, 'warn').mockImplementation(() => {})
     let current: Snapshot | undefined
-    const on = (value: Snapshot) => { current = value }
-    const second = vi.fn()
-      .mockRejectedValueOnce(new Error('missing'))
-      .mockRejectedValueOnce(new Error('missing again'))
-      .mockResolvedValue('two')
-    const fetcher = vi.fn((key: number) => key === 1 ? Promise.resolve('one') : second() as Promise<string>)
+    const on = (value: Snapshot) => {
+      current = value
+    }
+    const second = vi.fn().mockRejectedValueOnce(new Error('missing')).mockRejectedValueOnce(new Error('missing again')).mockResolvedValue('two')
+    const fetcher = vi.fn((key: number) => (key === 1 ? Promise.resolve('one') : (second() as Promise<string>)))
     const m = await mount(h(Harness, { keys: [1, 2], fetcher, on }))
-    await act(async () => { await vi.advanceTimersByTimeAsync(0) })
-    await act(async () => { await vi.advanceTimersByTimeAsync(3000) })
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0)
+    })
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(3000)
+    })
     assert.equal(current?.values.size, 2)
     assert.equal(fetcher.mock.calls.filter(call => call[0] === 1).length, 1)
     assert.equal(fetcher.mock.calls.filter(call => call[0] === 2).length, 3)
@@ -78,21 +90,29 @@ describe('useFetchManyOnMiss', () => {
     vi.useFakeTimers()
     vi.spyOn(console, 'warn').mockImplementation(() => {})
     let current: Snapshot | undefined
-    const on = (value: Snapshot) => { current = value }
+    const on = (value: Snapshot) => {
+      current = value
+    }
     const fetcher = vi.fn(() => Promise.reject(new Error('offline')))
     const m = await mount(h(Harness, { keys: [1], fetcher, on }))
-    await act(async () => { await vi.advanceTimersByTimeAsync(7000) })
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(7000)
+    })
     assert.equal(current?.state, 'failed')
     assert.equal(fetcher.mock.calls.length, 4)
     await click(query(m.container, 'button'))
-    await act(async () => { await vi.advanceTimersByTimeAsync(0) })
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0)
+    })
     assert.equal(fetcher.mock.calls.length, 5)
     await m.unmount()
   })
 
   test('cancels stale reads when the scope changes', async () => {
     let current: Snapshot | undefined
-    const on = (value: Snapshot) => { current = value }
+    const on = (value: Snapshot) => {
+      current = value
+    }
     const first = deferred<string>()
     const second = deferred<string>()
     const m = await mount(h(Harness, { keys: [1], fetcher: () => first.promise, scope: 'a', on }))
@@ -107,7 +127,9 @@ describe('useFetchManyOnMiss', () => {
 
   test('retains every required key while trimming older cached entries', async () => {
     let current: Snapshot | undefined
-    const on = (value: Snapshot) => { current = value }
+    const on = (value: Snapshot) => {
+      current = value
+    }
     const fetcher = vi.fn((key: number) => Promise.resolve(String(key)))
     const m = await mount(h(Harness, { keys: [], on }))
     assert.equal(current?.state, 'idle')
@@ -129,13 +151,21 @@ describe('useFetchManyOnMiss', () => {
   test('expires retained prompt content and refreshes the active keys', async () => {
     vi.useFakeTimers()
     let current: Snapshot | undefined
-    const on = (value: Snapshot) => { current = value }
+    const on = (value: Snapshot) => {
+      current = value
+    }
     const fetcher = vi.fn((key: number) => Promise.resolve(String(key)))
     const m = await mount(h(Harness, { keys: [1], fetcher, on }))
-    await act(async () => { await vi.advanceTimersByTimeAsync(0) })
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0)
+    })
     assert.equal(fetcher.mock.calls.length, 1)
-    await act(async () => { await vi.advanceTimersByTimeAsync(300_000) })
-    await act(async () => { await vi.advanceTimersByTimeAsync(0) })
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(300_000)
+    })
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0)
+    })
     assert.equal(fetcher.mock.calls.length, 2)
     assert.equal(current?.values.get(1), '1')
     await m.unmount()

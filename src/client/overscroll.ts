@@ -8,7 +8,9 @@ export function containHorizontalOverscroll(el: HTMLElement): () => void {
     if (atStart || atEnd) e.preventDefault()
   }
   el.addEventListener('wheel', onWheel, { passive: false })
-  return () => { el.removeEventListener('wheel', onWheel) }
+  return () => {
+    el.removeEventListener('wheel', onWheel)
+  }
 }
 
 export function panByWheel(el: HTMLElement, e: WheelEvent, max: number): void {
@@ -31,7 +33,9 @@ export function wheelScrollHorizontally(el: HTMLElement, target: HTMLElement): (
     panByWheel(el, e, max)
   }
   target.addEventListener('wheel', onWheel, { passive: false })
-  return () => { target.removeEventListener('wheel', onWheel) }
+  return () => {
+    target.removeEventListener('wheel', onWheel)
+  }
 }
 
 export function wheelScrollVertically(el: HTMLElement, target: HTMLElement): () => void {
@@ -40,10 +44,12 @@ export function wheelScrollVertically(el: HTMLElement, target: HTMLElement): () 
     const max = el.scrollHeight - el.clientHeight
     if (max <= SCROLL_SPACER_PX) return
     const delta = wheelDeltaPx(e.deltaY, e.deltaMode, el.clientHeight)
-    if (delta < 0 && el.scrollTop <= 0 || delta > 0 && el.scrollTop >= max - SCROLL_SPACER_PX) return
+    if ((delta < 0 && el.scrollTop <= 0) || (delta > 0 && el.scrollTop >= max - SCROLL_SPACER_PX)) return
     e.preventDefault()
     el.scrollTop = Math.max(0, Math.min(el.scrollTop + delta, max))
   }
   target.addEventListener('wheel', onWheel, { passive: false })
-  return () => { target.removeEventListener('wheel', onWheel) }
+  return () => {
+    target.removeEventListener('wheel', onWheel)
+  }
 }

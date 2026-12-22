@@ -1,7 +1,7 @@
-import type { Category, HeaderRecord, HeaderTool, SurfaceNode, SystemPromptNode } from './types'
 import type { Assembled } from './assemble'
 import { CATS } from './categories'
 import type { Increment, IncrementCat } from './increment'
+import type { Category, HeaderRecord, HeaderTool, SurfaceNode, SystemPromptNode } from './types'
 
 export interface ContextDelta {
   added: SurfaceNode[]

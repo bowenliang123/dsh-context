@@ -11,10 +11,7 @@ const PRICES_FAILURE_BACKOFF_MS = 30_000
 
 const CACHE_READ_ATTEMPTS = 2
 
-const VERSION_URLS = [
-  'https://registry.npmjs.org/dsh-context/latest',
-  'https://registry.npmmirror.com/dsh-context/latest',
-]
+const VERSION_URLS = ['https://registry.npmjs.org/dsh-context/latest', 'https://registry.npmmirror.com/dsh-context/latest']
 
 const PRICES_URL = 'https://models.dev/api.json'
 
@@ -26,10 +23,7 @@ export const PRICE_BOOK_FILE = `price-book.v${PRICE_BOOK_FORMAT}.json`
 
 export type PriceCacheIo = FileIo
 
-export function priceBookPath(
-  env: Record<string, string | undefined> = process.env,
-  home: string = homedir(),
-): string {
+export function priceBookPath(env: Record<string, string | undefined> = process.env, home: string = homedir()): string {
   return storagePathOf(PRICE_BOOK_FILE, env, home)
 }
 
@@ -111,8 +105,7 @@ export function createCatalogService(options: CatalogOptions = {}): CatalogServi
             version.at = now()
             version.failed = false
             return
-          } catch {
-          }
+          } catch {}
         }
         version.failed = true
         version.at = now()
@@ -148,20 +141,18 @@ export function createCatalogService(options: CatalogOptions = {}): CatalogServi
       books.failed = false
       prices.at = fetchedAt
       books.version++
-    } catch {
-    }
+    } catch {}
   }
 
   const saveBook = async (source: Record<string, unknown>, fetchedAt: number): Promise<void> => {
     if (cachePath === null || Object.keys(source).length === 0) return
     try {
       await cacheIo.write(cachePath, JSON.stringify({ format: PRICE_BOOK_FORMAT, fetchedAt, source }))
-    } catch {
-    }
+    } catch {}
   }
 
   const ensurePrices = (): void => {
-    if (disposed || prices.inflight !== null || books.book !== null && fresh(prices.at)) return
+    if (disposed || prices.inflight !== null || (books.book !== null && fresh(prices.at))) return
     if (books.book === null && books.failed && prices.at !== 0 && now() - prices.at < PRICES_FAILURE_BACKOFF_MS) return
     prices.inflight = (async () => {
       try {

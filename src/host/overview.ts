@@ -1,49 +1,16 @@
 import type { Context } from '@deepseek-ai/cordis'
 import { DAY_KEY_RE, dayKeyOf } from '../shared/days'
-import type {
-  BackfillCoverage,
-  OverviewCoverage,
-  OverviewPage,
-  OverviewPart,
-  OverviewPick,
-  OverviewRange,
-  OverviewScope,
-  OverviewSort,
-  OverviewTallyField,
-  OverviewValue,
-} from '../shared/types'
+import type { BackfillCoverage, OverviewCoverage, OverviewPage, OverviewPart, OverviewPick, OverviewRange, OverviewScope, OverviewSort, OverviewTallyField, OverviewValue } from '../shared/types'
 import type { BackfillHandle } from './backfill'
-import { optionalNumOf } from './overviewDecode'
 import type { CostSource } from './cost'
 import { cachedFaceOf, type SessionQueryFace, type SnapshotProjectionsFace } from './faces'
+import { daysOf, groupCountsOf, matches, pageOf, pageRowOf, projectStatsOf, sortOf, summaryOf, tallyStatsOf, windowOf, type Filters } from './overviewAggregate'
 import { createOverviewCache, identityKey, statHostOf, type CachedSession, type DurableIdentity, type OverviewCache, type StatHost, type StatSource } from './overviewCache'
-import {
-  buildRows,
-  revisionOf,
-  scanEntriesOf,
-  signaturesOf,
-  workspaceOf,
-  type HostRow,
-  type HostSession,
-  type RowFeed,
-  type WorkspaceState,
-} from './overviewCorpus'
-import {
-  daysOf,
-  groupCountsOf,
-  matches,
-  pageOf,
-  pageRowOf,
-  projectStatsOf,
-  sortOf,
-  summaryOf,
-  tallyStatsOf,
-  windowOf,
-  type Filters,
-} from './overviewAggregate'
+import { buildRows, revisionOf, scanEntriesOf, signaturesOf, workspaceOf, type HostRow, type HostSession, type RowFeed, type WorkspaceState } from './overviewCorpus'
+import { optionalNumOf } from './overviewDecode'
 import { makeScanWindow, type ScanResult } from './overviewScan'
-import { asRecord } from './record'
 import { failure, mountPostRoute, readBody, reply } from './postRoute'
+import { asRecord } from './record'
 
 export const OVERVIEW_ROUTE = '/api/dsh-context/overview'
 
@@ -97,24 +64,22 @@ function scopeOf(value: unknown): ParsedScope {
   const data = asRecord(value)
   const range = rangeOf(data?.range)
   if (data === null) return { range }
-  const coverage = typeof data.coverage === 'string' && COVERAGES.has(data.coverage as OverviewCoverage)
-    ? data.coverage as OverviewCoverage
-    : undefined
+  const coverage = typeof data.coverage === 'string' && COVERAGES.has(data.coverage as OverviewCoverage) ? (data.coverage as OverviewCoverage) : undefined
   const day = typeof data.day === 'string' && data.day !== '' ? data.day : undefined
   const group = typeof data.group === 'string' && data.group !== '' ? data.group : undefined
   const query = typeof data.query === 'string' && data.query !== '' ? data.query.slice(0, MAX_QUERY_CHARS) : undefined
   const rawCalendar = asRecord(data.calendar)
-  const calendar = rawCalendar !== null && typeof rawCalendar.from === 'string' && DAY_KEY_RE.test(rawCalendar.from)
-    && typeof rawCalendar.to === 'string' && DAY_KEY_RE.test(rawCalendar.to)
-    ? { from: rawCalendar.from, to: rawCalendar.to }
-    : undefined
+  const calendar =
+    rawCalendar !== null && typeof rawCalendar.from === 'string' && DAY_KEY_RE.test(rawCalendar.from) && typeof rawCalendar.to === 'string' && DAY_KEY_RE.test(rawCalendar.to)
+      ? { from: rawCalendar.from, to: rawCalendar.to }
+      : undefined
   return {
     range,
-    ...calendar === undefined ? {} : { calendar },
-    ...coverage === undefined ? {} : { coverage },
-    ...day === undefined ? {} : { day },
-    ...group === undefined ? {} : { group },
-    ...query === undefined ? {} : { query },
+    ...(calendar === undefined ? {} : { calendar }),
+    ...(coverage === undefined ? {} : { coverage }),
+    ...(day === undefined ? {} : { day }),
+    ...(group === undefined ? {} : { group }),
+    ...(query === undefined ? {} : { query }),
   }
 }
 
@@ -140,17 +105,13 @@ function requestOf(body: unknown): ParsedRequest | null {
   const data = asRecord(body)
   if (data === null) return null
   if (typeof data.part !== 'string' || !PARTS.has(data.part as OverviewPart)) return null
-  const revision = typeof data.revision === 'string' && data.revision !== '' && data.revision.length <= MAX_REVISION_CHARS
-    ? data.revision
-    : undefined
-  const sort = typeof data.sort === 'string' && SORTS.has(data.sort as OverviewSort) ? data.sort as OverviewSort : 'recent'
+  const revision = typeof data.revision === 'string' && data.revision !== '' && data.revision.length <= MAX_REVISION_CHARS ? data.revision : undefined
+  const sort = typeof data.sort === 'string' && SORTS.has(data.sort as OverviewSort) ? (data.sort as OverviewSort) : 'recent'
   const pageValue = optionalNumOf(data.page)
-  const tally = typeof data.tally === 'string' && TALLY_FIELDS.has(data.tally as OverviewTallyField)
-    ? data.tally as OverviewTallyField
-    : 'skills'
+  const tally = typeof data.tally === 'string' && TALLY_FIELDS.has(data.tally as OverviewTallyField) ? (data.tally as OverviewTallyField) : 'skills'
   return {
     part: data.part as OverviewPart,
-    ...revision === undefined ? {} : { revision },
+    ...(revision === undefined ? {} : { revision }),
     scope: scopeOf(data.scope),
     sort,
     page: pageValue === undefined ? 0 : Math.max(0, Math.floor(pageValue)),
@@ -193,15 +154,19 @@ function valueOf(parsed: ParsedRequest, revision: string, cost: CostSource, data
     return {
       revision,
       pricingReady,
-      summary: summaryOf(data.allRows, data.allRows.filter(row => matches(row, redFilters)), redFilters, cost, data.coverage, data.now),
+      summary: summaryOf(
+        data.allRows,
+        data.allRows.filter(row => matches(row, redFilters)),
+        redFilters,
+        cost,
+        data.coverage,
+        data.now,
+      ),
     }
   }
-  if (parsed.part === 'days')
-    return { revision, pricingReady, days: daysOf(data.allRows, cost), today: dayKeyOf(data.now) }
-  if (parsed.part === 'tally')
-    return { revision, pricingReady, tally: { field: parsed.tally, stats: tallyStatsOf(data.allRows, parsed.tally) } }
-  if (parsed.part === 'projects')
-    return { revision, pricingReady, projects: projectStatsOf(data.allRows) }
+  if (parsed.part === 'days') return { revision, pricingReady, days: daysOf(data.allRows, cost), today: dayKeyOf(data.now) }
+  if (parsed.part === 'tally') return { revision, pricingReady, tally: { field: parsed.tally, stats: tallyStatsOf(data.allRows, parsed.tally) } }
+  if (parsed.part === 'projects') return { revision, pricingReady, projects: projectStatsOf(data.allRows) }
   const sorted = sortOf(data.rows, parsed.sort)
   const paged = pageOf(sorted, parsed.page)
   const page: OverviewPage = {
@@ -233,12 +198,7 @@ export interface OverviewHandle {
   warm(): Promise<void>
 }
 
-export function watchOverviewRoute(
-  ctx: Context,
-  cost: CostSource,
-  backfill: BackfillHandle,
-  options: OverviewRouteOptions = {},
-): OverviewHandle {
+export function watchOverviewRoute(ctx: Context, cost: CostSource, backfill: BackfillHandle, options: OverviewRouteOptions = {}): OverviewHandle {
   const scanTtlMs = options.scanTtlMs ?? SCAN_TTL_MS
   const servedKeysMax = options.servedKeysMax ?? SERVED_KEYS_MAX
   const idleMs = options.idleMs ?? IDLE_MS
@@ -246,8 +206,12 @@ export function watchOverviewRoute(
   const capturePollMs = options.capturePollMs ?? CAPTURE_BACKFILL_POLL_MS
   const feed: FeedState = { revision: '', sessions: new Map(), rows: null, served: new Map(), rowsRevision: '' }
   const scanWindow = makeScanWindow(scanTtlMs)
-  ctx.on('session/created', () => { scanWindow.reset() })
-  ctx.on('session/disposed', () => { scanWindow.reset() })
+  ctx.on('session/created', () => {
+    scanWindow.reset()
+  })
+  ctx.on('session/disposed', () => {
+    scanWindow.reset()
+  })
   let materializeTail: Promise<void> = Promise.resolve()
   let identities = new Map<string, DurableIdentity | null>()
   let identitiesReady = false
@@ -308,7 +272,10 @@ export function watchOverviewRoute(
   }
   const withMaterializeLock = <T>(task: () => Promise<T>): Promise<T> => {
     const run = materializeTail.then(task, task)
-    materializeTail = run.then(() => {}, () => {})
+    materializeTail = run.then(
+      () => {},
+      () => {},
+    )
     return run
   }
   ctx.effect(() => dispose)
@@ -324,20 +291,19 @@ export function watchOverviewRoute(
       const sessions = c.get('sessions') as { get?(id: string): unknown }
       const listSessions = query.listSessions.bind(query)
       const getSession = typeof sessions.get === 'function' ? sessions.get.bind(sessions) : undefined
-      const awaitScan = (): Promise<ScanResult> => scanWindow.read(async () => {
-        const listed: unknown = await listSessions()
-        const entries = scanEntriesOf(listed, getSession)
-        const coldIds = new Set<string>()
-        for (const entry of entries)
-          if (!entry.live) coldIds.add(entry.id)
-        return { entries, coldIds, identitiesSynced: false }
-      }, () => backfill.version())
+      const awaitScan = (): Promise<ScanResult> =>
+        scanWindow.read(
+          async () => {
+            const listed: unknown = await listSessions()
+            const entries = scanEntriesOf(listed, getSession)
+            const coldIds = new Set<string>()
+            for (const entry of entries) if (!entry.live) coldIds.add(entry.id)
+            return { entries, coldIds, identitiesSynced: false }
+          },
+          () => backfill.version(),
+        )
 
-      const syncIdentities = async (
-        coldIds: ReadonlySet<string>,
-        refresh: boolean,
-        host: StatSource,
-      ): Promise<Set<string>> => {
+      const syncIdentities = async (coldIds: ReadonlySet<string>, refresh: boolean, host: StatSource): Promise<Set<string>> => {
         const dirty = new Set<string>()
         if (!identitiesReady) {
           const loaded = await cacheOf().load(coldIds, undefined, host)
@@ -357,8 +323,7 @@ export function watchOverviewRoute(
           for (const id of refreshed.changed) dirty.add(id)
         }
         const missing: string[] = []
-        for (const id of coldIds)
-          if (!identities.has(id)) missing.push(id)
+        for (const id of coldIds) if (!identities.has(id)) missing.push(id)
         if (missing.length > 0) {
           if (missing.length <= INLINE_CAPTURE_MAX) {
             const captured = await cacheOf().capture(missing, host)
@@ -388,11 +353,7 @@ export function watchOverviewRoute(
         return loaded.sessions
       }
 
-      const saveCache = async (
-        coldIds: ReadonlySet<string>,
-        prune = true,
-        changedIds: ReadonlySet<string> = coldIds,
-      ): Promise<boolean> => {
+      const saveCache = async (coldIds: ReadonlySet<string>, prune = true, changedIds: ReadonlySet<string> = coldIds): Promise<boolean> => {
         const records: CachedSession[] = []
         for (const id of changedIds) {
           const session = feed.sessions.get(id)
@@ -404,11 +365,7 @@ export function watchOverviewRoute(
       }
 
       let captureInflight = false
-      const captureInBackground = (
-        ids: readonly string[],
-        coldIds: ReadonlySet<string>,
-        host: StatHost,
-      ): void => {
+      const captureInBackground = (ids: readonly string[], coldIds: ReadonlySet<string>, host: StatHost): void => {
         /* v8 ignore next 1 */
         if (captureInflight) return
         captureInflight = true
@@ -417,7 +374,7 @@ export function watchOverviewRoute(
             try {
               const captured = await cacheOf().capture(ids, host)
               for (const id of ids) identities.set(id, captured.get(id) ?? null)
-              if (!await saveCache(coldIds, false)) backfill.request()
+              if (!(await saveCache(coldIds, false))) backfill.request()
             } catch {
             } finally {
               captureInflight = false
@@ -449,9 +406,7 @@ export function watchOverviewRoute(
         const host = statHostOf(c.get('sessionPersistence'))
         const identityMode = host !== undefined
         const journalMode = identityMode && typeof backfill.foldedSince === 'function'
-        const dirty = identityMode
-          ? await syncIdentities(coldIds, !scanned.identitiesSynced, host)
-          : new Set<string>()
+        const dirty = identityMode ? await syncIdentities(coldIds, !scanned.identitiesSynced, host) : new Set<string>()
         if (identityMode) scanned.identitiesSynced = true
         const workerFolded: string[] = []
         if (journalMode) {
@@ -461,36 +416,28 @@ export function watchOverviewRoute(
             for (const id of coldIds) dirty.add(id)
             workerFolded.push(...coldIds)
           } else {
-            for (const id of folded.ids)
-              if (coldIds.has(id)) dirty.add(id)
+            for (const id of folded.ids) if (coldIds.has(id)) dirty.add(id)
           }
           if (folded.workerIds !== null) workerFolded.push(...folded.workerIds)
         }
         if (dirty.size > 0) foldEpoch++
         const backfillVersion = backfill.version()
-        const corpusRevision = signaturesOf(entries, entry => identityMode
-          ? `C${identityKey(identities.get(entry.id))}`
-          : `C${backfillVersion}`)
+        const corpusRevision = signaturesOf(entries, entry => (identityMode ? `C${identityKey(identities.get(entry.id))}` : `C${backfillVersion}`))
         const coverage = backfill.coverage()
-        const issueKey = [...coverage.failedSessions ?? [], ...coverage.unreadableSessions ?? []]
-          .map(entry => `${entry.id}\u0000${entry.reason}`).join('\u0001')
+        const issueKey = [...(coverage.failedSessions ?? []), ...(coverage.unreadableSessions ?? [])].map(entry => `${entry.id}\u0000${entry.reason}`).join('\u0001')
         const coverageKey = `${coverage.complete ? 'c' : 'i'}:${coverage.running ? 'r' : 's'}:${coverage.remaining}:${coverage.failed}:${coverage.unsupported}:${coverage.unreadable}:${coverage.total}:${coverage.covered}:${issueKey}`
         const pricingKey = cost.ready() ? `ready${cost.version?.() ?? 0}` : 'cold'
         const revision = revisionOf([corpusRevision, workspace.signature, coverageKey, pricingKey, `f${foldEpoch}`])
-        const expectedRowsRevision = journalMode
-          ? revisionOf([corpusRevision, workspace.signature, `f${foldEpoch}`])
-          : revisionOf([corpusRevision, workspace.signature, coverageKey, `f${foldEpoch}`])
+        const expectedRowsRevision = journalMode ? revisionOf([corpusRevision, workspace.signature, `f${foldEpoch}`]) : revisionOf([corpusRevision, workspace.signature, coverageKey, `f${foldEpoch}`])
         if (feed.revision !== revision) feed.served.clear()
         const now = Math.floor(Date.now() / 60_000) * 60_000
         const filters = filtersOf(parsed, now)
-        const timeKey = parsed.part === 'days' ? dayKeyOf(now) ?? '' : dayKeyOf(filters.window.start) ?? ''
+        const timeKey = parsed.part === 'days' ? (dayKeyOf(now) ?? '') : (dayKeyOf(filters.window.start) ?? '')
         const requestKey = requestKeyOf(parsed, timeKey)
-        if (dirty.size === 0 && feed.rowsRevision === expectedRowsRevision && parsed.revision !== undefined
-          && parsed.revision === revision && servedOf(feed, requestKey))
+        if (dirty.size === 0 && feed.rowsRevision === expectedRowsRevision && parsed.revision !== undefined && parsed.revision === revision && servedOf(feed, requestKey))
           return { revision, unchanged: true }
         let rows: HostRow[]
-        if (feed.rows !== null && feed.rowsRevision === expectedRowsRevision && sessionsReady && dirty.size === 0)
-          rows = feed.rows
+        if (feed.rows !== null && feed.rowsRevision === expectedRowsRevision && sessionsReady && dirty.size === 0) rows = feed.rows
         else {
           const coldFeedLoad = !sessionsReady
           if (!sessionsReady) {
@@ -509,12 +456,10 @@ export function watchOverviewRoute(
             const session = feed.sessions.get(entry.id)
             if (session !== undefined) session.signature = entry.signature
           }
-          const buildOptions = options.yieldEvery === undefined && options.yieldTo === undefined
-            ? {}
-            : {
-              ...options.yieldEvery === undefined ? {} : { yieldEvery: options.yieldEvery },
-              ...options.yieldTo === undefined ? {} : { yieldTo: options.yieldTo },
-            }
+          const buildOptions =
+            options.yieldEvery === undefined && options.yieldTo === undefined
+              ? {}
+              : { ...(options.yieldEvery === undefined ? {} : { yieldEvery: options.yieldEvery }), ...(options.yieldTo === undefined ? {} : { yieldTo: options.yieldTo }) }
           const previousSessions = feed.sessions
           const build = options.buildRows ?? buildRows
           const built = await build(feed.sessions, { entries }, workspace, cacheFace, projections, c, buildOptions)
@@ -524,9 +469,7 @@ export function watchOverviewRoute(
           feed.rowsRevision = built.incomplete > 0 ? '' : expectedRowsRevision
           if (identityMode) {
             const fullSave = coldFeedLoad || [...previousSessions.keys()].some(id => !built.reusableSessions.has(id))
-            if ((fullSave || dirty.size > 0 || built.rebuilt > 0)
-              && !await saveCache(coldIds, fullSave, fullSave ? coldIds : new Set([...dirty, ...built.rebuiltIds])))
-              backfill.request()
+            if ((fullSave || dirty.size > 0 || built.rebuilt > 0) && !(await saveCache(coldIds, fullSave, fullSave ? coldIds : new Set([...dirty, ...built.rebuiltIds])))) backfill.request()
           }
         }
         const value = valueOf(parsed, revision, cost, {
@@ -543,9 +486,7 @@ export function watchOverviewRoute(
         return value
       }
 
-      const warmingRequest: ParsedRequest = {
-        part: 'summary', scope: { range: '30d' }, sort: 'recent', page: 0, tally: 'skills', pick: null,
-      }
+      const warmingRequest: ParsedRequest = { part: 'summary', scope: { range: '30d' }, sort: 'recent', page: 0, tally: 'skills', pick: null }
       let warmTail: Promise<void> | null = null
       let warmAgain = false
       const warmingAgain = (): boolean => warmAgain && !disposed
@@ -563,7 +504,11 @@ export function watchOverviewRoute(
               await withMaterializeLock(() => materialize(warmingRequest, scanned))
             })
           } while (warmingAgain())
-        })().catch(() => {}).finally(() => { warmTail = null })
+        })()
+          .catch(() => {})
+          .finally(() => {
+            warmTail = null
+          })
         return warmTail
       }
 
@@ -588,9 +533,7 @@ export function watchOverviewRoute(
 }
 
 function requestKeyOf(parsed: ParsedRequest, timeKey: string): string {
-  return JSON.stringify([
-    parsed.part, parsed.scope, parsed.sort, parsed.page, parsed.tally, parsed.pick, timeKey,
-  ])
+  return JSON.stringify([parsed.part, parsed.scope, parsed.sort, parsed.page, parsed.tally, parsed.pick, timeKey])
 }
 
 function servedOf(feed: FeedState, key: string): boolean {

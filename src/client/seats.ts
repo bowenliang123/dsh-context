@@ -14,7 +14,7 @@ export interface ConversationNodeLike {
 export type UseChatLike = <T>(selector: (snapshot: unknown) => T) => T
 
 export function seatOf<T>(value: unknown, fallback: T): T {
-  return typeof value === 'function' ? value as T : fallback
+  return typeof value === 'function' ? (value as T) : fallback
 }
 
 const NO_CHAT = (() => {}) as UseChatLike
@@ -31,15 +31,12 @@ export function seatKeyOf(props: object): string {
   return key
 }
 
-export function conversationNodesOf(props: {
-  useChat?: UseChatLike
-}): readonly ConversationNodeLike[] | undefined {
+export function conversationNodesOf(props: { useChat?: UseChatLike }): readonly ConversationNodeLike[] | undefined {
   const read = seatOf(props.useChat, NO_CHAT)
   try {
-    const slice = read((s: unknown) =>
-      s !== null && typeof s === 'object' ? (s as { legacy?: unknown }).legacy : undefined)
+    const slice = read((s: unknown) => (s !== null && typeof s === 'object' ? (s as { legacy?: unknown }).legacy : undefined))
     const nodes = slice !== null && typeof slice === 'object' ? (slice as { nodes?: unknown }).nodes : undefined
-    return Array.isArray(nodes) ? nodes as readonly ConversationNodeLike[] : undefined
+    return Array.isArray(nodes) ? (nodes as readonly ConversationNodeLike[]) : undefined
   } catch {}
   return undefined
 }

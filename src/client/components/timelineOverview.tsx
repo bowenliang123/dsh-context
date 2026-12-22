@@ -2,18 +2,18 @@ import { Fragment, useCallback, useLayoutEffect, useMemo, useRef, useState, type
 import type { Category, ContextEventRecord, RequestRecord } from '../../shared/types'
 import { CATS, CAT_COLOR } from '../categories'
 import { containHorizontalOverscroll, panByWheel } from '../overscroll'
+import { metricMaxOf, metricValueOf, type TimelineMetric } from '../timelineMetric'
+import type { ViewKit } from '../viewkit'
+import { isVerticalWheel } from '../wheel'
 import { RISE_CLASS } from './timelineDnaBars'
+import { MetricAxis } from './timelineMetricAxis'
 import { TimelineMilestoneBand } from './timelineMilestoneBand'
 import { fitBandItemsOf, milestoneJumpSeq, milestonesOf, type MilestoneBandItem } from './timelineMilestones'
 import { milestoneLabel, milestoneTipRows } from './timelineMilestoneText'
 import { preprocessTimeline, riseKeyOf, TURN_FILLS, timelineMaxima, turnStepsOf, timelineTipRows } from './timelineModel'
+import { ZOOM_FIT, anchoredScrollLeft, clampZoom, maxZoomOf, wheelZoomFactor, zoomAnchorOf, zoomLabelOf, type ZoomAnchor } from './timelineZoom'
 import { placeTip } from './tip'
 import { useElementSize } from './useElementMetrics'
-import { ZOOM_FIT, anchoredScrollLeft, clampZoom, maxZoomOf, wheelZoomFactor, zoomAnchorOf, zoomLabelOf, type ZoomAnchor } from './timelineZoom'
-import { isVerticalWheel } from '../wheel'
-import { metricMaxOf, metricValueOf, type TimelineMetric } from '../timelineMetric'
-import { MetricAxis } from './timelineMetricAxis'
-import type { ViewKit } from '../viewkit'
 
 export interface TimelineOverviewProps {
   requests: RequestRecord[]
@@ -44,8 +44,7 @@ const CHART_H = 112
 
 const PLOT_TOP = 36
 
-const yOf = (cum: number, scale: number, baseline: number): number =>
-  Math.round((baseline - cum * scale) * 100) / 100
+const yOf = (cum: number, scale: number, baseline: number): number => Math.round((baseline - cum * scale) * 100) / 100
 
 interface RibbonBand {
   cat: Category | 'system' | 'tools'
@@ -65,23 +64,9 @@ interface RibbonGeometry {
   curveDots: [number, number][]
 }
 
-function ribbonGeometry(
-  requests: RequestRecord[],
-  metricRows: RequestRecord[],
-  delta: boolean,
-  metric: TimelineMetric | null,
-): RibbonGeometry {
+function ribbonGeometry(requests: RequestRecord[], metricRows: RequestRecord[], delta: boolean, metric: TimelineMetric | null): RibbonGeometry {
   const n = requests.length
-  const geo: RibbonGeometry = {
-    maxTotal: 1,
-    maxUp: 0,
-    metricMax: null,
-    baseline: CHART_H,
-    scale: 1,
-    bands: [],
-    curveRuns: [],
-    curveDots: [],
-  }
+  const geo: RibbonGeometry = { maxTotal: 1, maxUp: 0, metricMax: null, baseline: CHART_H, scale: 1, bands: [], curveRuns: [], curveDots: [] }
   if (n === 0) return geo
   ;({ maxTotal: geo.maxTotal, maxUp: geo.maxUp } = timelineMaxima(requests, delta))
   const span = Math.max(1, geo.maxUp)
@@ -159,15 +144,9 @@ export function makeTimelineOverview(kit: ViewKit): (props: TimelineOverviewProp
   return function TimelineOverview(props: TimelineOverviewProps): ReactElement | null {
     const delta = props.mode === 'delta'
     const metric = props.metric
-    const { requests, focus } = useMemo(
-      () => preprocessTimeline(props.requests, delta, props.focusCat),
-      [props.requests, delta, props.focusCat],
-    )
+    const { requests, focus } = useMemo(() => preprocessTimeline(props.requests, delta, props.focusCat), [props.requests, delta, props.focusCat])
     const n = requests.length
-    const metricRows = useMemo(
-      () => delta ? preprocessTimeline(props.requests, false, props.focusCat).requests : requests,
-      [props.requests, delta, props.focusCat, requests],
-    )
+    const metricRows = useMemo(() => (delta ? preprocessTimeline(props.requests, false, props.focusCat).requests : requests), [props.requests, delta, props.focusCat, requests])
     const geo = useMemo(() => ribbonGeometry(requests, metricRows, delta, metric), [requests, metricRows, delta, metric])
     const wrapRef = useRef<HTMLDivElement | null>(null)
     const rowRef = useRef<HTMLDivElement | null>(null)
@@ -196,22 +175,31 @@ export function makeTimelineOverview(kit: ViewKit): (props: TimelineOverviewProp
     const [keyCursor, setKeyCursor] = useState<number | null>(null)
     const [msHoverKey, setMsHoverKey] = useState<string | null>(null)
     const hoverSeq = localHover ?? props.hoveredSeq
-    const handleHover = useCallback((seq: number | null): void => {
-      setLocalHover(seq)
-      props.onHover(seq)
-    }, [props.onHover])
-    const handleMilestoneHover = useCallback((item: MilestoneBandItem): void => {
-      setMsHoverKey(item.key)
-      handleHover(item.group.targetSeq)
-    }, [handleHover])
+    const handleHover = useCallback(
+      (seq: number | null): void => {
+        setLocalHover(seq)
+        props.onHover(seq)
+      },
+      [props.onHover],
+    )
+    const handleMilestoneHover = useCallback(
+      (item: MilestoneBandItem): void => {
+        setMsHoverKey(item.key)
+        handleHover(item.group.targetSeq)
+      },
+      [handleHover],
+    )
     const handleMilestoneLeave = useCallback((): void => {
       setMsHoverKey(null)
       handleHover(null)
     }, [handleHover])
-    const handleMilestonePick = useCallback((item: MilestoneBandItem): void => {
-      if (props.onPickMilestone !== undefined) props.onPickMilestone(milestoneJumpSeq(item.group))
-      else props.onSelect(item.group.targetSeq)
-    }, [props.onPickMilestone, props.onSelect])
+    const handleMilestonePick = useCallback(
+      (item: MilestoneBandItem): void => {
+        if (props.onPickMilestone !== undefined) props.onPickMilestone(milestoneJumpSeq(item.group))
+        else props.onSelect(item.group.targetSeq)
+      },
+      [props.onPickMilestone, props.onSelect],
+    )
     const u = n > 1 ? n - 1 : 1
     const zoomed = zoom > ZOOM_FIT
     const zoomStyle = zoomed ? { width: `${Math.round(zoom * 1000) / 10}%` } : undefined
@@ -223,7 +211,7 @@ export function makeTimelineOverview(kit: ViewKit): (props: TimelineOverviewProp
       resetPendingRef.current = zoomRef.current > ZOOM_FIT
       anchorRef.current = null
       zoomRef.current = ZOOM_FIT
-      setZoom(prev => prev === ZOOM_FIT ? prev : ZOOM_FIT)
+      setZoom(prev => (prev === ZOOM_FIT ? prev : ZOOM_FIT))
     }, [props.granularity, props.mode, props.focusCat])
     useLayoutEffect(() => {
       if (resetPendingRef.current) {
@@ -244,9 +232,7 @@ export function makeTimelineOverview(kit: ViewKit): (props: TimelineOverviewProp
       const zoomNow = Math.min(zoomRef.current, maxZoom)
       const max = Math.max(0, zoomNow * paneWidth - paneWidth)
       const atEnd = prev.sl >= Math.max(0, zoomRef.current * prev.w - prev.w) - 2
-      scroller.scrollLeft = atEnd
-        ? max
-        : Math.min(max, prev.sl * (prev.u / u) * (zoomNow / zoomRef.current) * (paneWidth / Math.max(1, prev.w)))
+      scroller.scrollLeft = atEnd ? max : Math.min(max, prev.sl * (prev.u / u) * (zoomNow / zoomRef.current) * (paneWidth / Math.max(1, prev.w)))
       viewRef.current.sl = scroller.scrollLeft
     }, [u, paneWidth, maxZoom])
     useLayoutEffect(() => {
@@ -256,9 +242,7 @@ export function makeTimelineOverview(kit: ViewKit): (props: TimelineOverviewProp
       if (scroller === null) return
       const anchor = anchorRef.current
       anchorRef.current = null
-      scroller.scrollLeft = anchor !== null
-        ? anchoredScrollLeft(anchor, contentWidth, paneWidth)
-        : Math.min(scroller.scrollLeft, Math.max(0, contentWidth - paneWidth))
+      scroller.scrollLeft = anchor !== null ? anchoredScrollLeft(anchor, contentWidth, paneWidth) : Math.min(scroller.scrollLeft, Math.max(0, contentWidth - paneWidth))
       viewRef.current.sl = scroller.scrollLeft
     }, [zoom, contentWidth, paneWidth])
     useLayoutEffect(() => {
@@ -288,7 +272,9 @@ export function makeTimelineOverview(kit: ViewKit): (props: TimelineOverviewProp
         setZoom(nextZoom)
       }
       row.addEventListener('wheel', onWheel, { passive: false })
-      return () => { row.removeEventListener('wheel', onWheel) }
+      return () => {
+        row.removeEventListener('wheel', onWheel)
+      }
     }, [contentWidth, maxZoom, paneWidth, syncTip])
     useLayoutEffect(() => {
       const scroller = scrollRef.current
@@ -296,15 +282,9 @@ export function makeTimelineOverview(kit: ViewKit): (props: TimelineOverviewProp
       if (scroller === null) return
       return containHorizontalOverscroll(scroller)
     }, [])
-    const milestoneGroups = useMemo(
-      () => milestonesOf(props.requests, props.events, props.granularity),
-      [props.requests, props.events, props.granularity],
-    )
-    const bandItems = useMemo(
-      () => fitBandItemsOf(milestoneGroups, contentWidth, u),
-      [milestoneGroups, contentWidth, u],
-    )
-    const msItem = msHoverKey !== null ? bandItems.find(item => item.key === msHoverKey) ?? null : null
+    const milestoneGroups = useMemo(() => milestonesOf(props.requests, props.events, props.granularity), [props.requests, props.events, props.granularity])
+    const bandItems = useMemo(() => fitBandItemsOf(milestoneGroups, contentWidth, u), [milestoneGroups, contentWidth, u])
+    const msItem = msHoverKey !== null ? (bandItems.find(item => item.key === msHoverKey) ?? null) : null
     const groups: { turn: number; count: number; first: number }[] = []
     for (let i = 0; i < n; i++) {
       const req = requests[i]
@@ -316,12 +296,12 @@ export function makeTimelineOverview(kit: ViewKit): (props: TimelineOverviewProp
       grp.count++
     }
     const flagRecords = [...new Set(FLAG_FRACS.map(q => Math.round(q * (n - 1))))].filter(idx => idx > 0)
-    const flagLabel = (idx: number): number => props.granularity === 'step' ? idx + 1 : requests[idx].turn ?? 0
+    const flagLabel = (idx: number): number => (props.granularity === 'step' ? idx + 1 : (requests[idx].turn ?? 0))
     const turnLabelFits = (gi: number): boolean => {
       const grp = groups[gi]
-      return grp.count / n * contentWidth >= String(grp.turn).length * TURN_LABEL_CHAR_PX + TURN_LABEL_PAD_PX
+      return (grp.count / n) * contentWidth >= String(grp.turn).length * TURN_LABEL_CHAR_PX + TURN_LABEL_PAD_PX
     }
-    const q3Value = Math.round(geo.maxUp * 3 / 4)
+    const q3Value = Math.round((geo.maxUp * 3) / 4)
     const q1Value = Math.round(geo.maxUp / 4)
     const midValue = Math.round(geo.maxUp / 2)
 
@@ -330,8 +310,8 @@ export function makeTimelineOverview(kit: ViewKit): (props: TimelineOverviewProp
       const wi = groups.findIndex(g => g.turn === props.activeTurn)
       if (wi >= 0) {
         const end = groups[wi].first + groups[wi].count - 1
-        const left = groups[wi].first === 0 ? 0 : (groups[wi].first - 0.5) / u * 100
-        const right = end === n - 1 ? 100 : (end + 0.5) / u * 100
+        const left = groups[wi].first === 0 ? 0 : ((groups[wi].first - 0.5) / u) * 100
+        const right = end === n - 1 ? 100 : ((end + 0.5) / u) * 100
         wash = { left: `${left}%`, right: `${100 - right}%` }
       }
     }
@@ -383,7 +363,7 @@ export function makeTimelineOverview(kit: ViewKit): (props: TimelineOverviewProp
       if (scroller === null) return
       if (zoomRef.current <= ZOOM_FIT) return
       const content = zoomRef.current * paneWidth
-      const x = index / u * content
+      const x = (index / u) * content
       if (x < scroller.scrollLeft + 8 || x > scroller.scrollLeft + paneWidth - 8) {
         scroller.scrollLeft = Math.max(0, Math.min(x - paneWidth / 2, content - paneWidth))
         viewRef.current.sl = scroller.scrollLeft
@@ -407,14 +387,28 @@ export function makeTimelineOverview(kit: ViewKit): (props: TimelineOverviewProp
     }
     const onKeyDown = (ev: ReactKeyboardEvent): void => {
       if (ev.ctrlKey || ev.metaKey || ev.altKey) return
-      if (ev.key === 'ArrowLeft') { ev.preventDefault(); moveCursor(keyboardIdx() - 1) }
-      else if (ev.key === 'ArrowRight') { ev.preventDefault(); moveCursor(keyboardIdx() + 1) }
-      else if (ev.key === 'Home') { ev.preventDefault(); moveCursor(0) }
-      else if (ev.key === 'End') { ev.preventDefault(); moveCursor(n - 1) }
-      else if (ev.key === '+' || ev.key === '=') { ev.preventDefault(); zoomByStep(1.25) }
-      else if (ev.key === '-' || ev.key === '_') { ev.preventDefault(); zoomByStep(1 / 1.25) }
-      else if (ev.key === '0') { ev.preventDefault(); resetZoom() }
-      else if (ev.key === 'Enter' || ev.key === ' ') {
+      if (ev.key === 'ArrowLeft') {
+        ev.preventDefault()
+        moveCursor(keyboardIdx() - 1)
+      } else if (ev.key === 'ArrowRight') {
+        ev.preventDefault()
+        moveCursor(keyboardIdx() + 1)
+      } else if (ev.key === 'Home') {
+        ev.preventDefault()
+        moveCursor(0)
+      } else if (ev.key === 'End') {
+        ev.preventDefault()
+        moveCursor(n - 1)
+      } else if (ev.key === '+' || ev.key === '=') {
+        ev.preventDefault()
+        zoomByStep(1.25)
+      } else if (ev.key === '-' || ev.key === '_') {
+        ev.preventDefault()
+        zoomByStep(1 / 1.25)
+      } else if (ev.key === '0') {
+        ev.preventDefault()
+        resetZoom()
+      } else if (ev.key === 'Enter' || ev.key === ' ') {
         ev.preventDefault()
         const seq = requests[keyboardIdx()].seq
         props.onSelect(props.selectedSeq === seq ? null : seq)
@@ -423,39 +417,28 @@ export function makeTimelineOverview(kit: ViewKit): (props: TimelineOverviewProp
     const stepsOf = useMemo(() => turnStepsOf(props.requests), [props.requests])
     const msTextOptions = { granularity: props.granularity, stepsOf }
     const msReq = msItem !== null ? requests[msItem.group.targetIdx] : null
-    const milestoneLabelOf = (item: MilestoneBandItem): string =>
-      milestoneLabel(kit, msTextOptions, item.group, requests[item.group.targetIdx])
+    const milestoneLabelOf = (item: MilestoneBandItem): string => milestoneLabel(kit, msTextOptions, item.group, requests[item.group.targetIdx])
     useLayoutEffect(() => {
-      tipXRef.current = msItem !== null
-        ? msItem.x
-        : hoveredIdx >= 0 ? hoveredIdx / u * contentWidth : 0
+      tipXRef.current = msItem !== null ? msItem.x : hoveredIdx >= 0 ? (hoveredIdx / u) * contentWidth : 0
       syncTip()
     })
     if (n === 0) return null
 
-    const tipRows = msHoverKey !== null
-      ? msItem !== null && msReq !== null ? milestoneTipRows(kit, msTextOptions, msItem.group, msReq) : null
-      : hoveredIdx >= 0
-        ? timelineTipRows(kit, {
-          granularity: props.granularity,
-          stepsOf,
-          delta,
-          focus,
-          curve: metric,
-          curveValue: metricValueOf(metricRows[hoveredIdx], metric),
-        }, requests[hoveredIdx])
-        : null
+    const tipRows =
+      msHoverKey !== null
+        ? msItem !== null && msReq !== null
+          ? milestoneTipRows(kit, msTextOptions, msItem.group, msReq)
+          : null
+        : hoveredIdx >= 0
+          ? timelineTipRows(kit, { granularity: props.granularity, stepsOf, delta, focus, curve: metric, curveValue: metricValueOf(metricRows[hoveredIdx], metric) }, requests[hoveredIdx])
+          : null
 
     return (
       <div className="lc-chartrow" ref={rowRef}>
         {zoomed ? (
-          <button
-            type="button"
-            className="lc-zoom-chip"
-            title={kit.t('timeline.zoomReset')}
-            aria-label={`${zoomLabelOf(zoom)} · ${kit.t('timeline.zoomReset')}`}
-            onClick={resetZoom}
-          >{zoomLabelOf(zoom)}</button>
+          <button type="button" className="lc-zoom-chip" title={kit.t('timeline.zoomReset')} aria-label={`${zoomLabelOf(zoom)} · ${kit.t('timeline.zoomReset')}`} onClick={resetZoom}>
+            {zoomLabelOf(zoom)}
+          </button>
         ) : null}
         <div className="lc-axis lc-axis-milestones">
           {delta ? (
@@ -469,7 +452,7 @@ export function makeTimelineOverview(kit: ViewKit): (props: TimelineOverviewProp
           ) : (
             <>
               <span className="lc-axis-top">{kit.fmt(geo.maxTotal)}</span>
-              <span className="lc-axis-q3">{kit.fmt(Math.round(geo.maxTotal * 3 / 4))}</span>
+              <span className="lc-axis-q3">{kit.fmt(Math.round((geo.maxTotal * 3) / 4))}</span>
               <span className="lc-axis-mid">{kit.fmt(Math.round(geo.maxTotal / 2))}</span>
               <span className="lc-axis-q1">{kit.fmt(Math.round(geo.maxTotal / 4))}</span>
               <span className="lc-axis-bot">{'0'}</span>
@@ -493,8 +476,14 @@ export function makeTimelineOverview(kit: ViewKit): (props: TimelineOverviewProp
               tabIndex={0}
               aria-label={kit.t('timeline.title')}
               onKeyDown={onKeyDown}
-              onFocus={() => { setMsHoverKey(null); moveCursor(keyboardIdx(), false) }}
-              onBlur={() => { setKeyCursor(null); handleHover(null) }}
+              onFocus={() => {
+                setMsHoverKey(null)
+                moveCursor(keyboardIdx(), false)
+              }}
+              onBlur={() => {
+                setKeyCursor(null)
+                handleHover(null)
+              }}
               onMouseMove={onMove}
               onMouseLeave={onLeave}
               onClick={onClick}
@@ -513,13 +502,7 @@ export function makeTimelineOverview(kit: ViewKit): (props: TimelineOverviewProp
                   aria-hidden="true"
                 >
                   {geo.bands.map((b, i) => (
-                    <polygon
-                      key={i}
-                      data-cat={b.cat}
-                      className="lc-cat-seg"
-                      style={{ fill: CAT_COLOR[b.cat], stroke: CAT_COLOR[b.cat] }}
-                      points={b.points}
-                    />
+                    <polygon key={i} data-cat={b.cat} className="lc-cat-seg" style={{ fill: CAT_COLOR[b.cat], stroke: CAT_COLOR[b.cat] }} points={b.points} />
                   ))}
                   {geo.curveRuns.map((pts, i) => (
                     <Fragment key={i}>
@@ -541,22 +524,23 @@ export function makeTimelineOverview(kit: ViewKit): (props: TimelineOverviewProp
                   <div className="lc-fit-wash" style={{ left: 'auto', width: wash.right, right: 0 }} />
                 </>
               ) : null}
-              {hoveredIdx >= 0 ? <div className="lc-fit-cursor" style={{ left: `${hoveredIdx / u * 100}%` }} /> : null}
-              {selectedIdx >= 0 ? <div className="lc-fit-cursor lc-fit-pin" style={{ left: `${selectedIdx / u * 100}%` }} /> : null}
+              {hoveredIdx >= 0 ? <div className="lc-fit-cursor" style={{ left: `${(hoveredIdx / u) * 100}%` }} /> : null}
+              {selectedIdx >= 0 ? <div className="lc-fit-cursor lc-fit-pin" style={{ left: `${(selectedIdx / u) * 100}%` }} /> : null}
               <div className="lc-fit-layer">
                 {flagRecords.map(idx => (
-                  <span
-                    key={`flag-${idx}`}
-                    className="lc-timeline-flag"
-                    style={{ left: idx === n - 1 ? 'calc(100% - 1px)' : `${idx / u * 100}%` }}
-                    aria-hidden="true"
-                  >
+                  <span key={`flag-${idx}`} className="lc-timeline-flag" style={{ left: idx === n - 1 ? 'calc(100% - 1px)' : `${(idx / u) * 100}%` }} aria-hidden="true">
                     <span className="lc-timeline-flag-label">{flagLabel(idx)}</span>
                   </span>
                 ))}
               </div>
             </div>
-            <div className="lc-turns" style={zoomStyle} onMouseLeave={() => { props.onHoverTurn(null) }}>
+            <div
+              className="lc-turns"
+              style={zoomStyle}
+              onMouseLeave={() => {
+                props.onHoverTurn(null)
+              }}
+            >
               {groups.map((grp, gi) => {
                 const on = props.activeTurn === grp.turn
                 return (
@@ -574,9 +558,15 @@ export function makeTimelineOverview(kit: ViewKit): (props: TimelineOverviewProp
                       ev.preventDefault()
                       props.onPickTurn(grp.turn)
                     }}
-                    onMouseEnter={() => { props.onHoverTurn(grp.turn) }}
-                    onClick={() => { props.onPickTurn(grp.turn) }}
-                  >{turnLabelFits(gi) ? <span className="lc-turn-label">{`${grp.turn}`}</span> : null}</span>
+                    onMouseEnter={() => {
+                      props.onHoverTurn(grp.turn)
+                    }}
+                    onClick={() => {
+                      props.onPickTurn(grp.turn)
+                    }}
+                  >
+                    {turnLabelFits(gi) ? <span className="lc-turn-label">{`${grp.turn}`}</span> : null}
+                  </span>
                 )
               })}
             </div>
@@ -595,7 +585,11 @@ export function makeTimelineOverview(kit: ViewKit): (props: TimelineOverviewProp
             </div>
           </div>
           {tipRows !== null ? (
-            <div className="lc-chart-tip">{tipRows.map((row, i) => <span key={i}>{row}</span>)}</div>
+            <div className="lc-chart-tip">
+              {tipRows.map((row, i) => (
+                <span key={i}>{row}</span>
+              ))}
+            </div>
           ) : null}
         </div>
         <MetricAxis metric={metric} max={geo.metricMax} kit={kit} />

@@ -1,6 +1,6 @@
 import { act } from 'react'
-import type { RequestRecord } from '../../../src/shared/types'
 import type { TimelineOverviewProps } from '../../../src/client/components/timelineOverview'
+import type { RequestRecord } from '../../../src/shared/types'
 import { wheel } from '../helpers/kit'
 import { req } from './timelineChartHarness'
 
@@ -29,7 +29,9 @@ export function steps(count: number, perTurn = 1): RequestRecord[] {
 
 export async function wheelAt(target: Element, deltaX: number, deltaY: number, init: WheelEventInit = {}): Promise<boolean> {
   let prevented = false
-  await act(async () => { prevented = wheel(target, deltaX, deltaY, init) })
+  await act(async () => {
+    prevented = wheel(target, deltaX, deltaY, init)
+  })
   return prevented
 }
 

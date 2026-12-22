@@ -1,6 +1,6 @@
-import { previewAddressOf } from './fileActivity'
 import type { AttachmentRef } from '../shared/attachment'
 import { ATTACHMENT_ROUTE } from './apiRoutes'
+import { previewAddressOf } from './fileActivity'
 import { trimRetentionMap } from './retention'
 import { postRouteQuietly } from './route'
 import { asRecord, openResourceVia, type AttachmentLocator, type AttachmentOpener, type ClientCtx } from './services'
@@ -30,11 +30,7 @@ export function makeAttachmentLocator(sessionId: string | undefined): Attachment
   }
 }
 
-export function makeAttachmentOpener(
-  ctx: ClientCtx,
-  sessionId: string | undefined,
-  workspace: string | undefined,
-): AttachmentOpener | undefined {
+export function makeAttachmentOpener(ctx: ClientCtx, sessionId: string | undefined, workspace: string | undefined): AttachmentOpener | undefined {
   const locate = makeAttachmentLocator(sessionId)
   const openPreview = openResourceVia(ctx)
   if (locate === undefined || openPreview === undefined) return undefined

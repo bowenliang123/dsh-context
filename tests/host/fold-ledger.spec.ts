@@ -33,7 +33,10 @@ describe('request-time daily ledger', () => {
     assert.equal(drive.state.timingDays?.[day].wallMs, 6_000)
     assert.equal(drive.state.timingDays?.[day].idleMs, undefined)
     const tokens = drive.state.tokenDays?.[day] ?? {}
-    assert.equal(Object.values(tokens).reduce((sum, value) => sum + value, 0), 18)
+    assert.equal(
+      Object.values(tokens).reduce((sum, value) => sum + value, 0),
+      18,
+    )
     assert.deepEqual(drive.view.timingDays, drive.state.timingDays)
     assert.deepEqual(drive.view.tokenDays, drive.state.tokenDays)
   })
@@ -76,10 +79,7 @@ describe('request-time daily ledger', () => {
   })
 
   test('unreadable client instants never create daily buckets', () => {
-    const missing = driveTimeline([
-      toolCall(1, { callId: 'c', name: 'read', time: Number.NaN }),
-      toolResult(2, { callId: 'c', content: text('ok'), time: 5_000 }),
-    ]).state
+    const missing = driveTimeline([toolCall(1, { callId: 'c', name: 'read', time: Number.NaN }), toolResult(2, { callId: 'c', content: text('ok'), time: 5_000 })]).state
     assert.equal(missing.timing?.toolCalls, 1)
     assert.equal(missing.timingDays, undefined)
     const start = new Date(2026, 10, 2, 12).getTime()

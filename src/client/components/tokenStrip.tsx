@@ -2,8 +2,8 @@ import { useMemo, useRef, type ReactElement } from 'react'
 import type { ContextBreakdown, ContextTimeline, RequestRecord, Snapshot, SurfaceNode, TokenUsage } from '../../shared/types'
 import { RING_COLOR } from '../categories'
 import type { DetailState } from '../detailStore'
-import type { ViewKit } from '../viewkit'
 import { tokenSequenceModelOf, tokenWindowCompleteOf, type TokenSequenceInput, type TokenSequenceSlice } from '../tokenSequence'
+import type { ViewKit } from '../viewkit'
 import { StatsStrip, StripReserve, stripModelOf, stripTurnTicksOf, type StripBand } from './statsStrip'
 import { tokenLabelOf } from './tokenRows'
 import { tokenTurnTicksOf } from './tokenTurns'
@@ -79,12 +79,7 @@ export function tokenSliceTipOf(kit: ViewKit, slice: TokenSequenceSlice): string
 }
 
 function tokenBandOf(kit: ViewKit, slice: TokenSequenceSlice): StripBand {
-  return {
-    key: slice.key,
-    color: RING_COLOR[slice.key],
-    value: slice.value,
-    tip: tokenSliceTipOf(kit, slice),
-  }
+  return { key: slice.key, color: RING_COLOR[slice.key], value: slice.value, tip: tokenSliceTipOf(kit, slice) }
 }
 
 export function tokenBandsOf(kit: ViewKit, input: TokenSequenceInput): StripBand[] {
@@ -99,11 +94,7 @@ export function makeTokenStrip(kit: ViewKit): (props: TokenStripProps) => ReactE
         usage: props.usage,
         current: props.current,
         breakdown: props.breakdown,
-        generated: {
-          reasoning: props.generatedReasoning,
-          answers: props.generatedAnswerTokens,
-          calls: props.generatedCallTokens,
-        },
+        generated: { reasoning: props.generatedReasoning, answers: props.generatedAnswerTokens, calls: props.generatedCallTokens },
         nodes: props.nodes,
         requests: props.requests,
       })
@@ -111,20 +102,8 @@ export function makeTokenStrip(kit: ViewKit): (props: TokenStripProps) => ReactE
       const bandModel = stripModelOf(sequence.slices.map(slice => tokenBandOf(kit, slice)))
       const turnTicks = stripTurnTicksOf(kit, tokenTurnTicksOf(sequence, props.requests, bandModel.total))
       return { model: bandModel, turnTicks }
-    }, [
-      kit, props.usage, props.current, props.breakdown, props.generatedReasoning,
-      props.generatedAnswerTokens, props.generatedCallTokens, props.locale, props.nodes, props.requests,
-    ])
+    }, [kit, props.usage, props.current, props.breakdown, props.generatedReasoning, props.generatedAnswerTokens, props.generatedCallTokens, props.locale, props.nodes, props.requests])
     if (model === null) return props.reserve === true ? <StripReserve /> : null
-    return (
-      <StatsStrip
-        model={model.model}
-        formatAxis={fmt}
-        ariaLabel={t('tokens.strip')}
-        turnTicks={model.turnTicks}
-        hoverKey={props.hoverKey}
-        onHoverKey={props.onHoverKey}
-      />
-    )
+    return <StatsStrip model={model.model} formatAxis={fmt} ariaLabel={t('tokens.strip')} turnTicks={model.turnTicks} hoverKey={props.hoverKey} onHoverKey={props.onHoverKey} />
   }
 }

@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
 import { Context } from '@deepseek-ai/cordis'
-import { watchOverviewRoute, OVERVIEW_ROUTE } from '../../../src/host/overview'
-import { buildRows as buildRowsOf, type HostSession } from '../../../src/host/overviewCorpus'
 import type { BackfillHandle } from '../../../src/host/backfill'
-import type { CachedSession, DurableIdentity, OverviewCache, StatHost } from '../../../src/host/overviewCache'
 import type { CostSource } from '../../../src/host/cost'
+import { watchOverviewRoute, OVERVIEW_ROUTE } from '../../../src/host/overview'
+import type { CachedSession, DurableIdentity, OverviewCache, StatHost } from '../../../src/host/overviewCache'
+import { buildRows as buildRowsOf, type HostSession } from '../../../src/host/overviewCorpus'
 import { asRecord } from '../../../src/shared/decode'
 import type {
   ActivityDay,
@@ -56,12 +56,7 @@ export interface Harness {
   warm: () => Promise<void>
   cache: FakeOverviewCache
   calls: { list: number; snapshot: string[]; cached: string[] }
-  cacheMode: {
-    throwCached: boolean
-    throwSnapshot: boolean
-    values: Record<string, Record<string, unknown>>
-    liveValues: Record<string, Record<string, unknown>>
-  }
+  cacheMode: { throwCached: boolean; throwSnapshot: boolean; values: Record<string, Record<string, unknown>>; liveValues: Record<string, Record<string, unknown>> }
   state: {
     records: unknown
     liveSeq: Record<string, number>
@@ -119,15 +114,7 @@ export interface BootOptions {
   noColdFaces?: boolean
 }
 
-const OPEN_COVERAGE: BackfillCoverage = {
-  complete: true,
-  remaining: 0,
-  failed: 0,
-  running: false,
-  total: 0,
-  covered: 0,
-  unsupported: 0, unreadable: 0,
-}
+const OPEN_COVERAGE: BackfillCoverage = { complete: true, remaining: 0, failed: 0, running: false, total: 0, covered: 0, unsupported: 0, unreadable: 0 }
 
 export function costOfUsage(usage: SessionCostUsage | null | undefined): number | null {
   if (usage === null || usage === undefined) return null
@@ -142,8 +129,7 @@ export function costOfUsage(usage: SessionCostUsage | null | undefined): number 
       for (const period of ['peak', 'off'] as const) {
         const bucket = asRecord(periods[period])
         if (bucket === null) continue
-        total += (numOf(bucket.cacheRead) * 0.1 + numOf(bucket.uncached) * 1
-          + numOf(bucket.cacheWrite) * 1.25 + numOf(bucket.output) * 2) / 1_000_000
+        total += (numOf(bucket.cacheRead) * 0.1 + numOf(bucket.uncached) * 1 + numOf(bucket.cacheWrite) * 1.25 + numOf(bucket.output) * 2) / 1_000_000
         any = true
       }
     }
@@ -156,14 +142,14 @@ function numOf(value: unknown): number {
 }
 
 export function fakeCost(ready: boolean | (() => boolean)): CostSource {
-  const readyOf = (): boolean => typeof ready === 'function' ? ready() : ready
+  const readyOf = (): boolean => (typeof ready === 'function' ? ready() : ready)
   return {
     ready: readyOf,
     read: usage => {
       const readyNow = readyOf()
       return { usd: readyNow ? costOfUsage(usage) : null, ready: readyNow }
     },
-    usd: usage => readyOf() ? costOfUsage(usage) : null,
+    usd: usage => (readyOf() ? costOfUsage(usage) : null),
     complete: usage => readyOf() && usage !== null && costOfUsage(usage) !== null,
   }
 }
@@ -171,7 +157,9 @@ export function fakeCost(ready: boolean | (() => boolean)): CostSource {
 export function fakeBackfill(state: Harness['state']): BackfillHandle {
   const handle = (() => {}) as BackfillHandle
   const base = {
-    request: () => { state.requests++ },
+    request: () => {
+      state.requests++
+    },
     coverage: (): BackfillCoverage => ({ ...state.coverage }),
     version: (): number => state.backfillVersion,
   }
@@ -244,8 +232,7 @@ function fakeOverviewCache(state: Harness['state']): FakeOverviewCache {
     },
     probe: async ids => {
       const warm = new Set<string>()
-      for (const id of ids)
-        if (state.cachedSessions.has(id)) warm.add(id)
+      for (const id of ids) if (state.cachedSessions.has(id)) warm.add(id)
       return { warm, identities: new Map(state.cachedIdentities), rebuild: new Set(state.diskRebuild) }
     },
     refresh: async (ids, known, host) => {
@@ -255,7 +242,7 @@ function fakeOverviewCache(state: Harness['state']): FakeOverviewCache {
       for (const id of ids) {
         const current = known.get(id)
         if (current === undefined || state.refreshSkip.includes(id)) continue
-        identities.set(id, state.refreshChanged.includes(id) ? state.captureIdentities.get(id) ?? null : current)
+        identities.set(id, state.refreshChanged.includes(id) ? (state.captureIdentities.get(id) ?? null) : current)
       }
       return { identities, changed: new Set(state.refreshChanged) }
     },
@@ -289,10 +276,10 @@ export function recordOf(id: string, options: { live?: boolean; cwd?: string; no
       id,
       version: options.version ?? 4,
       createdAt: options.createdAt ?? 1,
-      ...options.noCwd === true ? {} : { cwd: options.cwd ?? `/repo/${id}` },
+      ...(options.noCwd === true ? {} : { cwd: options.cwd ?? `/repo/${id}` }),
       isSeeded: false,
-      ...options.parentSession === undefined ? {} : { parentSession: options.parentSession },
-      ...options.origin === undefined ? {} : { origin: options.origin },
+      ...(options.parentSession === undefined ? {} : { parentSession: options.parentSession }),
+      ...(options.origin === undefined ? {} : { origin: options.origin }),
     },
     live: options.live === true,
     persisted: true,
@@ -316,31 +303,33 @@ export function currentOf(total: number): Snapshot['current'] {
   }
 }
 
-export function timelineOf(options: {
-  total?: number
-  turns?: number
-  steps?: number
-  cost?: SessionCostUsage
-  lastUser?: string
-  contextWindow?: number
-  maxOutputTokens?: number
-  model?: string
-  timing?: TimingTotals
-  timingDays?: Record<string, TimingDay>
-  tokenDays?: Record<string, TokenPartTotals>
-} = {}): Record<string, unknown> {
+export function timelineOf(
+  options: {
+    total?: number
+    turns?: number
+    steps?: number
+    cost?: SessionCostUsage
+    lastUser?: string
+    contextWindow?: number
+    maxOutputTokens?: number
+    model?: string
+    timing?: TimingTotals
+    timingDays?: Record<string, TimingDay>
+    tokenDays?: Record<string, TokenPartTotals>
+  } = {},
+): Record<string, unknown> {
   return {
     ok: true,
     current: currentOf(options.total ?? 100),
     contextWindow: options.contextWindow ?? 128_000,
-    ...options.maxOutputTokens === undefined ? {} : { maxOutputTokens: options.maxOutputTokens },
-    ...options.model === undefined ? {} : { model: options.model },
+    ...(options.maxOutputTokens === undefined ? {} : { maxOutputTokens: options.maxOutputTokens }),
+    ...(options.model === undefined ? {} : { model: options.model }),
     counts: { turns: options.turns ?? 2, steps: options.steps ?? 3, injects: 0, compactions: 0, prunes: 0 },
-    ...options.cost === undefined ? {} : { cost: options.cost },
-    ...options.timing === undefined ? {} : { timing: options.timing },
-    ...options.timingDays === undefined ? {} : { timingDays: options.timingDays },
-    ...options.tokenDays === undefined ? {} : { tokenDays: options.tokenDays },
-    ...options.lastUser === undefined ? {} : { lastUser: options.lastUser },
+    ...(options.cost === undefined ? {} : { cost: options.cost }),
+    ...(options.timing === undefined ? {} : { timing: options.timing }),
+    ...(options.timingDays === undefined ? {} : { timingDays: options.timingDays }),
+    ...(options.tokenDays === undefined ? {} : { tokenDays: options.tokenDays }),
+    ...(options.lastUser === undefined ? {} : { lastUser: options.lastUser }),
     generatedReasoning: 5,
     generatedAnswerTokens: 7,
     generatedCallTokens: 2,
@@ -367,27 +356,22 @@ export function timingDayOf(wallMs: number, toolCalls: number, toolsMs: number):
   return { ...day, toolBusyMs: day.toolBusyMs ?? 0 }
 }
 
-export function dayOf(tokens: number, requests: number, options: {
-  cost?: SessionCostUsage
-  turns?: number
-  toolCalls?: number
-  toolsMs?: number
-  wallMs?: number
-  skills?: string[]
-  tools?: string[]
-  cmds?: string[]
-} = {}): ActivityDay {
+export function dayOf(
+  tokens: number,
+  requests: number,
+  options: { cost?: SessionCostUsage; turns?: number; toolCalls?: number; toolsMs?: number; wallMs?: number; skills?: string[]; tools?: string[]; cmds?: string[] } = {},
+): ActivityDay {
   return {
     tokens,
     requests,
-    ...options.cost === undefined ? {} : { cost: options.cost },
-    ...options.turns === undefined ? {} : { turns: options.turns },
-    ...options.toolCalls === undefined ? {} : { toolCalls: options.toolCalls },
-    ...options.toolsMs === undefined ? {} : { toolsMs: options.toolsMs },
-    ...options.wallMs === undefined ? {} : { wallMs: options.wallMs },
-    ...options.skills === undefined ? {} : { skills: Object.fromEntries(options.skills.map(name => [name, { n: 1, last: 10 }])) },
-    ...options.tools === undefined ? {} : { tools: Object.fromEntries(options.tools.map(name => [name, { n: 1, last: 20 }])) },
-    ...options.cmds === undefined ? {} : { cmds: Object.fromEntries(options.cmds.map(name => [name, { n: 1, last: 30 }])) },
+    ...(options.cost === undefined ? {} : { cost: options.cost }),
+    ...(options.turns === undefined ? {} : { turns: options.turns }),
+    ...(options.toolCalls === undefined ? {} : { toolCalls: options.toolCalls }),
+    ...(options.toolsMs === undefined ? {} : { toolsMs: options.toolsMs }),
+    ...(options.wallMs === undefined ? {} : { wallMs: options.wallMs }),
+    ...(options.skills === undefined ? {} : { skills: Object.fromEntries(options.skills.map(name => [name, { n: 1, last: 10 }])) }),
+    ...(options.tools === undefined ? {} : { tools: Object.fromEntries(options.tools.map(name => [name, { n: 1, last: 20 }])) }),
+    ...(options.cmds === undefined ? {} : { cmds: Object.fromEntries(options.cmds.map(name => [name, { n: 1, last: 30 }])) }),
   }
 }
 
@@ -424,7 +408,9 @@ export function boot(options: BootOptions = {}): Promise<Harness> {
     fetch: {
       register: (route: { path: string; fetch?: RouteBox['fetch'] }) => {
         routes.set(route.path, route)
-        return () => { routes.delete(route.path) }
+        return () => {
+          routes.delete(route.path)
+        }
       },
     },
   })
@@ -434,8 +420,7 @@ export function boot(options: BootOptions = {}): Promise<Harness> {
       return options.listSessions === undefined ? state.records : options.listSessions()
     },
   })
-  if (options.noColdFaces === true)
-    ctx.provide('sessionProjectionCache', {})
+  if (options.noColdFaces === true) ctx.provide('sessionProjectionCache', {})
   else {
     ctx.provide('sessionProjectionCache', {
       cachedSnapshot: (header: { id?: string }) => {
@@ -447,16 +432,15 @@ export function boot(options: BootOptions = {}): Promise<Harness> {
       },
     })
   }
-  if (options.sessionsWithoutGet === true)
-    ctx.provide('sessions', {})
+  if (options.sessionsWithoutGet === true) ctx.provide('sessions', {})
   else if (options.sessionsGetThrows === true)
-    ctx.provide('sessions', { get: () => { throw new Error('registry broke') } })
-  else {
     ctx.provide('sessions', {
-      get: (id: string) => state.liveSeq[id] === undefined
-        ? undefined
-        : options.liveNoSeq === true ? { id } : { id, seq: state.liveSeq[id] },
+      get: () => {
+        throw new Error('registry broke')
+      },
     })
+  else {
+    ctx.provide('sessions', { get: (id: string) => (state.liveSeq[id] === undefined ? undefined : options.liveNoSeq === true ? { id } : { id, seq: state.liveSeq[id] }) })
   }
   ctx.provide('sessionProjections', {
     snapshot: (session: unknown) => {
@@ -470,25 +454,27 @@ export function boot(options: BootOptions = {}): Promise<Harness> {
   if (state.workspace !== undefined) ctx.provide('workspaceRegistry', state.workspace as never)
   if (state.agents !== undefined) ctx.provide('agents', state.agents as never)
   if (options.persistence !== undefined) ctx.provide('sessionPersistence', options.persistence as never)
-  const cache = options.noCache === true
-    ? null
-    : (options.cache as FakeOverviewCache | undefined) ?? fakeOverviewCache(state)
+  const cache = options.noCache === true ? null : ((options.cache as FakeOverviewCache | undefined) ?? fakeOverviewCache(state))
   const routeOptions = {
     scanTtlMs: options.scanTtlMs ?? 0,
-    ...options.servedKeysMax === undefined ? {} : { servedKeysMax: options.servedKeysMax },
-    ...options.idleMs === undefined ? {} : { idleMs: options.idleMs },
-    ...options.captureDelayMs === undefined ? {} : { captureDelayMs: options.captureDelayMs },
-    ...options.capturePollMs === undefined ? {} : { capturePollMs: options.capturePollMs },
-    ...options.yieldEvery === undefined ? {} : { yieldEvery: options.yieldEvery },
-    ...options.yieldTo === undefined ? {} : { yieldTo: options.yieldTo },
-    ...options.buildRows === undefined ? {} : { buildRows: options.buildRows },
-    ...options.cachePath === undefined ? {} : { cachePath: options.cachePath },
-    ...cache === null ? {} : { cache },
+    ...(options.servedKeysMax === undefined ? {} : { servedKeysMax: options.servedKeysMax }),
+    ...(options.idleMs === undefined ? {} : { idleMs: options.idleMs }),
+    ...(options.captureDelayMs === undefined ? {} : { captureDelayMs: options.captureDelayMs }),
+    ...(options.capturePollMs === undefined ? {} : { capturePollMs: options.capturePollMs }),
+    ...(options.yieldEvery === undefined ? {} : { yieldEvery: options.yieldEvery }),
+    ...(options.yieldTo === undefined ? {} : { yieldTo: options.yieldTo }),
+    ...(options.buildRows === undefined ? {} : { buildRows: options.buildRows }),
+    ...(options.cachePath === undefined ? {} : { cachePath: options.cachePath }),
+    ...(cache === null ? {} : { cache }),
   }
-  const dispose = watchOverviewRoute(ctx, fakeCost(() => state.costReady), fakeBackfill(state), routeOptions)
+  const dispose = watchOverviewRoute(
+    ctx,
+    fakeCost(() => state.costReady),
+    fakeBackfill(state),
+    routeOptions,
+  )
   return (async () => {
-    for (let index = 0; index < 300 && !routes.has(OVERVIEW_ROUTE); index++)
-      await new Promise(resolve => setTimeout(resolve, 1))
+    for (let index = 0; index < 300 && !routes.has(OVERVIEW_ROUTE); index++) await new Promise(resolve => setTimeout(resolve, 1))
     assert.ok(routes.has(OVERVIEW_ROUTE), 'the overview route registered')
     return { ctx, routes, dispose, warm: () => dispose.warm(), cache: cache as FakeOverviewCache, calls, cacheMode, state }
   })()
@@ -502,7 +488,7 @@ function withWideRange(body: unknown): unknown {
   if (data.part !== 'summary' && data.part !== 'page' && data.part !== 'tally' && data.part !== 'projects') return body
   const scope = data.scope
   if (scope !== undefined && (scope === null || typeof scope !== 'object')) return body
-  const scopeData = scope === undefined || scope === null ? {} : scope as Record<string, unknown>
+  const scopeData = scope === undefined || scope === null ? {} : (scope as Record<string, unknown>)
   if ('range' in scopeData) return body
   return { ...data, scope: { ...scopeData, range: WIDE_RANGE } }
 }
@@ -511,11 +497,9 @@ export async function call(harness: Harness, body: unknown): Promise<CallResult>
   const route = harness.routes.get(OVERVIEW_ROUTE)
   assert.ok(route?.fetch !== undefined)
   const payload = withWideRange(body)
-  const response = await route.fetch(new Request(`http://dsh.test${OVERVIEW_ROUTE}`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: typeof payload === 'string' ? payload : JSON.stringify(payload),
-  }))
+  const response = await route.fetch(
+    new Request(`http://dsh.test${OVERVIEW_ROUTE}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: typeof payload === 'string' ? payload : JSON.stringify(payload) }),
+  )
   const text = await response.text()
   return { reply: JSON.parse(text) as RouteReply, bytes: new TextEncoder().encode(text).length }
 }

@@ -21,7 +21,7 @@ export function isBilledInput(billed: number): boolean {
 
 export function cacheHitRate(reads: number, billed: number): number | null {
   if (!isBilledInput(billed)) return null
-  return reads / billed * 100
+  return (reads / billed) * 100
 }
 
 export function cachePercentText(rate: number): string {
@@ -42,15 +42,7 @@ export function fmtTime(t: number): string {
   return TIME_FMT.format(d)
 }
 
-const DATE_TIME_FMT = new Intl.DateTimeFormat('en-GB', {
-  year: 'numeric',
-  month: '2-digit',
-  day: '2-digit',
-  hour12: false,
-  hour: '2-digit',
-  minute: '2-digit',
-  second: '2-digit',
-})
+const DATE_TIME_FMT = new Intl.DateTimeFormat('en-GB', { year: 'numeric', month: '2-digit', day: '2-digit', hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' })
 
 export function fmtDateTime(t: number): string {
   const d = new Date(t)

@@ -1,14 +1,5 @@
-import type {
-  FleetDelegation,
-  FleetDetail,
-  FleetDetailCounts,
-  FleetDescriptor,
-  FleetMemberInfo,
-  FleetMessage,
-  FleetSummary,
-  FleetSummaryMember,
-} from '../shared/types'
 import { stringOf } from '../shared/decode'
+import type { FleetDelegation, FleetDetail, FleetDetailCounts, FleetDescriptor, FleetMemberInfo, FleetMessage, FleetSummary, FleetSummaryMember } from '../shared/types'
 import { FLEET_ROUTE } from './apiRoutes'
 import { postRoute } from './route'
 import { asRecord, numOf } from './services'
@@ -41,14 +32,14 @@ function messageOf(value: unknown): FleetMessage | null {
     seq: numOf(rec.seq),
     time: numOf(rec.time),
     kind: rec.kind,
-    ...from !== undefined ? { from } : {},
-    ...fromName !== undefined ? { fromName } : {},
+    ...(from !== undefined ? { from } : {}),
+    ...(fromName !== undefined ? { fromName } : {}),
     text,
-    ...rec.clipped === true ? { clipped: true } : {},
-    ...summary !== undefined ? { summary } : {},
-    ...report !== undefined ? { report } : {},
-    ...structured !== undefined ? { structured } : {},
-    ...diagnostic !== undefined ? { diagnostic } : {},
+    ...(rec.clipped === true ? { clipped: true } : {}),
+    ...(summary !== undefined ? { summary } : {}),
+    ...(report !== undefined ? { report } : {}),
+    ...(structured !== undefined ? { structured } : {}),
+    ...(diagnostic !== undefined ? { diagnostic } : {}),
   }
 }
 
@@ -61,8 +52,8 @@ function rosterMemberOf(value: unknown): FleetMemberInfo | null {
   return {
     name,
     description: typeof rec.description === 'string' ? rec.description : '',
-    ...provider !== undefined ? { provider } : {},
-    ...rec.context === 'fresh' || rec.context === 'fork' ? { context: rec.context } : {},
+    ...(provider !== undefined ? { provider } : {}),
+    ...(rec.context === 'fresh' || rec.context === 'fork' ? { context: rec.context } : {}),
   }
 }
 
@@ -74,7 +65,7 @@ function delegationOf(value: unknown): FleetDelegation | null {
   const mode = rec.mode
   if (mode !== 'one-shot' && mode !== 'continuable' && mode !== 'external' && mode !== 'unknown') return null
   const label = stringOf(rec.label)
-  return { seq: numOf(rec.seq), time: numOf(rec.time), to, mode, ...label !== undefined ? { label } : {} }
+  return { seq: numOf(rec.seq), time: numOf(rec.time), to, mode, ...(label !== undefined ? { label } : {}) }
 }
 
 export function fleetDetailOf(value: unknown): FleetDetail | null {
@@ -106,13 +97,13 @@ export function fleetDetailOf(value: unknown): FleetDetail | null {
     }
   }
   return {
-    ...descriptor !== undefined ? { descriptor } : {},
-    ...initialPrompt !== undefined ? { initialPrompt } : {},
-    ...replyText !== undefined ? { lastReply: { time: numOf(reply?.time), text: replyText } } : {},
-    ...roster.length > 0 ? { roster } : {},
-    ...delegations.length > 0 ? { delegations } : {},
+    ...(descriptor !== undefined ? { descriptor } : {}),
+    ...(initialPrompt !== undefined ? { initialPrompt } : {}),
+    ...(replyText !== undefined ? { lastReply: { time: numOf(reply?.time), text: replyText } } : {}),
+    ...(roster.length > 0 ? { roster } : {}),
+    ...(delegations.length > 0 ? { delegations } : {}),
     messages,
-    ...numOf(rec.messagesTotal) > messages.length ? { messagesTotal: numOf(rec.messagesTotal) } : {},
+    ...(numOf(rec.messagesTotal) > messages.length ? { messagesTotal: numOf(rec.messagesTotal) } : {}),
     truncated: rec.truncated === true,
   }
 }
@@ -130,12 +121,12 @@ function summaryMemberOf(value: unknown): FleetSummaryMember | null {
   const phase = stringOf(rec.phase)
   return {
     id,
-    ...createdAt !== undefined ? { createdAt } : {},
-    ...mode === 'one-shot' || mode === 'continuable' || mode === 'external' || mode === 'unknown' ? { mode } : {},
-    ...label !== undefined ? { label } : {},
-    ...name !== undefined ? { name } : {},
-    ...description !== undefined ? { description } : {},
-    ...phase !== undefined ? { phase } : {},
+    ...(createdAt !== undefined ? { createdAt } : {}),
+    ...(mode === 'one-shot' || mode === 'continuable' || mode === 'external' || mode === 'unknown' ? { mode } : {}),
+    ...(label !== undefined ? { label } : {}),
+    ...(name !== undefined ? { name } : {}),
+    ...(description !== undefined ? { description } : {}),
+    ...(phase !== undefined ? { phase } : {}),
   }
 }
 
@@ -174,7 +165,7 @@ export function fleetSummaryOf(value: unknown): FleetSummary | null {
   }
   const rootCreatedAt = typeof rec.rootCreatedAt === 'number' && Number.isFinite(rec.rootCreatedAt) ? rec.rootCreatedAt : undefined
   const familySize = typeof rec.familySize === 'number' && Number.isFinite(rec.familySize) ? rec.familySize : members.length + 1
-  return { rootId, ...rootCreatedAt === undefined ? {} : { rootCreatedAt }, detail, members, familySize, counts }
+  return { rootId, ...(rootCreatedAt === undefined ? {} : { rootCreatedAt }), detail, members, familySize, counts }
 }
 
 export interface FleetBatch {
@@ -205,46 +196,20 @@ export function fleetBatchOf(value: unknown): FleetBatch | null {
   return { rows, missing, total }
 }
 
-export function makeFleetDetailFetcher(
-  sessionId: string,
-  full = false,
-  history = false,
-): (() => Promise<FleetDetail | null>) | undefined {
+export function makeFleetDetailFetcher(sessionId: string, full = false, history = false): (() => Promise<FleetDetail | null>) | undefined {
   if (sessionId === '') return undefined
-  return () => postRoute(
-    FLEET_ROUTE,
-    { ...full ? { full: true } : {}, ...history ? { history: true } : {}, sessionId },
-    fleetDetailOf,
-    { label: 'fleet' },
-  )
+  return () => postRoute(FLEET_ROUTE, { ...(full ? { full: true } : {}), ...(history ? { history: true } : {}), sessionId }, fleetDetailOf, { label: 'fleet' })
 }
 
-export function makeFleetSummaryFetcher(
-  sessionId: string,
-  signal?: AbortSignal,
-): (() => Promise<FleetSummary | null>) | undefined {
+export function makeFleetSummaryFetcher(sessionId: string, signal?: AbortSignal): (() => Promise<FleetSummary | null>) | undefined {
   if (sessionId === '') return undefined
-  return () => postRoute(
-    FLEET_ROUTE,
-    { sessionId, summary: true },
-    fleetSummaryOf,
-    { label: 'fleet-summary', ...signal === undefined ? {} : { signal } },
-  )
+  return () => postRoute(FLEET_ROUTE, { sessionId, summary: true }, fleetSummaryOf, { label: 'fleet-summary', ...(signal === undefined ? {} : { signal }) })
 }
 
-export function makeFleetBatchFetcher(
-  ids: readonly string[],
-  mode: 'preview' | 'history',
-  rootId?: string,
-  signal?: AbortSignal,
-): (() => Promise<FleetBatch | null>) | undefined {
+export function makeFleetBatchFetcher(ids: readonly string[], mode: 'preview' | 'history', rootId?: string, signal?: AbortSignal): (() => Promise<FleetBatch | null>) | undefined {
   if (ids.length === 0) return undefined
-  return () => postRoute(
-    FLEET_ROUTE,
-    { batch: { ids: [...ids], mode, ...rootId === undefined ? {} : { rootId } } },
-    fleetBatchOf,
-    { label: 'fleet-batch', ...signal === undefined ? {} : { signal } },
-  )
+  return () =>
+    postRoute(FLEET_ROUTE, { batch: { ids: [...ids], mode, ...(rootId === undefined ? {} : { rootId }) } }, fleetBatchOf, { label: 'fleet-batch', ...(signal === undefined ? {} : { signal }) })
 }
 
 export class FleetDetailCache {
@@ -259,32 +224,27 @@ export class FleetDetailCache {
     if (known !== undefined) return known
     const pending: Promise<T | null> = fetcher !== undefined ? fetcher() : Promise.resolve(null)
     this.inflight.set(key, pending)
-    void pending.finally(() => {
-      if (this.inflight.get(key) === pending) this.inflight.delete(key)
-    }).catch(() => {})
+    void pending
+      .finally(() => {
+        if (this.inflight.get(key) === pending) this.inflight.delete(key)
+      })
+      .catch(() => {})
     return pending
   }
 
   fetch(id: string, updatedAt: number, full = false): Promise<FleetDetail | null> {
-    return this.track(`${full ? 'full' : 'preview'}:${id}:${updatedAt}`, makeFleetDetailFetcher(id, full))
-      .catch((): FleetDetail | null => null)
+    return this.track(`${full ? 'full' : 'preview'}:${id}:${updatedAt}`, makeFleetDetailFetcher(id, full)).catch((): FleetDetail | null => null)
   }
 
   fetchHistory(id: string, updatedAt: number): Promise<FleetDetail | null> {
-    return this.track(`history:${id}:${updatedAt}`, makeFleetDetailFetcher(id, false, true))
-      .catch((): FleetDetail | null => null)
+    return this.track(`history:${id}:${updatedAt}`, makeFleetDetailFetcher(id, false, true)).catch((): FleetDetail | null => null)
   }
 
   fetchSummary(sessionId: string, signal?: AbortSignal): Promise<FleetSummary | null> {
     return this.track(`summary:${sessionId}`, makeFleetSummaryFetcher(sessionId, signal))
   }
 
-  fetchBatch(
-    ids: readonly string[],
-    mode: 'preview' | 'history',
-    rootId?: string,
-    signal?: AbortSignal,
-  ): Promise<FleetBatch | null> {
+  fetchBatch(ids: readonly string[], mode: 'preview' | 'history', rootId?: string, signal?: AbortSignal): Promise<FleetBatch | null> {
     return this.track(`batch:${mode}:${ids.join(',')}`, makeFleetBatchFetcher(ids, mode, rootId, signal))
   }
 }
@@ -311,8 +271,7 @@ export interface FleetDelegationRow extends FleetDelegation {
 export function mergeDelegations(details: ReadonlyMap<string, FleetDetail>): FleetDelegationRow[] {
   const rows: FleetDelegationRow[] = []
   for (const [from, detail] of details) {
-    for (const delegation of detail.delegations ?? [])
-      rows.push({ ...delegation, key: `${from}:${delegation.seq}:${delegation.to}`, from })
+    for (const delegation of detail.delegations ?? []) rows.push({ ...delegation, key: `${from}:${delegation.seq}:${delegation.to}`, from })
   }
   return rows
 }
@@ -333,8 +292,7 @@ export function settledVariantOf(text: string): SettledVariant | null {
 export function mergeComms(details: ReadonlyMap<string, FleetDetail>): CommsRow[] {
   const rows: CommsRow[] = []
   for (const [to, detail] of details) {
-    for (const message of detail.messages)
-      rows.push({ ...message, key: `${to}:${message.seq}:${message.time}:${message.kind}`, to })
+    for (const message of detail.messages) rows.push({ ...message, key: `${to}:${message.seq}:${message.time}:${message.kind}`, to })
   }
   rows.sort((a, b) => b.time - a.time || (a.key < b.key ? -1 : 1))
   return rows

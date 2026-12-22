@@ -65,8 +65,7 @@ export class RegistryDriver {
       stateVersion: definition.stateVersion,
     }
     const existing = this.registrations.get(def.key)
-    if (existing === undefined)
-      this.registrations.set(def.key, { def, cells: new Map() })
+    if (existing === undefined) this.registrations.set(def.key, { def, cells: new Map() })
     else if (existing.def.stateVersion !== def.stateVersion)
       throw new RegistryViolationError(`key ${JSON.stringify(def.key)} is already registered at stateVersion ${String(existing.def.stateVersion)}`)
     return () => {
@@ -168,16 +167,11 @@ export class RegistryDriver {
     const values: Record<string, unknown> = {}
     for (const { def } of this.registrations.values()) {
       const row = checkpoint[def.key]
-      const usable = row !== undefined
-        && row.ver === def.stateVersion
-        && row.seq >= baseSeq - 1
-        && row.seq <= endSeq
-      if (!usable && baseSeq > 0)
-        throw new RegistryViolationError(`${def.key} cannot restore from seq ${baseSeq}: re-read from seq 0`)
+      const usable = row !== undefined && row.ver === def.stateVersion && row.seq >= baseSeq - 1 && row.seq <= endSeq
+      if (!usable && baseSeq > 0) throw new RegistryViolationError(`${def.key} cannot restore from seq ${baseSeq}: re-read from seq 0`)
       let state = usable ? def.stateSchema.parse(row.val) : def.init(header, inheritedEventCount)
       const from = usable ? row.seq : baseSeq - 1
-      for (let index = from - baseSeq + 1; index < events.length; index++)
-        state = def.apply(state, events[index])
+      for (let index = from - baseSeq + 1; index < events.length; index++) state = def.apply(state, events[index])
       if (def.wire !== undefined) values[def.key] = def.wire.viewSchema.parse(def.wire.view(state))
     }
     return { asOfSeq: endSeq, values }
@@ -187,8 +181,7 @@ export class RegistryDriver {
     if (cell.observedSeq >= throughSeq) return
     for (let seq = cell.observedSeq + 1; seq <= throughSeq; seq++) {
       const event = events[seq]
-      if (event === undefined || (event as { seq: number }).seq !== seq)
-        throw new RegistryViolationError(`${def.key} cannot advance across missing seq ${seq}`)
+      if (event === undefined || (event as { seq: number }).seq !== seq) throw new RegistryViolationError(`${def.key} cannot advance across missing seq ${seq}`)
       cell.state = def.apply(cell.state, event)
       cell.observedSeq = seq
     }

@@ -1,10 +1,6 @@
 import type { ContextSettings } from './settings'
 
-export function watchGate(
-  store: ContextSettings['store'],
-  wanted: () => boolean,
-  mount: () => readonly unknown[],
-): () => void {
+export function watchGate(store: ContextSettings['store'], wanted: () => boolean, mount: () => readonly unknown[]): () => void {
   let mounted = false
   let disposers: (() => void)[] = []
   const unmount = (): void => {

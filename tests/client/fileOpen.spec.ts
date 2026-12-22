@@ -35,10 +35,38 @@ describe('canOpenPathsOf / openPathVia', () => {
     assert.equal(await canOpenPathsOf(asClientCtx(withConn(legacyConn({ 'session/canOpenWorkspacePath': () => 'garbage' })))), false)
     assert.equal(await canOpenPathsOf(asClientCtx(withConn({ isLoopback: false, rpc: okConn.rpc }))), false)
     assert.equal(await canOpenPathsOf(asClientCtx(new TestClientCtx())), false)
-    const throwProp = (): never => { throw new Error('boom') }
+    const throwProp = (): never => {
+      throw new Error('boom')
+    }
     assert.equal(await canOpenPathsOf({ get: throwProp } as unknown as ClientCtx), false)
-    assert.equal(await canOpenPathsOf(asClientCtx(withConn({ isLoopback: true, rpc: { get call(): unknown { return throwProp() } } }))), false)
-    assert.equal(await canOpenPathsOf(asClientCtx(withConn({ get isLoopback(): boolean { return throwProp() }, rpc: okConn.rpc }))), false)
+    assert.equal(
+      await canOpenPathsOf(
+        asClientCtx(
+          withConn({
+            isLoopback: true,
+            rpc: {
+              get call(): unknown {
+                return throwProp()
+              },
+            },
+          }),
+        ),
+      ),
+      false,
+    )
+    assert.equal(
+      await canOpenPathsOf(
+        asClientCtx(
+          withConn({
+            get isLoopback(): boolean {
+              return throwProp()
+            },
+            rpc: okConn.rpc,
+          }),
+        ),
+      ),
+      false,
+    )
     assert.equal(await canOpenPathsOf(asClientCtx(withConn({ isLoopback: true, rpc: { call: 7 } }))), false)
     assert.equal(await canOpenPathsOf(asClientCtx(withConn({ isLoopback: true, rpc: { call: () => Promise.reject(new Error('offline')) } }))), false)
   })
@@ -47,17 +75,31 @@ describe('canOpenPathsOf / openPathVia', () => {
     const open = openPathVia(asClientCtx(withConn({ rpc: { call: () => Promise.reject(new Error('no desktop')) } })))
     assert.ok(open !== undefined)
     open('/repo/a.ts')
-    const syncThrow = openPathVia(asClientCtx(withConn({ rpc: { call: () => { throw new Error('sync') } } })))
+    const syncThrow = openPathVia(
+      asClientCtx(
+        withConn({
+          rpc: {
+            call: () => {
+              throw new Error('sync')
+            },
+          },
+        }),
+      ),
+    )
     syncThrow!('/repo/a.ts')
     const calls: { channel: string; endpoint: string; payload: unknown }[] = []
-    const forwarding = openPathVia(asClientCtx(withConn({
-      rpc: {
-        call: (channel: string, endpoint: string, payload: unknown) => {
-          calls.push({ channel, endpoint, payload })
-          return Promise.resolve({ ok: true, value: { opened: true } })
-        },
-      },
-    })))
+    const forwarding = openPathVia(
+      asClientCtx(
+        withConn({
+          rpc: {
+            call: (channel: string, endpoint: string, payload: unknown) => {
+              calls.push({ channel, endpoint, payload })
+              return Promise.resolve({ ok: true, value: { opened: true } })
+            },
+          },
+        }),
+      ),
+    )
     forwarding!('/repo/a.ts')
     assert.deepEqual(calls, [{ channel: '/api', endpoint: 'session/openWorkspacePath', payload: { args: { request: { path: '/repo/a.ts' } } } }])
     assert.equal(openPathVia(asClientCtx(new TestClientCtx())), undefined, 'no connection = no opener')
@@ -70,7 +112,12 @@ describe('canOpenPathsOf / openPathVia', () => {
       [() => Promise.resolve({ ok: false }), false],
       [() => Promise.resolve('garbage'), false],
       [() => Promise.reject(new Error('offline')), false],
-      [() => { throw new Error('sync') }, false],
+      [
+        () => {
+          throw new Error('sync')
+        },
+        false,
+      ],
     ]
     for (const [canOpen, expected] of answers) {
       const ctx = captured({ canOpen, open: () => Promise.resolve({ ok: true, value: { opened: true } }) })
@@ -89,8 +136,16 @@ describe('canOpenPathsOf / openPathVia', () => {
     }
     const hostile = new TestClientCtx()
     hostile.setService('connection', legacyConn({ 'session/canOpenWorkspacePath': () => ({ ok: true, value: true }) }))
-    hostile.setService('remote', { get desktopFiles(): never { throw new Error(GUARD) } })
-    hostile.setService('remote.desktopFiles', { get canOpen(): never { throw new Error(GUARD) } })
+    hostile.setService('remote', {
+      get desktopFiles(): never {
+        throw new Error(GUARD)
+      },
+    })
+    hostile.setService('remote.desktopFiles', {
+      get canOpen(): never {
+        throw new Error(GUARD)
+      },
+    })
     watchDesktopFiles(asClientCtx(hostile))
     assert.equal(await canOpenPathsOf(asClientCtx(hostile)), true, 'a hostile face leaves the capture unset, so the legacy RPC answers')
     hostile.dispose()
@@ -98,7 +153,12 @@ describe('canOpenPathsOf / openPathVia', () => {
     let legacyCalls = 0
     seated.setService('connection', {
       isLoopback: true,
-      rpc: { call: () => { legacyCalls += 1; return Promise.resolve({ ok: true, value: true }) } },
+      rpc: {
+        call: () => {
+          legacyCalls += 1
+          return Promise.resolve({ ok: true, value: true })
+        },
+      },
     })
     setFace(seated, { canOpen: OK, open: () => Promise.resolve({ ok: true }) })
     watchDesktopFiles(asClientCtx(seated))
@@ -111,11 +171,24 @@ describe('canOpenPathsOf / openPathVia', () => {
 
   test('openPathVia hands the path to the captured desktopFiles remote and keeps the legacy RPC for older lines', () => {
     const opens: unknown[] = []
-    const forwarding = captured({ canOpen: OK, open: (request: { path: string }) => { opens.push(request); return Promise.reject(new Error('no desktop')) } })
+    const forwarding = captured({
+      canOpen: OK,
+      open: (request: { path: string }) => {
+        opens.push(request)
+        return Promise.reject(new Error('no desktop'))
+      },
+    })
     openPathVia(asClientCtx(forwarding))!('/repo/a.ts')
     assert.deepEqual(opens, [{ path: '/repo/a.ts' }])
     forwarding.dispose()
-    for (const open of [() => null, () => ({ opened: false }), () => true, () => { throw new Error('sync') }]) {
+    for (const open of [
+      () => null,
+      () => ({ opened: false }),
+      () => true,
+      () => {
+        throw new Error('sync')
+      },
+    ]) {
       const ctx = captured({ canOpen: OK, open })
       openPathVia(asClientCtx(ctx))!('/repo/a.ts')
       ctx.dispose()

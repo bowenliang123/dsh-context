@@ -1,5 +1,5 @@
-import { createElement as h } from 'react'
 import assert from 'node:assert/strict'
+import { createElement as h } from 'react'
 import { describe, test } from 'vitest'
 import { timingKeyOfToken, tokenKeyOfTiming, useStatsCardHover, useStatsCardLink } from '../../../src/client/components/statsLink'
 import { click, mount, query } from '../helpers/kit'
@@ -26,12 +26,66 @@ function Probe() {
   const nodes = [
     h('span', { 'data-k': 'token' }, link.tokenLink ?? '-'),
     h('span', { 'data-k': 'timing' }, link.timingLink ?? '-'),
-    h('button', { 'data-k': 'token-on', onClick: () => { link.onTokenHover('thinking') } }, 'to'),
-    h('button', { 'data-k': 'token-unknown', onClick: () => { link.onTokenHover('tools') } }, 'tu'),
-    h('button', { 'data-k': 'token-off', onClick: () => { link.onTokenHover(null) } }, 'tx'),
-    h('button', { 'data-k': 'timing-on', onClick: () => { link.onTimingHover('text') } }, 'mo'),
-    h('button', { 'data-k': 'timing-unknown', onClick: () => { link.onTimingHover('ttft') } }, 'mu'),
-    h('button', { 'data-k': 'timing-off', onClick: () => { link.onTimingHover(null) } }, 'mx'),
+    h(
+      'button',
+      {
+        'data-k': 'token-on',
+        onClick: () => {
+          link.onTokenHover('thinking')
+        },
+      },
+      'to',
+    ),
+    h(
+      'button',
+      {
+        'data-k': 'token-unknown',
+        onClick: () => {
+          link.onTokenHover('tools')
+        },
+      },
+      'tu',
+    ),
+    h(
+      'button',
+      {
+        'data-k': 'token-off',
+        onClick: () => {
+          link.onTokenHover(null)
+        },
+      },
+      'tx',
+    ),
+    h(
+      'button',
+      {
+        'data-k': 'timing-on',
+        onClick: () => {
+          link.onTimingHover('text')
+        },
+      },
+      'mo',
+    ),
+    h(
+      'button',
+      {
+        'data-k': 'timing-unknown',
+        onClick: () => {
+          link.onTimingHover('ttft')
+        },
+      },
+      'mu',
+    ),
+    h(
+      'button',
+      {
+        'data-k': 'timing-off',
+        onClick: () => {
+          link.onTimingHover(null)
+        },
+      },
+      'mx',
+    ),
   ]
   return h('div', null, ...nodes)
 }
@@ -77,10 +131,46 @@ function HoverProbe(props: HoverProbeProps) {
   const hover = useStatsCardHover(props.linkKey, props.onLink)
   const nodes = [
     h('span', { 'data-k': 'active' }, hover.activeKey ?? '-'),
-    h('button', { 'data-k': 'local-on', onClick: () => { hover.onHoverKey('thinking') } }, 'lo'),
-    h('button', { 'data-k': 'local-off', onClick: () => { hover.onHoverKey(null) } }, 'lx'),
-    h('button', { 'data-k': 'pointer-on', onClick: () => { hover.onPointerHover('answers') } }, 'po'),
-    h('button', { 'data-k': 'pointer-off', onClick: () => { hover.onPointerHover(null) } }, 'px'),
+    h(
+      'button',
+      {
+        'data-k': 'local-on',
+        onClick: () => {
+          hover.onHoverKey('thinking')
+        },
+      },
+      'lo',
+    ),
+    h(
+      'button',
+      {
+        'data-k': 'local-off',
+        onClick: () => {
+          hover.onHoverKey(null)
+        },
+      },
+      'lx',
+    ),
+    h(
+      'button',
+      {
+        'data-k': 'pointer-on',
+        onClick: () => {
+          hover.onPointerHover('answers')
+        },
+      },
+      'po',
+    ),
+    h(
+      'button',
+      {
+        'data-k': 'pointer-off',
+        onClick: () => {
+          hover.onPointerHover(null)
+        },
+      },
+      'px',
+    ),
   ]
   return h('div', null, ...nodes)
 }
@@ -88,7 +178,9 @@ function HoverProbe(props: HoverProbeProps) {
 describe('useStatsCardHover', () => {
   test('the incoming link wins until it clears, local focus stays local, and pointer hover relay is optional', async () => {
     const calls: (string | null)[] = []
-    const onLink = (key: string | null): void => { calls.push(key) }
+    const onLink = (key: string | null): void => {
+      calls.push(key)
+    }
     const m = await mount(h(HoverProbe, { linkKey: 'reasoning', onLink }))
     const active = (): string => query(m.container, '[data-k="active"]').textContent ?? ''
     assert.equal(active(), 'reasoning')

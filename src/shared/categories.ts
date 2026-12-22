@@ -24,15 +24,10 @@ export const CAT_COLOR = Object.fromEntries(CATS.map(c => [c.key, c.color])) as 
 export const MESSAGE_CATS: readonly (Category | 'system' | 'tools')[] = ['user', 'inject', 'skill', 'assistant', 'tool']
 
 export function partsOf(breakdown: Snapshot['current'] | RequestRecord): PartsPart[] {
-  return CATS.map(c => (
-    { key: c.key, color: c.color, value: breakdown[c.key] || 0 }
-  ))
+  return CATS.map(c => ({ key: c.key, color: c.color, value: breakdown[c.key] || 0 }))
 }
 
-export function officialParts(
-  current: Snapshot['current'],
-  breakdown: ContextBreakdown | null,
-): PartsPart[] {
+export function officialParts(current: Snapshot['current'], breakdown: ContextBreakdown | null): PartsPart[] {
   const foldSurface = current.user + current.inject + current.skill + current.assistant + current.tool
   let system = breakdown?.systemTokens ?? current.system
   let messages = breakdown?.messageTokens ?? foldSurface
@@ -52,8 +47,7 @@ export function officialParts(
       if (current[cat as Category] > current[largest]) largest = cat as Category
     }
     shares[largest] = Math.max(0, shares[largest] + messages - assigned)
-  } else
-    for (const cat of MESSAGE_CATS) shares[cat] = 0
+  } else for (const cat of MESSAGE_CATS) shares[cat] = 0
   return CATS.map(c => ({
     key: c.key,
     color: c.color,
@@ -77,18 +71,11 @@ const THINKING_COLOR = 'var(--color-violet-500)'
 
 const ANSWERS_COLOR = 'var(--color-pink-500)'
 
-const countOf = (value: number | undefined): number =>
-  typeof value === 'number' && Number.isFinite(value) ? Math.max(0, value) : 0
+const countOf = (value: number | undefined): number => (typeof value === 'number' && Number.isFinite(value) ? Math.max(0, value) : 0)
 
 export const RING_ORDER: readonly TokenPartKey[] = TOKEN_PART_KEYS
 
-export const RING_COLOR: Record<string, string> = {
-  ...CAT_COLOR,
-  toolCalls: CAT_COLOR.tool,
-  thinking: THINKING_COLOR,
-  answers: ANSWERS_COLOR,
-  unattributed: 'var(--color-gray-400)',
-}
+export const RING_COLOR: Record<string, string> = { ...CAT_COLOR, toolCalls: CAT_COLOR.tool, thinking: THINKING_COLOR, answers: ANSWERS_COLOR, unattributed: 'var(--color-gray-400)' }
 
 export interface GeneratedTokens {
   reasoning?: number
@@ -103,18 +90,11 @@ export interface BilledLedger {
   output: { thinking: number; answers: number; calls: number }
 }
 
-export function billedLedger(
-  current: Snapshot['current'],
-  breakdown: ContextBreakdown | null,
-  usage: TokenUsage,
-  generated: GeneratedTokens = {},
-): BilledLedger {
+export function billedLedger(current: Snapshot['current'], breakdown: ContextBreakdown | null, usage: TokenUsage, generated: GeneratedTokens = {}): BilledLedger {
   const input = usage.uncachedInputTokens + usage.cacheReadTokens + usage.cacheWriteTokens
   const output = countOf(usage.outputTokens)
   const estimated = officialParts(current, breakdown)
-  const prompt = input > 0
-    ? anchoredParts(estimated, input)
-    : estimated.map(p => ({ ...p, value: 0 }))
+  const prompt = input > 0 ? anchoredParts(estimated, input) : estimated.map(p => ({ ...p, value: 0 }))
   const liveAssistant = countOf(current.assistant)
   const liveReasoning = Math.min(countOf(current.assistantReasoning), liveAssistant)
   const liveAnswers = Math.min(countOf(current.assistantAnswerTokens), liveAssistant - liveReasoning)
@@ -130,10 +110,8 @@ export function billedLedger(
   const promptParts: PartsPart[] = []
   for (const p of prompt) {
     if (p.key === 'assistant') {
-      const nonCall = liveContent > 0
-        ? Math.round(p.value * (liveReasoning + liveAnswers) / liveContent)
-        : 0
-      promptThinking = liveContent > 0 ? Math.round(p.value * liveReasoning / liveContent) : 0
+      const nonCall = liveContent > 0 ? Math.round((p.value * (liveReasoning + liveAnswers)) / liveContent) : 0
+      promptThinking = liveContent > 0 ? Math.round((p.value * liveReasoning) / liveContent) : 0
       promptAnswers = nonCall - promptThinking
       promptCalls = Math.max(0, liveContent > 0 ? p.value - nonCall : p.value)
       continue
@@ -148,30 +126,18 @@ export function billedLedger(
   let outAnswers = 0
   let outCalls = 0
   if (genNonThinking > 0) {
-    outAnswers = Math.round(nonThinking * genAnswers / genNonThinking)
+    outAnswers = Math.round((nonThinking * genAnswers) / genNonThinking)
     outCalls = nonThinking - outAnswers
-  } else if (genThinking > 0)
-    outThinking = output
-  else
-    outCalls = nonThinking
+  } else if (genThinking > 0) outThinking = output
+  else outCalls = nonThinking
   const parts: PartsPart[] = [
-    ...promptParts.map(p => p.key === 'tool' ? { ...p, key: 'toolCalls', value: promptToolResults + promptCalls + outCalls } : p),
+    ...promptParts.map(p => (p.key === 'tool' ? { ...p, key: 'toolCalls', value: promptToolResults + promptCalls + outCalls } : p)),
     { key: 'thinking', color: THINKING_COLOR, value: promptThinking + outThinking },
     { key: 'answers', color: ANSWERS_COLOR, value: promptAnswers + outAnswers },
   ]
-  return {
-    parts,
-    prompt,
-    promptAssistant: { thinking: promptThinking, answers: promptAnswers, calls: promptCalls },
-    output: { thinking: outThinking, answers: outAnswers, calls: outCalls },
-  }
+  return { parts, prompt, promptAssistant: { thinking: promptThinking, answers: promptAnswers, calls: promptCalls }, output: { thinking: outThinking, answers: outAnswers, calls: outCalls } }
 }
 
-export function billedParts(
-  current: Snapshot['current'],
-  breakdown: ContextBreakdown | null,
-  usage: TokenUsage,
-  generated: GeneratedTokens = {},
-): PartsPart[] {
+export function billedParts(current: Snapshot['current'], breakdown: ContextBreakdown | null, usage: TokenUsage, generated: GeneratedTokens = {}): PartsPart[] {
   return billedLedger(current, breakdown, usage, generated).parts
 }
