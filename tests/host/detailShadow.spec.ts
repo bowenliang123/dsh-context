@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import type { Context } from '@deepseek-ai/cordis'
 import { afterEach, describe, test, vi } from 'vitest'
+import { makeColdReadGate } from '../../src/host/coldRead'
 import { historyBounds, RECENT_STEP_ROWS, recentBounds, resolveBounds } from '../../src/host/config'
 import { DetailShadow, foldLog } from '../../src/host/detailShadow'
 import type { TimelineEvent } from '../../src/host/fold'
@@ -267,23 +268,34 @@ describe('DetailShadow', () => {
   test('a session disposed mid-seed aborts at the next yield and still disposes its lease once', async () => {
     const harness = ctxOf()
     const disposed = { count: 0 }
+    let emitted = false
+    const events = log(1, 3_200)
+    const trigger = new Proxy(events[150], {
+      get(target, prop, receiver) {
+        if (!emitted) {
+          emitted = true
+          harness.emit('session/disposed', { id: 's1' })
+        }
+        return Reflect.get(target, prop, receiver) as unknown
+      },
+    })
+    events[150] = trigger
     const shadow = new DetailShadow(
       harness.ctx,
       BOUNDS,
       gate(),
       () => (_id, _options) =>
         Promise.resolve({
-          events: log(1, 3_200),
+          events,
           [Symbol.dispose]: () => {
             disposed.count++
           },
         }),
     )
     const pending = shadow.stateOf('s1')
-    await new Promise(resolve => setTimeout(resolve, 20))
-    harness.emit('session/disposed', { id: 's1' })
     assert.equal(await pending, null, 'the seed aborts once the entry is gone')
     assert.equal(disposed.count, 1, 'the aborted seed still disposes the observation lease once')
+    harness.dispose()
   })
 
   test('evicting while entries seed caps the retained states', async () => {
@@ -429,6 +441,173 @@ describe('detail shadow idle sweep', () => {
     assert.equal(await shadow.stateOf('s1'), null)
     await new Promise(resolve => setTimeout(resolve, 20))
     assert.equal(await shadow.stateOf('s1'), null)
+    harness.dispose()
+  })
+})
+
+describe('DetailShadow admission and slice budget', () => {
+  test('real cold-read admission serializes whole seed folds instead of overlapping them', async () => {
+    const harness = ctxOf()
+    const realGate = makeColdReadGate()
+    const order: string[] = []
+    const openCounts: number[] = []
+    let open = 0
+    const events = log(1, 3_000)
+    const shadow = new DetailShadow(harness.ctx, BOUNDS, realGate, () => (id: string) => {
+      open++
+      openCounts.push(open)
+      order.push(`observe:${id}`)
+      return Promise.resolve({
+        events,
+        [Symbol.dispose]: () => {
+          open--
+          order.push(`dispose:${id}`)
+        },
+      })
+    })
+    const states = await Promise.all(['s1', 's2', 's3'].map(id => shadow.stateOf(id)))
+    assert.ok(states.every(state => state !== null))
+    assert.deepEqual(order, ['observe:s1', 'dispose:s1', 'observe:s2', 'dispose:s2', 'observe:s3', 'dispose:s3'])
+    assert.deepEqual(openCounts, [1, 1, 1], 'at most one observation lease is held by a seed fold at a time')
+    harness.dispose()
+  })
+
+  test('foldLog yields by elapsed slice budget instead of a fixed thousand-event count', async () => {
+    const timeoutSpy = vi.spyOn(globalThis, 'setTimeout')
+    let clock = 0
+    const clockSpy = vi.spyOn(Date, 'now').mockImplementation(() => (clock += 0.05))
+    try {
+      const fast = await foldLog(log(1, 1_500), historyBounds(BOUNDS))
+      assert.equal(timeoutSpy.mock.calls.length, 0, 'a fast 1,500-event fold does not hit a forced 1,000-event yield')
+      assert.equal(fast.lastSeq, 1_501)
+
+      timeoutSpy.mockClear()
+      clockSpy.mockImplementation(() => (clock += 30))
+      const slowEvents = log(1, 300)
+      const slow = await foldLog(slowEvents, historyBounds(BOUNDS))
+      assert.ok(timeoutSpy.mock.calls.length >= 2, `a slow sub-1,000-event fold yields on elapsed budget: ${timeoutSpy.mock.calls.length}`)
+      assert.equal(slow.lastSeq, 301)
+      assert.equal(slow.state.requests.length, 150)
+    } finally {
+      clockSpy.mockRestore()
+      timeoutSpy.mockRestore()
+    }
+  })
+
+  test('foldLog checks abort before yielding and again after the yield', async () => {
+    let clock = 0
+    const clockSpy = vi.spyOn(Date, 'now').mockImplementation(() => clock)
+    try {
+      const preAborted = await foldLog(log(1, 1_000), historyBounds(BOUNDS), () => true)
+      assert.equal(preAborted.lastSeq, 64, 'the pre-yield abort check stops at the first checkpoint without yielding')
+
+      clockSpy.mockImplementation(() => (clock += 25))
+      let abortChecks = 0
+      const postYieldAborted = await foldLog(log(1, 1_000), historyBounds(BOUNDS), () => ++abortChecks === 2)
+      assert.equal(abortChecks, 2, 'the fold stops on the abort check immediately after the yield')
+      assert.equal(postYieldAborted.lastSeq, 64)
+    } finally {
+      clockSpy.mockRestore()
+    }
+  })
+
+  test('a session disposed during observation still disposes its lease once and answers null', async () => {
+    const harness = ctxOf()
+    let disposals = 0
+    const shadow = new DetailShadow(harness.ctx, BOUNDS, gate(), () => () => {
+      harness.emit('session/disposed', { id: 's1' })
+      return Promise.resolve({
+        events: log(1, 2),
+        [Symbol.dispose]: () => {
+          disposals++
+        },
+      })
+    })
+    assert.equal(await shadow.stateOf('s1'), null)
+    assert.equal(disposals, 1)
+    harness.dispose()
+  })
+
+  test('a session disposed as the gated seed finishes never installs its stale state', async () => {
+    const harness = ctxOf()
+    const shadow = new DetailShadow(
+      harness.ctx,
+      BOUNDS,
+      {
+        admit: async <T>(read: () => Promise<T>): Promise<T> => {
+          const value = await read()
+          harness.emit('session/disposed', { id: 's1' })
+          return value
+        },
+      },
+      () => observeOf(log(1, 2)),
+    )
+    assert.equal(await shadow.stateOf('s1'), null)
+    harness.dispose()
+  })
+
+  test('an event committed after the gated replay before seed resolves is never dropped from the buffer', async () => {
+    const harness = ctxOf()
+    const events = log(1, 2)
+    const late = userMessage(4, [{ type: 'text', text: 'committed in the gap' }], { kind: 'user' })
+    let gatedOnce = false
+    const shadow = new DetailShadow(
+      harness.ctx,
+      BOUNDS,
+      {
+        admit: async <T>(read: () => Promise<T>): Promise<T> => {
+          const value = await read()
+          if (!gatedOnce) {
+            gatedOnce = true
+            harness.emit('session/event', { id: 's1' }, late)
+          }
+          return value
+        },
+      },
+      () => observeOf(events),
+    )
+    const state = await shadow.stateOf('s1')
+    assert.ok(state !== null)
+    const reference = buildTimelineDetail(driveTimeline([...events, late]).state, BOUNDS)
+    assert.deepStrictEqual(buildTimelineDetail(state, BOUNDS), reference, 'the event emitted after replay is applied rather than cleared')
+    harness.dispose()
+  })
+
+  test('a rejected stale seed never deletes the replacement entry that followed it', async () => {
+    const harness = ctxOf()
+    let releaseFirst: (() => void) | undefined
+    const firstGate = new Promise<void>(resolve => {
+      releaseFirst = resolve
+    })
+    let calls = 0
+    let liveDispose = 0
+    const shadow = new DetailShadow(harness.ctx, BOUNDS, gate(), () => () => {
+      calls++
+      if (calls === 1) {
+        return firstGate.then(() => {
+          throw new Error('stale seed failed')
+        })
+      }
+      return Promise.resolve({
+        events: log(1, 2),
+        [Symbol.dispose]: () => {
+          liveDispose++
+        },
+      })
+    })
+    const p1 = shadow.stateOf('s1')
+    const rejection = assert.rejects(p1, /stale seed failed/)
+    assert.equal(calls, 1)
+    harness.emit('session/disposed', { id: 's1' })
+    const state2 = await shadow.stateOf('s1')
+    assert.ok(state2 !== null)
+    assert.equal(calls, 2)
+    releaseFirst!()
+    await rejection
+    const again = await shadow.stateOf('s1')
+    assert.equal(again, state2, 'the live replacement entry survives the stale rejection')
+    assert.equal(calls, 2, 'no third observation is triggered')
+    assert.equal(liveDispose, 1)
     harness.dispose()
   })
 })

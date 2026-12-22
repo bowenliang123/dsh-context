@@ -577,43 +577,6 @@ describe('factsSource', () => {
       store.release()
     })
 
-    test('a degraded core series is rejected so the legacy detail route can serve it', async () => {
-      const legacyDetail: ContextTimelineDetail = {
-        rev: 1,
-        requests: [
-          { seq: 1, time: 1, total: 1 },
-          { seq: 2, time: 2, total: 2 },
-          { seq: 3, time: 3, total: 3 },
-        ] as never,
-        events: [],
-        nodes: [],
-        droppedNodes: 0,
-        archive: [],
-      }
-      let coreCalls = 0
-      let legacyReads = 0
-      const store = legacyStoreOf(
-        async () => {
-          coreCalls++
-          return { rev: 1, live: true, parts: { head: head(1) as never }, missing: ['series'] }
-        },
-        async () => {
-          legacyReads++
-          return legacyDetail
-        },
-      )
-      store.subscribe(() => {})
-      store.request(1)
-      await until(() => store.hasPayload, 'the fallback detail never landed')
-      assert.equal(coreCalls, 1)
-      assert.equal(legacyReads, 1)
-      assert.equal(store.getSnapshot().detail?.requests.length, 3)
-      store.request(2)
-      await until(() => legacyReads === 2, 'the latched legacy route never served the next read')
-      assert.equal(coreCalls, 1, 'a missing series is not retried every read')
-      store.release()
-    })
-
     test('a transient core failure falls back once and keeps the facts path armed', async () => {
       const legacyDetail: ContextTimelineDetail = { rev: 1, requests: [{ seq: 1, time: 1, total: 1 }] as never, events: [], nodes: [], droppedNodes: 0, archive: [] }
       let coreCalls = 0

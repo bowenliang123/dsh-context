@@ -46,10 +46,6 @@ interface KernelFacts {
   values?: Record<string, unknown>
 }
 
-function alignedState(state: TimelineState | null, rev: number): TimelineState | null {
-  return state !== null && (state.detailRev ?? 0) === rev ? state : null
-}
-
 function lastRequestSeq(state: TimelineState): number | undefined {
   return state.requests.at(-1)?.seq
 }
@@ -207,28 +203,31 @@ function detailPartsRequested(parts: ReadonlySet<string>): string[] {
   return DETAIL_PARTS.filter(part => parts.has(part))
 }
 
+function needsDetailState(parts: ReadonlySet<string>): boolean {
+  return parts.has('series') || DETAIL_PARTS.some(part => parts.has(part))
+}
+
 function valueOf(state: TimelineState, live: boolean, request: FactPartRequest, kernel: KernelFacts, states: FactStates, archiveTail: number, cost?: CostSource): Record<string, unknown> {
   const { parts, window } = request
-  const rev = state.detailRev ?? 0
-  const aligned = alignedState(states.detail, rev)
-  const recentAligned = alignedRecent(state, states.recent)
   const seriesRequested = parts.has('series')
   const detailRequested = detailPartsRequested(parts)
+  const detailCut = needsDetailState(parts) ? states.detail : null
+  const sourceState = detailCut ?? state
+  const rev = sourceState.detailRev ?? 0
+  const recentAligned = alignedRecent(state, states.recent)
   const missing: string[] = []
-  if (aligned === null) missing.push(...detailRequested)
-  if (aligned === null && seriesRequested) missing.push('series')
+  if (detailCut === null) missing.push(...detailRequested)
   if (recentAligned === null) {
     if (parts.has('recent')) missing.push('recent')
     if (parts.has('brief')) missing.push('brief')
   }
   const partsValue: Record<string, unknown> = {
-    ...(parts.has('head') ? { head: withCost(cost, buildTimelineHead(state)) } : {}),
-    ...(seriesRequested ? { series: requestRowsOf(aligned ?? state, window.requestsTail) } : {}),
+    ...(parts.has('head') ? { head: withCost(cost, buildTimelineHead(sourceState)) } : {}),
+    ...(detailCut === null ? {} : { ...(seriesRequested ? { series: requestRowsOf(detailCut, window.requestsTail) } : {}), ...detailPartsOf(detailCut, parts, window, archiveTail) }),
     ...(parts.has('recent') ? { recent: recentPartOf(recentAligned ?? state, window.requestsTail) } : {}),
     ...(parts.has('brief') && recentAligned !== null ? { brief: briefPartOf(recentAligned, window.requestsTail) } : {}),
     ...(parts.has('stats') && kernel.values !== undefined ? { stats: kernel.values } : {}),
-    ...(parts.has('systemArchive') ? { systemArchive: (state.systemArchive ?? []).map(node => ({ ...node })) } : {}),
-    ...(aligned === null ? {} : detailPartsOf(aligned, parts, window, archiveTail)),
+    ...(parts.has('systemArchive') ? { systemArchive: (sourceState.systemArchive ?? []).map(node => ({ ...node })) } : {}),
   }
   return { rev, live, ...(kernel.asOfSeq === undefined ? {} : { asOfSeq: kernel.asOfSeq }), parts: partsValue, ...(missing.length > 0 ? { missing } : {}) }
 }
@@ -280,7 +279,6 @@ export function watchFactsChannel(ctx: Context, bounds: FoldBounds, deps: FactsC
         if (!read.ok) return read.response
         const wanted = partsOf(read.body, caps)
         if (wanted === null) return failure('dsh-context/bad-request', 'missing sessionId')
-        const wantedDetail = detailPartsRequested(wanted.parts)
         try {
           const session = getSession?.(wanted.sessionId)
           if (session !== undefined && session !== null) {
@@ -288,12 +286,13 @@ export function watchFactsChannel(ctx: Context, bounds: FoldBounds, deps: FactsC
             if (state === null || state === undefined) return reply({ ok: true, value: null })
             const projections = c.get('sessionProjections') as StateProjectionsFace | undefined
             const kernel = kernelOfLive(projections, session)
-            const needsDetail = wantedDetail.length > 0 || wanted.parts.has('series')
+            const needsDetail = needsDetailState(wanted.parts)
             const needsRecent = wanted.parts.has('recent') || wanted.parts.has('brief')
             const [detailState, recentState] = await Promise.all([
               needsDetail ? readState(deps.detailState, wanted.sessionId) : Promise.resolve(null),
               needsRecent ? readState(deps.recentState, wanted.sessionId) : Promise.resolve(null),
             ])
+            if (wanted.parts.has('series') && detailState === null) return reply({ ok: true, value: null })
             return reply({ ok: true, value: valueOf(state as TimelineState, true, wanted, kernel, { detail: detailState, recent: recentState }, bounds.maxArchiveNodes, deps.cost) })
           }
           const entry = await coldStates.stateOf(wanted.sessionId)

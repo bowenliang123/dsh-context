@@ -667,26 +667,33 @@ export class DetailStore {
     return legacy === undefined ? null : legacy()
   }
 
+  private async quietLegacyRead(): Promise<ContextTimelineDetail | null> {
+    try {
+      return (await this.legacyRead()) ?? null
+    } catch {
+      return null
+    }
+  }
+
+  private async legacyDetailFallback(): Promise<ContextTimelineDetail | null> {
+    const fallback = await this.quietLegacyRead()
+    return fallback === null ? null : this.withHistory(fallback)
+  }
+
   private async fetchCore(): Promise<{ detail: ContextTimelineDetail | null; disable: boolean }> {
     const facts = this.facts
     if (facts !== undefined && !this.factsUnavailable) {
-      let read: CoreRead | null = null
-      let threw = false
+      let read: CoreRead | null
       try {
         read = await facts.core()
       } catch (error: unknown) {
-        threw = true
         if (error instanceof RouteError && error.status === 404) return { detail: await this.legacyRead(), disable: true }
+        return { detail: await this.legacyRead(), disable: false }
       }
-      if (!threw) {
-        if (read === null) {
-          const detail = await this.legacyRead()
-          return { detail, disable: detail === null }
-        }
-        if (!('parts' in read)) return { detail: read, disable: true }
-        if ('missing' in read && read.missing?.includes('series') === true) return { detail: await this.legacyRead(), disable: true }
-        return { detail: this.withHistory(detailFromFacts(read, this.detail)), disable: false }
-      }
+      if (read === null) return { detail: await this.legacyDetailFallback(), disable: false }
+      if (!('parts' in read)) return { detail: read, disable: true }
+      if ('missing' in read && read.missing?.includes('series') === true) return { detail: await this.legacyDetailFallback(), disable: false }
+      return { detail: this.withHistory(detailFromFacts(read, this.detail)), disable: false }
     }
     return { detail: await this.legacyRead(), disable: false }
   }
@@ -716,14 +723,14 @@ export class DetailStore {
         this.dropPart(part)
         return
       }
-      if (read.rev !== rev) {
-        this.wantedRev = Math.max(this.wantedRev, read.rev)
-        this.schedule()
-        return
-      }
       if (read.missing?.includes(part) === true) {
         this.unavailableParts.add(part)
         this.dropPart(part)
+        return
+      }
+      if (read.rev !== rev) {
+        this.wantedRev = Math.max(this.wantedRev, read.rev)
+        this.schedule()
         return
       }
       if (read.parts[part] === undefined) {

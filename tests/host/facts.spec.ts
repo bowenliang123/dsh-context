@@ -4,6 +4,7 @@ import { resolveBounds } from '../../src/host/config'
 import { type DetailChannelGate } from '../../src/host/detail'
 import { FACTS_ROUTE, watchFactsChannel } from '../../src/host/facts'
 import { createTimelineState, type TimelineState } from '../../src/host/foldState'
+import { HISTORY_ROUTE, watchHistoryChannel } from '../../src/host/history'
 import { OPEN_GATE, SKIP_GATE, connectionOf, fakeCtx, observationOf, postJson, type FakeCtx, type FakeRoute } from './helpers/ctx'
 import { assistantMessage, header, userMessage } from './helpers/events'
 import { driveTimeline } from './helpers/projection'
@@ -127,7 +128,7 @@ describe('facts', () => {
       assert.equal(value.live, true)
       assert.equal(value.asOfSeq, 3)
       assert.equal(typeof value.rev, 'number')
-      assert.equal(value.missing, undefined, 'an aligned detail fold backs the series')
+      assert.equal(value.missing, undefined, 'one detail-shadow cut backs the series')
       const parts = value.parts as Record<string, unknown>
       assert.ok(parts.head !== undefined)
       assert.ok(Array.isArray(parts.series))
@@ -206,14 +207,26 @@ describe('facts', () => {
     })
 
     test('honors a requested part subset, ignores unknown parts and defaults an invalid list', async () => {
-      const fake = liveFake()
-      const onlySeries = await call(fake.captured, { sessionId: 's1', parts: ['series', 'unknown'] })
+      const detail = stateOf() as TimelineState
+      const fake = liveFake(detail, undefined, { detailState: async () => detail })
+      const onlySeries = await call(fake.routes.get(FACTS_ROUTE)!, { sessionId: 's1', parts: ['series', 'unknown'] })
       const parts = (onlySeries.value as { parts: Record<string, unknown> }).parts
       assert.deepEqual(Object.keys(parts), ['series'])
-      const none = await call(fake.captured, { sessionId: 's1', parts: ['unknown'] })
-      assert.deepEqual(Object.keys((none.value as { parts: Record<string, unknown> }).parts), ['head', 'series', 'recent', 'systemArchive'])
-      const invalid = await call(fake.captured, { sessionId: 's1', parts: 'head' })
-      assert.equal(Object.keys((invalid.value as { parts: Record<string, unknown> }).parts).length, 4)
+      const none = await call(fake.routes.get(FACTS_ROUTE)!, { sessionId: 's1', parts: ['unknown'] })
+      assert.deepEqual(Object.keys((none.value as { parts: Record<string, unknown> }).parts).sort(), [
+        'commands',
+        'events',
+        'files',
+        'head',
+        'nodes',
+        'recent',
+        'requests',
+        'series',
+        'spans',
+        'systemArchive',
+      ])
+      const invalid = await call(fake.routes.get(FACTS_ROUTE)!, { sessionId: 's1', parts: 'head' })
+      assert.deepEqual(Object.keys((invalid.value as { parts: Record<string, unknown> }).parts).sort(), Object.keys((none.value as { parts: Record<string, unknown> }).parts).sort())
     })
 
     test('serves the system archive only when requested', async () => {
@@ -251,7 +264,7 @@ describe('facts', () => {
       state.detailRev = 4
       state.requests.push({ seq: 5, time: 100, total: 9, turn: 1, step: 2, prompt: 7, activeMs: 12, system: 1, tools: 2, user: 3, inject: 0, assistant: 2, tool: 1 } as never)
       state.requests.push({ seq: 6, time: 200, total: 3, system: 0, tools: 0, user: 2, inject: 0, assistant: 1, tool: 0 } as never)
-      const fake = liveFake(state)
+      const fake = liveFake(state, undefined, { detailState: async () => state })
       const body = (await call(fake.captured, { sessionId: 's1', parts: ['series'] })).value as Record<string, unknown>
       const series = (body.parts as { series: Record<string, unknown>[] }).series
       assert.deepEqual(series[0], state.requests[0])
@@ -274,7 +287,7 @@ describe('facts', () => {
 
     test('omits the stats part when the kernel values are not an object', async () => {
       const fake = liveFake(stateOf(), () => ({ asOfSeq: 2, values: null }))
-      const body = (await call(fake.captured, { sessionId: 's1' })).value as Record<string, unknown>
+      const body = (await call(fake.captured, { sessionId: 's1', parts: ['head', 'stats'] })).value as Record<string, unknown>
       assert.equal(body.asOfSeq, 2)
       assert.equal((body.parts as Record<string, unknown>).stats, undefined)
     })
@@ -298,17 +311,17 @@ describe('facts', () => {
 
     test('omits stats when the kernel read is missing, throwing, or malformed', async () => {
       const missing = liveFake(stateOf())
-      assert.equal(((await call(missing.captured, { sessionId: 's1' })).value as { parts: Record<string, unknown> }).parts.stats, undefined)
+      assert.equal(((await call(missing.captured, { sessionId: 's1', parts: ['head', 'stats'] })).value as { parts: Record<string, unknown> }).parts.stats, undefined)
       const throwing = liveFake(stateOf(), () => {
         throw new Error('kernel down')
       })
-      assert.equal(((await call(throwing.captured, { sessionId: 's1' })).value as { parts: Record<string, unknown> }).parts.stats, undefined)
+      assert.equal(((await call(throwing.captured, { sessionId: 's1', parts: ['head', 'stats'] })).value as { parts: Record<string, unknown> }).parts.stats, undefined)
       const malformed = liveFake(stateOf(), () => ({ asOfSeq: 1.5, values: { other: 1 } }))
-      const body = (await call(malformed.captured, { sessionId: 's1' })).value as Record<string, unknown>
+      const body = (await call(malformed.captured, { sessionId: 's1', parts: ['head', 'stats'] })).value as Record<string, unknown>
       assert.equal(body.asOfSeq, undefined)
       assert.equal((body.parts as Record<string, unknown>).stats, undefined)
       const negative = liveFake(stateOf(), () => ({ asOfSeq: -1, values: { sessionStats: {} } }))
-      const negBody = (await call(negative.captured, { sessionId: 's1' })).value as Record<string, unknown>
+      const negBody = (await call(negative.captured, { sessionId: 's1', parts: ['head', 'stats'] })).value as Record<string, unknown>
       assert.equal(negBody.asOfSeq, undefined)
     })
 
@@ -316,7 +329,7 @@ describe('facts', () => {
       const state = stateOf()
       const fake = fakeCtx({ connection: connectionOf(), sessions: { get: () => ({ id: 's1' }) }, sessionProjections: { stateOf: () => state, snapshot: () => ({ asOfSeq: 3, values: {} }) } })
       watchFactsChannel(fake.ctx, BOUNDS)
-      const body = await call(fake.captured, { sessionId: 's1' })
+      const body = await call(fake.captured, { sessionId: 's1', parts: ['head'] })
       assert.equal((body.value as { live: boolean }).live, true)
     })
 
@@ -408,13 +421,21 @@ describe('facts', () => {
       assert.equal(body.missing, undefined)
     })
 
-    test('rejects a detail fold from another revision and keeps the head-only series out', async () => {
+    test('serves one coherent detail-state cut at its own revision and matches live history pages when head revisions diverge', async () => {
       const head = stateOf() as import('../../src/host/foldState').TimelineState
-      const fake = liveFake(head, undefined, { detailState: async () => ({ ...richState(), detailRev: (head.detailRev ?? 0) + 1 }) })
-      const body = (await call(fake.captured, { sessionId: 's1', parts: ['head', 'series', 'nodes'] })).value as Record<string, unknown>
-      assert.deepEqual(body.missing, ['nodes', 'series'], 'a foreign revision must not bleed into the cut')
+      head.detailRev = (head.detailRev ?? 0) + 50
+      const shadow = { ...richState(), detailRev: 41 }
+      const fake = liveFake(head, undefined, { detailState: async () => shadow })
+      watchHistoryChannel(fake.ctx, BOUNDS, { detailState: async () => shadow })
+      const body = (await call(fake.routes.get(FACTS_ROUTE)!, { sessionId: 's1', parts: ['head', 'series', 'nodes'] })).value as Record<string, unknown>
+      assert.equal(body.rev, 41, 'the served revision is the revision of the detail cut')
+      assert.equal(body.missing, undefined)
       const parts = body.parts as Record<string, unknown>
-      assert.equal('nodes' in parts, false)
+      assert.equal('nodes' in parts, true)
+      assert.equal((parts.series as { seq: number }[])[0]?.seq, shadow.requests[0]?.seq)
+      assert.equal((parts.head as { detailRev?: number }).detailRev, 41)
+      const page = (await postJson(fake.routes.get(HISTORY_ROUTE)!, HISTORY_ROUTE, { sessionId: 's1', part: 'requests', limit: 10 })).value as { rev: number }
+      assert.equal(page.rev, body.rev, 'live facts and live history pages agree on the shadow revision')
     })
 
     test('series carries the full request breakdown for the timeline and per-step composition', async () => {
@@ -448,12 +469,11 @@ describe('facts', () => {
       assert.equal(body.missing, undefined)
     })
 
-    test('reports series as missing when the head state has no detail companion', async () => {
+    test('answers null instead of a head-trimmed series when the live detail companion is unavailable', async () => {
       const fake = liveFake(stateOf())
-      const body = (await call(fake.captured, { sessionId: 's1', parts: ['series'] })).value as Record<string, unknown>
-      assert.deepEqual(body.missing, ['series'])
-      const parts = body.parts as Record<string, unknown>
-      assert.equal((parts.series as unknown[]).length, 0, 'the trimmed head cannot back a full timeline series')
+      assert.equal((await call(fake.routes.get(FACTS_ROUTE)!, { sessionId: 's1', parts: ['series'] })).value, null)
+      assert.equal((await call(fake.routes.get(FACTS_ROUTE)!, { sessionId: 's1' })).value, null)
+      assert.equal((await call(fake.routes.get(FACTS_ROUTE)!, { sessionId: 's1', parts: ['head'] })).value !== null, true)
     })
 
     test('serves recent and the tooltip brief from the bounded panel fold', async () => {

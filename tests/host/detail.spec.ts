@@ -341,10 +341,12 @@ describe('the cold fold (issue #145)', () => {
     })
   }
 
-  test('a monster log folds to the byte-identical detail, yielding to the event loop per chunk', async () => {
+  test('a monster log folds to the byte-identical detail, yielding on the slice time budget', async () => {
     const events = manyEvents(2_001)
     const { ctx, captured } = coldCtx(() => Promise.resolve({ events, [Symbol.dispose]: () => {} }))
     const timerSpy = vi.spyOn(globalThis, 'setTimeout')
+    let clock = 0
+    const clockSpy = vi.spyOn(Date, 'now').mockImplementation(() => (clock += 25))
     try {
       watchDetailChannel(ctx, BOUNDS)
       const result = (await call(captured, { sessionId: 'cold1' })) as { ok: boolean; value: unknown }
@@ -352,8 +354,9 @@ describe('the cold fold (issue #145)', () => {
       const reference = buildTimelineDetail(driveTimeline(events).state, BOUNDS)
       assert.deepStrictEqual(result.value, reference, 'the yielding fold produces the identical payload')
       const yields = timerSpy.mock.calls.filter(args => args[1] === 0).length
-      assert.equal(yields, 2, 'two macrotask yields across 2,001 events')
+      assert.equal(yields, 31, 'every 64-event checkpoint over the 20 ms budget yields one macrotask across 2,001 events')
     } finally {
+      clockSpy.mockRestore()
       timerSpy.mockRestore()
     }
   }, 20_000)
