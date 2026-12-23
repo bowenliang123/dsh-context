@@ -4,6 +4,7 @@ import SessionStore, { foldSurface } from '@deepseek-ai/dsh-session'
 import { describe, test } from 'vitest'
 import { resolveBounds } from '../../src/host/config'
 import { type TimelineEvent, buildTimelineDetail, buildTimelineHead, skillNameOf } from '../../src/host/fold'
+import { slimSurfaceNode } from '../../src/host/foldState'
 import { estimateToolsTotal } from '../../src/host/pricing'
 import { assistantAttempt, assistantMessage, at, compaction, endSeed, foreign, header, planMode, requestContext, toolCall, toolResult, userMessage, canonicalLog, stepStart } from './helpers/events'
 import { assertPlainJson, assertStable, driveTimeline, fullDef, requestsOf, timelineDef, assertStatesPlainJson } from './helpers/projection'
@@ -121,6 +122,20 @@ describe('fold-events', () => {
       assert.equal(catalog.events[0].name, 'skill-catalog')
       assert.equal(catalog.surface[0].name, 'skill-catalog')
       assert.ok(!('detail' in catalog.events[0]))
+    })
+
+    test('a skill-catalog source projects structured entries and flags onto the full surface node, never slim head rows', () => {
+      const entries = [
+        { name: 'pdf', description: 'Handle PDFs' },
+        { name: 'tdd', description: 'Test first' },
+      ]
+      const { state } = driveTimeline([userMessage(1, text('<system-reminder>catalog</system-reminder>'), { kind: 'skill-catalog', form: 'catalog', update: true, incomplete: true, entries })])
+      const node = state.surface[0]
+      assert.deepEqual(node.catalog, entries)
+      assert.equal(node.catalogUpdate, true)
+      assert.equal(node.catalogIncomplete, true)
+      assert.deepEqual(JSON.parse(JSON.stringify(node)), node)
+      assert.equal('catalog' in slimSurfaceNode(node), false)
     })
 
     test('an agent-instructions source names its reconciled files on the event and the node', () => {

@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactElement, type ReactNode } from 'react'
-import { UNKNOWN_TOOL_SOURCE, type Category, type HeaderRecord, type HeaderTool, type RequestRecord, type SurfaceNode, type SystemPromptNode } from '../../shared/types'
+import { UNKNOWN_TOOL_SOURCE, type Category, type HeaderRecord, type HeaderTool, type RequestRecord, type SkillInfo, type SurfaceNode, type SystemPromptNode } from '../../shared/types'
 import { CATS, CAT_COLOR, partsOf } from '../categories'
 import { dnaBaseLabel, dnaOf, type DnaItem } from '../dna'
 import { IconBrowse } from '../primitives'
 import { revealRowInCard } from '../revealScroll'
 import { conversationBySeqOf } from '../services'
 import type { ContextSettings, DefaultDeltaBase, DefaultToolSort } from '../settings'
+import { isSkillCatalogNode, skillCatalogIndexOf, type CatalogDescriptionIndex } from '../skillView'
 import type { ViewKit } from '../viewkit'
 import { makeAttachmentSection } from './attachments'
 import {
@@ -25,8 +26,9 @@ import {
 import { NodeContent, byCatOf, conversationLacksDetail, conversationMergeOf, msgKindsOf, type RowKind } from './browserNodes'
 import { catNodesModelOf, catToolsModelOf, flatNodesModelOf, makeNodeRowOf, type NodeRow } from './browserRows'
 import { rowsBlock } from './browserRowsBlock'
+import { makeSkillDetails } from './browserSkill'
 import { makeSystemText, systemRowsElement } from './browserSystem'
-import { schemaTextOf, RowToolbar, ToolSchema } from './browserToolCard'
+import { schemaTextOf, RowToolbar, ToolSchema, type DetailLabels } from './browserToolCard'
 import { assembleCached } from './derivedCache'
 import { makeDetailNote } from './detailNote'
 import { fetchMissNote, useFetchOnMiss } from './fetchOnMiss'
@@ -47,12 +49,15 @@ import { useBrowserDelta } from './useBrowserDelta'
 import { useLinkedToggle } from './useLinkedToggle'
 export type { ContextBrowserProps } from './browserProps'
 
+const NO_CATALOG_INDEX: CatalogDescriptionIndex = new Map()
+
 export function makeContextBrowser(kit: ViewKit, StackedBar: (props: StackedBarProps) => ReactElement, settings: ContextSettings): (props: ContextBrowserProps) => ReactElement {
   const { t, fmt, fmtTime, catLabel } = kit
   const DetailNote = makeDetailNote(kit)
   const BrowserTreemap = makeBrowserTreemap(kit)
   const nodeText = makeNodeText(kit)
   const rich = makeRichText(kit)
+  const { SkillBody, SkillCatalogBody } = makeSkillDetails(kit, rich)
   const AttachmentSection = makeAttachmentSection(kit)
   const lineLabel = (n: number): string => t(n === 1 ? 'block.line' : 'block.lines', { n })
   const systemText = makeSystemText({ t, catLabel, rich, lines: lineLabel })
@@ -156,6 +161,20 @@ export function makeContextBrowser(kit: ViewKit, StackedBar: (props: StackedBarP
       }
     }, [focusRowKey])
     const missNote = fetchMissNote(t, fetchContent, miss.state, miss.retry, 'browser.noContent')
+    const fetchSkills = props.fetchSkills
+    const [skillCatalog, setSkillCatalog] = useState<ReadonlyMap<string, SkillInfo> | null>(null)
+    const skillsOpen = openCat === 'skill' || dna
+    useEffect(() => {
+      if (!skillsOpen || fetchSkills === undefined) return
+      let alive = true
+      setSkillCatalog(null)
+      void fetchSkills(workspace, sessionScope).then(next => {
+        if (alive) setSkillCatalog(next)
+      })
+      return () => {
+        alive = false
+      }
+    }, [fetchSkills, sessionScope, skillsOpen, workspace])
 
     const requests = data.requests
     const stepsOf = useMemo(() => turnStepsOf(requests), [requests])
@@ -254,6 +273,12 @@ export function makeContextBrowser(kit: ViewKit, StackedBar: (props: StackedBarP
     for (const n of view.nodes) if ((n.cat === 'tool' || n.cat === 'skill') && n.tool !== undefined) toolHits.set(n.tool, (toolHits.get(n.tool) ?? 0) + 1)
     const toolHitsOf = (tool: HeaderTool): number => toolHits.get(tool.name) ?? 0
 
+    const catalogIndex = useMemo(() => (skillsOpen ? skillCatalogIndexOf([...data.archive, ...data.nodes]) : NO_CATALOG_INDEX), [data.archive, data.nodes, skillsOpen])
+    const loadedSkillNames = useMemo(() => {
+      const names = new Set<string>()
+      for (const n of view.nodes) if (n.skill !== undefined && n.err !== true) names.add(n.skill)
+      return names
+    }, [view.nodes])
     const nodeRowOf = useMemo(() => makeNodeRowOf(kit, nodeText, bySeq, openElem, workspace), [kit, nodeText, bySeq, openElem, workspace])
     const flatModel = useMemo(() => (dna ? flatNodesModelOf(view.nodes, rowQuery, inc !== null ? inc.seqs : null, nodeRowOf) : { entries: [], tokens: 0 }), [dna, inc, nodeRowOf, rowQuery, view])
     const flatKeyOf = useCallback((index: number): string => `n${String(flatModel.entries[index].r.n.seq)}`, [flatModel])
@@ -455,7 +480,9 @@ export function makeContextBrowser(kit: ViewKit, StackedBar: (props: StackedBarP
             <span className={`lc-br-chev${open ? ' lc-br-chev-on' : ''}`} />
             {err ? <span className="lc-br-err-dot" title={t('node.failed')} /> : null}
             {tag !== null ? <span className="lc-br-tags">{tag}</span> : null}
-            <span className="lc-br-preview">{preview}</span>
+            <span className="lc-br-preview" title={preview}>
+              {preview}
+            </span>
             {trailing ?? null}
             {stamp !== null || time !== undefined ? (
               <span
@@ -497,40 +524,36 @@ export function makeContextBrowser(kit: ViewKit, StackedBar: (props: StackedBarP
       ))
     }
 
-    const messageRow = (r: NodeRow, tag: ReactNode, onHover?: (over: boolean) => void, opts?: { tabIndex?: number; rowRef?: (el: HTMLElement | null) => void }): ReactElement =>
-      elemRow(
-        `n${r.n.seq}`,
-        tag,
-        r.preview,
-        r.n.tokens,
-        r.n.time,
-        <NodeContent
-          node={r.n}
-          conv={r.conv}
-          rich={rich}
-          att={{ Section: AttachmentSection, load: props.loadImage, open: props.openAttachment }}
-          labels={{
-            thinking: t('block.thinking'),
-            answer: t('block.answer'),
-            content: t('block.content'),
-            result: t('block.result'),
-            summary: t('block.summary'),
-            other: t('attach.other'),
-            lines: lineLabel,
-            callState: (err: boolean, exit: number | null) => (
-              <span className={`lc-ts-call-state ${err ? 'lc-ts-call-err' : 'lc-ts-call-ok'}`}>
-                <i />
-                {err ? t('call.fail') + (exit !== null ? ` · ${t('call.exit', { n: exit })}` : '') : t('call.ok')}
-              </span>
-            ),
-          }}
-          hint={r.conv === undefined || (conversationLacksDetail(r.conv) && !miss.values.has(r.n.seq)) ? missNote : t('browser.noContent')}
-        />,
-        r.rowErr,
-        null,
-        stampFor(r.n.seq),
-        { onHover, tabIndex: opts?.tabIndex, rowRef: opts?.rowRef },
-      )
+    const detailLabels: DetailLabels = {
+      thinking: t('block.thinking'),
+      answer: t('block.answer'),
+      content: t('block.content'),
+      result: t('block.result'),
+      summary: t('block.summary'),
+      other: t('attach.other'),
+      lines: lineLabel,
+      callState: (err: boolean, exit: number | null) => (
+        <span className={`lc-ts-call-state ${err ? 'lc-ts-call-err' : 'lc-ts-call-ok'}`}>
+          <i />
+          {err ? t('call.fail') + (exit !== null ? ` · ${t('call.exit', { n: exit })}` : '') : t('call.ok')}
+        </span>
+      ),
+    }
+
+    const messageRow = (r: NodeRow, tag: ReactNode, onHover?: (over: boolean) => void, opts?: { tabIndex?: number; rowRef?: (el: HTMLElement | null) => void }): ReactElement => {
+      const hint = r.conv === undefined || (conversationLacksDetail(r.conv) && !miss.values.has(r.n.seq)) ? missNote : t('browser.noContent')
+      const skillName = r.n.skill
+      const skillInfo = skillName === undefined ? undefined : skillCatalog?.get(skillName)
+      const body =
+        r.n.cat !== 'skill' ? (
+          <NodeContent node={r.n} conv={r.conv} rich={rich} att={{ Section: AttachmentSection, load: props.loadImage, open: props.openAttachment }} labels={detailLabels} hint={hint} />
+        ) : isSkillCatalogNode(r.n) ? (
+          <SkillCatalogBody node={r.n} conv={r.conv} loaded={loadedSkillNames} hint={hint} />
+        ) : (
+          <SkillBody node={r.n} conv={r.conv} info={skillInfo} catalogIndex={catalogIndex} labels={detailLabels} hint={hint} />
+        )
+      return elemRow(`n${r.n.seq}`, tag, r.preview, r.n.tokens, r.n.time, body, r.rowErr, null, stampFor(r.n.seq), { onHover, tabIndex: opts?.tabIndex, rowRef: opts?.rowRef })
+    }
 
     const catBody = (c: string): ReactNode => {
       if (c === 'system') {

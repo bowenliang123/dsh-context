@@ -2,6 +2,7 @@ import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactEleme
 import { createPortal } from 'react-dom'
 import { dayKeyOf } from '../../shared/days'
 import type { SkillInfo } from '../../shared/types'
+import { skillOriginLabel } from '../labels'
 import { nameColorOf } from '../nameColor'
 import type { TallyStat } from '../overview'
 import { IconCheck, IconCopy, IconSkill } from '../primitives'
@@ -22,14 +23,6 @@ const TIP_MARGIN = 8
 const TIP_ID = 'lc-skilltip-bubble'
 
 export const skillColorOf = nameColorOf
-
-function originLabelOf(t: ViewKit['t'], info: SkillInfo): string {
-  const source = info.source
-  if (source === 'project-dsh' || source === 'project-agents') return t('ov.skills.src.project')
-  if (source === 'user-dsh' || source === 'user-agents') return t('ov.skills.src.user')
-  if (source === 'bundled') return t('ov.skills.src.bundled')
-  return source ?? ''
-}
 
 function descriptionOf(info: SkillInfo): string {
   const flat = info.description.replace(/\s+/g, ' ').trim()
@@ -136,7 +129,12 @@ export function makeOverviewSkills(kit: ViewKit): (props: OverviewSkillsProps) =
     const detail =
       selected === null || selected === undefined || (pinnedInfo === undefined && pinnedStat === undefined)
         ? null
-        : { name: selected, origin: pinnedInfo === undefined ? '' : originLabelOf(t, pinnedInfo), description: pinnedInfo === undefined ? '' : descriptionOf(pinnedInfo), path: pinnedInfo?.path }
+        : {
+            name: selected,
+            origin: pinnedInfo === undefined ? '' : skillOriginLabel(t, pinnedInfo.source),
+            description: pinnedInfo === undefined ? '' : descriptionOf(pinnedInfo),
+            path: pinnedInfo?.path,
+          }
     const detailPath = detail?.path
     const pinnedRowVisible = selected !== null && selected !== undefined && stats.slice(0, MAX_ROWS).some(s => s.name === selected)
     const detailBlock =
@@ -184,7 +182,7 @@ export function makeOverviewSkills(kit: ViewKit): (props: OverviewSkillsProps) =
         ? null
         : (() => {
             const info = props.catalog?.get(hoverStat.name)
-            const origin = info === undefined ? '' : originLabelOf(t, info)
+            const origin = info === undefined ? '' : skillOriginLabel(t, info.source)
             const description = info === undefined ? '' : descriptionOf(info)
             const pinned = props.selected === hoverStat.name
             const shown = spot?.forRow === hoverRow ? spot : null

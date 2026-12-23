@@ -25,6 +25,9 @@ const surfaceNodeSchema = z
     tool: z.string().optional(),
     err: z.boolean().optional(),
     skill: z.string().optional(),
+    catalog: z.array(z.object({ name: z.string(), description: z.string() }).strict()).optional(),
+    catalogUpdate: z.boolean().optional(),
+    catalogIncomplete: z.boolean().optional(),
     calls: z.array(z.string()).optional(),
     agent: z.string().optional(),
   })

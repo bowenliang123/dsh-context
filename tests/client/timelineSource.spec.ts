@@ -535,6 +535,9 @@ describe('DetailStore — eager first read, warm-up, and the byte budget', () =>
     assert.ok(detailBytesOf(detail(1, { fileOps: [{ seq: 1, path: 'a', kind: 'read', tool: 'read', err: false, added: 0, removed: 0 }] })) > base)
     assert.ok(detailBytesOf(detail(1, { commands: [{ seq: 1, time: 1, tool: 'bash', cmd: 'ls', start: 1, status: 'completed', err: false }] })) > base)
     assert.ok(detailBytesOf(detail(1, { spans: [{ kind: 'ttft', start: 0, end: 1 }] })) > base)
+    const catEntry = { name: 'pdf', description: 'Handle PDFs' }
+    assert.ok(detailBytesOf(detail(1, { nodes: [{ seq: 1, cat: 'skill', tokens: 1, catalog: [catEntry] }] })) > base)
+    assert.ok(detailBytesOf(detail(1, { archive: [{ seq: 1, cat: 'skill', tokens: 1, catalog: [catEntry] }] })) > base)
   })
 })
 

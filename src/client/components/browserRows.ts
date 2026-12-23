@@ -5,6 +5,7 @@ import { reasoningTextOf } from '../conversationText'
 import { formLabelOf } from '../labels'
 import type { ConversationNodeLike } from '../services'
 import type { DefaultToolSort } from '../settings'
+import { skillCallNameOf, skillRowMetaOf } from '../skillView'
 import type { ViewKit } from '../viewkit'
 import { ROW_KINDS, msgKindsOf, nodeNameOf, type RowKind } from './browserNodes'
 import { toolErrOf } from './browserToolCard'
@@ -17,6 +18,7 @@ export interface NodeRow {
   tagNames: string[] | null
   preview: string
   reasoning: string
+  searchText: string
   kinds: ReturnType<typeof msgKindsOf>
 }
 
@@ -33,15 +35,19 @@ export function makeNodeRowOf(
     const rowErr = (n.cat === 'tool' || n.cat === 'skill') && toolErrOf(n, conv).err
     let tag: string | null = null
     let tagNames: string[] | null = null
+    let searchText = typeof n.text === 'string' ? n.text : ''
     let preview = nodeText(n)
     const id = nodeNameOf(n)
     if (n.cat === 'tool') {
       tag = n.tool ?? '?'
       tagNames = n.tool !== undefined ? [n.tool] : null
-      preview = callSummaryOf(conv, workspace) ?? t('node.toolResult')
+      const skillName = n.tool === 'skill' ? skillCallNameOf(conv) : ''
+      preview = callSummaryOf(conv, workspace) ?? (skillName !== '' ? skillName : t('node.toolResult'))
     } else if (n.cat === 'skill') {
-      tag = n.skill !== undefined ? t('node.skillTag', { name: n.skill }) : formLabelOf(t, n.form)
-      preview = (n.skill === undefined && id !== '' ? id : null) ?? (n.text !== undefined && n.text !== '' ? n.text : null) ?? callSummaryOf(conv, workspace) ?? preview
+      const meta = skillRowMetaOf(t, n)
+      tag = meta.tag
+      preview = meta.preview
+      searchText = meta.searchText
     } else if (n.cat === 'assistant') {
       const names = Array.isArray(n.calls) && n.calls.length > 0 ? n.calls : callNamesOf(conv)
       if (names.length > 0) {
@@ -58,12 +64,12 @@ export function makeNodeRowOf(
       else if (n.text !== undefined && n.text !== '') preview = n.form === 'snapshot' ? t('node.snapshot') + n.text : n.text
       if (n.agent !== undefined) preview = `${preview} · ${n.agent}`
     }
-    return { n, conv, rowErr, tag, tagNames, preview, reasoning: n.cat === 'assistant' ? reasoningTextOf(conv) : '', kinds: msgKindsOf(n, conv) }
+    return { n, conv, rowErr, tag, tagNames, preview, reasoning: n.cat === 'assistant' ? reasoningTextOf(conv) : '', searchText, kinds: msgKindsOf(n, conv) }
   }
 }
 
 export function rowMatches(r: NodeRow, q: string): boolean {
-  return (r.tag ?? '').toLowerCase().includes(q) || r.preview.toLowerCase().includes(q) || (typeof r.n.text === 'string' && r.n.text.toLowerCase().includes(q)) || r.reasoning.toLowerCase().includes(q)
+  return (r.tag ?? '').toLowerCase().includes(q) || r.preview.toLowerCase().includes(q) || r.searchText.toLowerCase().includes(q) || r.reasoning.toLowerCase().includes(q)
 }
 
 export function flatNodesModelOf(

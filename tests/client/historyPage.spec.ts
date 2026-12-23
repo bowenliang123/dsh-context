@@ -823,6 +823,9 @@ describe('skills', () => {
           { name: 'odd', description: '' },
         ],
       )
+      assert.deepEqual(skillInfoListOf({ skills: [{ name: 'rich', description: 'd', whenToUse: 'w', provider: 'fs', invocation: { modelInvocable: false, userInvocable: true } }] }), [
+        { name: 'rich', description: 'd', whenToUse: 'w', provider: 'fs', modelInvocable: false, userInvocable: true },
+      ])
     })
   })
 

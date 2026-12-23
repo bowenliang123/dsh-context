@@ -598,16 +598,27 @@ describe('skills', () => {
   })
 
   describe('skills route outcomes', () => {
-    test('the registry’s summaries narrow to the wire entries — name, description, path, source only', async () => {
+    test('the registry’s summaries narrow to the proved wire fields', async () => {
       const reply = await serve(armed({ skills: registryOf(ROWS) }))
       assert.deepEqual(reply, {
         ok: true,
         value: {
           skills: [
-            { name: 'tdd', description: 'Test-driven development', path: '/home/u/.agents/skills/tdd/SKILL.md', source: 'user-agents' },
+            { name: 'tdd', description: 'Test-driven development', path: '/home/u/.agents/skills/tdd/SKILL.md', source: 'user-agents', provider: 'fs' },
             { name: 'ask-matt', description: 'A router', source: 'project-agents' },
           ],
         },
+      })
+    })
+
+    test('the wire entries carry whenToUse and invocation flags when proved by the registry', async () => {
+      const registry = registryOf([
+        { name: 'pdf', description: 'Handle PDFs', whenToUse: 'Use for forms', provider: 'filesystem', source: 'bundled', invocation: { modelInvocable: false, userInvocable: true } },
+      ])
+      const reply = await serve(armed({ skills: registry }))
+      assert.deepEqual(reply, {
+        ok: true,
+        value: { skills: [{ name: 'pdf', description: 'Handle PDFs', source: 'bundled', whenToUse: 'Use for forms', provider: 'filesystem', modelInvocable: false, userInvocable: true }] },
       })
     })
 

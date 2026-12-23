@@ -552,7 +552,7 @@ describe('browserMessageCategories', () => {
       await m.unmount()
     })
 
-    test('skill rows: loads/invocations name themselves, the catalog tags its form', async () => {
+    test('skill rows: event label in the tag, skill name beside it, and catalog identity', async () => {
       const convNodes: ConversationNodeLike[] = [
         { kind: 'tool-result', seq: 72, call: { name: 'skill', argsRaw: '{"description":"grill the plan"}' }, content: [{ type: 'text', text: 'skill body' }] },
       ]
@@ -575,11 +575,7 @@ describe('browserMessageCategories', () => {
         const tag = r.querySelector<HTMLElement>('.lc-br-tag')
         return `${tag === null ? '∅' : text(tag)}|${textOfElement(r, '.lc-br-preview')}`
       })
-      assertArrayIncludesAll(
-        tags,
-        ['Skill · code-review|skill body', 'Catalog Update|Catalog Update', 'Skill · grilling|grill the plan', 'Context Injection|Context Injection', 'Catalog Update|skill-catalog'],
-        'each skill row names itself, its form, or its source identity, degrading to the context label when nameless and formless',
-      )
+      assert.deepEqual(tags, ['Skill catalog|skill-catalog', 'Context Injection|Context Injection', 'Skill load|grilling', 'Skill catalog|skill-catalog', 'User invoked|code-review'])
       await m.unmount()
     })
   })

@@ -30,6 +30,7 @@ import {
 } from '../services'
 import { useContextSession } from '../sessionData'
 import { overviewThresholdOf, type ContextSettings } from '../settings'
+import { readSkillCatalog } from '../skills'
 import { tallyEntriesOf } from '../tallySort'
 import { metricOfChoice, type TimelineMetric } from '../timelineMetric'
 import { makeDeltaFetcher } from '../timelineSource'
@@ -759,6 +760,7 @@ export function makeContextView(ctx: ClientCtx, kit: ViewKit, settings: ContextS
         locale={activeLocale}
         session={sessionKey}
         workspace={workspace}
+        fetchSkills={readSkillCatalog}
       />
     )
 

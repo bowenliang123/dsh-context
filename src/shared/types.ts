@@ -89,6 +89,15 @@ export interface SkillInfo {
   description: string
   path?: string
   source?: string
+  whenToUse?: string
+  provider?: string
+  modelInvocable?: boolean
+  userInvocable?: boolean
+}
+
+export interface SkillCatalogEntry {
+  name: string
+  description: string
 }
 
 export interface FleetDescriptor {
@@ -487,6 +496,9 @@ export interface SurfaceNode {
   tool?: string
   err?: boolean
   skill?: string
+  catalog?: SkillCatalogEntry[]
+  catalogUpdate?: boolean
+  catalogIncomplete?: boolean
   calls?: string[]
   agent?: string
 }

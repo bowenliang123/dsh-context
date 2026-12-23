@@ -1,5 +1,6 @@
 import type { Context } from '@deepseek-ai/cordis'
 import { stringOf } from '../shared/decode'
+import { skillInfoOfValue } from '../shared/skills'
 import type { SkillInfo } from '../shared/types'
 import { makeColdReadGate, type ColdReadGate } from './coldRead'
 import { mountPostRoute, reply } from './postRoute'
@@ -24,17 +25,6 @@ async function disposeOf(resource: unknown): Promise<void> {
     const syncDispose = (resource as { [Symbol.dispose]?: unknown })[Symbol.dispose]
     if (typeof syncDispose === 'function') (syncDispose as () => void).call(resource)
   } catch {}
-}
-
-function skillInfoOf(value: unknown): SkillInfo | null {
-  const record = asRecord(value)
-  if (record === null || typeof record.name !== 'string' || record.name === '') return null
-  return {
-    name: record.name,
-    description: typeof record.description === 'string' ? record.description : '',
-    ...(typeof record.path === 'string' && record.path !== '' ? { path: record.path } : {}),
-    ...(typeof record.source === 'string' && record.source !== '' ? { source: record.source } : {}),
-  }
 }
 
 async function sessionViewOf(ctx: Context, sessionId: string | undefined, coldReads: ColdReadGate): Promise<{ cwd?: string; agentPreset?: string }> {
@@ -114,7 +104,7 @@ export function watchSkillCatalog(ctx: Context, coldReads: ColdReadGate = makeCo
             const rows = Array.isArray(listed) ? listed : []
             const skills: SkillInfo[] = []
             for (const row of rows) {
-              const info = skillInfoOf(row)
+              const info = skillInfoOfValue(row)
               if (info !== null) skills.push(info)
               if (skills.length >= MAX_SKILLS) break
             }

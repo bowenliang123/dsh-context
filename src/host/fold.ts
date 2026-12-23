@@ -3,6 +3,7 @@ import { commandArgsOf, commandArgsRecordOf, commandProgramsOf, commandTool, mar
 import { dayKeyOf } from '../shared/days'
 import { estimateSystemContent } from '../shared/estimate'
 import { opBearingTool, opsOfCall, parseCallArgs, rawArgsNeeded } from '../shared/fileOps'
+import { catalogSourceMetaOf } from '../shared/skills'
 import type { ContextEventRecord, FileOpRecord, RequestRecord, SlimRequestRecord, SurfaceNode, TimingSpan } from '../shared/types'
 import type { FoldBounds } from './config'
 import { bumpBg, commandRecordOf, findCommandIndex, jobCallIdOf, jobOutcomePatch, patchBufferedCommand, resultPatchOf, resultTextsOf, setCommand, tallyRun } from './foldCommands'
@@ -161,6 +162,8 @@ function applySurface(st: TimelineState, ev: SurfaceEventLike, type: string, mes
   if (imgs > 0) node.imgs = imgs
   const source = message?.source
   if (typeof source?.form === 'string') node.form = source.form
+  const catalogMeta = catalogSourceMetaOf(source)
+  if (catalogMeta !== undefined) Object.assign(node, catalogMeta)
   if (type === 'assistant/message') {
     const text = firstText(message?.content)
     if (text !== '') node.text = text

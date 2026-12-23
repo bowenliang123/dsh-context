@@ -126,6 +126,9 @@ export interface MessageSource {
   senderId?: string
   senderName?: string
   references?: ({ sessionId?: string; label?: string } | null)[]
+  entries?: unknown
+  update?: boolean
+  incomplete?: boolean
 }
 
 export function injectionSourceName(source: MessageSource | null | undefined): string {

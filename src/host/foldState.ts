@@ -244,7 +244,9 @@ export interface TimelineState {
 const stateBytes = new WeakMap<TimelineState, number>()
 
 function nodeBytesOf(node: SurfaceNode): number {
-  return WIRE_BYTES.node + textBytes(node.text) + textBytes(node.name) + textBytes(node.tool) + textBytes(node.skill) + textBytes(node.agent) + textBytes(node.form)
+  let bytes = WIRE_BYTES.node + textBytes(node.text) + textBytes(node.name) + textBytes(node.tool) + textBytes(node.skill) + textBytes(node.agent) + textBytes(node.form)
+  for (const entry of node.catalog ?? []) bytes += WIRE_BYTES.entry + textBytes(entry.name) + textBytes(entry.description)
+  return bytes
 }
 
 function commandBytesOf(rec: CommandStateRecord): number {

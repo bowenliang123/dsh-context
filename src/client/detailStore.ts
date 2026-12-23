@@ -913,6 +913,14 @@ export class DetailStore {
   }
 }
 
+function catalogBytesOf(nodes: readonly SurfaceNode[]): number {
+  let bytes = 0
+  for (const node of nodes) {
+    for (const entry of node.catalog ?? []) bytes += WIRE_BYTES.entry + textBytes(entry.name) + textBytes(entry.description)
+  }
+  return bytes
+}
+
 export function detailBytesOf(detail: ContextTimelineDetail): number {
   let bytes =
     WIRE_BYTES.base +
@@ -928,7 +936,7 @@ export function detailBytesOf(detail: ContextTimelineDetail): number {
     bytes += textBytes(event.name) + textBytes(event.detail) + textBytes(event.agent)
     if (event.items !== undefined) for (const item of event.items) bytes += textBytes(item)
   }
-  return bytes
+  return bytes + catalogBytesOf(detail.nodes) + catalogBytesOf(detail.archive)
 }
 
 const stores = makeRetentionCache<string, DetailStore>('detailStores', {

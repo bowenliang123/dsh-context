@@ -1,3 +1,4 @@
+import { skillInfoOfValue } from '../shared/skills'
 import type { SkillInfo } from '../shared/types'
 import { SKILLS_ROUTE } from './apiRoutes'
 import { postRouteQuietly } from './route'
@@ -8,14 +9,8 @@ export function skillInfoListOf(value: unknown): SkillInfo[] | null {
   if (!Array.isArray(list)) return null
   const out: SkillInfo[] = []
   for (const item of list) {
-    const record = asRecord(item)
-    if (record === null || typeof record.name !== 'string' || record.name === '') continue
-    out.push({
-      name: record.name,
-      description: typeof record.description === 'string' ? record.description : '',
-      ...(typeof record.path === 'string' && record.path !== '' ? { path: record.path } : {}),
-      ...(typeof record.source === 'string' && record.source !== '' ? { source: record.source } : {}),
-    })
+    const info = skillInfoOfValue(item)
+    if (info !== null) out.push(info)
   }
   return out
 }

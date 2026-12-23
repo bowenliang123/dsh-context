@@ -236,6 +236,9 @@ describe('fold-retention', () => {
       assert.ok(stateBytesOf({ ...base, systems: sectionedSystem }) > stateBytesOf({ ...base, systems: plainSystem }))
       const noSkills = { ...base, totals: { turns: 0, steps: 0, events: 0, injects: 0, compactions: 0, prunes: 0, modelSwitches: 0 } as never }
       assert.equal(stateBytesOf(noSkills), small, 'a re-declared all-zero totals leaves the estimate unchanged')
+      const withCatalog = { ...base, surface: [{ seq: 1, cat: 'skill' as const, tokens: 1, catalog: [{ name: 'pdf', description: 'Handle PDFs' }] }] }
+      const withoutCatalog = { ...base, surface: [{ seq: 1, cat: 'skill' as const, tokens: 1 }] }
+      assert.ok(stateBytesOf(withCatalog) > stateBytesOf(withoutCatalog))
     })
   })
 

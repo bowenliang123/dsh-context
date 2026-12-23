@@ -24,6 +24,7 @@ import {
   type SessionsFace,
 } from '../services'
 import type { ContextSettings } from '../settings'
+import { readSkillCatalog } from '../skills'
 import { makeDeltaFetcher, useTimelineSource } from '../timelineSource'
 import type { ViewKit } from '../viewkit'
 import { makeContextBrowser } from './browser'
@@ -159,6 +160,7 @@ export function makeContextModal(ctx: ClientCtx, kit: ViewKit, settings: Context
                     locale={activeLocale()}
                     session={sessionId !== '' ? sessionId : undefined}
                     workspace={workspace}
+                    fetchSkills={readSkillCatalog}
                   />
                 </div>
               )}
