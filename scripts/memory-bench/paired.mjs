@@ -157,7 +157,7 @@ const summarize = values => ({ median: median(values), min: Math.min(...values),
 const cacheIoPath = fileURLToPath(new URL('cache-io.ts', import.meta.url))
 const runCacheIo = async label => {
   const source = resolve(option(`${label}-source`, label === 'v2' ? '.tmp/memory-bench/baseline-src/host/overviewCache.ts' : 'src/host/overviewCache.ts'))
-  const fixture = resolve(root, 'raw', `v2-p0-0-work/storages/dsh-context/overview-cache.v2.json`)
+  const fixture = resolve(root, 'raw', 'v2-p0-0-work/storages/dsh-context/overview-cache.v2.json')
   const work = resolve(root, `${label}-cache-io-work`)
   const output = resolve(root, `${label}-cache-io.json`)
   const command = process.platform === 'win32' ? (process.env.ComSpec ?? 'cmd.exe') : 'pnpm'
