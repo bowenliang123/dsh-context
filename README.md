@@ -15,6 +15,7 @@
 > 获得 DeepSeek Harness 团队成员 [@tianyicui](https://github.com/tianyicui) 和 [@turtle1999](https://github.com/turtle1999) 推荐并加星——参见 [X 上的这条帖子](https://x.com/tianyi/status/2105256532657267119)。
 
 [`dsh-context`](https://www.npmjs.com/package/dsh-context) 提供完整的上下文生命周期管理功能。
+
 - **上下文洞察页面** — 跨会话总览，作为一级侧边栏面板（与 Plugins 和 Automation tasks 并列）：包含 7 天 Token/成本使用图表的 KPI 栏、活动热力图、汇总组成环形图，以及可筛选并可直接跳转至任一会话的会话卡片。
 - **Context 标签页** — DeepSeek Harness 上下文统计、组成、时间线、事件、消息和命令执行的 UI 上下文仪表板。
 - **Fleet 标签页** — Agent 家族专属页面：Fleet 时间线，以及当前 Agent、它的父级和每个子 Agent 各自的一张实时卡片。
@@ -34,14 +35,14 @@
 
 感谢以下赞助商对 dsh-context 持续开发的支持：
 
-| 赞助商 | 简介 |
-| --- | --- |
-| [<img src="https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/sponsors/zilliz-cloud.png" alt="Zilliz Cloud" width="96" height="96">](https://dsh-context.dev/c/zilliz-cloud) | **Zilliz Cloud**<br>Milvus 原厂的全托管向量数据库，轻松构建知识库、语义搜索与 Agent 记忆。 **[免费试用 →](https://dsh-context.dev/c/zilliz-cloud)** |
-| [<img src="https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/sponsors/fastai.png" alt="FastAI" width="96" height="96">](https://dsh-context.dev/c/fastai) | **FastAI**<br>阿里云腾讯云合作渠道，企业级大模型 API，支持对公付款与合规发票；注册送百万 Token，DeepSeek 7 折。 **[注册领取 →](https://dsh-context.dev/c/fastai)** |
+| 赞助商                                                                                                                                                                                                                                                                   | 简介                                                                                                                                                                                                                                                                                                                                 |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [<img src="https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/sponsors/zilliz-cloud.png" alt="Zilliz Cloud" width="96" height="96">](https://dsh-context.dev/c/zilliz-cloud)                                                                                | **Zilliz Cloud**<br>Milvus 原厂的全托管向量数据库，轻松构建知识库、语义搜索与 Agent 记忆。 **[免费试用 →](https://dsh-context.dev/c/zilliz-cloud)**                                                                                                                                                                                  |
+| [<img src="https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/sponsors/fastai.png" alt="FastAI" width="96" height="96">](https://dsh-context.dev/c/fastai)                                                                                                  | **FastAI**<br>阿里云腾讯云合作渠道，企业级大模型 API，支持对公付款与合规发票；注册送百万 Token，DeepSeek 7 折。 **[注册领取 →](https://dsh-context.dev/c/fastai)**                                                                                                                                                                   |
 | [<img src="https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/sponsors/modelgo.png" alt="ModelGo" width="96" height="96">](https://modelgo.ai/?utm_source=dsh-context&utm_medium=sponsorship&utm_content=readme&campaign_id=dsh-context&ad_group_id=readme) | **ModelGo**<br>企业级 AI 大模型 API，一个 API Key 调用 Claude、GPT、Gemini、DeepSeek 等热门模型及图片、语音、视频多模态模型；注册享 6 折 DeepSeek V4.1 Flash，首充最高赠 25 美元。 **[注册领取 →](https://modelgo.ai/?utm_source=dsh-context&utm_medium=sponsorship&utm_content=readme&campaign_id=dsh-context&ad_group_id=readme)** |
-| [<img src="https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/sponsors/88api.png" alt="88API" width="96" height="96">](https://dsh-context.dev/c/88api) | **88API**<br>一个 Key 接入 Claude、GPT、Gemini 等主流模型，按量计费、可开票。 **[立即注册 →](https://dsh-context.dev/c/88api)** |
-| [<img src="https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/sponsors/subrouter.png" alt="SubRouter" width="96" height="96">](https://dsh-context.dev/c/subrouter) | **SubRouter**<br>一个密钥用遍 Claude、GPT、Gemini、DeepSeek 等数百个模型，价格低于官方，注册送 100 万 Token。 **[注册领取 →](https://dsh-context.dev/c/subrouter)** |
-| [<img src="https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/sponsors/powercontext.png" alt="PowerContext" width="96" height="96">](https://dsh-context.dev/c/powercontext) | **PowerContext**<br>OceanBase 开源的 Agent 记忆与上下文引擎，跨会话召回，SWE-bench Pro 实测输入 Token 减少约 25%。 **[GitHub →](https://dsh-context.dev/c/powercontext)** |
+| [<img src="https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/sponsors/88api.png" alt="88API" width="96" height="96">](https://dsh-context.dev/c/88api)                                                                                                     | **88API**<br>一个 Key 接入 Claude、GPT、Gemini 等主流模型，按量计费、可开票。 **[立即注册 →](https://dsh-context.dev/c/88api)**                                                                                                                                                                                                      |
+| [<img src="https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/sponsors/subrouter.png" alt="SubRouter" width="96" height="96">](https://dsh-context.dev/c/subrouter)                                                                                         | **SubRouter**<br>一个密钥用遍 Claude、GPT、Gemini、DeepSeek 等数百个模型，价格低于官方，注册送 100 万 Token。 **[注册领取 →](https://dsh-context.dev/c/subrouter)**                                                                                                                                                                  |
+| [<img src="https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/sponsors/powercontext.png" alt="PowerContext" width="96" height="96">](https://dsh-context.dev/c/powercontext)                                                                                | **PowerContext**<br>OceanBase 开源的 Agent 记忆与上下文引擎，跨会话召回，SWE-bench Pro 实测输入 Token 减少约 25%。 **[GitHub →](https://dsh-context.dev/c/powercontext)**                                                                                                                                                            |
 
 </details>
 
@@ -73,13 +74,13 @@ dsh plugin --profile web update dsh-context@latest
 
 五种入口，讲述同一件事——你的 Agent 正在携带什么、它如何获得这些内容，以及它如何使用这些内容：
 
-| 入口 | 功能 |
-| --- | --- |
-| **上下文洞察页面** | 一览所有会话：使用量、成本、缓存命中率、每日活动以及每个会话的上下文概况；可按时间范围、日期、分组或搜索筛选，并一键跳转。 |
-| **Context 标签页** | 完整仪表板：统计、组成、逐请求时间线、事件、文件活动和命令执行——适用于每个会话。 |
-| **Fleet 标签页** | 上下文新增与 Token 用量、Agent 网络、跨 Agent 协作、协作任务与事件检查。 |
-| **`/context` 命令** | 居中弹窗，提供相同的组成信息和上下文浏览器，无需离开聊天。 |
-| **Preferences 卡片** | 每位用户的默认设置：面板入口、洞察时间范围、时间线与排序默认值，以及拼接在每个会话系统提示词前后的前缀/后缀。 |
+| 入口                 | 功能                                                                                                                       |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| **上下文洞察页面**   | 一览所有会话：使用量、成本、缓存命中率、每日活动以及每个会话的上下文概况；可按时间范围、日期、分组或搜索筛选，并一键跳转。 |
+| **Context 标签页**   | 完整仪表板：统计、组成、逐请求时间线、事件、文件活动和命令执行——适用于每个会话。                                           |
+| **Fleet 标签页**     | 上下文新增与 Token 用量、Agent 网络、跨 Agent 协作、协作任务与事件检查。                                                   |
+| **`/context` 命令**  | 居中弹窗，提供相同的组成信息和上下文浏览器，无需离开聊天。                                                                 |
+| **Preferences 卡片** | 每位用户的默认设置：面板入口、洞察时间范围、时间线与排序默认值，以及拼接在每个会话系统提示词前后的前缀/后缀。              |
 
 ## 🗂️ 上下文洞察页面
 
@@ -87,17 +88,17 @@ dsh plugin --profile web update dsh-context@latest
 
 ![The Context Insights page](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/context-dashboard.png)
 
-| 区块 | 解答的问题 |
-| --- | --- |
-| **KPI 栏** | 我的使用量如何——所选时间范围（今天 / 7 天 / 30 天）内活跃的会话，其计费 Token、预估成本、缓存命中率和轮次按 step 发起日归因；工具执行与活跃时长则统计这些会话及其子 Agent 的全部生命周期，与耗时统计卡片一致。 |
-| **7 天使用量图表** | 每天的花费和用量如何——最近 7 天每天的计费 Token 和预估成本以成对柱状图展示，按会话自身各请求的时间汇总（而不是按会话最后活跃日期）。 |
-| **活动热力图** | 我实际在什么时候工作——最近 8 周每日的计费 Token；点击某天即可筛选当天活跃的会话，并让三个统计卡片只看当天。 |
-| **技能加载** | 加载了哪些技能、各多少次、最近何时——所选时间范围内按技能汇总的加载次数；点击可筛选加载过它的会话。 |
-| **工具调用** | 运行了哪些工具、各多少次、最近何时——按日账本汇总的工具执行次数；点击可筛选运行过它的会话。 |
-| **命令执行** | 运行了哪些程序、各多少次、最近何时——按程序汇总的命令执行次数（按派发计）；点击可筛选执行过它的会话。 |
-| **设置入口** | 页面标题栏中的按钮——与 Context 标签页 Plugin Info 卡片中通往此插件偏好设置的受保护跳转相同。 |
-| **Context Composition** | 所选时间范围内的计费 Token 用在了哪里，按 Token 卡片的计费分类（Tool Calls、Reasoning、Answers……）拆分。 |
-| **会话卡片** | 四个卡片下方每个会话的概况：组成环形图、计费 Token、轮次、成本以及工作区分组 / 项目路径；可按最近活动、Token 数或上下文大小排序、搜索、按工作区分组。点击卡片即可打开会话。 |
+| 区块                    | 解答的问题                                                                                                                                                                                                     |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **KPI 栏**              | 我的使用量如何——所选时间范围（今天 / 7 天 / 30 天）内活跃的会话，其计费 Token、预估成本、缓存命中率和轮次按 step 发起日归因；工具执行与活跃时长则统计这些会话及其子 Agent 的全部生命周期，与耗时统计卡片一致。 |
+| **7 天使用量图表**      | 每天的花费和用量如何——最近 7 天每天的计费 Token 和预估成本以成对柱状图展示，按会话自身各请求的时间汇总（而不是按会话最后活跃日期）。                                                                           |
+| **活动热力图**          | 我实际在什么时候工作——最近 8 周每日的计费 Token；点击某天即可筛选当天活跃的会话，并让三个统计卡片只看当天。                                                                                                    |
+| **技能加载**            | 加载了哪些技能、各多少次、最近何时——所选时间范围内按技能汇总的加载次数；点击可筛选加载过它的会话。                                                                                                             |
+| **工具调用**            | 运行了哪些工具、各多少次、最近何时——按日账本汇总的工具执行次数；点击可筛选运行过它的会话。                                                                                                                     |
+| **命令执行**            | 运行了哪些程序、各多少次、最近何时——按程序汇总的命令执行次数（按派发计）；点击可筛选执行过它的会话。                                                                                                           |
+| **设置入口**            | 页面标题栏中的按钮——与 Context 标签页 Plugin Info 卡片中通往此插件偏好设置的受保护跳转相同。                                                                                                                   |
+| **Context Composition** | 所选时间范围内的计费 Token 用在了哪里，按 Token 卡片的计费分类（Tool Calls、Reasoning、Answers……）拆分。                                                                                                       |
+| **会话卡片**            | 四个卡片下方每个会话的概况：组成环形图、计费 Token、轮次、成本以及工作区分组 / 项目路径；可按最近活动、Token 数或上下文大小排序、搜索、按工作区分组。点击卡片即可打开会话。                                    |
 
 ## 📊 Context 标签页
 
@@ -105,17 +106,17 @@ dsh plugin --profile web update dsh-context@latest
 
 ![Context panel overview](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/context-overview.png)
 
-| 卡片 | 解答的问题 |
-| --- | --- |
-| **Context Stats** | 轮次、步骤、用户输入、实时工具调用——以及根据 models.dev 价格列表估算的成本（将鼠标悬停在 `?` 上可查看每百万 Token 单价；仅 DeepSeek 区分高峰 / 非高峰：其挂牌价为谷时价，高峰时段按 2 倍计费）。 |
-| **Token Stats** | 计费 Token 用在了哪里——总量与输入框下方聊天统计行相同，拆分为系统提示词、工具定义、用户消息、注入上下文、技能注入、工具调用、推理和回答。工具调用把工具名称与参数（提示词中重放的部分，加上输出中生成的部分）与这些工具返回的结果一并计入；回答从同一份助手内容与输出中拆出模型的回复正文；推理以同样方式拆出其思考内容；会话的缓存命中率显示在角落。 |
-| **Timing Stats** | 活跃时间如何分布在模型调用、工具运行和开销之间。 |
-| **Current Context** | 此刻窗口中的内容。 |
-| **Context Timeline** | 每个请求的大小及其变化过程。 |
-| **Context Browser** | 任意请求实际由哪些内容组成。 |
-| **Context Events** | 上下文窗口何时以及为何发生变化。 |
-| **File Activity** | Agent 对你的文件做了什么。 |
-| **命令执行** | Agent 执行了哪些命令、每次运行如何结束、主要用到了哪些程序。 |
+| 卡片                 | 解答的问题                                                                                                                                                                                                                                                                                                                                            |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Context Stats**    | 轮次、步骤、用户输入、实时工具调用——以及根据 models.dev 价格列表估算的成本（将鼠标悬停在 `?` 上可查看每百万 Token 单价；仅 DeepSeek 区分高峰 / 非高峰：其挂牌价为谷时价，高峰时段按 2 倍计费）。                                                                                                                                                      |
+| **Token Stats**      | 计费 Token 用在了哪里——总量与输入框下方聊天统计行相同，拆分为系统提示词、工具定义、用户消息、注入上下文、技能注入、工具调用、推理和回答。工具调用把工具名称与参数（提示词中重放的部分，加上输出中生成的部分）与这些工具返回的结果一并计入；回答从同一份助手内容与输出中拆出模型的回复正文；推理以同样方式拆出其思考内容；会话的缓存命中率显示在角落。 |
+| **Timing Stats**     | 活跃时间如何分布在模型调用、工具运行和开销之间。                                                                                                                                                                                                                                                                                                      |
+| **Current Context**  | 此刻窗口中的内容。                                                                                                                                                                                                                                                                                                                                    |
+| **Context Timeline** | 每个请求的大小及其变化过程。                                                                                                                                                                                                                                                                                                                          |
+| **Context Browser**  | 任意请求实际由哪些内容组成。                                                                                                                                                                                                                                                                                                                          |
+| **Context Events**   | 上下文窗口何时以及为何发生变化。                                                                                                                                                                                                                                                                                                                      |
+| **File Activity**    | Agent 对你的文件做了什么。                                                                                                                                                                                                                                                                                                                            |
+| **命令执行**         | Agent 执行了哪些命令、每次运行如何结束、主要用到了哪些程序。                                                                                                                                                                                                                                                                                          |
 
 成本估算遵循一套有文档记录的规则：[模型定价如何映射](docs/model-pricing-mapping.md)。
 
@@ -126,9 +127,11 @@ dsh plugin --profile web update dsh-context@latest
 ### Context Stats
 
 #### Token Stats 和 Timing Stats
+
 ![Token_Stats_and_Timing_Stats](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/token-stats-and-timing-stats.png)
 
 #### Context Stats
+
 ![Context_Stats](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/context-stats.png)
 
 ### 🧱 当前上下文 — 此刻上下文窗口中的内容

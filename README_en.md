@@ -15,6 +15,7 @@
 > Recommended and starred by DeepSeek Harness staff [@tianyicui](https://github.com/tianyicui) and [@turtle1999](https://github.com/turtle1999) — see [this post on X](https://x.com/tianyi/status/2105256532657267119).
 
 [`dsh-context`](https://www.npmjs.com/package/dsh-context) provides full context lifecycle management features.
+
 - **Context Insights page** — the cross-session overview as a first-level sidebar panel (beside Plugins and Automation tasks): KPI band with a 7-day token/cost usage chart, activity heatmap, aggregate composition ring, and filterable session cards that jump straight into any session.
 - **Context tab** — a UI context dashboard for DeepSeek Harness's context stats, composition, timeline, events, messages, and commands.
 - **Fleet tab** — the agent family's own page: context growth and usage, plus the current agent, its parents, and every subagent as one live card each.
@@ -34,14 +35,14 @@
 
 Thanks to these sponsors for supporting dsh-context's ongoing development:
 
-| Sponsor | About |
-| --- | --- |
-| [<img src="https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/sponsors/zilliz-cloud.png" alt="Zilliz Cloud" width="96" height="96">](https://dsh-context.dev/c/zilliz-cloud) | **Zilliz Cloud**<br>Fully managed vector database from the creators of Milvus, for knowledge bases, semantic search, and agent memory. **[Try it free →](https://dsh-context.dev/c/zilliz-cloud)** |
-| [<img src="https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/sponsors/fastai.png" alt="FastAI" width="96" height="96">](https://dsh-context.dev/c/fastai) | **FastAI**<br>Enterprise LLM APIs through Alibaba Cloud and Tencent Cloud partner channels, with corporate payments and invoicing; a million free tokens and DeepSeek at 30% off on signup. **[Sign up →](https://dsh-context.dev/c/fastai)** |
+| Sponsor                                                                                                                                                                                                                                                                  | About                                                                                                                                                                                                                                                                                                                                                            |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [<img src="https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/sponsors/zilliz-cloud.png" alt="Zilliz Cloud" width="96" height="96">](https://dsh-context.dev/c/zilliz-cloud)                                                                                | **Zilliz Cloud**<br>Fully managed vector database from the creators of Milvus, for knowledge bases, semantic search, and agent memory. **[Try it free →](https://dsh-context.dev/c/zilliz-cloud)**                                                                                                                                                               |
+| [<img src="https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/sponsors/fastai.png" alt="FastAI" width="96" height="96">](https://dsh-context.dev/c/fastai)                                                                                                  | **FastAI**<br>Enterprise LLM APIs through Alibaba Cloud and Tencent Cloud partner channels, with corporate payments and invoicing; a million free tokens and DeepSeek at 30% off on signup. **[Sign up →](https://dsh-context.dev/c/fastai)**                                                                                                                    |
 | [<img src="https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/sponsors/modelgo.png" alt="ModelGo" width="96" height="96">](https://modelgo.ai/?utm_source=dsh-context&utm_medium=sponsorship&utm_content=readme&campaign_id=dsh-context&ad_group_id=readme) | **ModelGo**<br>Enterprise-grade AI model API with one key for Claude, GPT, Gemini, DeepSeek, and other popular models plus image, speech, and video; 40% off DeepSeek V4.1 Flash and up to $25 on first top-up. **[Sign up →](https://modelgo.ai/?utm_source=dsh-context&utm_medium=sponsorship&utm_content=readme&campaign_id=dsh-context&ad_group_id=readme)** |
-| [<img src="https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/sponsors/88api.png" alt="88API" width="96" height="96">](https://dsh-context.dev/c/88api) | **88API**<br>One key for Claude, GPT, Gemini, and other leading models; pay-as-you-go with invoices available. **[Sign up →](https://dsh-context.dev/c/88api)** |
-| [<img src="https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/sponsors/subrouter.png" alt="SubRouter" width="96" height="96">](https://dsh-context.dev/c/subrouter) | **SubRouter**<br>One key for hundreds of models including Claude, GPT, Gemini, and DeepSeek, below official prices, with 1M tokens free on signup. **[Sign up →](https://dsh-context.dev/c/subrouter)** |
-| [<img src="https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/sponsors/powercontext.png" alt="PowerContext" width="96" height="96">](https://dsh-context.dev/c/powercontext) | **PowerContext**<br>Open-source agent memory and context engine from OceanBase, cutting cumulative input tokens by about 25% on SWE-bench Pro. **[GitHub →](https://dsh-context.dev/c/powercontext)** |
+| [<img src="https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/sponsors/88api.png" alt="88API" width="96" height="96">](https://dsh-context.dev/c/88api)                                                                                                     | **88API**<br>One key for Claude, GPT, Gemini, and other leading models; pay-as-you-go with invoices available. **[Sign up →](https://dsh-context.dev/c/88api)**                                                                                                                                                                                                  |
+| [<img src="https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/sponsors/subrouter.png" alt="SubRouter" width="96" height="96">](https://dsh-context.dev/c/subrouter)                                                                                         | **SubRouter**<br>One key for hundreds of models including Claude, GPT, Gemini, and DeepSeek, below official prices, with 1M tokens free on signup. **[Sign up →](https://dsh-context.dev/c/subrouter)**                                                                                                                                                          |
+| [<img src="https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/sponsors/powercontext.png" alt="PowerContext" width="96" height="96">](https://dsh-context.dev/c/powercontext)                                                                                | **PowerContext**<br>Open-source agent memory and context engine from OceanBase, cutting cumulative input tokens by about 25% on SWE-bench Pro. **[GitHub →](https://dsh-context.dev/c/powercontext)**                                                                                                                                                            |
 
 </details>
 
@@ -73,13 +74,13 @@ Then start the web UI with `dsh web`. No build step, no restart.
 
 Five surfaces, one story — what your agent is carrying, how it got there, and what it did with it:
 
-| Where | What you get |
-| --- | --- |
+| Where                     | What you get                                                                                                                                                          |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Context Insights page** | Every session at a glance: usage, cost, cache hit, daily activity, and per-session context profiles — filtered by range, day, group, or search, one click to jump in. |
-| **Context tab** | The full dashboard: stats, composition, per-request context timeline, events, file activity, and command executions — in every session. |
-| **Fleet tab** | Context added and token usage, the agent network, cross-agent collaboration, tasks, and events. |
-| **`/context` command** | A centered modal with the same composition and context browser, without leaving the chat. |
-| **Preferences card** | Per-user defaults: the panel entry, Insights range, timeline and sort defaults, and the system prompt prefix/suffix joined around every session. |
+| **Context tab**           | The full dashboard: stats, composition, per-request context timeline, events, file activity, and command executions — in every session.                               |
+| **Fleet tab**             | Context added and token usage, the agent network, cross-agent collaboration, tasks, and events.                                                                       |
+| **`/context` command**    | A centered modal with the same composition and context browser, without leaving the chat.                                                                             |
+| **Preferences card**      | Per-user defaults: the panel entry, Insights range, timeline and sort defaults, and the system prompt prefix/suffix joined around every session.                      |
 
 ## 🗂️ The Context Insights page
 
@@ -87,18 +88,17 @@ Click **Context Insights / 上下文洞察** in the sidebar's panel list — the
 
 ![The Context Insights page](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/context-dashboard.png)
 
-| Section | The question it answers |
-| --- | --- |
-| **KPI band** | How much am I using — sessions active in the picked range (today / 7d / 30d), with billed tokens, estimated cost, cache-hit rate and turns folded by the day each step started; tool runs and active time cover those sessions and their subagents' whole lifetime, matching the timing card. |
-| **7-day usage chart** | When did I spend what — each of the last 7 days' billed tokens and estimated cost as a bar pair, aggregated by each request's start day in its session (not the session's last-active day). |
-| **Activity heatmap** | When do I actually work — the last 8 weeks of daily billed tokens; click a day to filter the sessions and scope the three tally cards to that day. |
-| **Skill loads** | Which skills I loaded, how often, and how recently — the range's loads per skill; click one to filter the sessions that loaded it. |
-| **Tool calls** | Which tools ran, how often, and how recently — the range's runs per tool from the daily ledger; click one to filter the sessions that ran it. |
-| **Command executions** | Which programs ran, how often, and how recently — the range's command runs per program, counted on dispatch; click one to filter the sessions that ran it. |
-| **Settings entry** | The chip in the page head — the same guarded jump to this plugin's preferences as the Context tab's Plugin Info card. |
-| **Context Composition** | Where the picked range's billed tokens went, split by the Token card's billed categories (Tool Calls, Reasoning, Answers, …). |
-| **Session cards** | Each session's profile under the four cards: composition ring, billed tokens, turns, cost, and its workspace-group / project breadcrumb — sorted by recency, tokens, or context size, searchable, grouped by workspace. A card click opens the session. |
-
+| Section                 | The question it answers                                                                                                                                                                                                                                                                       |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **KPI band**            | How much am I using — sessions active in the picked range (today / 7d / 30d), with billed tokens, estimated cost, cache-hit rate and turns folded by the day each step started; tool runs and active time cover those sessions and their subagents' whole lifetime, matching the timing card. |
+| **7-day usage chart**   | When did I spend what — each of the last 7 days' billed tokens and estimated cost as a bar pair, aggregated by each request's start day in its session (not the session's last-active day).                                                                                                   |
+| **Activity heatmap**    | When do I actually work — the last 8 weeks of daily billed tokens; click a day to filter the sessions and scope the three tally cards to that day.                                                                                                                                            |
+| **Skill loads**         | Which skills I loaded, how often, and how recently — the range's loads per skill; click one to filter the sessions that loaded it.                                                                                                                                                            |
+| **Tool calls**          | Which tools ran, how often, and how recently — the range's runs per tool from the daily ledger; click one to filter the sessions that ran it.                                                                                                                                                 |
+| **Command executions**  | Which programs ran, how often, and how recently — the range's command runs per program, counted on dispatch; click one to filter the sessions that ran it.                                                                                                                                    |
+| **Settings entry**      | The chip in the page head — the same guarded jump to this plugin's preferences as the Context tab's Plugin Info card.                                                                                                                                                                         |
+| **Context Composition** | Where the picked range's billed tokens went, split by the Token card's billed categories (Tool Calls, Reasoning, Answers, …).                                                                                                                                                                 |
+| **Session cards**       | Each session's profile under the four cards: composition ring, billed tokens, turns, cost, and its workspace-group / project breadcrumb — sorted by recency, tokens, or context size, searchable, grouped by workspace. A card click opens the session.                                       |
 
 ## 📊 The Context tab
 
@@ -106,17 +106,17 @@ Open any session and click the **Context / 上下文** tab:
 
 ![Context panel overview](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/context-overview.png)
 
-| Card | The question it answers |
-| --- | --- |
-| **Context Stats** | Turns, steps, human inputs, live tool calls — plus a cost estimated from the models.dev list prices (hover the `?` for per-1M rates; only DeepSeek splits peak/off-peak: its listed rates are the off-peak tier, and peak windows bill at 2×). |
-| **Token Stats** | Where the billed tokens went — the same total as the chat stats line under the composer, split into System Prompt, Tool Schemas, User Messages, Injected Context, Skill Injections, Tool Calls, Reasoning, and Answers. Tool Calls folds the tool-call names and arguments (replayed in the prompt plus generated in the output) together with the results those tools returned; Answers splits the model's reply prose out of the same assistant content and output; Reasoning splits its thinking the same way; the session's cache-hit rate sits in the corner. |
-| **Timing Stats** | How active time split across model calls, tool runs, and overhead. |
-| **Current Context** | What's in the window *right now*. |
-| **Context Timeline** | Every request's size — and its story. |
-| **Context Browser** | What any request was *actually* assembled from. |
-| **Context Events** | When and why the window changed. |
-| **File Activity** | What the agent *did* to your files. |
-| **Command Executions** | What the agent ran, how each run ended, and which programs it leaned on. |
+| Card                   | The question it answers                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Context Stats**      | Turns, steps, human inputs, live tool calls — plus a cost estimated from the models.dev list prices (hover the `?` for per-1M rates; only DeepSeek splits peak/off-peak: its listed rates are the off-peak tier, and peak windows bill at 2×).                                                                                                                                                                                                                                                                                                                     |
+| **Token Stats**        | Where the billed tokens went — the same total as the chat stats line under the composer, split into System Prompt, Tool Schemas, User Messages, Injected Context, Skill Injections, Tool Calls, Reasoning, and Answers. Tool Calls folds the tool-call names and arguments (replayed in the prompt plus generated in the output) together with the results those tools returned; Answers splits the model's reply prose out of the same assistant content and output; Reasoning splits its thinking the same way; the session's cache-hit rate sits in the corner. |
+| **Timing Stats**       | How active time split across model calls, tool runs, and overhead.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| **Current Context**    | What's in the window _right now_.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| **Context Timeline**   | Every request's size — and its story.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| **Context Browser**    | What any request was _actually_ assembled from.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| **Context Events**     | When and why the window changed.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| **File Activity**      | What the agent _did_ to your files.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| **Command Executions** | What the agent ran, how each run ended, and which programs it leaned on.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 
 The cost estimate follows one documented rule set: [How model pricing is mapped](docs/model-pricing-mapping.md).
 
@@ -127,17 +127,18 @@ The **Context Stats** card's Agent Network cell (the billed tokens and estimated
 ### Context Stats
 
 #### Token Stats and Timing Stats
+
 ![Token_Stats_and_Timing_Stats](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/token-stats-and-timing-stats.png)
 
 #### Context Stats
-![Context_Stats](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/context-stats.png)
 
+![Context_Stats](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/context-stats.png)
 
 ### 🧱 Current Context — what's in the context window now
 
 ![Current Context card](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/current-context.png)
 
-A six-color stacked bar against the model's full window (the two hatched masks at the end = auto-compaction's reserve: its headroom, then the request's reserved output window): system prompt, tool schemas, user messages, injected context, assistant replies, tool results — each with its ≈token figure and share. When a conversation starts degrading, this is where you see *which part* is responsible.
+A six-color stacked bar against the model's full window (the two hatched masks at the end = auto-compaction's reserve: its headroom, then the request's reserved output window): system prompt, tool schemas, user messages, injected context, assistant replies, tool results — each with its ≈token figure and share. When a conversation starts degrading, this is where you see _which part_ is responsible.
 
 ### 📈 Context Timeline — how the context grew and evolved by turn or steps
 

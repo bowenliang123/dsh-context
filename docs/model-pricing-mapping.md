@@ -28,23 +28,23 @@ Coding/token plan branches are subscription entitlements; models.dev lists them 
 
 The right side is the exact registry face shown in the tooltip.
 
-| Input `(provider, model)` | Final mapping | Rule |
-| --- | --- | --- |
-| `azure` / `gpt-5.6-sol` | `azure` / `gpt-5.6-sol` | direct |
-| `codex` / `gpt-5.6-sol` | `openai` / `gpt-5.6-sol` | provider alias |
-| `CLIProxyAPI` / `claude-sonnet-5-5` | `anthropic` / `claude-sonnet-5-5` | canonical maker |
-| `magpie` / `google-vertex/gemini-4-argon` | `google-vertex` / `gemini-4-argon` | org branch |
-| `cloudflare-ai-gateway` / `claude-fable-5` | `cloudflare-ai-gateway` / `anthropic/claude-fable-5` | branch dialect |
-| `chanyan` / `kimi-k3` | `moonshotai` / `kimi-k3` | canonical maker |
-| `chanyan` / `glm-5.3` | `zhipuai` / `glm-5.3` | canonical maker |
-| `chanyan` / `deepseek-flash` | `deepseek` / `deepseek-flash` | DeepSeek-family rule |
-| `opencode` / `claude-sonnet-5` | `opencode` / `claude-sonnet-5` | direct (Zen listing) |
-| `opencode-go` / `glm-5.3` | `opencode-go` / `glm-5.3` | direct (Zen Go listing) |
-| `opencode-go` / `deepseek-v4.1-flash` | `deepseek` / `deepseek-flash` | DeepSeek-family rule (highest priority) |
-| `anthropic` / `claude-sonnet-4.5` | `anthropic` / `claude-sonnet-4-5-20250929` | normalized spelling |
-| `openrouter` / `anthropic/claude-sonnet-4.5` | `openrouter` / `anthropic/claude-sonnet-4.5` | direct (model keeps its slash) |
-| `unknown` / `acme-private-model-2099` | — | not in the book |
-| `dsh-opendesign-go` / `deepseek-v4.1-flash` | `deepseek` / `deepseek-flash` | DeepSeek-family rule (low confidence) |
+| Input `(provider, model)`                    | Final mapping                                        | Rule                                    |
+| -------------------------------------------- | ---------------------------------------------------- | --------------------------------------- |
+| `azure` / `gpt-5.6-sol`                      | `azure` / `gpt-5.6-sol`                              | direct                                  |
+| `codex` / `gpt-5.6-sol`                      | `openai` / `gpt-5.6-sol`                             | provider alias                          |
+| `CLIProxyAPI` / `claude-sonnet-5-5`          | `anthropic` / `claude-sonnet-5-5`                    | canonical maker                         |
+| `magpie` / `google-vertex/gemini-4-argon`    | `google-vertex` / `gemini-4-argon`                   | org branch                              |
+| `cloudflare-ai-gateway` / `claude-fable-5`   | `cloudflare-ai-gateway` / `anthropic/claude-fable-5` | branch dialect                          |
+| `chanyan` / `kimi-k3`                        | `moonshotai` / `kimi-k3`                             | canonical maker                         |
+| `chanyan` / `glm-5.3`                        | `zhipuai` / `glm-5.3`                                | canonical maker                         |
+| `chanyan` / `deepseek-flash`                 | `deepseek` / `deepseek-flash`                        | DeepSeek-family rule                    |
+| `opencode` / `claude-sonnet-5`               | `opencode` / `claude-sonnet-5`                       | direct (Zen listing)                    |
+| `opencode-go` / `glm-5.3`                    | `opencode-go` / `glm-5.3`                            | direct (Zen Go listing)                 |
+| `opencode-go` / `deepseek-v4.1-flash`        | `deepseek` / `deepseek-flash`                        | DeepSeek-family rule (highest priority) |
+| `anthropic` / `claude-sonnet-4.5`            | `anthropic` / `claude-sonnet-4-5-20250929`           | normalized spelling                     |
+| `openrouter` / `anthropic/claude-sonnet-4.5` | `openrouter` / `anthropic/claude-sonnet-4.5`         | direct (model keeps its slash)          |
+| `unknown` / `acme-private-model-2099`        | —                                                    | not in the book                         |
+| `dsh-opendesign-go` / `deepseek-v4.1-flash`  | `deepseek` / `deepseek-flash`                        | DeepSeek-family rule (low confidence)   |
 
 Short aliases such as `k3` are resolved only inside a known provider branch (`kimi-coding` + `k3`). An unknown route needs the full model ID; global suffix guessing is deliberately disabled because it can match an unrelated model.
 
@@ -54,18 +54,18 @@ OpenCode Zen (`opencode`) and OpenCode Go (`opencode-go`) are ordinary known bra
 
 Models.dev lists coding/token plans at $0 per token because they are subscription entitlements, not free API rates. Those branches are skipped; these routes resolve to the maker as a reference, except DeepSeek-family ids, which use the official family rate:
 
-| Route / model | Final mapping | Why |
-| --- | --- | --- |
-| `kimi-coding` / `k3` | `moonshotai` / `kimi-k3` | maker reference; `kimi-code-plan-*` is a plan |
-| `zai-coding-cn` / `glm-5.3` | `zhipuai` / `glm-5.3` | maker reference; `zai-coding-plan` is a plan |
-| `qwen-token-plan` / `qwen3.8-max` | `alibaba` / `qwen3.8-max` | per-model maker |
-| `qwen-token-plan` / `deepseek-v4-pro` | `deepseek` / `deepseek-v4-pro` | DeepSeek-family official rate |
-| `xiaomi-token-plan-cn` / `mimo-v2.5` | `xiaomi` / `mimo-v2.5` | maker reference |
-| `minimax-cn` / `minimax-m2.5` | `minimax-cn` / `MiniMax-M2.5` | direct regional branch |
-| `kimi-code-plan-global` / `k3` | `moonshotai` / `kimi-k3` | plan branch excluded; maker alias |
-| `zai-coding-plan` / `glm-5.3` | `zai` / `glm-5.3` | plan branch excluded; maker alias |
-| `zhipuai-coding-plan` / `glm-5.3` | `zhipuai` / `glm-5.3` | plan branch excluded; maker alias |
-| `alibaba-token-plan` / `qwen3.8-max` | `alibaba` / `qwen3.8-max` | per-model maker |
+| Route / model                         | Final mapping                  | Why                                           |
+| ------------------------------------- | ------------------------------ | --------------------------------------------- |
+| `kimi-coding` / `k3`                  | `moonshotai` / `kimi-k3`       | maker reference; `kimi-code-plan-*` is a plan |
+| `zai-coding-cn` / `glm-5.3`           | `zhipuai` / `glm-5.3`          | maker reference; `zai-coding-plan` is a plan  |
+| `qwen-token-plan` / `qwen3.8-max`     | `alibaba` / `qwen3.8-max`      | per-model maker                               |
+| `qwen-token-plan` / `deepseek-v4-pro` | `deepseek` / `deepseek-v4-pro` | DeepSeek-family official rate                 |
+| `xiaomi-token-plan-cn` / `mimo-v2.5`  | `xiaomi` / `mimo-v2.5`         | maker reference                               |
+| `minimax-cn` / `minimax-m2.5`         | `minimax-cn` / `MiniMax-M2.5`  | direct regional branch                        |
+| `kimi-code-plan-global` / `k3`        | `moonshotai` / `kimi-k3`       | plan branch excluded; maker alias             |
+| `zai-coding-plan` / `glm-5.3`         | `zai` / `glm-5.3`              | plan branch excluded; maker alias             |
+| `zhipuai-coding-plan` / `glm-5.3`     | `zhipuai` / `glm-5.3`          | plan branch excluded; maker alias             |
+| `alibaba-token-plan` / `qwen3.8-max`  | `alibaba` / `qwen3.8-max`      | per-model maker                               |
 
 This is why a coding-plan session shows a maker reference price or the official DeepSeek family rate, not `$0`. The $0 is the plan's marginal token price, not the public API price. A plan-only model the maker does not list (for example `k3-256k` or `glm-5.3-highspeed`) stays unpriced rather than borrowing a different model's rate.
 

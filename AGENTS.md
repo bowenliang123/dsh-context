@@ -73,6 +73,7 @@ A DeepSeek Harness plugin for context insight, actions, and management.
 - CSS files: no blank lines; each rule on single full line; no max-len limit.
 
 ### Formatting and Linting
+
 - Format and lint only after completing your changes, when you are ready to commit.
 - Run `pnpm fmt` to format the code using the Bun linter’s oxfmt rules at .oxfmtrc.json .
 - Run `pnpm lint` to lint the code using the Bun linter’s oxlint rules at .oxlintrc.json .
@@ -209,9 +210,13 @@ Complete ALL of these before ANY commit(except only version code changes):
   - Skip checking the workflow run and the npm release.
 
 <!-- CODEGRAPH_START -->
+
 ## CodeGraph
+
 This repo is indexed by CodeGraph (a `.codegraph/` directory exists at the repo root, if not run `codegraph init` to initialize it).
+
 - MUST reach for it BEFORE any grep/find or reading files when you need to understand or locate code:
 - **Shell** (always works): ALWAYS run and collect ALL output of `codegraph sync -q && codegraph explore --path /some-path "<symbol names or question>"` without truncating text
 - Queries are fast and cheap — issue several `codegraph explore` calls in one turn, each from a different question or angle, and use them liberally instead of stopping after the first one.
+
 <!-- CODEGRAPH_END -->

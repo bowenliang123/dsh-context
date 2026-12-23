@@ -15,6 +15,7 @@
 > DeepSeek Harness チームのメンバー [@tianyicui](https://github.com/tianyicui) と [@turtle1999](https://github.com/turtle1999) が推薦し、スターを付けています。[X の投稿](https://x.com/tianyi/status/2105256532657267119)をご覧ください。
 
 [`dsh-context`](https://www.npmjs.com/package/dsh-context) は、コンテキストのライフサイクル全体を管理する機能を提供します。
+
 - **Context Insights ページ** — セッション横断の概要を、第 1 レベルのサイドバーパネル（Plugins と Automation tasks と同列）として提供。7 日間の Token/費用チャート付き KPI バンド、アクティビティヒートマップ、構成全体のリング、フィルター可能で任意のセッションへ直接移動できるセッションカードを備えています。
 - **Context タブ** — DeepSeek Harness のコンテキスト統計、構成、タイムライン、イベント、メッセージ、コマンド実行を表示する UI コンテキストダッシュボード。
 - **Fleet タブ** — Agent ファミリー専用のページ。コンテキストの増加と利用量に加え、現在の Agent、その親、すべてのサブ Agent をそれぞれ 1 枚のリアルタイムカードで表示します。
@@ -34,14 +35,14 @@
 
 dsh-context の継続的な開発を支援してくださるスポンサー各社に感謝します：
 
-| スポンサー | 概要 |
-| --- | --- |
-| [<img src="https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/sponsors/zilliz-cloud.png" alt="Zilliz Cloud" width="96" height="96">](https://dsh-context.dev/c/zilliz-cloud) | **Zilliz Cloud**<br>Milvus の開発元によるフルマネージドベクトルデータベース。知識ベース、セマンティック検索、Agent の記憶を手軽に構築できます。 **[無料トライアル →](https://dsh-context.dev/c/zilliz-cloud)** |
-| [<img src="https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/sponsors/fastai.png" alt="FastAI" width="96" height="96">](https://dsh-context.dev/c/fastai) | **FastAI**<br>Alibaba Cloud・Tencent Cloud 提携チャネルの企業向け大規模言語モデル API。法人振込・請求書に対応し、登録で 100 万 Token 進呈、DeepSeek が 30% オフ。 **[登録する →](https://dsh-context.dev/c/fastai)** |
+| スポンサー                                                                                                                                                                                                                                                               | 概要                                                                                                                                                                                                                                                                                                                                                                                    |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [<img src="https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/sponsors/zilliz-cloud.png" alt="Zilliz Cloud" width="96" height="96">](https://dsh-context.dev/c/zilliz-cloud)                                                                                | **Zilliz Cloud**<br>Milvus の開発元によるフルマネージドベクトルデータベース。知識ベース、セマンティック検索、Agent の記憶を手軽に構築できます。 **[無料トライアル →](https://dsh-context.dev/c/zilliz-cloud)**                                                                                                                                                                          |
+| [<img src="https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/sponsors/fastai.png" alt="FastAI" width="96" height="96">](https://dsh-context.dev/c/fastai)                                                                                                  | **FastAI**<br>Alibaba Cloud・Tencent Cloud 提携チャネルの企業向け大規模言語モデル API。法人振込・請求書に対応し、登録で 100 万 Token 進呈、DeepSeek が 30% オフ。 **[登録する →](https://dsh-context.dev/c/fastai)**                                                                                                                                                                    |
 | [<img src="https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/sponsors/modelgo.png" alt="ModelGo" width="96" height="96">](https://modelgo.ai/?utm_source=dsh-context&utm_medium=sponsorship&utm_content=readme&campaign_id=dsh-context&ad_group_id=readme) | **ModelGo**<br>エンタープライズ向け AI モデル API。1 つのキーで Claude、GPT、Gemini、DeepSeek などの人気モデルや画像・音声・動画のマルチモーダルモデルを利用可能。DeepSeek V4.1 Flash が 40% オフ、初回チャージで最大 25 ドルの特典。 **[登録する →](https://modelgo.ai/?utm_source=dsh-context&utm_medium=sponsorship&utm_content=readme&campaign_id=dsh-context&ad_group_id=readme)** |
-| [<img src="https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/sponsors/88api.png" alt="88API" width="96" height="96">](https://dsh-context.dev/c/88api) | **88API**<br>1 つのキーで Claude、GPT、Gemini などの主要モデルに接続。従量課金で、請求書の発行にも対応します。 **[登録する →](https://dsh-context.dev/c/88api)** |
-| [<img src="https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/sponsors/subrouter.png" alt="SubRouter" width="96" height="96">](https://dsh-context.dev/c/subrouter) | **SubRouter**<br>1 つのキーで Claude、GPT、Gemini、DeepSeek など数百のモデルを呼び出せ、価格は公式より安価。登録時に 100 万 Token を進呈。 **[登録する →](https://dsh-context.dev/c/subrouter)** |
-| [<img src="https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/sponsors/powercontext.png" alt="PowerContext" width="96" height="96">](https://dsh-context.dev/c/powercontext) | **PowerContext**<br>OceanBase が公開するオープンソースの Agent 記憶・コンテキストエンジン。セッションをまたいで呼び出せ、SWE-bench Pro の実測で入力 Token が約 25% 減少しました。 **[GitHub →](https://dsh-context.dev/c/powercontext)** |
+| [<img src="https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/sponsors/88api.png" alt="88API" width="96" height="96">](https://dsh-context.dev/c/88api)                                                                                                     | **88API**<br>1 つのキーで Claude、GPT、Gemini などの主要モデルに接続。従量課金で、請求書の発行にも対応します。 **[登録する →](https://dsh-context.dev/c/88api)**                                                                                                                                                                                                                        |
+| [<img src="https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/sponsors/subrouter.png" alt="SubRouter" width="96" height="96">](https://dsh-context.dev/c/subrouter)                                                                                         | **SubRouter**<br>1 つのキーで Claude、GPT、Gemini、DeepSeek など数百のモデルを呼び出せ、価格は公式より安価。登録時に 100 万 Token を進呈。 **[登録する →](https://dsh-context.dev/c/subrouter)**                                                                                                                                                                                        |
+| [<img src="https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/sponsors/powercontext.png" alt="PowerContext" width="96" height="96">](https://dsh-context.dev/c/powercontext)                                                                                | **PowerContext**<br>OceanBase が公開するオープンソースの Agent 記憶・コンテキストエンジン。セッションをまたいで呼び出せ、SWE-bench Pro の実測で入力 Token が約 25% 減少しました。 **[GitHub →](https://dsh-context.dev/c/powercontext)**                                                                                                                                                |
 
 </details>
 
@@ -73,13 +74,13 @@ dsh plugin --profile web update dsh-context@latest
 
 5 つの入口が示すのは同じ内容です。Agent が何を保持しているか、それをどのように得たか、そしてどのように使ったかを確認できます。
 
-| 入口 | 機能 |
-| --- | --- |
+| 入口                        | 機能                                                                                                                                                                                   |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Context Insights ページ** | すべてのセッションを一覧：使用量、費用、キャッシュヒット率、毎日のアクティビティ、セッションごとのコンテキスト概要。期間、日付、グループ、検索で絞り込み、ワンクリックで移動できます。 |
-| **Context タブ** | 完全なダッシュボード：統計、構成、リクエストごとのタイムライン、イベント、ファイルアクティビティ、コマンド実行を各セッションで確認できます。 |
-| **Fleet タブ** | コンテキストの増分と Token 利用量、Agent ネットワーク、Agent 間の協調、協調タスク、イベント検査。 |
-| **`/context` コマンド** | チャットを離れずに、同じ構成情報とコンテキストブラウザーを中央のモーダルで表示します。 |
-| **Preferences カード** | ユーザーごとのデフォルト設定：パネルの入口、Insights の期間、タイムラインと並び順のデフォルト、各セッションのシステムプロンプトの前後に連結する接頭辞/接尾辞。 |
+| **Context タブ**            | 完全なダッシュボード：統計、構成、リクエストごとのタイムライン、イベント、ファイルアクティビティ、コマンド実行を各セッションで確認できます。                                           |
+| **Fleet タブ**              | コンテキストの増分と Token 利用量、Agent ネットワーク、Agent 間の協調、協調タスク、イベント検査。                                                                                      |
+| **`/context` コマンド**     | チャットを離れずに、同じ構成情報とコンテキストブラウザーを中央のモーダルで表示します。                                                                                                 |
+| **Preferences カード**      | ユーザーごとのデフォルト設定：パネルの入口、Insights の期間、タイムラインと並び順のデフォルト、各セッションのシステムプロンプトの前後に連結する接頭辞/接尾辞。                         |
 
 ## 🗂️ Context Insights ページ
 
@@ -87,17 +88,17 @@ dsh plugin --profile web update dsh-context@latest
 
 ![Context Insights ページ](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/context-dashboard.png)
 
-| セクション | 答えられる疑問 |
-| --- | --- |
-| **KPI バンド** | 使用量はどのくらいか——選択した期間（今日 / 7 日 / 30 日）にアクティブだったセッションについて、課金 Token、推定費用、キャッシュヒット率、ターンを各ステップの開始日に帰属させて集計します。ツール実行とアクティブ時間は、これらのセッションとそのサブ Agent の全ライフサイクルを対象とし、時間統計カードと一致します。 |
-| **7 日間の使用量チャート** | 毎日どのくらい使ったか——最近 7 日間の課金 Token と推定費用を日ごとのペア棒グラフで表示し、セッションの最終アクティブ日ではなく、各セッション内の各リクエストの開始日で集計します。 |
-| **アクティビティヒートマップ** | 実際にいつ作業したか——最近 8 週間の毎日の課金 Token。日付をクリックすると、その日にアクティブだったセッションを絞り込み、3 つの集計カードの対象もその日だけにできます。 |
-| **スキル読み込み** | どのスキルを、何回、最後にいつ読み込んだか——選択した期間内の読み込み回数をスキルごとに集計。クリックすると、そのスキルを読み込んだセッションを絞り込めます。 |
-| **ツール呼び出し** | どのツールを、何回、最後にいつ実行したか——日別台帳からツールごとの実行回数を集計。クリックすると、そのツールを実行したセッションを絞り込めます。 |
-| **コマンド実行** | どのプログラムを、何回、最後にいつ実行したか——プログラムごとのコマンド実行回数をディスパッチ時に計数。クリックすると、そのプログラムを実行したセッションを絞り込めます。 |
-| **設定入口** | ページタイトルバーのボタン——Context タブの Plugin Info カードにある、このプラグインの設定への保護されたジャンプと同じものです。 |
-| **Context Composition** | 選択した期間の課金 Token がどこで使われたかを、Token カードの課金分類（Tool Calls、Reasoning、Answers……）で内訳表示します。 |
-| **セッションカード** | 4 つのカードの下に各セッションの概要を表示：構成リング、課金 Token、ターン、費用、ワークスペースグループ / プロジェクトパス。最近のアクティビティ、Token 数、コンテキストサイズで並び替え、検索、ワークスペースでグループ化できます。カードをクリックするとセッションが開きます。 |
+| セクション                     | 答えられる疑問                                                                                                                                                                                                                                                                                                         |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **KPI バンド**                 | 使用量はどのくらいか——選択した期間（今日 / 7 日 / 30 日）にアクティブだったセッションについて、課金 Token、推定費用、キャッシュヒット率、ターンを各ステップの開始日に帰属させて集計します。ツール実行とアクティブ時間は、これらのセッションとそのサブ Agent の全ライフサイクルを対象とし、時間統計カードと一致します。 |
+| **7 日間の使用量チャート**     | 毎日どのくらい使ったか——最近 7 日間の課金 Token と推定費用を日ごとのペア棒グラフで表示し、セッションの最終アクティブ日ではなく、各セッション内の各リクエストの開始日で集計します。                                                                                                                                     |
+| **アクティビティヒートマップ** | 実際にいつ作業したか——最近 8 週間の毎日の課金 Token。日付をクリックすると、その日にアクティブだったセッションを絞り込み、3 つの集計カードの対象もその日だけにできます。                                                                                                                                                |
+| **スキル読み込み**             | どのスキルを、何回、最後にいつ読み込んだか——選択した期間内の読み込み回数をスキルごとに集計。クリックすると、そのスキルを読み込んだセッションを絞り込めます。                                                                                                                                                           |
+| **ツール呼び出し**             | どのツールを、何回、最後にいつ実行したか——日別台帳からツールごとの実行回数を集計。クリックすると、そのツールを実行したセッションを絞り込めます。                                                                                                                                                                       |
+| **コマンド実行**               | どのプログラムを、何回、最後にいつ実行したか——プログラムごとのコマンド実行回数をディスパッチ時に計数。クリックすると、そのプログラムを実行したセッションを絞り込めます。                                                                                                                                               |
+| **設定入口**                   | ページタイトルバーのボタン——Context タブの Plugin Info カードにある、このプラグインの設定への保護されたジャンプと同じものです。                                                                                                                                                                                        |
+| **Context Composition**        | 選択した期間の課金 Token がどこで使われたかを、Token カードの課金分類（Tool Calls、Reasoning、Answers……）で内訳表示します。                                                                                                                                                                                            |
+| **セッションカード**           | 4 つのカードの下に各セッションの概要を表示：構成リング、課金 Token、ターン、費用、ワークスペースグループ / プロジェクトパス。最近のアクティビティ、Token 数、コンテキストサイズで並び替え、検索、ワークスペースでグループ化できます。カードをクリックするとセッションが開きます。                                      |
 
 ## 📊 Context タブ
 
@@ -105,17 +106,17 @@ dsh plugin --profile web update dsh-context@latest
 
 ![Context パネルの概要](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/context-overview.png)
 
-| カード | 答えられる疑問 |
-| --- | --- |
-| **Context Stats** | ターン、ステップ、ユーザー入力、リアルタイムのツール呼び出し——さらに models.dev の価格表から推定した費用（`?` にホバーすると 100 万 Token あたりの単価を表示。DeepSeek のみピーク/オフピークを区別し、掲載価格はオフピーク料金、ピーク時間帯は 2 倍で課金）。 |
-| **Token Stats** | 課金 Token がどこで使われたか——合計は入力欄の下のチャット統計行と同じで、システムプロンプト、ツール定義、ユーザーメッセージ、注入コンテキスト、スキル注入、ツール呼び出し、推論、応答に内訳表示します。ツール呼び出しには、ツール名と引数（プロンプトで再生された分と出力で生成された分）、およびそれらのツールが返した結果を含めます。応答は同じアシスタント内容と出力からモデルの応答本文を切り出し、推論も同様に思考内容を切り出します。セッションのキャッシュヒット率は隅に表示されます。 |
-| **Timing Stats** | アクティブ時間がモデル呼び出し、ツール実行、オーバーヘッドにどう配分されたか。 |
-| **Current Context** | この瞬間にウィンドウにある内容。 |
-| **Context Timeline** | 各リクエストのサイズとその変化の経緯。 |
-| **Context Browser** | 任意のリクエストが実際に何から構成されていたか。 |
-| **Context Events** | ウィンドウがいつ、なぜ変化したか。 |
-| **File Activity** | Agent がファイルに対して何をしたか。 |
-| **コマンド実行** | Agent がどのコマンドを実行し、各実行がどう終了し、主にどのプログラムを使ったか。 |
+| カード               | 答えられる疑問                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Context Stats**    | ターン、ステップ、ユーザー入力、リアルタイムのツール呼び出し——さらに models.dev の価格表から推定した費用（`?` にホバーすると 100 万 Token あたりの単価を表示。DeepSeek のみピーク/オフピークを区別し、掲載価格はオフピーク料金、ピーク時間帯は 2 倍で課金）。                                                                                                                                                                                                                                 |
+| **Token Stats**      | 課金 Token がどこで使われたか——合計は入力欄の下のチャット統計行と同じで、システムプロンプト、ツール定義、ユーザーメッセージ、注入コンテキスト、スキル注入、ツール呼び出し、推論、応答に内訳表示します。ツール呼び出しには、ツール名と引数（プロンプトで再生された分と出力で生成された分）、およびそれらのツールが返した結果を含めます。応答は同じアシスタント内容と出力からモデルの応答本文を切り出し、推論も同様に思考内容を切り出します。セッションのキャッシュヒット率は隅に表示されます。 |
+| **Timing Stats**     | アクティブ時間がモデル呼び出し、ツール実行、オーバーヘッドにどう配分されたか。                                                                                                                                                                                                                                                                                                                                                                                                                |
+| **Current Context**  | この瞬間にウィンドウにある内容。                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| **Context Timeline** | 各リクエストのサイズとその変化の経緯。                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| **Context Browser**  | 任意のリクエストが実際に何から構成されていたか。                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| **Context Events**   | ウィンドウがいつ、なぜ変化したか。                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| **File Activity**    | Agent がファイルに対して何をしたか。                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| **コマンド実行**     | Agent がどのコマンドを実行し、各実行がどう終了し、主にどのプログラムを使ったか。                                                                                                                                                                                                                                                                                                                                                                                                              |
 
 費用の推定は、文書化された一連のルールに従います。[モデル価格のマッピング方法](docs/model-pricing-mapping.md)。
 
@@ -126,9 +127,11 @@ dsh plugin --profile web update dsh-context@latest
 ### Context Stats
 
 #### Token Stats と Timing Stats
+
 ![Token Stats と Timing Stats](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/token-stats-and-timing-stats.png)
 
 #### Context Stats
+
 ![Context Stats](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/context-stats.png)
 
 ### 🧱 現在のコンテキスト — この瞬間のコンテキストウィンドウの内容
