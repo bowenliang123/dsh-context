@@ -34,7 +34,7 @@ import { readSkillCatalog } from '../skills'
 import { tallyEntriesOf } from '../tallySort'
 import { metricOfChoice, type TimelineMetric } from '../timelineMetric'
 import { makeDeltaFetcher } from '../timelineSource'
-import { useFileOpener, useFilePreview } from '../useFileOpener'
+import { useFileOpener, useFilePreview, usePathPreview } from '../useFileOpener'
 import { openFleetView, subscribeContextFocus, takeContextFocusRequest, useFleetMemberFocus, type ContextFocusRequest } from '../viewFocus'
 import type { ViewKit } from '../viewkit'
 import { makeAgentGraph } from './agentGraph'
@@ -526,6 +526,7 @@ export function makeContextView(ctx: ClientCtx, kit: ViewKit, settings: ContextS
     const hasCommands = fullCommandList.length > 0 || (data.commandStats?.runs ?? 0) > 0
     const fileOpener = useFileOpener(ctx)
     const previewFile = useFilePreview(ctx, sessionKey, workspace)
+    const previewPath = usePathPreview(ctx, sessionKey, workspace)
     const openAttachment = useMemo(() => makeAttachmentOpener(ctx, typeof sessionId === 'string' ? sessionId : undefined, workspace), [ctx, sessionId, workspace])
     const locateFileOp = useCallback(
       (op: FileOp): void => {
@@ -761,6 +762,8 @@ export function makeContextView(ctx: ClientCtx, kit: ViewKit, settings: ContextS
         session={sessionKey}
         workspace={workspace}
         fetchSkills={readSkillCatalog}
+        previewPath={previewPath}
+        openExternalPath={fileOpener}
       />
     )
 

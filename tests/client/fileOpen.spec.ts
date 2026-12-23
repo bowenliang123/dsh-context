@@ -1,8 +1,12 @@
 // @vitest-environment jsdom
 import assert from 'node:assert/strict'
+import { parseFileAddress } from '@deepseek-ai/dsh-util-workspace-path'
+import { createElement as h } from 'react'
 import { describe, test } from 'vitest'
 import { canOpenPathsOf, openPathVia, watchDesktopFiles, type ClientCtx } from '../../src/client/services'
+import { usePathPreview } from '../../src/client/useFileOpener'
 import { asClientCtx, TestClientCtx } from './helpers/harness'
+import { mount } from './helpers/kit'
 
 describe('canOpenPathsOf / openPathVia', () => {
   const OK = (): Promise<unknown> => Promise.resolve({ ok: true, value: true })
@@ -208,5 +212,56 @@ describe('canOpenPathsOf / openPathVia', () => {
     })
     openPathVia(asClientCtx(legacy))!('/repo/a.ts')
     assert.deepEqual(calls, [{ channel: '/api', endpoint: 'session/openWorkspacePath', payload: { args: { request: { path: '/repo/a.ts' } } } }])
+  })
+})
+
+describe('usePathPreview', () => {
+  function Probe(props: { ctx: ClientCtx; sessionId: string | undefined; workspace: string | undefined; onValue: (open: ((path: string) => boolean) | undefined) => void }): null {
+    props.onValue(usePathPreview(props.ctx, props.sessionId, props.workspace))
+    return null
+  }
+
+  async function readHook(ctx: ClientCtx, sessionId: string | undefined, workspace: string | undefined): Promise<((path: string) => boolean) | undefined> {
+    let open: ((path: string) => boolean) | undefined
+    const m = await mount(h(Probe, { ctx, sessionId, workspace, onValue: v => (open = v) }))
+    await m.unmount()
+    return open
+  }
+
+  test('offers an opener only with a sidebarRight resource face and non-empty session id', async () => {
+    const face = { openResource: () => {} }
+    assert.equal(await readHook({ get: () => {} } as unknown as ClientCtx, 's1', '/repo'), undefined)
+    assert.equal(await readHook({ get: () => ({}) } as unknown as ClientCtx, 's1', '/repo'), undefined)
+    assert.equal(await readHook({ get: () => face } as unknown as ClientCtx, undefined, '/repo'), undefined)
+    assert.equal(await readHook({ get: () => face } as unknown as ClientCtx, '', '/repo'), undefined)
+  })
+
+  test('builds a session-scoped file address for absolute SKILL.md paths inside or outside the workspace and reports failures quietly', async () => {
+    const addresses: string[] = []
+    const ctx = {
+      get: () => ({
+        openResource: (address: string) => {
+          addresses.push(address)
+        },
+      }),
+    } as unknown as ClientCtx
+    const open = await readHook(ctx, 's1', '/repo')
+    assert.ok(open !== undefined)
+    const abs = 'C:\\Users\\Administrator\\.agents\\skills\\dsh-doc\\SKILL.md'
+    assert.equal(open(abs), true)
+    assert.equal(addresses.length, 1)
+    assert.deepEqual(parseFileAddress(addresses[0]), { scope: 'session', sessionId: 's1', path: 'C:/Users/Administrator/.agents/skills/dsh-doc/SKILL.md' })
+    assert.equal(open('\uD800'), false, 'an unencodable path degrades to false')
+
+    const throwing = {
+      get: () => ({
+        openResource: () => {
+          throw new Error('unsupported')
+        },
+      }),
+    } as unknown as ClientCtx
+    const openFail = await readHook(throwing, 's1', '/repo')
+    assert.ok(openFail !== undefined)
+    assert.equal(openFail('/skills/a/SKILL.md'), false)
   })
 })

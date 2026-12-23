@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactElement, type ReactNode } from 'react'
+import { Fragment, useMemo, useState, type ReactElement, type ReactNode } from 'react'
 import type { SkillInfo, SurfaceNode } from '../../shared/types'
 import { skillOriginLabel } from '../labels'
 import { IconSkill } from '../primitives'
@@ -11,11 +11,10 @@ import { Section } from './section'
 
 interface SkillHeroProps {
   name: string
-  kindLabel: string
   info: SkillInfo | undefined
-  description: string
   metaRows: SkillMetaRow[]
-  status: ReactNode
+  previewPath?: (path: string) => boolean
+  openExternalPath?: (path: string) => void
 }
 
 interface SkillBodyProps {
@@ -23,6 +22,8 @@ interface SkillBodyProps {
   conv: ConversationNodeLike | undefined
   info: SkillInfo | undefined
   catalogIndex: CatalogDescriptionIndex
+  previewPath?: (path: string) => boolean
+  openExternalPath?: (path: string) => void
   labels: DetailLabels
   hint: ReactNode
 }
@@ -32,6 +33,21 @@ interface SkillCatalogBodyProps {
   conv: ConversationNodeLike | undefined
   loaded: ReadonlySet<string>
   hint: ReactNode
+}
+
+function PathLink(props: { text: string; path: string; mono: boolean; previewPath?: (path: string) => boolean; openExternalPath?: (path: string) => void }): ReactElement {
+  return (
+    <button
+      type="button"
+      className={props.mono ? 'lc-sk-val-text lc-sk-mono lc-sk-path-link' : 'lc-sk-val-text lc-sk-path-link'}
+      title={props.path}
+      onClick={() => {
+        if (props.previewPath?.(props.path) !== true) props.openExternalPath?.(props.path)
+      }}
+    >
+      {props.text}
+    </button>
+  )
 }
 
 export function makeSkillDetails(kit: ViewKit, rich: RichKit): { SkillBody: (props: SkillBodyProps) => ReactElement; SkillCatalogBody: (props: SkillCatalogBodyProps) => ReactElement } {
@@ -47,23 +63,27 @@ export function makeSkillDetails(kit: ViewKit, rich: RichKit): { SkillBody: (pro
               <IconSkill size={14} />
             </span>
             <code className="lc-sk-name">{props.name}</code>
-            <span className="lc-sk-chip">{props.kindLabel}</span>
             {props.info?.modelInvocable === false && props.info.userInvocable === true ? <span className="lc-sk-chip">{t('skill.userOnly')}</span> : null}
             {props.info?.userInvocable === false && props.info.modelInvocable === true ? <span className="lc-sk-chip">{t('skill.modelOnly')}</span> : null}
-            {props.status !== null ? <span className="lc-sk-status">{props.status}</span> : null}
           </div>
-          {props.description !== '' ? <p className="lc-sk-desc">{props.description}</p> : null}
           {props.metaRows.length > 0 ? (
             <dl className="lc-sk-meta">
-              {props.metaRows.map(row => (
-                <div key={row.label} className="lc-sk-row">
-                  <dt className="lc-sk-k">{row.label}</dt>
-                  <dd className="lc-sk-v">
-                    <span className={row.mono ? 'lc-sk-val-text lc-sk-mono' : 'lc-sk-val-text'}>{row.value}</span>
-                    {row.copy !== undefined ? <RichCopy text={row.copy} /> : null}
-                  </dd>
-                </div>
-              ))}
+              {props.metaRows.map(row => {
+                const target = row.openPath
+                return (
+                  <Fragment key={row.label}>
+                    <dt className="lc-sk-k">{row.label}</dt>
+                    <dd className="lc-sk-v">
+                      {target !== undefined && (props.previewPath !== undefined || props.openExternalPath !== undefined) ? (
+                        <PathLink text={row.value} path={target} mono={row.mono} previewPath={props.previewPath} openExternalPath={props.openExternalPath} />
+                      ) : (
+                        <span className={row.mono ? 'lc-sk-val-text lc-sk-mono' : 'lc-sk-val-text'}>{row.value}</span>
+                      )}
+                      {row.copy !== undefined ? <RichCopy text={row.copy} /> : null}
+                    </dd>
+                  </Fragment>
+                )
+              })}
             </dl>
           ) : null}
         </div>
@@ -94,8 +114,7 @@ export function makeSkillDetails(kit: ViewKit, rich: RichKit): { SkillBody: (pro
     const { node, conv, info, labels } = props
     const rawText = skillRawTextOf(conv)
     const parsed = useMemo(() => parseSkillBlock(rawText), [rawText])
-    const { err, exit } = toolErrOf(node, conv)
-    const isTool = conv?.kind === 'tool-result' || node.tool !== undefined
+    const { err } = toolErrOf(node, conv)
     const skillKey = node.skill ?? parsed?.name ?? ''
     const description = skillDescriptionOf(props.catalogIndex, info, skillKey, node.seq)
     const origin = skillOriginLabel(t, info?.source)
@@ -103,11 +122,10 @@ export function makeSkillDetails(kit: ViewKit, rich: RichKit): { SkillBody: (pro
     const hero = (
       <SkillHero
         name={name}
-        kindLabel={isTool ? t('skill.loadTag') : t('skill.userInvoke')}
         info={info}
-        description={description}
         metaRows={skillMetaRowsOf(t, { info, origin, description, resource: parsed?.resource })}
-        status={isTool ? labels.callState(err, exit) : null}
+        previewPath={props.previewPath}
+        openExternalPath={props.openExternalPath}
       />
     )
     if (parsed === null) {

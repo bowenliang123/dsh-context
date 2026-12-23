@@ -30,6 +30,7 @@ export interface SkillMetaRow {
   value: string
   mono: boolean
   copy?: string
+  openPath?: string
 }
 
 const DIR_PREFIX = 'Base directory for this skill: '
@@ -170,14 +171,43 @@ export function skillDescriptionOf(index: CatalogDescriptionIndex | undefined, i
   return historical !== '' ? historical : (info?.description ?? '')
 }
 
+function normDir(value: string): string {
+  return value.replace(/\\/g, '/').replace(/\/+$/, '')
+}
+
+function sameDirectory(file: string, dir: string): boolean {
+  const normalizedFile = file.replace(/\\/g, '/')
+  const at = normalizedFile.lastIndexOf('/')
+  const fileDir = at > 0 ? normDir(normalizedFile.slice(0, at)) : ''
+  const targetDir = normDir(dir)
+  const windows = /^[A-Za-z]:\//.test(targetDir)
+  return windows ? fileDir.toLowerCase() === targetDir.toLowerCase() : fileDir === targetDir
+}
+
+function pathRowOf(t: Translate, value: string, copy: string, openPath?: string): SkillMetaRow {
+  return { label: t('ov.skills.k.path'), value, mono: true, copy, ...(openPath !== undefined ? { openPath } : {}) }
+}
+
 export function skillMetaRowsOf(t: Translate, input: { info: SkillInfo | undefined; origin: string; description: string; resource: SkillResourceInfo | undefined }): SkillMetaRow[] {
   const { info, origin, description, resource } = input
   const rows: SkillMetaRow[] = []
+  if (description !== '') rows.push({ label: t('tool.desc'), value: description, mono: false })
   const whenToUse = info?.whenToUse
   if (whenToUse !== undefined && whenToUse !== '' && whenToUse !== description) rows.push({ label: t('skill.whenToUse'), value: whenToUse, mono: false })
+  let filePath = ''
+  let dirPath = ''
+  if (resource?.kind === 'dir') {
+    const candidate = resource.host === undefined ? info?.path : undefined
+    if (candidate !== undefined && candidate !== '' && sameDirectory(candidate, resource.value)) filePath = candidate
+    else dirPath = resource.value
+  } else {
+    const infoPath = info?.path
+    if (infoPath !== undefined && infoPath !== '') filePath = infoPath
+  }
   if (resource !== undefined) {
     if (resource.kind === 'dir') {
-      rows.push({ label: t('skill.resourceDir'), value: resource.host !== undefined ? `${resource.value} · ${resource.host}` : resource.value, mono: true, copy: resource.value })
+      if (filePath !== '') rows.push(pathRowOf(t, filePath, filePath, filePath))
+      else rows.push(pathRowOf(t, resource.host !== undefined ? `${dirPath} · ${resource.host}` : dirPath, dirPath))
     } else if (resource.kind === 'url') {
       rows.push({ label: t('skill.resourceUrl'), value: resource.value, mono: true, copy: resource.value })
     } else if (resource.kind === 'text') {
@@ -186,10 +216,7 @@ export function skillMetaRowsOf(t: Translate, input: { info: SkillInfo | undefin
       rows.push({ label: t('skill.resources'), value: t('skill.providerRes', { provider: resource.value }), mono: false })
     }
   }
-  const filePath = info?.path
-  if (resource?.kind !== 'dir' && filePath !== undefined && filePath !== '') {
-    rows.push({ label: t('ov.skills.k.path'), value: filePath, mono: true, copy: filePath })
-  }
+  if (resource?.kind !== 'dir' && filePath !== '') rows.push(pathRowOf(t, filePath, filePath, filePath))
   const provider = info?.provider ?? ''
   const sourceText = origin !== '' && provider !== '' ? `${origin} · ${provider}` : origin !== '' ? origin : provider
   if (sourceText !== '') rows.push({ label: t('ov.skills.k.source'), value: sourceText, mono: false })

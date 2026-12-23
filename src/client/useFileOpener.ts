@@ -26,3 +26,14 @@ export function useFilePreview(ctx: ClientCtx, sessionId: string | undefined, wo
     }
   }, [ctx, sessionId, workspace])
 }
+
+export function usePathPreview(ctx: ClientCtx, sessionId: string | undefined, workspace: string | undefined): ((path: string) => boolean) | undefined {
+  return useMemo(() => {
+    const open = openResourceVia(ctx)
+    if (open === undefined || sessionId === undefined || sessionId === '') return
+    return (path: string): boolean => {
+      const address = previewAddressOf(path, 'text', false, sessionId, workspace)
+      return address !== undefined && open(address)
+    }
+  }, [ctx, sessionId, workspace])
+}

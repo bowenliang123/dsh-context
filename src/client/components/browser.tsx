@@ -550,7 +550,16 @@ export function makeContextBrowser(kit: ViewKit, StackedBar: (props: StackedBarP
         ) : isSkillCatalogNode(r.n) ? (
           <SkillCatalogBody node={r.n} conv={r.conv} loaded={loadedSkillNames} hint={hint} />
         ) : (
-          <SkillBody node={r.n} conv={r.conv} info={skillInfo} catalogIndex={catalogIndex} labels={detailLabels} hint={hint} />
+          <SkillBody
+            node={r.n}
+            conv={r.conv}
+            info={skillInfo}
+            catalogIndex={catalogIndex}
+            previewPath={props.previewPath}
+            openExternalPath={props.openExternalPath}
+            labels={detailLabels}
+            hint={hint}
+          />
         )
       return elemRow(`n${r.n.seq}`, tag, r.preview, r.n.tokens, r.n.time, body, r.rowErr, null, stampFor(r.n.seq), { onHover, tabIndex: opts?.tabIndex, rowRef: opts?.rowRef })
     }

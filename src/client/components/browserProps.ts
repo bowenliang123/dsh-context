@@ -31,4 +31,6 @@ export interface ContextBrowserProps {
   session?: string
   workspace?: string
   fetchSkills?: (cwd: string | undefined, sessionId: string | undefined) => Promise<ReadonlyMap<string, SkillInfo> | null>
+  previewPath?: (path: string) => boolean
+  openExternalPath?: (path: string) => void
 }

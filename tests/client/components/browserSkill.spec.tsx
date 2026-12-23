@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import assert from 'node:assert/strict'
 import { createElement as h } from 'react'
-import { describe, test } from 'vitest'
+import { describe, test, vi } from 'vitest'
 import { makeSkillDetails } from '../../../src/client/components/browserSkill'
 import type { DetailLabels } from '../../../src/client/components/browserToolCard'
 import { makeRichText } from '../../../src/client/components/richText'
@@ -59,14 +59,15 @@ describe('browserSkill components', () => {
     const m = await mount(h(SkillBody, { node, conv: toolConv(5, 'pdf', raw), info: { ...info, modelInvocable: false, userInvocable: true }, catalogIndex, labels, hint: 'missing' }))
     const container = m.container
     assert.equal(textOfElement(container, '.lc-sk-name'), 'pdf')
-    assert.deepEqual(textsOfElements(container, '.lc-sk-chip'), ['Skill load', 'User-invocable only'])
-    assert.ok(textOfElement(container, '.test-call-ok').includes('ok'))
-    assert.equal(textOfElement(container, '.lc-sk-desc'), 'Historical PDF description')
+    assert.deepEqual(textsOfElements(container, '.lc-sk-chip'), ['User-invocable only'])
+    assert.equal(container.querySelector('.test-call-ok'), null)
+    assert.deepEqual(textsOfElements(container, '.lc-sk-k'), ['Description', 'When to use', 'Path', 'Source'])
+    assert.equal(textsOfElements(container, '.lc-sk-v')[0], 'Historical PDF description')
     const metaText = textOfElement(container, '.lc-sk-meta')
     assert.ok(metaText.includes('Use for PDF forms'))
     assert.ok(metaText.includes('/skills/pdf · remote-1'))
     assert.ok(metaText.includes('Project · filesystem'))
-    assert.ok(!metaText.includes('/skills/pdf/SKILL.md'), 'file path row is omitted when the directory resource base already carries it')
+    assert.equal(container.querySelector('.lc-sk-path-link'), null, 'path stays plain text when no sidebar preview opener is available')
     assert.equal(queryAll(container, '.lc-sk-meta .lc-rich-copy').length, 1)
     assert.ok(!textOfElement(container, '.lc-sk-top').includes('Project'), 'origin stays in the labelled source row, not the top chip row')
 
@@ -85,9 +86,9 @@ describe('browserSkill components', () => {
     assert.equal(toggle.getAttribute('aria-expanded'), 'false')
     assert.equal(container.querySelector('.lc-ts-json pre'), null)
     const matrix = [
-      [{ modelInvocable: true, userInvocable: false }, ['Skill load', 'Model-invocable only']],
-      [{ modelInvocable: false, userInvocable: false }, ['Skill load']],
-      [{ modelInvocable: false }, ['Skill load']],
+      [{ modelInvocable: true, userInvocable: false }, ['Model-invocable only']],
+      [{ modelInvocable: false, userInvocable: false }, []],
+      [{ modelInvocable: false }, []],
     ] as const
     let caseIndex = 0
     for (const [flags, expected] of matrix) {
@@ -98,14 +99,65 @@ describe('browserSkill components', () => {
     await m.unmount()
   })
 
+  test('path row shows full SKILL.md path as a hover-underline button that opens preview while copying still works beside it', async () => {
+    const raw = skillPayload('pdf', 'Base directory for this skill: /skills/pdf', 'body')
+    const info: SkillInfo = { name: 'pdf', description: '', path: '/skills/pdf/SKILL.md' }
+    const node = surfaceNode({ seq: 50, cat: 'skill', tool: 'skill', skill: 'pdf', tokens: 10 })
+    const previewSpy = vi.fn<(path: string) => boolean>(() => true)
+    const externalSpy = vi.fn<(path: string) => void>()
+    const m = await mount(h(SkillBody, { node, conv: toolConv(50, 'pdf', raw), info, catalogIndex: NO_INDEX, previewPath: previewSpy, openExternalPath: externalSpy, labels, hint: 'h' }))
+    const btn = query<HTMLButtonElement>(m.container, '.lc-sk-path-link')
+    assert.equal(text(btn), '/skills/pdf/SKILL.md')
+    assert.equal(btn.title, '/skills/pdf/SKILL.md')
+    assert.ok(btn.className.includes('lc-sk-mono'))
+    assert.equal(queryAll(m.container, '.lc-sk-meta .lc-rich-copy').length, 1)
+    await click(btn)
+    assert.deepEqual(
+      previewSpy.mock.calls.map(c => c[0]),
+      ['/skills/pdf/SKILL.md'],
+    )
+    assert.equal(externalSpy.mock.calls.length, 0)
+
+    previewSpy.mockReturnValueOnce(false)
+    await click(query(m.container, '.lc-sk-path-link'))
+    assert.equal(externalSpy.mock.calls.length, 1)
+    assert.equal(externalSpy.mock.calls[0]?.[0], '/skills/pdf/SKILL.md')
+
+    externalSpy.mockClear()
+    await m.update(h(SkillBody, { key: 'ext-only', node, conv: toolConv(50, 'pdf', raw), info, catalogIndex: NO_INDEX, openExternalPath: externalSpy, labels, hint: 'h' }))
+    await click(query(m.container, '.lc-sk-path-link'))
+    assert.equal(externalSpy.mock.calls.length, 1)
+    await m.unmount()
+
+    const fallback = await mount(
+      h(SkillBody, {
+        node: surfaceNode({ seq: 51, cat: 'skill', skill: 'plain-skill', tokens: 5 }),
+        conv: { kind: 'user', seq: 51, content: [{ type: 'text', text: 'plain body' }] },
+        info: { name: 'plain-skill', description: '', path: '/skills/plain/SKILL.md' },
+        catalogIndex: NO_INDEX,
+        previewPath: previewSpy,
+        labels,
+        hint: 'h',
+      }),
+    )
+    await click(query<HTMLButtonElement>(fallback.container, '.lc-sk-path-link'))
+    await fallback.unmount()
+
+    const noHandlers = await mount(h(SkillBody, { node, conv: toolConv(50, 'pdf', raw), info, catalogIndex: NO_INDEX, labels, hint: 'h' }))
+    assert.equal(noHandlers.container.querySelector('.lc-sk-path-link'), null)
+    assert.ok(textOfElement(noHandlers.container, '.lc-sk-meta').includes('/skills/pdf/SKILL.md'))
+    await noHandlers.unmount()
+  })
+
   test('user-invoked parsed skill supports URL resource base, live-only description and no invocation status', async () => {
     const raw = skillPayload('remote-pdf', 'Base URL for this skill: https://example.test/skills/remote-pdf', 'Remote body')
     const node = surfaceNode({ seq: 6, cat: 'skill', skill: 'remote-pdf', tokens: 20 })
     const info: SkillInfo = { name: 'remote-pdf', description: 'Live remote description' }
     const m = await mount(h(SkillBody, { node, conv: { kind: 'user', seq: 6, content: [{ type: 'text', text: raw }] }, info, catalogIndex: NO_INDEX, labels, hint: 'h' }))
-    assert.deepEqual(textsOfElements(m.container, '.lc-sk-chip'), ['User invoked'])
-    assert.equal(m.container.querySelector('.lc-sk-status'), null)
-    assert.equal(textOfElement(m.container, '.lc-sk-desc'), 'Live remote description')
+    assert.deepEqual(textsOfElements(m.container, '.lc-sk-chip'), [])
+    assert.equal(m.container.querySelector('.test-call-ok'), null)
+    assert.equal(textsOfElements(m.container, '.lc-sk-k')[0], 'Description')
+    assert.equal(textsOfElements(m.container, '.lc-sk-v')[0], 'Live remote description')
     assert.ok(textOfElement(m.container, '.lc-sk-meta').includes('https://example.test/skills/remote-pdf'))
     assert.ok(!textOfElement(m.container, '.lc-sk-meta').includes('Source'))
     assert.equal(textOfElement(m.container, '.lc-ts-card-head b'), 'Instructions')
@@ -117,7 +169,7 @@ describe('browserSkill components', () => {
     const info: SkillInfo = { name: 'missing-skill', description: '', path: '/skills/missing/SKILL.md', source: 'custom', provider: '' }
     const m = await mount(h(SkillBody, { node, conv: toolConv(7, 'missing-skill', 'Error: skill unavailable', true), info, catalogIndex: NO_INDEX, labels, hint: 'hint text' }))
     assert.equal(textOfElement(m.container, '.lc-sk-name'), 'missing-skill')
-    assert.ok(m.container.querySelector('.test-call-err') !== null)
+    assert.equal(m.container.querySelector('.test-call-err'), null)
     assert.equal(textOfElement(m.container, '.lc-ts-card-head b'), 'Result')
     assert.ok(textOfElement(m.container, '.lc-ts-desc-md').includes('Error: skill unavailable'))
     assert.ok(textOfElement(m.container, '.lc-sk-meta').includes('/skills/missing/SKILL.md'))
@@ -137,13 +189,13 @@ describe('browserSkill components', () => {
       }),
     )
     assert.equal(textOfElement(plain.container, '.lc-ts-card-head b'), 'Instructions')
-    assert.deepEqual(textsOfElements(plain.container, '.lc-sk-chip'), ['User invoked'])
+    assert.deepEqual(textsOfElements(plain.container, '.lc-sk-chip'), [])
     assert.equal(plain.container.querySelector('.lc-sk-meta'), null)
     await plain.unmount()
 
     const empty = await mount(h(SkillBody, { node: surfaceNode({ seq: 9, cat: 'skill', tokens: 1 }), conv: undefined, info: undefined, catalogIndex: NO_INDEX, labels, hint: 'nothing loaded here' }))
     assert.equal(textOfElement(empty.container, '.lc-sk-name'), '')
-    assert.equal(empty.container.querySelector('.lc-sk-desc'), null)
+    assert.equal(empty.container.querySelector('.lc-sk-k'), null)
     assert.equal(textOfElement(empty.container, '.lc-br-note'), 'nothing loaded here')
     await empty.unmount()
   })
@@ -197,7 +249,7 @@ describe('browserSkill components', () => {
     assert.equal(textOfElement(m.container, '.lc-ts-card-meta'), '2 skills')
     assert.deepEqual(textsOfElements(m.container, '.lc-sk-cat-name'), ['alpha', 'beta'])
     assert.deepEqual(textsOfElements(m.container, '.lc-sk-cat-desc'), ['Alpha description', 'Beta description'])
-    assert.deepEqual(textsOfElements(m.container, '.lc-sk-cat-on'), ['Body in context'])
+    assert.deepEqual(textsOfElements(m.container, '.lc-sk-cat-on'), ['Loaded Skill'])
     assert.ok(bodyText(m.container).includes('Only names and descriptions enter context'))
     await click(query(m.container, '.lc-ts-json-toggle'))
     assert.equal(text(query(m.container, '.lc-ts-json pre')), 'RAW CATALOG TEXT')
@@ -299,7 +351,12 @@ describe('ContextBrowser skill category integration', () => {
       return new Map([['code-review', { name: 'code-review', description: 'Live review description', source: 'project-dsh', provider: 'filesystem', path: '/skills/code-review/SKILL.md' }]])
     }
     const data = tl({ current: { system: 0, tools: 0, user: 0, inject: 0, skill: 660, assistant: 0, tool: 0, total: 660 }, nodes })
-    const m = await mount(h(Browser, props({ data, convNodes, fetchSkills, session: 'session-1', workspace: '/repo' })))
+    const previewCalls: string[] = []
+    const previewPath = vi.fn((path: string): boolean => {
+      previewCalls.push(path)
+      return true
+    })
+    const m = await mount(h(Browser, props({ data, convNodes, fetchSkills, previewPath, session: 'session-1', workspace: '/repo' })))
 
     assert.equal(calls.length, 0, 'skill catalog metadata is not fetched before the skill category is opened')
     await click(catRow(m, 'skill'))
@@ -316,8 +373,11 @@ describe('ContextBrowser skill category integration', () => {
     await flush()
     const openSkill = query(m.container, '.lc-br-elem-on')
     assert.equal(textOfElement(openSkill, '.lc-sk-name'), 'code-review')
-    assert.equal(textOfElement(openSkill, '.lc-sk-desc'), 'Historical review description')
-    assert.ok(textOfElement(openSkill, '.lc-sk-meta').includes('/skills/code-review'))
+    assert.equal(textsOfElements(openSkill, '.lc-sk-k')[0], 'Description')
+    assert.equal(textsOfElements(openSkill, '.lc-sk-v')[0], 'Historical review description')
+    assert.ok(textOfElement(openSkill, '.lc-sk-meta').includes('/skills/code-review/SKILL.md'))
+    await click(query<HTMLButtonElement>(openSkill, '.lc-sk-path-link'))
+    assert.deepEqual(previewCalls, ['/skills/code-review/SKILL.md'])
     assert.ok(textOfElement(openSkill, '.lc-sk-meta').includes('Project · filesystem'))
     assert.equal(queryAll(openSkill, '.lc-ts-arg-row').length, 0)
     assert.ok(textOfElement(openSkill, '.lc-ts-desc-md').includes('Standards and spec.'))
@@ -328,7 +388,7 @@ describe('ContextBrowser skill category integration', () => {
     await flush()
     const openCatalog = query(m.container, '.lc-br-elem-on')
     assert.equal(queryAll(openCatalog, '.lc-sk-cat-row').length, 3)
-    assert.deepEqual(textsOfElements(openCatalog, '.lc-sk-cat-on'), ['Body in context', 'Body in context'])
+    assert.deepEqual(textsOfElements(openCatalog, '.lc-sk-cat-on'), ['Loaded Skill', 'Loaded Skill'])
     await click(query(openCatalog, '.lc-ts-json-toggle'))
     assert.equal(text(query(openCatalog, '.lc-ts-json pre')), '<available_skills>raw</available_skills>')
 

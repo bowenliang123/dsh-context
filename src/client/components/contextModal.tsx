@@ -26,6 +26,7 @@ import {
 import type { ContextSettings } from '../settings'
 import { readSkillCatalog } from '../skills'
 import { makeDeltaFetcher, useTimelineSource } from '../timelineSource'
+import { useFileOpener, usePathPreview } from '../useFileOpener'
 import type { ViewKit } from '../viewkit'
 import { makeContextBrowser } from './browser'
 import { makeCurrentComposition } from './currentComposition'
@@ -81,6 +82,8 @@ export function makeContextModal(ctx: ClientCtx, kit: ViewKit, settings: Context
     useConversationSurface(surfaceRef, 'modal')
     const loadImage = useMemo(() => imageLoaderOf(ctx, sessionId !== '' ? sessionId : undefined), [ctx, sessionId])
     const openAttachment = useMemo(() => makeAttachmentOpener(ctx, sessionId !== '' ? sessionId : undefined, workspace), [ctx, sessionId, workspace])
+    const previewPath = usePathPreview(ctx, sessionId !== '' ? sessionId : undefined, workspace)
+    const openExternalPath = useFileOpener(ctx)
 
     const historyFace = useHistoryFace()
 
@@ -161,6 +164,8 @@ export function makeContextModal(ctx: ClientCtx, kit: ViewKit, settings: Context
                     session={sessionId !== '' ? sessionId : undefined}
                     workspace={workspace}
                     fetchSkills={readSkillCatalog}
+                    previewPath={previewPath}
+                    openExternalPath={openExternalPath}
                   />
                 </div>
               )}
