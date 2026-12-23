@@ -241,7 +241,7 @@ if (process.env.DSH_BENCH_HISTORY !== '0' && routes.has('/api/dsh-context/histor
       samples.push(result.ms)
       total = value.total
       for (const [index, row] of value.rows.entries()) {
-        const key = part === 'requests' ? String(row.seq) : part === 'events' || part === 'milestones' ? String(row.kind) + ':' + String(row.seq) + ':' + String(row.ord) : String(value.first + index)
+        const key = part === 'requests' ? String(row.seq) : part === 'events' || part === 'milestones' ? `${row.kind}:${row.seq}:${row.ord}` : String(value.first + index)
         if (seen.has(key)) throw new Error(`history ${part} returned duplicate ${key}`)
         seen.add(key)
       }

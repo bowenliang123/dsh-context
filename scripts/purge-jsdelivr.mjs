@@ -48,7 +48,7 @@ for (const arg of args) {
     failed = true
     continue
   }
-  let text = ''
+  let text
   try {
     text = await response.text()
   } catch (error) {

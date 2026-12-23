@@ -564,10 +564,10 @@ describe('attribution', () => {
     test('forwards registration options and keeps the disposer attribution', async () => {
       const app = new Context()
       const seen: unknown[][] = []
-      let receiver: unknown
+      const receiverRef: { value: unknown } = { value: undefined }
       const fake = {
         register(this: unknown, ...args: unknown[]) {
-          receiver = this
+          receiverRef.value = this
           seen.push(args)
           return () => {}
         },
@@ -583,7 +583,7 @@ describe('attribution', () => {
         },
       })
       assert.deepEqual(seen, [[{ name: 'gated' }, { when }]], 'the definition and its registration options both reach the original')
-      assert.equal(receiver, fake, 'the original register keeps its receiver')
+      assert.equal(receiverRef.value, fake, 'the original register keeps its receiver')
       assert.equal(attribution.ownerOf('gated'), 'gated-provider')
       release?.()
       assert.equal(attribution.ownerOf('gated'), undefined, 'the forwarded call still returns the wrapped disposer')

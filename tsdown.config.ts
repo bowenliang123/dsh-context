@@ -8,8 +8,22 @@ import { Scanner } from '@tailwindcss/oxide'
 import { transform } from 'lightningcss'
 import { defineConfig } from 'tsdown'
 
+interface PkgMeta {
+  name: string
+  version: string
+  description: string
+  author: string
+  license: string
+  homepage: string
+  dsh?: { client?: { external?: string[] } }
+  dependencies?: Record<string, string>
+  peerDependencies?: Record<string, string>
+  optionalDependencies?: Record<string, string>
+  repository?: { url?: string }
+}
+
 // Read from cwd: the config file's own URL is not guaranteed to sit at the package root under every loader.
-const pkg = JSON.parse(readFileSync(join(process.cwd(), 'package.json'), 'utf8'))
+const pkg = JSON.parse(readFileSync(join(process.cwd(), 'package.json'), 'utf8')) as PkgMeta
 
 // Prepended to every built JS artifact, and read per build so `tsdown --watch` rebuilds pick up new commits; each line degrades to omission when git is unavailable.
 interface GitState {
@@ -240,11 +254,7 @@ export default defineConfig([
       'import.meta.env.MODE': JSON.stringify(NODE_ENV),
       'import.meta.env': JSON.stringify({ MODE: NODE_ENV }),
       __DSH_CTX_VERSION__: JSON.stringify(pkg.version),
-      __DSH_CTX_REPO__: JSON.stringify(
-        String((pkg.repository && pkg.repository.url) || '')
-          .replace(/^git\+/, '')
-          .replace(/\.git$/, ''),
-      ),
+      __DSH_CTX_REPO__: JSON.stringify((pkg.repository?.url ?? '').replace(/^git\+/, '').replace(/\.git$/, '')),
     },
     // Top-level `banner` routes to rolldown's postBanner, which lands after minification, so the header comment keeps its formatting.
     banner: () => ({ js: artifactBanner() }),
@@ -256,7 +266,7 @@ export default defineConfig([
         resolveId(source: string, importer: string | undefined) {
           if (!source.endsWith('.svg?raw')) return null
           const target = source.slice(0, -'?raw'.length)
-          return importer === undefined ? target : resolvePath(dirname(importer), target) + '?raw'
+          return importer === undefined ? target : `${resolvePath(dirname(importer), target)}?raw`
         },
         load(id: string) {
           if (!id.endsWith('.svg?raw')) return null

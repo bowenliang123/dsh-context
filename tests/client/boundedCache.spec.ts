@@ -361,18 +361,18 @@ describe('boundedCache', () => {
 
   describe('ttl timer receiver', () => {
     test('calls unref on the timer object itself, never as a detached function', () => {
+      const receiverRef: { value: unknown } = { value: 'unset' }
       const fake = {
         unref(this: unknown): void {
-          receiver = this
+          receiverRef.value = this
         },
       }
-      let receiver: unknown = 'unset'
       const real = globalThis.setTimeout
       vi.stubGlobal('setTimeout', () => fake as unknown as ReturnType<typeof setTimeout>)
       try {
         const cache = new BoundedCache<string, number>({ maxEntries: 4, ttlMs: 1_000 })
         cache.set('a', 1)
-        assert.equal(receiver, fake, 'unref runs with its timer as receiver')
+        assert.equal(receiverRef.value, fake, 'unref runs with its timer as receiver')
       } finally {
         vi.stubGlobal('setTimeout', real)
       }
