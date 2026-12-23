@@ -8,6 +8,7 @@ import type { Translate } from '../i18n'
 import { subscribeInvalidations } from '../invalidation'
 import { nameColorOf } from '../nameColor'
 import { IconAgentPreset, IconApi, IconCompareSplit, IconData, IconSparkle } from '../primitives'
+import { ptcNotesOf } from '../ptcNotes'
 import { type ClientCtx } from '../services'
 import type { ViewKit } from '../viewkit'
 import { useElementSize } from './useElementMetrics'
@@ -185,6 +186,9 @@ interface StatsContextProps {
   onCommandMore?: () => void
   onEventsClick?: (kind: StatsEventKind | null) => void
   toolCalls?: number
+  ptcRuns?: number
+  ptcInnerCalls?: number
+  ptcIncomplete?: boolean
   files: { reads: number; writes: number; searches: number; images: number }
   tools: readonly (readonly [string, number])[]
   commands?: { runs: number; top: readonly (readonly [string, number])[] }
@@ -403,6 +407,7 @@ export function makeStatsContext(kit: ViewKit, useSubagentCost: (sessionId: stri
     }
     const ioTotal = (props.humanInputs ?? 0) + props.files.reads + props.files.writes + props.files.searches + props.files.images
     const toolTotal = props.toolCalls ?? props.tools.reduce((sum, [, n]) => sum + n, 0)
+    const ptcNotes = ptcNotesOf(t, fmt, props.ptcRuns, props.ptcInnerCalls, props.ptcIncomplete === true)
     const commandTop = props.commands?.top ?? []
     const chip = (key: string, label: string, value: number, color: string, opts: { title?: string; tip?: ReactNode; jump: StatsJump }): ReactElement => {
       const wire = jumpWire(opts.jump, opts.tip === undefined)
@@ -564,6 +569,12 @@ export function makeStatsContext(kit: ViewKit, useSubagentCost: (sessionId: stri
                 {t('stats.toolCalls')}
               </span>
               <b className="lc-ledger-total">{fmt(toolTotal)}</b>
+              {ptcNotes.program !== undefined || ptcNotes.warning !== undefined ? (
+                <span className="lc-ledger-note">
+                  {ptcNotes.program !== undefined ? <span>{ptcNotes.program}</span> : null}
+                  {ptcNotes.warning !== undefined ? <span className="lc-ledger-note-warn">{ptcNotes.warning}</span> : null}
+                </span>
+              ) : null}
             </div>
             <ChipLane
               items={props.tools}

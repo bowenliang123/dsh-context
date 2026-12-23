@@ -78,7 +78,7 @@ describe('request-time daily ledger', () => {
     assert.equal(Object.keys(state.timingDays ?? {}).length, 1)
   })
 
-  test('unreadable client instants never create daily buckets', () => {
+  test('unreadable native instants never create daily buckets while unstarted inner settles book on their settle day', () => {
     const missing = driveTimeline([toolCall(1, { callId: 'c', name: 'read', time: Number.NaN }), toolResult(2, { callId: 'c', content: text('ok'), time: 5_000 })]).state
     assert.equal(missing.timing?.toolCalls, 1)
     assert.equal(missing.timingDays, undefined)
@@ -96,6 +96,8 @@ describe('request-time daily ledger', () => {
       codeDispatch(2, { rootCallId: 'r', subCallId: 's', name: 'read', time: 1_000 }),
     ]).state
     assert.equal(unreadable.timing?.toolCalls, 1)
-    assert.equal(unreadable.timingDays, undefined)
+    assert.equal(unreadable.timing?.toolsMs, 0)
+    assert.equal(unreadable.timingDays?.['1970-01-01']?.toolCalls, 1)
+    assert.equal(unreadable.timingDays?.['1970-01-01']?.toolsMs, 0)
   })
 })

@@ -239,6 +239,7 @@ describe('fold-retention', () => {
       const withCatalog = { ...base, surface: [{ seq: 1, cat: 'skill' as const, tokens: 1, catalog: [{ name: 'pdf', description: 'Handle PDFs' }] }] }
       const withoutCatalog = { ...base, surface: [{ seq: 1, cat: 'skill' as const, tokens: 1 }] }
       assert.ok(stateBytesOf(withCatalog) > stateBytesOf(withoutCatalog))
+      assert.ok(stateBytesOf({ ...base, pendingCodeRoots: { sub: 'root' } }) > stateBytesOf({ ...base }))
     })
   })
 

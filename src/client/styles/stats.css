@@ -52,7 +52,7 @@
 .lc-ledger { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 28px; align-items: start; min-width: 0; }
 .lc-core { grid-area: 1 / 1 / 2 / 3; }
 .lc-ledger-in-head { grid-area: 2 / 1 / 3 / 2; }
-.lc-ledger-out-head { grid-area: 2 / 2 / 3 / 3; }
+.lc-ledger-out-head { grid-area: 2 / 2 / 3 / 3; flex-wrap: wrap; }
 .lc-ledger-in-chips { grid-area: 3 / 1 / 4 / 2; }
 .lc-ledger-out-chips { grid-area: 3 / 2 / 4 / 3; }
 .lc-ledger-in-head2 { grid-area: 4 / 1 / 5 / 2; }
@@ -77,6 +77,8 @@ button.lc-ledger-cost-row { appearance: none; border: 0; padding: 0; background:
 .lc-ledger-label { color: var(--dsw-alias-label-primary); font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .lc-ledger-label .lc-pi-labelicon { color: var(--dsw-alias-label-secondary); }
 .lc-ledger-total { flex: none; margin-left: auto; color: var(--dsw-alias-label-primary); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.lc-ledger-note { flex: 1 0 100%; display: flex; flex-direction: column; gap: 2px; font-size: 10.5px; font-weight: 400; line-height: 1.4; color: var(--dsw-alias-label-secondary); overflow-wrap: anywhere; }
+.lc-ledger-note-warn { color: var(--dsw-alias-state-warn-primary); }
 .lc-ledger-chips { display: flex; flex-wrap: wrap; gap: 3px; min-width: 0; align-self: start; position: relative; align-content: start; }
 .lc-ledger-in-body2 { min-height: 21px; flex-wrap: nowrap; }
 .lc-ledger-out-chips { flex-wrap: nowrap; }

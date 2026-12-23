@@ -6,6 +6,7 @@ import type { ActivityDay, ActivityTally, ContextActivity } from '../shared/type
 import { dispatchedSkillOf, skillNameOf } from './fold'
 import { addBilledUsage, copyCostUsage, durOf, tokenCountOf, type BilledUsage, type UsageLike } from './foldMetering'
 import type { WiredProjection } from './projection'
+import { canonicalPtcEventType, countableToolName, nonEmptyStringOf, ptcRootCallIdOf, ptcSubCallIdOf } from './ptcEvents'
 import { costUsageSchema } from './timeline'
 
 const MAX_KEPT_DAYS = 400
@@ -151,13 +152,35 @@ function bookToolResult(state: ActivityState, callId: string, end: number): Acti
   if (starts === undefined || start === undefined) return state
   const byKey: Record<string, ActivityDay | undefined> = state.days
   const day = byKey[start.day]
-  const timed = start.transport === true ? state : withDayPatch(state, start.day, { toolCalls: (day?.toolCalls ?? 0) + 1, toolsMs: (day?.toolsMs ?? 0) + durOf(start.start, end) })
+  const name = start.name
+  const countable = start.transport !== true && name !== undefined && countableToolName(name)
+  const timed = countable ? withDayPatch(state, start.day, { toolCalls: (day?.toolCalls ?? 0) + 1, toolsMs: (day?.toolsMs ?? 0) + durOf(start.start, end) }) : state
   const kept = Object.fromEntries(Object.entries(starts).filter(([id]) => id !== callId))
   const next = { ...timed }
   if (Object.keys(kept).length > 0) next.toolStarts = kept
   else delete next.toolStarts
-  if (start.name === undefined) return next
-  return withTally(next, start.day, 'tools', start.name, Number.isFinite(end) ? end : start.start, MAX_TOOLS_PER_DAY)
+  if (!countable) return next
+  return withTally(next, start.day, 'tools', name, Number.isFinite(end) ? end : start.start, MAX_TOOLS_PER_DAY)
+}
+
+function bookInnerSettle(state: ActivityState, subCallId: string, rootCallId: string | undefined, name: string | undefined, end: number): ActivityState {
+  const start = toolStartOf(state, subCallId)
+  let working = rootCallId !== undefined ? markTransport(state, rootCallId) : state
+  if (start !== undefined) {
+    const kept = Object.fromEntries(Object.entries(working.toolStarts ?? {}).filter(([id]) => id !== subCallId))
+    const next: ActivityState = { ...working }
+    if (Object.keys(kept).length > 0) next.toolStarts = kept
+    else delete next.toolStarts
+    working = next
+  }
+  const key = start?.day ?? dayKeyOf(end)
+  if (key === null || name === undefined || !countableToolName(name)) return working
+  const dur = start !== undefined ? durOf(start.start, end) : 0
+  const time = Number.isFinite(end) ? end : (start?.start ?? 0)
+  const byKey: Record<string, ActivityDay | undefined> = working.days
+  const day = byKey[key]
+  const patched = withDayPatch(working, key, { toolCalls: (day?.toolCalls ?? 0) + 1, toolsMs: (day?.toolsMs ?? 0) + dur })
+  return withTally(patched, key, 'tools', name, time, MAX_TOOLS_PER_DAY)
 }
 
 function bookSkillLoad(state: ActivityState, name: string, time: number): ActivityState {
@@ -236,21 +259,21 @@ export function applyActivity(state: ActivityState, event: SessionEvent): Activi
     if (pending.includes(callId)) return next
     return { ...next, skillCalls: [...pending, callId].slice(-MAX_PENDING_SKILL_CALLS) }
   }
-  const eventType: string = event.type
+  const eventType = canonicalPtcEventType(event.type)
   if (eventType === 'tool/ptc-dispatch-start') {
-    const data = event.data as { parentCallId?: unknown; subCallId?: unknown; name?: unknown; arguments?: unknown } | null | undefined
-    const subCallId = typeof data?.subCallId === 'string' && data.subCallId !== '' ? data.subCallId : undefined
-    const name = typeof data?.name === 'string' && data.name !== '' ? data.name : undefined
-    const parentCallId = typeof data?.parentCallId === 'string' && data.parentCallId !== '' ? data.parentCallId : undefined
+    const data = event.data as { rootCallId?: unknown; parentCallId?: unknown; subCallId?: unknown; name?: unknown; arguments?: unknown } | null | undefined
+    const subCallId = ptcSubCallIdOf(data)
+    const name = nonEmptyStringOf(data?.name)
+    const transportId = ptcRootCallIdOf(data)
     const started = subCallId === undefined ? state : withToolStart(state, subCallId, name, event.time)
-    const marked = subCallId !== undefined && parentCallId !== undefined && toolStartOf(started, subCallId) !== undefined ? markTransport(started, parentCallId) : started
+    const marked = subCallId !== undefined && transportId !== undefined && toolStartOf(started, subCallId) !== undefined ? markTransport(started, transportId) : started
     return bookCommandRun(marked, name, data?.arguments, event.time)
   }
   if (eventType === 'tool/ptc-dispatch') {
-    const data = event.data as { subCallId?: unknown; name?: unknown; arguments?: unknown; isError?: unknown; content?: unknown } | null | undefined
-    const subCallId = typeof data?.subCallId === 'string' && data.subCallId !== '' ? data.subCallId : undefined
-    const name = typeof data?.name === 'string' && data.name !== '' ? data.name : undefined
-    const next = subCallId === undefined ? state : bookToolResult(state, subCallId, event.time)
+    const data = event.data as { rootCallId?: unknown; parentCallId?: unknown; subCallId?: unknown; name?: unknown; arguments?: unknown; isError?: unknown; content?: unknown } | null | undefined
+    const subCallId = ptcSubCallIdOf(data)
+    const name = nonEmptyStringOf(data?.name)
+    const next = subCallId === undefined ? state : bookInnerSettle(state, subCallId, ptcRootCallIdOf(data), name, event.time)
     if (name !== 'skill' || data?.isError === true) return next
     const loaded = dispatchedSkillOf(data)
     return loaded === '' ? next : bookSkillLoad(next, loaded, event.time)
@@ -297,7 +320,7 @@ export function applyActivity(state: ActivityState, event: SessionEvent): Activi
   return newTurn ? { ...next, lastTurn: turn } : next
 }
 
-export const ACTIVITY_STATE_VERSION = 8
+export const ACTIVITY_STATE_VERSION = 9
 
 export function createContextActivityDefinition(): WiredProjection<'contextActivity', ActivityState> {
   return {

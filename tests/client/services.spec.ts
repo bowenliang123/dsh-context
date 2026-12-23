@@ -223,12 +223,24 @@ describe('timelineOf', () => {
       assert.ok(!('maxOutputTokens' in capped), String(maxOutputTokens))
     }
 
-    const scalars = timelineOf({ current: 1, images: 3, toolCalls: 2, humanInputs: 5, surfaceFloor: 10, archiveFloor: 4, droppedNodes: 4 })
+    const scalars = timelineOf({ current: 1, images: 3, toolCalls: 2, ptcRuns: 32, ptcInnerCalls: 98, ptcIncomplete: true, humanInputs: 5, surfaceFloor: 10, archiveFloor: 4, droppedNodes: 4 })
     assert.ok(scalars !== null)
     assert.deepEqual([scalars.images, scalars.toolCalls, scalars.humanInputs, scalars.surfaceFloor, scalars.archiveFloor, scalars.droppedNodes], [3, 2, 5, 10, 4, 4])
-    const droppedScalars = timelineOf({ current: 1, images: 'n', toolCalls: {}, humanInputs: 'x', surfaceFloor: null, archiveFloor: true, droppedNodes: 'x' })
+    assert.deepEqual([scalars.ptcRuns, scalars.ptcInnerCalls, scalars.ptcIncomplete], [32, 98, true])
+    const droppedScalars = timelineOf({
+      current: 1,
+      images: 'n',
+      toolCalls: {},
+      ptcRuns: -1,
+      ptcInnerCalls: 'x',
+      ptcIncomplete: 'yes',
+      humanInputs: 'x',
+      surfaceFloor: null,
+      archiveFloor: true,
+      droppedNodes: 'x',
+    })
     assert.ok(droppedScalars !== null)
-    for (const key of ['images', 'toolCalls', 'humanInputs', 'surfaceFloor', 'archiveFloor']) assert.ok(!(key in droppedScalars), key)
+    for (const key of ['images', 'toolCalls', 'ptcRuns', 'ptcInnerCalls', 'ptcIncomplete', 'humanInputs', 'surfaceFloor', 'archiveFloor']) assert.ok(!(key in droppedScalars), key)
     assert.equal(droppedScalars.droppedNodes, 0)
   })
 

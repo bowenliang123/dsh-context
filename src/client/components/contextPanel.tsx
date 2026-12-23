@@ -6,6 +6,7 @@ import { sessionsFaceOf, subagentListOf } from '../agentTree'
 import { headlineOf } from '../headline'
 import { panelFlagsOf, panelHeadRows, panelShownRowsOf, panelStepsOf, PANEL_STEP_COUNT, readPanelRecent, type PanelHeadRows } from '../panelSeries'
 import { IconChevronRightRegular, IconChevronUpRegular } from '../primitives'
+import { ptcNotesOf } from '../ptcNotes'
 import { reducedMotion } from '../revealScroll'
 import { contextBreakdownOf, contextPressureOf, conversationBySeqOf, conversationNodesOf, projectionOf, timelineOf, workspaceOf, type ClientCtx, type SessionStandardProps } from '../services'
 import { useShadowWatch } from '../shadowWatch'
@@ -168,7 +169,7 @@ export function makeContextSection(ctx: ClientCtx, kit: ViewKit): (props: Contex
     const subagents = useSubagentList(ctx, sessionId)
     const tools = useMemo(() => panelTallyOf(data?.toolTally), [data?.toolTally])
     const commands = useMemo(() => panelTallyOf(data?.programTally), [data?.programTally])
-    const toolCallTotal = data?.toolTally === undefined ? (data?.toolCalls ?? 0) : tools.total
+    const toolCallTotal = data?.toolCalls ?? tools.total
     const activeStat = hoveredStat ?? focusedStat
     useEffect(() => {
       if (activeStat === null) return
@@ -301,6 +302,7 @@ export function makeContextSection(ctx: ClientCtx, kit: ViewKit): (props: Contex
       const { head, rows: entryRows } = flagRowsOf(group)
       return [head, ...entryRows, t('timeline.ms.open')].join('. ')
     }
+    const ptcNotes = ptcNotesOf(t, fmt, data.ptcRuns, data.ptcInnerCalls, data.ptcIncomplete === true)
     return (
       <div ref={attachSection} className={`lc-psec${folded ? ' lc-psec-folded' : ''}`} data-lc-panel-context="">
         <button type="button" className="lc-psec-current" onClick={openView('current')} aria-label={t('overview.title')}>
@@ -450,7 +452,7 @@ export function makeContextSection(ctx: ClientCtx, kit: ViewKit): (props: Contex
             <div className="lc-psec-foot-body">
               <ContextPanelStat
                 label={t('panel.tools')}
-                value={fmt(data.toolCalls ?? 0)}
+                value={fmt(toolCallTotal)}
                 separator
                 topRef={plotRef}
                 onOpen={openView('tools')}
@@ -470,11 +472,14 @@ export function makeContextSection(ctx: ClientCtx, kit: ViewKit): (props: Contex
                 tip={{
                   kind: 'tally',
                   title: t('stats.toolCalls'),
+                  calls: true,
                   items: data.toolTally === undefined ? '—' : fmt(tools.rows.length + tools.rest),
                   total: fmt(toolCallTotal),
                   empty: toolCallTotal > 0 ? t('stats.toolsMoreTip') : t('stats.laneEmpty'),
                   rows: tools.rows,
                   rest: tools.rest,
+                  ...(ptcNotes.program !== undefined ? { program: ptcNotes.program } : {}),
+                  ...(ptcNotes.warning !== undefined ? { warning: ptcNotes.warning } : {}),
                 }}
               />
               <ContextPanelStat

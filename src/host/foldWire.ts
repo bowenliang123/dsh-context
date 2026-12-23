@@ -12,10 +12,8 @@ export function serveCommand(rec: CommandStateRecord): CommandRecord {
 
 function headFieldsOf(state: TimelineState, skillNames: string[]): Snapshot {
   let images = 0
-  let toolCalls = 0
   for (const node of state.surface) {
     if (node.imgs !== undefined) images += node.imgs
-    if (node.cat === 'tool' || (node.cat === 'skill' && node.tool !== undefined)) toolCalls++
   }
   const result: Snapshot = {
     ok: true,
@@ -26,7 +24,10 @@ function headFieldsOf(state: TimelineState, skillNames: string[]): Snapshot {
     ...(state.maxOutputTokens !== undefined ? { maxOutputTokens: state.maxOutputTokens } : {}),
     current: currentContextOf(state),
     images,
-    toolCalls,
+    toolCalls: state.toolCalls ?? 0,
+    ...(state.ptcRuns !== undefined ? { ptcRuns: state.ptcRuns } : {}),
+    ...(state.ptcInnerCalls !== undefined ? { ptcInnerCalls: state.ptcInnerCalls } : {}),
+    ...(state.ptcIncomplete === true ? { ptcIncomplete: true } : {}),
     ...(state.toolTally === undefined ? {} : { toolTally: { ...state.toolTally } }),
     ...(state.programTally === undefined ? {} : { programTally: { ...state.programTally } }),
     ...(skillNames.length > 0 ? { skillNames } : {}),

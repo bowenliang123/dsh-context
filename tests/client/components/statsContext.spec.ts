@@ -164,6 +164,48 @@ describe('StatsContext', () => {
     await m.unmount()
   })
 
+  test('separates PTC program runs from actual tool totals and flags unrecoverable inner calls visibly', async () => {
+    const clean = await mount(
+      h(StatsContext, {
+        counts: NO_COUNTS,
+        files: NO_FILES,
+        toolCalls: 98,
+        ptcRuns: 32,
+        ptcInnerCalls: 98,
+        tools: [
+          ['read', 51],
+          ['grep', 36],
+          ['glob', 9],
+          ['fl_bash', 2],
+        ],
+        locale: 'en',
+      }),
+    )
+    await flush()
+    assertElementText(clean.container, '.lc-ledger-out-head .lc-ledger-total', '98')
+    assertElementText(clean.container, '.lc-ledger-out-head .lc-ledger-note', '32 program runs, 98 inner tool calls')
+    assertElementCount(clean.container, '.lc-ledger-note-warn', 0)
+    assert.deepEqual(chipsOf(query(clean.container, '.lc-ledger-out-chips')), ['read51', 'grep36', 'glob9', 'fl_bash2'])
+    await clean.unmount()
+
+    const incompleteOnly = await mount(h(StatsContext, { counts: NO_COUNTS, files: NO_FILES, toolCalls: 32, ptcRuns: 0, ptcIncomplete: true, tools: [['run_code', 32]], locale: 'en' }))
+    await flush()
+    assertElementText(incompleteOnly.container, '.lc-ledger-out-head .lc-ledger-total', '32')
+    assertElementText(incompleteOnly.container, '.lc-ledger-note-warn', 'Inner tool calls are not fully recorded in this log and cannot be fully reconstructed')
+    assertElementCount(incompleteOnly.container, '.lc-ledger-note > span', 1)
+    await incompleteOnly.unmount()
+
+    const both = await mount(h(StatsContextZh, { counts: NO_COUNTS, files: NO_FILES, toolCalls: 10, ptcRuns: 2, ptcInnerCalls: 10, ptcIncomplete: true, tools: [['read', 10]], locale: 'zh' }))
+    await flush()
+    assertElementTexts(both.container, '.lc-ledger-note > span', ['2 次程序运行，内部 10 次工具调用', '内层工具派发记录不全，无法完整还原内层工具统计'])
+    await both.unmount()
+
+    const plain = await mount(h(StatsContext, { counts: NO_COUNTS, files: NO_FILES, toolCalls: 3, tools: [['read', 3]], locale: 'en' }))
+    await flush()
+    assertElementCount(plain.container, '.lc-ledger-note', 0)
+    await plain.unmount()
+  })
+
   test('absent counters and cost degrade to zeros and dimmed chips', async () => {
     const m = await mount(h(StatsContext, { counts: NO_COUNTS, files: NO_FILES, tools: [], locale: 'en' }))
     await flush()

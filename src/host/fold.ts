@@ -44,6 +44,7 @@ import {
   isInjection,
   toolCallNames,
 } from './pricing'
+import { canonicalPtcEventType, countableToolName, ptcRootCallIdOf, ptcSubCallIdOf } from './ptcEvents'
 import { addCallTimingDay, addDecodeTimingDay, addRequestTokens, addStepTimingDay, addToolRunTimingDay, type RequestTokenUsage } from './requestLedger'
 
 function bumpDetailRev(st: TimelineState): void {
@@ -88,6 +89,32 @@ function tallyName(map: Record<string, number> | undefined, name: string): Recor
 function tallyTool(st: TimelineState, name: string): void {
   const next = tallyName(st.toolTally, name)
   if (next !== undefined) st.toolTally = next
+}
+
+function countTool(st: TimelineState, name: string): void {
+  tallyTool(st, name)
+  st.toolCalls = (st.toolCalls ?? 0) + 1
+}
+
+function canMarkTransport(state: TimelineState, id: string | undefined): id is string {
+  return id !== undefined && id !== '' && Object.hasOwn(state.callNames, id) && state.callNames[id].transport !== true
+}
+
+function markTransportOnce(s: TimelineState, state: TimelineState, id: string | undefined): void {
+  if (!canMarkTransport(state, id)) return
+  s.callNames = { ...s.callNames, [id]: { ...s.callNames[id], transport: true } }
+  s.ptcRuns = (state.ptcRuns ?? 0) + 1
+}
+
+function dropPendingStarts(s: TimelineState, state: TimelineState, ids: ReadonlySet<string>): void {
+  const keptStarts: Record<string, number> = {}
+  for (const [key, value] of Object.entries(state.pendingCodeStarts ?? {})) if (!ids.has(key)) keptStarts[key] = value
+  const keptRoots: Record<string, string> = {}
+  for (const [key, value] of Object.entries(state.pendingCodeRoots ?? {})) if (!ids.has(key)) keptRoots[key] = value
+  if (Object.keys(keptStarts).length > 0) s.pendingCodeStarts = keptStarts
+  else delete s.pendingCodeStarts
+  if (Object.keys(keptRoots).length > 0) s.pendingCodeRoots = keptRoots
+  else delete s.pendingCodeRoots
 }
 
 function tallyPrograms(st: TimelineState, tool: Parameters<typeof commandProgramsOf>[0], cmd: string): void {
@@ -176,7 +203,7 @@ function applySurface(st: TimelineState, ev: SurfaceEventLike, type: string, mes
     const toolEntry = typeof srcId === 'string' && Object.hasOwn(st.callNames, srcId) ? st.callNames[srcId] : undefined
     if (toolEntry !== undefined) {
       node.tool = toolEntry.name
-      if (toolEntry.transport !== true) {
+      if (toolEntry.transport !== true && countableToolName(toolEntry.name)) {
         const timing = ensureTiming(st)
         const dur = durOf(toolEntry.start, ev.time)
         timing.toolsMs += dur
@@ -317,7 +344,7 @@ function applyTimelineEvent(state: TimelineState, event: TimelineEvent, bounds: 
 
   const data = event.data
   try {
-    switch (event.type) {
+    switch (canonicalPtcEventType(event.type)) {
       case 'request/header': {
         const header = (data?.header ?? {}) as { tools?: unknown[]; config?: { model?: unknown; provider?: unknown; reasoningEffort?: unknown; maxTokens?: unknown } }
         const tools = Array.isArray(header.tools) ? header.tools : []
@@ -437,11 +464,10 @@ function applyTimelineEvent(state: TimelineState, event: TimelineEvent, bounds: 
         break
       }
       case 'tool/ptc-dispatch-start': {
-        const rootCallId = data?.rootCallId
-        const parentCallId = data?.parentCallId
-        const subCallId = data?.subCallId
+        const rootKey = ptcRootCallIdOf(data)
+        const subKey = ptcSubCallIdOf(data)
         const name = typeof data?.name === 'string' ? data.name : undefined
-        if (typeof rootCallId !== 'string' || typeof subCallId !== 'string') return state
+        if (rootKey === undefined || subKey === undefined) return state
         const cmdTool = commandTool(name)
         const parsed = cmdTool === null ? null : commandArgsOf(cmdTool, data?.arguments, bounds.maxCommandChars)
         const pending = state.pendingCodeCmds ?? {}
@@ -449,56 +475,60 @@ function applyTimelineEvent(state: TimelineState, event: TimelineEvent, bounds: 
         for (const k in pending) total += pending[k].length
         const buffered = cmdTool !== null && parsed !== null && total + 1 <= PENDING_CODE_CMDS_MAX
         const starts = state.pendingCodeStarts ?? {}
-        const withStart = Number.isFinite(event.time) ? { ...starts, [subCallId]: event.time } : starts
-        const overCap = Object.keys(withStart).length > PENDING_CODE_STARTS_MAX
-        const bounded = overCap ? Object.fromEntries(Object.entries(withStart).slice(1)) : withStart
-        const transportParent =
-          typeof parentCallId === 'string' && Object.hasOwn(state.callNames, parentCallId) && state.callNames[parentCallId].transport !== true && Object.hasOwn(bounded, subCallId)
-            ? parentCallId
-            : undefined
-        if (!buffered && transportParent === undefined && bounded === starts) return state
+        const withStart = Number.isFinite(event.time) && event.time >= 0 ? { ...starts, [subKey]: event.time } : starts
+        const entries = Object.entries(withStart)
+        const overCap = entries.length > PENDING_CODE_STARTS_MAX
+        const bounded = overCap ? Object.fromEntries(entries.slice(1)) : withStart
+        const candidateRoot = Object.hasOwn(bounded, subKey) && canMarkTransport(state, rootKey) ? rootKey : undefined
+        if (!buffered && candidateRoot === undefined && bounded === starts) return state
         const s = ensure(buffered && bounds.headOnly === true ? ['commandCalls'] : [])
-        if (bounded !== starts) s.pendingCodeStarts = bounded
-        if (transportParent !== undefined) s.callNames = { ...state.callNames, [transportParent]: { ...state.callNames[transportParent], transport: true } }
+        if (bounded !== starts) {
+          s.pendingCodeStarts = bounded
+          const nextRoots = { ...(state.pendingCodeRoots ?? {}), [subKey]: rootKey }
+          s.pendingCodeRoots = overCap ? Object.fromEntries(Object.entries(nextRoots).filter(([key]) => key !== entries[0][0])) : nextRoots
+        }
+        markTransportOnce(s, state, candidateRoot)
         if (!buffered) break
-        const rec: CommandStateRecord = commandRecordOf({ seq: event.seq, time: event.time, tool: cmdTool, parsed, codeMode: true, call: subCallId }, bounds.headOnly === true)
+        const rec: CommandStateRecord = commandRecordOf({ seq: event.seq, time: event.time, tool: cmdTool, parsed, codeMode: true, call: subKey }, bounds.headOnly === true)
         if (parsed.background === true) bumpBg(s)
         tallyPrograms(s, cmdTool, parsed.cmd)
-        if (bounds.headOnly === true) noteCommandCall(s, subCallId)
-        s.pendingCodeCmds = { ...pending, [rootCallId]: [...(pending[rootCallId] ?? []), rec] }
+        if (bounds.headOnly === true) noteCommandCall(s, subKey)
+        s.pendingCodeCmds = { ...pending, [rootKey]: [...(pending[rootKey] ?? []), rec] }
         break
       }
       case 'tool/ptc-dispatch': {
-        const rootCallId = data?.rootCallId
+        const rootKey = ptcRootCallIdOf(data)
+        const subKey = ptcSubCallIdOf(data)
+        if (rootKey === undefined || subKey === undefined) return state
         const name = data?.name
-        if (typeof rootCallId !== 'string' || typeof name !== 'string') return state
-        const subCallId = data?.subCallId
+        const toolName = typeof name === 'string' ? name : undefined
         const starts = state.pendingCodeStarts
-        const start = typeof subCallId === 'string' && starts !== undefined && Object.hasOwn(starts, subCallId) ? starts[subCallId] : undefined
-        const bufferedCmds = typeof subCallId === 'string' ? state.pendingCodeCmds?.[rootCallId] : undefined
-        const cmdIndex = bufferedCmds?.findIndex(r => r.call === subCallId) ?? -1
+        const start = starts !== undefined && Object.hasOwn(starts, subKey) ? starts[subKey] : undefined
+        const bufferedCmds = state.pendingCodeCmds?.[rootKey]
+        const cmdIndex = bufferedCmds?.findIndex(r => r.call === subKey) ?? -1
         const ops =
-          bounds.headOnly === true
+          bounds.headOnly === true || toolName === undefined
             ? []
-            : opsOfCall({ seq: event.seq, time: event.time, tool: name, argsRaw: opBearingTool(name) ? argsRawOf(data?.arguments) : undefined, err: data?.isError === true })
-        const skill = name === 'skill' && data?.isError !== true ? dispatchedSkillOf(data) : ''
-        const cuaBoundary = cuaBoundaryToMark(state, name)
+            : opsOfCall({ seq: event.seq, time: event.time, tool: toolName, argsRaw: opBearingTool(toolName) ? argsRawOf(data?.arguments) : undefined, err: data?.isError === true })
+        const skill = toolName === 'skill' && data?.isError !== true ? dispatchedSkillOf(data) : ''
+        const cuaBoundary = cuaBoundaryToMark(state, toolName ?? '')
         const s = ensure(cuaBoundary !== null ? ['timing', 'events'] : ['timing'])
-        if (start !== undefined && starts !== undefined && typeof subCallId === 'string') {
+        const outerEntry = Object.hasOwn(state.callNames, rootKey) ? state.callNames[rootKey] : undefined
+        markTransportOnce(s, state, rootKey)
+        if (start !== undefined) dropPendingStarts(s, state, new Set([subKey]))
+        if (toolName !== undefined && countableToolName(toolName)) {
           const timing = ensureTiming(s)
-          const dur = durOf(start, event.time)
+          const dur = start !== undefined ? durOf(start, event.time) : 0
           timing.toolsMs += dur
           timing.toolCalls += 1
-          bumpToolTotals(timing, name, dur)
-          const day = state.callNames[rootCallId]?.day ?? dayKeyOf(start)
+          bumpToolTotals(timing, toolName, dur)
+          const day = start !== undefined ? (outerEntry?.day ?? dayKeyOf(start)) : dayKeyOf(event.time)
           if (day !== null) s.timingDays = addToolRunTimingDay(s.timingDays, day, dur)
-          const kept = Object.fromEntries(Object.entries(starts).filter(([id]) => id !== subCallId))
-          if (Object.keys(kept).length > 0) s.pendingCodeStarts = kept
-          else delete s.pendingCodeStarts
+          countTool(s, toolName)
+          s.ptcInnerCalls = (state.ptcInnerCalls ?? 0) + 1
         }
-        tallyTool(s, name)
         if (skill !== '') noteSkillName(s, skill)
-        if (ops.length > 0) bufferCodeOps(s, rootCallId, ops)
+        if (ops.length > 0) bufferCodeOps(s, rootKey, ops)
         if (bufferedCmds !== undefined && cmdIndex >= 0) {
           const prev = bufferedCmds[cmdIndex]
           const texts = resultTextsOf(data?.content)
@@ -518,7 +548,7 @@ function applyTimelineEvent(state: TimelineState, event: TimelineEvent, bounds: 
           }
           const list = [...bufferedCmds]
           list[cmdIndex] = next
-          s.pendingCodeCmds = { ...state.pendingCodeCmds, [rootCallId]: list }
+          s.pendingCodeCmds = { ...state.pendingCodeCmds, [rootKey]: list }
         }
         if (cuaBoundary !== null) markCuaBoundary(s, cuaBoundary, event.seq, event.time)
         break
@@ -685,6 +715,17 @@ function applyTimelineEvent(state: TimelineState, event: TimelineEvent, bounds: 
         const s = ensure(['surface', 'sums', 'archived', 'events', 'fileOps', 'timing', ...((bufferedCmds?.length ?? 0) > 0 || commandCall ? ['commands' as const] : [])])
         bumpDetailRev(s)
         const node = applySurface(s, event, event.type, toolMsg, bounds)
+        if (typeof srcId === 'string') {
+          const roots = state.pendingCodeRoots
+          let openSubs: string[] | undefined
+          if (roots !== undefined) {
+            for (const key in roots) if (roots[key] === srcId) (openSubs ??= []).push(key)
+          }
+          if (openSubs !== undefined) {
+            s.ptcIncomplete = true
+            dropPendingStarts(s, state, new Set(openSubs))
+          }
+        }
         if (node.tool === ASK_USER_TOOL) s.humanInputs = (s.humanInputs ?? 0) + 1
         if (pendingEntry?.name === ASK_USER_TOOL && state.stepStart !== undefined) s.stepWaits = [...(state.stepWaits ?? []), { start: pendingEntry.start, end: event.time }]
         if (pendingEntry !== undefined) {
@@ -759,7 +800,9 @@ function applyTimelineEvent(state: TimelineState, event: TimelineEvent, bounds: 
             }
           }
         }
-        if ((node.cat === 'tool' || node.cat === 'skill') && node.tool !== undefined && node.tool !== '') tallyTool(s, node.tool)
+        if (pendingEntry !== undefined && pendingEntry.transport !== true && (node.cat === 'tool' || node.cat === 'skill') && node.tool !== undefined && countableToolName(node.tool)) {
+          countTool(s, node.tool)
+        }
         break
       }
       case 'assistant/message': {

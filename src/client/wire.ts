@@ -256,6 +256,8 @@ export function timelineOf(value: unknown): ContextTimeline | null {
   const generatedReasoning = optNumOf(data.generatedReasoning)
   const generatedAnswerTokens = optNumOf(data.generatedAnswerTokens)
   const generatedCallTokens = optNumOf(data.generatedCallTokens)
+  const ptcRuns = optNumOf(data.ptcRuns)
+  const ptcInnerCalls = optNumOf(data.ptcInnerCalls)
   const safe: ContextTimeline = {
     ok: true,
     ...(unsupported !== null ? { unsupported } : {}),
@@ -283,6 +285,9 @@ export function timelineOf(value: unknown): ContextTimeline | null {
     ...(generatedAnswerTokens !== undefined ? { generatedAnswerTokens } : {}),
     ...(generatedCallTokens !== undefined ? { generatedCallTokens } : {}),
     ...(typeof data.toolCalls === 'number' ? { toolCalls: data.toolCalls } : {}),
+    ...(ptcRuns !== undefined ? { ptcRuns } : {}),
+    ...(ptcInnerCalls !== undefined ? { ptcInnerCalls } : {}),
+    ...(data.ptcIncomplete === true ? { ptcIncomplete: true } : {}),
     ...(toolTally !== undefined ? { toolTally } : {}),
     ...(programTally !== undefined ? { programTally } : {}),
     ...(Array.isArray(data.skillNames) ? { skillNames: data.skillNames.filter((name): name is string => typeof name === 'string') } : {}),

@@ -776,6 +776,9 @@ export function makeContextView(ctx: ClientCtx, kit: ViewKit, settings: ContextS
               humanInputs={data.humanInputs}
               answers={data.answers}
               toolCalls={data.toolCalls}
+              ptcRuns={data.ptcRuns}
+              ptcInnerCalls={data.ptcInnerCalls}
+              ptcIncomplete={data.ptcIncomplete}
               files={ioTotals}
               tools={toolTally}
               commands={commandBoard}

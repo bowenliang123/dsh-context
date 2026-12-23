@@ -86,18 +86,19 @@ function ForegroundModal(): ReactElement {
 
 describe('Session panel stat previews', () => {
   test('ranks tools and commands by full-session invocations and replaces native titles', async () => {
-    const m = await mountPanel(head({ toolCalls: 1, toolTally: { read: 12, pwsh: 8, grep: 8, edit: 4, write: 2, glob: 1 }, programTally: { git: 9, pnpm: 7, node: 5, pwsh: 3, python: 2, rg: 1 } }))
+    const m = await mountPanel(head({ toolCalls: 35, toolTally: { read: 12, pwsh: 8, grep: 8, edit: 4, write: 2, glob: 1 }, programTally: { git: 9, pnpm: 7, node: 5, pwsh: 3, python: 2, rg: 1 } }))
     const stats = statsOf(m.container)
     const tips = tipsOf()
     assert.equal(stats.length, 4)
     assert.equal(tips.length, 4)
+    assert.equal(text(stats[0]), '35 Tools')
     assert.ok(stats.every(stat => stat.getAttribute('title') === null))
 
     await hover(stats[0])
     assert.ok(tips[0].classList.contains('lc-bar-tip-on'))
     assert.equal(tips[0].getAttribute('role'), 'tooltip')
     assert.equal(stats[0].getAttribute('aria-describedby'), tips[0].id)
-    assertElementText(tips[0], '.lc-psec-stat-tip-head', 'Tool Calls6 items · 35 runs')
+    assertElementText(tips[0], '.lc-psec-stat-tip-head', 'Tool Calls6 items · 35 calls')
     assertElementCount(tips[0], '.lc-psec-stat-tip-sub', 0)
     assertElementTexts(tips[0], '.lc-psec-rank-name', ['read', 'grep', 'pwsh', 'edit', 'write'])
     assertElementTexts(tips[0], '.lc-psec-rank-meta > b', ['×12', '×8', '×8', '×4', '×2'])
@@ -288,11 +289,44 @@ describe('Session panel stat previews', () => {
     await m.unmount()
   })
 
+  test('counts PTC inner tools in one total and separates program runs and unrecoverable inner logs in the tooltip', async () => {
+    const activeTip = (): HTMLElement => queryAll(document.body, '.lc-psec-stat-tip.lc-bar-tip-on')[0]
+    const m = await mountPanel(head({ toolCalls: 98, ptcRuns: 32, ptcInnerCalls: 98, toolTally: { glob: 9, read: 51, grep: 36, fl_bash: 2 } }))
+    const stats = statsOf(m.container)
+    assert.equal(text(stats[0]), '98 Tools')
+    assertElementCount(m.container, '.lc-psec-stat-warn', 0)
+    await hover(stats[0])
+    assertElementText(activeTip(), '.lc-psec-stat-tip-head', 'Tool Calls4 items · 98 calls')
+    assertElementTexts(activeTip(), '.lc-psec-stat-tip-notes span', ['32 program runs, 98 inner tool calls'])
+    assertElementCount(activeTip(), '.lc-psec-stat-tip-warn', 0)
+    assertElementTexts(activeTip(), '.lc-psec-rank-name', ['read', 'grep', 'glob', 'fl_bash'])
+    await unhover(stats[0])
+    await m.unmount()
+
+    const both = await mountPanel(head({ toolCalls: 98, ptcRuns: 32, ptcInnerCalls: 98, ptcIncomplete: true, toolTally: { read: 98 } }))
+    assertElementText(statsOf(both.container)[0], '.lc-psec-stat-warn', '!')
+    await hover(statsOf(both.container)[0])
+    assertElementTexts(activeTip(), '.lc-psec-stat-tip-notes span', ['32 program runs, 98 inner tool calls', 'Inner tool calls are not fully recorded in this log and cannot be fully reconstructed'])
+    assertElementText(activeTip(), '.lc-psec-stat-tip-warn', 'Inner tool calls are not fully recorded in this log and cannot be fully reconstructed')
+    await unhover(statsOf(both.container)[0])
+    await both.unmount()
+
+    const incompleteOnly = await mountPanel(head({ toolCalls: 5, toolTally: { run_code: 5 }, ptcRuns: 0, ptcIncomplete: true }))
+    await hover(statsOf(incompleteOnly.container)[0])
+    assertElementTexts(activeTip(), '.lc-psec-stat-tip-notes span', ['Inner tool calls are not fully recorded in this log and cannot be fully reconstructed'])
+    await unhover(statsOf(incompleteOnly.container)[0])
+    await incompleteOnly.unmount()
+
+    const fallback = await mountPanel(head({ toolCalls: undefined, toolTally: { read: 3 } }))
+    assert.equal(text(statsOf(fallback.container)[0]), '3 Tools')
+    await fallback.unmount()
+  })
+
   test('describes missing detail fields without contradicting a nonzero total', async () => {
     const m = await mountPanel(head())
     const stats = statsOf(m.container)
     const tips = tipsOf()
-    const summaries = ['Tool Calls— items · 35 runs', 'Command Executions— items · 27 runs']
+    const summaries = ['Tool Calls— items · 35 calls', 'Command Executions— items · 27 runs']
     for (const index of [0, 1, 2]) {
       await hover(stats[index])
       if (index < summaries.length) assertElementText(tips[index], '.lc-psec-stat-tip-head', summaries[index])

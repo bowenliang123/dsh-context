@@ -27,7 +27,7 @@ describe('activity', () => {
     test('the definition contract holds and both schemas accept every folded field', () => {
       const def = createContextActivityDefinition()
       assert.equal(def.key, 'contextActivity')
-      assert.equal(def.stateVersion, 8, 'the PTC dispatch pair books its own tool run and skill load over the transport row; 8 re-buckets DeepSeek-family ids under any provider')
+      assert.equal(def.stateVersion, 9, '8 re-buckets DeepSeek-family ids under any provider; 9 drops transport envelopes from day tools and books named inner settles without a retained start')
       assert.deepEqual(def.init(), { days: {} })
       let state = applyActivity(def.init(), requestHeader('deepseek-v4', 'deepseek-official'))
       state = applyActivity(state, stepStart(at(0)))
@@ -444,7 +444,7 @@ describe('activity', () => {
   }
 
   describe('applyActivity: the per-tool table', () => {
-    test('a paired result books its tool name on the step day; a nameless call books only the run count', () => {
+    test('a paired result books its tool name on the step day; a nameless call books nothing', () => {
       let state = applyActivity({ days: {} }, stepStart(at(0)))
       state = applyActivity(state, toolCall(at(0), 'c1', 'read'))
       state = applyActivity(state, toolResultAt(at(0) + 500, 'c1'))
@@ -458,8 +458,8 @@ describe('activity', () => {
       assert.deepEqual(day.tools, { read: { n: 2, last: at(0) + 900 }, grep: { n: 1, last: at(0) + 1000 } })
 
       const nameless = applyActivity(applyActivity({ days: {} }, toolCall(at(0), 'c9', 7)), toolResultAt(at(0), 'c9'))
-      assert.equal(nameless.days['2026-01-01'].toolCalls, 1)
-      assert.equal(nameless.days['2026-01-01'].tools, undefined)
+      assert.deepEqual(nameless.days, {})
+      assert.equal(nameless.toolStarts, undefined)
     })
 
     test('an unreadable result time keeps the start instant as the last stamp', () => {
@@ -551,7 +551,7 @@ describe('activity', () => {
       const day = state.days['2026-01-01']
       assert.equal(day.toolCalls, 1, 'the inner dispatch counts, not the transport envelope')
       assert.equal(day.toolsMs, 1_500)
-      assert.deepEqual(day.tools, { read: { n: 1, last: at(0) + 2_500 }, run_code: { n: 1, last: at(0) + 6_000 } })
+      assert.deepEqual(day.tools, { read: { n: 1, last: at(0) + 2_500 } })
       assert.equal(state.toolStarts, undefined, 'both pending starts were consumed')
     })
 
@@ -614,12 +614,82 @@ describe('activity', () => {
         ptcDispatch(at(0), null),
         ptcDispatch(at(0), {}),
         ptcDispatch(at(0), { name: 'read' }),
-        ptcDispatch(at(0), { subCallId: 'ghost', name: 'read' }),
       ])
         assert.ok(applyActivity(state, event) === state, JSON.stringify(event.data))
-      const unpaired = applyActivity(state, ptcDispatch(at(0), { subCallId: 'ghost', name: 'skill', arguments: { name: 'tdd' } }))
+      const unpairedRead = applyActivity(state, ptcDispatch(at(0), { subCallId: 'ghost', name: 'read' }))
+      assert.equal(unpairedRead.days['2026-01-01'].toolCalls, 1)
+      assert.equal(unpairedRead.days['2026-01-01'].toolsMs, 0)
+      assert.deepEqual(unpairedRead.days['2026-01-01'].tools, { read: { n: 1, last: at(0) } })
+      const unpaired = applyActivity(unpairedRead, ptcDispatch(at(0), { subCallId: 'ghost-skill', name: 'skill', arguments: { name: 'tdd' } }))
       assert.deepEqual(unpaired.days['2026-01-01'].skills, { tdd: { n: 1, last: at(0) } }, 'a lost start still leaves the load record')
-      assert.equal(unpaired.days['2026-01-01'].toolCalls, undefined, 'but no run without a start')
+      assert.equal(unpaired.days['2026-01-01'].toolCalls, 2)
+      assert.equal(unpaired.days['2026-01-01'].tools?.skill?.n, 1)
+
+      const noDay = applyActivity({ days: {} }, ptcDispatch(Number.NaN, { subCallId: 'no-day', name: 'read' }))
+      assert.deepEqual(noDay.days, {})
+      const nameless = applyActivity({ days: {} }, ptcDispatch(at(0), { subCallId: 'no-name' }))
+      assert.deepEqual(nameless.days, {})
+      const nanWithDay = applyActivity({ days: {} }, stepStart(at(0)))
+      const nanBooked = applyActivity(nanWithDay, ptcDispatch(Number.NaN, { subCallId: 'nan-end', name: 'read' }))
+      assert.deepEqual(nanBooked.days, {})
+      const nanPaired = applyActivity(
+        applyActivity(nanWithDay, ptcStart(at(0) + 10, { subCallId: 'nan-paired', name: 'read', arguments: {} })),
+        ptcDispatch(Number.NaN, { subCallId: 'nan-paired', name: 'read' }),
+      )
+      assert.equal(nanPaired.days['2026-01-01'].toolCalls, 1)
+      assert.equal(nanPaired.days['2026-01-01'].tools?.read?.last, at(0) + 10)
+    })
+
+    test('nested dispatch parents keep inner tools counted and legacy plugin dispatch pairs fold alike', () => {
+      let state = applyActivity({ days: {} }, stepStart(at(0)))
+      state = applyActivity(state, toolCall(at(0), 'rc1', 'run_code'))
+      state = applyActivity(state, ptcStart(at(0) + 100, { rootCallId: 'rc1', parentCallId: 'rc1', subCallId: 'sub1', name: 'read', arguments: {} }))
+      state = applyActivity(state, ptcDispatch(at(0) + 200, { rootCallId: 'rc1', parentCallId: 'rc1', subCallId: 'sub1', name: 'read', isError: false, content: [] }))
+      state = applyActivity(state, ptcStart(at(0) + 300, { rootCallId: 'rc1', parentCallId: 'sub1', subCallId: 'sub2', name: 'glob', arguments: {} }))
+      state = applyActivity(state, ptcDispatch(at(0) + 400, { rootCallId: 'rc1', parentCallId: 'sub1', subCallId: 'sub2', name: 'glob', isError: false, content: [] }))
+      state = applyActivity(state, toolResultAt(at(0) + 500, 'rc1'))
+      const day = state.days['2026-01-01']
+      assert.equal(day.toolCalls, 2)
+      assert.deepEqual(day.tools, { read: { n: 1, last: at(0) + 200 }, glob: { n: 1, last: at(0) + 400 } })
+
+      let legacy = applyActivity({ days: {} }, stepStart(at(0)))
+      legacy = applyActivity(legacy, toolCall(at(0), 'lg1', 'run_code'))
+      legacy = applyActivity(legacy, {
+        type: 'plugin:tool/code-dispatch-start',
+        seq: 2,
+        time: at(0) + 100,
+        data: { rootCallId: 'lg1', parentCallId: 'lg1', subCallId: 'ls1', name: 'grep', arguments: {} },
+      } as never)
+      legacy = applyActivity(legacy, {
+        type: 'plugin:tool/code-dispatch',
+        seq: 3,
+        time: at(0) + 300,
+        data: { rootCallId: 'lg1', parentCallId: 'lg1', subCallId: 'ls1', name: 'grep', isError: false, content: [] },
+      } as never)
+      legacy = applyActivity(legacy, toolResultAt(at(0) + 400, 'lg1'))
+      assert.equal(legacy.days['2026-01-01'].toolCalls, 1)
+      assert.deepEqual(legacy.days['2026-01-01'].tools, { grep: { n: 1, last: at(0) + 300 } })
+    })
+
+    test('a settle under a known envelope marks it transport even without a retained start, and partial payloads stay inert', () => {
+      let state = applyActivity({ days: {} }, stepStart(at(0)))
+      state = applyActivity(state, toolCall(at(0), 'rc1', 'run_code'))
+      assert.ok(applyActivity(state, ptcDispatch(at(0) + 50, { rootCallId: 'rc1', name: 'read' })) === state)
+      state = applyActivity(state, ptcStart(at(0) + 60, { rootCallId: 'rc1', subCallId: 'kept-start', name: 'glob', arguments: {} }))
+      state = applyActivity(state, ptcDispatch(at(0) + 100, { rootCallId: 'rc1', subCallId: 'lost', name: 'read', isError: false, content: [] }))
+      assert.ok(state.toolStarts?.['kept-start'] !== undefined, 'consuming one inner start keeps other pending starts')
+      state = applyActivity(state, ptcDispatch(at(0) + 110, { rootCallId: 'rc1', subCallId: 'kept-start', name: 'glob', isError: false, content: [] }))
+      state = applyActivity(state, toolResultAt(at(0) + 200, 'rc1'))
+      const day = state.days['2026-01-01']
+      assert.equal(day.toolCalls, 2)
+      assert.deepEqual(day.tools, { read: { n: 1, last: at(0) + 100 }, glob: { n: 1, last: at(0) + 110 } })
+      assert.equal(day.toolsMs, 50)
+      assert.equal(state.toolStarts, undefined)
+
+      let parentOnly = applyActivity({ days: {} }, toolCall(at(0), 'p9', 'run_code'))
+      parentOnly = applyActivity(parentOnly, ptcStart(at(0) + 10, { parentCallId: 'p9', subCallId: 'ps1', name: 'bash', arguments: { command: 'ls' } }))
+      assert.equal(parentOnly.toolStarts?.ps1?.name, 'bash')
+      assert.equal(parentOnly.toolStarts?.p9?.transport, true)
     })
 
     test('an unusable start never blinds its envelope', () => {
@@ -709,8 +779,8 @@ describe('timeline', () => {
       assert.equal(def.key, 'contextTimeline')
       assert.equal(
         def.stateVersion,
-        54,
-        'pinned: the cumulative event and model-switch totals cannot be backfilled from the retained window; 47 added agent-spawn and workflow milestones plus their todo/task transition maps, 48 summed system prompts, 49 adds section metadata and replacement archives, 50 adds the CUA milestone marker, 51 adds request-start daily timing and token composition ledgers, 52 discards rows written under 51, 53 re-buckets DeepSeek-family ids under any provider, and 54 adds Timeline task-tree transition baselines and milestones',
+        55,
+        'pinned: the cumulative event and model-switch totals cannot be backfilled from the retained window; 48 summed system prompts, 49 adds section metadata and replacement archives, 50 adds the CUA milestone marker, 51 adds request-start daily timing and token composition ledgers, 52 discards rows written under 51, 53 re-buckets DeepSeek-family ids under any provider, 54 adds Timeline task-tree transition baselines and milestones, and 55 unifies actual tool-call totals with per-name tallies and tracks program carriers',
       )
       const drive = driveTimeline(realLog(), {}, true)
       assert.equal(def.wire.viewSchema.safeParse(drive.view).success, true, 'a real folded view validates')

@@ -227,6 +227,11 @@ export interface TimelineState {
   commandsFloor?: number
   commandStats?: CommandStats
   toolTally?: Record<string, number>
+  toolCalls?: number
+  ptcRuns?: number
+  ptcInnerCalls?: number
+  ptcIncomplete?: boolean
+  pendingCodeRoots?: Record<string, string>
   programTally?: Record<string, number>
   commandCalls?: string[]
   commandCallsOverflow?: boolean
@@ -317,6 +322,8 @@ export function stateBytesOf(state: TimelineState): number {
     bytes += WIRE_BYTES.entry + textBytes(key)
     for (const op of pendingOps[key]) bytes += WIRE_BYTES.fileOp + textBytes(op.path) + textBytes(op.detail)
   }
+  const pendingRoots = state.pendingCodeRoots ?? {}
+  for (const key in pendingRoots) bytes += WIRE_BYTES.entry + textBytes(key) + textBytes(pendingRoots[key])
   stateBytes.set(state, bytes)
   return bytes
 }

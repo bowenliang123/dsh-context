@@ -267,6 +267,9 @@ export interface Snapshot extends SurfaceNodeWindow {
   generatedAnswerTokens?: number
   generatedCallTokens?: number
   toolCalls?: number
+  ptcRuns?: number
+  ptcInnerCalls?: number
+  ptcIncomplete?: boolean
   toolTally?: Record<string, number>
   programTally?: Record<string, number>
   skillNames?: string[]

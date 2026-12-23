@@ -30,7 +30,12 @@ interface TipBase {
   empty: string
 }
 
-export type PanelStatTip = TipBase & ({ kind: 'tally'; items: string; rows: PanelTallyRow[]; rest: number } | { kind: 'skills'; names: string[] } | { kind: 'agents'; agents: SubagentListRow[] })
+export type PanelStatTip = TipBase &
+  (
+    | { kind: 'tally'; items: string; rows: PanelTallyRow[]; rest: number; calls?: boolean; program?: string; warning?: string }
+    | { kind: 'skills'; names: string[] }
+    | { kind: 'agents'; agents: SubagentListRow[] }
+  )
 
 export interface ContextPanelStatProps {
   label: string
@@ -68,7 +73,7 @@ export function makeContextPanelStat(kit: ViewKit): (props: ContextPanelStatProp
           <span>{tip.title}</span>
           {tip.kind === 'tally' ? (
             <span className="lc-psec-stat-tip-summary">
-              <b>{tip.items}</b> <span>{t('panel.tip.items')}</span> <i>·</i> <b>{tip.total}</b> <span>{t('panel.tip.runs')}</span>
+              <b>{tip.items}</b> <span>{t('panel.tip.items')}</span> <i>·</i> <b>{tip.total}</b> <span>{t(tip.calls === true ? 'panel.tip.calls' : 'panel.tip.runs')}</span>
             </span>
           ) : tip.kind === 'skills' ? (
             <span className="lc-psec-stat-tip-summary">
@@ -80,6 +85,12 @@ export function makeContextPanelStat(kit: ViewKit): (props: ContextPanelStatProp
             </span>
           )}
         </div>
+        {tip.kind === 'tally' && (tip.program !== undefined || tip.warning !== undefined) ? (
+          <div className="lc-psec-stat-tip-notes">
+            {tip.program !== undefined ? <span>{tip.program}</span> : null}
+            {tip.warning !== undefined ? <span className="lc-psec-stat-tip-warn">{tip.warning}</span> : null}
+          </div>
+        ) : null}
         {empty ? <div className="lc-psec-stat-tip-empty">{tip.empty}</div> : null}
         {rows.length > 0 ? (
           <div className="lc-psec-rank-rows">
@@ -150,6 +161,11 @@ export function makeContextPanelStat(kit: ViewKit): (props: ContextPanelStatProp
           onClick={props.onOpen}
         >
           <b>{props.value}</b> {props.label}
+          {props.tip.kind === 'tally' && props.tip.warning !== undefined ? (
+            <i className="lc-psec-stat-warn" aria-hidden="true">
+              !
+            </i>
+          ) : null}
         </button>
         <PanelTip
           content={{}}

@@ -179,7 +179,7 @@ describe('fold-timing', () => {
         toolResult(4, { callId: 'rc1', content: text('done'), time: 9_000 }),
       ])
       assert.deepEqual(state.timing, { wallMs: 0, ttftMs: 0, genMs: 0, calls: 0, toolsMs: 3_000, toolBusyMs: 0, toolCalls: 1, tools: { read: { calls: 1, ms: 3_000 } } })
-      assert.deepEqual(state.toolTally, { read: 1, run_code: 1 }, 'the envelope stays the transport row')
+      assert.deepEqual(state.toolTally, { read: 1 }, 'the transport envelope leaves the per-tool tally')
       assert.equal(state.pendingCodeStarts, undefined, 'the settle consumed its start')
     })
 
@@ -215,10 +215,18 @@ describe('fold-timing', () => {
       assert.deepEqual(failed.state.toolTally, { skill: 1 }, 'the tool run still tallies')
     })
 
-    test('an unpaired dispatch settle books the name tally but no timing', () => {
-      const { state } = driveTimeline([runCode(1, 0), codeDispatch(2, { rootCallId: 'rc1', subCallId: 'rc1:ptc:9', name: 'read', content: text('a'), time: 500 })])
-      assert.equal(state.timing, undefined)
+    test('an unpaired dispatch settle books its name and run count with zero duration and keeps the envelope out', () => {
+      const { state } = driveTimeline([
+        runCode(1, 0),
+        codeDispatch(2, { rootCallId: 'rc1', subCallId: 'rc1:ptc:9', name: 'read', content: text('a'), time: 500 }),
+        toolResult(3, { callId: 'rc1', content: text('done'), time: 800 }),
+      ])
+      assert.deepEqual(state.timing, { wallMs: 0, ttftMs: 0, genMs: 0, calls: 0, toolsMs: 0, toolBusyMs: 0, toolCalls: 1, tools: { read: { calls: 1, ms: 0 } } })
       assert.deepEqual(state.toolTally, { read: 1 })
+      assert.equal(state.toolCalls, 1)
+      assert.equal(state.ptcInnerCalls, 1)
+      assert.equal(state.ptcRuns, 1)
+      assert.equal(state.ptcIncomplete, undefined)
     })
 
     test('dispatched starts stay bounded when the program never settles them', () => {
@@ -392,7 +400,9 @@ describe('fold-timing', () => {
       const tools = drive.state.timing?.tools ?? {}
       assert.equal(Object.getPrototypeOf(tools), Object.prototype, 'the tally keeps a plain prototype')
       assert.deepEqual(Object.keys(tools), [], 'the reserved name books no row')
-      assert.deepEqual(drive.view.timing?.tools, {}, 'nothing inherited rides the wire')
+      assert.deepEqual(drive.view.timing?.tools ?? {}, {}, 'nothing inherited rides the wire')
+      assert.equal(drive.state.timing, undefined)
+      assert.equal(drive.view.toolCalls, 0)
       const wire = def as unknown as { wire: { viewSchema: { parse(v: unknown): unknown } } }
       assert.doesNotThrow(() => wire.wire.viewSchema.parse(drive.view))
     })
