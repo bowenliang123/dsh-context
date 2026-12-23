@@ -1,3 +1,6 @@
+[lint]
+typeAware = true
+
 [test]
 preload = ["./tests/client/setup.ts"]
 pathIgnorePatterns = [".tmp/**"]
