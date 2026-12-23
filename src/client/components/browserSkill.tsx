@@ -136,14 +136,14 @@ export function makeSkillDetails(kit: ViewKit, rich: RichKit): { SkillBody: (pro
       return (
         <>
           {hero}
-          {rawText !== '' ? <TextSection label={err ? labels.result : t('skill.instructions')} text={rawText} rich={rich} lines={labels.lines} /> : <div className="lc-br-note">{props.hint}</div>}
+          {rawText !== '' ? <TextSection label={err ? labels.result : t('skill.content')} text={rawText} rich={rich} lines={labels.lines} /> : <div className="lc-br-note">{props.hint}</div>}
         </>
       )
     }
     return (
       <>
         {hero}
-        {parsed.instructions !== '' ? <TextSection label={t('skill.instructions')} text={parsed.instructions} rich={rich} lines={labels.lines} /> : null}
+        {parsed.instructions !== '' ? <TextSection label={t('skill.content')} text={parsed.instructions} rich={rich} lines={labels.lines} /> : null}
         <RawTextToggle raw={rawText} />
       </>
     )

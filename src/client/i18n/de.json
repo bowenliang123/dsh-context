@@ -621,7 +621,7 @@
   "skill.loaded": "Skill geladen",
   "skill.userOnly": "Nur für Benutzer",
   "skill.modelOnly": "Nur für Modell",
-  "skill.instructions": "Anweisungen",
+  "skill.content": "Skill-Inhalt",
   "skill.rawText": "Rohtext",
   "skill.userInvoke": "Benutzeraufruf",
   "skill.loadTag": "Skill-Ladung",

@@ -621,7 +621,7 @@
   "skill.loaded": "読込済スキル",
   "skill.userOnly": "ユーザー専用",
   "skill.modelOnly": "モデル専用",
-  "skill.instructions": "スキル本文",
+  "skill.content": "スキル内容",
   "skill.rawText": "原文テキスト",
   "skill.userInvoke": "ユーザー呼び出し",
   "skill.loadTag": "スキル読込",

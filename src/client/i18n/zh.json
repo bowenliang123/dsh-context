@@ -621,7 +621,7 @@
   "skill.loaded": "已加载技能",
   "skill.userOnly": "仅用户可调用",
   "skill.modelOnly": "仅模型可调用",
-  "skill.instructions": "技能说明",
+  "skill.content": "技能内容",
   "skill.rawText": "原始文本",
   "skill.userInvoke": "用户调用",
   "skill.loadTag": "技能加载",

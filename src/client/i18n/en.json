@@ -621,7 +621,7 @@
   "skill.loaded": "Loaded Skill",
   "skill.userOnly": "User-invocable only",
   "skill.modelOnly": "Model-invocable only",
-  "skill.instructions": "Instructions",
+  "skill.content": "Skill Content",
   "skill.rawText": "Raw text",
   "skill.userInvoke": "User invoked",
   "skill.loadTag": "Skill load",

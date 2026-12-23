@@ -73,7 +73,7 @@ describe('browserSkill components', () => {
     assert.equal(queryAll(container, '.lc-sk-meta .lc-rich-copy').length, 1)
     assert.ok(textOfElement(container, '.lc-sk-top').includes('project-dsh'), 'top-right chip shows raw source value')
 
-    assert.ok(textOfElement(container, '.lc-ts-card-head b').includes('Instructions'))
+    assert.ok(textOfElement(container, '.lc-ts-card-head b').includes('Skill Content'))
     assert.ok(textOfElement(container, '.lc-ts-desc-md').includes('PDF Guide'))
     assert.equal(queryAll(container, '.lc-ts-arg-row').length, 0)
     assert.ok(!textOfElement(container, '.lc-ts-desc-md').includes('<skill_content'))
@@ -162,7 +162,7 @@ describe('browserSkill components', () => {
     assert.equal(textsOfElements(m.container, '.lc-sk-v')[0], 'Live remote description')
     assert.ok(textOfElement(m.container, '.lc-sk-meta').includes('https://example.test/skills/remote-pdf'))
     assert.equal(m.container.querySelector('.lc-sk-src-chips'), null)
-    assert.equal(textOfElement(m.container, '.lc-ts-card-head b'), 'Instructions')
+    assert.equal(textOfElement(m.container, '.lc-ts-card-head b'), 'Skill Content')
     await m.unmount()
   })
 
@@ -202,7 +202,7 @@ describe('browserSkill components', () => {
         hint: 'hint text',
       }),
     )
-    assert.equal(textOfElement(plain.container, '.lc-ts-card-head b'), 'Instructions')
+    assert.equal(textOfElement(plain.container, '.lc-ts-card-head b'), 'Skill Content')
     assert.deepEqual(textsOfElements(plain.container, '.lc-sk-chip'), [])
     assert.equal(plain.container.querySelector('.lc-sk-meta'), null)
     await plain.unmount()

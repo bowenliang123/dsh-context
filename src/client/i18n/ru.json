@@ -621,7 +621,7 @@
   "skill.loaded": "Навык загружен",
   "skill.userOnly": "Только для пользователя",
   "skill.modelOnly": "Только для модели",
-  "skill.instructions": "Инструкции",
+  "skill.content": "Содержимое навыка",
   "skill.rawText": "Исходный текст",
   "skill.userInvoke": "Вызов пользователем",
   "skill.loadTag": "Загрузка навыка",
