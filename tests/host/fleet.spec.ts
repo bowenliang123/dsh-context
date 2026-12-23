@@ -13,6 +13,13 @@ const call = (captured: FakeRoute, body: unknown): Promise<Record<string, unknow
 
 const observing = (events: unknown, inheritedEventCount?: number): ReturnType<typeof observingOf> => observingOf(events, inheritedEventCount === undefined ? {} : { inheritedEventCount })
 
+const relayEvent = (seq: number, text: string): unknown => ({
+  type: 'user/message',
+  seq,
+  time: seq,
+  data: { source: { kind: 'agent-message', senderSessionId: 'lead' }, content: [{ type: 'text', text }] },
+})
+
 describe('watchFleetChannel gating', () => {
   test('no route without the connection service or its fetch registry; a rejecting registry keeps it absent without throwing', () => {
     for (const spec of [{}, { connection: {} }, { connection: { fetch: {} } }]) {
@@ -407,20 +414,14 @@ describe('fleetDetailOfEvents — inter-agent messages', () => {
 
 describe('the fleet fold cache', () => {
   test('an unkeyed stored observation is never extended from an old fold', async () => {
-    const relay = (seq: number, text: string): unknown => ({
-      type: 'user/message',
-      seq,
-      time: seq,
-      data: { source: { kind: 'agent-message', senderSessionId: 'lead' }, content: [{ type: 'text', text }] },
-    })
-    let events: unknown[] = [relay(1, 'one')]
+    let events: unknown[] = [relayEvent(1, 'one')]
     const { captured } = armed({ sessionQuery: { observeSession: () => Promise.resolve({ events }) } })
     const first = (await call(captured, { sessionId: 's1' })) as { value: { messages: Array<{ text: string }> } }
     assert.deepEqual(
       first.value.messages.map(m => m.text),
       ['one'],
     )
-    events = [...events, relay(2, 'two')]
+    events = [...events, relayEvent(2, 'two')]
     const grown = (await call(captured, { sessionId: 's1' })) as { value: { messages: Array<{ text: string }> } }
     assert.deepEqual(grown.value.messages.map(m => m.text).sort(), ['one', 'two'], 'the appended message is served, not a cached prefix')
   })
@@ -464,17 +465,11 @@ describe('fleet observeSession live source', () => {
 
 describe('a live fold prefix reset', () => {
   test('a shorter live log refolds instead of serving the longer cached prefix', async () => {
-    const relay = (seq: number, text: string): unknown => ({
-      type: 'user/message',
-      seq,
-      time: seq,
-      data: { source: { kind: 'agent-message', senderSessionId: 'lead' }, content: [{ type: 'text', text }] },
-    })
-    let events: unknown[] = [relay(1, 'one'), relay(2, 'two')]
+    let events: unknown[] = [relayEvent(1, 'one'), relayEvent(2, 'two')]
     const { captured } = armed({ sessionQuery: { observeSession: () => Promise.resolve({ source: 'live', events }) } })
     const first = (await call(captured, { sessionId: 'l2' })) as { value: { messages: Array<{ text: string }> } }
     assert.deepEqual(first.value.messages.map(m => m.text).sort(), ['one', 'two'])
-    events = [relay(2, 'two')]
+    events = [relayEvent(2, 'two')]
     const reset = (await call(captured, { sessionId: 'l2' })) as { value: { messages: Array<{ text: string }> } }
     assert.deepEqual(
       reset.value.messages.map(m => m.text),

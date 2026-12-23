@@ -5,7 +5,7 @@ import { describe, test } from 'vitest'
 import { makeTimelineOverview } from '../../../src/client/components/timelineOverview'
 import { ZOOM_CAP_FLOOR, ZOOM_FIT, ZOOM_MAX, ZOOM_PITCH_PX, anchoredScrollLeft, clampZoom, maxZoomOf, wheelZoomFactor, zoomAnchorOf, zoomLabelOf } from '../../../src/client/components/timelineZoom'
 import { WHEEL_LINE_PX, wheelDeltaPx } from '../../../src/client/wheel'
-import { assertElementAttribute, assertElementCount, assertElementText, assertElementTexts, flush, mount, query, wheel, stubResizeObserverCallbacks, type Mounted } from '../helpers/kit'
+import { assertElementAttribute, assertElementCount, assertElementText, assertElementTexts, flush, keydown, mount, query, wheel, stubResizeObserverCallbacks, type Mounted } from '../helpers/kit'
 import { kit, req, viewport } from './timelineChartHarness'
 import { probeScroll, propsOf, steps, wheelAt } from './timelineOverviewHarness'
 
@@ -78,7 +78,9 @@ describe('TimelineOverview wheel zoom', () => {
       const probe = probeScroll(query(m.container, '.lc-chart-scroll'), PANE)
       let prevented = false
       await act(async () => {
-        prevented = wheel(wrap, 0, -300, { clientX: 300 }) && wheel(wrap, 0, -300, { clientX: 300 })
+        const first = wheel(wrap, 0, -300, { clientX: 300 })
+        const second = wheel(wrap, 0, -300, { clientX: 300 })
+        prevented = first && second
       })
       assert.equal(prevented, true)
       assertElementText(m.container, '.lc-zoom-chip', '×2.5')
@@ -323,24 +325,19 @@ describe('TimelineOverview wheel zoom', () => {
       const m = await mount(h(TimelineOverview, propsOf(steps(TOTAL))))
       probeScroll(query(m.container, '.lc-chart-scroll'), PANE)
       const chart = query(m.container, '.lc-chart')
-      const press = async (key: string): Promise<void> => {
-        await act(async () => {
-          chart.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
-        })
-      }
       await act(async () => {
         chart.dispatchEvent(new KeyboardEvent('keydown', { key: '+', ctrlKey: true, bubbles: true, cancelable: true }))
       })
       assertElementCount(m.container, '.lc-zoom-chip', 0, 'a modified shortcut stays with the browser')
-      await press('+')
+      await keydown('+', chart)
       assertElementText(m.container, '.lc-zoom-chip', '×1.3')
-      await press('=')
+      await keydown('=', chart)
       assertElementText(m.container, '.lc-zoom-chip', '×1.6')
-      await press('-')
+      await keydown('-', chart)
       assertElementText(m.container, '.lc-zoom-chip', '×1.3')
-      for (let i = 0; i < 5; i++) await press('+')
+      for (let i = 0; i < 5; i++) await keydown('+', chart)
       assertElementText(m.container, '.lc-zoom-chip', '×2.9', 'the cap swallows further zoom keys')
-      await press('0')
+      await keydown('0', chart)
       assertElementCount(m.container, '.lc-zoom-chip', 0)
       assert.equal(query(m.container, '.lc-chart').style.width, '')
       await m.unmount()
@@ -359,14 +356,9 @@ describe('TimelineOverview wheel zoom', () => {
       })
       assert.ok(Math.abs(probe.scrollLeft - before) < 0.01, 'focusing the chart does not jump to the first record')
 
-      const press = async (key: string): Promise<void> => {
-        await act(async () => {
-          chart.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
-        })
-      }
-      await press('End')
+      await keydown('End', chart)
       assert.ok(Math.abs(probe.scrollLeft - (content - PANE)) < 0.01)
-      await press('ArrowLeft')
+      await keydown('ArrowLeft', chart)
       assert.ok(Math.abs(probe.scrollLeft - (content - PANE)) < 0.01, 'a cursor already in view never scrolls')
       await m.unmount()
     })

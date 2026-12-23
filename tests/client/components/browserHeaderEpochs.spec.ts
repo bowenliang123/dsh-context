@@ -7,6 +7,15 @@ import { type ContextHeaders, type HeaderEpochContent } from '../../../src/share
 import { assertElementCount, assertElementTexts, assertTextIncludesAll, click, flush, mount, query, queryAll, text, textOfElement, typeText } from '../helpers/kit'
 import { Browser, catRow, elemRows, kit, pickStep, props, req, tl, withEpochContent, silenceFetchWarn } from './browserHarness'
 
+type PendingHeader = { resolve: (v: HeaderEpochContent | null) => void; reject: (e: unknown) => void }
+
+function deferredFetchOf(pendings: PendingHeader[]): () => Promise<HeaderEpochContent | null> {
+  return () =>
+    new Promise((resolve, reject) => {
+      pendings.push({ resolve, reject })
+    })
+}
+
 describe('browserHeaderEpochs', () => {
   describe('ContextBrowser header epochs', () => {
     const HEADERS: ContextHeaders = {
@@ -79,12 +88,8 @@ describe('browserHeaderEpochs', () => {
       vi.useFakeTimers()
       try {
         const data = tl({ current: { system: 30, tools: 9, user: 0, inject: 0, skill: 0, assistant: 0, tool: 0, total: 39 } })
-        const pendings: Array<{ resolve: (v: HeaderEpochContent | null) => void; reject: (e: unknown) => void }> = []
-        const deferred: () => Promise<HeaderEpochContent | null> = () =>
-          new Promise((resolve, reject) => {
-            pendings.push({ resolve, reject })
-          })
-        const m = await mount(h(Browser, props({ data, headers: HEADERS, fetchHeader: deferred })))
+        const pendings: PendingHeader[] = []
+        const m = await mount(h(Browser, props({ data, headers: HEADERS, fetchHeader: deferredFetchOf(pendings) })))
         await click(catRow(m, 'system'))
         await flush()
         assert.ok(textOfElement(m.container, '.lc-br-body').includes('Loading'), 'the fetch is in flight')
@@ -113,12 +118,8 @@ describe('browserHeaderEpochs', () => {
         current: { system: 30, tools: 9, user: 0, inject: 0, skill: 0, assistant: 0, tool: 0, total: 39 },
         requests: [req({ seq: 20, turn: 1, step: 0 }), req({ seq: 40, turn: 1, step: 1 })],
       })
-      const pendings: Array<{ resolve: (v: HeaderEpochContent | null) => void; reject: (e: unknown) => void }> = []
-      const deferred = (): Promise<HeaderEpochContent | null> =>
-        new Promise((resolve, reject) => {
-          pendings.push({ resolve, reject })
-        })
-      const m = await mount(h(Browser, props({ data, headers: HEADERS, fetchHeader: deferred })))
+      const pendings: PendingHeader[] = []
+      const m = await mount(h(Browser, props({ data, headers: HEADERS, fetchHeader: deferredFetchOf(pendings) })))
       await click(catRow(m, 'system'))
       await flush()
       await pickStep(m, '20')

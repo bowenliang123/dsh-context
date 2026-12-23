@@ -129,7 +129,7 @@ describe('agentInspector', () => {
         ),
       )
       await click(query(m.container, '.lc-inspector-open'))
-      await click(query(m.container, `.lc-inspector-btn:not(.lc-inspector-open)`))
+      await click(query(m.container, '.lc-inspector-btn:not(.lc-inspector-open)'))
       assert.deepEqual(opened, ['w1'])
       assert.deepEqual(pins, [null])
       assert.ok(query(m.container, '.lc-inspector').hasAttribute('data-pinned'))

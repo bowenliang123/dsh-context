@@ -459,7 +459,7 @@ describe('skills', () => {
         skills: registryOf(ROWS),
         sessionQuery: queryOf({ header: { cwd: '/repo/cold', agentPreset: 'preset-x' } }, { log: observed }),
         agents: { get: () => {} },
-        agentPresets: { acquireScope: async (id?: string) => ({ key: 'scope-key', ...(id === undefined ? {} : {}) }) },
+        agentPresets: { acquireScope: async () => ({ key: 'scope-key' }) },
       })
       const reply = await serve(captured, { sessionId: 'cold-1' })
       assert.deepEqual(observed, [{ projectionMode: 'none' }], 'the observation skips every projection fold')

@@ -487,12 +487,6 @@ describe('fileCard', () => {
       }
     }
 
-    function rowOf(container: ParentNode, title: string): HTMLElement {
-      const hit = queryAll(container, '.lc-fa-row').find(r => r.title === title)
-      if (hit === undefined) throw new Error(`row not found: ${title}`)
-      return hit
-    }
-
     const baseOf = (row: HTMLElement): HTMLElement => row.querySelector<HTMLElement>('.lc-fa-path .lc-fa-file') ?? query(row, '.lc-fa-path b')
 
     test('workspace and relative paths display dot-relative and the file name opens on the system; pattern and unresolvable rows stay inert', async () => {
@@ -506,32 +500,32 @@ describe('fileCard', () => {
           },
         }),
       )
-      const a = rowOf(m.container, '/repo/src/a.ts')
+      const a = rowByTitle(m.container, '/repo/src/a.ts')
       assert.ok(a.querySelector('.lc-fa-path em')?.textContent === './src/')
       assert.ok(baseOf(a).textContent === 'a.ts')
-      const hosts = rowOf(m.container, '/etc/hosts')
+      const hosts = rowByTitle(m.container, '/etc/hosts')
       assert.ok(hosts.querySelector('.lc-fa-path em')?.textContent === '/etc/')
-      const rel = rowOf(m.container, 'rel/b.md')
+      const rel = rowByTitle(m.container, 'rel/b.md')
       assert.ok(rel.querySelector('.lc-fa-path em')?.textContent === './rel/')
-      const pat = rowOf(m.container, 'needle')
+      const pat = rowByTitle(m.container, 'needle')
       assertElementMissing(pat, '.lc-fa-path em')
       assert.ok(baseOf(pat).textContent === 'needle')
-      const escaped = rowOf(m.container, '\\bfoo\\b')
+      const escaped = rowByTitle(m.container, '\\bfoo\\b')
       assertElementMissing(escaped, '.lc-fa-path em')
       assert.ok(baseOf(escaped).textContent === '\\bfoo\\b')
-      const dot = rowOf(m.container, './dot/c.ts')
+      const dot = rowByTitle(m.container, './dot/c.ts')
       assert.ok(dot.querySelector('.lc-fa-path em')?.textContent === './dot/')
       assertElementCount(m.container, '.lc-fa-meta-delta', 0, 'no line activity drops the aggregate delta pill')
-      const aName = baseOf(rowOf(m.container, '/repo/src/a.ts'))
+      const aName = baseOf(rowByTitle(m.container, '/repo/src/a.ts'))
       assert.ok(aName.className.includes('lc-fa-file'))
       assert.equal(aName.getAttribute('title'), 'Open on your system')
       await click(aName)
       assert.deepEqual(opened, ['/repo/src/a.ts'])
       assertElementCount(m.container, '.lc-fa-ops', 0)
-      await click(baseOf(rowOf(m.container, '/etc/hosts')))
+      await click(baseOf(rowByTitle(m.container, '/etc/hosts')))
       assert.deepEqual(opened, ['/repo/src/a.ts', '/etc/hosts'])
-      assert.equal(baseOf(rowOf(m.container, 'needle')).className.includes('lc-fa-file'), false)
-      assert.equal(baseOf(rowOf(m.container, './dot/c.ts')).className.includes('lc-fa-file'), false, 'an unresolvable row renders inert')
+      assert.equal(baseOf(rowByTitle(m.container, 'needle')).className.includes('lc-fa-file'), false)
+      assert.equal(baseOf(rowByTitle(m.container, './dot/c.ts')).className.includes('lc-fa-file'), false, 'an unresolvable row renders inert')
       await m.unmount()
     })
 
@@ -550,16 +544,16 @@ describe('fileCard', () => {
           workspace: 'C:\\repo',
         }),
       )
-      const inside = rowOf(m.container, 'C:\\repo\\src\\client\\fleet.css')
+      const inside = rowByTitle(m.container, 'C:\\repo\\src\\client\\fleet.css')
       assert.equal(inside.querySelector('.lc-fa-path em')?.textContent, '.\\src\\client\\')
       assert.equal(baseOf(inside).textContent, 'fleet.css')
-      const root = rowOf(m.container, 'C:\\repo')
+      const root = rowByTitle(m.container, 'C:\\repo')
       assertElementMissing(root, '.lc-fa-path em')
       assert.equal(baseOf(root).textContent, '.')
-      const sibling = rowOf(m.container, 'C:\\repo-sibling\\x.ts')
+      const sibling = rowByTitle(m.container, 'C:\\repo-sibling\\x.ts')
       assert.equal(sibling.querySelector('.lc-fa-path em')?.textContent, 'C:\\repo-sibling\\')
       assert.equal(baseOf(sibling).textContent, 'x.ts')
-      const relative = rowOf(m.container, 'src\\client\\pulse.css')
+      const relative = rowByTitle(m.container, 'src\\client\\pulse.css')
       assert.equal(relative.querySelector('.lc-fa-path em')?.textContent, '.\\src\\client\\')
       assert.equal(baseOf(relative).textContent, 'pulse.css')
       await m.unmount()
@@ -575,10 +569,10 @@ describe('fileCard', () => {
           workspace: '/repo',
         }),
       )
-      const file = rowOf(m.container, '/repo/src/a\\b/c.ts')
+      const file = rowByTitle(m.container, '/repo/src/a\\b/c.ts')
       assert.equal(file.querySelector('.lc-fa-path em')?.textContent, './src/a\\b/')
       assert.equal(baseOf(file).textContent, 'c.ts')
-      const dir = rowOf(m.container, '/repo/src/a\\b/')
+      const dir = rowByTitle(m.container, '/repo/src/a\\b/')
       assert.equal(dir.querySelector('.lc-fa-path em')?.textContent, './src/')
       assert.equal(baseOf(dir).textContent, 'a\\b')
       await m.unmount()
@@ -605,12 +599,12 @@ describe('fileCard', () => {
         rows.map(r => r.title),
         ['/repo/src/a.ts', '/repo/src/b.ts'],
       )
-      const a = rowOf(m.container, '/repo/src/a.ts')
+      const a = rowByTitle(m.container, '/repo/src/a.ts')
       assert.equal(a.querySelector('.lc-fa-path em')?.textContent, './src/')
       assert.equal(baseOf(a).textContent, 'a.ts')
       assertElementText(a, '.lc-fa-b-read', '2')
       assertElementText(a, '.lc-fa-b-write', '1')
-      assertElementText(rowOf(m.container, '/repo/src/b.ts'), '.lc-fa-b-read', '2')
+      assertElementText(rowByTitle(m.container, '/repo/src/b.ts'), '.lc-fa-b-read', '2')
       assert.ok(textOfElement(m.container, '.lc-fa-meta').includes('2 files'))
       await click(a)
       assertElementCount(m.container, '.lc-fa-op', 3)
@@ -631,17 +625,17 @@ describe('fileCard', () => {
         }),
       )
       assertElementCount(m2.container, '.lc-fa-file', 2)
-      await click(baseOf(rowOf(m2.container, 'rel/b.md')))
+      await click(baseOf(rowByTitle(m2.container, 'rel/b.md')))
       assert.deepEqual(opened, [])
       await m2.unmount()
 
       const previewOnlyActivity = workspaceActivity()
       previewOnlyActivity.entries.push(entry('/repo/src/', { form: 'dir', searches: 1, ops: [fileOp(0, 'search', 'grep')] }))
       const previewOnly = await mount(h(FileCard, { activity: previewOnlyActivity, onPreview: () => false }))
-      const name = baseOf(rowOf(previewOnly.container, 'rel/b.md'))
+      const name = baseOf(rowByTitle(previewOnly.container, 'rel/b.md'))
       assert.equal(name.getAttribute('title'), 'Preview in the sidebar')
       await click(name)
-      assert.equal(baseOf(rowOf(previewOnly.container, '/repo/src/')).className.includes('lc-fa-file'), false, 'a directory never claims the preview')
+      assert.equal(baseOf(rowByTitle(previewOnly.container, '/repo/src/')).className.includes('lc-fa-file'), false, 'a directory never claims the preview')
       await previewOnly.unmount()
     })
 
@@ -663,8 +657,8 @@ describe('fileCard', () => {
           },
         }),
       )
-      assert.equal(baseOf(rowOf(m.container, 'needle')).className.includes('lc-fa-file'), false)
-      const a = baseOf(rowOf(m.container, '/repo/src/a.ts'))
+      assert.equal(baseOf(rowByTitle(m.container, 'needle')).className.includes('lc-fa-file'), false)
+      const a = baseOf(rowByTitle(m.container, '/repo/src/a.ts'))
       assert.equal(a.getAttribute('title'), 'Preview in the sidebar')
       await click(a)
       assert.deepEqual(
@@ -683,7 +677,7 @@ describe('fileCard', () => {
           },
         }),
       )
-      await click(baseOf(rowOf(m2.container, '/repo/src/a.ts')))
+      await click(baseOf(rowByTitle(m2.container, '/repo/src/a.ts')))
       assert.deepEqual(opened, ['/repo/src/a.ts'])
       await m2.unmount()
     })

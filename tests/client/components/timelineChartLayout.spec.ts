@@ -26,6 +26,12 @@ import {
 import { BAR_CELL, CHART_H, TimelineChart, bars, kit, makeSpies, propsOf, req, scrollEvent, scrollTo, viewport, type LayoutEl, assertColor } from './timelineChartHarness'
 
 describe('timelineChartLayout', () => {
+  function manySteps(): RequestRecord[] {
+    const out: RequestRecord[] = []
+    for (let i = 0; i < 40; i++) out.push(req(i + 1, { turn: 1 + Math.floor(i / 10), step: i % 10 }))
+    return out
+  }
+
   describe('TimelineChart adaptive scale (the title-adjacent toggle)', () => {
     function spikedSteps(): RequestRecord[] {
       const out: RequestRecord[] = []
@@ -331,12 +337,6 @@ describe('timelineChartLayout', () => {
   })
 
   describe('TimelineChart scroll anchoring', () => {
-    function manySteps(): RequestRecord[] {
-      const out: RequestRecord[] = []
-      for (let i = 0; i < 40; i++) out.push(req(i + 1, { turn: 1 + Math.floor(i / 10), step: i % 10 }))
-      return out
-    }
-
     async function narrowViewport(body: () => Promise<void>): Promise<void> {
       const saved = viewport.clientW
       viewport.clientW = 30
@@ -521,12 +521,6 @@ describe('timelineChartLayout', () => {
   })
 
   describe('TimelineChart hover tip overlay', () => {
-    function manySteps(): RequestRecord[] {
-      const out: RequestRecord[] = []
-      for (let i = 0; i < 40; i++) out.push(req(i + 1, { turn: 1 + Math.floor(i / 10), step: i % 10 }))
-      return out
-    }
-
     test('renders outside the scroller, glues to the visible slice while scrolling, and clamps real widths at both edges', async () => {
       const reqs = manySteps()
       const { handlers } = makeSpies()

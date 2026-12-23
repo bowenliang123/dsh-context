@@ -828,6 +828,17 @@ describe('overviewScan', () => {
     return { entries: [], coldIds: new Set([id]), identitiesSynced: false }
   }
 
+  type ScanLoadState = { loads: number; release: (value: ScanResult) => void }
+
+  function countedLoad(state: ScanLoadState): () => Promise<ScanResult> {
+    return () => {
+      state.loads++
+      return new Promise(resolve => {
+        state.release = resolve
+      })
+    }
+  }
+
   describe('scan window', () => {
     test('reuses a fresh scan for the same version and rescans after ttl or version change', async () => {
       let clock = 0
@@ -855,76 +866,55 @@ describe('overviewScan', () => {
     })
 
     test('coalesces concurrent loads', async () => {
-      let release: (value: ScanResult) => void = () => {}
-      let loads = 0
+      const state: ScanLoadState = { loads: 0, release: () => {} }
       const window = makeScanWindow(1_000, () => 0)
-      const load = (): Promise<ScanResult> => {
-        loads++
-        return new Promise(resolve => {
-          release = resolve
-        })
-      }
+      const load = countedLoad(state)
       const first = window.read(load, () => 1)
       const second = window.read(load, () => 1)
-      assert.equal(loads, 1)
+      assert.equal(state.loads, 1)
       const value = result('1')
-      release(value)
+      state.release(value)
       assert.equal(await first, value)
       assert.equal(await second, value)
     })
 
     test('a reset during a load does not cache the stale scan', async () => {
-      let release: (value: ScanResult) => void = () => {}
-      let loads = 0
+      const state: ScanLoadState = { loads: 0, release: () => {} }
       const window = makeScanWindow(1_000, () => 0)
-      const load = (): Promise<ScanResult> => {
-        loads++
-        return new Promise(resolve => {
-          release = resolve
-        })
-      }
+      const load = countedLoad(state)
       const pending = window.read(load, () => 1)
       window.reset()
       const stale = result('stale')
-      release(stale)
+      state.release(stale)
       assert.equal(await pending, stale)
       const fresh = await window.read(
         async () => {
-          loads++
+          state.loads++
           return result('fresh')
         },
         () => 1,
       )
       assert.equal(fresh.coldIds.has('fresh'), true)
-      assert.equal(loads, 2)
+      assert.equal(state.loads, 2)
     })
 
     test('stamps the version read after the load', async () => {
       let version = 1
-      let release: (value: ScanResult) => void = () => {}
-      let loads = 0
+      const state: ScanLoadState = { loads: 0, release: () => {} }
       const window = makeScanWindow(1_000, () => 0)
-      const pending = window.read(
-        () => {
-          loads++
-          return new Promise(resolve => {
-            release = resolve
-          })
-        },
-        () => version,
-      )
+      const pending = window.read(countedLoad(state), () => version)
       version = 2
-      release(result('a'))
+      state.release(result('a'))
       await pending
       const cached = await window.read(
         async () => {
-          loads++
+          state.loads++
           return result('b')
         },
         () => version,
       )
       assert.equal(cached.coldIds.has('a'), true)
-      assert.equal(loads, 1)
+      assert.equal(state.loads, 1)
     })
 
     test('a failed load clears the in-flight slot', async () => {

@@ -95,6 +95,8 @@
         "typescript/prefer-return-this-type": "error",
         "typescript/related-getter-setter-pairs": "error",
         "typescript/restrict-plus-operands": ["error", { "allowAny": false, "allowBoolean": false, "allowNullish": false, "allowNumberAndString": false, "allowRegExp": false }],
+        "typescript/restrict-template-expressions": ["error", { "allowNumber": true, "allowBoolean": true }],
+        "typescript/switch-exhaustiveness-check": ["error", { "considerDefaultExhaustiveForUnions": true }],
         "typescript/return-await": ["error", "error-handling-correctness-only"],
         "typescript/triple-slash-reference": "error",
         "typescript/unbound-method": "error",
@@ -115,40 +117,12 @@
         "typescript/no-non-null-assertion": "error",
         "typescript/no-unnecessary-condition": ["error", { "allowConstantLoopConditions": true }],
         "typescript/only-throw-error": "error",
-        "typescript/require-await": "error",
-        "typescript/restrict-template-expressions": ["error", { "allowNumber": true, "allowBoolean": true }],
-        "typescript/switch-exhaustiveness-check": ["error", { "considerDefaultExhaustiveForUnions": true }]
+        "typescript/require-await": "error"
       }
     },
-    {
-      // Fixtures reject non-Errors on purpose; projection helpers take their result type from the caller's type argument.
-      "files": ["tests/**/*.{ts,tsx}"],
-      "rules": { "typescript/no-this-alias": ["error", { "allowedNames": ["receiver"] }], "typescript/no-unnecessary-type-parameters": "off", "typescript/prefer-promise-reject-errors": "off" },
-      "plugins": ["typescript"]
-    },
-    {
-      // Legacy-log fixtures replay dsh sessions that still read the deprecated synchronous event snapshot.
-      "files": ["tests/host/index.spec.ts", "tests/host/fold-events.spec.ts"],
-      "rules": { "typescript/no-deprecated": ["error", { "allow": [{ "from": "package", "name": "snapshotEvents", "package": "@deepseek-ai/dsh-session" }] }] },
-      "plugins": ["typescript"]
-    },
-    { "files": ["tests/**/*.{ts,tsx}"], "rules": { "sonarjs/no-duplicate-test-title": "error" }, "jsPlugins": ["eslint-plugin-sonarjs"] },
     { "files": ["src/**/*.{ts,tsx}", "tests/**/*.{ts,tsx}"], "plugins": ["react"], "rules": { "react/rules-of-hooks": "error" } },
     {
-      "files": ["src/**/*.{ts,tsx}"],
-      "rules": {
-        "sonarjs/duplicates-in-character-class": "error",
-        "sonarjs/no-all-duplicated-branches": "error",
-        "sonarjs/no-duplicate-in-composite": "error",
-        "sonarjs/no-identical-conditions": "error",
-        "sonarjs/no-identical-expressions": "error",
-        "sonarjs/no-identical-functions": "error",
-        "sonarjs/no-duplicated-branches": "error"
-      },
-      "jsPlugins": ["eslint-plugin-sonarjs"]
-    },
-    {
-      "files": ["src/**/*.{ts,tsx}"],
+      "files": ["src/**/*.{ts,tsx}", "tests/**/*.{ts,tsx}", "scripts/**/*.{ts,tsx}", "scripts/**/*.d.mts"],
       "rules": {
         "@stylistic/semi": ["error", "never"],
         "@stylistic/quotes": ["error", "single", { "avoidEscape": true }],
@@ -158,18 +132,8 @@
         "@stylistic/object-property-newline": ["error", { "allowAllPropertiesOnSameLine": true }],
         "@stylistic/arrow-parens": ["error", "as-needed", { "requireForBlockBody": false }],
         "@stylistic/member-delimiter-style": ["error", { "multiline": { "delimiter": "none" }, "singleline": { "delimiter": "semi", "requireLast": false } }],
-        "@stylistic/max-len": ["error", { "code": 200, "ignoreUrls": true, "ignoreStrings": true, "ignoreTemplateLiterals": true, "ignoreComments": true }]
-      },
-      "jsPlugins": ["@stylistic/eslint-plugin"]
-    },
-    {
-      "files": ["src/**/*.{ts,tsx}", "tests/**/*.{ts,tsx}", "scripts/**/*.{ts,tsx}", "scripts/**/*.d.mts"],
-      "rules": { "@stylistic/no-multiple-empty-lines": ["error", { "max": 1, "maxBOF": 0, "maxEOF": 0 }] },
-      "jsPlugins": ["@stylistic/eslint-plugin"]
-    },
-    {
-      "files": ["src/**/*.{ts,tsx}", "tests/**/*.{ts,tsx}", "scripts/**/*.{ts,tsx}", "scripts/**/*.d.mts"],
-      "rules": {
+        "@stylistic/max-len": ["error", { "code": 200, "ignoreUrls": true, "ignoreStrings": true, "ignoreTemplateLiterals": true, "ignoreComments": true }],
+        "@stylistic/no-multiple-empty-lines": ["error", { "max": 1, "maxBOF": 0, "maxEOF": 0 }],
         "@stylistic/comma-dangle": ["error", "always-multiline"],
         "@stylistic/function-call-argument-newline": ["error", "consistent"],
         "@stylistic/array-bracket-newline": ["error", "consistent"],
@@ -184,22 +148,34 @@
         "sonarjs/no-collapsible-if": "error",
         "sonarjs/no-dead-store": "error",
         "sonarjs/no-redundant-jump": "error",
-        "sonarjs/no-redundant-optional": "error"
+        "sonarjs/no-redundant-optional": "error",
+        "sonarjs/duplicates-in-character-class": "error",
+        "sonarjs/no-all-duplicated-branches": "error",
+        "sonarjs/no-duplicate-in-composite": "error",
+        "sonarjs/no-identical-conditions": "error",
+        "sonarjs/no-identical-expressions": "error",
+        "sonarjs/no-identical-functions": "error",
+        "sonarjs/no-duplicated-branches": "error"
       },
       "jsPlugins": ["eslint-plugin-sonarjs"]
     },
     {
+      // Fixtures reject non-Errors on purpose; projection helpers take their result type from the caller's type argument.
       "files": ["tests/**/*.{ts,tsx}"],
-      "jsPlugins": ["@stylistic/eslint-plugin"],
+      "plugins": ["typescript"],
+      "jsPlugins": ["eslint-plugin-sonarjs"],
       "rules": {
-        "@stylistic/arrow-parens": ["error", "as-needed", { "requireForBlockBody": false }],
-        "@stylistic/max-len": ["error", { "code": 200, "ignoreUrls": true, "ignoreStrings": true, "ignoreTemplateLiterals": true, "ignoreComments": true }]
+        "typescript/no-this-alias": ["error", { "allowedNames": ["receiver"] }],
+        "typescript/no-unnecessary-type-parameters": "off",
+        "typescript/prefer-promise-reject-errors": "off",
+        "sonarjs/no-duplicate-test-title": "error"
       }
     },
     {
-      "files": ["scripts/**/*.{ts,tsx}", "scripts/**/*.d.mts"],
-      "jsPlugins": ["@stylistic/eslint-plugin"],
-      "rules": { "@stylistic/max-len": ["error", { "code": 200, "ignoreUrls": true, "ignoreStrings": true, "ignoreTemplateLiterals": true, "ignoreComments": true }] }
+      // Legacy-log fixtures replay dsh sessions that still read the deprecated synchronous event snapshot.
+      "files": ["tests/host/index.spec.ts", "tests/host/fold-events.spec.ts"],
+      "plugins": ["typescript"],
+      "rules": { "typescript/no-deprecated": ["error", { "allow": [{ "from": "package", "name": "snapshotEvents", "package": "@deepseek-ai/dsh-session" }] }] }
     }
   ]
 }

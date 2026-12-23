@@ -54,8 +54,8 @@
   ],
   "scripts": {
     "build": "tsdown",
-    "lint": "bun lint",
-    "lint:fix": "bun lint --fix",
+    "lint": "bun lint --no-script",
+    "lint:fix": "bun lint --fix --no-script",
     "fmt": "bun fmt",
     "check": "bun scripts/run-bash.mjs scripts/check.sh",
     "cleantmp": "bun scripts/cleanTmp.mjs",
