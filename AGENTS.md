@@ -132,7 +132,7 @@ Complete ALL of these before ANY commit(except only version code changes):
   - Run `pnpm run build` after code changes to emit the full release artifacts.
   - A running `pnpm run watch` rebuilds `lib/` itself.
 - Lint uses Bun 1.5.0+ (`bun lint` / `bun lint --fix`), provisioned by pnpm from `devEngines.runtime`.
-- Format uses Bun 1.5.0+ (`bun fmt` / `pnpm fmt`), configured by `.oxfmtrc.json`; CSS and i18n sources are excluded from width reflow.
+- Format uses Bun 1.5.0+ (`bun fmt` / `pnpm fmt`), configured by `.oxfmtrc.json`; CSS sources are excluded from formatting.
 - jsDelivr cache: after pushing a change to any jsDelivr-served file (README images, `data/recoms.json`, etc), purge it with `pnpm jsdelivr:purge <path>...` (e.g. `pnpm jsdelivr:purge data/recoms.json`).
 - Watch
   - `pnpm run watch` hot-reloads the local plugin in dsh during browser development.
@@ -175,6 +175,7 @@ Complete ALL of these before ANY commit(except only version code changes):
 - Be concise and clear in every language.
 - Match DeepSeek Harness terminology.
 - Keep every supported language fully translated; drop deprecated or unused keys.
+- UI dictionaries live in `src/client/i18n/<locale>.json` (`DictKey` comes from `zh.json`; bundled by `src/client/i18n.ts`).
 - Languages
   - Sources: `zh` (Chinese, Simplified), `en` (English).
   - Fallback: `en` for unsupported languages.

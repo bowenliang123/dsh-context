@@ -10,5 +10,5 @@
   "objectWrap": "collapse",
   "sortImports": { "newlinesBetween": false },
   "sortPackageJson": false,
-  "ignorePatterns": ["**/*.css", "**/*.md", "**/*.html", "data/**", "src/client/i18n*.ts", "screenshots.json", "tests/host/fixtures/**"]
+  "ignorePatterns": ["**/*.css", "**/*.md", "**/*.html", "data/**", "screenshots.json", "tests/host/fixtures/**"]
 }
