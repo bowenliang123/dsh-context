@@ -43,7 +43,7 @@
 .lc-ov-kpis, .lc-ov-stats { transition: opacity 120ms ease-out; }
 .lc-ov-busy .lc-ov-kpis, .lc-ov-busy .lc-ov-stats { opacity: 0.55; }
 .lc-ov-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.lc-ov-kpi { align-items: center; padding: 8px; }
+.lc-ov-kpi { align-items: center; justify-content: center; padding: 8px; text-align: center; }
 .lc-ov-kpi .lc-stat-value { font-size: 20px; }
 .lc-ov-kpi .lc-stat-label, .lc-ov-kpi .lc-stat-sub { white-space: normal; overflow: visible; }
 @container lc-ov (min-width: 933px) and (max-width: 1199px) { .lc-ov-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
