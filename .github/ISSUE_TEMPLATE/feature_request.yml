@@ -1,7 +1,7 @@
 name: Feature Request / 功能建议
 description: Suggest a new feature or an improvement for the dsh-context plugin. / 为 dsh-context 插件提出新功能或改进建议。
-title: "[Feature] "
-labels: ["enhancement"]
+title: '[Feature] '
+labels: ['enhancement']
 body:
   - type: markdown
     attributes:
