@@ -975,7 +975,7 @@ describe('attribution', () => {
       assert.equal(callerPackageFrom(`Error\n    at ${specFile}:1:2\n    at ${local}:3:4`), 'local-plugin')
       const attributionFile = path.normalize(fileURLToPath(new URL('../../src/host/attribution.ts', import.meta.url)))
       assert.equal(callerPackageFrom(`Error\n    at ${attributionFile}:1:2\n    at ${local}:3:4`), 'local-plugin')
-      assert.equal(callerPackageFrom(`Error\n    at x (file://:1:2)\n    at y (${fileUrl(local)}:3:4)`), 'local-plugin')
+      assert.equal(callerPackageFrom(`Error\n    at x (file:///D:/bad%2Ffile.js:1:2)\n    at y (${fileUrl(local)}:3:4)`), 'local-plugin')
       assert.equal(callerPackageFrom(`Error\n    at ModuleJob.run (node:internal/modules/esm/module_job.js:346:20)\n    at y (${fileUrl(local)}:3:4)`), 'local-plugin')
       assert.equal(callerPackageFrom(`Error\n    at async fn (${fileUrl(anon)}:1:2)`), 'anon-plugin')
     })
