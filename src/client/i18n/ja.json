@@ -178,7 +178,7 @@
   "timeline.ms.cluster": "隣接する旗を統合 · クリックで優先度の高いステップを開く",
   "timeline.ms.compaction": "圧縮",
   "timeline.ms.prune": "剪定",
-  "timeline.ms.skill": "技能",
+  "timeline.ms.skill": "スキル",
   "timeline.ms.agent": "エージェント連携",
   "timeline.ms.agentMessage": "エージェントメッセージ",
   "timeline.ms.agentTeam": "チームメッセージ",
