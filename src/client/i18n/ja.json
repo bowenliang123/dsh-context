@@ -2,6 +2,7 @@
   "tab.context": "コンテキスト",
   "tab.fleet": "フリート",
   "sidebar.guideDescription": "コンテキストの構成、統計、変遷を確認。",
+  "shortcut.open": "コンテキストを開く",
   "panel.timeline": "タイムライン",
   "panel.tools": "ツール",
   "panel.commands": "コマンド",

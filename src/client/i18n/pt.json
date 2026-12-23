@@ -2,6 +2,7 @@
   "tab.context": "Contexto",
   "tab.fleet": "Frota",
   "sidebar.guideDescription": "Inspecione a composição, as estatísticas e a evolução do contexto.",
+  "shortcut.open": "Abrir contexto",
   "panel.timeline": "Linha do tempo",
   "panel.tools": "Ferramentas",
   "panel.commands": "Comandos",

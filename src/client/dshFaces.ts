@@ -49,6 +49,7 @@ interface SidebarGuideEntryLike {
   title: () => string
   description?: () => string
   icon?: ComponentType<{ size?: number }>
+  commandId?: string
 }
 
 export interface SidebarTabDefinitionLike {
@@ -60,6 +61,32 @@ export interface SidebarTabDefinitionLike {
 
 export interface SidebarTabsFace {
   register(definition: SidebarTabDefinitionLike): () => void
+}
+
+export interface ShortcutBindingLike {
+  code: string
+  modifiers: readonly ('primary' | 'control' | 'alt' | 'shift' | 'meta')[]
+}
+
+export type ShortcutResolutionLike = { status: 'handled'; run(): void } | { status: 'pass' }
+
+export interface ShortcutCommandLike {
+  id: string
+  label: () => string
+  aliases: readonly string[]
+  defaults: Readonly<Partial<Record<`${'desktop' | 'web'}:${'macos' | 'windows' | 'linux'}`, ShortcutBindingLike>>>
+  regions: readonly ('page' | 'editable' | 'terminal')[]
+  modals: readonly string[]
+  resolve: (context: { target: Element | null }) => ShortcutResolutionLike
+}
+
+export interface ShortcutsFace {
+  register(command: ShortcutCommandLike): () => void
+}
+
+export interface SidebarCommandFace {
+  commandTarget(element: Element | null): unknown
+  openTabFromTarget(kind: string, target: unknown): void
 }
 
 interface SidebarResourceOpenOptions {

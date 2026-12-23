@@ -2,6 +2,7 @@
   "tab.context": "Context",
   "tab.fleet": "Fleet",
   "sidebar.guideDescription": "Inspect context composition, stats, and evolution.",
+  "shortcut.open": "Open context",
   "panel.timeline": "Timeline",
   "panel.tools": "Tools",
   "panel.commands": "Commands",

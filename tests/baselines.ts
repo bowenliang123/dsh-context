@@ -148,7 +148,14 @@ function baseline(
         nav: { file: 'packages/client/ui-sidebar-right/src/client/service.ts', needle: 'openResource(address' },
         guideEntry: {
           file: 'packages/client/ui-sidebar-right/src/client/tab-registry.ts',
-          fields: ['readonly id: string', 'readonly order: number', 'readonly title: () => string', 'readonly description?: () => string', 'readonly icon?: ComponentType<IconProps>'],
+          fields: [
+            'readonly id: string',
+            'readonly order: number',
+            'readonly title: () => string',
+            'readonly description?: () => string',
+            'readonly icon?: ComponentType<IconProps>',
+            'readonly commandId?: ShortcutCommandId',
+          ],
         },
       },
       sessionNav: {
