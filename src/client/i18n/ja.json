@@ -628,6 +628,7 @@
   "skill.whenToUse": "使用タイミング",
   "skill.resourceUrl": "リソース基準 URL",
   "skill.resources": "リソース",
+  "skill.provider": "提供元",
   "skill.providerRes": "提供元 {provider} が管理",
   "skill.src.custom": "カスタム",
   "skill.src.runtime": "ランタイム",

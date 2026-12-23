@@ -628,6 +628,7 @@
   "skill.whenToUse": "Quando usar",
   "skill.resourceUrl": "URL base",
   "skill.resources": "Recursos",
+  "skill.provider": "Provedor",
   "skill.providerRes": "Gerenciada pelo provedor {provider}",
   "skill.src.custom": "Personalizada",
   "skill.src.runtime": "Tempo de execução",

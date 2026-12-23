@@ -61,15 +61,17 @@ describe('browserSkill components', () => {
     assert.equal(textOfElement(container, '.lc-sk-name'), 'pdf')
     assert.deepEqual(textsOfElements(container, '.lc-sk-chip'), ['User-invocable only'])
     assert.equal(container.querySelector('.test-call-ok'), null)
-    assert.deepEqual(textsOfElements(container, '.lc-sk-k'), ['Description', 'When to use', 'Path', 'Source'])
+    assert.deepEqual(textsOfElements(container, '.lc-sk-k'), ['Description', 'When to use', 'Path'])
     assert.equal(textsOfElements(container, '.lc-sk-v')[0], 'Historical PDF description')
     const metaText = textOfElement(container, '.lc-sk-meta')
     assert.ok(metaText.includes('Use for PDF forms'))
     assert.ok(metaText.includes('/skills/pdf · remote-1'))
-    assert.ok(metaText.includes('Project · filesystem'))
+    assert.deepEqual(textsOfElements(container, '.lc-sk-src-chip'), ['Source project-dsh', 'Provider filesystem'])
+    assert.equal(query(container, '.lc-sk-top').lastElementChild?.className, 'lc-sk-src-chips')
+    assert.ok(!metaText.includes('Source'))
     assert.equal(container.querySelector('.lc-sk-path-link'), null, 'path stays plain text when no sidebar preview opener is available')
     assert.equal(queryAll(container, '.lc-sk-meta .lc-rich-copy').length, 1)
-    assert.ok(!textOfElement(container, '.lc-sk-top').includes('Project'), 'origin stays in the labelled source row, not the top chip row')
+    assert.ok(textOfElement(container, '.lc-sk-top').includes('project-dsh'), 'top-right chip shows raw source value')
 
     assert.ok(textOfElement(container, '.lc-ts-card-head b').includes('Instructions'))
     assert.ok(textOfElement(container, '.lc-ts-desc-md').includes('PDF Guide'))
@@ -159,7 +161,7 @@ describe('browserSkill components', () => {
     assert.equal(textsOfElements(m.container, '.lc-sk-k')[0], 'Description')
     assert.equal(textsOfElements(m.container, '.lc-sk-v')[0], 'Live remote description')
     assert.ok(textOfElement(m.container, '.lc-sk-meta').includes('https://example.test/skills/remote-pdf'))
-    assert.ok(!textOfElement(m.container, '.lc-sk-meta').includes('Source'))
+    assert.equal(m.container.querySelector('.lc-sk-src-chips'), null)
     assert.equal(textOfElement(m.container, '.lc-ts-card-head b'), 'Instructions')
     await m.unmount()
   })
@@ -173,10 +175,22 @@ describe('browserSkill components', () => {
     assert.equal(textOfElement(m.container, '.lc-ts-card-head b'), 'Result')
     assert.ok(textOfElement(m.container, '.lc-ts-desc-md').includes('Error: skill unavailable'))
     assert.ok(textOfElement(m.container, '.lc-sk-meta').includes('/skills/missing/SKILL.md'))
-    assert.ok(textOfElement(m.container, '.lc-sk-meta').includes('Custom'))
-    assert.ok(!textOfElement(m.container, '.lc-sk-meta').includes('filesystem'))
+    assert.deepEqual(textsOfElements(m.container, '.lc-sk-src-chip'), ['Source custom'])
     assert.equal(m.container.querySelector('.lc-ts-json-toggle'), null)
     await m.unmount()
+
+    const providerOnly = await mount(
+      h(SkillBody, {
+        node,
+        conv: toolConv(7, 'missing-skill', 'Error: skill unavailable', true),
+        info: { name: 'missing-skill', description: '', provider: 'dsh-office' },
+        catalogIndex: NO_INDEX,
+        labels,
+        hint: 'hint text',
+      }),
+    )
+    assert.deepEqual(textsOfElements(providerOnly.container, '.lc-sk-src-chip'), ['Provider dsh-office'])
+    await providerOnly.unmount()
 
     const plain = await mount(
       h(SkillBody, {
@@ -378,7 +392,7 @@ describe('ContextBrowser skill category integration', () => {
     assert.ok(textOfElement(openSkill, '.lc-sk-meta').includes('/skills/code-review/SKILL.md'))
     await click(query<HTMLButtonElement>(openSkill, '.lc-sk-path-link'))
     assert.deepEqual(previewCalls, ['/skills/code-review/SKILL.md'])
-    assert.ok(textOfElement(openSkill, '.lc-sk-meta').includes('Project · filesystem'))
+    assert.deepEqual(textsOfElements(openSkill, '.lc-sk-src-chip'), ['Source project-dsh', 'Provider filesystem'])
     assert.equal(queryAll(openSkill, '.lc-ts-arg-row').length, 0)
     assert.ok(textOfElement(openSkill, '.lc-ts-desc-md').includes('Standards and spec.'))
     assert.equal(calls.length, 1, 'expanding a row reuses the loaded catalog metadata')

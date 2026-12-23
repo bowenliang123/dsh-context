@@ -1,6 +1,5 @@
 import { Fragment, useMemo, useState, type ReactElement, type ReactNode } from 'react'
 import type { SkillInfo, SurfaceNode } from '../../shared/types'
-import { skillOriginLabel } from '../labels'
 import type { ConversationNodeLike } from '../seats'
 import { parseSkillBlock, skillDescriptionOf, skillMetaRowsOf, skillRawTextOf, type CatalogDescriptionIndex, type SkillMetaRow } from '../skillView'
 import type { ViewKit } from '../viewkit'
@@ -54,6 +53,8 @@ export function makeSkillDetails(kit: ViewKit, rich: RichKit): { SkillBody: (pro
   const { RichCopy } = rich
 
   function SkillHero(props: SkillHeroProps): ReactElement {
+    const source = props.info?.source ?? ''
+    const provider = props.info?.provider ?? ''
     return (
       <div className="lc-ts-card">
         <div className="lc-sk-hero">
@@ -61,6 +62,20 @@ export function makeSkillDetails(kit: ViewKit, rich: RichKit): { SkillBody: (pro
             <code className="lc-sk-name">{props.name}</code>
             {props.info?.modelInvocable === false && props.info.userInvocable === true ? <span className="lc-sk-chip">{t('skill.userOnly')}</span> : null}
             {props.info?.userInvocable === false && props.info.modelInvocable === true ? <span className="lc-sk-chip">{t('skill.modelOnly')}</span> : null}
+            {source !== '' || provider !== '' ? (
+              <span className="lc-sk-src-chips">
+                {source !== '' ? (
+                  <span className="lc-sk-src-chip">
+                    {t('ov.skills.k.source')} <span className="lc-sk-src-v">{source}</span>
+                  </span>
+                ) : null}
+                {provider !== '' ? (
+                  <span className="lc-sk-src-chip">
+                    {t('skill.provider')} <span className="lc-sk-src-v">{provider}</span>
+                  </span>
+                ) : null}
+              </span>
+            ) : null}
           </div>
           {props.metaRows.length > 0 ? (
             <dl className="lc-sk-meta">
@@ -113,16 +128,9 @@ export function makeSkillDetails(kit: ViewKit, rich: RichKit): { SkillBody: (pro
     const { err } = toolErrOf(node, conv)
     const skillKey = node.skill ?? parsed?.name ?? ''
     const description = skillDescriptionOf(props.catalogIndex, info, skillKey, node.seq)
-    const origin = skillOriginLabel(t, info?.source)
     const name = parsed !== null && parsed.name !== '' ? parsed.name : skillKey
     const hero = (
-      <SkillHero
-        name={name}
-        info={info}
-        metaRows={skillMetaRowsOf(t, { info, origin, description, resource: parsed?.resource })}
-        previewPath={props.previewPath}
-        openExternalPath={props.openExternalPath}
-      />
+      <SkillHero name={name} info={info} metaRows={skillMetaRowsOf(t, { info, description, resource: parsed?.resource })} previewPath={props.previewPath} openExternalPath={props.openExternalPath} />
     )
     if (parsed === null) {
       return (

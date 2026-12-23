@@ -179,14 +179,13 @@ describe('skillView pure helpers', () => {
 
   test('skillMetaRowsOf builds only non-duplicated auxiliary rows across resource kinds', () => {
     const info: SkillInfo = { name: 'a', description: 'desc', whenToUse: 'Use for tests', path: '/skills/a/SKILL.md', provider: 'filesystem' }
-    const rows = skillMetaRowsOf(t, { info, origin: 'Project', description: 'desc', resource: { kind: 'dir', value: '/skills/a', host: 'remote-1' } })
+    const rows = skillMetaRowsOf(t, { info, description: 'desc', resource: { kind: 'dir', value: '/skills/a', host: 'remote-1' } })
     assert.deepEqual(rows, [
       { label: 'Description', value: 'desc', mono: false },
       { label: 'When to use', value: 'Use for tests', mono: false },
       { label: 'Path', value: '/skills/a · remote-1', mono: true, copy: '/skills/a' },
-      { label: 'Source', value: 'Project · filesystem', mono: false },
     ])
-    const noHostDir = skillMetaRowsOf(t, { info: { ...info, whenToUse: 'desc' }, origin: 'Project', description: 'desc', resource: { kind: 'dir', value: '/skills/a' } })
+    const noHostDir = skillMetaRowsOf(t, { info: { ...info, whenToUse: 'desc' }, description: 'desc', resource: { kind: 'dir', value: '/skills/a' } })
     assert.equal(
       noHostDir.some(r => r.label === 'When to use'),
       false,
@@ -195,41 +194,41 @@ describe('skillView pure helpers', () => {
     assert.deepEqual(noHostDir[0], { label: 'Description', value: 'desc', mono: false })
     assert.deepEqual(noHostDir[1], { label: 'Path', value: '/skills/a/SKILL.md', mono: true, copy: '/skills/a/SKILL.md', openPath: '/skills/a/SKILL.md' })
 
-    const flatRows = skillMetaRowsOf(t, { info: { name: 'f', description: '', path: '/root/flat-skill.md' }, origin: '', description: '', resource: { kind: 'dir', value: '/root' } })
+    const flatRows = skillMetaRowsOf(t, { info: { name: 'f', description: '', path: '/root/flat-skill.md' }, description: '', resource: { kind: 'dir', value: '/root' } })
     assert.deepEqual(flatRows, [{ label: 'Path', value: '/root/flat-skill.md', mono: true, copy: '/root/flat-skill.md', openPath: '/root/flat-skill.md' }])
 
-    const fallbackPosix = skillMetaRowsOf(t, { info: undefined, origin: '', description: '', resource: { kind: 'dir', value: '/skills/a/' } })
+    const fallbackPosix = skillMetaRowsOf(t, { info: undefined, description: '', resource: { kind: 'dir', value: '/skills/a/' } })
     assert.deepEqual(fallbackPosix, [{ label: 'Path', value: '/skills/a/', mono: true, copy: '/skills/a/' }])
-    const fallbackWin = skillMetaRowsOf(t, { info: { name: 'w', description: '', path: 'C:\\other\\SKILL.md' }, origin: '', description: '', resource: { kind: 'dir', value: 'C:\\skills\\pdf' } })
+    const fallbackWin = skillMetaRowsOf(t, { info: { name: 'w', description: '', path: 'C:\\other\\SKILL.md' }, description: '', resource: { kind: 'dir', value: 'C:\\skills\\pdf' } })
     assert.deepEqual(fallbackWin, [{ label: 'Path', value: 'C:\\skills\\pdf', mono: true, copy: 'C:\\skills\\pdf' }])
-    const winMatch = skillMetaRowsOf(t, { info: { name: 'w', description: '', path: 'C:\\SKILLS\\A\\SKILL.MD' }, origin: '', description: '', resource: { kind: 'dir', value: 'c:/skills/a/' } })
+    const winMatch = skillMetaRowsOf(t, { info: { name: 'w', description: '', path: 'C:\\SKILLS\\A\\SKILL.MD' }, description: '', resource: { kind: 'dir', value: 'c:/skills/a/' } })
     assert.deepEqual(winMatch, [{ label: 'Path', value: 'C:\\SKILLS\\A\\SKILL.MD', mono: true, copy: 'C:\\SKILLS\\A\\SKILL.MD', openPath: 'C:\\SKILLS\\A\\SKILL.MD' }])
-    const posixCaseMismatch = skillMetaRowsOf(t, { info: { name: 'w', description: '', path: '/SKILLS/A/SKILL.md' }, origin: '', description: '', resource: { kind: 'dir', value: '/skills/a' } })
+    const posixCaseMismatch = skillMetaRowsOf(t, { info: { name: 'w', description: '', path: '/SKILLS/A/SKILL.md' }, description: '', resource: { kind: 'dir', value: '/skills/a' } })
     assert.deepEqual(posixCaseMismatch, [{ label: 'Path', value: '/skills/a', mono: true, copy: '/skills/a' }])
-    const rootMatch = skillMetaRowsOf(t, { info: { name: 'w', description: '', path: '/SKILL.md' }, origin: '', description: '', resource: { kind: 'dir', value: '/' } })
+    const rootMatch = skillMetaRowsOf(t, { info: { name: 'w', description: '', path: '/SKILL.md' }, description: '', resource: { kind: 'dir', value: '/' } })
     assert.deepEqual(rootMatch, [{ label: 'Path', value: '/SKILL.md', mono: true, copy: '/SKILL.md', openPath: '/SKILL.md' }])
-    const relNoSlash = skillMetaRowsOf(t, { info: { name: 'w', description: '', path: 'SKILL.md' }, origin: '', description: '', resource: { kind: 'dir', value: 'relative-dir' } })
+    const relNoSlash = skillMetaRowsOf(t, { info: { name: 'w', description: '', path: 'SKILL.md' }, description: '', resource: { kind: 'dir', value: 'relative-dir' } })
     assert.deepEqual(relNoSlash, [{ label: 'Path', value: 'relative-dir', mono: true, copy: 'relative-dir' }])
 
-    const urlRows = skillMetaRowsOf(t, { info, origin: '', description: 'desc', resource: { kind: 'url', value: 'https://s.test' } })
+    const urlRows = skillMetaRowsOf(t, { info, description: 'desc', resource: { kind: 'url', value: 'https://s.test' } })
     assert.deepEqual(
       urlRows.map(r => r.label),
-      ['Description', 'When to use', 'Base URL', 'Path', 'Source'],
+      ['Description', 'When to use', 'Base URL', 'Path'],
     )
     assert.deepEqual(urlRows[2], { label: 'Base URL', value: 'https://s.test', mono: true, copy: 'https://s.test' })
     assert.deepEqual(urlRows[3], { label: 'Path', value: '/skills/a/SKILL.md', mono: true, copy: '/skills/a/SKILL.md', openPath: '/skills/a/SKILL.md' })
 
-    const textRows = skillMetaRowsOf(t, { info: undefined, origin: '', description: '', resource: { kind: 'text', value: 'inline docs' } })
+    const textRows = skillMetaRowsOf(t, { info: undefined, description: '', resource: { kind: 'text', value: 'inline docs' } })
     assert.deepEqual(textRows, [{ label: 'Resources', value: 'inline docs', mono: false }])
 
-    const provRows = skillMetaRowsOf(t, { info: { name: 'p', description: '' }, origin: '', description: '', resource: { kind: 'provider', value: 'office' } })
+    const provRows = skillMetaRowsOf(t, { info: { name: 'p', description: '' }, description: '', resource: { kind: 'provider', value: 'office' } })
     assert.deepEqual(provRows, [{ label: 'Resources', value: 'Managed by provider office', mono: false }])
 
-    assert.deepEqual(skillMetaRowsOf(t, { info: { name: 'bare', description: '' }, origin: '', description: '', resource: undefined }), [])
-    assert.deepEqual(skillMetaRowsOf(t, { info: undefined, origin: '', description: '', resource: undefined }), [])
-    assert.deepEqual(skillMetaRowsOf(t, { info: undefined, origin: '', description: 'only desc', resource: undefined }), [{ label: 'Description', value: 'only desc', mono: false }])
-    assert.deepEqual(skillMetaRowsOf(tZh, { info: undefined, origin: '', description: '中文描述', resource: undefined }), [{ label: '描述', value: '中文描述', mono: false }])
-    assert.deepEqual(skillMetaRowsOf(tZh, { info: { name: 'w', description: '', path: '/skills/zh/SKILL.md' }, origin: '', description: '', resource: { kind: 'dir', value: '/skills/zh' } }), [
+    assert.deepEqual(skillMetaRowsOf(t, { info: { name: 'bare', description: '' }, description: '', resource: undefined }), [])
+    assert.deepEqual(skillMetaRowsOf(t, { info: undefined, description: '', resource: undefined }), [])
+    assert.deepEqual(skillMetaRowsOf(t, { info: undefined, description: 'only desc', resource: undefined }), [{ label: 'Description', value: 'only desc', mono: false }])
+    assert.deepEqual(skillMetaRowsOf(tZh, { info: undefined, description: '中文描述', resource: undefined }), [{ label: '描述', value: '中文描述', mono: false }])
+    assert.deepEqual(skillMetaRowsOf(tZh, { info: { name: 'w', description: '', path: '/skills/zh/SKILL.md' }, description: '', resource: { kind: 'dir', value: '/skills/zh' } }), [
       { label: '路径', value: '/skills/zh/SKILL.md', mono: true, copy: '/skills/zh/SKILL.md', openPath: '/skills/zh/SKILL.md' },
     ])
   })

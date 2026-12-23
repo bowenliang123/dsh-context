@@ -628,6 +628,7 @@
   "skill.whenToUse": "Verwendungszweck",
   "skill.resourceUrl": "Basis-URL",
   "skill.resources": "Ressourcen",
+  "skill.provider": "Anbieter",
   "skill.providerRes": "Verwaltet von Anbieter {provider}",
   "skill.src.custom": "Benutzerdefiniert",
   "skill.src.runtime": "Laufzeit",

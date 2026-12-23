@@ -628,6 +628,7 @@
   "skill.whenToUse": "使用时机",
   "skill.resourceUrl": "资源 URL",
   "skill.resources": "资源",
+  "skill.provider": "提供方",
   "skill.providerRes": "由提供方 {provider} 管理",
   "skill.src.custom": "自定义",
   "skill.src.runtime": "运行时",

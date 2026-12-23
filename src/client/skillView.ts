@@ -188,8 +188,8 @@ function pathRowOf(t: Translate, value: string, copy: string, openPath?: string)
   return { label: t('ov.skills.k.path'), value, mono: true, copy, ...(openPath !== undefined ? { openPath } : {}) }
 }
 
-export function skillMetaRowsOf(t: Translate, input: { info: SkillInfo | undefined; origin: string; description: string; resource: SkillResourceInfo | undefined }): SkillMetaRow[] {
-  const { info, origin, description, resource } = input
+export function skillMetaRowsOf(t: Translate, input: { info: SkillInfo | undefined; description: string; resource: SkillResourceInfo | undefined }): SkillMetaRow[] {
+  const { info, description, resource } = input
   const rows: SkillMetaRow[] = []
   if (description !== '') rows.push({ label: t('tool.desc'), value: description, mono: false })
   const whenToUse = info?.whenToUse
@@ -217,9 +217,6 @@ export function skillMetaRowsOf(t: Translate, input: { info: SkillInfo | undefin
     }
   }
   if (resource?.kind !== 'dir' && filePath !== '') rows.push(pathRowOf(t, filePath, filePath, filePath))
-  const provider = info?.provider ?? ''
-  const sourceText = origin !== '' && provider !== '' ? `${origin} · ${provider}` : origin !== '' ? origin : provider
-  if (sourceText !== '') rows.push({ label: t('ov.skills.k.source'), value: sourceText, mono: false })
   return rows
 }
 

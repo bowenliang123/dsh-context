@@ -628,6 +628,7 @@
   "skill.whenToUse": "Когда использовать",
   "skill.resourceUrl": "Базовый URL",
   "skill.resources": "Ресурсы",
+  "skill.provider": "Провайдер",
   "skill.providerRes": "Управляется провайдером {provider}",
   "skill.src.custom": "Пользовательский",
   "skill.src.runtime": "Среда выполнения",
