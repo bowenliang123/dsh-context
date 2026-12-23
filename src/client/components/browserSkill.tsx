@@ -1,7 +1,6 @@
 import { Fragment, useMemo, useState, type ReactElement, type ReactNode } from 'react'
 import type { SkillInfo, SurfaceNode } from '../../shared/types'
 import { skillOriginLabel } from '../labels'
-import { IconSkill } from '../primitives'
 import type { ConversationNodeLike } from '../seats'
 import { parseSkillBlock, skillDescriptionOf, skillMetaRowsOf, skillRawTextOf, type CatalogDescriptionIndex, type SkillMetaRow } from '../skillView'
 import type { ViewKit } from '../viewkit'
@@ -59,9 +58,6 @@ export function makeSkillDetails(kit: ViewKit, rich: RichKit): { SkillBody: (pro
       <div className="lc-ts-card">
         <div className="lc-sk-hero">
           <div className="lc-sk-top">
-            <span className="lc-sk-icon">
-              <IconSkill size={14} />
-            </span>
             <code className="lc-sk-name">{props.name}</code>
             {props.info?.modelInvocable === false && props.info.userInvocable === true ? <span className="lc-sk-chip">{t('skill.userOnly')}</span> : null}
             {props.info?.userInvocable === false && props.info.modelInvocable === true ? <span className="lc-sk-chip">{t('skill.modelOnly')}</span> : null}
