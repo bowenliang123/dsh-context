@@ -31,7 +31,7 @@ function symbolOf(currency: string): string {
 }
 
 function floorFormat(fractionDigits: number): Intl.NumberFormat {
-  return new Intl.NumberFormat('en-US', { useGrouping: false, minimumFractionDigits: fractionDigits, maximumFractionDigits: fractionDigits, roundingMode: 'floor' } as Intl.NumberFormatOptions)
+  return new Intl.NumberFormat('en-US', { useGrouping: false, minimumFractionDigits: fractionDigits, maximumFractionDigits: fractionDigits, roundingMode: 'floor' })
 }
 
 const CENTS_FORMAT = floorFormat(2)
