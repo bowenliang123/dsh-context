@@ -575,7 +575,7 @@ describe('browserMessageCategories', () => {
         const tag = r.querySelector<HTMLElement>('.lc-br-tag')
         return `${tag === null ? '∅' : text(tag)}|${textOfElement(r, '.lc-br-preview')}`
       })
-      assert.deepEqual(tags, ['Skill catalog|skill-catalog', 'Context Injection|Context Injection', 'Skill load|grilling', 'Skill catalog|skill-catalog', 'User invoked|code-review'])
+      assert.deepEqual(tags, ['Skill Catalog|skill-catalog', 'Context Injection|Context Injection', 'Skill Load|grilling', 'Skill Catalog|skill-catalog', 'User Invoked|code-review'])
       await m.unmount()
     })
   })

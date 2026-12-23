@@ -234,8 +234,8 @@ describe('skillView pure helpers', () => {
   })
 
   test('skillRowMetaOf puts the event label in the tag, the skill name on the right, and a count on known catalog rows', () => {
-    assert.deepEqual(skillRowMetaOf(t, { seq: 1, cat: 'skill', tokens: 1, tool: 'skill', skill: 'code-review' }), { tag: 'Skill load', preview: 'code-review', searchText: '' })
-    assert.deepEqual(skillRowMetaOf(t, { seq: 1, cat: 'skill', tokens: 1, skill: 'pdf' }), { tag: 'User invoked', preview: 'pdf', searchText: '' })
+    assert.deepEqual(skillRowMetaOf(t, { seq: 1, cat: 'skill', tokens: 1, tool: 'skill', skill: 'code-review' }), { tag: 'Skill Load', preview: 'code-review', searchText: '' })
+    assert.deepEqual(skillRowMetaOf(t, { seq: 1, cat: 'skill', tokens: 1, skill: 'pdf' }), { tag: 'User Invoked', preview: 'pdf', searchText: '' })
     const catalog: SurfaceNode = {
       seq: 2,
       cat: 'skill',
@@ -249,8 +249,8 @@ describe('skillView pure helpers', () => {
       ],
     }
     assert.deepEqual(skillRowMetaOf(t, catalog), { tag: 'Catalog Update', preview: '2 skills', searchText: 'a b' })
-    assert.deepEqual(skillRowMetaOf(t, { ...catalog, catalogUpdate: false }), { tag: 'Skill catalog', preview: '2 skills', searchText: 'a b' })
-    assert.deepEqual(skillRowMetaOf(t, { seq: 3, cat: 'skill', tokens: 1, form: 'catalog', text: 'digest body' }), { tag: 'Skill catalog', preview: 'skill-catalog', searchText: '' })
+    assert.deepEqual(skillRowMetaOf(t, { ...catalog, catalogUpdate: false }), { tag: 'Skill Catalog', preview: '2 skills', searchText: 'a b' })
+    assert.deepEqual(skillRowMetaOf(t, { seq: 3, cat: 'skill', tokens: 1, form: 'catalog', text: 'digest body' }), { tag: 'Skill Catalog', preview: 'skill-catalog', searchText: '' })
     assert.deepEqual(skillRowMetaOf(t, { seq: 4, cat: 'skill', tokens: 1, form: 'context', text: 'note' }), { tag: 'Context Injection', preview: 'note', searchText: 'note' })
     assert.deepEqual(skillRowMetaOf(t, { seq: 5, cat: 'skill', tokens: 1, text: '<system-reminder>x' }), { tag: 'Context Injection', preview: 'Context Injection', searchText: '<system-reminder>x' })
   })

@@ -258,7 +258,7 @@ describe('browserSkill components', () => {
       tokens: 50,
     })
     const m = await mount(h(SkillCatalogBody, { node, conv: { kind: 'user', seq: 20, content: [{ type: 'text', text: 'RAW CATALOG TEXT' }] }, loaded: new Set(['alpha']), hint: 'hint' }))
-    assert.equal(textOfElement(m.container, '.lc-ts-card-head b'), 'Skill catalog')
+    assert.equal(textOfElement(m.container, '.lc-ts-card-head b'), 'Skill Catalog')
     assert.equal(textOfElement(m.container, '.lc-sk-chip-warn'), 'Incomplete discovery')
     assert.equal(textOfElement(m.container, '.lc-ts-card-meta'), '2 skills')
     assert.deepEqual(textsOfElements(m.container, '.lc-sk-cat-name'), ['alpha', 'beta'])
@@ -295,9 +295,9 @@ describe('browserSkill components', () => {
         hint: 'fallback hint',
       }),
     )
-    assert.deepEqual(textOfElement(legacy.container, '.lc-ts-card-head b'), 'Skill catalog')
+    assert.deepEqual(textOfElement(legacy.container, '.lc-ts-card-head b'), 'Skill Catalog')
     assert.equal(legacy.container.querySelector('.lc-sk-cat-note'), null)
-    assert.deepEqual(textsOfElements(legacy.container, '.lc-ts-card-head b'), ['Skill catalog', 'Raw text'])
+    assert.deepEqual(textsOfElements(legacy.container, '.lc-ts-card-head b'), ['Skill Catalog', 'Raw text'])
     assert.equal(text(query(legacy.container, '.lc-ts-desc-body')), 'full <system-reminder>catalog</system-reminder> text')
     assert.equal(legacy.container.querySelector('.lc-ts-json-toggle'), null)
     await legacy.unmount()
@@ -379,7 +379,7 @@ describe('ContextBrowser skill category integration', () => {
 
     const tags = elemRows(m).map(r => textOfElement(r, '.lc-br-tag'))
     const previews = elemRows(m).map(r => textOfElement(r, '.lc-br-preview'))
-    assert.deepEqual(tags, ['Context Injection', 'User invoked', 'Skill load', 'Skill catalog'])
+    assert.deepEqual(tags, ['Context Injection', 'User Invoked', 'Skill Load', 'Skill Catalog'])
     assert.deepEqual(previews, ['Context Injection', 'pdf', 'code-review', '3 skills'])
     assert.ok(!bodyText(m.container).includes('Historical review description'), 'descriptions stay inside expanded details')
 
