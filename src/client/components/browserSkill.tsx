@@ -4,6 +4,7 @@ import type { ConversationNodeLike } from '../seats'
 import { parseSkillBlock, skillDescriptionOf, skillMetaRowsOf, skillRawTextOf, type CatalogDescriptionIndex, type SkillMetaRow } from '../skillView'
 import type { ViewKit } from '../viewkit'
 import { TextSection, toolErrOf, type DetailLabels } from './browserToolCard'
+import { ClearableInput } from './clearableInput'
 import type { RichKit } from './richText'
 import { Section } from './section'
 
@@ -154,42 +155,85 @@ export function makeSkillDetails(kit: ViewKit, rich: RichKit): { SkillBody: (pro
     const entries = node.catalog
     const rawText = skillRawTextOf(props.conv)
     const title = node.catalogUpdate === true ? t('form.catalog') : t('skill.catalogTag')
+    const [view, setView] = useState<'list' | 'raw'>('list')
+    const [query, setQuery] = useState('')
+    const q = query.trim().toLowerCase()
+    const shown = useMemo(
+      () => (entries === undefined ? [] : q === '' ? entries : entries.filter(entry => entry.name.toLowerCase().includes(q) || entry.description.toLowerCase().includes(q))),
+      [entries, q],
+    )
+    const canRaw = entries !== undefined && rawText !== ''
+    const mode = view === 'raw' && canRaw ? 'raw' : 'list'
     return (
       <>
         <div className="lc-ts-card">
           <div className="lc-ts-card-head lc-ts-card-head-wrap">
             <b>{title}</b>
             {node.catalogIncomplete === true ? <span className="lc-sk-chip-warn">{t('skill.catalogIncomplete')}</span> : null}
-            {entries !== undefined ? (
-              <span className="lc-ts-card-right">
-                <span className="lc-ts-card-meta">{t('skill.catalogCount', { n: entries.length })}</span>
-              </span>
-            ) : null}
+            <span className="lc-ts-card-right lc-sk-cat-right">
+              {mode === 'list' && entries !== undefined ? (
+                <span className="lc-ts-card-meta">{q === '' ? t('skill.catalogCount', { n: entries.length }) : t('skill.catalogFiltered', { n: shown.length, total: entries.length })}</span>
+              ) : null}
+              {canRaw ? (
+                <span className="lc-gran">
+                  <button
+                    type="button"
+                    className={`lc-gran-btn${mode === 'raw' ? ' lc-gran-on' : ''}`}
+                    aria-pressed={mode === 'raw'}
+                    onClick={() => {
+                      setView('raw')
+                    }}
+                  >
+                    {t('rich.raw')}
+                  </button>
+                  <button
+                    type="button"
+                    className={`lc-gran-btn${mode === 'list' ? ' lc-gran-on' : ''}`}
+                    aria-pressed={mode === 'list'}
+                    onClick={() => {
+                      setView('list')
+                    }}
+                  >
+                    {t('skill.catalogView')}
+                  </button>
+                </span>
+              ) : null}
+            </span>
           </div>
-          {entries !== undefined ? <p className="lc-sk-cat-note">{t('skill.catalogNote')}</p> : null}
-          {entries !== undefined && entries.length === 0 ? <div className="lc-br-note lc-sk-empty">{t('skill.catalogEmpty')}</div> : null}
-          {entries !== undefined && entries.length > 0 ? (
-            <div className="lc-sk-cat-list">
-              {entries.map(entry => (
-                <div key={entry.name} className="lc-sk-cat-row">
-                  <div className="lc-sk-cat-namegrp">
-                    <code className="lc-sk-cat-name">{entry.name}</code>
-                    {loaded.has(entry.name) ? <span className="lc-sk-cat-on">{t('skill.loaded')}</span> : null}
-                  </div>
-                  <span className="lc-sk-cat-desc">{entry.description}</span>
-                </div>
-              ))}
-            </div>
-          ) : null}
-        </div>
-        {rawText !== '' ? (
-          entries !== undefined ? (
-            <RawTextToggle raw={rawText} />
+          {entries === undefined ? null : mode === 'raw' ? (
+            <pre className="lc-ts-desc-body lc-br-dim">{rawText}</pre>
           ) : (
-            <Section label={t('skill.rawText')}>
-              <pre className="lc-ts-desc-body lc-br-dim">{rawText}</pre>
-            </Section>
-          )
+            <>
+              {entries.length > 0 ? (
+                <div className="lc-sk-cat-bar">
+                  <ClearableInput type="search" className="lc-sk-cat-search" value={query} placeholder={t('skill.catalogSearch')} clearLabel={t('field.clear')} onChange={setQuery} />
+                </div>
+              ) : null}
+              <p className="lc-sk-cat-note">{t('skill.catalogNote')}</p>
+              {entries.length === 0 ? (
+                <div className="lc-br-note lc-sk-empty">{t('skill.catalogEmpty')}</div>
+              ) : shown.length === 0 ? (
+                <div className="lc-br-note lc-sk-empty">{t('skill.catalogNoMatch')}</div>
+              ) : (
+                <div className="lc-sk-cat-list">
+                  {shown.map(entry => (
+                    <div key={entry.name} className="lc-sk-cat-row">
+                      <div className="lc-sk-cat-namegrp">
+                        <code className="lc-sk-cat-name">{entry.name}</code>
+                        {loaded.has(entry.name) ? <span className="lc-sk-cat-on">{t('skill.loaded')}</span> : null}
+                      </div>
+                      <span className="lc-sk-cat-desc">{entry.description}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </>
+          )}
+        </div>
+        {rawText !== '' && entries !== undefined ? null : rawText !== '' ? (
+          <Section label={t('skill.rawText')}>
+            <pre className="lc-ts-desc-body lc-br-dim">{rawText}</pre>
+          </Section>
         ) : (
           <div className="lc-br-note">{props.hint}</div>
         )}

@@ -8,7 +8,7 @@ import { makeRichText } from '../../../src/client/components/richText'
 import type { ConversationNodeLike } from '../../../src/client/services'
 import type { CatalogDescriptionIndex } from '../../../src/client/skillView'
 import type { SkillInfo, SurfaceNode } from '../../../src/shared/types'
-import { click, flush, mount, query, queryAll, surfaceNode, text, textOfElement, textsOfElements } from '../helpers/kit'
+import { click, flush, mount, query, queryAll, surfaceNode, text, textOfElement, textsOfElements, typeText } from '../helpers/kit'
 import { Browser, catRow, elemRows, kit, props, tl, typeToolSearch } from './browserHarness'
 
 const rich = makeRichText(kit)
@@ -245,7 +245,7 @@ describe('browserSkill components', () => {
     await innerOnly.unmount()
   })
 
-  test('catalog body lists entries with in-context markers, flags, and a raw toggle', async () => {
+  test('catalog body lists entries with in-context markers, filters by name or description, and switches to raw text and back', async () => {
     const node = surfaceNode({
       seq: 20,
       cat: 'skill',
@@ -265,10 +265,49 @@ describe('browserSkill components', () => {
     assert.deepEqual(textsOfElements(m.container, '.lc-sk-cat-desc'), ['Alpha description', 'Beta description'])
     assert.deepEqual(textsOfElements(m.container, '.lc-sk-cat-on'), ['Loaded Skill'])
     assert.ok(bodyText(m.container).includes('Only names and descriptions enter context'))
-    await click(query(m.container, '.lc-ts-json-toggle'))
-    assert.equal(text(query(m.container, '.lc-ts-json pre')), 'RAW CATALOG TEXT')
-    await click(query(m.container, '.lc-ts-json-toggle'))
-    assert.equal(m.container.querySelector('.lc-ts-json pre'), null)
+    const viewButtons = queryAll<HTMLButtonElement>(m.container, '.lc-ts-card-head .lc-gran-btn')
+    assert.deepEqual(textsOfElements(m.container, '.lc-ts-card-head .lc-gran-btn'), ['Raw', 'Catalog'])
+    assert.deepEqual(
+      viewButtons.map(b => b.getAttribute('aria-pressed')),
+      ['false', 'true'],
+    )
+    assert.equal(m.container.querySelector('.lc-ts-json-toggle'), null)
+
+    const input = query<HTMLInputElement>(m.container, '.lc-sk-cat-search')
+    assert.equal(input.placeholder, 'Filter skills by name or description…')
+    await typeText(input, '  ALPHA  ')
+    assert.deepEqual(textsOfElements(m.container, '.lc-sk-cat-name'), ['alpha'])
+    assert.equal(textOfElement(m.container, '.lc-ts-card-meta'), '1 / 2 skills')
+
+    await typeText(input, 'beta DESCRIPTION')
+    assert.deepEqual(textsOfElements(m.container, '.lc-sk-cat-name'), ['beta'])
+    assert.deepEqual(textsOfElements(m.container, '.lc-sk-cat-desc'), ['Beta description'])
+
+    await typeText(input, 'gamma')
+    assert.equal(queryAll(m.container, '.lc-sk-cat-row').length, 0)
+    assert.equal(textOfElement(m.container, '.lc-sk-empty'), 'No matching skills')
+    assert.equal(textOfElement(m.container, '.lc-ts-card-meta'), '0 / 2 skills')
+
+    await click(viewButtons[0])
+    assert.equal(queryAll(m.container, '.lc-sk-cat-row').length, 0)
+    assert.equal(m.container.querySelector('.lc-sk-cat-search'), null)
+    assert.equal(text(query(m.container, '.lc-ts-card > pre.lc-ts-desc-body')), 'RAW CATALOG TEXT')
+    assert.deepEqual(
+      viewButtons.map(b => b.getAttribute('aria-pressed')),
+      ['true', 'false'],
+    )
+
+    await click(viewButtons[1])
+    assert.equal(m.container.querySelector('.lc-ts-card > pre.lc-ts-desc-body'), null)
+    assert.deepEqual(
+      viewButtons.map(b => b.getAttribute('aria-pressed')),
+      ['false', 'true'],
+    )
+    assert.equal(textOfElement(m.container, '.lc-sk-empty'), 'No matching skills')
+
+    await click(query<HTMLButtonElement>(m.container, '.lc-searchbox-x'))
+    assert.deepEqual(textsOfElements(m.container, '.lc-sk-cat-name'), ['alpha', 'beta'])
+    assert.equal(textOfElement(m.container, '.lc-ts-card-meta'), '2 skills')
     await m.unmount()
   })
 
@@ -283,6 +322,7 @@ describe('browserSkill components', () => {
     )
     assert.equal(textOfElement(empty.container, '.lc-ts-card-head b'), 'Catalog Update')
     assert.equal(empty.container.querySelector('.lc-sk-chip-warn'), null)
+    assert.equal(empty.container.querySelector('.lc-sk-cat-search'), null)
     assert.equal(textOfElement(empty.container, '.lc-sk-empty'), 'No skills in this catalog')
     assert.ok(empty.container.querySelector('.lc-sk-cat-note') !== null)
     await empty.unmount()
@@ -322,13 +362,18 @@ describe('browserSkill components', () => {
     const m = await mount(h(SkillCatalogBody, { node, conv: undefined, loaded: new Set<string>(), hint: retryHint }))
     assert.equal(queryAll(m.container, '.lc-sk-cat-row').length, 1)
     assert.ok(m.container.querySelector('.test-retry-btn') !== null)
+    assert.equal(m.container.querySelector('.lc-gran-btn'), null)
     assert.equal(m.container.querySelector('.lc-ts-json-toggle'), null)
     assert.ok(!bodyText(m.container).includes('reusable set of task-specific'))
 
     await m.update(h(SkillCatalogBody, { key: 'loaded', node, conv: { kind: 'user', seq: 24, content: [{ type: 'text', text: 'FULL CATALOG RAW' }] }, loaded: new Set<string>(), hint: retryHint }))
     assert.equal(m.container.querySelector('.test-retry-btn'), null)
-    await click(query(m.container, '.lc-ts-json-toggle'))
-    assert.equal(text(query(m.container, '.lc-ts-json pre')), 'FULL CATALOG RAW')
+    const viewButtons = queryAll<HTMLButtonElement>(m.container, '.lc-ts-card-head .lc-gran-btn')
+    assert.equal(viewButtons.length, 2)
+    await click(viewButtons[0])
+    assert.equal(text(query(m.container, '.lc-ts-card > pre.lc-ts-desc-body')), 'FULL CATALOG RAW')
+    await click(viewButtons[1])
+    assert.equal(queryAll(m.container, '.lc-sk-cat-row').length, 1)
     await m.unmount()
   })
 })
@@ -403,8 +448,15 @@ describe('ContextBrowser skill category integration', () => {
     const openCatalog = query(m.container, '.lc-br-elem-on')
     assert.equal(queryAll(openCatalog, '.lc-sk-cat-row').length, 3)
     assert.deepEqual(textsOfElements(openCatalog, '.lc-sk-cat-on'), ['Loaded Skill', 'Loaded Skill'])
-    await click(query(openCatalog, '.lc-ts-json-toggle'))
-    assert.equal(text(query(openCatalog, '.lc-ts-json pre')), '<available_skills>raw</available_skills>')
+    await typeText(query<HTMLInputElement>(openCatalog, '.lc-sk-cat-search'), 'Historical review')
+    assert.deepEqual(textsOfElements(openCatalog, '.lc-sk-cat-name'), ['code-review'])
+    assert.equal(textOfElement(openCatalog, '.lc-ts-card-meta'), '1 / 3 skills')
+    await click(queryAll<HTMLButtonElement>(openCatalog, '.lc-ts-card-head .lc-gran-btn')[0])
+    assert.equal(text(query(openCatalog, '.lc-ts-card > pre.lc-ts-desc-body')), '<available_skills>raw</available_skills>')
+    await click(queryAll<HTMLButtonElement>(openCatalog, '.lc-ts-card-head .lc-gran-btn')[1])
+    assert.deepEqual(textsOfElements(openCatalog, '.lc-sk-cat-name'), ['code-review'])
+    await click(query<HTMLButtonElement>(openCatalog, '.lc-searchbox-x'))
+    assert.equal(queryAll(openCatalog, '.lc-sk-cat-row').length, 3)
 
     await typeToolSearch(m, 'code-review')
     assert.equal(elemRows(m).length, 2, 'skill name filter matches the load row and the catalog listing that name')
