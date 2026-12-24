@@ -818,7 +818,6 @@
   "ov.kpi.toolSub": "Tool-Läufe {dur}",
   "ov.kpi.wallSub": "{n} Modellaufrufe",
   "ov.scope.lifetime": "Gesamtzeit",
-  "ov.timing.range": "Im Bereich",
   "ov.fold.starting": "Projektionen werden berechnet…",
   "ov.fold.progress": "Projektionen ({n}/{total})…",
   "ov.fold.tip": "Die Zahlen aktualisieren sich, sobald die Projektionen fertig berechnet sind",

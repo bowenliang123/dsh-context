@@ -818,7 +818,6 @@
   "ov.kpi.toolSub": "ツール実行 {dur}",
   "ov.kpi.wallSub": "モデル呼び出し {n}",
   "ov.scope.lifetime": "全期間",
-  "ov.timing.range": "範囲内",
   "ov.fold.starting": "投影を補算中…",
   "ov.fold.progress": "投影を補算中（{n}/{total}）…",
   "ov.fold.tip": "投影の補算完了後、本ページの数値は自動更新されます",

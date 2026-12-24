@@ -818,7 +818,6 @@
   "ov.kpi.toolSub": "工具执行 {dur}",
   "ov.kpi.wallSub": "模型调用 {n}",
   "ov.scope.lifetime": "全部时间",
-  "ov.timing.range": "范围内",
   "ov.fold.starting": "投影补算中…",
   "ov.fold.progress": "投影补算中（{n}/{total}）…",
   "ov.fold.tip": "投影补算完成后，本页数字会自动更新",

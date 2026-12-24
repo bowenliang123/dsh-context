@@ -384,7 +384,7 @@ export function makeOverviewPanel(ctx: ClientCtx, kit: ViewKit, settings: Contex
                 </div>
                 <div className="lc-ov-stats">
                   <OverviewTokens tokens={tokenParts} pending={summaryLoading} />
-                  <StatsTiming timing={teamTiming} note={t('ov.timing.range')} />
+                  <StatsTiming timing={teamTiming} />
                 </div>
                 <div className="lc-ov-body" ref={bodyRef}>
                   {bodyMounted ? (

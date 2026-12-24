@@ -818,7 +818,6 @@
   "ov.kpi.toolSub": "execuções de ferramentas {dur}",
   "ov.kpi.wallSub": "{n} chamadas ao modelo",
   "ov.scope.lifetime": "Todo o período",
-  "ov.timing.range": "No período",
   "ov.fold.starting": "Calculando projeções…",
   "ov.fold.progress": "Calculando projeções ({n}/{total})…",
   "ov.fold.tip": "Os números são atualizados quando o cálculo das projeções termina",

@@ -818,7 +818,6 @@
   "ov.kpi.toolSub": "запуски инструментов {dur}",
   "ov.kpi.wallSub": "{n} вызовов модели",
   "ov.scope.lifetime": "За всё время",
-  "ov.timing.range": "В диапазоне",
   "ov.fold.starting": "Расчёт проекций…",
   "ov.fold.progress": "Расчёт проекций ({n}/{total})…",
   "ov.fold.tip": "Значения обновятся после завершения расчёта проекций",
