@@ -335,7 +335,7 @@ describe('statsTiming', () => {
       const css = readFileSync(join(process.cwd(), 'src/client/styles/stats.css'), 'utf8')
       assert.match(css, /\.lc-col-donut:has\(> \.lc-tstrip\)\s*\{\s*padding-bottom:\s*0;/, 'the strip owns the card bottom')
       assert.match(css, /body:not\(\[data-ds-dark-theme\]\) \.lc-root \.lc-col-donut:has\(> \.lc-tstrip\)\s*\{\s*padding-bottom:\s*0;/, 'the light card keeps the same flush edge')
-      assert.match(css, /\.lc-tstrip\s*\{[^}]*margin:\s*8px -8px 0;/, 'the footer bleeds through the horizontal padding')
+      assert.match(css, /\.lc-tstrip\s*\{[^}]*margin:\s*4px -8px 0;/, 'the footer bleeds through the horizontal padding with a tight gap above')
       assert.match(css, /\.lc-tstrip-bar\s*\{[^}]*height:\s*8px;/, 'the composition band stays a thin 8px edge')
       assert.doesNotMatch(css, /\.lc-tstrip-turnband|\.lc-tstrip-turnnum/, 'no visible turn numerals are rendered')
       assert.doesNotMatch(css, /\.lc-tstrip-tick::before/, 'the quartile labels no longer own notches')

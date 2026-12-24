@@ -129,7 +129,7 @@ a.lc-strip-link:hover .lc-strip-pair b { text-decoration: underline; }
 @container lc-card (max-width: 559px) { .lc-ledger { grid-template-columns: minmax(0, 1fr); } .lc-ledger > * { grid-area: auto; } .lc-core { order: 0; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .lc-core-kv-events { grid-column: 1 / -1; } .lc-ledger-in-head { order: 1; } .lc-ledger-in-chips { order: 2; } .lc-ledger-out-head { order: 3; margin-top: 8px; } .lc-ledger-out-chips { order: 4; } .lc-ledger-in-head2 { order: 5; } .lc-ledger-in-body2 { order: 6; } .lc-ledger-team { order: 7; } }
 .lc-col-donut:has(> .lc-tstrip) { padding-bottom: 0; }
 body:not([data-ds-dark-theme]) .lc-root .lc-col-donut:has(> .lc-tstrip) { padding-bottom: 0; }
-.lc-tstrip { margin: 8px -8px 0; }
+.lc-tstrip { margin: 4px -8px 0; }
 body:not([data-ds-dark-theme]) .lc-tstrip { margin-inline: -9px; }
 .lc-tstrip-axis { position: relative; height: 13px; margin-bottom: 4px; font-size: 10px; line-height: 13px; color: var(--dsw-alias-label-secondary); font-variant-numeric: tabular-nums; }
 .lc-tstrip-axis::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: color-mix(in srgb, var(--dsw-alias-label-secondary) 18%, transparent); }
