@@ -6,10 +6,10 @@ import { ancestorPids, findPids, supervise, terminatePids } from './proc.mjs'
 import { cleanStateOnSignal, removeState, stateHeader, writeState } from './tmpState.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const tsdownEntry = path.join(root, 'node_modules', 'tsdown', 'dist', 'run.mjs')
+const buildEntry = path.join(root, 'scripts', 'build.ts')
 
-if (!existsSync(tsdownEntry)) {
-  console.error('tsdown is not installed; run pnpm install first')
+if (!existsSync(buildEntry)) {
+  console.error('scripts/build.ts is missing')
   process.exit(1)
 }
 
@@ -21,7 +21,7 @@ const rootParts = trimmedRoot
   .filter(Boolean)
   .map(part => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
 const rootPattern = `${trimmedRoot.startsWith('/') && rootParts.length > 0 ? separator : ''}${rootParts.join(separator)}`
-const pattern = `${rootPattern}${separator}node_modules${separator}(\\.bin${separator}\\.\\.${separator})?tsdown${separator}dist${separator}run\\.mjs"? --watch`
+const pattern = `${rootPattern}${separator}scripts${separator}build\\.ts"? --watch`
 
 let stale = []
 try {
@@ -34,10 +34,8 @@ for (const pid of stale) console.log(`killing stale watch (pid ${pid})`)
 await terminatePids(stale)
 removeState(stateName)
 
-const WATCH_HEAP_MB = 192
-const nodeOptions = `--expose-gc --max-old-space-size=${WATCH_HEAP_MB}${process.env.NODE_OPTIONS ? ` ${process.env.NODE_OPTIONS}` : ''}`
 const startedAt = new Date()
-const child = spawn(process.execPath, [tsdownEntry, '--watch'], { cwd: root, stdio: 'inherit', env: { ...process.env, DSH_CTX_WATCH: '1', NODE_OPTIONS: nodeOptions } })
+const child = spawn(process.execPath, [buildEntry, '--watch'], { cwd: root, stdio: 'inherit' })
 const watcherPid = child.pid
 if (watcherPid !== undefined) writeState(stateName, stateHeader(watcherPid, startedAt))
 const cleanup = cleanStateOnSignal(stateName, watcherPid)

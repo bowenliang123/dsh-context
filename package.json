@@ -32,10 +32,10 @@
     ]
   },
   "main": "lib/index.js",
-  "types": "lib/index.d.ts",
+  "types": "lib/types/host/index.d.ts",
   "exports": {
     ".": {
-      "types": "./lib/index.d.ts",
+      "types": "./lib/types/host/index.d.ts",
       "default": "./lib/index.js"
     },
     "./client": "./lib/client.js",
@@ -48,12 +48,12 @@
     "README*.md",
     "lib/client.js",
     "lib/index.js",
-    "lib/index.d.ts",
+    "lib/types",
     "cordis.patch.yml",
     "LICENSE"
   ],
   "scripts": {
-    "build": "tsdown",
+    "build": "bun scripts/build.ts",
     "lint": "bun lint",
     "lint:fix": "bun lint --fix",
     "fmt": "bun fmt",
@@ -66,7 +66,7 @@
     "release": "bun scripts/run-bash.mjs scripts/publish.sh",
     "social-preview": "bun scripts/social-preview/generate.ts",
     "jsdelivr:purge": "bun scripts/purge-jsdelivr.mjs",
-    "prepare": "husky && tsdown"
+    "prepare": "husky && bun run build"
   },
   "dsh": {
     "bundle": {
@@ -169,7 +169,6 @@
     "semver": "^7.8.6",
     "shiki": "^4.6.1",
     "simple-icons": "16.38.1",
-    "tsdown": "0.23.7",
     "typescript": "7.1.2",
     "zustand": "~4.4.7"
   }

@@ -3,10 +3,6 @@
 packages:
   - .
 
-# Allow esbuild's postinstall (binary bootstrap); everything else is pure JS.
-allowBuilds:
-  esbuild: true
-
 # One zod copy at or above the 4.6.6 security floor (GHSA-mrhx-c7xc-m3w5); the
 # dsh dev packages still range ^4.4.3 and would otherwise keep a second copy.
 overrides:
