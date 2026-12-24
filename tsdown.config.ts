@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { isBuiltin } from 'node:module'
-import { basename, dirname, join, resolve as resolvePath } from 'node:path'
+import { basename, dirname, join, relative, resolve as resolvePath, sep } from 'node:path'
 import { compile as compileTailwind } from '@tailwindcss/node'
 import { Scanner } from '@tailwindcss/oxide'
 import { transform } from 'lightningcss'
@@ -98,18 +98,14 @@ const INLINE_CSS_VIRTUAL_PREFIX = '\0dsh-inline-css:'
 const CSS_VIRTUAL_SUFFIX = '.mjs'
 const INLINE_CSS_QUERY = '?inline'
 
-function styleInjectionModule(id: string, fileId: string, css: string, classMap?: Readonly<Record<string, string>>): string {
-  const source = [
-    `const css = ${JSON.stringify(css)};`,
-    `const tagId = ${JSON.stringify(`${id}/${basename(fileId)}`)};`,
-    "if (typeof document !== 'undefined' && document.querySelector('style[data-plugin-css=' + JSON.stringify(tagId) + ']') === null) {",
-    "  const tag = document.createElement('style');",
-    `  tag.dataset.plugin = ${JSON.stringify(id)};`,
-    '  tag.dataset.pluginCss = tagId;',
-    '  tag.textContent = css;',
-    '  document.head.appendChild(tag);',
-    '}',
-  ]
+interface CompiledStyle {
+  path: string
+  css: string
+}
+
+function cssChannelModule(path: string, css: string, classMap?: Readonly<Record<string, string>>): string {
+  const registryPath = resolvePath(process.cwd(), 'src/client/styleSheets.ts')
+  const source = [`import { registerStyleSheet } from ${JSON.stringify(registryPath)};`, `registerStyleSheet(${JSON.stringify(path)}, ${JSON.stringify(css)});`]
   source.push(classMap === undefined ? 'export {};' : `export default ${JSON.stringify(classMap)};`)
   return source.join('\n')
 }
@@ -138,7 +134,7 @@ async function compileTailwindSheet(loader: WatchCapable, fileId: string, source
   return compiler.build(candidates)
 }
 
-function cssChannels(id: string) {
+function cssChannels(styles: Map<string, CompiledStyle>) {
   return [
     {
       name: 'dsh-css-modules-inline',
@@ -157,7 +153,10 @@ function cssChannels(id: string) {
         const classMap: Record<string, string> = {}
         const exportEntries = Object.entries(cssExports ?? {}).sort(([left], [right]) => (left < right ? -1 : left > right ? 1 : 0))
         for (const [local, exp] of exportEntries) classMap[local] = exp.name
-        return styleInjectionModule(id, fileId, code.toString(), classMap)
+        const css = code.toString()
+        const path = relative(process.cwd(), fileId).split(sep).join('/')
+        styles.set(virtualId, { path, css })
+        return { code: cssChannelModule(path, css, classMap), moduleSideEffects: 'no-treeshake' }
       },
     },
     {
@@ -192,11 +191,16 @@ function cssChannels(id: string) {
         // The Tailwind entry compiles to a CSS string first; every other sheet hands its Buffer straight to lightningcss, whose binding reads a TypedArray.
         const code = basename(fileId) === TAILWIND_ENTRY ? Buffer.from(await compileTailwindSheet(this, fileId, raw.toString())) : raw
         const { code: css } = transform({ filename: fileId, code, minify: true })
-        return styleInjectionModule(id, fileId, css.toString())
+        const text = css.toString()
+        const path = relative(process.cwd(), fileId).split(sep).join('/')
+        styles.set(virtualId, { path, css: text })
+        return { code: cssChannelModule(path, text), moduleSideEffects: 'no-treeshake' }
       },
     },
   ]
 }
+
+const clientStyles = new Map<string, CompiledStyle>()
 
 // JSDoc belongs to index.d.ts, and annotation/coverage hints are build-time input whose only remaining effect in the output is bytes. Legal comments stay for licenses.
 const OUTPUT_COMMENTS = { legal: true, annotation: false, jsdoc: false } as const
@@ -288,7 +292,7 @@ export default defineConfig([
           )
         },
       },
-      ...cssChannels(pkg.name),
+      ...cssChannels(clientStyles),
     ],
     outputOptions: {
       comments: OUTPUT_COMMENTS,
@@ -296,7 +300,16 @@ export default defineConfig([
       // The closure-factory handoff every `dsh.client` package's ./client export must use; mirrors tsdown.client.ts.
       banner: `window.__ModuleLoader__.load({ id: ${JSON.stringify(pkg.name)}, factory: (require) => {`,
       intro: 'var module = { exports: {} }; var exports = module.exports;',
-      footer: 'return module.exports; } });',
+      footer: chunk => {
+        const sheets = new Map<string, string>()
+        for (const moduleId of Object.keys(chunk.modules)) {
+          const style = clientStyles.get(moduleId)
+          if (style !== undefined) sheets.set(style.path, style.css)
+        }
+        const entries = [...sheets].map(([path, css]) => `${JSON.stringify(path)}: { text: () => ${JSON.stringify(css)} }`).join(',')
+        const meta = entries === '' ? '' : `, meta: () => ({ stylesheets: {${entries}} })`
+        return `return module.exports; }${meta} });`
+      },
     },
   },
 ])

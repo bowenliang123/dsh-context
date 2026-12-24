@@ -23,6 +23,7 @@ import { CONTEXT_VIEW_ID, asRecord, entrySeated, type ClientCtx } from './servic
 import { createContextSettings, type ConfigFormsFace, type SettingsField } from './settings'
 import { resetShadowWatches } from './shadowWatch'
 import { watchSidebarContextTab } from './sidebar'
+import { installFallbackStyles } from './styleSheets'
 import { resetTimelineDetailStores } from './timelineSource'
 import { watchGate } from './toggleGate'
 import { resetVersionSource } from './versionSource'
@@ -69,6 +70,7 @@ const JUMP_SLOT = 'conversation.chat.assistant-actions'
 const JUMP_ID = 'context-jump'
 
 function apply(ctx: ClientCtx): void {
+  installFallbackStyles(ctx)
   if (entrySeated(ctx, JUMP_SLOT, JUMP_ID)) return
   ctx.effect(() => ctx.locale.register(NS, DICTS), 'dsh-context: dictionaries')
   const t = ctx.locale.bind(NS)

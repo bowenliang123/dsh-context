@@ -19,11 +19,16 @@ describe('bundle', () => {
     assert.deepEqual(staging.moduleRequiresOf('require("react")'), ['react'])
   })
 
+  type MetaStylesheets = Record<string, { text(context: { asset(reference: string): string }): string }>
+  interface StyleMeta {
+    stylesheets?: MetaStylesheets
+  }
+
   describe.skipIf(staging.artifactsMissing())('bundle smoke — the built lib/client.js', () => {
     const dom = new JSDOM('<!doctype html><html><head></head><body></body></html>', { pretendToBeVisual: true })
     const globals = globalThis as { window?: unknown; document?: unknown }
 
-    let handoff: { id: string; factory: (require: (spec: string) => unknown) => unknown } | null = null
+    let handoff: { id: string; factory: (require: (spec: string) => unknown) => unknown; meta?: () => StyleMeta } | null = null
     const state: {
       plugin?: { name: string; inject: string[]; apply(ctx: unknown): void }
       dicts: Map<string, Record<string, Record<string, string>>>
@@ -161,6 +166,21 @@ describe('bundle', () => {
       }
     })
 
+    test('CSS metadata: meta.stylesheets carries the same minified CSS per src-relative path as fallback tags', () => {
+      assert.ok(handoff?.meta !== undefined, 'registration exposes deferred meta')
+      const stylesheets = handoff.meta().stylesheets ?? {}
+      const entries = Object.entries(stylesheets)
+      assert.equal(entries.length, styleTags().length, 'one metadata entry per plugin stylesheet')
+      assert.ok(entries.length > 1)
+      for (const [path, descriptor] of entries) {
+        assert.ok(path.startsWith('src/client/styles/') && path.endsWith('.css'), `package-relative stylesheet path: ${path}`)
+        const ownTag = styleTags().find(el => el.dataset.pluginCss === `dsh-context/${path}`)
+        assert.ok(ownTag !== undefined, `fallback tag for ${path}`)
+        assert.equal(descriptor.text({ asset: reference => reference }), ownTag.textContent, `meta CSS matches tag CSS for ${path}`)
+      }
+      assert.ok('src/client/styles/tailwind.css' in stylesheets, 'tailwind entry sheet is published')
+    })
+
     test('registrations: bilingual dictionaries, seven slots, the /context trigger source', () => {
       const dicts = state.dicts.get('dsh-context')
       assert.ok(dicts !== undefined && Object.keys(dicts.zh).length > 0 && Object.keys(dicts.en).length > 0, 'bilingual dictionaries registered')
@@ -195,6 +215,97 @@ describe('bundle', () => {
       assert.equal(state.dicts.size, 0, 'dictionaries unregistered on dispose')
       assert.equal(state.sources.length, 0, 'trigger source removed on dispose')
       assert.ok(styleTags().length > 0, 'style tags survive fiber dispose (the HMR receiver claims them)')
+    })
+  })
+
+  describe.skipIf(staging.artifactsMissing())('bundle CSS ownership across host generations', () => {
+    function runHost(modulesFace: unknown, check: (dom: JSDOM, apply: () => void, metaStylesheets: MetaStylesheets) => void): void {
+      const dom = new JSDOM('<!doctype html><html><head></head><body></body></html>', { pretendToBeVisual: true })
+      const globals = globalThis as { window?: unknown; document?: unknown }
+      const prevWindow = globals.window
+      const prevDocument = globals.document
+      const disposers: (() => void)[] = []
+      try {
+        globals.window = dom.window
+        globals.document = dom.window.document
+        type Registration = { factory: (require: (spec: string) => unknown) => { apply(ctx: unknown): void }; meta?: () => StyleMeta }
+        const box: { handoff: Registration | null } = { handoff: null }
+        ;(dom.window as unknown as { __ModuleLoader__: unknown }).__ModuleLoader__ = {
+          load: (h: Registration) => {
+            box.handoff = h
+          },
+        }
+        runInThisContext(readFileSync(join(staging.REPO, 'lib', 'client.js'), 'utf8'))
+        assert.ok(box.handoff !== null)
+        const loaded: Registration = box.handoff
+        const moduleTable = (spec: string): unknown => {
+          if (spec === 'react') return React
+          if (spec === 'react/jsx-runtime') return jsxRuntime
+          if (spec === 'react-dom') return ReactDOM
+          if (spec === '@deepseek-ai/dsh-client-ui-primitives') return new Proxy({}, { get: () => () => null })
+          throw new Error(`unexpected require: ${spec}`)
+        }
+        const plugin = loaded.factory(moduleTable)
+        const ctx: Record<string, unknown> = {
+          get(name: string) {
+            if (name === 'modules') return modulesFace
+            if (name === 'inputTriggers') return { registerSource: () => () => {} }
+            if (name === 'sessions') return { scope: () => {} }
+            return null
+          },
+          inject(_deps: string[], cb: (c: unknown) => void) {
+            cb(ctx)
+          },
+          effect(fn: () => (() => void) | void) {
+            const d = typeof fn === 'function' ? fn() : undefined
+            if (typeof d === 'function') disposers.push(d)
+            return d
+          },
+          locale: { register: () => () => {}, bind: () => (key: string) => key },
+          slots: { inject: (_name: string, fn: () => unknown) => fn(), entries: () => [], register: () => () => {} },
+        }
+        plugin.apply(ctx)
+        const metaStylesheets = loaded.meta?.().stylesheets ?? {}
+        check(
+          dom,
+          () => {
+            plugin.apply(ctx)
+          },
+          metaStylesheets,
+        )
+      } finally {
+        for (const d of disposers) d()
+        globals.window = prevWindow
+        globals.document = prevDocument
+      }
+    }
+
+    test('native DocumentStyles host: apply injects no style tags and defers every sheet to meta', () => {
+      runHost({ subscribeModules: () => () => {}, activeRecords: () => [] }, (dom, _apply, metaStylesheets) => {
+        assert.equal(dom.window.document.head.querySelectorAll('style').length, 0, 'no factory/apply-owned style tags on a DocumentStyles host')
+        const sheets = Object.entries(metaStylesheets)
+        assert.ok(sheets.length > 20, `expected all plugin stylesheets in meta, got ${sheets.length}`)
+        for (const [path, descriptor] of sheets) {
+          const text = descriptor.text({ asset: reference => reference })
+          assert.ok(text.length > 0 && path.startsWith('src/client/styles/'), `non-empty CSS for ${path}`)
+        }
+      })
+    })
+
+    test('legacy 0.2.x host: apply installs data-plugin tags once per sheet and survives removeOwnedStyles-style HMR', () => {
+      runHost(undefined, (dom, apply, metaStylesheets) => {
+        const ownTags = (): HTMLStyleElement[] => [...dom.window.document.head.querySelectorAll<HTMLStyleElement>('style[data-plugin="dsh-context"]')]
+        const initialCount = ownTags().length
+        assert.ok(initialCount > 20)
+        assert.ok(ownTags().every(tag => (tag.dataset.pluginCss ?? '').startsWith('dsh-context/')))
+        assert.equal(Object.keys(metaStylesheets).length, initialCount, 'legacy build still ships meta ignored by the old loader')
+        apply()
+        assert.equal(ownTags().length, initialCount, 'repeated apply on a legacy host stays idempotent')
+        for (const tag of ownTags()) tag.remove()
+        assert.equal(ownTags().length, 0)
+        apply()
+        assert.equal(ownTags().length, initialCount, 'after loader removeOwnedStyles cleanup a fresh apply reinstalls every sheet')
+      })
     })
   })
 })
