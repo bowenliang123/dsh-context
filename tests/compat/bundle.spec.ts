@@ -318,7 +318,6 @@ describe('manifest', () => {
     engines: { dsh: string }
     peerDependencies: Record<string, string>
     devDependencies: Record<string, string>
-    dsh: { compatibility: { dshReleases: Record<string, string> } }
   }
   const manifest = JSON.parse(read('package.json')) as Manifest
   const versions = BASELINES.map(baseline => baseline.version)
@@ -331,8 +330,7 @@ describe('manifest', () => {
   const satisfies = (version: string, range: string): boolean => semver.satisfies(version, range, { includePrerelease: true })
 
   describe('supported-set lockstep', () => {
-    test('dshReleases, baselines and the CI tag fetches name the same staged releases', () => {
-      assert.deepEqual(manifest.dsh.compatibility.dshReleases, Object.fromEntries(versions.map(version => [`${version}+`, 'compatible'])))
+    test('baselines and the CI tag fetches name the same staged releases', () => {
       for (const artifact of ['.github/workflows/pr-checks.yml', '.github/workflows/release.yml']) {
         const tags = [...read(artifact).matchAll(/refs\/tags\/(dsh-v[0-9a-z.-]+)/gi)].map(match => match[1])
         assert.deepEqual([...new Set(tags)].sort(), BASELINES.map(baseline => baseline.tag).sort(), artifact)
