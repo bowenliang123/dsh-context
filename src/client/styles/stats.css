@@ -150,3 +150,30 @@ body:not([data-ds-dark-theme]) .lc-tstrip-bar { border-radius: 4px 4px 11px 11px
 .lc-tstrip-gradient-base { transition: opacity var(--ds-transition-duration, 0.2s) var(--ds-ease-in-out, ease-in-out); }
 .lc-tstrip-dim .lc-tstrip-gradient-base { opacity: 0.35; }
 .lc-tstrip .lc-bar-tip { bottom: calc(100% + 22px); }
+.lc-stat-pop .lc-donut svg { overflow: visible; }
+.lc-stat-pop .lc-donut-seg { transform: translate(0px, 0px); transform-origin: 21px 21px; transform-box: view-box; transition: opacity var(--ds-transition-duration, 0.2s) var(--ds-ease-in-out, ease-in-out), transform 0.28s cubic-bezier(0.22, 1.25, 0.36, 1), stroke-width 0.22s ease, filter var(--ds-transition-duration, 0.2s) var(--ds-ease-in-out, ease-in-out); }
+.lc-stat-pop:not([data-link="1"]) .lc-donut-dim .lc-donut-seg-on { transform: translate(var(--pop-x), var(--pop-y)); stroke-width: 5.4; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.24)); }
+.lc-stat-pop[data-link="1"] .lc-donut-dim .lc-donut-seg { opacity: 0.42; }
+.lc-stat-pop[data-link="1"] .lc-donut-dim .lc-donut-seg-on { opacity: 1; transform: translate(calc(var(--pop-x) * 0.55), calc(var(--pop-y) * 0.55)); stroke-width: 4.8; }
+.lc-stat-pop .lc-sl-row { transition: background-color var(--ds-transition-duration, 0.2s) var(--ds-ease-in-out, ease-in-out), opacity var(--ds-transition-duration, 0.2s) var(--ds-ease-in-out, ease-in-out); }
+.lc-stat-pop .lc-sl-dot { transition: transform var(--ds-transition-duration, 0.2s) var(--ds-ease-in-out, ease-in-out); }
+.lc-stat-pop .lc-sl-row-on { background: color-mix(in srgb, var(--row-c) 12%, transparent); }
+.lc-stat-pop .lc-sl-row-on .lc-sl-dot { transform: scale(1.2); }
+.lc-stat-pop:not([data-link="1"]) .lc-sl:has(.lc-sl-row-on) .lc-sl-row:not(.lc-sl-row-on):not(.lc-sl-row-dim) { opacity: 0.55; }
+.lc-stat-pop[data-link="1"] .lc-sl:has(.lc-sl-row-on) .lc-sl-row:not(.lc-sl-row-on):not(.lc-sl-row-dim) { opacity: 0.75; }
+.lc-stat-pop .lc-tstrip-bar { overflow: visible; clip-path: inset(-12px 0px 0px 0px round 4px 4px 9px 9px); }
+body:not([data-ds-dark-theme]) .lc-stat-pop .lc-tstrip-bar { clip-path: inset(-12px 0px 0px 0px round 4px 4px 11px 11px); }
+.lc-stat-pop .lc-tstrip-axis { z-index: 1; }
+.lc-stat-pop .lc-tstrip-seg { top: auto; bottom: 0; height: 8px; transition: height 0.25s var(--ds-ease-in-out, cubic-bezier(0.4, 0, 0.2, 1)), opacity var(--ds-transition-duration, 0.2s) var(--ds-ease-in-out, ease-in-out), filter var(--ds-transition-duration, 0.2s) var(--ds-ease-in-out, ease-in-out), border-radius var(--ds-transition-duration, 0.2s) var(--ds-ease-in-out, ease-in-out); }
+.lc-stat-pop .lc-tstrip-dim .lc-tstrip-seg { opacity: 0.22; height: 8px; }
+.lc-stat-pop .lc-tstrip-dim .lc-tstrip-seg-on { opacity: 1; height: 10px; border-radius: 2px 2px 0 0; filter: brightness(1.15) saturate(1.12); z-index: 2; }
+.lc-stat-pop .lc-tstrip-gradient { top: auto; bottom: 0; height: 8px; transition: height 0.25s var(--ds-ease-in-out, cubic-bezier(0.4, 0, 0.2, 1)), opacity var(--ds-transition-duration, 0.2s) var(--ds-ease-in-out, ease-in-out), filter var(--ds-transition-duration, 0.2s) var(--ds-ease-in-out, ease-in-out); }
+.lc-stat-pop .lc-tstrip-dim .lc-tstrip-gradient-base { opacity: 0.22; }
+.lc-stat-pop .lc-tstrip-dim .lc-tstrip-gradient-hot { height: 10px; border-radius: 2px 2px 0 0; filter: brightness(1.15) saturate(1.12); animation: lc-stat-pop-bar-in 0.25s var(--ds-ease-in-out, cubic-bezier(0.4, 0, 0.2, 1)); }
+@keyframes lc-stat-pop-bar-in { from { height: 8px; } to { height: 10px; } }
+.lc-stat-pop .lc-tstrip-tick, .lc-stat-pop .lc-tstrip-turn, .lc-stat-pop .lc-tstrip-axis::after { transition: opacity var(--ds-transition-duration, 0.2s) var(--ds-ease-in-out, ease-in-out); }
+.lc-stat-pop:not([data-link="1"]) .lc-tstrip:has(.lc-tstrip-dim) .lc-tstrip-tick { opacity: 0.32; }
+.lc-stat-pop:not([data-link="1"]) .lc-tstrip:has(.lc-tstrip-dim) .lc-tstrip-turn { opacity: 0.3; }
+.lc-stat-pop:not([data-link="1"]) .lc-tstrip:has(.lc-tstrip-dim) .lc-tstrip-axis::after { opacity: 0.45; }
+.lc-stat-pop[data-link="1"] .lc-tstrip:has(.lc-tstrip-dim) .lc-tstrip-tick { opacity: 0.5; }
+.lc-stat-pop[data-link="1"] .lc-tstrip:has(.lc-tstrip-dim) .lc-tstrip-axis::after { opacity: 0.6; }

@@ -23,6 +23,7 @@ export function makeStatsTokens(kit: ViewKit, Donut: (props: DonutProps) => Reac
   const TokenStrip = makeTokenStrip(kit)
   return function StatsTokens(props: StatsTokensProps): ReactElement {
     const { linkKey, onLink, ...stripProps } = props
+    const linked = linkKey !== null && linkKey !== undefined
     const { activeKey, onHoverKey, onPointerHover } = useStatsCardHover(linkKey, onLink)
     const input = props.usage !== null ? numOf(props.usage.uncachedInputTokens) + numOf(props.usage.cacheReadTokens) + numOf(props.usage.cacheWriteTokens) : 0
     const output = props.usage !== null ? numOf(props.usage.outputTokens) : 0
@@ -32,7 +33,7 @@ export function makeStatsTokens(kit: ViewKit, Donut: (props: DonutProps) => Reac
     const shown = parts.some(p => p.value > 0) ? parts.filter(p => p.value > 0) : parts
     const rows = tokenRowsOf(kit, shown, total)
     return (
-      <div className="lc-card lc-col-donut flex-1 min-w-[min(360px,100%)]">
+      <div className="lc-card lc-col-donut lc-stat-pop flex-1 min-w-[min(360px,100%)]" data-link={linked ? '1' : undefined}>
         <div className="lc-card-title">
           <span className="lc-card-title-text">
             <IconDatabase size={14} />

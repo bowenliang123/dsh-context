@@ -1,4 +1,4 @@
-import { type ReactElement } from 'react'
+import { type CSSProperties, type ReactElement } from 'react'
 
 export interface SliceRow {
   key: string
@@ -31,6 +31,7 @@ export function SliceList(props: SliceListProps): ReactElement {
         <div
           key={r.key}
           className={`lc-sl-row${r.dim ? ' lc-sl-row-dim' : ''}${props.hoverKey !== undefined && props.hoverKey === r.key ? ' lc-sl-row-on' : ''}`}
+          style={{ '--row-c': r.color } as CSSProperties}
           title={r.tip}
           {...(setHoverKey === undefined
             ? {}
