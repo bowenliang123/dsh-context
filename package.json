@@ -164,7 +164,6 @@
     "semver": "^7.8.6",
     "shiki": "^4.6.1",
     "simple-icons": "16.38.1",
-    "typescript": "7.1.2",
     "zustand": "~4.4.7"
   }
 }
