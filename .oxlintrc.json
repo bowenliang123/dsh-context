@@ -7,7 +7,7 @@
   "overrides": [
     {
       "files": ["**/*.{ts,tsx,mts}"],
-      "plugins": ["typescript", "unicorn"],
+      "plugins": ["typescript", "unicorn", "oxc"],
       "rules": {
         "no-var": "error",
         "prefer-const": "error",
@@ -105,6 +105,13 @@
         "no-duplicate-imports": "error",
         "no-useless-assignment": "error",
         "unicorn/no-useless-undefined": ["error", { "checkArguments": false }],
+        "oxc/no-accumulating-spread": "error",
+        "unicorn/no-await-in-promise-methods": "error",
+        "unicorn/prefer-array-flat-map": "error",
+        "unicorn/prefer-array-find": "error",
+        "unicorn/prefer-set-size": "error",
+        "unicorn/prefer-array-some": "error",
+        "unicorn/no-useless-fallback-in-spread": "error",
         "typescript/prefer-includes": "error",
         "typescript/prefer-string-starts-ends-with": "error",
         "no-void": "off"
@@ -120,7 +127,11 @@
         "typescript/require-await": "error"
       }
     },
-    { "files": ["**/*.{ts,tsx,mts}"], "plugins": ["react"], "rules": { "react/rules-of-hooks": "error" } },
+    {
+      "files": ["**/*.{ts,tsx,mts}"],
+      "plugins": ["react"],
+      "rules": { "react/rules-of-hooks": "error", "react/jsx-no-constructed-context-values": "error", "react/no-object-type-as-default-prop": "error", "react/no-deriving-state-in-effects": "error" }
+    },
     {
       "files": ["**/*.{ts,tsx,mts}"],
       "jsPlugins": ["@stylistic/eslint-plugin"],

@@ -113,7 +113,7 @@ function bumpTally(table: Record<string, ActivityTally> | undefined, name: strin
   const prev = table !== undefined && Object.hasOwn(table, name) ? table[name] : undefined
   if (prev !== undefined) return { ...table, [name]: { n: prev.n + 1, last: Math.max(prev.last, time) } }
   if (table !== undefined && Object.keys(table).length >= cap) return null
-  return { ...(table ?? {}), [name]: { n: 1, last: time } }
+  return { ...table, [name]: { n: 1, last: time } }
 }
 
 function withTally(state: ActivityState, key: string, field: 'skills' | 'tools' | 'cmds', name: string, time: number, cap: number): ActivityState {

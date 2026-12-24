@@ -20,7 +20,7 @@ export function Probe(props: ProbeProps) {
   const ref = useRef<HTMLDivElement | null>(null)
   const keys = useMemo(() => props.keys ?? keysOf(props.count), [props.keys, props.count])
   const getKey = useCallback((index: number): string => keys[index] ?? '', [keys])
-  const options: SurfaceWindowOptions = { ...(props.options ?? {}), count: props.count, getKey }
+  const options: SurfaceWindowOptions = { ...props.options, count: props.count, getKey }
   const scope = useSurfaceWindow(ref, options)
   props.onScope?.(scope)
   const rows = props.rows === undefined ? keys.map((key, index) => ({ key, index })) : null

@@ -41,7 +41,7 @@ export function addBilledUsage(prev: SessionCostUsage | undefined, provider: str
   const nextPeriods: CostModelUsage = { ...periods }
   nextPeriods[period] = { uncached: b.uncached + usage.uncached, cacheRead: b.cacheRead + usage.cacheRead, cacheWrite: b.cacheWrite + usage.cacheWrite, output: b.output + usage.output }
   const nextModels: Record<string, CostModelUsage> = { ...models, [model]: nextPeriods }
-  return { ...(prev ?? {}), [provider]: nextModels }
+  return { ...prev, [provider]: nextModels }
 }
 
 export function copyCostUsage(cost: SessionCostUsage): SessionCostUsage {

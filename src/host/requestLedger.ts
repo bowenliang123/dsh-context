@@ -28,7 +28,7 @@ export function emptyTimingDay(): TimingDay {
 }
 
 function putDay<T>(days: Record<string, T> | undefined, key: string, value: T): Record<string, T> {
-  const next: Record<string, T> = { ...(days ?? {}), [key]: value }
+  const next: Record<string, T> = { ...days, [key]: value }
   const keys = Object.keys(next)
   if (keys.length <= LEDGER_DAYS_MAX) return next
   keys.sort()
@@ -38,13 +38,13 @@ function putDay<T>(days: Record<string, T> | undefined, key: string, value: T): 
 }
 
 export function updateTimingDay(days: Record<string, TimingDay> | undefined, key: string, update: (day: TimingDay) => void): Record<string, TimingDay> {
-  const next: TimingDay = { ...emptyTimingDay(), ...(days?.[key] ?? {}) }
+  const next: TimingDay = { ...emptyTimingDay(), ...days?.[key] }
   update(next)
   return putDay(days, key, next)
 }
 
 export function addTokenParts(days: Record<string, TokenPartTotals> | undefined, key: string, parts: TokenPartTotals): Record<string, TokenPartTotals> {
-  const next: TokenPartTotals = { ...(days?.[key] ?? {}) }
+  const next: TokenPartTotals = { ...days?.[key] }
   let any = false
   for (const part of TOKEN_PART_KEYS) {
     const value = parts[part]

@@ -263,7 +263,9 @@ describe('agentInspector', () => {
         assert.equal(buttons.length, 1)
         await click(buttons[0])
         assertElementHasClasses(el, '.lc-inspector-prompt', ['lc-inspector-prompt-open'])
-        await click(queryAll(el, '.lc-inspector-btn').filter(b => text(b) === DICT_EN['fleet.collapse'])[0])
+        const collapseButton = queryAll(el, '.lc-inspector-btn').find(b => text(b) === DICT_EN['fleet.collapse'])
+        assert.ok(collapseButton)
+        await click(collapseButton)
         assert.ok(!query(el, '.lc-inspector-prompt').className.includes('lc-inspector-prompt-open'))
         await m.unmount()
       } finally {

@@ -124,7 +124,7 @@ function agentAliasEvent(type: string, data: Record<string, unknown> | undefined
 }
 
 function noteAgentAlias(st: TimelineState, id: string, alias: AgentAlias): boolean {
-  const agents = { ...(st.agents ?? {}) }
+  const agents = { ...st.agents }
   if (Object.hasOwn(agents, id)) {
     agents[id] = { ...agents[id], ...alias }
     st.agents = agents

@@ -258,7 +258,7 @@ function treeDiffRecords(
   }
   if (done.length > 0) {
     const progress = validProgress(data)
-    records.push({ ...taskBatchRecord(seq, time, 'timeline-task-done', done), ...(progress ?? {}) })
+    records.push({ ...taskBatchRecord(seq, time, 'timeline-task-done', done), ...progress })
   }
   return records
 }

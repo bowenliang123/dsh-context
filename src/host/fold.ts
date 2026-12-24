@@ -80,7 +80,7 @@ function pushFileOps(st: TimelineState, ops: FileOpRecord[]): void {
 function tallyName(map: Record<string, number> | undefined, name: string): Record<string, number> | undefined {
   if (name === '' || name === '__proto__') return undefined
   const key = name.length > TALLY_NAME_CHARS_MAX ? name.slice(0, TALLY_NAME_CHARS_MAX) : name
-  const next = { ...(map ?? {}) }
+  const next = { ...map }
   if (!Object.hasOwn(next, key) && Object.keys(next).length >= TALLY_NAMES_MAX) return undefined
   next[key] = (Object.hasOwn(next, key) ? next[key] : 0) + 1
   return next
@@ -484,7 +484,7 @@ function applyTimelineEvent(state: TimelineState, event: TimelineEvent, bounds: 
         const s = ensure(buffered && bounds.headOnly === true ? ['commandCalls'] : [])
         if (bounded !== starts) {
           s.pendingCodeStarts = bounded
-          const nextRoots = { ...(state.pendingCodeRoots ?? {}), [subKey]: rootKey }
+          const nextRoots = { ...state.pendingCodeRoots, [subKey]: rootKey }
           s.pendingCodeRoots = overCap ? Object.fromEntries(Object.entries(nextRoots).filter(([key]) => key !== entries[0][0])) : nextRoots
         }
         markTransportOnce(s, state, candidateRoot)
