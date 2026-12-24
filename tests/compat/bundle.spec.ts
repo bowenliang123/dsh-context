@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict'
-import { existsSync, readFileSync, readdirSync } from 'node:fs'
-import { isBuiltin } from 'node:module'
-import { dirname, join, resolve as resolvePath } from 'node:path'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { runInThisContext } from 'node:vm'
 import { JSDOM } from 'jsdom'
 import React from 'react'
@@ -307,57 +306,6 @@ describe('bundle', () => {
         apply()
         assert.equal(ownTags().length, initialCount, 'after loader removeOwnedStyles cleanup a fresh apply reinstalls every sheet')
       })
-    })
-  })
-
-  describe.skipIf(staging.artifactsMissing())('published declarations', () => {
-    test('types entry exists under files and every declaration import resolves without devDependencies', () => {
-      const manifest = JSON.parse(readFileSync(join(staging.REPO, 'package.json'), 'utf8')) as {
-        types?: string
-        exports?: Record<string, string | { types?: string }>
-        dependencies?: Record<string, string>
-        peerDependencies?: Record<string, string>
-        optionalDependencies?: Record<string, string>
-        files?: string[]
-      }
-      const prodDeps = new Set([...Object.keys(manifest.dependencies ?? {}), ...Object.keys(manifest.peerDependencies ?? {}), ...Object.keys(manifest.optionalDependencies ?? {})])
-      const typesEntry = manifest.types ?? ''
-      assert.ok(typesEntry !== '' && existsSync(join(staging.REPO, typesEntry)), `package types entry exists: ${typesEntry}`)
-      const dot = manifest.exports?.['.']
-      assert.equal(typeof dot === 'object' && dot !== null ? dot.types : undefined, `./${typesEntry}`, 'exports["."].types matches top-level types')
-      assert.ok(
-        (manifest.files ?? []).some(entry => typesEntry === entry || typesEntry.startsWith(`${entry}/`)),
-        'types entry is inside published files',
-      )
-
-      const typesDir = join(staging.REPO, 'lib', 'types')
-      const walk = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap(entry => (entry.isDirectory() ? walk(join(dir, entry.name)) : [join(dir, entry.name)]))
-      const files = walk(typesDir).filter(file => file.endsWith('.d.ts'))
-      assert.ok(files.length > 0)
-      for (const file of files) {
-        const text = readFileSync(file, 'utf8')
-        for (const match of text.matchAll(/\b(?:from|import)\s*\(?\s*['"]([^'"]+)['"]/g)) {
-          const spec = match[1]
-          if (isBuiltin(spec) || spec.startsWith('node:')) continue
-          if (spec.startsWith('.')) {
-            const resolved = resolvePath(dirname(file), spec)
-            const candidates = resolved.endsWith('.js') ? [`${resolved.slice(0, -3)}.d.ts`] : [resolved, `${resolved}.d.ts`, join(resolved, 'index.d.ts')]
-            assert.ok(
-              candidates.some(candidate => existsSync(candidate)),
-              `${file} resolves relative import ${spec}`,
-            )
-          } else {
-            const pkg = spec.startsWith('@') ? spec.split('/').slice(0, 2).join('/') : spec.split('/')[0]
-            assert.ok(prodDeps.has(pkg), `${file} imports only production/peer dependency "${pkg}" (specifier ${spec})`)
-          }
-        }
-        for (const match of text.matchAll(/\bdeclare\s+module\s+['"]([^'"]+)['"]/g)) {
-          const target = match[1]
-          if (target.startsWith('.')) continue
-          const pkg = target.startsWith('@') ? target.split('/').slice(0, 2).join('/') : target.split('/')[0]
-          assert.ok(prodDeps.has(pkg), `${file} augments only local or production/peer module "${target}"`)
-        }
-      }
     })
   })
 })

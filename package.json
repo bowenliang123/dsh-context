@@ -32,12 +32,8 @@
     ]
   },
   "main": "lib/index.js",
-  "types": "lib/types/host/index.d.ts",
   "exports": {
-    ".": {
-      "types": "./lib/types/host/index.d.ts",
-      "default": "./lib/index.js"
-    },
+    ".": "./lib/index.js",
     "./client": "./lib/client.js",
     "./package.json": "./package.json",
     "./locale/*.json": "./locale/*.json"
@@ -48,7 +44,6 @@
     "README*.md",
     "lib/client.js",
     "lib/index.js",
-    "lib/types",
     "cordis.patch.yml",
     "LICENSE"
   ],

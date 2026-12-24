@@ -131,7 +131,7 @@ Complete ALL of these before ANY commit(except only version code changes):
 
 - Build
   - `scripts/build.ts` uses Bun 1.5's `Bun.build` (JS output targets Node.js ESM for `lib/index.js` and the browser module loader for `lib/client.js`, never the Bun runtime).
-  - Run `pnpm run build` after code changes to emit the full release artifacts (minified `lib/index.js`, minified `lib/client.js`, and `lib/types/` declarations).
+  - Run `pnpm run build` after code changes to emit the full release artifacts (minified `lib/index.js` and minified `lib/client.js`).
   - A running `pnpm run watch` rebuilds `lib/` itself.
 - Lint uses Bun 1.5.0+ (`bun lint` / `bun lint --fix`), provisioned by pnpm from `devEngines.runtime`.
 - Format uses Bun 1.5.0+ (`bun fmt` / `pnpm fmt`), configured by `.oxfmtrc.json`; CSS sources are excluded from formatting.
@@ -140,7 +140,7 @@ Complete ALL of these before ANY commit(except only version code changes):
   - `pnpm run watch` hot-reloads the local plugin in dsh during browser development.
   - It kills stale watch instances before starting.
   - `scripts/watch.mjs` supervises `bun scripts/build.ts --watch` (`Bun.build` lean rebuilds, atomic writes into `lib/`).
-  - The lean build (unminified JavaScript, no source maps, no declaration file) keeps the watcher's resident set low.
+  - The lean build (unminified JavaScript, no source maps) keeps the watcher's resident set low.
   - It writes a `pid:` / `start time:` record to `.tmp/dsh-context-watch.txt` and removes the file on exit or interruption.
 - Windows
   - `pnpm run watch` and `pnpm run web` are pure Node.

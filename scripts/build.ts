@@ -31,7 +31,6 @@ interface GitState {
 interface BuildTimings {
   hostJsMs: number
   clientMs: number
-  dtsMs: number
   hostBytes: number
   clientBytes: number
   sheets: number
@@ -57,8 +56,6 @@ const CSS_NS_INLINE = 'dsh-css-inline'
 const CSS_NAMESPACES = [CSS_NS_MODULE, CSS_NS_GLOBAL, CSS_NS_INLINE]
 const SVG_NS = 'dsh-svg-raw'
 
-const IMPORT_SPECIFIER = /\b(?:from|import)\s*\(?\s*['"]([^'"]+)['"]/g
-const DECLARE_MODULE_NAME = /\bdeclare\s+module\s+['"]([^'"]+)['"]/g
 const requestedClientExternals = new Set([...PLATFORM_MODULES, ...(pkg.dsh?.client?.external ?? [])])
 const productionDeps = new Set([...Object.keys(pkg.dependencies ?? {}), ...Object.keys(pkg.peerDependencies ?? {}), ...Object.keys(pkg.optionalDependencies ?? {})])
 const escapeSpecifier = (name: string): string => name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
@@ -156,91 +153,6 @@ async function buildHostJs(): Promise<{ ms: number; bytes: number }> {
   const code = artifactBanner() + (await entry.text())
   writeAtomic(join(libDir, 'index.js'), code)
   return { ms: performance.now() - t0, bytes: Buffer.byteLength(code) }
-}
-
-function externalModuleNames(text: string): string[] {
-  const found = new Set<string>()
-  for (const pattern of [IMPORT_SPECIFIER, DECLARE_MODULE_NAME]) {
-    for (const match of text.matchAll(pattern)) {
-      const specifier = match[1]
-      if (isBarePackage(specifier) && !isProductionDependency(specifier) && !isBuiltin(specifier)) found.add(specifier)
-    }
-  }
-  return [...found]
-}
-
-function devTypeModuleBody(specifier: string): string {
-  const resolved = Bun.resolveSync(specifier, root)
-  const dtsPath = resolved.endsWith('.d.ts') ? resolved : resolved.replace(/\.[cm]?js$/, '.d.ts')
-  if (!existsSync(dtsPath)) throw new Error(`devDependency type "${specifier}" has no .d.ts declaration beside ${resolved}`)
-  const raw = readFileSync(dtsPath, 'utf8')
-  const withoutComments = raw.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*$/gm, '')
-  if (withoutComments.match(IMPORT_SPECIFIER) !== null || /^\s*import\b/m.test(withoutComments)) {
-    throw new Error(`devDependency type "${specifier}" imports other modules and cannot be emitted as a self-contained local declaration module`)
-  }
-  const body = withoutComments.replace(/^\s*export\s*\{\s*\}\s*;?\s*$/gm, '').trim()
-  if (body === '' || !/\bexport\b/.test(body)) throw new Error(`devDependency type "${specifier}" has no exported type declarations to inline`)
-  return body
-}
-
-async function buildHostDts(): Promise<{ ms: number; files: number }> {
-  const t0 = performance.now()
-  const result = await Bun.build({
-    entrypoints: [join(root, 'src/host/index.ts')],
-    root: 'src',
-    target: 'node',
-    format: 'esm',
-    dts: true,
-    minify: false,
-    sourcemap: 'none',
-    env: 'disable',
-    plugins: [hostExternalPlugin()],
-  })
-  assertBuildSucceeded(result.success, result.logs, 'host declarations')
-
-  const typesDir = join(libDir, 'types')
-  const entries: Array<{ dest: string; text: string }> = []
-  const leaked = new Set<string>()
-  for (const artifact of result.outputs) {
-    if (artifact.kind !== 'declaration') continue
-    const rel = artifact.path.split(sep).join('/').replace(/^\.\//, '')
-    const text = await artifact.text()
-    entries.push({ dest: join(typesDir, rel), text })
-    for (const spec of externalModuleNames(text)) leaked.add(spec)
-  }
-
-  const shimFileBySpec = new Map<string, string>()
-  for (const [index, spec] of [...leaked].sort().entries()) {
-    const shimFile = join(typesDir, `_dev-types-${index}.d.ts`)
-    shimFileBySpec.set(spec, shimFile)
-    writeAtomic(shimFile, `${devTypeModuleBody(spec)}\n`)
-  }
-
-  const relativeImport = (fromDir: string, spec: string): string | undefined => {
-    const shimFile = shimFileBySpec.get(spec)
-    if (shimFile === undefined) return undefined
-    const rel = relative(fromDir, shimFile)
-      .split(sep)
-      .join('/')
-      .replace(/\.d\.ts$/, '.js')
-    return rel.startsWith('.') ? rel : `./${rel}`
-  }
-  let files = 0
-  for (const entry of entries) {
-    const fromDir = dirname(entry.dest)
-    const rewritten = entry.text
-      .replace(/(\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)(['"])([^'"]+)\2/g, (full, prefix: string, quote: string, spec: string) => {
-        const target = relativeImport(fromDir, spec)
-        return target === undefined ? full : `${prefix}${quote}${target}${quote}`
-      })
-      .replace(/(\bdeclare\s+module\s+)(['"])([^'"]+)\2/g, (full, prefix: string, quote: string, spec: string) => {
-        const target = relativeImport(fromDir, spec)
-        return target === undefined ? full : `${prefix}${quote}${target}${quote}`
-      })
-    writeAtomic(entry.dest, rewritten)
-    files++
-  }
-  return { ms: performance.now() - t0, files }
 }
 
 function filePathOf(specifier: string, resolveDir: string, importer: string): string {
@@ -388,20 +300,15 @@ async function buildClient(): Promise<{ ms: number; bytes: number; sheets: numbe
   return { ms: performance.now() - t0, bytes: Buffer.byteLength(wrapped), sheets: styles.size }
 }
 
-async function buildOnce(withDeclarations: boolean): Promise<BuildTimings> {
+async function buildOnce(): Promise<BuildTimings> {
   const t0 = performance.now()
   const hostJs = await buildHostJs()
   const client = await buildClient()
-  let dtsMs = 0
-  if (withDeclarations) {
-    const dts = await buildHostDts()
-    dtsMs = dts.ms
-  }
-  return { hostJsMs: hostJs.ms, clientMs: client.ms, dtsMs, hostBytes: hostJs.bytes, clientBytes: client.bytes, sheets: client.sheets, totalMs: performance.now() - t0 }
+  return { hostJsMs: hostJs.ms, clientMs: client.ms, hostBytes: hostJs.bytes, clientBytes: client.bytes, sheets: client.sheets, totalMs: performance.now() - t0 }
 }
 
 async function runWatch(): Promise<void> {
-  await buildOnce(false).then(stats => {
+  await buildOnce().then(stats => {
     Bun.gc(true)
     console.log(`[watch] initial build: host ${Math.round(stats.hostJsMs)}ms, client ${Math.round(stats.clientMs)}ms (${stats.sheets} sheets), total ${Math.round(stats.totalMs)}ms`)
   })
@@ -497,15 +404,14 @@ async function runWatch(): Promise<void> {
 async function main(): Promise<void> {
   mkdirSync(libDir, { recursive: true })
   if (WATCH) {
-    rmSync(join(libDir, 'index.d.ts'), { force: true })
     await runWatch()
     return
   }
   rmSync(libDir, { recursive: true, force: true })
   mkdirSync(libDir, { recursive: true })
-  const stats = await buildOnce(true)
+  const stats = await buildOnce()
   console.log(
-    `built lib/ with bun build in ${Math.round(stats.totalMs)}ms (host ${stats.hostBytes}B in ${Math.round(stats.hostJsMs)}ms + dts ${Math.round(stats.dtsMs)}ms, client ${stats.clientBytes}B in ${Math.round(stats.clientMs)}ms, ${stats.sheets} stylesheets)`,
+    `built lib/ with bun build in ${Math.round(stats.totalMs)}ms (host ${stats.hostBytes}B in ${Math.round(stats.hostJsMs)}ms, client ${stats.clientBytes}B in ${Math.round(stats.clientMs)}ms, ${stats.sheets} stylesheets)`,
   )
 }
 
