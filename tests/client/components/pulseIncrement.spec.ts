@@ -190,6 +190,18 @@ describe('PulseIncrement', () => {
     assert.ok(waves?.body.includes('top: calc(50% - 27.5px)'), 'wave pills stay anchored to the top baseline')
   })
 
+  test('step outlines close both end columns to the baseline without container clipping', async () => {
+    const rules = cssRulesOf(pulseCss())
+    const sharedPlot = rules.find(rule => rule.selectors.includes('.lc-inc-plot-top') && rule.selectors.includes('.lc-inc-plot-bottom'))
+    assert.ok(sharedPlot?.body.includes('overflow: visible'), 'plot containers do not clip half of the boundary strokes')
+
+    const m = await mount(h(PulseIncrement, makeProps()))
+    const root = m.container
+    assert.equal(query(root, '.lc-inc-step-current').getAttribute('d'), 'M 0 100 V 6 H 200 V 100 H 400 V 6 H 600 V 100 H 800 V 100 H 1000 V 100')
+    assert.equal(query(root, '.lc-inc-stack-line').getAttribute('d'), 'M 0 100 V 37.333333333333336 H 200 V 100 H 400 V 100 H 600 V 6 H 800 V 37.333333333333336 H 1000 V 100')
+    await m.unmount()
+  })
+
   test('wide increment cards use a 3:1 track ratio and fold below 1100px container width', () => {
     const css = pulseCss()
     const rules = cssRulesOf(css)

@@ -65,12 +65,13 @@ function yOf(value: number, max: number): number {
 }
 
 function linePathOf(values: readonly number[], max: number): string {
-  let path = `M 0 ${yOf(values[0], max)}`
+  const baseY = yOf(0, max)
+  let path = `M 0 ${baseY} V ${yOf(values[0], max)}`
   for (let index = 0; index < values.length; index++) {
     path += ` H ${((index + 1) / values.length) * VIEW_WIDTH}`
     if (index < values.length - 1) path += ` V ${yOf(values[index + 1], max)}`
   }
-  return path
+  return `${path} V ${baseY}`
 }
 
 function areaPathOf(top: readonly number[], base: readonly number[], max: number): string {
