@@ -2,7 +2,7 @@
 
 Rules dsh-context holds on every supported `@deepseek-ai/dsh` release, and the evidence for each. Unmarked paths are in this repo; `dsh:` paths are in the harness tree read at the staged baseline tag (`dsh-v0.2.0-rc.2`, `dsh-v0.2.1-rc.2`, `dsh-v0.2.2-rc.1`, `dsh-v0.3.0-rc.5`) unless another tag is named. A `.../` prefix continues the preceding path's directory. Source wins over this page.
 
-Last verified: **2026-12-24** (dsh-context `0.99.1`; dsh floors `0.2.0-rc.2`, `0.2.1-rc.2`, `0.2.2-rc.1`, plus the staged `0.3.0-rc.5` release and every published release tag and diff from the floors through `0.3.0-rc.5` — `0.2.1-rc.2`…`rc.5`, `0.2.2-alpha.2`/`alpha.3` and `0.2.2-rc.1`…`rc.5`, `0.2.3-alpha.1`…`alpha.4`, `0.3.0-alpha.1` and `0.3.0-rc.1`…`rc.5` — read at the staged tag `dsh-v0.3.0-rc.5`; the `tools.include` contract was also checked at `dsh-v0.2.3-alpha.3` and `dsh-v0.3.0-rc.5`).
+Last verified: **2026-12-25** (dsh-context `0.100.0`; dsh floors `0.2.0-rc.2`, `0.2.1-rc.2`, `0.2.2-rc.1`, plus the staged `0.3.0-rc.5` release and every published release tag and diff from the floors through `0.3.0-rc.5` — `0.2.1-rc.2`…`rc.5`, `0.2.2-alpha.2`/`alpha.3` and `0.2.2-rc.1`…`rc.5`, `0.2.3-alpha.1`…`alpha.4`, `0.3.0-alpha.1` and `0.3.0-rc.1`…`rc.5` — read at the staged tag `dsh-v0.3.0-rc.5`; the `tools.include` contract was also checked at `dsh-v0.2.3-alpha.3` and `dsh-v0.3.0-rc.5`).
 
 ## 1 · Supported set
 
