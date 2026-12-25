@@ -240,11 +240,6 @@ export function createFleetSeriesHandler(c: Context, bounds: FoldBounds, deps: F
   const cache = makeFoldCache<CompactEntry>(c, { maxEntries, maxBytes, bytesOf: bytesOfCompact, idleMs })
 
   const sessions = c.get('sessions') as SessionsFace | undefined
-  const identity = serviceIdentityOf(c.get('sessionPersistence'))
-  const persistence = c.get('sessionPersistence') as PersistenceFace | undefined
-  const statFn = persistence !== undefined && typeof persistence.stat === 'function' ? persistence.stat.bind(persistence) : undefined
-  const openFn = persistence !== undefined && typeof persistence.open === 'function' ? persistence.open.bind(persistence) : undefined
-
   const runFoldAndProject = async (jobSignal: AbortSignal, events: readonly unknown[]): Promise<FoldProjection> => {
     const heapCutFlags: boolean[] = []
     const shouldAbortFold = (): boolean => {
@@ -263,6 +258,10 @@ export function createFleetSeriesHandler(c: Context, bounds: FoldBounds, deps: F
   }
 
   const readCut = async (jobSignal: AbortSignal, id: string, observeFn: ObserveSession): Promise<ReadCutResult> => {
+    const persistence = c.get('sessionPersistence') as PersistenceFace | undefined
+    const identity = serviceIdentityOf(persistence)
+    const statFn = persistence !== undefined && typeof persistence.stat === 'function' ? persistence.stat.bind(persistence) : undefined
+    const openFn = persistence !== undefined && typeof persistence.open === 'function' ? persistence.open.bind(persistence) : undefined
     let preStatRevision: string | undefined
     if (!isLiveSession(sessions, id) && statFn !== undefined) {
       const hasEntry = probeHasEntry(cache, id)
@@ -293,7 +292,7 @@ export function createFleetSeriesHandler(c: Context, bounds: FoldBounds, deps: F
       if (abortedOf(jobSignal)) throw new Error('aborted')
       const code = asRecord(err)?.code
       if (code !== 'SESSION_QUERY_CORRUPT_SESSION' || isLiveSession(sessions, id) || openFn === undefined) throw err
-      return await rescueReadCut(jobSignal, id, err, preStatRevision, openFn)
+      return await rescueReadCut(jobSignal, id, err, preStatRevision, openFn, statFn, identity)
     }
 
     const release = leaseOf(observation)
@@ -341,6 +340,8 @@ export function createFleetSeriesHandler(c: Context, bounds: FoldBounds, deps: F
     originalError: unknown,
     preStatRevision: string | undefined,
     openBound: (id: string, access: string, options?: { signal?: AbortSignal }) => Promise<unknown>,
+    statFn: ((id: string, options?: { signal?: AbortSignal }) => Promise<unknown>) | undefined,
+    identity: unknown,
   ): Promise<ReadCutResult> => {
     try {
       let keyRevision = preStatRevision

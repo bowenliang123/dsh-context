@@ -420,6 +420,38 @@ describe('fleetSeries rescue and lease lifecycle', () => {
     assert.equal(mp.stats.openCalls, 1)
   })
 
+  test('persistence registered after handler creation is resolved per read for stat precheck and rescue', async () => {
+    const rawId = 'late-persistence-session'
+    const expected = await groundTruthSeries(openTailWithClosers())
+    const mp = makeMockPersistence({ identity: 'P-LATE', revisionFor: fixedRev('LATE-REV'), openRawEvents: () => openTailRawEvents() })
+    const scope = trackScope(makeMockScope({ sessions: sessionsWithLive([]) }))
+    const obsCalls = makeCounter()
+    const handler = createFleetSeriesHandler(scope.ctx, TEST_BOUNDS, {
+      coldReads: passThroughGate(),
+      batchBudgetMs: 5_000,
+      observe: async () => {
+        obsCalls.inc()
+        throw codedError('SESSION_QUERY_CORRUPT_SESSION')
+      },
+    })
+
+    const beforeReady = await readEnvelope(await handler(makePost({ ids: [rawId] })))
+    assert.equal(beforeReady.value.members[rawId], undefined)
+    assert.equal(beforeReady.value.missing[rawId]?.reason, 'unreadable')
+    assert.equal(mp.stats.openCalls, 0)
+
+    scope.services.set('sessionPersistence', mp.persistence)
+    const r1 = await readEnvelope(await handler(makePost({ ids: [rawId] })))
+    assert.deepEqual(Object.keys(r1.value.missing), [])
+    assert.deepEqual(r1.value.members[rawId], expected)
+    assert.equal(mp.stats.openCalls, 1)
+
+    const r2 = await readEnvelope(await handler(makePost({ ids: [rawId] })))
+    assert.deepEqual(r2.value.members[rawId], expected)
+    assert.equal(obsCalls.value(), 2, 'the second call hits the precheck stat cache without re-observing')
+    assert.equal(mp.stats.openCalls, 1)
+  })
+
   test('rescue stays uncached when inner stat fails or empty, statFn missing, or maxBytes tiny', async () => {
     const behaviors = ['throw', 'undef', 'empty', 'zero-rev', 'no-stat-fn'] as const
     for (const statBehavior of behaviors) {

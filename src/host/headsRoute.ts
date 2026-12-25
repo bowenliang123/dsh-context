@@ -102,14 +102,14 @@ export function watchHeadsChannel(ctx: Context, options: HeadsRouteOptions = {})
       const cache = cachedFaceOf(c.get('sessionProjectionCache'), c.get('sessionProjections'))
       const projections = c.get('sessionProjections') as SnapshotProjectionsFace
       const sessions = c.get('sessions') as { get(id: string): unknown }
-      const cacheHost = statHostOf(c.get('sessionPersistence'))
-      const stat = cacheHost?.stat
       const listSessions = query.listSessions.bind(query)
       const snapshotOf = projections.snapshot.bind(projections)
       const cachedOf = cache === undefined ? undefined : cache.cachedSnapshot.bind(cache)
       const getSession = sessions.get.bind(sessions)
 
       return async (request: Request): Promise<Response> => {
+        const cacheHost = statHostOf(c.get('sessionPersistence'))
+        const stat = cacheHost?.stat
         const read = await readBody(request)
         if (!read.ok) return read.response
         const ids = wantedIdsOf(read.body)

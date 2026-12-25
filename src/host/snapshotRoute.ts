@@ -109,9 +109,8 @@ export function watchSnapshotRoute(ctx: Context, backfill?: BackfillHandle, ownC
       const snapshotOf = projections.snapshot.bind(projections)
       const cachedOf = cache === undefined ? undefined : cache.cachedSnapshot.bind(cache)
       const getSession = sessions.get.bind(sessions)
-      const cacheHost = statHostOf(c.get('sessionPersistence'))
-
       return async (request: Request): Promise<Response> => {
+        const cacheHost = statHostOf(c.get('sessionPersistence'))
         const read = await readBody(request)
         if (!read.ok) return read.response
         const body = read.body !== null && typeof read.body === 'object' && !Array.isArray(read.body) ? (read.body as Record<string, unknown>) : undefined
