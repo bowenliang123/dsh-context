@@ -15,9 +15,12 @@ export interface ContentBlock {
   attachment?: { width?: unknown; height?: unknown } | null
 }
 
-const textBlockPrice = (block: ContentBlock): number => estimateTextTokens(block.text || '')
+const textBlockPrice = (block: ContentBlock): number => estimateTextTokens(typeof block.text === 'string' ? block.text : '')
 
-const callBlockPrice = (block: ContentBlock): number => Math.ceil((block.name || '').length / CHARS_PER_TOKEN) + Math.ceil((block.arguments || '').length / CHARS_PER_TOKEN) + BLOCK_OVERHEAD
+const callBlockPrice = (block: ContentBlock): number =>
+  Math.ceil((typeof block.name === 'string' ? block.name : '').length / CHARS_PER_TOKEN) +
+  Math.ceil((typeof block.arguments === 'string' ? block.arguments : '').length / CHARS_PER_TOKEN) +
+  BLOCK_OVERHEAD
 
 function sumBlocks(blocks: unknown, type: string, price: (block: ContentBlock) => number): number {
   let tokens = 0

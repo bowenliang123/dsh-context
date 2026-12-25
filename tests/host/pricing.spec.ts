@@ -176,5 +176,18 @@ describe('pricing', () => {
       assert.equal(imageCountOf(nested), 1)
       assert.ok(estimateMessage({ content: nested }) > 0)
     })
+
+    test('non-string text, name and arguments fields never produce NaN tokens that break projection-cache JSON writes', () => {
+      const blocks = [
+        { type: 'text', text: 123 },
+        { type: 'reasoning', text: { nested: true } },
+        { type: 'tool-call', name: { bad: 1 }, arguments: 42 },
+      ] as never
+      assert.equal(estimateAnswerTokens(blocks), estimateAnswerTokens([{ type: 'text', text: '' }] as never))
+      assert.equal(estimateReasoningTokens(blocks), estimateReasoningTokens([{ type: 'reasoning', text: '' }] as never))
+      assert.equal(estimateCallTokens(blocks), estimateCallTokens([{ type: 'tool-call', name: '', arguments: '' }] as never))
+      const msg = estimateMessage({ content: blocks })
+      assert.ok(Number.isFinite(msg) && msg > 0)
+    })
   })
 })
