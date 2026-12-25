@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, test } from 'vitest'
 import { FLEET_ROUTE, fleetDetailOfEvents, watchFleetChannel } from '../../src/host/fleet'
-import { connectionOf, fakeCtx, observing as observingOf, OPEN_GATE, postJson, SKIP_GATE, type FakeCtx, type FakeRoute } from './helpers/ctx'
+import { NO_RUN, connectionOf, fakeCtx, observing as observingOf, OPEN_GATE, postJson, SKIP_GATE, type FakeCtx, type FakeRoute } from './helpers/ctx'
 
 const armed = (spec: Record<string, unknown> = {}): FakeCtx => {
   const fake = fakeCtx({ connection: connectionOf(), ...spec })
@@ -759,12 +759,12 @@ describe('fleet batch', () => {
     const gateSkipped = (await call(skipped.captured, { batch: { ids: ['a'] } })) as { value: { rows: Record<string, unknown>; missing: string[]; total: number } }
     assert.deepEqual(gateSkipped.value, { rows: {}, missing: ['a'], total: 1 })
     const rejected = fakeCtx({ connection: connectionOf(), sessionQuery: observingMap({ a: [] }) })
-    watchFleetChannel(rejected.ctx, { admit: () => Promise.reject(new Error('gate down')) })
+    watchFleetChannel(rejected.ctx, { run: NO_RUN, admit: () => Promise.reject(new Error('gate down')) })
     const failure = await call(rejected.captured, { batch: { ids: ['a'] } })
     assert.equal(failure.ok, false)
     assert.equal((failure.error as { message: string }).message, 'gate down')
     const raw = fakeCtx({ connection: connectionOf(), sessionQuery: observingMap({ a: [] }) })
-    watchFleetChannel(raw.ctx, { admit: () => Promise.reject('gate down') })
+    watchFleetChannel(raw.ctx, { run: NO_RUN, admit: () => Promise.reject('gate down') })
     assert.equal(((await call(raw.captured, { batch: { ids: ['a'] } })).error as { message: string }).message, 'gate down')
   })
 

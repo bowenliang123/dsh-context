@@ -25,6 +25,7 @@ export function incrementRangeKeysOf(bucketSize: number) {
 }
 
 export interface PulseIncrementProps {
+  partial?: { loaded: number; total: number }
   currentId: string
   series: ReadonlyMap<string, readonly IncrementRequest[]>
   spans?: ReadonlyMap<string, readonly FleetActiveSpan[]>
@@ -144,6 +145,10 @@ function PendingIncrement(props: { t: Translate }): ReactElement {
   )
 }
 
+export function isPartialActive(partial: { loaded: number; total: number } | undefined): partial is { loaded: number; total: number } {
+  return partial !== undefined && partial.loaded < partial.total
+}
+
 export function PulseIncrement(props: PulseIncrementProps): ReactElement {
   const model = useMemo(
     () =>
@@ -162,7 +167,11 @@ export function PulseIncrement(props: PulseIncrementProps): ReactElement {
 }
 
 function IncrementBody(props: PulseIncrementProps & { model: PulseIncrementModel }): ReactElement {
-  const { model, t } = props
+  const { model, t, partial } = props
+  const partialActive = isPartialActive(partial)
+  const partialTitle = isPartialActive(partial) ? t('fleet.increment.partial', partial) : t('fleet.increment.loadFailed')
+  const headRetryTitle = props.failed ? t('fleet.increment.loadFailed') : partialTitle
+  const showHeadRetry = props.failed || partialActive
   const { currentId, agents, usage, selectedAgent, hoveredAgent } = props
   const plotRef = useRef<HTMLDivElement | null>(null)
   const [hoverMinute, setHoverMinute] = useState<number | null>(null)
@@ -379,8 +388,13 @@ function IncrementBody(props: PulseIncrementProps & { model: PulseIncrementModel
               i
             </button>
             <span className="lc-inc-window">{t(model.activeAxis ? 'fleet.increment.activeWindow' : 'tip.duration', { n: compactSpanOf(n * model.bucketSize) })}</span>
-            {props.failed ? (
-              <button type="button" className="lc-gran-btn lc-inc-head-retry" title={t('fleet.increment.loadFailed')} onClick={props.onRetry}>
+            {isPartialActive(partial) ? (
+              <span className="lc-inc-window" data-partial="true">
+                {t('fleet.increment.partial', partial)}
+              </span>
+            ) : null}
+            {showHeadRetry ? (
+              <button type="button" className="lc-gran-btn lc-inc-head-retry" title={headRetryTitle} onClick={props.onRetry}>
                 {t('error.retry')}
               </button>
             ) : null}

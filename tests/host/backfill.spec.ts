@@ -6,6 +6,7 @@ import { BACKFILL_ROUTE, watchActivityBackfill } from '../../src/host/backfill'
 import { makeColdReadGate, type ColdReadGate } from '../../src/host/coldRead'
 import { assertTextIncludesAll } from '../assertions'
 import { arm, captureLogs, coldFaces, connectionOf, FAST_PACING, fakeState, trigger, unsupportedFormatError, until, type RouteBox } from './helpers/backfill'
+import { NO_RUN } from './helpers/ctx'
 
 const settle = (ms = 30): Promise<void> => new Promise(resolve => setTimeout(resolve, ms))
 
@@ -128,6 +129,7 @@ describe('watchActivityBackfill', () => {
     coldFaces(ctx, state)
     let admissions = 0
     const gate: ColdReadGate = {
+      run: NO_RUN,
       admit: async <T>(read: () => Promise<T>): Promise<T | undefined> => {
         admissions++
         return admissions === 1 ? undefined : await read()
@@ -201,6 +203,7 @@ describe('watchActivityBackfill', () => {
     coldFaces(ctx, state)
     let admissions = 0
     const gate: ColdReadGate = {
+      run: NO_RUN,
       admit: async <T>(read: () => Promise<T>): Promise<T | undefined> => {
         admissions++
         return admissions === 1 ? undefined : await read()
@@ -219,6 +222,7 @@ describe('watchActivityBackfill', () => {
     coldFaces(ctx, state)
     let admissions = 0
     const gate: ColdReadGate = {
+      run: NO_RUN,
       admit: async <T>(): Promise<T | undefined> => {
         admissions++
         return undefined
@@ -338,7 +342,7 @@ describe('watchActivityBackfill', () => {
     const state = fakeState([{ header: { id: 'a', cwd: '/repo/a' } }, { header: { id: 'b', cwd: '/repo/b' } }])
     const route = arm(ctx, state)
     const lines = captureLogs(ctx)
-    const dispose = watchActivityBackfill(ctx, { admit: () => Promise.resolve(undefined) })
+    const dispose = watchActivityBackfill(ctx, { run: NO_RUN, admit: () => Promise.resolve(undefined) })
     await trigger(route)
     await until(() => (lines.some(l => l.text.includes('heap pressure')) ? true : undefined), 'the early-stop line')
     await settle(20)
@@ -707,6 +711,7 @@ describe('watchActivityBackfill', () => {
     const lines = captureLogs(ctx)
     let admitted = 0
     const dispose = watchActivityBackfill(ctx, {
+      run: NO_RUN,
       admit: <T>(read: () => Promise<T>): Promise<T | undefined> => {
         admitted++
         return admitted === 1 ? read() : Promise.resolve(undefined)

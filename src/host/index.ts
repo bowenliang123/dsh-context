@@ -17,6 +17,7 @@ import { DetailShadow } from './detailShadow'
 import { watchFactsChannel } from './facts'
 import { createFallbackActivityDefinition, createFallbackHeadersDefinition, createFallbackTimelineDefinition } from './fallback'
 import { watchFleetChannel } from './fleet'
+import { watchFleetSeriesChannel } from './fleetSeries'
 import { startFoldWorkerChannel } from './foldWorker'
 import { createContextHeadersDefinition } from './headers'
 import { watchHeadsChannel } from './headsRoute'
@@ -82,6 +83,7 @@ export function apply(ctx: Context, config: Config): void {
   const recentStateOf = recentShadow.stateOf.bind(recentShadow)
   watchFactsChannel(ctx, bounds, { gates: gate, coldStates, detailState: detailStateOf, recentState: recentStateOf, cost: pricing })
   watchHistoryChannel(ctx, bounds, { coldReads, detailState: detailStateOf })
+  watchFleetSeriesChannel(ctx, bounds, { coldReads })
   watchCommandPageChannel(ctx, resolveBounds(config), coldReads)
   const cache = createOverviewCache({ config })
   watchHeadsChannel(ctx, { bounds, coldReads, cost: pricing, cache })

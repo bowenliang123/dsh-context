@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { act, createElement as h } from 'react'
 import { describe, test, vi } from 'vitest'
 import type { CommsAgent } from '../../../src/client/commsModel'
-import { PulseIncrement, incrementRangeKeysOf, type PulseIncrementProps } from '../../../src/client/components/pulseIncrement'
+import { PulseIncrement, incrementRangeKeysOf, isPartialActive, type PulseIncrementProps } from '../../../src/client/components/pulseIncrement'
 import { agentResolverOf } from '../../../src/client/fleetAgents'
 import type { CommsRow, FleetDelegationRow } from '../../../src/client/fleetDetail'
 import type { IncrementRequest } from '../../../src/client/fleetSeries'
@@ -757,5 +757,59 @@ describe('PulseIncrement', () => {
     assert.equal(onSelect.mock.calls.length, 0)
     assertElementText(root, '.lc-inc-side-title h3', kit.t('fleet.increment.ledgerMinute'))
     await m.unmount()
+  })
+
+  test('partial active badge renders exact text, two window pills and one working head retry', async () => {
+    const retry = vi.fn()
+    const partial = { loaded: 35, total: 36 }
+    const expectedText = kit.t('fleet.increment.partial', partial)
+    const m = await mount(h(PulseIncrement, makeProps({ partial, failed: false, onRetry: retry })))
+    const root = m.container
+    assertElementAttribute(root, '[data-partial="true"]', 'data-partial', 'true')
+    assertElementText(root, '[data-partial="true"]', expectedText)
+    assertElementCount(root, '.lc-inc-window', 2)
+    assertElementCount(root, '.lc-inc-head-retry', 1)
+    assertElementAttribute(root, '.lc-inc-head-retry', 'title', expectedText)
+    await click(query(root, '.lc-inc-head-retry'))
+    assert.equal(retry.mock.calls.length, 1)
+    await m.unmount()
+  })
+
+  test('failed true without partial keeps failed head retry title and no partial badge', async () => {
+    const m = await mount(h(PulseIncrement, makeProps({ failed: true })))
+    const root = m.container
+    assertElementCount(root, '.lc-inc-head-retry', 1)
+    assertElementAttribute(root, '.lc-inc-head-retry', 'title', kit.t('fleet.increment.loadFailed'))
+    assertElementMissing(root, '[data-partial]')
+    assertElementCount(root, '.lc-inc-window', 1)
+    await m.unmount()
+  })
+
+  test('partial loaded equal to total without failure hides partial badge and head retry', async () => {
+    const m = await mount(h(PulseIncrement, makeProps({ partial: { loaded: 36, total: 36 }, failed: false })))
+    const root = m.container
+    assertElementMissing(root, '[data-partial]')
+    assertElementMissing(root, '.lc-inc-head-retry')
+    assertElementCount(root, '.lc-inc-window', 1)
+    await m.unmount()
+  })
+
+  test('failed true with partial still renders single failed head retry with loadFailed title', async () => {
+    const retry = vi.fn()
+    const m = await mount(h(PulseIncrement, makeProps({ failed: true, partial: { loaded: 35, total: 36 }, onRetry: retry })))
+    const root = m.container
+    assertElementCount(root, '.lc-inc-head-retry', 1)
+    assertElementAttribute(root, '.lc-inc-head-retry', 'title', kit.t('fleet.increment.loadFailed'))
+    await click(query(root, '.lc-inc-head-retry'))
+    assert.equal(retry.mock.calls.length, 1)
+    await m.unmount()
+  })
+
+  test('isPartialActive pure predicate matches loaded strictly below total', () => {
+    assert.equal(isPartialActive(undefined), false)
+    assert.equal(isPartialActive({ loaded: 35, total: 36 }), true)
+    assert.equal(isPartialActive({ loaded: 0, total: 36 }), true)
+    assert.equal(isPartialActive({ loaded: 36, total: 36 }), false)
+    assert.equal(isPartialActive({ loaded: 0, total: 0 }), false)
   })
 })

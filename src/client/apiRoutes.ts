@@ -16,6 +16,8 @@ export const RECOM_ROUTE = 'api/dsh-context/recom'
 
 export const FLEET_ROUTE = 'api/dsh-context/fleet'
 
+export const FLEET_SERIES_ROUTE = 'api/dsh-context/fleet-series'
+
 export const SKILLS_ROUTE = 'api/dsh-context/skills'
 
 export const BACKFILL_ROUTE = 'api/dsh-context/backfill'

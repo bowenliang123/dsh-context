@@ -842,6 +842,7 @@ export function MissionPulse(props: MissionPulseProps): ReactElement {
           currentId={props.sessionId ?? ''}
           series={props.increment.series}
           spans={props.increment.spans}
+          partial={props.increment.partial}
           pending={props.increment.pending}
           failed={props.increment.failed}
           onRetry={props.increment.retry}

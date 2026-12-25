@@ -1,38 +1,38 @@
-import { useCallback, useEffect, useState } from 'react'
-import type { HistoryPage, HistoryRow, RequestRecord, TimingSpan } from '../shared/types'
-import { FACTS_ROUTE } from './apiRoutes'
-import { makeFactsFetchers } from './detailFetcher'
-import { loadAllHistory } from './historyPaging'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { asPlainObject } from '../shared/decode'
+import { FLEET_SERIES_ROUTE } from './apiRoutes'
+import {
+  FleetTimelineController,
+  INITIAL_EMPTY_SNAPSHOT,
+  sortedRefreshKeyOf,
+  targetKeyOf,
+  type Clock,
+  type FleetTimelineControllerOptions,
+  type FleetTimelineTimings,
+  type FleetSeriesBatch,
+  type MemberPair,
+  type MissingInfo,
+  type FleetSnapshotState,
+  type IncrementRequest,
+  type FleetActiveSpan,
+} from './fleetTimelineController'
 import { postRoute } from './route'
-import { factsOf, type HistoryFetcher } from './timelineWire'
 
-export interface IncrementRequest {
-  time: number
-  total: number
-}
+export type { IncrementRequest, FleetActiveSpan, MemberPair, MissingInfo, FleetSeriesBatch, Clock }
 
-export interface FleetActiveSpan {
-  start: number
-  end: number
-}
+const BUSY_RETRY_AFTER_MS = 400
+const UNREADABLE_RETRY_AFTER_MS = 15_000
 
 export interface FleetSeriesTarget {
   id: string
   updatedAt: number
-  requests?: number
   detailRev?: number
 }
 
 export interface FleetSeriesState {
   series: ReadonlyMap<string, readonly IncrementRequest[]>
   spans?: ReadonlyMap<string, readonly FleetActiveSpan[]>
-  pending: boolean
-  failed: boolean
-  retry: () => void
-}
-
-export interface FleetActivityState {
-  spans: ReadonlyMap<string, readonly FleetActiveSpan[]>
+  partial?: { loaded: number; total: number }
   pending: boolean
   failed: boolean
   retry: () => void
@@ -42,142 +42,143 @@ export interface FleetIncrementState extends FleetSeriesState {
   spans: ReadonlyMap<string, readonly FleetActiveSpan[]>
 }
 
-interface FleetReadState<T> {
-  value: T | null
-  failed: boolean
-  targetIds: string
+export interface FleetControllerHandle {
+  update(targets: readonly FleetSeriesTarget[], enabled: boolean, currentId: string): void
+  retry: () => void
+  dispose(): void
 }
 
-interface FleetIncrementData {
-  series: ReadonlyMap<string, readonly IncrementRequest[]>
-  spans: ReadonlyMap<string, readonly FleetActiveSpan[]>
+export interface FleetIncrementHookDeps {
+  fetchBatch?: (ids: readonly string[], signal: AbortSignal) => Promise<FleetSeriesBatch>
+  timings?: Partial<FleetTimelineTimings>
+  random?: () => number
+  clock?: Clock
+  roundWatchdogMs?: number
+  createController?: (options: FleetTimelineControllerOptions) => FleetControllerHandle
 }
 
-const EMPTY_SERIES: ReadonlyMap<string, readonly IncrementRequest[]> = new Map()
+function finitePairOf(value: unknown): [number, number] | null {
+  if (!Array.isArray(value) || value.length !== 2) return null
+  const a: unknown = value[0]
+  const b: unknown = value[1]
+  if (typeof a !== 'number' || !Number.isFinite(a) || typeof b !== 'number' || !Number.isFinite(b)) return null
+  return [a, b]
+}
 
-const EMPTY_SPANS: ReadonlyMap<string, readonly FleetActiveSpan[]> = new Map()
-
-const HISTORY_PAGE = 1_000
-
-async function loadHistoryRows<T extends HistoryRow>(id: string, part: 'requests' | 'spans', signal?: AbortSignal): Promise<T[]> {
-  const readPage = makeFactsFetchers(id, signal)?.history
-  if (readPage === undefined) throw new Error('fleet-series history read failed')
-  const first = await readPage(part, undefined, HISTORY_PAGE)
-  if (first === null) throw new Error('fleet-series history read failed')
-  let cached: HistoryPage | null = first
-  const history: HistoryFetcher = (requestedPart, cursor, limit) => {
-    if (cursor === undefined && cached !== null) {
-      const page = cached
-      cached = null
-      return Promise.resolve(page)
-    }
-    return readPage(requestedPart, cursor, limit)
+export function memberPairOf(value: unknown): MemberPair | null {
+  const entry = asPlainObject(value)
+  if (entry === null || !Array.isArray(entry.s) || !Array.isArray(entry.a)) return null
+  const series: IncrementRequest[] = []
+  for (const row of entry.s) {
+    const pair = finitePairOf(row)
+    if (pair === null) return null
+    series.push({ time: pair[0], total: pair[1] })
   }
-  const rows = await loadAllHistory<T>(history, part, { rev: first.rev, cancelled: () => false })
-  if (!Array.isArray(rows)) throw new Error('fleet-series history read failed')
-  return rows
-}
-
-async function fullHistorySeries(id: string, signal?: AbortSignal): Promise<IncrementRequest[]> {
-  const rows = await loadHistoryRows<RequestRecord>(id, 'requests', signal)
-  return rows.map(request => ({ time: request.time, total: request.total }))
-}
-
-async function fullHistoryActivity(id: string, signal?: AbortSignal): Promise<FleetActiveSpan[]> {
-  const rows = await loadHistoryRows<TimingSpan>(id, 'spans', signal)
-  return rows.map(span => ({ start: span.start, end: span.end }))
-}
-
-async function readByTarget<T>(targets: readonly FleetSeriesTarget[], read: (target: FleetSeriesTarget) => Promise<readonly T[]>): Promise<ReadonlyMap<string, readonly T[]>> {
-  if (targets.length === 0) return new Map()
-  const reads = await Promise.all(targets.map(async target => [target.id, await read(target)] as const))
-  const values = new Map<string, readonly T[]>()
-  for (const [id, rows] of reads) values.set(id, rows)
-  return values
-}
-
-export async function fetchFleetSeries(targets: readonly FleetSeriesTarget[], signal?: AbortSignal): Promise<ReadonlyMap<string, readonly IncrementRequest[]>> {
-  return readByTarget(targets, async target => {
-    const read = await postRoute(FACTS_ROUTE, { sessionId: target.id, parts: ['series'] }, value => factsOf(value), { label: 'fleet-series', ...(signal === undefined ? {} : { signal }) })
-    const raw = read?.parts.series
-    if (raw === undefined) {
-      if (target.requests === undefined) throw new Error(`fleet-series missing for ${target.id}`)
-      return fullHistorySeries(target.id, signal)
-    }
-    if (target.requests !== undefined && raw.length < target.requests) return fullHistorySeries(target.id, signal)
-    return raw.map(request => ({ time: request.time, total: request.total }))
-  })
-}
-
-export async function fetchFleetActivity(targets: readonly FleetSeriesTarget[], signal?: AbortSignal): Promise<ReadonlyMap<string, readonly FleetActiveSpan[]>> {
-  return readByTarget(targets, target => fullHistoryActivity(target.id, signal))
-}
-
-async function fetchFleetIncrement(targets: readonly FleetSeriesTarget[], signal?: AbortSignal): Promise<FleetIncrementData> {
-  const [series, spans] = await Promise.all([fetchFleetSeries(targets, signal), fetchFleetActivity(targets, signal)])
+  const spans: FleetActiveSpan[] = []
+  for (const row of entry.a) {
+    const pair = finitePairOf(row)
+    if (pair === null) return null
+    if (pair[1] > pair[0]) spans.push({ start: pair[0], end: pair[1] })
+  }
   return { series, spans }
 }
 
-function fleetTargetSignature(targets: readonly FleetSeriesTarget[]): string {
-  return targets.map(target => `${target.id}@${String(target.updatedAt)}@${String(target.requests ?? '')}@${String(target.detailRev ?? '')}`).join('\u0001')
+function retryAfterOf(value: unknown, fallback: number): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return fallback
+  return Math.min(60_000, Math.max(100, Math.floor(value)))
 }
 
-function fleetTargetIds(targets: readonly FleetSeriesTarget[]): string {
-  return [...new Set(targets.map(target => target.id))].sort().join('\u0001')
-}
-
-function useFleetRead<T>(
-  targets: readonly FleetSeriesTarget[],
-  enabled: boolean,
-  load: (targets: readonly FleetSeriesTarget[], signal?: AbortSignal) => Promise<T>,
-): { value: T | null; pending: boolean; failed: boolean; retry: () => void } {
-  const [state, setState] = useState<FleetReadState<T>>({ value: null, failed: false, targetIds: '' })
-  const [retryVersion, setRetryVersion] = useState(0)
-  const retry = useCallback(() => {
-    setRetryVersion(value => value + 1)
-  }, [])
-  const signature = fleetTargetSignature(targets)
-  useEffect(() => {
-    if (!enabled || targets.length === 0) {
-      setState({ value: null, failed: false, targetIds: '' })
-      return
+export function fleetSeriesBatchOf(value: unknown, wantedIds: ReadonlySet<string>): FleetSeriesBatch | null {
+  const rec = asPlainObject(value)
+  if (rec === null) return null
+  const rawMembers = asPlainObject(rec.members)
+  const rawMissing = asPlainObject(rec.missing)
+  if (rawMembers === null || rawMissing === null) return null
+  const members = new Map<string, MemberPair>()
+  const missing = new Map<string, MissingInfo>()
+  for (const [id, item] of Object.entries(rawMembers)) {
+    if (!wantedIds.has(id)) continue
+    const pair = memberPairOf(item)
+    if (pair === null) {
+      missing.set(id, { reason: 'unreadable', retryAfterMs: UNREADABLE_RETRY_AFTER_MS })
+      continue
     }
-    const controller = new AbortController()
-    let active = true
-    const ids = fleetTargetIds(targets)
-    setState(prev => (prev.value !== null && prev.targetIds === ids ? { ...prev, failed: false } : { value: null, failed: false, targetIds: ids }))
-    void load(targets, controller.signal).then(
-      value => {
-        if (!active) return
-        setState({ value, failed: false, targetIds: ids })
-      },
-      () => {
-        if (!active) return
-        setState(prev => ({ ...prev, failed: true }))
-      },
-    )
-    return () => {
-      active = false
-      controller.abort()
-    }
-  }, [enabled, load, retryVersion, signature])
-  const current = enabled && state.targetIds === fleetTargetIds(targets)
-  const value = current ? state.value : null
-  const failed = current && state.failed
-  return { value, pending: enabled && targets.length > 0 && value === null && !failed, failed, retry }
+    members.set(id, pair)
+  }
+  for (const [id, item] of Object.entries(rawMissing)) {
+    if (!wantedIds.has(id) || members.has(id) || missing.has(id)) continue
+    const info = asPlainObject(item)
+    const reason: 'busy' | 'unreadable' = info?.reason === 'unreadable' ? 'unreadable' : 'busy'
+    const retryAfterMs = retryAfterOf(info?.retryAfterMs, reason === 'unreadable' ? UNREADABLE_RETRY_AFTER_MS : BUSY_RETRY_AFTER_MS)
+    missing.set(id, { reason, retryAfterMs })
+  }
+  return { members, missing }
 }
 
-export function useFleetActivity(targets: readonly FleetSeriesTarget[], enabled: boolean): FleetActivityState {
-  const read = useFleetRead(targets, enabled, fetchFleetActivity)
-  return { spans: read.value ?? EMPTY_SPANS, pending: read.pending, failed: read.failed, retry: read.retry }
+export async function fetchFleetSeriesBatch(ids: readonly string[], signal?: AbortSignal): Promise<FleetSeriesBatch> {
+  const wanted = new Set(ids)
+  const batch = await postRoute(FLEET_SERIES_ROUTE, { ids: [...ids] }, value => fleetSeriesBatchOf(value, wanted), { label: 'fleet-series', ...(signal === undefined ? {} : { signal }) })
+  if (batch === null) throw new Error('fleet-series batch missing')
+  return batch
 }
 
-export function useFleetSeries(targets: readonly FleetSeriesTarget[], enabled: boolean): FleetSeriesState {
-  const read = useFleetRead(targets, enabled, fetchFleetSeries)
-  return { series: read.value ?? EMPTY_SERIES, pending: read.pending, failed: read.failed, retry: read.retry }
+const EMPTY_SERIES = new Map<string, readonly IncrementRequest[]>()
+const EMPTY_SPANS = new Map<string, readonly FleetActiveSpan[]>()
+
+interface SnapshotScopeRecord {
+  value: FleetSnapshotState
+  scopeKey: string
 }
 
-export function useFleetIncrement(targets: readonly FleetSeriesTarget[], enabled: boolean): FleetIncrementState {
-  const read = useFleetRead(targets, enabled, fetchFleetIncrement)
-  return { series: read.value?.series ?? EMPTY_SERIES, spans: read.value?.spans ?? EMPTY_SPANS, pending: read.pending, failed: read.failed, retry: read.retry }
+export function createFleetIncrementHook(deps: FleetIncrementHookDeps = {}): (targets: readonly FleetSeriesTarget[], enabled: boolean, currentId: string) => FleetIncrementState {
+  const fetchBatch = deps.fetchBatch ?? fetchFleetSeriesBatch
+  const makeController = deps.createController ?? ((options: FleetTimelineControllerOptions) => new FleetTimelineController(options))
+
+  return function useFleetIncrement(targets: readonly FleetSeriesTarget[], enabled: boolean, currentId: string): FleetIncrementState {
+    const targetKey = targetKeyOf(targets)
+    const refreshKey = sortedRefreshKeyOf(targets)
+    const scopeKeyRef = useRef(targetKey)
+    const [record, setRecord] = useState<SnapshotScopeRecord>(() => ({ value: { ...INITIAL_EMPTY_SNAPSHOT, pending: enabled && targetKey !== '' }, scopeKey: targetKey }))
+    const ctrlRef = useRef<FleetControllerHandle | null>(null)
+    const inputRef = useRef({ targets, enabled, currentId })
+    inputRef.current = { targets, enabled, currentId }
+
+    useEffect(() => {
+      const ctrl = makeController({
+        fetchBatch,
+        onChange: value => {
+          setRecord({ value, scopeKey: scopeKeyRef.current })
+        },
+        ...(deps.timings === undefined ? {} : { timings: deps.timings }),
+        ...(deps.random === undefined ? {} : { random: deps.random }),
+        ...(deps.clock === undefined ? {} : { clock: deps.clock }),
+        ...(deps.roundWatchdogMs === undefined ? {} : { roundWatchdogMs: deps.roundWatchdogMs }),
+      })
+      ctrlRef.current = ctrl
+      const cur = inputRef.current
+      ctrl.update(cur.targets, cur.enabled, cur.currentId)
+      return () => {
+        ctrl.dispose()
+        if (ctrlRef.current === ctrl) ctrlRef.current = null
+      }
+    }, [])
+
+    useEffect(() => {
+      scopeKeyRef.current = targetKey
+      ctrlRef.current?.update(inputRef.current.targets, enabled, currentId)
+    }, [enabled, targetKey, refreshKey, currentId])
+
+    const retry = useCallback(() => {
+      ctrlRef.current?.retry()
+    }, [])
+
+    const current = enabled && record.scopeKey === targetKey
+    const fallbackPending = enabled && targetKey !== ''
+    return useMemo<FleetIncrementState>(() => {
+      if (!current) return { series: EMPTY_SERIES, spans: EMPTY_SPANS, pending: fallbackPending, failed: false, retry }
+      return { series: record.value.series, spans: record.value.spans, pending: record.value.pending, failed: record.value.failed, partial: record.value.partial, retry }
+    }, [current, fallbackPending, record, retry])
+  }
 }
+
+export const useFleetIncrement = createFleetIncrementHook()

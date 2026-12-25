@@ -7,7 +7,7 @@ import { resolveBounds } from '../../src/host/config'
 import { type TimelineEvent } from '../../src/host/foldState'
 import { watchPromptInjection, type SystemPromptFace } from '../../src/host/promptInjection'
 import { SKILLS_ROUTE, watchSkillCatalog } from '../../src/host/skills'
-import { connectionOf, fakeCtx, observationOf, postJson, type FakeRoute, OPEN_GATE, SKIP_GATE } from './helpers/ctx'
+import { NO_RUN, connectionOf, fakeCtx, observationOf, postJson, type FakeRoute, OPEN_GATE, SKIP_GATE } from './helpers/ctx'
 import { toolCall, toolResult } from './helpers/events'
 
 describe('commandPages', () => {
@@ -127,6 +127,7 @@ describe('commandPages', () => {
       const gate = fakeCtx({ connection: connectionOf(), sessionQuery: { observeSession: () => Promise.resolve(null) } })
       let admitted = 0
       watchCommandPageChannel(gate.ctx, BOUNDS, {
+        run: NO_RUN,
         admit: <T>(_read: () => Promise<T>): Promise<T | undefined> => {
           admitted++
           return Promise.resolve(undefined)

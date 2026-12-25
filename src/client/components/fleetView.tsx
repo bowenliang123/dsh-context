@@ -57,11 +57,11 @@ export function makeFleetView(ctx: ClientCtx, kit: ViewKit, heads: AgentHeads, s
     const seriesTargets = useMemo(
       () =>
         forest !== null
-          ? forest.nodes.map(node => ({ id: node.id, updatedAt: node.updatedAt, requests: node.requests, ...(node.detailRev === undefined ? {} : { detailRev: node.detailRev }) }))
+          ? forest.nodes.map(node => ({ id: node.id, updatedAt: node.updatedAt, ...(node.detailRev === undefined ? {} : { detailRev: node.detailRev }) }))
           : (team?.members ?? []).map(member => ({ id: member.id, updatedAt: 0 })),
       [forest, team],
     )
-    const increment = useFleetIncrement(seriesTargets, data !== null)
+    const increment = useFleetIncrement(seriesTargets, data !== null, sessionId ?? '')
     const detailStamp = detailNodes.map(node => `${node.id}@${node.updatedAt}`).join(',')
     const rootNode = forest !== null ? forest.nodes[0] : undefined
     const rootId = rootNode?.id ?? sessionId ?? ''

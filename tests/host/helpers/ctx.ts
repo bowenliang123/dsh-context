@@ -121,9 +121,11 @@ export function fakeCtx(services: object, options: FakeCtxOptions = {}): FakeCtx
   }
 }
 
-export const OPEN_GATE: ColdReadGate = { admit: read => read() }
+export const NO_RUN: ColdReadGate['run'] = () => Promise.resolve({ kind: 'busy' as const, reason: 'queue' as const })
 
-export const SKIP_GATE: ColdReadGate = { admit: () => Promise.resolve(undefined) }
+export const OPEN_GATE: ColdReadGate = { admit: read => read(), run: NO_RUN }
+
+export const SKIP_GATE: ColdReadGate = { admit: () => Promise.resolve(undefined), run: NO_RUN }
 
 export interface Observing {
   observeSession(id: string, options?: unknown): Promise<unknown>

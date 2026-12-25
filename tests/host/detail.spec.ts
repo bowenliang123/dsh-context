@@ -5,7 +5,7 @@ import { DETAIL_ROUTE, createDetailGate, watchDetailChannel } from '../../src/ho
 import type { TimelineState } from '../../src/host/fold'
 import type { TimelineEvent } from '../../src/host/foldState'
 import { buildTimelineDetail } from '../../src/host/foldWire'
-import { connectionOf, fakeCtx, postJson, type FakeCtx, type FakeRoute } from './helpers/ctx'
+import { NO_RUN, connectionOf, fakeCtx, postJson, type FakeCtx, type FakeRoute } from './helpers/ctx'
 import { assistantMessage, header, manyEvents, userMessage } from './helpers/events'
 import { driveTimeline } from './helpers/projection'
 
@@ -189,6 +189,7 @@ describe('the detail route', () => {
     })
     let admitted = 0
     watchDetailChannel(ctx, BOUNDS, {
+      run: NO_RUN,
       admit: <T>(_read: () => Promise<T>): Promise<T | undefined> => {
         admitted++
         return Promise.resolve(undefined)
@@ -200,7 +201,7 @@ describe('the detail route', () => {
 
     const { state } = driveTimeline([userMessage(1, [{ type: 'text', text: 'hi' }], { kind: 'user' })])
     const live = liveCtx(state, [])
-    watchDetailChannel(live.ctx, BOUNDS, { admit: <T>(_read: () => Promise<T>): Promise<T | undefined> => Promise.resolve(undefined) })
+    watchDetailChannel(live.ctx, BOUNDS, { run: NO_RUN, admit: <T>(_read: () => Promise<T>): Promise<T | undefined> => Promise.resolve(undefined) })
     const refused = (await call(live.captured, { sessionId: 's1' })) as { ok: boolean; value: unknown }
     assert.deepEqual(refused, { ok: true, value: null }, 'a refused live seed answers the typed null')
 

@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict'
 import type { Context } from '@deepseek-ai/cordis'
 import { afterEach, describe, test, vi } from 'vitest'
-import { makeColdReadGate } from '../../src/host/coldRead'
+import { makeColdReadGate, type ColdReadGate } from '../../src/host/coldRead'
 import { historyBounds, RECENT_STEP_ROWS, recentBounds, resolveBounds } from '../../src/host/config'
 import { DetailShadow, foldLog } from '../../src/host/detailShadow'
 import type { TimelineEvent } from '../../src/host/fold'
 import { stateBytesOf, type TimelineState } from '../../src/host/foldState'
 import { buildTimelineDetail } from '../../src/host/foldWire'
-import { fakeCtx } from './helpers/ctx'
+import { NO_RUN, fakeCtx } from './helpers/ctx'
 import { assistantMessage, header, userMessage } from './helpers/events'
 import { driveTimeline } from './helpers/projection'
 
@@ -25,9 +25,10 @@ function ctxOf(): CtxHarness {
   return { ctx: fake.ctx, emit: fake.emit.bind(fake), disposed: () => fake.disposers.length === 0, dispose: fake.dispose.bind(fake) }
 }
 
-function gate(admit = true): { admit: <T>(read: () => Promise<T>) => Promise<T | undefined>; count: () => number } {
+function gate(admit = true): ColdReadGate & { count: () => number } {
   let reads = 0
   return {
+    run: NO_RUN,
     admit: async <T>(read: () => Promise<T>): Promise<T | undefined> => {
       reads++
       return admit ? read() : undefined
@@ -36,7 +37,7 @@ function gate(admit = true): { admit: <T>(read: () => Promise<T>) => Promise<T |
   }
 }
 
-async function shadowSeed(harness: CtxHarness, bounds: typeof BOUNDS, gate2: { admit: <T>(read: () => Promise<T>) => Promise<T | undefined> }, events: TimelineEvent[]): Promise<TimelineState | null> {
+async function shadowSeed(harness: CtxHarness, bounds: typeof BOUNDS, gate2: ColdReadGate, events: TimelineEvent[]): Promise<TimelineState | null> {
   const shadow = new DetailShadow(harness.ctx, bounds, gate2, () => (_id, _options) => Promise.resolve({ events, [Symbol.dispose]: () => {} }))
   return shadow.stateOf('s1')
 }
@@ -106,6 +107,7 @@ describe('DetailShadow', () => {
       harness.ctx,
       BOUNDS,
       {
+        run: NO_RUN,
         admit: async <T>(read: () => Promise<T>): Promise<T> => {
           await blocked
           return read()
@@ -137,6 +139,7 @@ describe('DetailShadow', () => {
       harness.ctx,
       BOUNDS,
       {
+        run: NO_RUN,
         admit: async <T>(read: () => Promise<T>): Promise<T> => {
           await blocked
           return read()
@@ -218,6 +221,7 @@ describe('DetailShadow', () => {
     }
     events.splice(50, 0, { seq: 50.5 } as TimelineEvent, 'junk' as unknown as TimelineEvent, { type: 'user/message', seq: 'x' } as unknown as TimelineEvent)
     const slowGate = {
+      run: NO_RUN,
       admit: async <T>(read: () => Promise<T>): Promise<T> => {
         await new Promise(resolve => setTimeout(resolve, 30))
         return read()
@@ -242,6 +246,7 @@ describe('DetailShadow', () => {
       harness.ctx,
       BOUNDS,
       {
+        run: NO_RUN,
         admit: async <T>(read: () => Promise<T>): Promise<T> => {
           await blocked
           return read()
@@ -308,6 +313,7 @@ describe('DetailShadow', () => {
       harness.ctx,
       BOUNDS,
       {
+        run: NO_RUN,
         admit: async <T>(read: () => Promise<T>): Promise<T> => {
           await blocked
           return read()
@@ -335,6 +341,7 @@ describe('DetailShadow', () => {
       harness.ctx,
       BOUNDS,
       {
+        run: NO_RUN,
         admit: async <T>(read: () => Promise<T>): Promise<T> => {
           await blocked
           return read()
@@ -534,6 +541,7 @@ describe('DetailShadow admission and slice budget', () => {
       harness.ctx,
       BOUNDS,
       {
+        run: NO_RUN,
         admit: async <T>(read: () => Promise<T>): Promise<T> => {
           const value = await read()
           harness.emit('session/disposed', { id: 's1' })
@@ -555,6 +563,7 @@ describe('DetailShadow admission and slice budget', () => {
       harness.ctx,
       BOUNDS,
       {
+        run: NO_RUN,
         admit: async <T>(read: () => Promise<T>): Promise<T> => {
           const value = await read()
           if (!gatedOnce) {

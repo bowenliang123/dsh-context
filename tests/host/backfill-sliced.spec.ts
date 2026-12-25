@@ -23,6 +23,7 @@ import { serviceIdentityOf } from '../../src/host/serviceIdentity'
 import { SKILLS_ROUTE as HOST_SKILLS_ROUTE } from '../../src/host/skills'
 import { createContextTimelineDefinition } from '../../src/host/timeline'
 import { arm, captureLogs, connectionOf, fakeState, trigger, until, type RouteBox } from './helpers/backfill'
+import { NO_RUN } from './helpers/ctx'
 import { userMessage } from './helpers/events'
 import { inProcessPool } from './helpers/foldWorker'
 import { withTempHome } from './helpers/tempHome'
@@ -280,6 +281,7 @@ describe('backfill-sliced', () => {
       let disposeLater: () => void = () => {}
       let folds = 0
       const gate = {
+        run: NO_RUN,
         admit: <T>(read: () => Promise<T>): Promise<T | undefined> => {
           const p = read()
           folds++

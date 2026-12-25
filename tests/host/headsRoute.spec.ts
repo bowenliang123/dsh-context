@@ -4,6 +4,7 @@ import SessionStore, { type Session } from '@deepseek-ai/dsh-session'
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
 import { afterEach, beforeEach, describe, test } from 'vitest'
 import { type CatalogEntry, type CatalogService } from '../../src/host/catalog'
+import { type ColdReadGate } from '../../src/host/coldRead'
 import { HEADS_ROUTE, watchHeadsChannel } from '../../src/host/headsRoute'
 import { apply, inject, name } from '../../src/host/index'
 import type { OverviewCache } from '../../src/host/overviewCache'
@@ -11,7 +12,7 @@ import type { HostSession } from '../../src/host/overviewCorpus'
 import { setRecomFetcher } from '../../src/host/recoms'
 import { watchSnapshotRoute, SNAPSHOT_IDS_MAX, SNAPSHOT_ROUTE } from '../../src/host/snapshotRoute'
 import { VERSION_ROUTE, watchVersionChannel } from '../../src/host/versionRoute'
-import { assertNoRoute, connectionProbe } from './helpers/ctx'
+import { NO_RUN, assertNoRoute, connectionProbe } from './helpers/ctx'
 import { appendRealEnvelopes } from './helpers/events'
 import { materializedCache } from './helpers/materialized'
 import { isolatePluginHome, seedPriceBook } from './helpers/pluginHome'
@@ -215,7 +216,7 @@ describe('headsRoute', () => {
     noCachedSnapshot?: boolean
     cached?: (header: unknown, keys: Set<string>) => unknown
     observeSession?: (id: string, options: unknown) => Promise<unknown>
-    coldReads?: { admit<T>(read: () => Promise<T>): Promise<T | undefined> }
+    coldReads?: ColdReadGate
     cost?: unknown
     ownCache?: OverviewCache
   }
@@ -466,6 +467,7 @@ describe('headsRoute', () => {
         cached: () => {},
         observeSession: () => Promise.resolve(observationOf(HEAD_EVENTS)),
         coldReads: {
+          run: NO_RUN,
           admit: () => {
             throw new Error('gate down')
           },

@@ -87,6 +87,56 @@ describe('index', () => {
       assert.deepEqual(body.value.missing, ['nodes'], 'detail parts need an observation face and are reported missing')
     })
 
+    test('mounts the fleet-series batch route and serves live cut tuples with unload cleanup', async () => {
+      const ctx = new Context()
+      const routes = new Map<string, { fetch?: (request: Request) => Promise<Response> }>()
+      ctx.provide('connection', {
+        fetch: {
+          register(route: { path: string; fetch: (request: Request) => Promise<Response> }) {
+            routes.set(route.path, route)
+            return () => {
+              routes.delete(route.path)
+            }
+          },
+        },
+      })
+      await ctx.plugin(SessionStore)
+      await ctx.plugin(SessionProjectionRegistry)
+      const fiber = await ctx.plugin(plugin, noConfig)
+      const session = ctx.sessions.create()
+      appendRealEnvelopes(session)
+      const rawEvents = session.snapshotEvents()
+      let disposals = 0
+      ctx.provide('sessionQuery', {
+        observeSession: async (id: string) => ({
+          source: 'live',
+          cursor: rawEvents.length,
+          header: session.header,
+          id,
+          events: rawEvents,
+          [Symbol.dispose]: () => {
+            disposals++
+          },
+        }),
+      })
+      const route = await until(() => routes.get('/api/dsh-context/fleet-series'), 'fleet-series route mounted')
+      const request = () =>
+        route.fetch!(new Request('http://dsh.test/api/dsh-context/fleet-series', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ids: [session.id] }) }))
+      const first = (await (await request()).json()) as { ok: boolean; unchanged: boolean; value: { members: Record<string, { s: unknown[]; a: unknown[] }>; missing: Record<string, unknown> } }
+      assert.equal(first.ok, true)
+      assert.equal(first.unchanged, false)
+      assert.ok(first.value.members[session.id] !== undefined, 'fleet-series serves the live member')
+      assert.ok(first.value.members[session.id].s.length > 0, 'live member has request tuples')
+      assert.deepEqual(first.value.missing, {})
+      const second = (await (await request()).json()) as { ok: boolean; value: { members: Record<string, unknown> } }
+      assert.equal(second.ok, true)
+      assert.deepEqual(second.value.members[session.id], first.value.members[session.id], 'warm cursor cache serves the same cut')
+      assert.equal(disposals, 2, 'both observations release their leases')
+      await fiber.dispose()
+      assert.equal(routes.has('/api/dsh-context/fleet-series'), false, 'fiber disposal unregisters the route')
+      await ctx.fiber.dispose()
+    })
+
     test('mounts the overview route over the live corpus and reports its summary', async () => {
       const ctx = new Context()
       const routes = new Map<string, { fetch?: (request: Request) => Promise<Response> }>()
