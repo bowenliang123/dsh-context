@@ -90,6 +90,24 @@
     }
   },
   {
+    "id": "cheso",
+    "name": "Cheso AI",
+    "url": "https://dsh-context.dev/c/cheso",
+    "icon": "https://dsh-context.dev/r/cheso",
+    "slogan": {
+      "zh": "腾讯 Cheso 创意平台，轻松创作高质感作品！",
+      "en": "Tencent's Cheso creative platform for presentations, posters, and motion videos."
+    },
+    "promotion": {
+      "zh": "注册即送 2000+ 免费 AI 积分！助你的灵感化作精美 PPT、海报、3D 作品、网页与动效视频！快来体验吧！",
+      "en": "Sign up and get 2000+ free AI credits! Turn your inspiration into stunning PPTs, posters, 3D creations, web pages, and motion videos. Try it now!"
+    },
+    "tooltip": {
+      "zh": "注册即送 2000 AI 积分，限时特惠套餐进行中！特别感谢腾讯 Cheso AI 创意平台，让 AI 创作更简单。从 Blender 3D 建模、代码驱动动效，到 AI 视频剪辑、PPT 与海报设计，通过 Agent 与画布协作，轻松将灵感变成高品质作品。",
+      "en": "Sign up to receive 2,000 AI credits, and explore our limited-time package offers! Special thanks to Cheso, Tencent's AI creative platform, for making AI-powered creation easier. From Blender 3D modeling and code-driven animations to AI video editing, presentations, and poster design, Cheso brings AI agents and an interactive canvas together to turn ideas into beautifully crafted creations."
+    }
+  },
+  {
     "id": "powercontext",
     "name": "PowerContext",
     "url": "https://dsh-context.dev/c/powercontext",
