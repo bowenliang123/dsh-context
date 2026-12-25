@@ -2,7 +2,7 @@
 
 Rules dsh-context holds on every supported `@deepseek-ai/dsh` release, and the evidence for each. Unmarked paths are in this repo; `dsh:` paths are in the harness tree read at the staged baseline tag (`dsh-v0.2.0-rc.2`, `dsh-v0.2.1-rc.2`, `dsh-v0.2.2-rc.1`, `dsh-v0.3.0-rc.5`, `dsh-v0.4.0-alpha.1`) unless another tag is named. A `.../` prefix continues the preceding path's directory. Source wins over this page.
 
-Last verified: **2026-12-25** (dsh-context `0.100.0`; dsh floors `0.2.0-rc.2`, `0.2.1-rc.2`, `0.2.2-rc.1`, staged `0.3.0-rc.5` and staged `0.4.0-alpha.1` — all five in the compatibility matrix and in a same-day real published-npm CLI `dsh plugin add`/`remove` + authenticated HTTP + headless-Chrome pass on disposable `DSH_HOME`s using era-loadable V4 corpora, plus a live source `0.4.0-alpha.1` browser pass and real published-npm `0.4.0-alpha.1`/`0.3.0-rc.5` package runs for compaction/PTC/attribution/token-meter parity; the `tools.include` contract was also checked at `dsh-v0.2.3-alpha.3`).
+Last verified: **2026-12-25** (dsh-context `0.100.1`; dsh floors `0.2.0-rc.2`, `0.2.1-rc.2`, `0.2.2-rc.1`, staged `0.3.0-rc.5` and staged `0.4.0-alpha.1` — all five in the compatibility matrix and in a same-day real published-npm CLI `dsh plugin add`/`remove` + authenticated HTTP + headless-Chrome pass on disposable `DSH_HOME`s using era-loadable V4 corpora, plus a live source `0.4.0-alpha.1` browser pass and real published-npm `0.4.0-alpha.1`/`0.3.0-rc.5` package runs for compaction/PTC/attribution/token-meter parity; the `tools.include` contract was also checked at `dsh-v0.2.3-alpha.3`).
 
 ## 1 · Supported set
 
