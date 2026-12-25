@@ -56,6 +56,7 @@
     "cleantmp": "bun scripts/cleanTmp.mjs",
     "watch": "bun scripts/watch.mjs",
     "web": "bun scripts/web.mjs",
+    "webdev": "bun scripts/web.mjs --dev",
     "typecheck": "bun check --no-script -p tsconfig.tests.json --incremental",
     "test": "bun scripts/test.mjs",
     "release": "bun scripts/run-bash.mjs scripts/publish.sh",
