@@ -429,6 +429,7 @@
   "fleet.increment.captionMinute": "该分钟新增上下文合计",
   "fleet.increment.captionMinuteRange": "该时段新增上下文合计",
   "fleet.increment.pinned": "已固定",
+  "fleet.increment.flagHint": "点击切换或取消 · Esc 取消选中",
   "fleet.increment.wave": "波次 {n}",
   "fleet.increment.ledgerAria": "Agent Token 用量与新增上下文列表",
   "fleet.increment.aria": "上下文新增图与 Agent 用量账本",

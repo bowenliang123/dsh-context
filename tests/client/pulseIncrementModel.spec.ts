@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { describe, test } from 'vitest'
 import type { CommsRow, FleetDelegationRow } from '../../src/client/fleetDetail'
 import type { IncrementRequest } from '../../src/client/fleetSeries'
-import { agentUsageOf, buildPulseIncrement, compactSpanOf, elapsedLabel, incrementTicksOf } from '../../src/client/pulseIncrementModel'
+import { agentUsageOf, buildPulseIncrement, compactSpanOf, elapsedLabel, flagEventPartiesOf, incrementTicksOf } from '../../src/client/pulseIncrementModel'
 
 const request = (time: number, total: number): IncrementRequest => ({ time, total })
 
@@ -211,6 +211,13 @@ describe('pulseIncrementModel', () => {
     )
     assert.equal(agentUsageOf(null).size, 0)
     assert.equal(agentUsageOf(undefined).size, 0)
+  })
+
+  test('flag event parties resolve sender and recipient for delegations and reports', () => {
+    const delegation: FleetDelegationRow = { key: 'd1', from: 'lead-a', to: 'worker-b', time: 10, seq: 1, mode: 'one-shot' }
+    assert.deepEqual(flagEventPartiesOf({ key: 'd1', kind: 'delegation', time: 10, agentId: 'worker-b', delegation }), { fromId: 'lead-a', toId: 'worker-b' })
+    const row: CommsRow = { key: 'r1', from: 'worker-c', to: 'lead-d', time: 20, seq: 2, kind: 'settled', text: 'done' }
+    assert.deepEqual(flagEventPartiesOf({ key: 'r1', kind: 'report', time: 20, agentId: 'worker-c', row }), { fromId: 'worker-c', toId: 'lead-d' })
   })
 
   test('active steps compress globally idle gaps while other agents keep waiting windows', () => {

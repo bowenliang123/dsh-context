@@ -5,8 +5,10 @@ import type { CommsRow, FleetDelegationRow } from '../fleetDetail'
 import type { FleetActiveSpan, IncrementRequest } from '../fleetSeries'
 import { fmt } from '../format'
 import type { Translate } from '../i18n'
-import { buildPulseIncrement, compactSpanOf, type PulseIncrementAgent, type PulseIncrementFlagEvent, type PulseIncrementModel } from '../pulseIncrementModel'
-import { PulseIncrementFlagTip, FLAG_TIP_KIND_LABELS, flagEventSelectedOf, flagEventShortLabel, flagReportToneOf, reportToneColorOf, type FlagTipKindView } from './pulseIncrementFlagTip'
+import { buildPulseIncrement, compactSpanOf, flagEventPartiesOf, type PulseIncrementAgent, type PulseIncrementFlagEvent, type PulseIncrementModel } from '../pulseIncrementModel'
+import { channelStyle } from './commsAgent'
+import { useEscapeClose } from './escapeClose'
+import { PulseIncrementFlagTip, FLAG_TIP_KIND_LABELS, flagEventSelectedOf, flagEventShortLabel, flagReportToneOf, type FlagReportTone } from './pulseIncrementFlagTip'
 import { SkeletonBar, SkeletonPlot, SkeletonRows } from './skeleton'
 
 const VIEW_WIDTH = 1000
@@ -45,6 +47,8 @@ export interface PulseIncrementProps {
   onSelectAgent: (id: string) => void
   onHoverAgent: (id: string | null) => void
   onPickTeamEvent: (event: PulseIncrementFlagEvent) => void
+  onClearTeamEvent: () => void
+  clearPinVersion?: number
 }
 
 interface AgentView extends PulseIncrementAgent {
@@ -53,12 +57,20 @@ interface AgentView extends PulseIncrementAgent {
   usage: number | null
 }
 
-type FlagEventView = PulseIncrementFlagEvent & { name: string }
+type FlagEventView = PulseIncrementFlagEvent & { name: string; fromId: string; toId: string }
+
+interface FlagKindView {
+  kind: 'delegation' | 'report'
+  count: number
+  tone: FlagReportTone | null
+  fromHue: string
+  toHue: string
+}
 
 interface FlagView {
   bucket: number
   events: FlagEventView[]
-  kinds: FlagTipKindView[]
+  kinds: FlagKindView[]
 }
 
 function yOf(value: number, max: number): number {
@@ -172,7 +184,7 @@ function IncrementBody(props: PulseIncrementProps & { model: PulseIncrementModel
   const partialTitle = isPartialActive(partial) ? t('fleet.increment.partial', partial) : t('fleet.increment.loadFailed')
   const headRetryTitle = props.failed ? t('fleet.increment.loadFailed') : partialTitle
   const showHeadRetry = props.failed || partialActive
-  const { currentId, agents, usage, selectedAgent, hoveredAgent } = props
+  const { currentId, agents, usage, selectedAgent, hoveredAgent, agentOf } = props
   const plotRef = useRef<HTMLDivElement | null>(null)
   const [hoverMinute, setHoverMinute] = useState<number | null>(null)
   const [pinnedMinute, setPinnedMinute] = useState<number | null>(null)
@@ -190,6 +202,9 @@ function IncrementBody(props: PulseIncrementProps & { model: PulseIncrementModel
     setHoverFlag(null)
     setFocusFlag(null)
   }, [model.bucketSize, n])
+  useEffect(() => {
+    setPinnedMinute(null)
+  }, [props.clearPinVersion])
   useEffect(() => {
     setHoverWave(null)
     setFocusWave(null)
@@ -218,17 +233,23 @@ function IncrementBody(props: PulseIncrementProps & { model: PulseIncrementModel
   const flagViews = useMemo<FlagView[]>(
     () =>
       model.flags.map(flag => {
-        const events: FlagEventView[] = flag.events.map(event => ({ ...event, name: viewOf(event.agentId).name }))
-        const reportTone = flagReportToneOf(events)
-        const kinds: FlagTipKindView[] = FLAG_KINDS.map(kind => ({
-          kind,
-          count: events.filter(event => event.kind === kind).length,
-          tone: kind === 'report' ? reportTone : null,
-          color: kind === 'delegation' ? 'var(--lc-pulse-cyan)' : reportToneColorOf(reportTone),
-        })).filter(item => item.count > 0)
+        const events: FlagEventView[] = FLAG_KINDS.flatMap(kind =>
+          flag.events
+            .filter(event => event.kind === kind)
+            .map(event => {
+              const { fromId, toId } = flagEventPartiesOf(event)
+              return { ...event, name: viewOf(event.agentId).name, fromId, toId }
+            }),
+        )
+        const kinds: FlagKindView[] = FLAG_KINDS.map(kind => {
+          const matching = events.filter(event => event.kind === kind)
+          if (matching.length === 0) return null
+          const chosen = matching.find(event => flagEventSelectedOf(event, props.selectedEventKey, props.selectedDelegationKey)) ?? matching[0]
+          return { kind, count: matching.length, tone: kind === 'report' ? flagReportToneOf(matching) : null, fromHue: agentOf(chosen.fromId).hue, toHue: agentOf(chosen.toId).hue }
+        }).filter((item): item is FlagKindView => item !== null)
         return { bucket: flag.bucket, events, kinds }
       }),
-    [model.flags, views],
+    [agentOf, model.flags, props.selectedDelegationKey, props.selectedEventKey, views],
   )
   const chart = useMemo(() => {
     const zero = new Array<number>(n).fill(0)
@@ -278,6 +299,17 @@ function IncrementBody(props: PulseIncrementProps & { model: PulseIncrementModel
     }
     return null
   }, [flagViews, props.selectedDelegationKey, props.selectedEventKey])
+  useEscapeClose(
+    activeInfo !== null || pinned !== null || hoverFlag !== null || focusFlag !== null,
+    () => {
+      setHoverMinute(null)
+      setPinnedMinute(null)
+      setHoverFlag(null)
+      setFocusFlag(null)
+      props.onClearTeamEvent()
+    },
+    false,
+  )
   const activeEvent = activeInfo !== null && effectiveMinute === activeInfo.flag.bucket ? activeInfo.event : null
   const activeLabel = activeEvent === null ? '' : `${activeEvent.name} · ${flagEventShortLabel(activeEvent, t)}`
   const flagTitleOf = (flag: FlagView): string =>
@@ -288,10 +320,15 @@ function IncrementBody(props: PulseIncrementProps & { model: PulseIncrementModel
   const flagTipTarget = shownFlagState !== null && shownFlagView !== null ? { anchor: shownFlagState.el, flag: shownFlagView } : null
   const selectedIndexOf = (flag: FlagView): number => flag.events.findIndex(event => flagEventSelectedOf(event, props.selectedEventKey, props.selectedDelegationKey))
   const pickFlag = (flag: FlagView): void => {
-    const currentIndex = selectedIndexOf(flag)
-    const index = currentIndex < 0 ? 0 : (currentIndex + 1) % flag.events.length
+    setHoverMinute(null)
+    const next = selectedIndexOf(flag) + 1
+    if (next >= flag.events.length) {
+      setPinnedMinute(null)
+      props.onClearTeamEvent()
+      return
+    }
     setPinnedMinute(flag.bucket)
-    props.onPickTeamEvent(flag.events[index])
+    props.onPickTeamEvent(flag.events[next])
   }
   const minuteAt = (clientX: number): number => {
     const rect = (plotRef.current as HTMLDivElement).getBoundingClientRect()
@@ -335,8 +372,16 @@ function IncrementBody(props: PulseIncrementProps & { model: PulseIncrementModel
     return 0.86
   }
   const rowDim = (id: string): boolean => (active !== null ? active !== id : focusedWaveId !== null && id !== currentId && !focusedAgentIds.has(id))
-  const flagDim = (flag: FlagView): boolean =>
-    active !== null ? !flag.events.some(event => event.agentId === active) : focusedWaveId !== null && !flag.events.some(event => focusedAgentIds.has(event.agentId))
+  const flagDim = (flag: FlagView): boolean => {
+    if (active !== null) return !flag.events.some(event => event.fromId === active || event.toId === active)
+    return focusedWaveId !== null && !flag.events.some(event => focusedAgentIds.has(event.agentId))
+  }
+  const highlightedBucket = flagTipTarget?.flag.bucket ?? hover
+  const flagClassOf = (flag: FlagView, activeFlag: boolean): string => {
+    const isHover = highlightedBucket === flag.bucket
+    const isDim = !isHover && !activeFlag && flagDim(flag)
+    return `lc-inc-flag${isHover ? ' is-hover' : ''}${activeFlag ? ' is-active' : ''}${isDim ? ' is-dim' : ''}`
+  }
   const gridOf = (max: number): ReactElement => (
     <>
       <line className="lc-inc-grid" x1="0" y1={yOf(max / 2, max)} x2={VIEW_WIDTH} y2={yOf(max / 2, max)} />
@@ -499,12 +544,9 @@ function IncrementBody(props: PulseIncrementProps & { model: PulseIncrementModel
             <div className="lc-inc-flags">
               {flagViews.map(flag => {
                 const activeFlag = activeInfo?.flag.bucket === flag.bucket
+                const poleHue = activeFlag ? agentOf(activeInfo.event.fromId).hue : flag.kinds[0].fromHue
                 return (
-                  <div
-                    key={flag.bucket}
-                    className={`lc-inc-flag${hoverMinute === flag.bucket || flagTipTarget?.flag.bucket === flag.bucket ? ' is-hover' : ''}${activeFlag ? ' is-active' : ''}${flagDim(flag) ? ' is-dim' : ''}`}
-                    style={{ left: `${((flag.bucket + 0.5) / n) * 100}%`, ['--lc-inc-flag' as string]: flag.kinds[0].color }}
-                  >
+                  <div key={flag.bucket} className={flagClassOf(flag, activeFlag)} style={{ left: `${((flag.bucket + 0.5) / n) * 100}%`, ['--lc-inc-flag' as string]: poleHue }}>
                     <button
                       type="button"
                       className="lc-inc-flag-head"
@@ -512,6 +554,7 @@ function IncrementBody(props: PulseIncrementProps & { model: PulseIncrementModel
                       aria-pressed={activeFlag}
                       aria-describedby={flagTipTarget?.flag.bucket === flag.bucket ? flagTipId : undefined}
                       onPointerEnter={event => {
+                        props.onHoverAgent(null)
                         setHoverFlag({ bucket: flag.bucket, el: event.currentTarget })
                       }}
                       onPointerLeave={() => {
@@ -533,9 +576,10 @@ function IncrementBody(props: PulseIncrementProps & { model: PulseIncrementModel
                           <span
                             key={item.kind}
                             className={`lc-inc-flag-glyph is-${item.kind}${item.tone !== null ? ` is-tone-${item.tone}` : ''}`}
-                            style={{ ['--lc-inc-kind' as string]: item.color }}
+                            style={channelStyle(item.fromHue, item.toHue)}
                             aria-hidden="true"
                           >
+                            <span className={`lc-inc-flag-dot is-${item.kind}${item.tone !== null ? ` is-tone-${item.tone}` : ''}`} />
                             {item.count > 1 ? <span className="lc-inc-flag-count">{item.count}</span> : null}
                           </span>
                         ))}

@@ -429,6 +429,7 @@
   "fleet.increment.captionMinute": "Контекст, добавленный за эту минуту",
   "fleet.increment.captionMinuteRange": "Контекст, добавленный за этот интервал",
   "fleet.increment.pinned": "закреплено",
+  "fleet.increment.flagHint": "Щелчок — переключить/снять · Esc — снять выделение",
   "fleet.increment.wave": "Волна {n}",
   "fleet.increment.ledgerAria": "Список использования токенов агентов и добавленного контекста",
   "fleet.increment.aria": "График добавленного контекста и журнал использования агентов",

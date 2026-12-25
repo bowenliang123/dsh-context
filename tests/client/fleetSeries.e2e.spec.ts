@@ -159,6 +159,7 @@ function buildPulseProps(ids: readonly string[], currentId: string) {
     onSelectAgent: (_id: string): void => {},
     onHoverAgent: (_id: string | null): void => {},
     onPickTeamEvent: (_event: PulseIncrementFlagEvent): void => {},
+    onClearTeamEvent: (): void => {},
     currentId,
   }
 }

@@ -429,6 +429,7 @@
   "fleet.increment.captionMinute": "In dieser Minute hinzugefügter Kontext",
   "fleet.increment.captionMinuteRange": "In diesem Bereich hinzugefügter Kontext",
   "fleet.increment.pinned": "fixiert",
+  "fleet.increment.flagHint": "Klicken zum Wechseln/Aufheben · Esc zum Aufheben der Auswahl",
   "fleet.increment.wave": "Welle {n}",
   "fleet.increment.ledgerAria": "Liste der Agent-Token-Nutzung und hinzugefügten Kontexts",
   "fleet.increment.aria": "Diagramm des hinzugefügten Kontexts und Agent-Nutzungsprotokoll",

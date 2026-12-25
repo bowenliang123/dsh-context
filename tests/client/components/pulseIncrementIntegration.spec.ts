@@ -8,7 +8,7 @@ import { MissionPulse } from '../../../src/client/components/missionPulse'
 import { makeRichText } from '../../../src/client/components/richText'
 import type { CommsRow, FleetDelegationRow } from '../../../src/client/fleetDetail'
 import type { IncrementRequest } from '../../../src/client/fleetSeries'
-import { assertElementCount, assertElementExists, assertTextIncludesAll, click, makeKit, mount, query, queryAll, textOfElement, until } from '../helpers/kit'
+import { assertElementCount, assertElementExists, assertElementMissing, assertTextIncludesAll, click, keydown, makeKit, mount, press, query, queryAll, textOfElement, until } from '../helpers/kit'
 import { makeDetails } from './missionPulseFixtures'
 
 const kit = makeKit()
@@ -96,6 +96,13 @@ describe('PulseIncrement in MissionPulse', () => {
     await until(() => textOfElement(m.container, '.lc-pulse-inspector').includes('Alpha task'), 'delegation inspector never opened')
     assertTextIncludesAll(textOfElement(m.container, '.lc-pulse-inspector'), ['Alpha task'], 'the delegated duty stays visible')
     assert.ok(textOfElement(m.container, '.lc-inc-side-title h3').includes(kit.t('fleet.increment.ledgerMinute')))
+
+    await click(flagOf(m.container, '0:00 ·'))
+    assertElementCount(m.container, '.lc-inc-flag.is-active', 0)
+    assertElementCount(m.container, '.lc-pulse-selection', 0)
+    assertElementCount(m.container, '.lc-pulse-event-selected', 0)
+    assertElementCount(m.container, '.lc-inc-cursor', 0)
+    assert.ok(textOfElement(m.container, '.lc-inc-side-title h3').includes(kit.t('fleet.increment.ledgerFull')))
     await m.unmount()
   })
 
@@ -112,6 +119,41 @@ describe('PulseIncrement in MissionPulse', () => {
     await until(() => textOfElement(m.container, '.lc-pulse-inspector').includes('beta report'), 'second report never opened')
     assert.deepEqual(details.requestFull.mock.calls, [['root']], 'an unclipped report must not refetch')
     assert.ok(textOfElement(m.container, '.lc-pulse-selection').includes('Beta Worker'))
+
+    await click(flagOf(m.container, '0:02 ·'))
+    assertElementCount(m.container, '.lc-inc-flag.is-active', 0)
+    assertElementCount(m.container, '.lc-pulse-selection', 0)
+    assertElementCount(m.container, '.lc-pulse-event-selected', 0)
+    assert.ok(!textOfElement(m.container, '.lc-pulse-inspector').includes('beta report'), 'deselecting a flag closes the inspector detail')
+
+    await click(flagOf(m.container, '0:02 ·'))
+    await until(() => textOfElement(m.container, '.lc-pulse-inspector').includes('alpha report'), 're-clicking after clear starts from the first event')
+    assert.deepEqual(details.requestFull.mock.calls, [['root'], ['root']], 'cycling back after deselect refetches a clipped report again')
+    await m.unmount()
+  })
+
+  test('Escape clears a flag selection and pin while preserving a newer manual agent filter', async () => {
+    const details = makeDetails()
+    const m = await mount(makePulse(details))
+    await click(flagOf(m.container, '0:00 ·'))
+    assertElementCount(m.container, '.lc-inc-flag.is-active', 1)
+    assert.ok(textOfElement(m.container, '.lc-pulse-selection').includes('Alpha Worker'))
+
+    await click(query(m.container, '.lc-inc-row:nth-child(3)'))
+    assert.ok(textOfElement(m.container, '.lc-pulse-selection').includes('Beta Worker'))
+    await keydown('Escape', window)
+    assertElementCount(m.container, '.lc-inc-flag.is-active', 0)
+    assertElementCount(m.container, '.lc-inc-cursor', 0)
+    assert.ok(textOfElement(m.container, '.lc-pulse-selection').includes('Beta Worker'), 'Escape keeps an agent filter that was chosen after the flag click')
+
+    await click(flagOf(m.container, '0:00 ·'))
+    assertElementCount(m.container, '.lc-inc-flag.is-active', 1)
+    assert.ok(textOfElement(m.container, '.lc-pulse-selection').includes('Alpha Worker'))
+    const cleared = await press(flagOf(m.container, '0:00 ·'), { key: 'Escape' })
+    assert.equal(cleared.ev.defaultPrevented, true)
+    assertElementCount(m.container, '.lc-inc-flag.is-active', 0)
+    assertElementCount(m.container, '.lc-pulse-selection', 0)
+    assertElementMissing(document.body, '.lc-flagtip')
     await m.unmount()
   })
 
@@ -231,6 +273,22 @@ describe('PulseIncrement in MissionPulse', () => {
     assert.deepEqual(details.prioritize.mock.calls, [['p1']])
     assert.equal(queryAll(m.container, '.lc-inc-row.is-selected .lc-inc-row-name')[0]?.textContent, 'Alpha Worker')
     assert.ok(textOfElement(m.container, '.lc-pulse-selection').includes('Alpha Worker'))
+    await m.unmount()
+  })
+
+  test('closing the event inspector detail also releases the flag pin and flag-owned agent filter', async () => {
+    const details = makeDetails()
+    const m = await mount(makePulse(details))
+    await click(flagOf(m.container, '0:00 ·'))
+    assertElementCount(m.container, '.lc-inc-flag.is-active', 1)
+    assertElementCount(m.container, '.lc-inc-cursor', 1)
+    assert.ok(textOfElement(m.container, '.lc-pulse-selection').includes('Alpha Worker'))
+
+    await click(query<HTMLButtonElement>(m.container, '.lc-pulse-inspector .lc-comms-detail-close'))
+    assertElementCount(m.container, '.lc-inc-flag.is-active', 0)
+    assertElementCount(m.container, '.lc-inc-cursor', 0)
+    assertElementCount(m.container, '.lc-pulse-selection', 0)
+    assertElementCount(m.container, '.lc-inc-side.is-minute', 0)
     await m.unmount()
   })
 })

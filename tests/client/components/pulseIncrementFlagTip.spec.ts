@@ -132,6 +132,7 @@ function makeIncrementProps(overrides: Partial<PulseIncrementProps> = {}): Pulse
     onSelectAgent: vi.fn(),
     onHoverAgent: vi.fn(),
     onPickTeamEvent: vi.fn(),
+    onClearTeamEvent: vi.fn(),
     ...overrides,
   }
 }
@@ -391,9 +392,13 @@ describe('PulseIncrementFlagTip', () => {
 
   test('keeps plugin tooltip surface tokens, unified glyph, non-overlapping hit area, and focus ring CSS rules', () => {
     const css = readFileSync(join(process.cwd(), 'src/client/styles/pulse.css'), 'utf8')
-    assert.ok(css.includes(".lc-inc-flag-glyph.is-delegation::before { content: '+'; }"))
-    assert.ok(css.includes(".lc-inc-flag-glyph.is-tone-error::before { content: '✕'; }"))
-    assert.ok(css.includes(".lc-inc-flag-glyph.is-tone-warning::before { content: '!'; }"))
+    assert.ok(css.includes(".lc-inc-flag-dot.is-delegation::before { content: '+'; }"))
+    assert.ok(css.includes(".lc-inc-flag-dot.is-report::before { content: '✓'; }"))
+    assert.ok(css.includes(".lc-inc-flag-dot.is-tone-error::before { content: '✕'; }"))
+    assert.ok(css.includes(".lc-inc-flag-dot.is-tone-warning::before { content: '!'; }"))
+    assert.ok(css.includes('border: 1px solid var(--lc-ch-a);'))
+    assert.ok(css.includes('background: var(--lc-ch-b); color: var(--dsw-alias-bg-layer-1);'))
+    assert.ok(!css.includes('--lc-inc-kind'))
     assert.ok(css.includes('padding: 2px 0 8px;'))
     assert.ok(!css.includes('.lc-inc-flags::before'))
     assert.ok(css.includes('.lc-flagtip { --lc-flagtip-mono:'))
@@ -401,10 +406,57 @@ describe('PulseIncrementFlagTip', () => {
     assert.ok(css.includes('pointer-events: none; }'))
     assert.ok(css.includes('.lc-inc .lc-inc-flag-head:focus-visible .lc-inc-flag-glyph { outline:'))
     assert.ok(css.includes('.lc-flagtip-parties { display: flex;'))
+    assert.ok(css.includes('.lc-flagtip-hint {'))
   })
 })
 
 describe('PulseIncrement flag tooltip wiring', () => {
+  test('colors flag frames by sender and inner badges by recipient matching collaboration channels', async () => {
+    const comms: CommsRow[] = [
+      {
+        key: 'r0',
+        to: 'root',
+        from: 'p2',
+        seq: 3,
+        time: 30_000,
+        kind: 'settled',
+        text: settledSummaryOf(SUFFIX.failed, 'Beta'),
+        summary: settledSummaryOf(SUFFIX.failed, 'Beta'),
+        report: 'beta failed',
+      },
+      { key: 'r0b', to: 'root', from: 'p1', seq: 4, time: 40_000, kind: 'settled', text: settledSummaryOf(SUFFIX.finished, 'Alpha'), summary: settledSummaryOf(SUFFIX.finished, 'Alpha') },
+    ]
+    const delegations: FleetDelegationRow[] = [
+      { key: 'd1', from: 'root', to: 'p1', time: 10_000, seq: 1, mode: 'continuable', label: 'Lead delegates to Alpha' },
+      { key: 'd2', from: 'p1', to: 'p2', time: 130_000, seq: 2, mode: 'one-shot', label: 'Alpha delegates to Beta' },
+    ]
+    const series = new Map(SERIES).set('p2', [{ time: 0, total: 5 }])
+    const m = await mount(h(PulseIncrement, makeIncrementProps({ series, comms, delegations })))
+    const flags = queryAll(m.container, '.lc-inc-flag')
+    assert.equal(flags.length, 2)
+
+    const firstGlyphs = queryAll(flags[0], '.lc-inc-flag-glyph')
+    assert.equal(firstGlyphs.length, 2)
+    assert.ok(firstGlyphs[0].className.includes('is-delegation'))
+    assert.equal(firstGlyphs[0].style.getPropertyValue('--lc-ch-a'), 'rgb(10, 20, 30)')
+    assert.equal(firstGlyphs[0].style.getPropertyValue('--lc-ch-b'), 'rgb(40, 50, 60)')
+    assertElementExists(firstGlyphs[0], '.lc-inc-flag-dot.is-delegation')
+    assertElementMissing(firstGlyphs[0], '.lc-inc-flag-count')
+    assert.ok(flags[0].style.getPropertyValue('--lc-inc-flag') === 'rgb(10, 20, 30)')
+
+    assert.ok(firstGlyphs[1].className.includes('is-report') && firstGlyphs[1].className.includes('is-tone-error'))
+    assert.equal(firstGlyphs[1].style.getPropertyValue('--lc-ch-a'), 'rgb(70, 80, 90)')
+    assert.equal(firstGlyphs[1].style.getPropertyValue('--lc-ch-b'), 'rgb(10, 20, 30)')
+    assertElementExists(firstGlyphs[1], '.lc-inc-flag-dot.is-report.is-tone-error')
+    assertElementText(firstGlyphs[1], '.lc-inc-flag-count', '2')
+
+    const secondGlyph = query(flags[1], '.lc-inc-flag-glyph.is-delegation')
+    assert.equal(secondGlyph.style.getPropertyValue('--lc-ch-a'), 'rgb(40, 50, 60)')
+    assert.equal(secondGlyph.style.getPropertyValue('--lc-ch-b'), 'rgb(70, 80, 90)')
+    assert.equal(flags[1].style.getPropertyValue('--lc-inc-flag'), 'rgb(40, 50, 60)')
+    await m.unmount()
+  })
+
   test('replaces native title and the minute bubble on hover, then restores pinned minute after click and leave', async () => {
     const comms: CommsRow[] = [
       {
@@ -435,6 +487,7 @@ describe('PulseIncrement flag tooltip wiring', () => {
     assertElementMissing(m.container, '.lc-inc-tip')
     assertElementMissing(m.container, '.lc-inc-cursor')
     assertElementText(m.container, '.lc-inc-side-title h3', kit.t('fleet.increment.ledgerFull'))
+    assertElementText(tip, '.lc-flagtip-hint', kit.t('fleet.increment.flagHint'))
 
     await click(flags[1])
     await m.update(h(PulseIncrement, { ...props, selectedEventKey: 'r1' }))

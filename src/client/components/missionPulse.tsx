@@ -593,6 +593,7 @@ export function MissionPulse(props: MissionPulseProps): ReactElement {
   const { t } = props
   const settings = props.settings ?? DEFAULT_SETTINGS
   const [selectedAgent, setSelectedAgent] = useState<string | null>(null)
+  const [pinResetVersion, setPinResetVersion] = useState(0)
   const [hoveredAgent, setHoveredAgent] = useState<string | null>(null)
   const [runningOnly, setRunningOnly] = useState(false)
   const [selectedEventKey, setSelectedEventKey] = useState<string | null>(null)
@@ -714,6 +715,7 @@ export function MissionPulse(props: MissionPulseProps): ReactElement {
       const opening = selectedEventKey !== row.key
       setSelectedEventKey(opening ? row.key : null)
       setSelectedDelegationKey(null)
+      setPinResetVersion(value => value + 1)
       if (opening && row.clipped === true) props.details.requestFull(row.to)
     },
     [props.details, selectedEventKey],
@@ -723,6 +725,7 @@ export function MissionPulse(props: MissionPulseProps): ReactElement {
       const opening = selectedDelegationKey !== delegation.key
       setSelectedDelegationKey(current => (current === delegation.key ? null : delegation.key))
       setSelectedEventKey(null)
+      setPinResetVersion(value => value + 1)
       if (opening) props.details.requestFull(delegation.to)
     },
     [props.details, selectedDelegationKey],
@@ -751,6 +754,13 @@ export function MissionPulse(props: MissionPulseProps): ReactElement {
     },
     [props.details],
   )
+  const clearTeamEvent = useCallback(() => {
+    const owner = selectedDelegationKey !== null ? props.delegations.find(item => item.key === selectedDelegationKey)?.to : props.comms.find(item => item.key === selectedEventKey)?.from
+    setSelectedEventKey(null)
+    setSelectedDelegationKey(null)
+    setSelectedAgent(current => (owner !== undefined && current === owner ? null : current))
+    setPinResetVersion(value => value + 1)
+  }, [props.comms, props.delegations, selectedDelegationKey, selectedEventKey])
   const focusTask = useCallback(
     (item: PulseWorkItem): void => {
       const opening = focusedTaskKey !== item.key
@@ -776,10 +786,6 @@ export function MissionPulse(props: MissionPulseProps): ReactElement {
   )
   const clearSelection = useCallback(() => {
     setSelectedAgent(null)
-  }, [])
-  const closeDetail = useCallback(() => {
-    setSelectedEventKey(null)
-    setSelectedDelegationKey(null)
   }, [])
   const clearTaskFilter = useCallback(() => {
     setTaskFilterId(null)
@@ -859,6 +865,8 @@ export function MissionPulse(props: MissionPulseProps): ReactElement {
           onSelectAgent={selectAgent}
           onHoverAgent={setHoveredAgent}
           onPickTeamEvent={pickTeamEvent}
+          onClearTeamEvent={clearTeamEvent}
+          clearPinVersion={pinResetVersion}
         />
       ) : null}
       <div className={`lc-pulse-main${props.forest !== null ? ' lc-pulse-main-graph' : ''}`}>
@@ -949,7 +957,7 @@ export function MissionPulse(props: MissionPulseProps): ReactElement {
         onQuery={setQuery}
         onSelectEvent={selectEvent}
         onSelectDelegation={selectDelegation}
-        onClose={closeDetail}
+        onClose={clearTeamEvent}
         onSelectAgent={selectAgent}
         onClearSelection={clearSelection}
         onOpen={props.onOpen}

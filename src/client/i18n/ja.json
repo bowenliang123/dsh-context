@@ -429,6 +429,7 @@
   "fleet.increment.captionMinute": "この 1 分のコンテキスト増分合計",
   "fleet.increment.captionMinuteRange": "この区間のコンテキスト増分合計",
   "fleet.increment.pinned": "固定済み",
+  "fleet.increment.flagHint": "クリックで切替/解除 · Esc で選択解除",
   "fleet.increment.wave": "ウェーブ {n}",
   "fleet.increment.ledgerAria": "Agent の Token 利用量とコンテキスト増分一覧",
   "fleet.increment.aria": "コンテキスト増分グラフと Agent 利用量の内訳",

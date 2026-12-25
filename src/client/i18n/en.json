@@ -429,6 +429,7 @@
   "fleet.increment.captionMinute": "Added context this minute",
   "fleet.increment.captionMinuteRange": "Added context in this range",
   "fleet.increment.pinned": "pinned",
+  "fleet.increment.flagHint": "Click to cycle or clear · Esc to clear selection",
   "fleet.increment.wave": "Wave {n}",
   "fleet.increment.ledgerAria": "Agent token usage and added-context list",
   "fleet.increment.aria": "Context added chart and agent usage ledger",

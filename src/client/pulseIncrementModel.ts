@@ -27,6 +27,10 @@ export type PulseIncrementFlagEvent =
   | { key: string; kind: 'delegation'; time: number; agentId: string; delegation: FleetDelegationRow }
   | { key: string; kind: 'report'; time: number; agentId: string; row: CommsRow }
 
+export function flagEventPartiesOf(event: PulseIncrementFlagEvent): { fromId: string; toId: string } {
+  return event.kind === 'delegation' ? { fromId: event.delegation.from, toId: event.delegation.to } : { fromId: event.agentId, toId: event.row.to }
+}
+
 export interface PulseIncrementFlag {
   bucket: number
   events: PulseIncrementFlagEvent[]

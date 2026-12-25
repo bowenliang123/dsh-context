@@ -429,6 +429,7 @@
   "fleet.increment.captionMinute": "Contexto adicionado neste minuto",
   "fleet.increment.captionMinuteRange": "Contexto adicionado neste intervalo",
   "fleet.increment.pinned": "fixado",
+  "fleet.increment.flagHint": "Clique para alternar ou limpar · Esc para limpar seleção",
   "fleet.increment.wave": "Onda {n}",
   "fleet.increment.ledgerAria": "Lista de uso de tokens por agente e contexto adicionado",
   "fleet.increment.aria": "Gráfico de contexto adicionado e registro de uso dos agentes",

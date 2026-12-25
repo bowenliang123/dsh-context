@@ -5,7 +5,7 @@ import { previewOf, settledToneOf, type CommsAgent } from '../commsModel'
 import { settledVariantOf, type CommsRow, type SettledVariant } from '../fleetDetail'
 import { fmtTime } from '../format'
 import type { Translate } from '../i18n'
-import type { PulseIncrementFlag, PulseIncrementFlagEvent } from '../pulseIncrementModel'
+import { flagEventPartiesOf, type PulseIncrementFlag, type PulseIncrementFlagEvent } from '../pulseIncrementModel'
 import { AgentAvatar } from './commsAgent'
 import type { TipBox, TipRect } from './tip'
 
@@ -14,13 +14,6 @@ export const MAX_FLAG_TIP_EVENTS = 3
 export const FLAG_TIP_KIND_LABELS = { delegation: 'fleet.pulse.delegationShort', report: 'fleet.increment.reportKind' } as const
 
 export type FlagReportTone = ReturnType<typeof settledToneOf>
-
-export interface FlagTipKindView {
-  kind: 'delegation' | 'report'
-  count: number
-  tone: FlagReportTone | null
-  color: string
-}
 
 export interface PulseIncrementFlagTipProps {
   id: string
@@ -98,16 +91,13 @@ export function flagTipPlacement(anchor: TipRect, box: TipBox, viewport: TipBox)
 
 function FlagTipEventRow(props: { event: PulseIncrementFlagEvent; agentOf: (id: string) => CommsAgent; t: Translate; selected: boolean }): ReactElement {
   const { event, t } = props
-  let fromId: string
-  let toId: string
+  const { fromId, toId } = flagEventPartiesOf(event)
   let arrow: string
   let mark: ReactElement
   let outcome: { text: string; color: string } | null = null
   let summary: string
 
   if (event.kind === 'delegation') {
-    fromId = event.delegation.from
-    toId = event.delegation.to
     arrow = '→'
     mark = (
       <span className="lc-flagtip-mark" style={{ color: TEAL_COLOR }} aria-hidden="true">
@@ -117,8 +107,6 @@ function FlagTipEventRow(props: { event: PulseIncrementFlagEvent; agentOf: (id: 
     const brief = summaryExcerptOf(event.delegation.label ?? '')
     summary = brief === '' ? t(`fleet.pulse.mode.${event.delegation.mode}`) : brief
   } else {
-    fromId = event.agentId
-    toId = event.row.to
     arrow = '⇢'
     const variant = reportVariantOf(event.row)
     if (variant !== null) {
@@ -222,6 +210,7 @@ export function PulseIncrementFlagTip(props: PulseIncrementFlagTipProps): ReactE
         ))}
       </div>
       {hiddenCount > 0 ? <div className="lc-flagtip-more">+{hiddenCount}</div> : null}
+      <div className="lc-flagtip-hint">{props.t('fleet.increment.flagHint')}</div>
     </div>,
     document.body,
   )

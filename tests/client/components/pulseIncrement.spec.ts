@@ -23,6 +23,7 @@ import {
   keydown,
   makeKit,
   mount,
+  press,
   query,
   queryAll,
 } from '../helpers/kit'
@@ -125,6 +126,7 @@ function makeProps(overrides: Props = {}): PulseIncrementProps {
     onSelectAgent: vi.fn(),
     onHoverAgent: vi.fn(),
     onPickTeamEvent: vi.fn(),
+    onClearTeamEvent: vi.fn(),
     ...overrides,
   }
 }
@@ -133,6 +135,12 @@ function flagOf(container: HTMLElement, minute: string): HTMLButtonElement {
   const found = queryAll<HTMLButtonElement>(container, '.lc-inc-flag-head').find(button => (button.getAttribute('aria-label') ?? '').startsWith(minute))
   if (found === undefined) throw new Error(`flag not found: ${minute}`)
   return found
+}
+
+function flagWrapOf(container: HTMLElement, minute: string): Element {
+  const el = flagOf(container, minute).parentElement
+  assert.ok(el !== null)
+  return el
 }
 
 function rowOf(container: HTMLElement, index: number): HTMLButtonElement {
@@ -596,7 +604,7 @@ describe('PulseIncrement', () => {
     assertElementCount(document.body, '.lc-flagtip', 0)
     const flagMany = flagOf(root, '0:02 ·')
     await pointerOver(flagMany)
-    assert.equal(onHover.mock.calls.length, 0)
+    assert.ok(onHover.mock.calls.every(call => call[0] === null))
     assertElementText(root, '.lc-inc-side-title h3', kit.t('fleet.increment.ledgerFull'))
     assertElementText(root, '.lc-inc-side-total b', '2.8M')
     assertElementCount(root, '.lc-inc-flag.is-hover', 1)
@@ -647,38 +655,123 @@ describe('PulseIncrement', () => {
     await m.unmount()
   })
 
-  test('flag clicks pick the first event and cycle within the selected cluster', async () => {
+  test('flag clicks cycle within the cluster, deselect after the last event, and toggle single-event flags off', async () => {
     const props = makeProps()
     const m = await mount(h(PulseIncrement, props))
     const root = m.container
+    const pickMock = props.onPickTeamEvent as ReturnType<typeof vi.fn>
+    const clearMock = props.onClearTeamEvent as ReturnType<typeof vi.fn>
     await click(flagOf(root, '0:02 ·'))
-    assert.equal((props.onPickTeamEvent as ReturnType<typeof vi.fn>).mock.calls.length, 1)
-    const first = (props.onPickTeamEvent as ReturnType<typeof vi.fn>).mock.calls[0][0] as PulseIncrementFlagEvent
+    assert.equal(pickMock.mock.calls.length, 1)
+    const first = pickMock.mock.calls[0][0] as PulseIncrementFlagEvent
     assert.equal(first.kind, 'report')
     assert.equal(first.key, 'r1')
     assertElementText(root, '.lc-inc-mode-sub', `0:02–0:03 · ${kit.t('fleet.increment.pinned')}`)
     await m.update(h(PulseIncrement, { ...props, selectedEventKey: 'r1' }))
     await click(flagOf(root, '0:02 ·'))
-    const second = (props.onPickTeamEvent as ReturnType<typeof vi.fn>).mock.calls[1][0] as PulseIncrementFlagEvent
+    const second = pickMock.mock.calls[1][0] as PulseIncrementFlagEvent
     assert.equal(second.key, 'r2')
     await m.update(h(PulseIncrement, { ...props, selectedEventKey: 'r2' }))
     await click(flagOf(root, '0:02 ·'))
-    const third = (props.onPickTeamEvent as ReturnType<typeof vi.fn>).mock.calls[2][0] as PulseIncrementFlagEvent
-    assert.equal(third.key, 'r1')
+    assert.equal(pickMock.mock.calls.length, 2)
+    assert.equal(clearMock.mock.calls.length, 1)
+    assertElementMissing(root, '.lc-inc-side.is-minute')
+    assertElementMissing(root, '.lc-inc-cursor')
+
+    await m.update(h(PulseIncrement, { ...props, selectedEventKey: null }))
+    await click(flagOf(root, '0:02 ·'))
+    assert.equal((pickMock.mock.calls[2][0] as PulseIncrementFlagEvent).key, 'r1')
+
     await m.update(h(PulseIncrement, { ...props, selectedDelegationKey: 'd2' }))
     await click(flagOf(root, '0:03 ·'))
-    const fourth = (props.onPickTeamEvent as ReturnType<typeof vi.fn>).mock.calls[3][0] as PulseIncrementFlagEvent
+    const fourth = pickMock.mock.calls[3][0] as PulseIncrementFlagEvent
     assert.equal(fourth.kind, 'report')
     assert.equal(fourth.key, 'r3')
     await m.update(h(PulseIncrement, { ...props, selectedEventKey: 'r3', selectedDelegationKey: null }))
     await click(flagOf(root, '0:03 ·'))
-    const fifth = (props.onPickTeamEvent as ReturnType<typeof vi.fn>).mock.calls[4][0] as PulseIncrementFlagEvent
-    assert.equal(fifth.kind, 'delegation')
-    assert.equal(fifth.key, 'd2')
+    assert.equal(pickMock.mock.calls.length, 4)
+    assert.equal(clearMock.mock.calls.length, 2)
+
     await m.update(h(PulseIncrement, { ...props, selectedDelegationKey: 'd1' }))
     await click(flagOf(root, '0:00 ·'))
-    const sixth = (props.onPickTeamEvent as ReturnType<typeof vi.fn>).mock.calls[5][0] as PulseIncrementFlagEvent
-    assert.equal(sixth.key, 'd1')
+    assert.equal(pickMock.mock.calls.length, 4)
+    assert.equal(clearMock.mock.calls.length, 3)
+    await m.unmount()
+  })
+
+  test('Escape clears pinned flags, minute pins, and open flag tooltips only while active', async () => {
+    const props = makeProps()
+    const m = await mount(h(PulseIncrement, props))
+    const clearMock = props.onClearTeamEvent as ReturnType<typeof vi.fn>
+
+    await press(query(m.container, '.lc-inc-plot-wrap'), { key: 'Escape' })
+    assert.equal(clearMock.mock.calls.length, 0)
+
+    const plot = query(m.container, '.lc-inc-plot-wrap')
+    const topSvg = query<SVGSVGElement>(m.container, '.lc-inc-plot-top svg')
+    stubRect(plot, rectOf(0, 0, 1000, 188))
+    await pointerClick(topSvg, 500)
+    assertElementExists(m.container, '.lc-inc-side.is-minute')
+    const unpin = await press(query(m.container, '.lc-inc-plot-wrap'), { key: 'Escape' })
+    assert.equal(unpin.ev.defaultPrevented, true)
+    assert.equal(unpin.reachedDocument, false)
+    assert.equal(clearMock.mock.calls.length, 1)
+    assertElementMissing(m.container, '.lc-inc-side.is-minute')
+
+    await pointerOver(flagOf(m.container, '0:02 ·'))
+    assertElementCount(document.body, '.lc-flagtip', 1)
+    await m.update(h(PulseIncrement, { ...props, selectedEventKey: 'r1' }))
+    assertElementExists(document.body, '.lc-flagtip-item.is-selected')
+    await keydown('Escape', window)
+    assert.equal(clearMock.mock.calls.length, 2)
+    assertElementCount(document.body, '.lc-flagtip', 0)
+    assertElementMissing(m.container, '.lc-inc-cursor')
+
+    await pointerMove(topSvg, 100, 20)
+    await click(flagOf(m.container, '0:03 ·'))
+    assertElementText(m.container, '.lc-inc-mode-sub', `0:03–0:04 · ${kit.t('fleet.increment.pinned')}`)
+    await pointerMove(topSvg, 100, 20)
+    assertElementCount(m.container, '.lc-inc-cursor', 1)
+    await keydown('Escape', window)
+    assertElementMissing(m.container, '.lc-inc-cursor')
+    assertElementMissing(m.container, '.lc-inc-side.is-minute')
+
+    await pointerOut(plot, document.body)
+    await pointerOver(flagOf(m.container, '0:00 ·'))
+    assertElementCount(document.body, '.lc-flagtip', 1)
+    assert.equal(clearMock.mock.calls.length, 3)
+    await keydown('Escape', window)
+    assertElementCount(document.body, '.lc-flagtip', 0)
+    assert.equal(clearMock.mock.calls.length, 4)
+    await m.unmount()
+  })
+
+  test('flag pins release on external deselect while chart pins stay, and cycle delegations before reports', async () => {
+    const delegations: FleetDelegationRow[] = [{ key: 'dlate', from: 'root', to: 'p1', time: 140_000, seq: 1, mode: 'one-shot', label: 'Later delegation' }]
+    const comms: CommsRow[] = [{ key: 'rearly', to: 'root', from: 'p1', seq: 2, time: 120_000, kind: 'settled', text: 'early report', summary: 'early report' }]
+    const props = makeProps({ delegations, comms })
+    const m = await mount(h(PulseIncrement, props))
+    const root = m.container
+    const plot = query(root, '.lc-inc-plot-wrap')
+
+    await click(flagOf(root, '0:02 ·'))
+    const pickMock = props.onPickTeamEvent as ReturnType<typeof vi.fn>
+    assert.equal((pickMock.mock.calls[0][0] as PulseIncrementFlagEvent).key, 'dlate')
+    await m.update(h(PulseIncrement, { ...props, selectedDelegationKey: 'dlate' }))
+    assertElementExists(root, '.lc-inc-side.is-minute')
+    assert.ok(flagWrapOf(root, '0:02 ·').classList.contains('is-active'))
+    assert.ok(!flagWrapOf(root, '0:02 ·').classList.contains('is-hover'))
+
+    await m.update(h(PulseIncrement, { ...props, selectedDelegationKey: null }))
+    assertElementExists(root, '.lc-inc-side.is-minute')
+    await m.update(h(PulseIncrement, { ...props, selectedDelegationKey: null, clearPinVersion: 1 }))
+    assertElementMissing(root, '.lc-inc-side.is-minute')
+    assertElementMissing(root, '.lc-inc-cursor')
+
+    await keydown('ArrowRight', plot)
+    assertElementExists(root, '.lc-inc-side.is-minute')
+    await m.update(h(PulseIncrement, { ...props, clearPinVersion: 2 }))
+    assertElementMissing(root, '.lc-inc-side.is-minute')
     await m.unmount()
   })
 
@@ -708,7 +801,7 @@ describe('PulseIncrement', () => {
     assert.equal(layerOf(root, 'p2').getAttribute('fill-opacity'), '0.202')
     assertElementHasClasses(root, '.lc-inc-row:nth-child(1)', ['is-selected'])
     assertElementHasClasses(root, '.lc-inc-row:nth-child(2)', ['is-dim'])
-    assert.equal(queryAll(root, '.lc-inc-flag.is-dim').length, 4)
+    assertElementCount(root, '.lc-inc-flag.is-dim', 0)
     await m.update(h(PulseIncrement, { ...props, selectedAgent: 'root', hoveredAgent: 'p2' }))
     assertElementHasClasses(root, '.lc-inc-row:nth-child(3)', ['is-hover'])
     assertElementHasClasses(root, '.lc-inc-row:nth-child(1)', ['is-dim'])
@@ -718,6 +811,55 @@ describe('PulseIncrement', () => {
     await m.update(h(PulseIncrement, props))
     assertElementMissing(root, '.lc-inc-row.is-dim')
     assert.equal(layerOf(root, 'p1').getAttribute('fill-opacity'), '0.619')
+    await m.unmount()
+  })
+
+  test('flag dimming follows sender or recipient participation and never dims hovered, focused, or active flags', async () => {
+    const delegations: FleetDelegationRow[] = [
+      { key: 'da', from: 'p1', to: 'p2', time: 0, seq: 1, mode: 'one-shot', label: 'p1 to p2' },
+      { key: 'db', from: 'p2', to: 'p1', time: 120_000, seq: 2, mode: 'one-shot', label: 'p2 to p1' },
+    ]
+    const comms: CommsRow[] = [{ key: 'rc', to: 'root', from: 'p1', seq: 3, time: 60_000, kind: 'settled', text: 'alpha done', summary: 'alpha done' }]
+    const props = makeProps({ delegations, comms })
+    const m = await mount(h(PulseIncrement, props))
+    const root = m.container
+    const plot = query(root, '.lc-inc-plot-wrap')
+    const topSvg = query<SVGSVGElement>(root, '.lc-inc-plot-top svg')
+    stubRect(plot, rectOf(0, 0, 1000, 188))
+
+    await m.update(h(PulseIncrement, { ...props, hoveredAgent: 'p2' }))
+    assertElementCount(root, '.lc-inc-flag.is-dim', 1)
+    assert.ok(flagWrapOf(root, '0:01 ·').classList.contains('is-dim'))
+    assert.ok(!flagWrapOf(root, '0:00 ·').classList.contains('is-dim'))
+    assert.ok(!flagWrapOf(root, '0:02 ·').classList.contains('is-dim'))
+
+    await m.update(h(PulseIncrement, { ...props, hoveredAgent: 'root' }))
+    assertElementCount(root, '.lc-inc-flag.is-dim', 2)
+    assert.ok(!flagWrapOf(root, '0:01 ·').classList.contains('is-dim'))
+
+    await pointerMove(topSvg, 500, 20)
+    assert.ok(flagWrapOf(root, '0:02 ·').classList.contains('is-hover'))
+    assert.ok(!flagWrapOf(root, '0:02 ·').classList.contains('is-dim'))
+    assertElementCount(root, '.lc-inc-flag.is-dim', 1)
+    await pointerOver(flagOf(root, '0:00 ·'))
+    assertElementCount(root, '.lc-inc-flag.is-hover', 1)
+    assert.ok(flagWrapOf(root, '0:00 ·').classList.contains('is-hover'))
+    assert.ok(!flagWrapOf(root, '0:00 ·').classList.contains('is-dim'))
+    assert.ok(flagWrapOf(root, '0:02 ·').classList.contains('is-dim'))
+    assertElementCount(root, '.lc-inc-flag.is-dim', 1)
+    await pointerOut(flagOf(root, '0:00 ·'))
+
+    await focus(flagOf(root, '0:00 ·'))
+    assert.ok(!flagWrapOf(root, '0:00 ·').classList.contains('is-dim'))
+    assertElementCount(root, '.lc-inc-flag.is-dim', 1)
+    await blur(flagOf(root, '0:00 ·'))
+    assert.ok(flagWrapOf(root, '0:00 ·').classList.contains('is-dim'))
+    await pointerOut(plot, document.body)
+
+    await m.update(h(PulseIncrement, { ...props, hoveredAgent: null, selectedAgent: 'root', selectedEventKey: 'rc' }))
+    assert.ok(flagWrapOf(root, '0:01 ·').classList.contains('is-active'))
+    assert.ok(!flagWrapOf(root, '0:01 ·').classList.contains('is-dim'))
+    assertElementCount(root, '.lc-inc-flag.is-dim', 2)
     await m.unmount()
   })
 
