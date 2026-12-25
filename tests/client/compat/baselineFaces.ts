@@ -12,6 +12,13 @@ export function chatSeat(nodes: readonly ConversationNodeLike[] | undefined): Us
   return selector => selector({ legacy: { nodes } })
 }
 
+export function storeChatSeat(nodes: readonly ConversationNodeLike[]): UseChatLike {
+  const raw = nodes.map(n =>
+    n.kind === 'user' ? { kind: 'user', data: { seq: n.seq, content: n.content } } : { kind: 'assistant-step', data: { finalNode: { seq: n.seq, messageId: n.messageId }, blocks: n.blocks } },
+  )
+  return selector => selector({ nodes: { values: () => raw } })
+}
+
 function historyEvents(): unknown[] {
   return [
     { type: 'user/message', seq: 4, time: 1, data: { content: [{ type: 'text', text: 'history node hello' }] } },
@@ -19,7 +26,7 @@ function historyEvents(): unknown[] {
   ]
 }
 
-export function baselineCtx(): { ctx: TestClientCtx; calls: { page: unknown[]; image: { sessionId: string; attachment: unknown }[] } } {
+export function baselineCtx(overrideSession?: unknown): { ctx: TestClientCtx; calls: { page: unknown[]; image: { sessionId: string; attachment: unknown }[] } } {
   const ctx = new TestClientCtx()
   const calls: { page: unknown[]; image: { sessionId: string; attachment: unknown }[] } = { page: [], image: [] }
   const events = historyEvents()
@@ -28,12 +35,10 @@ export function baselineCtx(): { ctx: TestClientCtx; calls: { page: unknown[]; i
     calls.page.push(request)
     return Promise.resolve({ ok: true, value: { records: events.map(event => ({ type: 'event', event })) } })
   }
-  ctx.setService('remote', { session: { page } })
-  ctx.setService('remote.session', {
-    get page() {
-      throw new Error('cannot get property "remote.session" without inject')
-    },
-  })
+  const session = overrideSession !== undefined ? overrideSession : { events: page, page }
+  ctx.setService('remote', { session })
+  ctx.setService('remote:session', session)
+  ctx.setService('remote.session', session)
 
   ctx.setService('uiConversation', {
     imageUrl(sessionId: string, attachment: unknown): Promise<string> {

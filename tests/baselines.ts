@@ -1,7 +1,8 @@
-type BaselineId = 'v0.2.0-rc.2' | 'v0.2.1-rc.2' | 'v0.2.2-rc.1' | 'v0.3.0-rc.5'
+type BaselineId = 'v0.2.0-rc.2' | 'v0.2.1-rc.2' | 'v0.2.2-rc.1' | 'v0.3.0-rc.5' | 'v0.4.0-alpha.1'
 
 interface ClientSeam {
   imageFaceMethod: string
+  historyRemoteNeedle: string
   markdownChrome: { file: string; needle: string }
   jsonTree: { file: string; needles: readonly string[] }
   platformModules: readonly string[]
@@ -80,6 +81,7 @@ function baseline(
     stockIds?: readonly string[]
     extraFoldEvents?: readonly string[]
     platformModules?: readonly string[]
+    historyRemoteNeedle?: string
     primitivesRoot?: string
     stateOfNeedle?: string
     fallbackStateOfNeedle?: string
@@ -126,6 +128,7 @@ function baseline(
     ],
     client: {
       imageFaceMethod: 'imageUrl',
+      historyRemoteNeedle: line.historyRemoteNeedle ?? "'remote\\.session'",
       markdownChrome: { file: `${primitives}/markdown/MarkdownText.tsx`, needle: 'labels' },
       jsonTree: { file: `${primitives}/JsonTree.tsx`, needles: ['data-json-expander', 'aria-expanded', 'css.summary', 'css.preview', 'css.punctuation', 'expandTopLevel', 'copyButtonTitle'] },
       platformModules: line.platformModules ?? DEFAULT_PLATFORM_MODULES,
@@ -251,22 +254,32 @@ const line022Seams = {
   awaitableRegister: true,
 }
 
+const line030Seams = {
+  ...line022Seams,
+  driver: 'data' as const,
+  primitivesRoot: 'packages/client/ui-primitives/src/client',
+  backfillFold: { registryFile: 'packages/session/session-projection/src/index.ts', cacheFile: 'packages/session/session-projection-cache/src/index.ts', sliced: 'data' as const },
+  account: {
+    serviceFile: 'packages/account/deepseek-account/src/index.ts',
+    serviceNeedle: 'interface Context { deepseekAccount: DeepSeekAccount }',
+    providerFile: 'packages/account/deepseek-account/src/index.ts',
+    bundleNeedle: "'@deepseek-ai/dsh-deepseek-account'",
+  },
+}
+
 export const BASELINES: readonly Baseline[] = [
   baseline('v0.2.0-rc.2', 'dsh-v0.2.0-rc.2', '0.2.0-rc.2'),
   baseline('v0.2.1-rc.2', 'dsh-v0.2.1-rc.2', '0.2.1-rc.2', { cordis: '4.0.5', ...line021Seams }),
   baseline('v0.2.2-rc.1', 'dsh-v0.2.2-rc.1', '0.2.2-rc.1', { ...line022Seams }),
   baseline('v0.3.0-rc.5', 'dsh-v0.3.0-rc.5', '0.3.0-rc.5', {
-    ...line022Seams,
+    ...line030Seams,
     cordis: '4.2.1',
-    driver: 'data',
     driverDeps: { '@deepseek-ai/dsh-session-store': '0.3.0-rc.5', '@deepseek-ai/dsh-session-data': '0.3.0-rc.5', '@deepseek-ai/dsh-session-persistence': '0.3.0-rc.5' },
-    primitivesRoot: 'packages/client/ui-primitives/src/client',
-    backfillFold: { registryFile: 'packages/session/session-projection/src/index.ts', cacheFile: 'packages/session/session-projection-cache/src/index.ts', sliced: 'data' },
-    account: {
-      serviceFile: 'packages/account/deepseek-account/src/index.ts',
-      serviceNeedle: 'interface Context { deepseekAccount: DeepSeekAccount }',
-      providerFile: 'packages/account/deepseek-account/src/index.ts',
-      bundleNeedle: "'@deepseek-ai/dsh-deepseek-account'",
-    },
+  }),
+  baseline('v0.4.0-alpha.1', 'dsh-v0.4.0-alpha.1', '0.4.0-alpha.1', {
+    ...line030Seams,
+    cordis: '4.2.2-alpha.3',
+    historyRemoteNeedle: "'remote:session'",
+    driverDeps: { '@deepseek-ai/dsh-session-store': '0.4.0-alpha.1', '@deepseek-ai/dsh-session-data': '0.4.0-alpha.1', '@deepseek-ai/dsh-session-persistence': '0.4.0-alpha.1' },
   }),
 ]

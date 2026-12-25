@@ -33,7 +33,7 @@ describe.skipIf(staging.artifactsMissing())('compat matrix — bundle requires v
 describe.skipIf(reasons.length > 0)('compat matrix — real dsh sources per baseline', () => {
   beforeAll(() => {
     staging.primeBaselines(BASELINES)
-  }, 60_000)
+  }, 180_000)
 
   describe.each(BASELINES)('$id (tag $tag, cordis $cordis)', baseline => {
     let report: staging.DriverReport
@@ -165,12 +165,15 @@ describe.skipIf(reasons.length > 0)('compat matrix — real dsh sources per base
     })
 
     test('client: the gateway history face of this generation', async () => {
-      const [remote, envelope] = await Promise.all([
-        staging.dshHasString(baseline.tag, "'remote.session'", 'packages/api/*/src/**'),
+      const methodName = baseline.id === 'v0.2.0-rc.2' || baseline.id === 'v0.2.1-rc.2' ? 'page' : 'events'
+      const [remote, envelope, method] = await Promise.all([
+        staging.dshHasString(baseline.tag, baseline.client.historyRemoteNeedle, 'packages/api/*/src/**'),
         staging.dshHasString(baseline.tag, 'records: frame.records', 'packages/api/session-controller/src/client/transport.ts'),
+        staging.dshHasString(baseline.tag, `${methodName}(request: SessionPageRequest`, 'packages/api/session-controller/src/index.ts'),
       ])
       assert.equal(remote, true)
       assert.equal(envelope, true, 'the history page envelope key')
+      assert.equal(method, true, 'the history method verb declared by this baseline')
     })
 
     test('detail channel: the Connection RPC faces and the registry state read faces exist', async () => {

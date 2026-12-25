@@ -182,9 +182,7 @@ export interface HistoryEntryLike {
 
 export type SessionAddressLike = { kind: 'session'; sessionId: string } | { kind: 'subagent'; parentSessionId: string; childSessionId: string; mode: 'one-shot' | 'continuable' | 'unknown' }
 
-export interface SessionPageFace {
-  page(request: { address: SessionAddressLike; throughSeq: number; beforeSeq?: number; maxMessages?: number }, signal?: AbortSignal): Promise<unknown>
-}
+export type SessionPageMethod = (request: { address: SessionAddressLike; throughSeq: number; beforeSeq?: number; maxMessages?: number }, signal?: AbortSignal) => Promise<unknown>
 
 interface ConnectionFace {
   isLoopback?: boolean
@@ -210,14 +208,31 @@ function desktopFilesFaceOf(face: unknown): DesktopFilesRemote | undefined {
   return { canOpen: (canOpen as () => unknown).bind(record), open: (open as (request: { path: string }) => unknown).bind(record) }
 }
 
-export function watchDesktopFiles(ctx: ClientCtx): void {
-  ctx.inject(['remote', 'remote.desktopFiles'], c => {
-    try {
-      declaredDesktopFiles = desktopFilesFaceOf((c as ClientCtx & { remote?: { desktopFiles?: unknown } }).remote?.desktopFiles)
-    } catch {
-      declaredDesktopFiles = undefined
+export function watchRemoteChild(ctx: ClientCtx, child: string, publish: (face: unknown) => void): void {
+  const colonKey = `remote:${child}`
+  const dotKey = `remote.${child}`
+  ctx.inject(['remote'], c => {
+    const update = (): void => {
+      try {
+        publish(c.get(colonKey) ?? c.get(dotKey))
+      } catch {}
     }
+    update()
+    const off = c.on('internal/service', (name: string) => {
+      if (name === colonKey || name === dotKey) update()
+    })
     return () => {
+      off()
+      publish(undefined)
+    }
+  })
+}
+
+export function watchDesktopFiles(ctx: ClientCtx): void {
+  watchRemoteChild(ctx, 'desktopFiles', face => {
+    try {
+      declaredDesktopFiles = desktopFilesFaceOf(face)
+    } catch {
       declaredDesktopFiles = undefined
     }
   })

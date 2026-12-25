@@ -14,7 +14,7 @@ import type { ContextTimeline } from '../../../src/shared/types'
 import { BASELINES } from '../../baselines'
 import { asClientCtx, TestClientCtx } from '../helpers/harness'
 import { click, makeKit, mount, queryAll, text } from '../helpers/kit'
-import { baselineCtx, chatSeat, convNodes } from './baselineFaces'
+import { baselineCtx, chatSeat, convNodes, storeChatSeat } from './baselineFaces'
 
 const kit = makeKit()
 
@@ -67,6 +67,7 @@ for (const baseline of BASELINES) {
       const nodes = convNodes()
       assert.deepEqual(conversationNodesOf({ useChat: chatSeat(nodes) }), nodes)
       assert.equal(conversationNodesOf({ useChat: chatSeat(undefined) }), undefined)
+      assert.deepEqual(conversationNodesOf({ useChat: storeChatSeat(nodes) }), nodes, 'ChatNodeStore seat also joins to the same window nodes')
     })
 
     test('the durable-image loader rides the uiConversation service', async () => {
@@ -132,8 +133,9 @@ for (const baseline of BASELINES) {
     })
 
     test('a failed history rpc rejects (retryable), never resolving to a fake absence', async () => {
-      const { ctx } = baselineCtx()
-      ctx.setService('remote', { session: { page: () => Promise.resolve({ ok: false }) } })
+      const fail = () => Promise.resolve({ ok: false })
+      const session = { events: fail, page: fail }
+      const { ctx } = baselineCtx(session)
       watchHistoryFaces(asClientCtx(ctx))
       const fetcher = makeContentFetcher(plainOf('s-face'))
       assert.ok(fetcher !== undefined)

@@ -95,7 +95,7 @@ describe('historyPage', () => {
       ])
       assert.deepEqual(nodes.get(50), { kind: 'user', seq: 50, content: [{ type: 'text', text: 'developer body' }] })
       assert.deepEqual(nodes.get(51), { kind: 'user', seq: 51, content: [] })
-      assert.deepEqual(nodes.get(52), { kind: 'user', seq: 52, content: [{ type: 'text', text: 'checkpoint body' }] })
+      assert.deepEqual(nodes.get(52), { kind: 'compaction', seq: 52, summary: null }, 'compact-checkpoint renders as a compaction marker, never the raw checkpoint body')
     })
 
     test('assistant messages map to the snapshot block vocabulary', () => {
@@ -137,10 +137,16 @@ describe('historyPage', () => {
         row('compaction/summary', 40, { compactionId: 'k1', summary: [{ type: 'other' }, null, { type: 'text', text: 'the' }, { type: 'text', text: ' gist' }, 42] }),
         row('user/message', 41, { source: { kind: 'plugin', plugin: 'dsh-compaction', compactionId: 'k1' }, content: [{ type: 'text', text: '<envelope>' }] }),
         row('user/message', 42, { source: { kind: 'plugin', plugin: 'dsh-compaction', compactionId: 'gone' }, content: [] }),
+        row('user/message', 43, { source: { kind: 'compact-checkpoint', compactionId: 'k1' }, content: [{ type: 'text', text: '<recent-messages>framed</recent-messages>' }] }),
+        row('user/message', 44, { source: { kind: 'compact-checkpoint', compactionId: 'absent' }, content: [{ type: 'text', text: '<recent-messages>framed</recent-messages>' }] }),
+        row('user/message', 45, { source: { kind: 'compact-checkpoint', compactionId: 42 }, content: [{ type: 'text', text: 'plain' }] }),
       ]
       const nodes = pageNodesOf(page)
       assert.deepEqual(nodes.get(41), { kind: 'compaction', seq: 41, summary: 'the gist' })
       assert.deepEqual(nodes.get(42), { kind: 'compaction', seq: 42, summary: null }, 'summary outside the page degrades to null')
+      assert.deepEqual(nodes.get(43), { kind: 'compaction', seq: 43, summary: 'the gist' }, 'compact-checkpoint source kind pairs the summary text')
+      assert.deepEqual(nodes.get(44), { kind: 'compaction', seq: 44, summary: null }, 'compact-checkpoint without in-page summary stays summary-less rather than raw envelope')
+      assert.deepEqual(nodes.get(45), { kind: 'user', seq: 45, content: [{ type: 'text', text: 'plain' }] }, 'non-string compactionId is not treated as checkpoint')
       const plain = pageNodesOf([row('user/message', 43, { source: { kind: 'plugin', plugin: 'other' }, content: [] })])
       assert.equal(plain.get(43)?.kind, 'user')
       assert.deepEqual(pageNodesOf([{ event: { type: 'user/message', seq: 44, data: 'scalar' } }]).get(44), { kind: 'user', seq: 44, content: [] })
@@ -150,11 +156,13 @@ describe('historyPage', () => {
   function armHistoryFaces(remote: unknown): TestClientCtx {
     const ctx = new TestClientCtx()
     ctx.setService('remote', remote)
-    ctx.setService('remote.session', {
-      get page() {
-        throw new Error('cannot get property "remote.session" without inject')
-      },
-    })
+    let session: unknown
+    try {
+      session = (remote as { session?: unknown } | null)?.session
+    } catch {
+      session = undefined
+    }
+    if (session !== undefined) ctx.setService('remote.session', session)
     watchHistoryFaces(asClientCtx(ctx))
     return ctx
   }
@@ -472,19 +480,26 @@ describe('historyPage', () => {
   })
 
   describe('the declared-face store — resolution, revocation, and the mount race', () => {
-    test('the face resolves late (watch armed before the services) and clears on unload', () => {
+    test('the face resolves late across dot and colon keys, tracks removal, and clears on unload', () => {
       const ctx = new TestClientCtx()
       watchHistoryFaces(asClientCtx(ctx))
       assert.equal(historyFace(), undefined)
       assert.equal(makeContentFetcher(plainOf('s')), undefined)
-      ctx.setService('remote.session', {
-        get page() {
-          throw new Error('cannot get property "remote.session" without inject')
-        },
-      })
-      ctx.setService('remote', { session: pageFace([ev('user/message', 1, {})]) })
-      assert.ok(historyFace() !== undefined, 'the late-fired inject resolved the face')
-      assert.ok(makeContentFetcher(plainOf('s')) !== undefined, 'a fetcher built after the landing face exists')
+      ctx.setService('remote', {})
+      const dotFace = pageFace([ev('user/message', 1, {})])
+      ctx.setService('remote.session', dotFace)
+      assert.ok(historyFace() !== undefined, 'late dot store key resolves')
+      ctx.setService('remote:session', dotFace)
+      ctx.removeService('remote:session')
+      assert.ok(historyFace() !== undefined, 'dot key still serves after colon removal')
+      ctx.setService('remote:session', { page: 42 })
+      assert.equal(historyFace(), undefined, 'a shapeless colon face overrides and is rejected')
+      ctx.removeService('remote:session')
+      assert.ok(historyFace() !== undefined, 'removing the colon key falls back to the dot entry')
+      ctx.removeService('remote.session')
+      assert.equal(historyFace(), undefined, 'removing both keys clears the face')
+      ctx.setService('remote:session', pageFace([ev('user/message', 1, {})]))
+      assert.ok(makeContentFetcher(plainOf('s')) !== undefined)
       ctx.dispose()
       assert.equal(historyFace(), undefined, 'unload revokes the face')
       assert.equal(makeContentFetcher(plainOf('s')), undefined)
@@ -515,12 +530,8 @@ describe('historyPage', () => {
       const m = await mount(h(FaceProbe))
       assert.equal(m.container.textContent, 'no-face', 'a mount before the inject sees no face')
       await act(async () => {
-        ctx.setService('remote.session', {
-          get page() {
-            throw new Error('cannot get property "remote.session" without inject')
-          },
-        })
-        ctx.setService('remote', { session: pageFace([ev('user/message', 1, {})]) })
+        ctx.setService('remote', { session: {} })
+        ctx.setService('remote:session', pageFace([ev('user/message', 1, {})]))
       })
       await flush()
       assert.equal(m.container.textContent, 'has-face', 'the landing face re-renders the racer')
@@ -529,6 +540,49 @@ describe('historyPage', () => {
       })
       assert.equal(m.container.textContent, 'no-face')
       await m.unmount()
+    })
+
+    test('events is preferred over page when both exist, and a non-function events falls back to page', async () => {
+      const pageCalls: unknown[] = []
+      const eventCalls: unknown[] = []
+      const eventsFace = {
+        page: (request: unknown) => {
+          pageCalls.push(request)
+          return Promise.resolve({ ok: true, value: { records: [{ type: 'event', event: ev('user/message', 7, { content: [{ type: 'text', text: 'PAGE' }] }) }] } })
+        },
+        events: (request: unknown) => {
+          eventCalls.push(request)
+          return Promise.resolve({ ok: true, value: { records: [{ type: 'event', event: ev('user/message', 7, { content: [{ type: 'text', text: 'EVENTS' }] }) }] } })
+        },
+      }
+      const ctx = armHistoryFaces({ session: eventsFace })
+      const node = await makeContentFetcher(plainOf('s'))!(7)
+      assert.equal((node?.content as { text: string }[])[0]?.text, 'EVENTS')
+      assert.equal(pageCalls.length, 0)
+      assert.equal(eventCalls.length, 1)
+      ctx.dispose()
+
+      const fallback = armHistoryFaces({ session: { ...eventsFace, events: 42 } })
+      const fbNode = await makeContentFetcher(plainOf('s'))!(7)
+      assert.equal((fbNode?.content as { text: string }[])[0]?.text, 'PAGE')
+      fallback.dispose()
+
+      const fallbackCalls: unknown[] = []
+      const throwingEvents = armHistoryFaces({
+        session: {
+          get events(): unknown {
+            throw new Error('hostile events getter')
+          },
+          page: (request: unknown) => {
+            fallbackCalls.push(request)
+            return Promise.resolve({ ok: true, value: { records: [{ type: 'event', event: ev('user/message', 3, { content: [] }) }] } })
+          },
+        },
+      })
+      assert.ok(historyFace() !== undefined, 'a throwing events getter falls back to a working page method')
+      await makeContentFetcher(plainOf('s'))!(3)
+      assert.equal(fallbackCalls.length, 1)
+      throwingEvents.dispose()
     })
   })
 })

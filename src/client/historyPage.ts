@@ -1,7 +1,16 @@
 import { useSyncExternalStore } from 'react'
 import type { HeaderEpochContent } from '../shared/types'
 import { makeRetentionCache } from './retention'
-import type { ClientCtx, ContentFetcher, ConversationNodeLike, HeaderFetcher, HistoryEntryLike, SessionAddressLike, SessionPageFace } from './services'
+import {
+  watchRemoteChild,
+  type ClientCtx,
+  type ContentFetcher,
+  type ConversationNodeLike,
+  type HeaderFetcher,
+  type HistoryEntryLike,
+  type SessionAddressLike,
+  type SessionPageMethod,
+} from './services'
 
 function eventOf(entry: unknown): { type: string; seq: number; data: Record<string, unknown> } | null {
   if (entry === null || typeof entry !== 'object') return null
@@ -78,7 +87,7 @@ export function pageNodesOf(entries: readonly unknown[]): Map<number, Conversati
     }
     if (type === 'user/message') {
       const source = data.source !== null && typeof data.source === 'object' ? (data.source as Record<string, unknown>) : null
-      const compactionId = source?.kind === 'plugin' && typeof source.compactionId === 'string' ? source.compactionId : null
+      const compactionId = (source?.kind === 'compact-checkpoint' || source?.kind === 'plugin') && typeof source.compactionId === 'string' ? source.compactionId : null
       if (compactionId !== null) {
         nodes.set(seq, { kind: 'compaction', seq, summary: summaries.get(compactionId) ?? null })
         continue
@@ -108,26 +117,29 @@ export function pageNodesOf(entries: readonly unknown[]): Map<number, Conversati
   return nodes
 }
 
-function readPageOf(face: unknown): SessionPageFace['page'] | undefined {
+function readPageOf(face: unknown): SessionPageMethod | undefined {
   if (face === null || typeof face !== 'object') return undefined
   try {
-    const fn = (face as Record<string, unknown>).page
-    return typeof fn === 'function' ? (fn as SessionPageFace['page']).bind(face) : undefined
-  } catch {
-    return undefined
-  }
+    const fn: unknown = (face as Record<string, unknown>).events
+    if (typeof fn === 'function') return (fn as SessionPageMethod).bind(face)
+  } catch {}
+  try {
+    const fn: unknown = (face as Record<string, unknown>).page
+    if (typeof fn === 'function') return (fn as SessionPageMethod).bind(face)
+  } catch {}
+  return undefined
 }
 
-let declaredPage: SessionPageFace['page'] | undefined
+let declaredPage: SessionPageMethod | undefined
 
 const faceListeners = new Set<() => void>()
 
-function setPageFace(page: SessionPageFace['page'] | undefined): void {
+function setPageFace(page: SessionPageMethod | undefined): void {
   declaredPage = page
   for (const listener of [...faceListeners]) listener()
 }
 
-export function historyFace(): SessionPageFace['page'] | undefined {
+export function historyFace(): SessionPageMethod | undefined {
   return declaredPage
 }
 
@@ -138,25 +150,17 @@ export function subscribeHistoryFace(listener: () => void): () => void {
   }
 }
 
-function faceSnapshot(): SessionPageFace['page'] | undefined {
+function faceSnapshot(): SessionPageMethod | undefined {
   return declaredPage
 }
 
-export function useHistoryFace(): SessionPageFace['page'] | undefined {
+export function useHistoryFace(): SessionPageMethod | undefined {
   return useSyncExternalStore(subscribeHistoryFace, faceSnapshot, faceSnapshot)
 }
 
 export function watchHistoryFaces(ctx: ClientCtx): void {
-  ctx.inject(['remote', 'remote.session'], c => {
-    try {
-      const session = (c as ClientCtx & { remote?: { session?: SessionPageFace } }).remote?.session
-      setPageFace(session !== undefined ? readPageOf(session) : undefined)
-    } catch {
-      setPageFace(undefined)
-    }
-    return () => {
-      setPageFace(undefined)
-    }
+  watchRemoteChild(ctx, 'session', face => {
+    setPageFace(readPageOf(face))
   })
 }
 

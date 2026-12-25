@@ -405,19 +405,14 @@ describe('contextModal', () => {
 
       const calls: unknown[] = []
       const subCtx = new TestClientCtx({ services: { sessions: { subagentAddress: () => ({ parentSessionId: 'sm-parent', childSessionId: 'sm-body', mode: 'continuable' }) } } })
-      subCtx.setService('remote.session', {
-        get page() {
-          throw new Error('cannot get property "remote.session" without inject')
+      const sessionFace = {
+        page: (request: unknown) => {
+          calls.push(request)
+          return Promise.resolve({ ok: true, value: { records: [{ type: 'event', event: { type: 'user/message', seq: 1, data: { content: [{ type: 'text', text: 'OLD FULL BODY' }] } } }] } })
         },
-      })
-      subCtx.setService('remote', {
-        session: {
-          page: (request: unknown) => {
-            calls.push(request)
-            return Promise.resolve({ ok: true, value: { records: [{ type: 'event', event: { type: 'user/message', seq: 1, data: { content: [{ type: 'text', text: 'OLD FULL BODY' }] } } }] } })
-          },
-        },
-      })
+      }
+      subCtx.setService('remote', { session: sessionFace })
+      subCtx.setService('remote.session', sessionFace)
       watchHistoryFaces(asClientCtx(subCtx))
       const SubModal = makeContextModal(asClientCtx(subCtx), kit, settings)
       const subMount = await mount(
@@ -450,22 +445,17 @@ describe('contextModal', () => {
       assert.ok(text(document.body).includes(DICT_EN['browser.headerMetaOnly']), 'the faceless mount shows the static note')
 
       await act(async () => {
-        ctx.setService('remote.session', {
-          get page() {
-            throw new Error('cannot get property "remote.session" without inject')
+        const sessionFace = {
+          page: (request: { address: { sessionId: string }; throughSeq: number; beforeSeq: number }) => {
+            calls.push({ sessionId: request.address.sessionId, throughSeq: request.throughSeq, beforeSeq: request.beforeSeq })
+            return Promise.resolve({
+              ok: true,
+              value: { records: [{ type: 'event', event: { type: 'system/message', seq: 1, time: 1, data: { message: { content: [{ type: 'text', text: 'HEALED SYSTEM PROMPT' }] } } } }] },
+            })
           },
-        })
-        ctx.setService('remote', {
-          session: {
-            page: (request: { address: { sessionId: string }; throughSeq: number; beforeSeq: number }) => {
-              calls.push({ sessionId: request.address.sessionId, throughSeq: request.throughSeq, beforeSeq: request.beforeSeq })
-              return Promise.resolve({
-                ok: true,
-                value: { records: [{ type: 'event', event: { type: 'system/message', seq: 1, time: 1, data: { message: { content: [{ type: 'text', text: 'HEALED SYSTEM PROMPT' }] } } } }] },
-              })
-            },
-          },
-        })
+        }
+        ctx.setService('remote', { session: sessionFace })
+        ctx.setService('remote:session', sessionFace)
       })
       await until(() => text(document.body).includes('HEALED SYSTEM PROMPT'), 'the open epoch never healed after the face landed')
       assert.ok(!text(document.body).includes(DICT_EN['browser.headerMetaOnly']))

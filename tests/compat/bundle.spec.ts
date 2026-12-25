@@ -82,6 +82,7 @@ describe('bundle', () => {
             }
           if (name === 'sessions') return { scope: () => {} }
         },
+        on: () => () => {},
         inject(_deps: string[], cb: (c: unknown) => void) {
           cb(ctx)
         },
@@ -253,6 +254,7 @@ describe('bundle', () => {
             if (name === 'sessions') return { scope: () => {} }
             return null
           },
+          on: () => () => {},
           inject(_deps: string[], cb: (c: unknown) => void) {
             cb(ctx)
           },

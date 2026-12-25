@@ -71,6 +71,8 @@ export class TestClientCtx {
   private readonly services = new Map<string, unknown>()
   private readonly pending: { deps: string[]; cb: (ctx: TestClientCtx) => (() => void) | void }[] = []
   private readonly disposers: (() => void)[] = []
+  private readonly listenerOffs = new Set<() => void>()
+  private readonly listeners = new Map<string, Set<(...args: unknown[]) => void>>()
 
   constructor(options: TestClientCtxOptions = {}) {
     this.locale = new TestLocale(options.locale ?? 'en')
@@ -81,9 +83,32 @@ export class TestClientCtx {
     return this.services.get(name)
   }
 
+  on(name: string, cb: (...args: unknown[]) => void): () => void {
+    let set = this.listeners.get(name)
+    if (set === undefined) {
+      set = new Set()
+      this.listeners.set(name, set)
+    }
+    set.add(cb)
+    let active = true
+    const off = (): void => {
+      if (!active) return
+      active = false
+      this.listenerOffs.delete(off)
+      set.delete(cb)
+    }
+    this.listenerOffs.add(off)
+    return off
+  }
+
+  private emitService(name: string, value: unknown): void {
+    for (const cb of [...(this.listeners.get('internal/service') ?? [])]) cb(name, value)
+  }
+
   setService(name: string, service: unknown): void {
     this.services.set(name, service)
     if (!(name in this)) Object.defineProperty(this, name, { get: () => this.services.get(name), configurable: true })
+    this.emitService(name, service)
     for (let i = this.pending.length - 1; i >= 0; i--) {
       const p = this.pending[i]
       if (p.deps.every(d => this.services.has(d))) {
@@ -91,6 +116,11 @@ export class TestClientCtx {
         p.cb(this)
       }
     }
+  }
+
+  removeService(name: string): void {
+    this.services.delete(name)
+    this.emitService(name, undefined)
   }
 
   inject(deps: string[] | Record<string, unknown>, cb: (ctx: TestClientCtx) => (() => void) | void): { dispose: () => Promise<void> } {
@@ -137,6 +167,8 @@ export class TestClientCtx {
 
   dispose(): void {
     while (this.disposers.length > 0) this.disposers.pop()?.()
+    for (const off of [...this.listenerOffs]) off()
+    this.listeners.clear()
   }
 }
 

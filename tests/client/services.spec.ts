@@ -36,6 +36,20 @@ describe('conversationNodesOf — the chat-seat window join', () => {
     assert.equal(conversationNodesOf({}), undefined)
     assert.equal(conversationNodesOf({ useChat: useChatOf({}) }), undefined, 'chat snapshot without legacy')
     assert.equal(conversationNodesOf({ useChat: useChatOf(null) }), undefined, 'null snapshot')
+    assert.equal(conversationNodesOf({ useChat: useChatOf({ legacy: { nodes: 'nope' }, nodes: { values: () => ({}) } }) }), undefined, 'non-array values result')
+    assert.equal(conversationNodesOf({ useChat: useChatOf({ nodes: 7 }) }), undefined, 'non-object nodes store')
+    assert.equal(conversationNodesOf({ useChat: useChatOf({ nodes: {} }) }), undefined, 'store without values method')
+    assert.equal(
+      conversationNodesOf({
+        useChat: useChatOf({
+          get nodes() {
+            throw new Error('store getter failed')
+          },
+        }),
+      }),
+      undefined,
+      'throwing store getter',
+    )
     assert.equal(
       conversationNodesOf({
         useChat: () => {
@@ -45,6 +59,81 @@ describe('conversationNodesOf — the chat-seat window join', () => {
       undefined,
       'hostile seat',
     )
+  })
+
+  test('maps the 0.4.0 ChatNodeStore shape (values()) outside the selector, keeping root tool-result meta/subCalls and skipping hostile items', () => {
+    const rootResult: Record<string, unknown> = {
+      kind: 'tool-result',
+      seq: 20,
+      call: { name: 'bash', argsRaw: '{"command":"ls"}' },
+      content: [{ type: 'text', text: 'ls out' }],
+      isError: true,
+      meta: { window: [1, 5] },
+    }
+    rootResult.subCalls = [{ kind: 'tool-result', seq: 21 }, rootResult]
+    const hostileItem = {
+      kind: 'tool-call',
+      get data(): unknown {
+        throw new Error('item data getter exploded')
+      },
+    }
+    const raw = [
+      null,
+      { kind: 'assistant-step' },
+      { kind: 42, data: {} },
+      { kind: 'assistant-step', data: { finalNode: null } },
+      { kind: 'assistant-step', data: { finalNode: { seq: Number.NaN } } },
+      { kind: 'assistant-step', data: { finalNode: { seq: 12, messageId: 'm-12' }, blocks: [{ kind: 'text', text: 'from data blocks' }] } },
+      { kind: 'assistant-step', data: { finalNode: { seq: 13, blocks: [{ kind: 'reasoning', text: 'fallback blocks' }] } } },
+      { kind: 'assistant-step', data: { finalNode: { seq: 14, messageId: 99 } } },
+      hostileItem,
+      { kind: 'tool-call', data: { root: { kind: 'running-tool' } } },
+      { kind: 'tool-call', data: { root: { kind: 'tool-result', seq: NaN } } },
+      { kind: 'tool-call', data: { root: undefined } },
+      { kind: 'tool-call', data: { root: rootResult } },
+      { kind: 'user', data: { seq: 30, content: [{ type: 'text', text: 'u' }] } },
+      { kind: 'steering', data: { seq: 31 } },
+      { kind: 'context', data: { seq: 32, content: [{ type: 'text', text: 'ctx' }] } },
+      { kind: 'turn-trigger', data: { seq: 'bad-seq' } },
+      { kind: 'compaction', data: { kind: 'compaction-progress', status: 'running' } },
+      { kind: 'compaction', data: { kind: 'compaction', seq: 40 } },
+      { kind: 'compaction', data: { kind: 'compaction', seq: 'bad' } },
+      { kind: 'manual-compaction', data: { compaction: null } },
+      { kind: 'manual-compaction', data: { compaction: { seq: 41 } } },
+      { kind: 'manual-compaction', data: { compaction: {} } },
+      { kind: 'turn-tail', data: { seq: 99 } },
+    ]
+    const out = conversationNodesOf({ useChat: useChatOf({ nodes: { values: () => raw } }) })
+    assert.ok(out !== undefined)
+    assert.deepEqual(
+      out.map(n => [n.kind, n.seq]),
+      [
+        ['assistant', 12],
+        ['assistant', 13],
+        ['assistant', 14],
+        ['tool-result', 20],
+        ['user', 30],
+        ['user', 31],
+        ['user', 32],
+        ['compaction', 40],
+        ['compaction', 41],
+      ],
+    )
+    assert.deepEqual(out[0]?.blocks, [{ kind: 'text', text: 'from data blocks' }])
+    assert.deepEqual(out[1]?.blocks, [{ kind: 'reasoning', text: 'fallback blocks' }])
+    assert.deepEqual(out[2]?.blocks, [])
+    assert.equal(out[3], rootResult, 'root ToolResultNode passes through verbatim with meta and cyclic subCalls intact')
+    assert.deepEqual(out[4]?.content, [{ type: 'text', text: 'u' }])
+    assert.deepEqual(out[5]?.content, [])
+    assert.equal(out[7]?.summary, null)
+    for (const n of out) {
+      if (n.seq === 14) assert.ok(!('messageId' in n))
+    }
+  })
+
+  test('prefers legacy.nodes when both legacy and a store exist', () => {
+    const out = conversationNodesOf({ useChat: useChatOf({ legacy: { nodes }, nodes: { values: () => [{ kind: 'user', data: { seq: 99 } }] } }) })
+    assert.equal(out, nodes)
   })
 })
 

@@ -536,26 +536,16 @@ describe('contextView.contentFetch', () => {
   describe('ContextView — targeted content fetch and image loading', () => {
     test('opening an un-joined node reads one seq-anchored history page through the gateway remote', async () => {
       const calls: { sessionId: string; throughSeq: number; beforeSeq: number }[] = []
-      const ctx = new TestClientCtx({
-        services: {
-          remote: {
-            session: {
-              page: (request: { address: { sessionId: string }; throughSeq: number; beforeSeq: number }) => {
-                calls.push({ sessionId: request.address.sessionId, throughSeq: request.throughSeq, beforeSeq: request.beforeSeq })
-                return Promise.resolve({
-                  ok: true,
-                  value: { records: [{ type: 'event', event: { type: 'user/message', seq: request.throughSeq, data: { content: [{ type: 'text', text: 'OLD FULL BODY' }] } } }] },
-                })
-              },
-            },
-          },
+      const sessionFace = {
+        page: (request: { address: { sessionId: string }; throughSeq: number; beforeSeq: number }) => {
+          calls.push({ sessionId: request.address.sessionId, throughSeq: request.throughSeq, beforeSeq: request.beforeSeq })
+          return Promise.resolve({
+            ok: true,
+            value: { records: [{ type: 'event', event: { type: 'user/message', seq: request.throughSeq, data: { content: [{ type: 'text', text: 'OLD FULL BODY' }] } } }] },
+          })
         },
-      })
-      ctx.setService('remote.session', {
-        get page() {
-          throw new Error('cannot get property "remote.session" without inject')
-        },
-      })
+      }
+      const ctx = new TestClientCtx({ services: { remote: { session: sessionFace }, 'remote.session': sessionFace } })
       watchHistoryFaces(asClientCtx(ctx))
       const View = makeView(ctx)
       const m = await mount(
@@ -573,25 +563,20 @@ describe('contextView.contentFetch', () => {
 
     test('a subagent session epoch reads its prompt under the durable parent address (issue #193)', async () => {
       const calls: unknown[] = []
+      const sessionFace = {
+        page: (request: unknown) => {
+          calls.push(request)
+          return Promise.resolve({
+            ok: true,
+            value: { records: [{ type: 'event', event: { type: 'system/message', seq: 1, time: 1, data: { message: { content: [{ type: 'text', text: 'SYSTEM FROM PAGE' }] } } } }] },
+          })
+        },
+      }
       const ctx = new TestClientCtx({
         services: {
           sessions: { subagentAddress: () => ({ parentSessionId: 'sv-parent', childSessionId: 'sv-sys', mode: 'continuable' }) },
-          remote: {
-            session: {
-              page: (request: unknown) => {
-                calls.push(request)
-                return Promise.resolve({
-                  ok: true,
-                  value: { records: [{ type: 'event', event: { type: 'system/message', seq: 1, time: 1, data: { message: { content: [{ type: 'text', text: 'SYSTEM FROM PAGE' }] } } } }] },
-                })
-              },
-            },
-          },
-        },
-      })
-      ctx.setService('remote.session', {
-        get page() {
-          throw new Error('cannot get property "remote.session" without inject')
+          remote: { session: sessionFace },
+          'remote.session': sessionFace,
         },
       })
       watchHistoryFaces(asClientCtx(ctx))

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { parseFileAddress } from '@deepseek-ai/dsh-util-workspace-path'
 import { createElement as h } from 'react'
 import { describe, test } from 'vitest'
-import { canOpenPathsOf, openPathVia, watchDesktopFiles, type ClientCtx } from '../../src/client/services'
+import { canOpenPathsOf, openPathVia, watchDesktopFiles, watchRemoteChild, type ClientCtx } from '../../src/client/services'
 import { usePathPreview } from '../../src/client/useFileOpener'
 import { asClientCtx, TestClientCtx } from './helpers/harness'
 import { mount } from './helpers/kit'
@@ -172,6 +172,38 @@ describe('canOpenPathsOf / openPathVia', () => {
     seated.dispose()
     assert.equal(await canOpenPathsOf(asClientCtx(seated)), true, 'the disposed capture falls back to the legacy RPC')
     assert.equal(legacyCalls, 1)
+  })
+
+  test('the colon store key and internal/service lifecycle resolve and clear the desktopFiles capture', async () => {
+    const ctx = withConn(legacyConn({ 'session/canOpenWorkspacePath': () => ({ ok: true, value: true }) }))
+    ctx.setService('remote', {})
+    watchDesktopFiles(asClientCtx(ctx))
+    assert.equal(await canOpenPathsOf(asClientCtx(ctx)), true)
+    ctx.setService('remote:desktopFiles', { canOpen: () => Promise.resolve({ ok: true, value: false }), open: () => Promise.resolve({ ok: true }) })
+    assert.equal(await canOpenPathsOf(asClientCtx(ctx)), false, 'the colon store face answers after internal/service')
+    ctx.removeService('remote:desktopFiles')
+    assert.equal(await canOpenPathsOf(asClientCtx(ctx)), true, 'removing the colon face falls back to the legacy RPC')
+    ctx.dispose()
+  })
+
+  test('watchRemoteChild contains publisher failures, filters unrelated service names, and unsubscribes on dispose', () => {
+    const ctx = new TestClientCtx()
+    ctx.setService('remote', {})
+    const seen: unknown[] = []
+    watchRemoteChild(asClientCtx(ctx), 'session', face => {
+      seen.push(face)
+      if (face !== undefined) throw new Error('publisher boom')
+    })
+    assert.deepEqual(seen, [undefined])
+    assert.doesNotThrow(() => {
+      ctx.setService('remote:session', { page: () => {} })
+    })
+    assert.equal(seen.length, 2, 'throwing publisher did not escape into setService')
+    ctx.setService('unrelated.service', 1)
+    assert.equal(seen.length, 2, 'unrelated service events are ignored')
+    ctx.dispose()
+    assert.equal(seen.length, 3)
+    assert.equal(seen[seen.length - 1], undefined)
   })
 
   test('openPathVia hands the path to the captured desktopFiles remote and keeps the legacy RPC for older lines', () => {
