@@ -1,17 +1,17 @@
-import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactElement, type ReactNode } from 'react'
-import { isDeepSeekProvider } from '../../shared/providers'
-import type { ContextTimeline, CostPriceFace, CostPriceMiss, SessionCostRead, SessionCostUsage, TimelineCounts } from '../../shared/types'
-import { readHeads, useSessionsSnapshot, type AgentHeads } from '../agentHeads'
-import { sessionsFaceOf, subagentCostFoldOf } from '../agentTree'
-import { billedTokensOf, formatCost, formatPriceRate, mergeCostUsage, toCurrency, type CostCurrency } from '../cost'
-import type { Translate } from '../i18n'
-import { subscribeInvalidations } from '../invalidation'
-import { nameColorOf } from '../nameColor'
-import { IconAgentPreset, IconApi, IconCompareSplit, IconData, IconSparkle } from '../primitives'
-import { ptcNotesOf } from '../ptcNotes'
-import { type ClientCtx } from '../services'
-import type { ViewKit } from '../viewkit'
-import { useElementSize } from './useElementMetrics'
+import {Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactElement, type ReactNode} from 'react'
+import {isDeepSeekProvider} from '../../shared/providers'
+import type {ContextTimeline, CostPriceFace, CostPriceMiss, SessionCostRead, SessionCostUsage, TimelineCounts} from '../../shared/types'
+import {readHeads, useSessionsSnapshot, type AgentHeads} from '../agentHeads'
+import {sessionsFaceOf, subagentCostFoldOf} from '../agentTree'
+import {billedTokensOf, formatCost, formatPriceRate, mergeCostUsage, toCurrency, type CostCurrency} from '../cost'
+import type {Translate} from '../i18n'
+import {subscribeInvalidations} from '../invalidation'
+import {nameColorOf} from '../nameColor'
+import {IconAgentPreset, IconApi, IconCompareSplit, IconData, IconSparkle} from '../primitives'
+import {ptcNotesOf} from '../ptcNotes'
+import {type ClientCtx} from '../services'
+import type {ViewKit} from '../viewkit'
+import {useElementSize} from './useElementMetrics'
 
 interface PriceRow {
   key: string
@@ -33,21 +33,21 @@ const BANDS: readonly (readonly [keyof CostPriceFace['rate'], string])[] = [
 
 const INFERRED_VIAS: ReadonlySet<string> = new Set(['canonical-maker', 'deepseek-family', 'family', 'index'])
 
-function facesStateOf(reads: readonly (SessionCostRead | null | undefined)[]): { rows: PriceRow[]; misses: PriceMissRow[] } {
+function facesStateOf(reads: readonly (SessionCostRead | null | undefined)[]): {rows: PriceRow[]; misses: PriceMissRow[]} {
   const rows = new Map<string, PriceRow>()
   const misses = new Map<string, PriceMissRow>()
   for (const read of reads) {
     if (read === null || read === undefined) continue
     for (const face of read.faces ?? []) {
       const key = `${face.provider}/${face.model}`
-      if (!rows.has(key)) rows.set(key, { key, face })
+      if (!rows.has(key)) rows.set(key, {key, face})
     }
     for (const miss of read.misses ?? []) {
       const key = `${miss.provider}/${miss.model}`
-      if (!misses.has(key)) misses.set(key, { key, provider: miss.provider, model: miss.model, miss })
+      if (!misses.has(key)) misses.set(key, {key, provider: miss.provider, model: miss.model, miss})
     }
   }
-  return { rows: [...rows.values()], misses: [...misses.values()] }
+  return {rows: [...rows.values()], misses: [...misses.values()]}
 }
 
 function costUsdOf(reads: readonly (SessionCostRead | null | undefined)[]): number | null {
@@ -68,8 +68,8 @@ function hasDeepSeekPeak(usage: SessionCostUsage | null | undefined, rows: reado
   return fromUsage || rows.some(r => r.face.deepseekPeak === true)
 }
 
-function priceFaceLabelOf(face: CostPriceFace): { p: string; m: string } {
-  return face.priceProvider !== undefined && face.priceModel !== undefined ? { p: face.priceProvider, m: face.priceModel } : { p: face.provider, m: face.model }
+function priceFaceLabelOf(face: CostPriceFace): {p: string; m: string} {
+  return face.priceProvider !== undefined && face.priceModel !== undefined ? {p: face.priceProvider, m: face.priceModel} : {p: face.provider, m: face.model}
 }
 
 export interface SubagentStats {
@@ -117,16 +117,16 @@ export function makeSubagentCost(ctx: ClientCtx, heads: AgentHeads): (sessionId:
         })
         .catch(() => {})
     }, [fold, heads])
-    return { usage: fold.usage, count: fold.count, costRead: fold.costRead }
+    return {usage: fold.usage, count: fold.count, costRead: fold.costRead}
   }
 }
 
 export type StatsEventKind = 'inject' | 'compaction' | 'prune'
 
-const EVENT_PILLS: readonly { kind: StatsEventKind; tally: 'injects' | 'compactions' | 'prunes'; cls: string }[] = [
-  { kind: 'inject', tally: 'injects', cls: 'lc-kind-inject' },
-  { kind: 'compaction', tally: 'compactions', cls: 'lc-kind-compaction' },
-  { kind: 'prune', tally: 'prunes', cls: 'lc-kind-prune' },
+const EVENT_PILLS: readonly {kind: StatsEventKind; tally: 'injects' | 'compactions' | 'prunes'; cls: string}[] = [
+  {kind: 'inject', tally: 'injects', cls: 'lc-kind-inject'},
+  {kind: 'compaction', tally: 'compactions', cls: 'lc-kind-compaction'},
+  {kind: 'prune', tally: 'prunes', cls: 'lc-kind-prune'},
 ]
 
 export type StatsJump = 'turns' | 'steps' | 'skills' | 'answers' | 'inputs' | 'read' | 'write' | 'search' | 'image'
@@ -189,9 +189,9 @@ interface StatsContextProps {
   ptcRuns?: number
   ptcInnerCalls?: number
   ptcIncomplete?: boolean
-  files: { reads: number; writes: number; searches: number; images: number }
+  files: {reads: number; writes: number; searches: number; images: number}
   tools: readonly (readonly [string, number])[]
-  commands?: { runs: number; top: readonly (readonly [string, number])[] }
+  commands?: {runs: number; top: readonly (readonly [string, number])[]}
   cost?: SessionCostUsage
   costRead?: SessionCostRead
   locale: string
@@ -215,7 +215,7 @@ function useFittedChips(items: readonly (readonly [string, number])[]) {
   const rowRef = useRef<HTMLDivElement | null>(null)
   const gaugeRef = useRef<HTMLDivElement | null>(null)
   const chipGaugeRef = useRef<HTMLDivElement | null>(null)
-  const widthsRef = useRef<{ items: readonly (readonly [string, number])[]; widths: number[]; moreWidths: number[] } | null>(null)
+  const widthsRef = useRef<{items: readonly (readonly [string, number])[]; widths: number[]; moreWidths: number[]} | null>(null)
   const [shown, setShown] = useState(items.length)
   const itemsRef = useRef(items)
   itemsRef.current = items
@@ -238,10 +238,10 @@ function useFittedChips(items: readonly (readonly [string, number])[]) {
       if (first === undefined || first.getBoundingClientRect().width !== cached.widths[0]) cached = null
     } else cached = null
     if (cached === null) {
-      cached = { items, widths: Array.from(gauge.children, el => el.getBoundingClientRect().width), moreWidths: Array.from(chipGauge.children, el => el.getBoundingClientRect().width) }
+      cached = {items, widths: Array.from(gauge.children, el => el.getBoundingClientRect().width), moreWidths: Array.from(chipGauge.children, el => el.getBoundingClientRect().width)}
       widthsRef.current = cached
     }
-    const { widths, moreWidths } = cached
+    const {widths, moreWidths} = cached
     let whole = 0
     for (let i = 0; i < count; i++) whole += widths[i] + (i === 0 ? 0 : CHIP_GAP)
     if (whole <= width) {
@@ -263,7 +263,7 @@ function useFittedChips(items: readonly (readonly [string, number])[]) {
   const rowSize = useElementSize(rowRef)
   const signature = JSON.stringify(items)
   useLayoutEffect(fit, [fit, rowSize.width, signature])
-  return { shown, rowRef, gaugeRef, chipGaugeRef }
+  return {shown, rowRef, gaugeRef, chipGaugeRef}
 }
 
 interface ChipLaneProps {
@@ -280,8 +280,8 @@ interface ChipLaneProps {
 }
 
 function ChipLane(props: ChipLaneProps): ReactElement {
-  const { items, rowClass, color, jumpTip, onPick, onMore, moreTip, zeroWhenEmpty, t, fmt } = props
-  const { shown, rowRef, gaugeRef, chipGaugeRef } = useFittedChips(items)
+  const {items, rowClass, color, jumpTip, onPick, onMore, moreTip, zeroWhenEmpty, t, fmt} = props
+  const {shown, rowRef, gaugeRef, chipGaugeRef} = useFittedChips(items)
 
   const chip = (name: string, n: number, rank: number, hint = false): ReactElement => {
     const wire =
@@ -291,8 +291,8 @@ function ChipLane(props: ChipLaneProps): ReactElement {
           })
         : undefined
     return (
-      <span key={name} className={`lc-ledger-chip${wire !== undefined ? ' lc-ledger-chip-btn' : ''}`} {...(wire ?? { title: name })}>
-        <i style={{ background: color(name, rank) }} />
+      <span key={name} className={`lc-ledger-chip${wire !== undefined ? ' lc-ledger-chip-btn' : ''}`} {...(wire ?? {title: name})}>
+        <i style={{background: color(name, rank)}} />
         <span className="lc-ledger-chip-label">{name}</span>
         <b>{fmt(n)}</b>
       </span>
@@ -302,8 +302,8 @@ function ChipLane(props: ChipLaneProps): ReactElement {
     const wire = live && hidden > 0 && onMore !== undefined ? pickWire(moreTip, onMore) : undefined
     return (
       <span key={key} className={`lc-ledger-chip lc-ledger-chip-more${wire !== undefined ? ' lc-ledger-chip-btn' : ''}`} {...(wire ?? {})}>
-        <i style={{ background: TOOL_REST }} />
-        <span className="lc-ledger-chip-label">{t('stats.toolsMore', { n: hidden })}</span>
+        <i style={{background: TOOL_REST}} />
+        <span className="lc-ledger-chip-label">{t('stats.toolsMore', {n: hidden})}</span>
       </span>
     )
   }
@@ -324,7 +324,7 @@ function ChipLane(props: ChipLaneProps): ReactElement {
           {items.map(([name, n], i) => chip(name, n, i))}
         </div>
         <div className="lc-ledger-chips" ref={chipGaugeRef}>
-          {Array.from({ length: items.length }, (_, k) => more(k + 1, String(k + 1)))}
+          {Array.from({length: items.length}, (_, k) => more(k + 1, String(k + 1)))}
         </div>
       </span>
     </div>
@@ -332,7 +332,7 @@ function ChipLane(props: ChipLaneProps): ReactElement {
 }
 
 export function makeStatsContext(kit: ViewKit, useSubagentCost: (sessionId: string | undefined) => SubagentStats): (props: StatsContextProps) => ReactElement {
-  const { t, fmt } = kit
+  const {t, fmt} = kit
   return function StatsContext(props: StatsContextProps): ReactElement {
     const currency: CostCurrency = props.locale === 'zh' ? 'cny' : 'usd'
     const sub = useSubagentCost(props.sessionId)
@@ -373,7 +373,7 @@ export function makeStatsContext(kit: ViewKit, useSubagentCost: (sessionId: stri
         <span key="misses" className="lc-stat-tip-prices">
           {misses.map(m => (
             <span key={m.key} className="lc-stat-tip-row">
-              {m.miss.reason === 'ambiguous' ? t('stats.costAmbiguous', { p: m.provider, m: m.model, n: String(m.miss.candidates) }) : t('stats.costNotListed', { p: m.provider, m: m.model })}
+              {m.miss.reason === 'ambiguous' ? t('stats.costAmbiguous', {p: m.provider, m: m.model, n: String(m.miss.candidates)}) : t('stats.costNotListed', {p: m.provider, m: m.model})}
             </span>
           ))}
         </span>
@@ -381,7 +381,7 @@ export function makeStatsContext(kit: ViewKit, useSubagentCost: (sessionId: stri
     const inferredNote = (blocks: PriceRow[]): ReactNode => (blocks.some(r => INFERRED_VIAS.has(r.face.via)) ? <span key="inferred">{t('stats.costInferredNote')}</span> : null)
     const notes = (deep: boolean): ReactElement[] =>
       [currency === 'cny' ? <span key="cny">{t('stats.costTipCny')}</span> : null, deep ? <span key="peak">{t('stats.costTipDeepseek')}</span> : null].filter((el): el is ReactElement => el !== null)
-    const tipFor = (state: { rows: PriceRow[]; misses: PriceMissRow[] }, scope: string, deep: boolean): ReactNode => [
+    const tipFor = (state: {rows: PriceRow[]; misses: PriceMissRow[]}, scope: string, deep: boolean): ReactNode => [
       scope,
       <span key="billed" className="lc-stat-tip-row">
         {t('stats.billedTip')}
@@ -409,7 +409,7 @@ export function makeStatsContext(kit: ViewKit, useSubagentCost: (sessionId: stri
     const toolTotal = props.toolCalls ?? props.tools.reduce((sum, [, n]) => sum + n, 0)
     const ptcNotes = ptcNotesOf(t, fmt, props.ptcRuns, props.ptcInnerCalls, props.ptcIncomplete === true)
     const commandTop = props.commands?.top ?? []
-    const chip = (key: string, label: string, value: number, color: string, opts: { title?: string; tip?: ReactNode; jump: StatsJump }): ReactElement => {
+    const chip = (key: string, label: string, value: number, color: string, opts: {title?: string; tip?: ReactNode; jump: StatsJump}): ReactElement => {
       const wire = jumpWire(opts.jump, opts.tip === undefined)
       return (
         <span
@@ -418,7 +418,7 @@ export function makeStatsContext(kit: ViewKit, useSubagentCost: (sessionId: stri
           {...(wire ?? {})}
           title={opts.title}
         >
-          <i style={{ background: color }} />
+          <i style={{background: color}} />
           <span className="lc-ledger-chip-label">
             {label}
             {opts.tip !== undefined && (
@@ -539,7 +539,7 @@ export function makeStatsContext(kit: ViewKit, useSubagentCost: (sessionId: stri
                     const wire =
                       props.onEventsClick === undefined
                         ? undefined
-                        : pickWire(t('stats.eventsKindJump', { kind: t(`kind.${p.kind}`) }), () => {
+                        : pickWire(t('stats.eventsKindJump', {kind: t(`kind.${p.kind}`)}), () => {
                             props.onEventsClick?.(p.kind)
                           })
                     return (
@@ -644,7 +644,7 @@ export function makeStatsContext(kit: ViewKit, useSubagentCost: (sessionId: stri
                   'subs',
                   <>
                     <i>
-                      {t('stats.teamSubs')} {sub.count > 0 ? <b className="lc-ledger-team-count">{t('stats.teamSubsCount', { n: sub.count })}</b> : t('stats.teamSubsCount', { n: sub.count })}
+                      {t('stats.teamSubs')} {sub.count > 0 ? <b className="lc-ledger-team-count">{t('stats.teamSubsCount', {n: sub.count})}</b> : t('stats.teamSubsCount', {n: sub.count})}
                       <i className="lc-stat-q group-hover/tip:text-(--dsw-alias-label-primary) group-hover/tip:border-(--dsw-alias-label-primary)" aria-hidden="true">
                         ?
                       </i>
@@ -669,11 +669,11 @@ export function makeStatsContext(kit: ViewKit, useSubagentCost: (sessionId: stri
               fmt={fmt}
             />
             <div className="lc-ledger-chips lc-ledger-in-chips">
-              {chip('inputs', t('stats.user'), props.humanInputs ?? 0, IO_COLOR.inputs, { jump: 'inputs', tip: t('stats.userTip') })}
-              {chip('read', t('stats.fileRead'), props.files.reads, IO_COLOR.read, { jump: 'read', title: t('stats.filesJump') })}
-              {chip('write', t('stats.fileWrite'), props.files.writes, IO_COLOR.write, { jump: 'write', title: t('stats.filesJump') })}
-              {props.files.searches > 0 ? chip('search', t('stats.fileSearch'), props.files.searches, IO_COLOR.search, { jump: 'search', title: t('stats.filesJump') }) : null}
-              {props.files.images > 0 ? chip('image', t('stats.fileImage'), props.files.images, IO_COLOR.image, { jump: 'image', title: t('stats.filesJump') }) : null}
+              {chip('inputs', t('stats.user'), props.humanInputs ?? 0, IO_COLOR.inputs, {jump: 'inputs', tip: t('stats.userTip')})}
+              {chip('read', t('stats.fileRead'), props.files.reads, IO_COLOR.read, {jump: 'read', title: t('stats.filesJump')})}
+              {chip('write', t('stats.fileWrite'), props.files.writes, IO_COLOR.write, {jump: 'write', title: t('stats.filesJump')})}
+              {props.files.searches > 0 ? chip('search', t('stats.fileSearch'), props.files.searches, IO_COLOR.search, {jump: 'search', title: t('stats.filesJump')}) : null}
+              {props.files.images > 0 ? chip('image', t('stats.fileImage'), props.files.images, IO_COLOR.image, {jump: 'image', title: t('stats.filesJump')}) : null}
             </div>
           </div>
         </div>

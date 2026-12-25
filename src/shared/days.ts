@@ -1,4 +1,4 @@
-import type { DefaultOverviewRange } from './types'
+import type {DefaultOverviewRange} from './types'
 
 export const DAY_KEY_RE = /^\d{4}-\d{2}-\d{2}$/
 

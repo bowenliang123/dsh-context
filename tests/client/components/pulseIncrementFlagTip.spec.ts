@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
-import { act, createElement as h } from 'react'
-import { afterEach, describe, test, vi } from 'vitest'
-import type { CommsAgent } from '../../../src/client/commsModel'
-import { PulseIncrement, type PulseIncrementProps } from '../../../src/client/components/pulseIncrement'
+import {readFileSync} from 'node:fs'
+import {join} from 'node:path'
+import {act, createElement as h} from 'react'
+import {afterEach, describe, test, vi} from 'vitest'
+import type {CommsAgent} from '../../../src/client/commsModel'
+import {PulseIncrement, type PulseIncrementProps} from '../../../src/client/components/pulseIncrement'
 import {
   MAX_FLAG_TIP_EVENTS,
   PulseIncrementFlagTip,
@@ -18,10 +18,10 @@ import {
   summaryExcerptOf,
   type FlagReportTone,
 } from '../../../src/client/components/pulseIncrementFlagTip'
-import type { CommsRow, FleetDelegationRow, SettledVariant } from '../../../src/client/fleetDetail'
-import type { IncrementRequest } from '../../../src/client/fleetSeries'
-import { fmtTime } from '../../../src/client/format'
-import type { PulseIncrementFlagEvent } from '../../../src/client/pulseIncrementModel'
+import type {CommsRow, FleetDelegationRow, SettledVariant} from '../../../src/client/fleetDetail'
+import type {IncrementRequest} from '../../../src/client/fleetSeries'
+import {fmtTime} from '../../../src/client/format'
+import type {PulseIncrementFlagEvent} from '../../../src/client/pulseIncrementModel'
 import {
   ControlledResizeObserver,
   assertElementCount,
@@ -65,27 +65,27 @@ const SERIES = new Map<string, readonly IncrementRequest[]>([
   [
     'root',
     [
-      { time: 0, total: 10 },
-      { time: 120_000, total: 20 },
+      {time: 0, total: 10},
+      {time: 120_000, total: 20},
     ],
   ],
-  ['p1', [{ time: 0, total: 4 }]],
+  ['p1', [{time: 0, total: 4}]],
 ])
 
 const AGENTS = new Map<string, CommsAgent>([
-  ['root', { id: 'root', name: 'Root Agent', role: 'lead', self: true, hue: 'rgb(10, 20, 30)' }],
-  ['p1', { id: 'p1', name: 'Alpha Worker', role: 'subagent', self: false, hue: 'rgb(40, 50, 60)' }],
-  ['p2', { id: 'p2', name: 'Beta Worker', role: 'subagent', self: false, hue: 'rgb(70, 80, 90)' }],
+  ['root', {id: 'root', name: 'Root Agent', role: 'lead', self: true, hue: 'rgb(10, 20, 30)'}],
+  ['p1', {id: 'p1', name: 'Alpha Worker', role: 'subagent', self: false, hue: 'rgb(40, 50, 60)'}],
+  ['p2', {id: 'p2', name: 'Beta Worker', role: 'subagent', self: false, hue: 'rgb(70, 80, 90)'}],
 ])
 
-const agentOfFixture = (id: string): CommsAgent => AGENTS.get(id) ?? { id, name: id, role: 'other', self: false, hue: '#888888' }
+const agentOfFixture = (id: string): CommsAgent => AGENTS.get(id) ?? {id, name: id, role: 'other', self: false, hue: '#888888'}
 
 const delegationEvent = (key: string, to: string, time: number, mode: FleetDelegationRow['mode'], label?: string, from = 'root'): PulseIncrementFlagEvent => ({
   key,
   kind: 'delegation',
   time,
   agentId: to,
-  delegation: { key, from, to, time, seq: Number(key.replace(/\D/g, '')) || 1, mode, ...(label !== undefined ? { label } : {}) },
+  delegation: {key, from, to, time, seq: Number(key.replace(/\D/g, '')) || 1, mode, ...(label !== undefined ? {label} : {})},
 })
 
 const reportEvent = (key: string, from: string, time: number, summary: string, extra: Partial<CommsRow> = {}, to = 'root'): PulseIncrementFlagEvent => ({
@@ -93,18 +93,18 @@ const reportEvent = (key: string, from: string, time: number, summary: string, e
   kind: 'report',
   time,
   agentId: from,
-  row: { key, to, from, time, seq: Number(key.replace(/\D/g, '')) || 2, kind: 'settled', text: summary, summary, ...extra },
+  row: {key, to, from, time, seq: Number(key.replace(/\D/g, '')) || 2, kind: 'settled', text: summary, summary, ...extra},
 })
 
 async function pointerOver(el: Element): Promise<void> {
   await act(async () => {
-    el.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }))
+    el.dispatchEvent(new PointerEvent('pointerover', {bubbles: true, pointerType: 'mouse'}))
   })
 }
 
 async function pointerOut(el: Element, relatedTarget: EventTarget | null = document.body): Promise<void> {
   await act(async () => {
-    el.dispatchEvent(new PointerEvent('pointerout', { bubbles: true, pointerType: 'mouse', relatedTarget }))
+    el.dispatchEvent(new PointerEvent('pointerout', {bubbles: true, pointerType: 'mouse', relatedTarget}))
   })
 }
 
@@ -147,10 +147,10 @@ describe('flag tooltip helpers', () => {
       [SUFFIX.declined, 'declined'],
       [SUFFIX.failed, 'failed'],
     ] as const) {
-      assert.equal(reportVariantOf({ key: 'r', to: 'root', from: 'p1', time: 0, seq: 1, kind: 'settled', text: '', summary: settledSummaryOf(suffix) }), expected)
+      assert.equal(reportVariantOf({key: 'r', to: 'root', from: 'p1', time: 0, seq: 1, kind: 'settled', text: '', summary: settledSummaryOf(suffix)}), expected)
     }
-    assert.equal(reportVariantOf({ key: 'r', to: 'root', from: 'p1', time: 0, seq: 1, kind: 'settled', text: settledSummaryOf(SUFFIX.failed) }), 'failed')
-    assert.equal(reportVariantOf({ key: 'r', to: 'root', from: 'p1', time: 0, seq: 1, kind: 'settled', text: 'plain', summary: 'plain custom summary' }), null)
+    assert.equal(reportVariantOf({key: 'r', to: 'root', from: 'p1', time: 0, seq: 1, kind: 'settled', text: settledSummaryOf(SUFFIX.failed)}), 'failed')
+    assert.equal(reportVariantOf({key: 'r', to: 'root', from: 'p1', time: 0, seq: 1, kind: 'settled', text: 'plain', summary: 'plain custom summary'}), null)
   })
 
   test('maps tones to colors and aggregates the worst report tone across a bucket', () => {
@@ -186,13 +186,13 @@ describe('flag tooltip helpers', () => {
   })
 
   test('places the tooltip below, above, or clamped inside the viewport', () => {
-    const box = { width: 240, height: 120 }
-    assert.deepEqual(flagTipPlacement({ left: 300, top: 50, width: 20, height: 12, bottom: 62 }, box, { width: 1000, height: 800 }), { left: 190, top: 68 })
-    assert.deepEqual(flagTipPlacement({ left: 100, top: 50, width: 20, height: 12, bottom: 62 }, box, { width: 1000, height: 800 }), { left: 8, top: 68 })
-    assert.deepEqual(flagTipPlacement({ left: 0, top: 50.4, width: 10, height: 12, bottom: 62.4 }, box, { width: 1000, height: 800 }), { left: 8, top: 68 })
-    assert.deepEqual(flagTipPlacement({ left: 980, top: 50, width: 10, height: 12, bottom: 62 }, box, { width: 1000, height: 800 }), { left: 752, top: 68 })
-    assert.deepEqual(flagTipPlacement({ left: 40, top: 700, width: 20, height: 12, bottom: 712 }, box, { width: 1000, height: 800 }), { left: 8, top: 574 })
-    assert.deepEqual(flagTipPlacement({ left: 40, top: 100, width: 20, height: 12, bottom: 112 }, { width: 1200, height: 780 }, { width: 800, height: 600 }), { left: 8, top: 8 })
+    const box = {width: 240, height: 120}
+    assert.deepEqual(flagTipPlacement({left: 300, top: 50, width: 20, height: 12, bottom: 62}, box, {width: 1000, height: 800}), {left: 190, top: 68})
+    assert.deepEqual(flagTipPlacement({left: 100, top: 50, width: 20, height: 12, bottom: 62}, box, {width: 1000, height: 800}), {left: 8, top: 68})
+    assert.deepEqual(flagTipPlacement({left: 0, top: 50.4, width: 10, height: 12, bottom: 62.4}, box, {width: 1000, height: 800}), {left: 8, top: 68})
+    assert.deepEqual(flagTipPlacement({left: 980, top: 50, width: 10, height: 12, bottom: 62}, box, {width: 1000, height: 800}), {left: 752, top: 68})
+    assert.deepEqual(flagTipPlacement({left: 40, top: 700, width: 20, height: 12, bottom: 712}, box, {width: 1000, height: 800}), {left: 8, top: 574})
+    assert.deepEqual(flagTipPlacement({left: 40, top: 100, width: 20, height: 12, bottom: 112}, {width: 1200, height: 780}, {width: 800, height: 600}), {left: 8, top: 8})
   })
 
   test('summarizes first non-empty plain line with codepoint-safe truncation', () => {
@@ -210,12 +210,12 @@ describe('PulseIncrementFlagTip', () => {
     const el = document.createElement('button')
     document.body.appendChild(el)
     strayAnchors.add(el)
-    Object.defineProperty(el, 'getBoundingClientRect', { configurable: true, value: rect })
+    Object.defineProperty(el, 'getBoundingClientRect', {configurable: true, value: rect})
     return el
   }
 
   function tipProps(overrides: Partial<Parameters<typeof PulseIncrementFlagTip>[0]> = {}) {
-    const flag = { bucket: 1, events: [delegationEvent('d1', 'p1', 65_000, 'continuable', 'Investigate **auth** flow')] }
+    const flag = {bucket: 1, events: [delegationEvent('d1', 'p1', 65_000, 'continuable', 'Investigate **auth** flow')]}
     return {
       id: 'test-flag-tip',
       anchor: anchorButton(() => domRect(100, 80, 20, 16)),
@@ -260,7 +260,7 @@ describe('PulseIncrementFlagTip', () => {
 
   test('caps shown events with overflow counter and repositions on resize and scroll without DOM churn', async () => {
     const events: PulseIncrementFlagEvent[] = [
-      reportEvent('r1', 'p1', 60_000, settledSummaryOf(SUFFIX.failed), { report: 'Detailed **failure** evidence' }),
+      reportEvent('r1', 'p1', 60_000, settledSummaryOf(SUFFIX.failed), {report: 'Detailed **failure** evidence'}),
       reportEvent('r2', 'p1', 61_000, settledSummaryOf(SUFFIX.stopped)),
       reportEvent('r3', 'p1', 62_000, settledSummaryOf(SUFFIX.declined)),
       reportEvent('r4', 'p1', 63_000, settledSummaryOf(SUFFIX.outOfRoom)),
@@ -268,7 +268,7 @@ describe('PulseIncrementFlagTip', () => {
     ]
     let rect = domRect(980, 700, 20, 16)
     const anchor = anchorButton(() => rect)
-    const props = tipProps({ anchor, flag: { bucket: 2, events }, selectedEventKey: 'r1' })
+    const props = tipProps({anchor, flag: {bucket: 2, events}, selectedEventKey: 'r1'})
     const m = await mount(h(PulseIncrementFlagTip, props))
     const tip = query(document.body, '#test-flag-tip')
     assertElementCount(tip, '.lc-flagtip-item', MAX_FLAG_TIP_EVENTS)
@@ -282,8 +282,8 @@ describe('PulseIncrementFlagTip', () => {
     assertElementCount(tip, '.lc-flagtip-summary', MAX_FLAG_TIP_EVENTS)
     assertElementCount(tip, '.lc-flagtip-outcome', MAX_FLAG_TIP_EVENTS)
 
-    Object.defineProperty(tip, 'offsetWidth', { configurable: true, value: 300 })
-    Object.defineProperty(tip, 'offsetHeight', { configurable: true, value: 200 })
+    Object.defineProperty(tip, 'offsetWidth', {configurable: true, value: 300})
+    Object.defineProperty(tip, 'offsetHeight', {configurable: true, value: 200})
     rect = domRect(980, 700, 20, 16)
     await act(async () => {
       window.dispatchEvent(new Event('resize'))
@@ -298,7 +298,7 @@ describe('PulseIncrementFlagTip', () => {
     assert.notEqual(tip.style.top, afterResizeTop)
     assert.equal(tip.style.top, `${56 + 6}px`)
 
-    await m.update(h(PulseIncrementFlagTip, { ...props, selectedEventKey: null }))
+    await m.update(h(PulseIncrementFlagTip, {...props, selectedEventKey: null}))
     assertElementCount(tip, '.lc-flagtip-item.is-selected', 0)
     assert.equal(query(document.body, '#test-flag-tip'), tip)
     await m.unmount()
@@ -312,14 +312,14 @@ describe('PulseIncrementFlagTip', () => {
     try {
       const rect = domRect(200, 700, 20, 16)
       const anchor = anchorButton(() => rect)
-      const m = await mount(h(PulseIncrementFlagTip, tipProps({ anchor })))
+      const m = await mount(h(PulseIncrementFlagTip, tipProps({anchor})))
       const tip = query(document.body, '#test-flag-tip')
       assert.equal(tip.style.top, '722px')
       const observers = ControlledResizeObserver.all.filter(entry => entry.targets.includes(anchor))
       assert.equal(observers.length, 1)
       const observer = observers[0]
       assert.ok(observer.targets.includes(tip))
-      Object.defineProperty(tip, 'offsetHeight', { configurable: true, value: 200 })
+      Object.defineProperty(tip, 'offsetHeight', {configurable: true, value: 200})
       await act(async () => {
         observer.settle(200, tip)
       })
@@ -341,9 +341,9 @@ describe('PulseIncrementFlagTip', () => {
     const events: PulseIncrementFlagEvent[] = [
       delegationEvent('d9', 'p1', 10_000, 'external', '   '),
       delegationEvent('d8', 'p1', 11_000, 'one-shot'),
-      reportEvent('r1', 'p1', 12_000, settledSummaryOf(SUFFIX.failed), { report: 'closing **report**' }),
+      reportEvent('r1', 'p1', 12_000, settledSummaryOf(SUFFIX.failed), {report: 'closing **report**'}),
     ]
-    const m = await mount(h(PulseIncrementFlagTip, tipProps({ flag: { bucket: 0, events }, t: zhKit.t })))
+    const m = await mount(h(PulseIncrementFlagTip, tipProps({flag: {bucket: 0, events}, t: zhKit.t})))
     const tip = query(document.body, '.lc-flagtip')
     assert.deepEqual(textsOfElements(tip, '.lc-flagtip-summary'), [zhKit.t('fleet.pulse.mode.external'), zhKit.t('fleet.pulse.mode.one-shot'), 'closing report'])
     assertTextIncludesAll(tip.textContent ?? '', [zhKit.t('fleet.settledShort.failed'), '⇢', '→'])
@@ -356,10 +356,10 @@ describe('PulseIncrementFlagTip', () => {
   test('falls back to structured result or noReport note for known outcomes without closing report', async () => {
     const events: PulseIncrementFlagEvent[] = [
       reportEvent('r8', 'p1', 13_000, settledSummaryOf(SUFFIX.finishedFinal)),
-      reportEvent('r9', 'p1', 14_000, settledSummaryOf(SUFFIX.failed), { structured: '{"code":"TIMEOUT"}' }),
-      reportEvent('r10', 'p1', 15_000, settledSummaryOf(SUFFIX.declined), { report: '   ', structured: '   ' }),
+      reportEvent('r9', 'p1', 14_000, settledSummaryOf(SUFFIX.failed), {structured: '{"code":"TIMEOUT"}'}),
+      reportEvent('r10', 'p1', 15_000, settledSummaryOf(SUFFIX.declined), {report: '   ', structured: '   '}),
     ]
-    const m = await mount(h(PulseIncrementFlagTip, tipProps({ flag: { bucket: 0, events }, t: zhKit.t })))
+    const m = await mount(h(PulseIncrementFlagTip, tipProps({flag: {bucket: 0, events}, t: zhKit.t})))
     const tip = query(document.body, '.lc-flagtip')
     assert.deepEqual(textsOfElements(tip, '.lc-flagtip-summary'), [zhKit.t('fleet.comms.detail.noReport'), '{"code":"TIMEOUT"}', zhKit.t('fleet.comms.detail.noReport')])
     assertTextIncludesAll(tip.textContent ?? '', [zhKit.t('fleet.settledShort.finishedFinal'), zhKit.t('fleet.settledShort.failed'), zhKit.t('fleet.settledShort.declined')])
@@ -372,10 +372,10 @@ describe('PulseIncrementFlagTip', () => {
   test('shows raw summary text for unrecognized settlement variants without a misleading outcome dot or tag', async () => {
     const abnormal = 'Background subagent x ended abnormally (RATE_LIMIT) before it finished.'
     const events: PulseIncrementFlagEvent[] = [
-      reportEvent('r11', 'p1', 13_000, abnormal, { report: 'ignored closing' }),
-      reportEvent('r12', 'p1', 14_000, settledSummaryOf(SUFFIX.finished), { report: 'ok body' }),
+      reportEvent('r11', 'p1', 13_000, abnormal, {report: 'ignored closing'}),
+      reportEvent('r12', 'p1', 14_000, settledSummaryOf(SUFFIX.finished), {report: 'ok body'}),
     ]
-    const m = await mount(h(PulseIncrementFlagTip, tipProps({ flag: { bucket: 0, events }, t: zhKit.t })))
+    const m = await mount(h(PulseIncrementFlagTip, tipProps({flag: {bucket: 0, events}, t: zhKit.t})))
     const tip = query(document.body, '.lc-flagtip')
     assert.deepEqual(textsOfElements(tip, '.lc-flagtip-summary'), ['Background subagent x ended abnormally (RATELIMIT) before it finished.', 'ok body'])
     assert.ok(!tip.textContent?.includes('ignored closing'))
@@ -383,7 +383,7 @@ describe('PulseIncrementFlagTip', () => {
     assertElementCount(tip, '.lc-flagtip-top [data-state]', 1)
     assert.ok(textOfElement(tip, '.lc-flagtip-item').includes('•'))
 
-    await m.update(h(PulseIncrementFlagTip, { ...tipProps({ flag: { bucket: 0, events: [reportEvent('r13', 'p1', 16_000, 'custom plain summary', { summary: undefined })] }, t: zhKit.t }) }))
+    await m.update(h(PulseIncrementFlagTip, {...tipProps({flag: {bucket: 0, events: [reportEvent('r13', 'p1', 16_000, 'custom plain summary', {summary: undefined})]}, t: zhKit.t})}))
     assertTextIncludesAll(textOfElement(document.body, '.lc-flagtip'), ['custom plain summary'])
     assertElementCount(document.body, '.lc-flagtip-outcome', 0)
     assertElementCount(document.body, '.lc-flagtip-top [data-state]', 0)
@@ -424,14 +424,14 @@ describe('PulseIncrement flag tooltip wiring', () => {
         summary: settledSummaryOf(SUFFIX.failed, 'Beta'),
         report: 'beta failed',
       },
-      { key: 'r0b', to: 'root', from: 'p1', seq: 4, time: 40_000, kind: 'settled', text: settledSummaryOf(SUFFIX.finished, 'Alpha'), summary: settledSummaryOf(SUFFIX.finished, 'Alpha') },
+      {key: 'r0b', to: 'root', from: 'p1', seq: 4, time: 40_000, kind: 'settled', text: settledSummaryOf(SUFFIX.finished, 'Alpha'), summary: settledSummaryOf(SUFFIX.finished, 'Alpha')},
     ]
     const delegations: FleetDelegationRow[] = [
-      { key: 'd1', from: 'root', to: 'p1', time: 10_000, seq: 1, mode: 'continuable', label: 'Lead delegates to Alpha' },
-      { key: 'd2', from: 'p1', to: 'p2', time: 130_000, seq: 2, mode: 'one-shot', label: 'Alpha delegates to Beta' },
+      {key: 'd1', from: 'root', to: 'p1', time: 10_000, seq: 1, mode: 'continuable', label: 'Lead delegates to Alpha'},
+      {key: 'd2', from: 'p1', to: 'p2', time: 130_000, seq: 2, mode: 'one-shot', label: 'Alpha delegates to Beta'},
     ]
-    const series = new Map(SERIES).set('p2', [{ time: 0, total: 5 }])
-    const m = await mount(h(PulseIncrement, makeIncrementProps({ series, comms, delegations })))
+    const series = new Map(SERIES).set('p2', [{time: 0, total: 5}])
+    const m = await mount(h(PulseIncrement, makeIncrementProps({series, comms, delegations})))
     const flags = queryAll(m.container, '.lc-inc-flag')
     assert.equal(flags.length, 2)
 
@@ -470,10 +470,10 @@ describe('PulseIncrement flag tooltip wiring', () => {
         summary: settledSummaryOf(SUFFIX.failed, 'Alpha'),
         report: 'alpha crashed',
       },
-      { key: 'r2', to: 'root', from: 'p1', seq: 4, time: 120_000, kind: 'settled', text: settledSummaryOf(SUFFIX.finished), summary: settledSummaryOf(SUFFIX.finished), report: 'beta done report' },
+      {key: 'r2', to: 'root', from: 'p1', seq: 4, time: 120_000, kind: 'settled', text: settledSummaryOf(SUFFIX.finished), summary: settledSummaryOf(SUFFIX.finished), report: 'beta done report'},
     ]
-    const delegations: FleetDelegationRow[] = [{ key: 'd1', from: 'root', to: 'p1', time: 0, seq: 1, mode: 'one-shot', label: 'First task' }]
-    const props = makeIncrementProps({ comms, delegations })
+    const delegations: FleetDelegationRow[] = [{key: 'd1', from: 'root', to: 'p1', time: 0, seq: 1, mode: 'one-shot', label: 'First task'}]
+    const props = makeIncrementProps({comms, delegations})
     const m = await mount(h(PulseIncrement, props))
     const flags = queryAll<HTMLButtonElement>(m.container, '.lc-inc-flag-head')
     assert.ok(flags.every(flag => flag.getAttribute('title') === null))
@@ -490,7 +490,7 @@ describe('PulseIncrement flag tooltip wiring', () => {
     assertElementText(tip, '.lc-flagtip-hint', kit.t('fleet.increment.flagHint'))
 
     await click(flags[1])
-    await m.update(h(PulseIncrement, { ...props, selectedEventKey: 'r1' }))
+    await m.update(h(PulseIncrement, {...props, selectedEventKey: 'r1'}))
     assertElementCount(document.body, '.lc-flagtip-item.is-selected', 1)
     assertElementExists(m.container, '.lc-inc-cursor')
     assertElementText(m.container, '.lc-inc-side-title h3', kit.t('fleet.increment.ledgerMinute'))
@@ -510,10 +510,10 @@ describe('PulseIncrement flag tooltip wiring', () => {
 
   test('clears focus-driven tooltip on real browser click-focus so leaving never leaves it stuck or reverting', async () => {
     const comms: CommsRow[] = [
-      { key: 'r1', to: 'root', from: 'p1', seq: 3, time: 120_000, kind: 'settled', text: settledSummaryOf(SUFFIX.finished), summary: settledSummaryOf(SUFFIX.finished), report: 'done body' },
+      {key: 'r1', to: 'root', from: 'p1', seq: 3, time: 120_000, kind: 'settled', text: settledSummaryOf(SUFFIX.finished), summary: settledSummaryOf(SUFFIX.finished), report: 'done body'},
     ]
-    const delegations: FleetDelegationRow[] = [{ key: 'd1', from: 'root', to: 'p1', time: 0, seq: 1, mode: 'one-shot', label: 'First task' }]
-    const props = makeIncrementProps({ comms, delegations })
+    const delegations: FleetDelegationRow[] = [{key: 'd1', from: 'root', to: 'p1', time: 0, seq: 1, mode: 'one-shot', label: 'First task'}]
+    const props = makeIncrementProps({comms, delegations})
     const m = await mount(h(PulseIncrement, props))
     const flags = queryAll<HTMLButtonElement>(m.container, '.lc-inc-flag-head')
     await pointerOver(flags[1])
@@ -523,7 +523,7 @@ describe('PulseIncrement flag tooltip wiring', () => {
     assert.equal(document.activeElement, flags[1])
     assertElementCount(document.body, '.lc-flagtip', 1)
     await click(flags[1])
-    await m.update(h(PulseIncrement, { ...props, selectedEventKey: 'r1' }))
+    await m.update(h(PulseIncrement, {...props, selectedEventKey: 'r1'}))
     await pointerOut(flags[1])
     assert.equal(document.activeElement, flags[1])
     assert.equal(bodyTip(), null)
@@ -535,8 +535,8 @@ describe('PulseIncrement flag tooltip wiring', () => {
   })
 
   test('closes an open flag tooltip when the axis rescales bucket size even if bucket 0 remains', async () => {
-    const comms: CommsRow[] = [{ key: 'r1', to: 'root', from: 'p1', seq: 3, time: 0, kind: 'settled', text: settledSummaryOf(SUFFIX.finished), summary: settledSummaryOf(SUFFIX.finished) }]
-    const props = makeIncrementProps({ comms })
+    const comms: CommsRow[] = [{key: 'r1', to: 'root', from: 'p1', seq: 3, time: 0, kind: 'settled', text: settledSummaryOf(SUFFIX.finished), summary: settledSummaryOf(SUFFIX.finished)}]
+    const props = makeIncrementProps({comms})
     const m = await mount(h(PulseIncrement, props))
     await pointerOver(queryAll<HTMLButtonElement>(m.container, '.lc-inc-flag-head')[0])
     assertElementCount(document.body, '.lc-flagtip', 1)
@@ -546,13 +546,13 @@ describe('PulseIncrement flag tooltip wiring', () => {
       [
         'root',
         [
-          { time: 0, total: 1 },
-          { time: last, total: 2 },
+          {time: 0, total: 1},
+          {time: last, total: 2},
         ],
       ],
-      ['p1', [{ time: 0, total: 4 }]],
+      ['p1', [{time: 0, total: 4}]],
     ])
-    await m.update(h(PulseIncrement, { ...props, series: wide }))
+    await m.update(h(PulseIncrement, {...props, series: wide}))
     assert.notEqual(textOfElement(m.container, '.lc-inc-window'), beforeWindow)
     assertElementExists(m.container, '.lc-inc-flag-head')
     assert.equal(bodyTip(), null)
@@ -560,10 +560,10 @@ describe('PulseIncrement flag tooltip wiring', () => {
   })
 
   test('keeps tooltip on blur while hovered, switches flags without remounting portal, and clears on refresh', async () => {
-    const comms: CommsRow[] = [{ key: 'r9', to: 'external-x', from: 'ghost-worker', seq: 5, time: 120_000, kind: 'settled', text: 'ended', summary: 'ended' }]
-    const delegations: FleetDelegationRow[] = [{ key: 'd1', from: 'external-x', to: 'p1', time: 0, seq: 1, mode: 'unknown' }]
-    const series = new Map<string, readonly IncrementRequest[]>([...SERIES, ['ghost-worker', [{ time: 120_000, total: 4 }]]])
-    const props = makeIncrementProps({ series, comms, delegations })
+    const comms: CommsRow[] = [{key: 'r9', to: 'external-x', from: 'ghost-worker', seq: 5, time: 120_000, kind: 'settled', text: 'ended', summary: 'ended'}]
+    const delegations: FleetDelegationRow[] = [{key: 'd1', from: 'external-x', to: 'p1', time: 0, seq: 1, mode: 'unknown'}]
+    const series = new Map<string, readonly IncrementRequest[]>([...SERIES, ['ghost-worker', [{time: 120_000, total: 4}]]])
+    const props = makeIncrementProps({series, comms, delegations})
     const m = await mount(h(PulseIncrement, props))
     const flags = queryAll<HTMLButtonElement>(m.container, '.lc-inc-flag-head')
     await pointerOver(flags[1])
@@ -579,33 +579,33 @@ describe('PulseIncrement flag tooltip wiring', () => {
     await pointerOut(flags[0])
     await pointerOver(flags[1])
     assertTextIncludesAll(textOfElement(document.body, '.lc-flagtip'), ['ghost-worker', 'external-x'])
-    await m.update(h(PulseIncrement, { ...props, series: new Map(props.series), comms: [...comms], delegations: [...delegations] }))
+    await m.update(h(PulseIncrement, {...props, series: new Map(props.series), comms: [...comms], delegations: [...delegations]}))
     assertElementCount(document.body, '.lc-flagtip', 1)
-    const refreshed = new Map<string, readonly IncrementRequest[]>([['root', [{ time: 0, total: 5 }]]])
-    await m.update(h(PulseIncrement, { ...props, series: refreshed, comms: [], delegations: [] }))
+    const refreshed = new Map<string, readonly IncrementRequest[]>([['root', [{time: 0, total: 5}]]])
+    await m.update(h(PulseIncrement, {...props, series: refreshed, comms: [], delegations: []}))
     assert.equal(bodyTip(), null)
     await m.unmount()
   })
 
   test('drops the tooltip only when the hovered or focused flag bucket disappears', async () => {
-    const comms: CommsRow[] = [{ key: 'r9', to: 'root', from: 'p1', seq: 5, time: 120_000, kind: 'settled', text: settledSummaryOf(SUFFIX.finished), summary: settledSummaryOf(SUFFIX.finished) }]
-    const delegations: FleetDelegationRow[] = [{ key: 'd1', from: 'root', to: 'p1', time: 0, seq: 1, mode: 'one-shot' }]
-    const props = makeIncrementProps({ comms, delegations })
+    const comms: CommsRow[] = [{key: 'r9', to: 'root', from: 'p1', seq: 5, time: 120_000, kind: 'settled', text: settledSummaryOf(SUFFIX.finished), summary: settledSummaryOf(SUFFIX.finished)}]
+    const delegations: FleetDelegationRow[] = [{key: 'd1', from: 'root', to: 'p1', time: 0, seq: 1, mode: 'one-shot'}]
+    const props = makeIncrementProps({comms, delegations})
     const m = await mount(h(PulseIncrement, props))
     await focus(queryAll<HTMLButtonElement>(m.container, '.lc-inc-flag-head')[0])
     assertElementCount(document.body, '.lc-flagtip', 1)
-    await m.update(h(PulseIncrement, { ...props, delegations: [] }))
+    await m.update(h(PulseIncrement, {...props, delegations: []}))
     assert.equal(bodyTip(), null)
     await pointerOver(queryAll<HTMLButtonElement>(m.container, '.lc-inc-flag-head')[0])
     assertElementCount(document.body, '.lc-flagtip', 1)
-    await m.update(h(PulseIncrement, { ...props, comms: [], delegations: [] }))
+    await m.update(h(PulseIncrement, {...props, comms: [], delegations: []}))
     assert.equal(bodyTip(), null)
     await m.unmount()
   })
 
   test('uses a provided agentOf resolver for tooltip parties', async () => {
-    const delegations: FleetDelegationRow[] = [{ key: 'd1', from: 'external-x', to: 'p1', time: 0, seq: 1, mode: 'one-shot' }]
-    const custom = makeIncrementProps({ delegations, comms: [], agentOf: id => ({ id, name: `Named ${id}`, role: 'other', self: false, hue: '#123456' }) })
+    const delegations: FleetDelegationRow[] = [{key: 'd1', from: 'external-x', to: 'p1', time: 0, seq: 1, mode: 'one-shot'}]
+    const custom = makeIncrementProps({delegations, comms: [], agentOf: id => ({id, name: `Named ${id}`, role: 'other', self: false, hue: '#123456'})})
     const m = await mount(h(PulseIncrement, custom))
     await pointerOver(queryAll<HTMLButtonElement>(m.container, '.lc-inc-flag-head')[0])
     assertTextIncludesAll(textOfElement(document.body, '.lc-flagtip'), ['Named external-x', 'Named p1'])
@@ -613,8 +613,8 @@ describe('PulseIncrement flag tooltip wiring', () => {
   })
 
   test('renders compact Chinese route and status text without placeholders', async () => {
-    const comms: CommsRow[] = [{ key: 'r1', to: 'root', from: 'p1', seq: 3, time: 120_000, kind: 'settled', text: settledSummaryOf(SUFFIX.stopped), summary: settledSummaryOf(SUFFIX.stopped) }]
-    const props = makeIncrementProps({ comms, t: zhKit.t })
+    const comms: CommsRow[] = [{key: 'r1', to: 'root', from: 'p1', seq: 3, time: 120_000, kind: 'settled', text: settledSummaryOf(SUFFIX.stopped), summary: settledSummaryOf(SUFFIX.stopped)}]
+    const props = makeIncrementProps({comms, t: zhKit.t})
     const m = await mount(h(PulseIncrement, props))
     await pointerOver(queryAll(m.container, '.lc-inc-flag-head')[0])
     const tip = textOfElement(document.body, '.lc-flagtip')

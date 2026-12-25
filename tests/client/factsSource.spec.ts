@@ -1,14 +1,14 @@
 // @vitest-environment node
 
 import assert from 'node:assert/strict'
-import { afterEach, describe, test, vi } from 'vitest'
-import { invalidate, resetInvalidations, subscribeInvalidations, type InvalidationEvent } from '../../src/client/invalidation'
-import { RouteError } from '../../src/client/route'
-import { detailBytesOf, detailStoreOf, factsOf, makeFactsFetchers, resetTimelineDetailStores, type FactPart } from '../../src/client/timelineSource'
-import { WIRE_BYTES } from '../../src/shared/bytes'
-import { type ContextTimelineDetail } from '../../src/shared/types'
-import { core, head, legacyStoreOf, series, storeOf, T0 } from './helpers/factsFixtures'
-import { until } from './helpers/kit'
+import {afterEach, describe, test, vi} from 'vitest'
+import {invalidate, resetInvalidations, subscribeInvalidations, type InvalidationEvent} from '../../src/client/invalidation'
+import {RouteError} from '../../src/client/route'
+import {detailBytesOf, detailStoreOf, factsOf, makeFactsFetchers, resetTimelineDetailStores, type FactPart} from '../../src/client/timelineSource'
+import {WIRE_BYTES} from '../../src/shared/bytes'
+import {type ContextTimelineDetail} from '../../src/shared/types'
+import {core, head, legacyStoreOf, series, storeOf, T0} from './helpers/factsFixtures'
+import {until} from './helpers/kit'
 
 describe('factsSource', () => {
   afterEach(() => {
@@ -16,11 +16,11 @@ describe('factsSource', () => {
   })
 
   function emptyDetail(rev: number): ContextTimelineDetail {
-    return { rev, requests: [], events: [], nodes: [], droppedNodes: 0, archive: [] }
+    return {rev, requests: [], events: [], nodes: [], droppedNodes: 0, archive: []}
   }
 
   function factsResponse(rev: number, parts: Record<string, unknown>, missing?: string[]): unknown {
-    return { ok: true, value: { rev, live: true, parts, ...(missing === undefined ? {} : { missing }) } }
+    return {ok: true, value: {rev, live: true, parts, ...(missing === undefined ? {} : {missing})}}
   }
 
   describe('factsOf decoding', () => {
@@ -28,8 +28,8 @@ describe('factsSource', () => {
       assert.equal(factsOf(null), null)
       assert.equal(factsOf(42), null)
       assert.equal(factsOf({}), null)
-      assert.equal(factsOf({ rev: '1', parts: {} }), null)
-      assert.equal(factsOf({ rev: 1 }), null)
+      assert.equal(factsOf({rev: '1', parts: {}}), null)
+      assert.equal(factsOf({rev: 1}), null)
     })
 
     test('decodes core, nodes, files, commands and spans parts', () => {
@@ -40,19 +40,19 @@ describe('factsSource', () => {
         parts: {
           head: head(3),
           series: series(3),
-          systemArchive: [{ seq: 2, time: T0, tokens: 4, gone: 6 }],
-          nodes: { nodes: [{ seq: 3, cat: 'user', tokens: 2 }], archive: [{ seq: 1, cat: 'tool', tokens: 1, gone: 3 }], droppedNodes: 1, surfaceFloor: 2, archiveFloor: 1 },
-          events: [{ seq: 3, time: T0, kind: 'inject', form: 'context' }],
-          files: { fileOps: [{ seq: 3, path: 'a.ts', kind: 'read', tool: 'read', err: false, added: 0, removed: 0 }], fileOpsFloor: 2 },
-          commands: { commands: [{ seq: 3, time: T0, tool: 'bash', cmd: 'ls', start: T0, status: 'completed', err: false }], commandsFloor: 1, commandStats: { runs: 1, failed: 0, ms: 5, bg: 0 } },
-          spans: [{ kind: 'text', start: 1, end: 2 }],
+          systemArchive: [{seq: 2, time: T0, tokens: 4, gone: 6}],
+          nodes: {nodes: [{seq: 3, cat: 'user', tokens: 2}], archive: [{seq: 1, cat: 'tool', tokens: 1, gone: 3}], droppedNodes: 1, surfaceFloor: 2, archiveFloor: 1},
+          events: [{seq: 3, time: T0, kind: 'inject', form: 'context'}],
+          files: {fileOps: [{seq: 3, path: 'a.ts', kind: 'read', tool: 'read', err: false, added: 0, removed: 0}], fileOpsFloor: 2},
+          commands: {commands: [{seq: 3, time: T0, tool: 'bash', cmd: 'ls', start: T0, status: 'completed', err: false}], commandsFloor: 1, commandStats: {runs: 1, failed: 0, ms: 5, bg: 0}},
+          spans: [{kind: 'text', start: 1, end: 2}],
           brief: [
             {
               seq: 3,
-              opener: { seq: 1, cat: 'user', text: 'hi', form: 'notice' },
-              inputs: [{ seq: 2, cat: 'tool', tag: 'read', text: 'a.ts', err: true }, { nope: 1 }],
+              opener: {seq: 1, cat: 'user', text: 'hi', form: 'notice'},
+              inputs: [{seq: 2, cat: 'tool', tag: 'read', text: 'a.ts', err: true}, {nope: 1}],
               hiddenInputs: 2,
-              response: { seq: 3, cat: 'assistant', tag: 'read › edit' },
+              response: {seq: 3, cat: 'assistant', tag: 'read › edit'},
             },
           ],
         },
@@ -64,7 +64,7 @@ describe('factsSource', () => {
       assert.equal(read.asOfSeq, 7)
       assert.equal(read.parts.head?.detailRev, 3)
       assert.equal(read.parts.series?.length, 1)
-      assert.deepEqual(read.parts.systemArchive, [{ seq: 2, time: T0, tokens: 4, gone: 6 }])
+      assert.deepEqual(read.parts.systemArchive, [{seq: 2, time: T0, tokens: 4, gone: 6}])
       assert.equal(read.parts.nodes?.nodes.length, 1)
       assert.equal(read.parts.nodes?.archive.length, 1)
       assert.equal(read.parts.nodes?.surfaceFloor, 2)
@@ -86,28 +86,24 @@ describe('factsSource', () => {
     })
 
     test('fills defaults for optional window and stats fields', () => {
-      const read = factsOf({
-        rev: 2,
-        parts: { requests: series(2), nodes: { nodes: [], archive: [] }, files: { fileOps: [] }, commands: { commands: [], commandStats: { runs: 1 } } },
-        missing: [42, 'nodes'],
-      })
+      const read = factsOf({rev: 2, parts: {requests: series(2), nodes: {nodes: [], archive: []}, files: {fileOps: []}, commands: {commands: [], commandStats: {runs: 1}}}, missing: [42, 'nodes']})
       assert.ok(read !== null)
       assert.equal(read.parts.requests?.length, 1)
       assert.equal(read.parts.nodes?.droppedNodes, 0)
       assert.equal(read.parts.nodes?.surfaceFloor, undefined)
       assert.equal(read.parts.files?.fileOpsFloor, undefined)
       assert.equal(read.parts.commands?.commandsFloor, undefined)
-      assert.deepEqual(read.parts.commands?.commandStats, { runs: 1, failed: 0, ms: 0, bg: 0 })
-      const partial = factsOf({ rev: 1, parts: { commands: { commands: [], commandStats: { failed: 2 } } } })
-      assert.deepEqual(partial?.parts.commands?.commandStats, { runs: 0, failed: 2, ms: 0, bg: 0 })
+      assert.deepEqual(read.parts.commands?.commandStats, {runs: 1, failed: 0, ms: 0, bg: 0})
+      const partial = factsOf({rev: 1, parts: {commands: {commands: [], commandStats: {failed: 2}}}})
+      assert.deepEqual(partial?.parts.commands?.commandStats, {runs: 0, failed: 2, ms: 0, bg: 0})
       assert.deepEqual(read.missing, ['nodes'])
-      const bare = factsOf({ rev: 1, parts: { series: [] } })
+      const bare = factsOf({rev: 1, parts: {series: []}})
       assert.ok(bare !== null)
       assert.equal(bare.parts.head, undefined)
     })
 
     test('a command part without stats or floors decodes to bare rows', () => {
-      const read = factsOf({ rev: 1, parts: { commands: { commands: [{ seq: 1, time: T0, tool: 'bash', cmd: 'ls', start: T0, status: 'completed', err: false }] } } })
+      const read = factsOf({rev: 1, parts: {commands: {commands: [{seq: 1, time: T0, tool: 'bash', cmd: 'ls', start: T0, status: 'completed', err: false}]}}})
       assert.ok(read !== null)
       assert.equal(read.parts.commands?.commands.length, 1)
       assert.equal(read.parts.commands?.commandsFloor, undefined)
@@ -121,11 +117,11 @@ describe('factsSource', () => {
           head: 'nope',
           series: 'bad',
           recent: 'bad',
-          nodes: { nodes: 1, archive: [] },
-          files: { fileOps: 3 },
-          commands: { commands: 'x', commandStats: 'y' },
+          nodes: {nodes: 1, archive: []},
+          files: {fileOps: 3},
+          commands: {commands: 'x', commandStats: 'y'},
           spans: {},
-          brief: [null, { seq: 'x' }, { seq: 4 }, { seq: 5, cat: 'tool', opener: 'bad', response: { seq: 6, cat: 4 }, inputs: [null] }],
+          brief: [null, {seq: 'x'}, {seq: 4}, {seq: 5, cat: 'tool', opener: 'bad', response: {seq: 6, cat: 4}, inputs: [null]}],
         },
       })
       assert.ok(read !== null)
@@ -143,22 +139,22 @@ describe('factsSource', () => {
       assert.equal(read.parts.brief?.[1].opener, undefined)
       assert.equal(read.parts.brief?.[1].response, undefined)
       assert.deepEqual(read.parts.brief?.[1].inputs, [])
-      assert.equal(factsOf({ rev: 1, parts: { brief: 'bad' } })?.parts.brief, undefined)
+      assert.equal(factsOf({rev: 1, parts: {brief: 'bad'}})?.parts.brief, undefined)
     })
 
     test('a recent window needs both its requests and its events to decode', () => {
-      const rows = [{ seq: 3, time: 1, total: 9, system: 1, tools: 2, user: 1, inject: 0, assistant: 2, tool: 3 }]
-      const events = [{ seq: 2, time: T0, kind: 'compaction' }]
-      const read = factsOf({ rev: 1, parts: { recent: { requests: rows, events } } })
+      const rows = [{seq: 3, time: 1, total: 9, system: 1, tools: 2, user: 1, inject: 0, assistant: 2, tool: 3}]
+      const events = [{seq: 2, time: T0, kind: 'compaction'}]
+      const read = factsOf({rev: 1, parts: {recent: {requests: rows, events}}})
       assert.ok(read !== null)
       assert.deepEqual(read.parts.recent?.requests, rows)
       assert.deepEqual(read.parts.recent?.events, events)
-      const rowsOnly = factsOf({ rev: 1, parts: { recent: { requests: rows } } })
+      const rowsOnly = factsOf({rev: 1, parts: {recent: {requests: rows}}})
       assert.equal(rowsOnly?.parts.recent, undefined)
-      const eventsOnly = factsOf({ rev: 1, parts: { recent: { events } } })
+      const eventsOnly = factsOf({rev: 1, parts: {recent: {events}}})
       assert.equal(eventsOnly?.parts.recent, undefined)
-      const empty = factsOf({ rev: 1, parts: { recent: { requests: [], events: [] } } })
-      assert.deepEqual(empty?.parts.recent, { requests: [], events: [] })
+      const empty = factsOf({rev: 1, parts: {recent: {requests: [], events: []}}})
+      assert.deepEqual(empty?.parts.recent, {requests: [], events: []})
     })
   })
 
@@ -169,9 +165,9 @@ describe('factsSource', () => {
         async () => core(4),
         async part => {
           parts.push(part)
-          if (part === 'files') return { rev: 4, parts: { files: { fileOps: [] } } }
-          if (part === 'spans') return { rev: 4, parts: { spans: [] } }
-          return { rev: 4, parts: {} }
+          if (part === 'files') return {rev: 4, parts: {files: {fileOps: []}}}
+          if (part === 'spans') return {rev: 4, parts: {spans: []}}
+          return {rev: 4, parts: {}}
         },
       )
       store.subscribe(() => {})
@@ -183,7 +179,7 @@ describe('factsSource', () => {
       assert.equal(detail.requests.length, 1, 'the series fills requests until the full part lands')
       assert.equal(parts.length, 0, 'no collection is read before a card asks for it')
       store.ensurePart('files')
-      store.ensurePart('spans', { spansTail: 2000 })
+      store.ensurePart('spans', {spansTail: 2000})
       await until(() => parts.includes('files') && parts.includes('spans'), 'the explicit parts were never read')
       store.release()
     })
@@ -194,7 +190,7 @@ describe('factsSource', () => {
         async () => core(1),
         async (part, window) => {
           if (part === 'nodes') windows.push(window)
-          return { rev: 1, parts: { nodes: { nodes: [], archive: [], droppedNodes: 0 } } }
+          return {rev: 1, parts: {nodes: {nodes: [], archive: [], droppedNodes: 0}}}
         },
       )
       store.subscribe(() => {})
@@ -202,11 +198,11 @@ describe('factsSource', () => {
       await until(() => store.hasPayload, 'the core never landed')
       store.ensurePart('nodes', {})
       await until(() => windows.length === 1, 'the base window never fired')
-      for (const window of [{ requestsTail: 3 }, { nodesTail: 4 }, { eventsTail: 5 }, { filesTail: 6 }, { commandsTail: 7 }, { spansTail: 8 }]) {
+      for (const window of [{requestsTail: 3}, {nodesTail: 4}, {eventsTail: 5}, {filesTail: 6}, {commandsTail: 7}, {spansTail: 8}]) {
         store.ensurePart('nodes', window)
         await until(() => windows.length > 1, 'the changed window never fired')
       }
-      assert.deepEqual(windows, [{}, { requestsTail: 3 }, { nodesTail: 4 }, { eventsTail: 5 }, { filesTail: 6 }, { commandsTail: 7 }, { spansTail: 8 }])
+      assert.deepEqual(windows, [{}, {requestsTail: 3}, {nodesTail: 4}, {eventsTail: 5}, {filesTail: 6}, {commandsTail: 7}, {spansTail: 8}])
       store.release()
     })
 
@@ -215,22 +211,22 @@ describe('factsSource', () => {
       const store = storeOf(
         async () => core(2),
         async (part, window) => {
-          if (part !== 'spans') return { rev: 2, parts: {} }
+          if (part !== 'spans') return {rev: 2, parts: {}}
           windows.push(window)
-          return { rev: 2, parts: { spans: [{ kind: 'text', start: 1, end: 2 }] } }
+          return {rev: 2, parts: {spans: [{kind: 'text', start: 1, end: 2}]}}
         },
       )
       store.subscribe(() => {})
       store.request(2)
       await until(() => store.hasPayload, 'the core never landed')
-      store.ensurePart('spans', { spansTail: 600 })
+      store.ensurePart('spans', {spansTail: 600})
       await until(() => windows.length === 1, 'the narrow spans read never fired')
-      store.ensurePart('spans', { spansTail: 600 })
+      store.ensurePart('spans', {spansTail: 600})
       await new Promise(resolve => setTimeout(resolve, 10))
       assert.equal(windows.length, 1, 'the same window replays')
-      store.ensurePart('spans', { spansTail: 2000 })
+      store.ensurePart('spans', {spansTail: 2000})
       await until(() => windows.length === 2, 'the wider spans read never fired')
-      assert.deepEqual(windows, [{ spansTail: 600 }, { spansTail: 2000 }])
+      assert.deepEqual(windows, [{spansTail: 600}, {spansTail: 2000}])
       store.release()
     })
 
@@ -240,17 +236,17 @@ describe('factsSource', () => {
         async () => core(2),
         async part => {
           calls.push(part)
-          if (part === 'nodes') return { rev: 2, parts: { nodes: { nodes: [{ seq: 2, cat: 'user', tokens: 1 }], archive: [], droppedNodes: 0 } } }
-          if (part === 'requests') return { rev: 2, parts: { requests: [{ seq: 2, time: T0, system: 1, tools: 0, user: 0, inject: 0, assistant: 0, tool: 0, total: 1 }] } }
-          return { rev: 2, parts: {} }
+          if (part === 'nodes') return {rev: 2, parts: {nodes: {nodes: [{seq: 2, cat: 'user', tokens: 1}], archive: [], droppedNodes: 0}}}
+          if (part === 'requests') return {rev: 2, parts: {requests: [{seq: 2, time: T0, system: 1, tools: 0, user: 0, inject: 0, assistant: 0, tool: 0, total: 1}]}}
+          return {rev: 2, parts: {}}
         },
       )
       store.subscribe(() => {})
       store.request(2)
       await until(() => store.hasPayload, 'the core never landed')
-      store.ensurePart('nodes', { nodesTail: 10 })
+      store.ensurePart('nodes', {nodesTail: 10})
       await until(() => store.getSnapshot().detail?.nodes.length === 1, 'the nodes part never merged')
-      store.ensurePart('nodes', { nodesTail: 10 })
+      store.ensurePart('nodes', {nodesTail: 10})
       store.ensurePart('requests')
       await until(() => store.getSnapshot().detail?.requests[0]?.system === 1, 'the full requests part never replaced the series')
       assert.equal(calls.filter(part => part === 'nodes').length, 1, 'a fetched part is not fetched twice for the same revision')
@@ -264,7 +260,7 @@ describe('factsSource', () => {
           coreReads++
           return core(coreReads === 1 ? 2 : 3)
         },
-        async () => ({ rev: 3, parts: { nodes: { nodes: [{ seq: 3, cat: 'user', tokens: 1 }], archive: [], droppedNodes: 0 } } }),
+        async () => ({rev: 3, parts: {nodes: {nodes: [{seq: 3, cat: 'user', tokens: 1}], archive: [], droppedNodes: 0}}}),
       )
       store.subscribe(() => {})
       store.request(2)
@@ -281,7 +277,7 @@ describe('factsSource', () => {
         async () => core(rev),
         async part => {
           partCalls.push(part)
-          return { rev, parts: {}, missing: part === 'commands' ? ['commands'] : undefined }
+          return {rev, parts: {}, missing: part === 'commands' ? ['commands'] : undefined}
         },
       )
       store.subscribe(() => {})
@@ -299,7 +295,7 @@ describe('factsSource', () => {
 
     test('a core read without head or series still yields an empty base', async () => {
       const store = storeOf(
-        async () => ({ rev: 1, live: true, parts: {} }),
+        async () => ({rev: 1, live: true, parts: {}}),
         async () => null,
       )
       store.subscribe(() => {})
@@ -315,7 +311,7 @@ describe('factsSource', () => {
     test('a command part without floors or stats merges as bare rows', async () => {
       const store = storeOf(
         async () => core(1),
-        async () => ({ rev: 1, parts: { commands: { commands: [{ seq: 1, time: T0, tool: 'bash', cmd: 'ls', start: T0, status: 'completed', err: false }] } } }),
+        async () => ({rev: 1, parts: {commands: {commands: [{seq: 1, time: T0, tool: 'bash', cmd: 'ls', start: T0, status: 'completed', err: false}]}}}),
       )
       store.subscribe(() => {})
       store.request(1)
@@ -329,13 +325,13 @@ describe('factsSource', () => {
     test('merges every collection part with its floor watermarks', async () => {
       let filesFloor: number | undefined = 2
       const store = storeOf(
-        async () => ({ rev: 1, live: true, parts: { head: head(1) as never } }),
+        async () => ({rev: 1, live: true, parts: {head: head(1) as never}}),
         async part => {
-          if (part === 'events') return { rev: 1, parts: { events: [{ seq: 1, time: T0, kind: 'inject', form: 'context' }] } }
-          if (part === 'files') return { rev: 1, parts: { files: { fileOps: [], ...(filesFloor === undefined ? {} : { fileOpsFloor: filesFloor }) } } }
-          if (part === 'commands') return { rev: 1, parts: { commands: { commands: [], commandsFloor: 3, commandStats: { runs: 2, failed: 0, ms: 1, bg: 0 } } } }
-          if (part === 'spans') return { rev: 1, parts: { spans: [{ kind: 'text', start: 1, end: 2 }] } }
-          return { rev: 1, parts: { nodes: { nodes: [{ seq: 1, cat: 'user', tokens: 1 }], archive: [], droppedNodes: 0, surfaceFloor: 5, archiveFloor: 4 } } }
+          if (part === 'events') return {rev: 1, parts: {events: [{seq: 1, time: T0, kind: 'inject', form: 'context'}]}}
+          if (part === 'files') return {rev: 1, parts: {files: {fileOps: [], ...(filesFloor === undefined ? {} : {fileOpsFloor: filesFloor})}}}
+          if (part === 'commands') return {rev: 1, parts: {commands: {commands: [], commandsFloor: 3, commandStats: {runs: 2, failed: 0, ms: 1, bg: 0}}}}
+          if (part === 'spans') return {rev: 1, parts: {spans: [{kind: 'text', start: 1, end: 2}]}}
+          return {rev: 1, parts: {nodes: {nodes: [{seq: 1, cat: 'user', tokens: 1}], archive: [], droppedNodes: 0, surfaceFloor: 5, archiveFloor: 4}}}
         },
       )
       store.subscribe(() => {})
@@ -352,7 +348,7 @@ describe('factsSource', () => {
       assert.equal(detail.surfaceFloor, 5)
       assert.equal(detail.archiveFloor, 4)
       filesFloor = undefined
-      store.ensurePart('files', { filesTail: 10 })
+      store.ensurePart('files', {filesTail: 10})
       await until(() => store.getSnapshot().detail?.fileOpsFloor === undefined, 'a replacement without the watermark clears the carried one')
     })
 
@@ -370,7 +366,7 @@ describe('factsSource', () => {
       await until(() => store.hasPayload, 'the core never landed')
       store.ensurePart('nodes')
       store.release()
-      release({ rev: 1, parts: { nodes: { nodes: [{ seq: 1, cat: 'user', tokens: 1 }], archive: [], droppedNodes: 0 } } })
+      release({rev: 1, parts: {nodes: {nodes: [{seq: 1, cat: 'user', tokens: 1}], archive: [], droppedNodes: 0}}})
       await new Promise(resolve => setTimeout(resolve, 10))
       assert.equal(store.getSnapshot().detail, null, 'a part from a released generation is dropped')
       const nullStore = storeOf(
@@ -394,7 +390,7 @@ describe('factsSource', () => {
           async () => {
             attempts++
             if (attempts <= 2) throw new Error('offline')
-            return { rev: 1, parts: { nodes: { nodes: [{ seq: 1, cat: 'user', tokens: 1 }], archive: [], droppedNodes: 0 } } }
+            return {rev: 1, parts: {nodes: {nodes: [{seq: 1, cat: 'user', tokens: 1}], archive: [], droppedNodes: 0}}}
           },
         )
         store.subscribe(() => {})
@@ -463,7 +459,7 @@ describe('factsSource', () => {
         store.ensurePart('nodes')
         await vi.advanceTimersByTimeAsync(0)
         assert.equal(attempts, 1)
-        store.ensurePart('nodes', { nodesTail: 5 })
+        store.ensurePart('nodes', {nodesTail: 5})
         await vi.advanceTimersByTimeAsync(0)
         assert.equal(attempts, 2, 'the changed window read once without stacking a timer')
         await vi.advanceTimersByTimeAsync(1_000)
@@ -512,7 +508,7 @@ describe('factsSource', () => {
           async () => {
             attempts++
             if (attempts === 1) throw new Error('offline')
-            return { rev: 1, parts: { nodes: { nodes: [{ seq: 1, cat: 'user', tokens: 1 }], archive: [], droppedNodes: 0 } } }
+            return {rev: 1, parts: {nodes: {nodes: [{seq: 1, cat: 'user', tokens: 1}], archive: [], droppedNodes: 0}}}
           },
         )
         store.subscribe(() => {})
@@ -535,7 +531,7 @@ describe('factsSource', () => {
       vi.useFakeTimers()
       try {
         let calls = 0
-        const legacy = { rev: 1, requests: [], events: [], nodes: [], droppedNodes: 0, archive: [] }
+        const legacy = {rev: 1, requests: [], events: [], nodes: [], droppedNodes: 0, archive: []}
         const store = storeOf(
           async () => core(1),
           async () => {
@@ -559,14 +555,14 @@ describe('factsSource', () => {
 
     test('a slim core series automatically pulls the full requests part', async () => {
       const calls: FactPart[] = []
-      const slim = { seq: 1, time: 1, total: 5, turn: 1, step: 0 }
-      const full = { ...slim, system: 1, tools: 2, user: 1, inject: 0, assistant: 1, tool: 0 }
+      const slim = {seq: 1, time: 1, total: 5, turn: 1, step: 0}
+      const full = {...slim, system: 1, tools: 2, user: 1, inject: 0, assistant: 1, tool: 0}
       const store = storeOf(
-        async () => ({ rev: 1, live: true, parts: { head: head(1) as never, series: [slim as never] } }),
+        async () => ({rev: 1, live: true, parts: {head: head(1) as never, series: [slim as never]}}),
         async part => {
           calls.push(part)
-          if (part === 'requests') return { rev: 1, parts: { requests: [full as never] } }
-          return { rev: 1, parts: {} }
+          if (part === 'requests') return {rev: 1, parts: {requests: [full as never]}}
+          return {rev: 1, parts: {}}
         },
       )
       store.subscribe(() => {})
@@ -578,14 +574,14 @@ describe('factsSource', () => {
     })
 
     test('a transient core failure falls back once and keeps the facts path armed', async () => {
-      const legacyDetail: ContextTimelineDetail = { rev: 1, requests: [{ seq: 1, time: 1, total: 1 }] as never, events: [], nodes: [], droppedNodes: 0, archive: [] }
+      const legacyDetail: ContextTimelineDetail = {rev: 1, requests: [{seq: 1, time: 1, total: 1}] as never, events: [], nodes: [], droppedNodes: 0, archive: []}
       let coreCalls = 0
       let legacyReads = 0
       const store = legacyStoreOf(
         async () => {
           coreCalls++
           if (coreCalls === 1) throw new RouteError('offline', 500)
-          return { rev: 1, live: true, parts: { head: head(1) as never, series: series(1) as never } }
+          return {rev: 1, live: true, parts: {head: head(1) as never, series: series(1) as never}}
         },
         async () => {
           legacyReads++
@@ -728,7 +724,7 @@ describe('factsSource', () => {
         async () => core(1),
         async () => {
           if (fail) throw new Error('part offline')
-          return { rev: 1, parts: { nodes: { nodes: [{ seq: 1, cat: 'user', tokens: 1 }], archive: [], droppedNodes: 0 } } }
+          return {rev: 1, parts: {nodes: {nodes: [{seq: 1, cat: 'user', tokens: 1}], archive: [], droppedNodes: 0}}}
         },
       )
       store.subscribe(() => {})
@@ -748,42 +744,31 @@ describe('factsSource', () => {
     })
 
     test('facts bytes count the merged collections', () => {
-      const detail: ContextTimelineDetail = { rev: 1, requests: [{ seq: 1, time: T0, total: 1 } as never], events: [], nodes: [], droppedNodes: 0, archive: [], fileOps: [], commands: [], spans: [] }
+      const detail: ContextTimelineDetail = {rev: 1, requests: [{seq: 1, time: T0, total: 1} as never], events: [], nodes: [], droppedNodes: 0, archive: [], fileOps: [], commands: [], spans: []}
       assert.equal(detailBytesOf(detail), WIRE_BYTES.base + WIRE_BYTES.request)
     })
   })
 
   describe('makeFactsFetchers over HTTP', () => {
     test('posts core and part requests with the expected bodies and decodes both shapes', async () => {
-      const requests: { url: string; body: Record<string, unknown> }[] = []
-      vi.stubGlobal('fetch', async (input: unknown, init?: { body?: string }) => {
+      const requests: {url: string; body: Record<string, unknown>}[] = []
+      vi.stubGlobal('fetch', async (input: unknown, init?: {body?: string}) => {
         const url = String(input)
         const body = JSON.parse(init?.body ?? '{}') as Record<string, unknown>
-        requests.push({ url, body })
+        requests.push({url, body})
         if (body.parts !== undefined && Array.isArray(body.parts) && (body.parts as string[]).includes('head'))
-          return { ok: true, status: 200, json: async () => factsResponse(5, { head: head(5), series: series(5) }) }
+          return {ok: true, status: 200, json: async () => factsResponse(5, {head: head(5), series: series(5)})}
         if (body.part !== undefined) {
           return {
             ok: true,
             status: 200,
             json: async () => ({
               ok: true,
-              value: {
-                rev: 5,
-                live: true,
-                part: body.part,
-                rows: [],
-                first: 0,
-                last: -1,
-                total: 0,
-                atStart: true,
-                atEnd: true,
-                ...(body.beforeSeq === undefined ? {} : { beforeSeq: body.beforeSeq }),
-              },
+              value: {rev: 5, live: true, part: body.part, rows: [], first: 0, last: -1, total: 0, atStart: true, atEnd: true, ...(body.beforeSeq === undefined ? {} : {beforeSeq: body.beforeSeq})},
             }),
           }
         }
-        return { ok: true, status: 200, json: async () => factsResponse(5, { nodes: { nodes: [], archive: [], droppedNodes: 0 } }) }
+        return {ok: true, status: 200, json: async () => factsResponse(5, {nodes: {nodes: [], archive: [], droppedNodes: 0}})}
       })
       const fetchers = makeFactsFetchers('s1')
       assert.ok(fetchers !== undefined)
@@ -791,19 +776,19 @@ describe('factsSource', () => {
       const core = await fetchers.core()
       assert.ok(core !== null && 'parts' in core)
       assert.equal(requests[0]?.url, 'api/dsh-context/facts')
-      assert.deepEqual(requests[0]?.body, { sessionId: 's1', parts: ['head', 'series', 'systemArchive'] })
-      const part = await fetchers.part('nodes', { nodesTail: 10 })
+      assert.deepEqual(requests[0]?.body, {sessionId: 's1', parts: ['head', 'series', 'systemArchive']})
+      const part = await fetchers.part('nodes', {nodesTail: 10})
       assert.equal(part !== null, true)
-      assert.deepEqual(requests[1]?.body, { sessionId: 's1', parts: ['nodes'], window: { nodesTail: 10 } })
-      const history = await fetchers.history?.('requests', { beforeSeq: 5 }, 100)
+      assert.deepEqual(requests[1]?.body, {sessionId: 's1', parts: ['nodes'], window: {nodesTail: 10}})
+      const history = await fetchers.history?.('requests', {beforeSeq: 5}, 100)
       assert.equal(history?.total, 0)
-      assert.deepEqual(requests[2]?.body, { sessionId: 's1', part: 'requests', beforeSeq: 5, limit: 100 })
+      assert.deepEqual(requests[2]?.body, {sessionId: 's1', part: 'requests', beforeSeq: 5, limit: 100})
       await fetchers.history?.('events')
-      assert.deepEqual(requests[3]?.body, { sessionId: 's1', part: 'events' })
-      await fetchers.history?.('nodes', { beforeIndex: 5 })
-      assert.deepEqual(requests[4]?.body, { sessionId: 's1', part: 'nodes', beforeIndex: 5 })
+      assert.deepEqual(requests[3]?.body, {sessionId: 's1', part: 'events'})
+      await fetchers.history?.('nodes', {beforeIndex: 5})
+      assert.deepEqual(requests[4]?.body, {sessionId: 's1', part: 'nodes', beforeIndex: 5})
       await fetchers.history?.('files', undefined, 200, 42)
-      assert.deepEqual(requests[5]?.body, { sessionId: 's1', part: 'files', limit: 200, knownTotal: 42 })
+      assert.deepEqual(requests[5]?.body, {sessionId: 's1', part: 'files', limit: 200, knownTotal: 42})
     })
   })
 })
@@ -817,10 +802,10 @@ describe('invalidation', () => {
       })
       try {
         invalidate('overview')
-        invalidate('sessions', { revision: 4 })
-        invalidate('heads', { sessionId: 's1' })
-        invalidate('pricing', { sessionId: 's1', revision: 2 })
-        assert.deepEqual(seen, [{ kind: 'overview' }, { kind: 'sessions', revision: 4 }, { kind: 'heads', sessionId: 's1' }, { kind: 'pricing', sessionId: 's1', revision: 2 }])
+        invalidate('sessions', {revision: 4})
+        invalidate('heads', {sessionId: 's1'})
+        invalidate('pricing', {sessionId: 's1', revision: 2})
+        assert.deepEqual(seen, [{kind: 'overview'}, {kind: 'sessions', revision: 4}, {kind: 'heads', sessionId: 's1'}, {kind: 'pricing', sessionId: 's1', revision: 2}])
       } finally {
         off()
         resetInvalidations()

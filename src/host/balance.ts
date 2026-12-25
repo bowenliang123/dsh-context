@@ -1,8 +1,8 @@
-import type { Context } from '@deepseek-ai/cordis'
-import { amountOf } from '../shared/decode'
-import type { PlatformBalance, PlatformBalanceEntry } from '../shared/types'
-import { mountPostRoute, reply } from './postRoute'
-import { asRecord } from './record'
+import type {Context} from '@deepseek-ai/cordis'
+import {amountOf} from '../shared/decode'
+import type {PlatformBalance, PlatformBalanceEntry} from '../shared/types'
+import {mountPostRoute, reply} from './postRoute'
+import {asRecord} from './record'
 
 export const BALANCE_ROUTE = '/api/dsh-context/balance'
 
@@ -15,7 +15,7 @@ const PUBLIC_BASE_URL = 'https://api.deepseek.com'
 const FETCH_TIMEOUT_MS = 10_000
 
 interface SettingsHostFace {
-  describe?(options?: { redactSecrets?: boolean }): unknown
+  describe?(options?: {redactSecrets?: boolean}): unknown
 }
 
 interface LlmHostFace {
@@ -23,11 +23,11 @@ interface LlmHostFace {
 }
 
 interface CredentialsHostFace {
-  resolve?(ref: string): Promise<{ value?: unknown } | undefined>
+  resolve?(ref: string): Promise<{value?: unknown} | undefined>
 }
 
 interface AccountHostFace {
-  getBalance?(client: { version: string; locale: string; timezoneOffsetSeconds: number }): Promise<unknown>
+  getBalance?(client: {version: string; locale: string; timezoneOffsetSeconds: number}): Promise<unknown>
 }
 
 interface DeepSeekFacts {
@@ -69,7 +69,7 @@ function deepseekRowsOf(ctx: Context): DeepSeekRow[] {
   if (typeof settings?.describe !== 'function') return []
   let rows: unknown
   try {
-    rows = settings.describe({ redactSecrets: true })
+    rows = settings.describe({redactSecrets: true})
   } catch {
     return []
   }
@@ -94,7 +94,7 @@ function deepseekRowsOf(ctx: Context): DeepSeekRow[] {
     const apiKeyEnv = value.apiKeyEnv
     if (typeof apiKeyEnv !== 'string' || apiKeyEnv === '') continue
     const baseURL = value.baseURL
-    deepseekRows.push({ apiKeyEnv, baseURL: typeof baseURL === 'string' && baseURL !== '' ? baseURL : undefined })
+    deepseekRows.push({apiKeyEnv, baseURL: typeof baseURL === 'string' && baseURL !== '' ? baseURL : undefined})
   }
   return deepseekRows
 }
@@ -118,7 +118,7 @@ async function resolveFacts(ctx: Context): Promise<DeepSeekFacts | null> {
   for (const row of deepseekRowsOf(ctx)) {
     if (tried.has(row.apiKeyEnv)) continue
     tried.add(row.apiKeyEnv)
-    let hit: { value?: unknown } | undefined
+    let hit: {value?: unknown} | undefined
     try {
       hit = await resolve(row.apiKeyEnv)
     } catch {
@@ -126,7 +126,7 @@ async function resolveFacts(ctx: Context): Promise<DeepSeekFacts | null> {
     }
     const apiKey = typeof hit?.value === 'string' ? hit.value : ''
     if (apiKey === '') continue
-    return { baseUrl: platformRootOf(row.baseURL), apiKey }
+    return {baseUrl: platformRootOf(row.baseURL), apiKey}
   }
   return null
 }
@@ -144,12 +144,12 @@ export function balanceOfPayload(value: unknown): PlatformBalance | null {
       const granted = amountOf(entry.granted_balance)
       const toppedUp = amountOf(entry.topped_up_balance)
       if (typeof currency !== 'string' || currency === '' || granted === null || toppedUp === null) continue
-      balances.push({ currency, total: granted + toppedUp, granted, toppedUp })
+      balances.push({currency, total: granted + toppedUp, granted, toppedUp})
     } catch {
       continue
     }
   }
-  return balances.length > 0 ? { isAvailable: data.is_available === true, balances } : null
+  return balances.length > 0 ? {isAvailable: data.is_available === true, balances} : null
 }
 
 function walletAmountsOf(rows: unknown): Map<string, number> | null {
@@ -183,9 +183,9 @@ export function accountBalanceOf(value: unknown): PlatformBalance | null {
   const balances = currencies.map(currency => {
     const grantedAmount = granted.get(currency) ?? 0
     const toppedUpAmount = toppedUp.get(currency) ?? 0
-    return { currency, total: grantedAmount + toppedUpAmount, granted: grantedAmount, toppedUp: toppedUpAmount }
+    return {currency, total: grantedAmount + toppedUpAmount, granted: grantedAmount, toppedUp: toppedUpAmount}
   })
-  return balances.length > 0 ? { isAvailable: balances.some(entry => entry.total > 0), balances } : null
+  return balances.length > 0 ? {isAvailable: balances.some(entry => entry.total > 0), balances} : null
 }
 
 type BalanceFetcher = (url: string, init: RequestInit) => Promise<Response>
@@ -211,10 +211,7 @@ async function readBalance(facts: DeepSeekFacts): Promise<PlatformBalance | null
   const promise = (async () => {
     let value: PlatformBalance | null = null
     try {
-      const response = await fetcher(`${facts.baseUrl}/user/balance`, {
-        headers: { accept: 'application/json', authorization: `Bearer ${facts.apiKey}` },
-        signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-      })
+      const response = await fetcher(`${facts.baseUrl}/user/balance`, {headers: {accept: 'application/json', authorization: `Bearer ${facts.apiKey}`}, signal: AbortSignal.timeout(FETCH_TIMEOUT_MS)})
       if (response.ok) value = balanceOfPayload(await response.json())
     } catch {}
     return value
@@ -232,7 +229,7 @@ async function readAccountBalance(ctx: Context, version: string): Promise<Platfo
     const account = ctx.get('deepseekAccount') as AccountHostFace | undefined
     const getBalance = typeof account?.getBalance === 'function' ? account.getBalance.bind(account) : undefined
     if (getBalance === undefined) return null
-    return accountBalanceOf(await getBalance({ version, locale: 'en', timezoneOffsetSeconds: 0 }))
+    return accountBalanceOf(await getBalance({version, locale: 'en', timezoneOffsetSeconds: 0}))
   } catch {
     return null
   }
@@ -251,7 +248,7 @@ export function watchBalanceChannel(ctx: Context, version = '0.0.0'): void {
     label: 'dsh-context: balance route',
     handler: () => async (): Promise<Response> => {
       const [account, api] = await Promise.all([readAccountBalance(ctx, version), readApiBalance(ctx)])
-      return reply({ ok: true, value: { account, api } })
+      return reply({ok: true, value: {account, api}})
     },
   })
 }

@@ -1,22 +1,22 @@
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactElement, type UIEvent } from 'react'
-import type { Category, ContextEventRecord, RequestRecord } from '../../shared/types'
-import { lruTouch, lruTrim } from '../boundedCache'
-import { CATS } from '../categories'
-import { bandsMaximaOf, deltaBandsOf, deltaTotalsOf, dnaBaseLabel, type DeltaMaxima, type DnaDelta, type TimelineBand } from '../dna'
-import { clampSpacerScroll, containHorizontalOverscroll, wheelScrollHorizontally } from '../overscroll'
-import { scrollToPos } from '../revealScroll'
-import { metricCeilingOf, metricMaxOf, metricValueOf, type TimelineMetric } from '../timelineMetric'
-import type { ViewKit } from '../viewkit'
-import { DnaBar, DnaDeltaBar, DnaHighlights, RISE_CLASS, STAGGER_CAP } from './timelineDnaBars'
-import { MetricAxis } from './timelineMetricAxis'
-import { MetricCurve } from './timelineMetricCurve'
-import { TimelineMilestoneBand } from './timelineMilestoneBand'
-import { bandItemsOf, milestonesOf, type MilestoneBandItem } from './timelineMilestones'
-import { milestoneLabel, milestoneTipRows } from './timelineMilestoneText'
-import { preprocessTimeline, riseKeyOf, TURN_FILLS, timelineMaxima, timelineTipRows, turnStepsOf } from './timelineModel'
-import { BAR_GAP, BAR_W, TIMELINE_WINDOW_MIN, WINDOW_HYSTERESIS_BARS, WINDOW_OVERSCAN_BARS, initialBarWindow, nextBarWindow, windowPads, windowRangeFor, type BarWindow } from './timelineWindow'
-import { placeTip } from './tip'
-import { useElementSize } from './useElementMetrics'
+import {memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactElement, type UIEvent} from 'react'
+import type {Category, ContextEventRecord, RequestRecord} from '../../shared/types'
+import {lruTouch, lruTrim} from '../boundedCache'
+import {CATS} from '../categories'
+import {bandsMaximaOf, deltaBandsOf, deltaTotalsOf, dnaBaseLabel, type DeltaMaxima, type DnaDelta, type TimelineBand} from '../dna'
+import {clampSpacerScroll, containHorizontalOverscroll, wheelScrollHorizontally} from '../overscroll'
+import {scrollToPos} from '../revealScroll'
+import {metricCeilingOf, metricMaxOf, metricValueOf, type TimelineMetric} from '../timelineMetric'
+import type {ViewKit} from '../viewkit'
+import {DnaBar, DnaDeltaBar, DnaHighlights, RISE_CLASS, STAGGER_CAP} from './timelineDnaBars'
+import {MetricAxis} from './timelineMetricAxis'
+import {MetricCurve} from './timelineMetricCurve'
+import {TimelineMilestoneBand} from './timelineMilestoneBand'
+import {bandItemsOf, milestonesOf, type MilestoneBandItem} from './timelineMilestones'
+import {milestoneLabel, milestoneTipRows} from './timelineMilestoneText'
+import {preprocessTimeline, riseKeyOf, TURN_FILLS, timelineMaxima, timelineTipRows, turnStepsOf} from './timelineModel'
+import {BAR_GAP, BAR_W, TIMELINE_WINDOW_MIN, WINDOW_HYSTERESIS_BARS, WINDOW_OVERSCAN_BARS, initialBarWindow, nextBarWindow, windowPads, windowRangeFor, type BarWindow} from './timelineWindow'
+import {placeTip} from './tip'
+import {useElementSize} from './useElementMetrics'
 
 export const RISE_CAP = 200
 
@@ -42,21 +42,21 @@ export interface TimelineChartProps {
   dna?: TimelineBand[][] | null
   dnaAt?: ((seq: number) => TimelineBand[]) | null
   deltaMaxima?: DeltaMaxima | null
-  onPickBand?: (seq: number, band: { key: string; cat: Category | 'system' | 'tools' }) => void
+  onPickBand?: (seq: number, band: {key: string; cat: Category | 'system' | 'tools'}) => void
   onSelect: (seq: number | null) => void
   onHover: (seq: number | null) => void
   onHoverTurn: (turn: number | null) => void
-  hoverLock?: { current: number }
+  hoverLock?: {current: number}
   onPickTurn: (turn: number) => void
   onFocusTurnHandled: () => void
   onFocusSeqHandled: () => void
 }
 
 export function makeTimelineChart(kit: ViewKit): (props: TimelineChartProps) => ReactElement {
-  const { t, fmt, catLabel } = kit
+  const {t, fmt, catLabel} = kit
 
   const centerBar = (el: HTMLDivElement, idx: number): void => {
-    scrollToPos(el, { left: Math.max(0, idx * (BAR_W + BAR_GAP) + BAR_W / 2 - el.clientWidth / 2) })
+    scrollToPos(el, {left: Math.max(0, idx * (BAR_W + BAR_GAP) + BAR_W / 2 - el.clientWidth / 2)})
   }
 
   const CHART_H = 112
@@ -88,26 +88,26 @@ export function makeTimelineChart(kit: ViewKit): (props: TimelineChartProps) => 
     dnaDelta: DnaDelta | null
     dnaScale: number | undefined
     onDnaHit: (key: string | null) => void
-    onPickBand?: (seq: number, band: { key: string; cat: Category | 'system' | 'tools' }) => void
+    onPickBand?: (seq: number, band: {key: string; cat: Category | 'system' | 'tools'}) => void
     onSelect: (seq: number | null) => void
     onHover: (seq: number | null) => void
   }
 
   const ChartBar = memo((props: ChartBarProps): ReactElement => {
     kit.useLocaleTick()
-    const { req } = props
+    const {req} = props
     const deltaBar = props.deltaScale !== undefined
-    const enterStyle = { '--lc-i': Math.min(props.enterIndex, STAGGER_CAP) } as CSSProperties
+    const enterStyle = {'--lc-i': Math.min(props.enterIndex, STAGGER_CAP)} as CSSProperties
     const riseCls = props.rise ? RISE_CLASS : ''
-    const label = req.stepCount !== undefined && req.stepCount > 1 ? t('tip.turn', { t: req.turn ?? 0, n: req.stepCount }) : t('browser.stepAt', { t: req.turn ?? 0, s: req.step ?? 0 })
+    const label = req.stepCount !== undefined && req.stepCount > 1 ? t('tip.turn', {t: req.turn ?? 0, n: req.stepCount}) : t('browser.stepAt', {t: req.turn ?? 0, s: req.step ?? 0})
     return (
       <div
         className={`lc-bar hover:bg-(--dsw-alias-interactive-bg-hover)${props.selected ? ' lc-bar-selected' : ''}${props.hovered ? ' lc-bar-hovered' : ''}${props.inTurn ? ' lc-bar-in-turn' : ''}`}
         data-seq={req.seq}
-        style={{ width: `${BAR_W}px` }}
+        style={{width: `${BAR_W}px`}}
         role="button"
         tabIndex={0}
-        aria-label={`${label} · ${t('tip.total', { n: fmt(req.total) })}`}
+        aria-label={`${label} · ${t('tip.total', {n: fmt(req.total)})}`}
         aria-pressed={props.selected}
         onClick={() => {
           props.onSelect(props.selected ? null : req.seq)
@@ -143,11 +143,11 @@ export function makeTimelineChart(kit: ViewKit): (props: TimelineChartProps) => 
             />
           )
         ) : deltaBar ? (
-          <div className={`lc-bar-up${riseCls}`} style={{ bottom: 0, ...enterStyle }}>
+          <div className={`lc-bar-up${riseCls}`} style={{bottom: 0, ...enterStyle}}>
             {CATS.map(c => {
               const d = req[c.key] || 0
               if (d <= 0) return null
-              return <div key={c.key} data-cat={c.key} className="lc-cat-seg" style={{ height: `${Math.max(1, Math.round(d * (props.deltaScale as number)))}px`, background: c.color }} />
+              return <div key={c.key} data-cat={c.key} className="lc-cat-seg" style={{height: `${Math.max(1, Math.round(d * (props.deltaScale as number)))}px`, background: c.color}} />
             })}
           </div>
         ) : (
@@ -155,7 +155,7 @@ export function makeTimelineChart(kit: ViewKit): (props: TimelineChartProps) => 
             {CATS.map(c => {
               const v = req[c.key] || 0
               if (!v) return null
-              return <div key={c.key} data-cat={c.key} className="lc-cat-seg" style={{ height: `${Math.max(1, Math.round((v / props.maxTotal) * CHART_H))}px`, background: c.color }} />
+              return <div key={c.key} data-cat={c.key} className="lc-cat-seg" style={{height: `${Math.max(1, Math.round((v / props.maxTotal) * CHART_H))}px`, background: c.color}} />
             })}
           </div>
         )}
@@ -209,9 +209,9 @@ export function makeTimelineChart(kit: ViewKit): (props: TimelineChartProps) => 
     useEffect(() => {
       setLocalHover(prev => (prev === null || props.hoveredSeq === prev ? prev : null))
     }, [props.hoveredSeq])
-    const { requests, focus } = useMemo(() => preprocessTimeline(props.requests, delta, dnaOn ? null : props.focusCat), [props.requests, delta, props.focusCat, dnaOn])
+    const {requests, focus} = useMemo(() => preprocessTimeline(props.requests, delta, dnaOn ? null : props.focusCat), [props.requests, delta, props.focusCat, dnaOn])
     const metricRows = useMemo(() => (delta ? preprocessTimeline(props.requests, false, dnaOn ? null : props.focusCat).requests : requests), [props.requests, delta, props.focusCat, dnaOn, requests])
-    const bandStore = useMemo(() => ({ bands: new Map<number, TimelineBand[]>(), deltas: new Map<number, DnaDelta>() }), [dnaAt, dnaArray])
+    const bandStore = useMemo(() => ({bands: new Map<number, TimelineBand[]>(), deltas: new Map<number, DnaDelta>()}), [dnaAt, dnaArray])
     const bandAt = useCallback(
       (idx: number): TimelineBand[] => {
         const seq = requests[idx].seq
@@ -274,7 +274,7 @@ export function makeTimelineChart(kit: ViewKit): (props: TimelineChartProps) => 
         } else if (req.total > total) total = req.total
       }
       const metricMax = metricCeilingOf(metricValues, metric)
-      setVisMax(prev => (prev?.total === total && prev.up === up && prev.metricMax === metricMax ? prev : { total, up, metricMax }))
+      setVisMax(prev => (prev?.total === total && prev.up === up && prev.metricMax === metricMax ? prev : {total, up, metricMax}))
     }
     const dnaMaxUp = useMemo(() => {
       if (dnaArray !== null) return dnaDeltaOn ? bandsMaximaOf(dnaArray).up : 0
@@ -324,7 +324,7 @@ export function makeTimelineChart(kit: ViewKit): (props: TimelineChartProps) => 
         run.push([i * (BAR_W + BAR_GAP) + BAR_W / 2, Math.round((CHART_H - value * scale) * 100) / 100])
       }
       flushRun()
-      return { runs, dots }
+      return {runs, dots}
     }, [requests, metricRows, metric, maxMetric])
     const span = Math.max(1, maxUp)
     const deltaScale = CHART_H / span
@@ -332,11 +332,11 @@ export function makeTimelineChart(kit: ViewKit): (props: TimelineChartProps) => 
     const q1Value = Math.round(maxUp / 4)
     const midValue = Math.round(maxUp / 2)
 
-    const groups: { turn: number; count: number; span: number; agg: boolean }[] = []
+    const groups: {turn: number; count: number; span: number; agg: boolean}[] = []
     for (const req of requests) {
       let grp = groups.length > 0 ? groups[groups.length - 1] : null
       if (grp === null || grp.turn !== (req.turn ?? 0)) {
-        grp = { turn: req.turn ?? 0, count: 0, span: 0, agg: req.stepCount !== undefined }
+        grp = {turn: req.turn ?? 0, count: 0, span: 0, agg: req.stepCount !== undefined}
         groups.push(grp)
       }
       grp.count++
@@ -422,7 +422,7 @@ export function makeTimelineChart(kit: ViewKit): (props: TimelineChartProps) => 
       const overscan = dnaOn ? DNA_WINDOW_OVERSCAN : WINDOW_OVERSCAN_BARS
       const hysteresis = dnaOn ? DNA_WINDOW_HYSTERESIS : WINDOW_HYSTERESIS_BARS
       const desired = windowRangeFor(el.scrollLeft, el.clientWidth, requests.length, overscan)
-      const next = { from: Math.max(0, desired.from - hysteresis), to: Math.min(requests.length - 1, desired.to + hysteresis) }
+      const next = {from: Math.max(0, desired.from - hysteresis), to: Math.min(requests.length - 1, desired.to + hysteresis)}
       if (next.from !== barWindowRef.current.from || next.to !== barWindowRef.current.to) {
         barWindowRef.current = next
         setBarWindow(next)
@@ -527,7 +527,7 @@ export function makeTimelineChart(kit: ViewKit): (props: TimelineChartProps) => 
     const pads = windowPads(shownFrom, shownTo, requests.length)
     const shownBars = requests.slice(shownFrom, shownTo + 1)
     const milestoneGroups = useMemo(() => milestonesOf(props.requests, props.events, props.granularity), [props.requests, props.events, props.granularity])
-    const bandItems = useMemo(() => bandItemsOf(milestoneGroups, { shownFrom, shownTo, leftPad: pads.left }), [milestoneGroups, shownFrom, shownTo, pads.left])
+    const bandItems = useMemo(() => bandItemsOf(milestoneGroups, {shownFrom, shownTo, leftPad: pads.left}), [milestoneGroups, shownFrom, shownTo, pads.left])
     const msItem = msHoverKey !== null ? (bandItems.find(item => item.key === msHoverKey) ?? null) : null
 
     const stepsOf = useMemo(() => turnStepsOf(props.requests), [props.requests])
@@ -542,7 +542,7 @@ export function makeTimelineChart(kit: ViewKit): (props: TimelineChartProps) => 
             return d.up.find(b => b.key === dnaHit) ?? null
           })()
         : null
-    type Slice = { bottom: number; height: number }
+    type Slice = {bottom: number; height: number}
     const dnaSliceIndex = useMemo(() => {
       if (!dnaOn) return null
       const index = new Map<number, Map<string, Slice>>()
@@ -550,11 +550,11 @@ export function makeTimelineChart(kit: ViewKit): (props: TimelineChartProps) => 
         const byKey = new Map<string, Slice>()
         if (dnaDeltaOn) {
           const d = deltaAt(i)
-          for (const b of d.up) byKey.set(b.key, { bottom: Math.round(b.off * deltaScale), height: Math.max(1, Math.round(b.tokens * deltaScale)) })
+          for (const b of d.up) byKey.set(b.key, {bottom: Math.round(b.off * deltaScale), height: Math.max(1, Math.round(b.tokens * deltaScale))})
         } else {
           for (const b of bandAt(i)) {
             if (b.tokens <= 0) continue
-            byKey.set(b.key, { bottom: Math.round((b.off / maxTotal) * CHART_H), height: Math.max(1, Math.round((b.tokens / maxTotal) * CHART_H)) })
+            byKey.set(b.key, {bottom: Math.round((b.off / maxTotal) * CHART_H), height: Math.max(1, Math.round((b.tokens / maxTotal) * CHART_H))})
           }
         }
         index.set(i, byKey)
@@ -563,11 +563,11 @@ export function makeTimelineChart(kit: ViewKit): (props: TimelineChartProps) => 
     }, [dnaOn, dnaDeltaOn, deltaScale, maxTotal, shownFrom, shownTo, bandAt, deltaAt])
     const dnaSlices = useMemo(() => {
       if (dnaSliceIndex === null || dnaHit === null) return null
-      const slices: (Slice | null)[] = Array.from({ length: requests.length }, () => null)
+      const slices: (Slice | null)[] = Array.from({length: requests.length}, () => null)
       for (let i = shownFrom; i <= shownTo; i++) slices[i] = dnaSliceIndex.get(i)?.get(dnaHit) ?? null
       return slices
     }, [dnaSliceIndex, dnaHit, shownFrom, shownTo, requests.length])
-    const msTextOptions = { granularity: props.granularity, stepsOf }
+    const msTextOptions = {granularity: props.granularity, stepsOf}
     const milestoneRowsOf = (group: MilestoneBandItem['group'], req: RequestRecord): string[] => milestoneTipRows(kit, msTextOptions, group, req)
     const milestoneLabelOf = (item: MilestoneBandItem): string => milestoneLabel(kit, msTextOptions, item.group, requests[item.group.targetIdx])
     const tipRowsOf = (req: RequestRecord): string[] => {
@@ -581,7 +581,7 @@ export function makeTimelineChart(kit: ViewKit): (props: TimelineChartProps) => 
           focus,
           curve: metric,
           curveValue: metricValueOf(metricRows[hoveredIdx], metric),
-          mainRow: band !== null ? t('timeline.dnaItem', { label: dnaBaseLabel(band, t, catLabel), n: dnaDeltaOn ? fmtSigned(band.tokens) : fmt(band.tokens) }) : undefined,
+          mainRow: band !== null ? t('timeline.dnaItem', {label: dnaBaseLabel(band, t, catLabel), n: dnaDeltaOn ? fmtSigned(band.tokens) : fmt(band.tokens)}) : undefined,
         },
         req,
       )
@@ -653,7 +653,7 @@ export function makeTimelineChart(kit: ViewKit): (props: TimelineChartProps) => 
               <div className="lc-grid lc-grid-q1" />
               <div className="lc-grid lc-grid-mid" />
               <div className="lc-grid lc-grid-zero" />
-              {pads.left > 0 ? <div className="lc-bar-pad" style={{ width: `${pads.left}px`, flex: 'none' }} aria-hidden="true" /> : null}
+              {pads.left > 0 ? <div className="lc-bar-pad" style={{width: `${pads.left}px`, flex: 'none'}} aria-hidden="true" /> : null}
               {shownBars.map((req, k) => {
                 const i = shownFrom + k
                 return (
@@ -678,7 +678,7 @@ export function makeTimelineChart(kit: ViewKit): (props: TimelineChartProps) => 
                   />
                 )
               })}
-              {pads.right > 0 ? <div className="lc-bar-pad" style={{ width: `${pads.right}px`, flex: 'none' }} aria-hidden="true" /> : null}
+              {pads.right > 0 ? <div className="lc-bar-pad" style={{width: `${pads.right}px`, flex: 'none'}} aria-hidden="true" /> : null}
               {dnaOn ? <DnaHighlights slices={dnaSlices} from={shownFrom} to={shownTo} pads={pads} /> : null}
               {metricGeometry.runs.length > 0 || metricGeometry.dots.length > 0 ? (
                 <MetricCurve width={requests.length * (BAR_W + BAR_GAP) - BAR_GAP} height={CHART_H} runs={metricGeometry.runs} dots={metricGeometry.dots} />
@@ -697,7 +697,7 @@ export function makeTimelineChart(kit: ViewKit): (props: TimelineChartProps) => 
             </div>
             <div
               className="lc-turns"
-              style={labelFont !== '' ? { fontSize: labelFont } : undefined}
+              style={labelFont !== '' ? {fontSize: labelFont} : undefined}
               onMouseLeave={() => {
                 props.onHoverTurn(null)
               }}
@@ -708,11 +708,11 @@ export function makeTimelineChart(kit: ViewKit): (props: TimelineChartProps) => 
                   <span
                     key={`turn-${gi}`}
                     className={`lc-turn${on ? ' lc-turn-on' : ''}`}
-                    style={{ width: `${turnWidths[gi]}px`, background: TURN_FILLS[gi % TURN_FILLS.length] }}
+                    style={{width: `${turnWidths[gi]}px`, background: TURN_FILLS[gi % TURN_FILLS.length]}}
                     title={`T${grp.turn}`}
                     role="button"
                     tabIndex={0}
-                    aria-label={t('tip.turn1', { t: grp.turn })}
+                    aria-label={t('tip.turn1', {t: grp.turn})}
                     aria-pressed={on}
                     onKeyDown={ev => {
                       if (ev.key !== 'Enter' && ev.key !== ' ') return

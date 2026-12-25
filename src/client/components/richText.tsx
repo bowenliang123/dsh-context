@@ -1,18 +1,18 @@
-import { JsonTree, MarkdownText, writeClipboard, type JsonTreeLabels } from '@deepseek-ai/dsh-client-ui-primitives'
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type MutableRefObject, type ReactElement, type RefObject } from 'react'
-import { IconCheck, IconChevronDown, IconChevronUp, IconClose, IconCopy, IconSearch } from '../primitives'
-import { scrollIntoViewIfPossible } from '../revealScroll'
-import type { ViewKit } from '../viewkit'
-import { ClearableInput, isBareEscape } from './clearableInput'
+import {JsonTree, MarkdownText, writeClipboard, type JsonTreeLabels} from '@deepseek-ai/dsh-client-ui-primitives'
+import {useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type MutableRefObject, type ReactElement, type RefObject} from 'react'
+import {IconCheck, IconChevronDown, IconChevronUp, IconClose, IconCopy, IconSearch} from '../primitives'
+import {scrollIntoViewIfPossible} from '../revealScroll'
+import type {ViewKit} from '../viewkit'
+import {ClearableInput, isBareEscape} from './clearableInput'
 
 export type RichMode = 'raw' | 'md' | 'json'
 
 interface MarkdownChrome {
-  code: { copyLabel: string; copiedLabel: string }
+  code: {copyLabel: string; copiedLabel: string}
   footnotes: string
 }
 
-const Markdown = MarkdownText as (props: { text: string; labels?: MarkdownChrome }) => ReactElement
+const Markdown = MarkdownText as (props: {text: string; labels?: MarkdownChrome}) => ReactElement
 
 export function jsonOf(text: string): object | unknown[] | null {
   const s = text.trim()
@@ -32,9 +32,9 @@ export interface RichView {
 }
 
 export interface RichKit {
-  RichText: (props: { text: string; mode: RichMode }) => ReactElement
-  RichSwitch: (props: { mode: RichMode; json?: boolean; onPick: (mode: RichMode) => void }) => ReactElement
-  RichCopy: (props: { text: string }) => ReactElement
+  RichText: (props: {text: string; mode: RichMode}) => ReactElement
+  RichSwitch: (props: {mode: RichMode; json?: boolean; onPick: (mode: RichMode) => void}) => ReactElement
+  RichCopy: (props: {text: string}) => ReactElement
   useRichMode: (text: string, allowJson?: boolean) => [RichMode, (mode: RichMode) => void, boolean]
   useRichFind: (text: string, mode: RichMode) => RichFind
   useRichView: (text: string, allowJson?: boolean) => RichView
@@ -72,7 +72,7 @@ function textNodesOf(root: HTMLElement, skip?: string): Text[] {
 
 export function markMatches(root: HTMLElement, query: string, active: number, skip?: string, scroll = true): FindMarks {
   const needle = query.toLowerCase()
-  if (needle === '') return { count: 0, capped: false, restore: NO_RESTORE }
+  if (needle === '') return {count: 0, capped: false, restore: NO_RESTORE}
   const nodes = textNodesOf(root, skip)
   const starts: number[] = []
   const ends: number[] = []
@@ -95,9 +95,9 @@ export function markMatches(root: HTMLElement, query: string, active: number, sk
     lower += folded
     offset += char.length
   }
-  const ranges: { from: number; to: number }[] = []
+  const ranges: {from: number; to: number}[] = []
   for (let at = lower.indexOf(needle); at !== -1 && ranges.length <= FIND_MAX_MATCHES; at = lower.indexOf(needle, at + needle.length))
-    ranges.push({ from: lowerStarts[at], to: lowerEnds[at + needle.length - 1] })
+    ranges.push({from: lowerStarts[at], to: lowerEnds[at + needle.length - 1]})
   const capped = ranges.length > FIND_MAX_MATCHES
   if (capped) ranges.pop()
   const full = new Map<Text, string>()
@@ -105,7 +105,7 @@ export function markMatches(root: HTMLElement, query: string, active: number, sk
   const created: Node[] = []
   const groups: HTMLElement[][] = []
   for (let index = ranges.length - 1; index >= 0; index--) {
-    const { from, to } = ranges[index]
+    const {from, to} = ranges[index]
     const group: HTMLElement[] = []
     for (const [at, node] of nodes.entries()) {
       if (ends[at] <= from || starts[at] >= to) continue
@@ -128,7 +128,7 @@ export function markMatches(root: HTMLElement, query: string, active: number, sk
   if (on >= 0) {
     const group = groups[on]
     for (const mark of group) mark.classList.add('lc-find-mark-on')
-    if (scroll) scrollIntoViewIfPossible(group[0], { block: 'nearest', inline: 'nearest', behavior: 'smooth' })
+    if (scroll) scrollIntoViewIfPossible(group[0], {block: 'nearest', inline: 'nearest', behavior: 'smooth'})
   }
   return {
     count: ranges.length,
@@ -152,7 +152,7 @@ export function stepMatch(active: number, count: number, delta: number): number 
   return count === 0 ? 0 : (clampActive(active, count) + delta + count) % count
 }
 
-function RestoreMarksGate({ restoreRef, deps }: { restoreRef: MutableRefObject<() => void>; deps: readonly unknown[] }): null {
+function RestoreMarksGate({restoreRef, deps}: {restoreRef: MutableRefObject<() => void>; deps: readonly unknown[]}): null {
   useLayoutEffect(
     () => () => {
       const restore = restoreRef.current
@@ -175,7 +175,7 @@ export interface MarkSessionOptions {
 }
 
 export function useMarkSession(options: MarkSessionOptions): ReactElement {
-  const { rootRef, needle, active, skip, deps, onFound, restoreOnCleanup } = options
+  const {rootRef, needle, active, skip, deps, onFound, restoreOnCleanup} = options
   const restoreRef = useRef<() => void>(NO_RESTORE)
   const onFoundRef = useRef(onFound)
   onFoundRef.current = onFound
@@ -201,7 +201,7 @@ export function useMarkSession(options: MarkSessionOptions): ReactElement {
       onFoundRef.current(current.count, current.capped)
       observer.takeRecords()
     })
-    observer.observe(root, { subtree: true, childList: true, characterData: true })
+    observer.observe(root, {subtree: true, childList: true, characterData: true})
     return () => {
       observer.disconnect()
       if (restoreOnCleanup) {
@@ -215,7 +215,7 @@ export function useMarkSession(options: MarkSessionOptions): ReactElement {
 }
 
 export function makeRichText(kit: ViewKit): RichKit {
-  const { t } = kit
+  const {t} = kit
 
   function useRichMode(text: string, allowJson = true): [RichMode, (mode: RichMode) => void, boolean] {
     const json = useMemo(() => allowJson && jsonOf(text) !== null, [allowJson, text])
@@ -224,7 +224,7 @@ export function makeRichText(kit: ViewKit): RichKit {
     return [mode, setPick, json]
   }
 
-  function RichSwitch(props: { mode: RichMode; json?: boolean; onPick: (mode: RichMode) => void }): ReactElement {
+  function RichSwitch(props: {mode: RichMode; json?: boolean; onPick: (mode: RichMode) => void}): ReactElement {
     const seg = (m: RichMode, label: string, tip: string) => (
       <button
         type="button"
@@ -246,7 +246,7 @@ export function makeRichText(kit: ViewKit): RichKit {
     )
   }
 
-  function RawText(props: { text: string }): ReactElement {
+  function RawText(props: {text: string}): ReactElement {
     const lines = useMemo(() => {
       const parts = props.text.split('\n')
       return parts.length > 1 && parts[parts.length - 1] === '' ? parts.slice(0, -1) : parts
@@ -262,7 +262,7 @@ export function makeRichText(kit: ViewKit): RichKit {
     )
   }
 
-  function RichCopy(props: { text: string }): ReactElement {
+  function RichCopy(props: {text: string}): ReactElement {
     const [copied, setCopied] = useState(false)
     const timer = useRef(0)
     const alive = useRef(true)
@@ -291,7 +291,7 @@ export function makeRichText(kit: ViewKit): RichKit {
     )
   }
 
-  function JsonBody(props: { data: object | unknown[]; labels: JsonTreeLabels }): ReactElement {
+  function JsonBody(props: {data: object | unknown[]; labels: JsonTreeLabels}): ReactElement {
     const ref = useRef<HTMLDivElement>(null)
     useLayoutEffect(() => {
       const root = ref.current
@@ -304,7 +304,7 @@ export function makeRichText(kit: ViewKit): RichKit {
         ;(el as HTMLElement).click()
         clicked += 1
       }
-      if (clicked > 0) previous?.focus({ preventScroll: true })
+      if (clicked > 0) previous?.focus({preventScroll: true})
     }, [props.data])
     return (
       <div ref={ref} className="lc-ts-desc-json">
@@ -313,8 +313,8 @@ export function makeRichText(kit: ViewKit): RichKit {
     )
   }
 
-  function RichText(props: { text: string; mode: RichMode }): ReactElement {
-    const mdLabels = useMemo<MarkdownChrome>(() => ({ code: { copyLabel: t('rich.md.copy'), copiedLabel: t('rich.md.copied') }, footnotes: t('rich.md.footnotes') }), [t])
+  function RichText(props: {text: string; mode: RichMode}): ReactElement {
+    const mdLabels = useMemo<MarkdownChrome>(() => ({code: {copyLabel: t('rich.md.copy'), copiedLabel: t('rich.md.copied')}, footnotes: t('rich.md.footnotes')}), [t])
     const jsonLabels = useMemo<JsonTreeLabels>(
       () => ({
         copyValue: t('rich.json.copyValue'),
@@ -326,7 +326,7 @@ export function makeRichText(kit: ViewKit): RichKit {
         copyFailed: t('rich.json.copyFailed'),
         collapseNode: t('rich.json.collapse'),
         expandNode: t('rich.json.expand'),
-        copyButtonTitle: action => t('rich.json.copyOptions', { action }),
+        copyButtonTitle: action => t('rich.json.copyOptions', {action}),
       }),
       [t],
     )
@@ -377,7 +377,7 @@ export function makeRichText(kit: ViewKit): RichKit {
         return current === next ? current : next
       })
     }, [])
-    useMarkSession({ rootRef: bodyRef, needle: open ? needle : '', active, skip: MARKDOWN_SEARCH_SKIP, deps: [text, mode], onFound, restoreOnCleanup: true })
+    useMarkSession({rootRef: bodyRef, needle: open ? needle : '', active, skip: MARKDOWN_SEARCH_SKIP, deps: [text, mode], onFound, restoreOnCleanup: true})
 
     const step = useCallback(
       (delta: number) => {
@@ -442,7 +442,7 @@ export function makeRichText(kit: ViewKit): RichKit {
         })}
       </div>
     )
-    return { button, bar, bodyKey: `${mode}:${text}`, bodyRef }
+    return {button, bar, bodyKey: `${mode}:${text}`, bodyRef}
   }
 
   function useRichView(text: string, allowJson = true): RichView {
@@ -463,8 +463,8 @@ export function makeRichText(kit: ViewKit): RichKit {
         </div>
       </>
     )
-    return { tools, body }
+    return {tools, body}
   }
 
-  return { RichText, RichSwitch, RichCopy, useRichMode, useRichFind, useRichView }
+  return {RichText, RichSwitch, RichCopy, useRichMode, useRichFind, useRichView}
 }

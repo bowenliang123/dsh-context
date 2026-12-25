@@ -1,16 +1,16 @@
 import assert from 'node:assert/strict'
-import { act, createElement as h, type ReactElement } from 'react'
-import { createRoot } from 'react-dom/client'
-import { afterEach, vi } from 'vitest'
-import { makeAgentHeads } from '../../../src/client/agentHeads'
-import { makeContextView } from '../../../src/client/components/contextView'
-import { createContextSettings } from '../../../src/client/settings'
-import { resetTimelineDetailStores } from '../../../src/client/timelineSource'
-import type { ContextEventRecord, ContextTimeline, RequestRecord, SurfaceNode, TimelineCounts } from '../../../src/shared/types'
-import { TestClientCtx, asClientCtx } from '../helpers/harness'
-import { makeKit, mount, query, queryAll, text } from '../helpers/kit'
+import {act, createElement as h, type ReactElement} from 'react'
+import {createRoot} from 'react-dom/client'
+import {afterEach, vi} from 'vitest'
+import {makeAgentHeads} from '../../../src/client/agentHeads'
+import {makeContextView} from '../../../src/client/components/contextView'
+import {createContextSettings} from '../../../src/client/settings'
+import {resetTimelineDetailStores} from '../../../src/client/timelineSource'
+import type {ContextEventRecord, ContextTimeline, RequestRecord, SurfaceNode, TimelineCounts} from '../../../src/shared/types'
+import {TestClientCtx, asClientCtx} from '../helpers/harness'
+import {makeKit, mount, query, queryAll, text} from '../helpers/kit'
 
-vi.stubGlobal('fetch', () => Promise.resolve({ ok: false } as Response))
+vi.stubGlobal('fetch', () => Promise.resolve({ok: false} as Response))
 
 const kit = makeKit()
 
@@ -35,7 +35,7 @@ function countsOf(requests: readonly RequestRecord[], events: readonly ContextEv
     else if (event.kind === 'model') modelSwitches++
     if (event.sub === 'skill' && typeof event.name === 'string' && event.name !== '') skills.add(event.name)
   }
-  return { turns: turns.size, steps: requests.length, events: events.length, injects, compactions, prunes, modelSwitches, skills: skills.size }
+  return {turns: turns.size, steps: requests.length, events: events.length, injects, compactions, prunes, modelSwitches, skills: skills.size}
 }
 
 function tallyOf(nodes: readonly SurfaceNode[]): Record<string, number> {
@@ -51,7 +51,7 @@ function tallyOf(nodes: readonly SurfaceNode[]): Record<string, number> {
 export function timeline(over: Record<string, unknown> = {}): ContextTimeline {
   const view = {
     ok: true,
-    current: { system: 100, tools: 200, user: 300, inject: 50, skill: 0, assistant: 400, tool: 150, total: 1200 },
+    current: {system: 100, tools: 200, user: 300, inject: 50, skill: 0, assistant: 400, tool: 150, total: 1200},
     requests: [],
     events: [],
     nodes: [],
@@ -75,20 +75,20 @@ export function richTimeline(over: Record<string, unknown> = {}): ContextTimelin
     toolCalls: 3,
     images: 1,
     requests: [
-      { seq: 2, turn: 1, step: 1, time: T0 + 1000, system: 100, tools: 200, user: 10, inject: 0, assistant: 20, tool: 0, total: 330, prompt: 350, output: 20, cacheRead: 100 },
-      { seq: 4, turn: 1, step: 2, time: T0 + 3000, system: 100, tools: 200, user: 10, inject: 0, assistant: 60, tool: 30, total: 400 },
-      { seq: 6, time: T0 + 5000, system: 100, tools: 200, user: 10, inject: 0, assistant: 80, tool: 30, total: 420 },
+      {seq: 2, turn: 1, step: 1, time: T0 + 1000, system: 100, tools: 200, user: 10, inject: 0, assistant: 20, tool: 0, total: 330, prompt: 350, output: 20, cacheRead: 100},
+      {seq: 4, turn: 1, step: 2, time: T0 + 3000, system: 100, tools: 200, user: 10, inject: 0, assistant: 60, tool: 30, total: 400},
+      {seq: 6, time: T0 + 5000, system: 100, tools: 200, user: 10, inject: 0, assistant: 80, tool: 30, total: 420},
     ],
     events: [
-      { seq: 3, time: T0 + 2000, kind: 'compaction', count: 2, turn: 1, step: 2, fromTurn: 1, fromStep: 1, tokens: 500 },
-      { seq: 5, time: T0 + 4000, kind: 'inject', form: 'notice', name: 'heads-up', tokens: 12, turn: 1, step: 3 },
+      {seq: 3, time: T0 + 2000, kind: 'compaction', count: 2, turn: 1, step: 2, fromTurn: 1, fromStep: 1, tokens: 500},
+      {seq: 5, time: T0 + 4000, kind: 'inject', form: 'notice', name: 'heads-up', tokens: 12, turn: 1, step: 3},
     ],
     nodes: [
-      { seq: 1, cat: 'user', tokens: 10, text: 'hello there', time: T0 + 500 },
-      { seq: 2, cat: 'assistant', tokens: 20, text: 'reply one', time: T0 + 1000 },
-      { seq: 3, cat: 'tool', tokens: 30, tool: 'bash', text: 'file output', time: T0 + 2000 },
-      { seq: 4, cat: 'assistant', tokens: 60, text: 'reply two', time: T0 + 3000 },
-      { seq: 6, cat: 'assistant', tokens: 80, text: 'reply three', time: T0 + 5000 },
+      {seq: 1, cat: 'user', tokens: 10, text: 'hello there', time: T0 + 500},
+      {seq: 2, cat: 'assistant', tokens: 20, text: 'reply one', time: T0 + 1000},
+      {seq: 3, cat: 'tool', tokens: 30, tool: 'bash', text: 'file output', time: T0 + 2000},
+      {seq: 4, cat: 'assistant', tokens: 60, text: 'reply two', time: T0 + 3000},
+      {seq: 6, cat: 'assistant', tokens: 80, text: 'reply three', time: T0 + 5000},
     ],
     droppedNodes: 2,
     ...over,
@@ -96,7 +96,7 @@ export function richTimeline(over: Record<string, unknown> = {}): ContextTimelin
 }
 
 export function projectionsFor(data: ContextTimeline, extra: Record<string, unknown> = {}) {
-  const projections: Record<string, unknown> = { contextTimeline: data, ...extra }
+  const projections: Record<string, unknown> = {contextTimeline: data, ...extra}
   return (key: string) => projections[key]
 }
 
@@ -106,7 +106,7 @@ export function makeView(ctx: TestClientCtx, settings = createContextSettings())
 
 export function settingsWith(value: Record<string, unknown>) {
   const settings = createContextSettings()
-  settings.attach({ getSnapshot: () => ({ status: 'ready', writable: true, value }), subscribe: () => () => {}, set: async () => {} })
+  settings.attach({getSnapshot: () => ({status: 'ready', writable: true, value}), subscribe: () => () => {}, set: async () => {}})
   return settings
 }
 
@@ -125,8 +125,8 @@ export function makeScroller(): HTMLElement {
 export function overflowingScroller(scrollHeight: number, clientHeight = 300): HTMLElement {
   const scroller = makeScroller()
   scroller.style.overflowY = 'auto'
-  Object.defineProperty(scroller, 'scrollHeight', { value: scrollHeight })
-  Object.defineProperty(scroller, 'clientHeight', { value: clientHeight })
+  Object.defineProperty(scroller, 'scrollHeight', {value: scrollHeight})
+  Object.defineProperty(scroller, 'clientHeight', {value: clientHeight})
   return scroller
 }
 
@@ -140,7 +140,7 @@ export function stubRevealRects(scroller: HTMLElement, topOf: (el: Element) => n
   return vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
     const inScroller = !this.hasAttribute('data-conversation-scroll')
     const top = this.hasAttribute('data-conversation-scroll') ? 100 : topOf(this)
-    return { top: inScroller ? top - scroller.scrollTop : top } as DOMRect
+    return {top: inScroller ? top - scroller.scrollTop : top} as DOMRect
   })
 }
 
@@ -173,8 +173,8 @@ export async function mountRich(sessionId: string) {
   const m = await mount(
     h(View, {
       sessionId,
-      useProjection: projectionsFor(richTimeline(), { contextHeaders: { headers: [{ seq: 1, time: T0, system: 'SYS', tools: [{ name: 'bash', tokens: 12, description: 'run' }] }] } }),
-      useChat: sel => sel({ legacy: { nodes: [] } }),
+      useProjection: projectionsFor(richTimeline(), {contextHeaders: {headers: [{seq: 1, time: T0, system: 'SYS', tools: [{name: 'bash', tokens: 12, description: 'run'}]}]}}),
+      useChat: sel => sel({legacy: {nodes: []}}),
     }),
   )
   return m

@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 import assert from 'node:assert/strict'
-import { createElement as h, useState, act } from 'react'
-import { describe, test, afterAll, beforeAll, vi } from 'vitest'
-import { type CatFocus, type ContextBrowserProps } from '../../../src/client/components/browser'
-import { type ConversationNodeLike } from '../../../src/client/services'
-import { type ContextHeaders } from '../../../src/shared/types'
+import {createElement as h, useState, act} from 'react'
+import {describe, test, afterAll, beforeAll, vi} from 'vitest'
+import {type CatFocus, type ContextBrowserProps} from '../../../src/client/components/browser'
+import {type ConversationNodeLike} from '../../../src/client/services'
+import {type ContextHeaders} from '../../../src/shared/types'
 import {
   ControlledResizeObserver,
   assertElementCount,
@@ -27,8 +27,8 @@ import {
   assertElementHasClasses,
   assertElementAttribute,
 } from '../helpers/kit'
-import { restoreLayout, stubClientSizes, stubResizeObserver } from '../helpers/layout'
-import { Browser, catRow, filterStat, kit, props, req, tl, typeToolSearch, withEpochContent, pickStep, pickValue, pickLabels, pickFind } from './browserHarness'
+import {restoreLayout, stubClientSizes, stubResizeObserver} from '../helpers/layout'
+import {Browser, catRow, filterStat, kit, props, req, tl, typeToolSearch, withEpochContent, pickStep, pickValue, pickLabels, pickFind} from './browserHarness'
 
 describe('browserDna', () => {
   describe('ContextBrowser DNA mode and the open-category bar pin', () => {
@@ -39,20 +39,20 @@ describe('browserDna', () => {
           time: 1000,
           systemTokens: 100,
           tools: [
-            { name: 'bash', tokens: 50 },
-            { name: 'write', tokens: 25 },
+            {name: 'bash', tokens: 50},
+            {name: 'write', tokens: 25},
           ],
         },
       ],
     }
     const dnaData = tl({
-      current: { system: 100, tools: 75, user: 20, inject: 10, skill: 0, assistant: 40, tool: 30, total: 275 },
-      requests: [req({ seq: 20, turn: 1, step: 0, system: 100, tools: 75, user: 20, inject: 0, assistant: 40, tool: 30, total: 265 })],
+      current: {system: 100, tools: 75, user: 20, inject: 10, skill: 0, assistant: 40, tool: 30, total: 275},
+      requests: [req({seq: 20, turn: 1, step: 0, system: 100, tools: 75, user: 20, inject: 0, assistant: 40, tool: 30, total: 265})],
       nodes: [
-        surfaceNode({ seq: 2, tokens: 20, time: 2000, text: 'hi' }),
-        surfaceNode({ seq: 3, cat: 'tool', tokens: 30, time: 3000, tool: 'bash' }),
-        surfaceNode({ seq: 4, cat: 'assistant', tokens: 40 }),
-        surfaceNode({ seq: 5, cat: 'inject', tokens: 10, form: 'notice' }),
+        surfaceNode({seq: 2, tokens: 20, time: 2000, text: 'hi'}),
+        surfaceNode({seq: 3, cat: 'tool', tokens: 30, time: 3000, tool: 'bash'}),
+        surfaceNode({seq: 4, cat: 'assistant', tokens: 40}),
+        surfaceNode({seq: 5, cat: 'inject', tokens: 10, form: 'notice'}),
       ],
     })
 
@@ -81,10 +81,10 @@ describe('browserDna', () => {
     }
 
     test('the DNA toggle is parent-linked when both props arrive; a lone prop is ignored', async () => {
-      const m = await mount(h(Browser, props({ data: dnaData, headers: dnaHeaders, dna: true, onDnaChange: () => {} })))
+      const m = await mount(h(Browser, props({data: dnaData, headers: dnaHeaders, dna: true, onDnaChange: () => {}})))
       assert.equal(bands(m).length, 7)
       assert.ok(dnaButton(m).className.includes('lc-gran-on'))
-      await m.update(h(Browser, props({ data: dnaData, headers: dnaHeaders, dna: true })))
+      await m.update(h(Browser, props({data: dnaData, headers: dnaHeaders, dna: true})))
       assert.equal(bands(m).length, 6, 'unlinked: the local toggle is off')
       const calls: boolean[] = []
       await m.update(
@@ -108,13 +108,13 @@ describe('browserDna', () => {
 
     test('DNA mode lists every system version as its own row, newest first', async () => {
       const data = tl({
-        current: { system: 30, tools: 0, user: 0, inject: 0, skill: 0, assistant: 0, tool: 0, total: 30 },
+        current: {system: 30, tools: 0, user: 0, inject: 0, skill: 0, assistant: 0, tool: 0, total: 30},
         systems: [
-          { seq: 2, time: 2, tokens: 10 },
-          { seq: 3, time: 3, tokens: 20 },
+          {seq: 2, time: 2, tokens: 10},
+          {seq: 3, time: 3, tokens: 20},
         ],
       })
-      const m = await mount(h(Browser, props({ data, dna: true, onDnaChange: () => {} })))
+      const m = await mount(h(Browser, props({data, dna: true, onDnaChange: () => {}})))
       const rows = flatRows(m).filter(row => text(row).includes('System Prompt'))
       assert.equal(rows.length, 2)
       assert.deepEqual(
@@ -127,7 +127,7 @@ describe('browserDna', () => {
     })
 
     test('the toggle redraws the composition bar as one band per item, in prompt order', async () => {
-      const m = await mount(h(Browser, props({ data: dnaData, headers: dnaHeaders })))
+      const m = await mount(h(Browser, props({data: dnaData, headers: dnaHeaders})))
       const normal = bands(m).map(seg => seg.style.width)
       assert.deepEqual(
         normal,
@@ -202,10 +202,10 @@ describe('browserDna', () => {
 
     test('band labels: skill tag, nameless tool result, formless injection; a header-less surface shows message bands only', async () => {
       const data = tl({
-        current: { system: 0, tools: 0, user: 0, inject: 40, skill: 0, assistant: 0, tool: 20, total: 60 },
-        nodes: [surfaceNode({ seq: 1, cat: 'inject', tokens: 10, skill: 'code' }), surfaceNode({ seq: 2, cat: 'tool', tokens: 20 }), surfaceNode({ seq: 3, cat: 'inject', tokens: 30 })],
+        current: {system: 0, tools: 0, user: 0, inject: 40, skill: 0, assistant: 0, tool: 20, total: 60},
+        nodes: [surfaceNode({seq: 1, cat: 'inject', tokens: 10, skill: 'code'}), surfaceNode({seq: 2, cat: 'tool', tokens: 20}), surfaceNode({seq: 3, cat: 'inject', tokens: 30})],
       })
-      const m = await mount(h(Browser, props({ data, headers: null })))
+      const m = await mount(h(Browser, props({data, headers: null})))
       await click(dnaButton(m))
       assert.equal(bands(m).length, 3)
       const tip = query(m.container, '.lc-bar-tip')
@@ -225,7 +225,7 @@ describe('browserDna', () => {
         scrolls.push(arg)
       }
       try {
-        const m = await mount(h(Browser, props({ data: dnaData, headers: dnaHeaders })))
+        const m = await mount(h(Browser, props({data: dnaData, headers: dnaHeaders})))
         await click(dnaButton(m))
         await click(bands(m)[4])
         const onRows = queryAll(m.container, '.lc-br-elem-on')
@@ -255,7 +255,7 @@ describe('browserDna', () => {
     })
 
     test('the DNA feed lays every item out in reverse reading order: newest message on top, header groups last', async () => {
-      const m = await mount(h(Browser, props({ data: dnaData, headers: dnaHeaders })))
+      const m = await mount(h(Browser, props({data: dnaData, headers: dnaHeaders})))
       await click(dnaButton(m))
       assertElementExists(m.container, '.lc-br-flat')
       assertElementCount(m.container, '.lc-br-cat-row', 0, 'the accordion yields to the feed')
@@ -278,7 +278,7 @@ describe('browserDna', () => {
     })
 
     test('the DNA feed text lens filters message rows, the tools group, and the system row', async () => {
-      const m = await mount(h(Browser, props({ data: dnaData, headers: dnaHeaders })))
+      const m = await mount(h(Browser, props({data: dnaData, headers: dnaHeaders})))
       await click(dnaButton(m))
       assert.equal(filterStat(m), '×6 ≈275')
       await typeToolSearch(m, 'bash')
@@ -301,13 +301,13 @@ describe('browserDna', () => {
             time: 1000,
             systemTokens: 100,
             tools: [
-              { name: 'bash', tokens: 50, plugin: 'dsh-shell' },
-              { name: 'write', tokens: 25 },
+              {name: 'bash', tokens: 50, plugin: 'dsh-shell'},
+              {name: 'write', tokens: 25},
             ],
           },
         ],
       }
-      const plugin = await mount(h(Browser, props({ data: dnaData, headers: pluginHeaders })))
+      const plugin = await mount(h(Browser, props({data: dnaData, headers: pluginHeaders})))
       await click(dnaButton(plugin))
       await typeToolSearch(plugin, 'dsh-shell')
       const pluginRows = flatRows(plugin)
@@ -318,8 +318,8 @@ describe('browserDna', () => {
     })
 
     test('the flat system row degrades inside itself when the epoch carries no prompt text', async () => {
-      const served = withEpochContent(dnaHeaders, { 1: { tools: [{ name: 'bash', description: 'run' }] } })
-      const m = await mount(h(Browser, props({ data: dnaData, ...served })))
+      const served = withEpochContent(dnaHeaders, {1: {tools: [{name: 'bash', description: 'run'}]}})
+      const m = await mount(h(Browser, props({data: dnaData, ...served})))
       await click(dnaButton(m))
       await click(flatRow(m, 'System Prompt'))
       assert.ok(textOfElement(m.container, '.lc-br-flat').includes('carried no system prompt'))
@@ -327,8 +327,8 @@ describe('browserDna', () => {
     })
 
     test('the DNA feed lens scans the served system prompt text, not just its preview', async () => {
-      const served = withEpochContent(dnaHeaders, { 1: { system: 'You are an agent. DEEPSECRET clause.', tools: [{ name: 'bash', description: 'run' }] } })
-      const m = await mount(h(Browser, props({ data: dnaData, ...served })))
+      const served = withEpochContent(dnaHeaders, {1: {system: 'You are an agent. DEEPSECRET clause.', tools: [{name: 'bash', description: 'run'}]}})
+      const m = await mount(h(Browser, props({data: dnaData, ...served})))
       await click(dnaButton(m))
       await click(flatRow(m, 'System Prompt'))
       await flush()
@@ -342,7 +342,7 @@ describe('browserDna', () => {
     test('a category jump (catFocus) leaves the DNA feed for the accordion and opens that category', async () => {
       const Harness = () => {
         const [dna, setDna] = useState(true)
-        const [focus, setFocus] = useState<CatFocus | null>({ cat: 'user' })
+        const [focus, setFocus] = useState<CatFocus | null>({cat: 'user'})
         return h(
           Browser,
           props({
@@ -365,7 +365,7 @@ describe('browserDna', () => {
     })
 
     test("the block map's category picks land on the feed's group rows; message categories have none to open", async () => {
-      const m = await mount(h(Browser, props({ data: dnaData, headers: dnaHeaders })))
+      const m = await mount(h(Browser, props({data: dnaData, headers: dnaHeaders})))
       await click(dnaButton(m))
       await click(query(m.container, '.lc-br-map-btn'))
       await click(query(regionByHead(m, 'Tool Schemas'), '.lc-map-cat-head'))
@@ -378,7 +378,7 @@ describe('browserDna', () => {
     })
 
     test('DNA feed rows and bands echo both ways: a row lights its band, a band echoes onto its row, groups included', async () => {
-      const m = await mount(h(Browser, props({ data: dnaData, headers: dnaHeaders })))
+      const m = await mount(h(Browser, props({data: dnaData, headers: dnaHeaders})))
       await click(dnaButton(m))
       await hover(flatRows(m)[2].querySelector('.lc-br-elem-row')!)
       let on = bands(m).map(seg => seg.className.includes('lc-stacked-seg-on'))
@@ -414,10 +414,10 @@ describe('browserDna', () => {
 
     test('a tiny item stays a hoverable filament (the minBand floor) while the tooltip reports the true share', async () => {
       const data = tl({
-        current: { system: 0, tools: 0, user: 2, inject: 0, skill: 0, assistant: 998, tool: 0, total: 1000 },
-        nodes: [surfaceNode({ seq: 1, tokens: 2, text: 'ok' }), surfaceNode({ seq: 2, cat: 'assistant', tokens: 998 })],
+        current: {system: 0, tools: 0, user: 2, inject: 0, skill: 0, assistant: 998, tool: 0, total: 1000},
+        nodes: [surfaceNode({seq: 1, tokens: 2, text: 'ok'}), surfaceNode({seq: 2, cat: 'assistant', tokens: 998})],
       })
-      const m = await mount(h(Browser, props({ data, headers: null })))
+      const m = await mount(h(Browser, props({data, headers: null})))
       await click(dnaButton(m))
       const segs = bands(m)
       assert.equal(segs.length, 2)
@@ -436,9 +436,9 @@ describe('browserDna', () => {
     test('category mode: the open category stays lit; a pointer hover overrides the pin and the pin resumes on leave', async () => {
       const Harness = (p2: Omit<ContextBrowserProps, 'hoverKey' | 'onHoverKey'>) => {
         const [hoverKey, setHoverKey] = useState<string | null>(null)
-        return h(Browser, props({ ...p2, hoverKey, onHoverKey: setHoverKey }))
+        return h(Browser, props({...p2, hoverKey, onHoverKey: setHoverKey}))
       }
-      const m = await mount(h(Harness, { data: dnaData, headers: dnaHeaders }))
+      const m = await mount(h(Harness, {data: dnaData, headers: dnaHeaders}))
       const stack = query(m.container, '.lc-stacked')
       assert.ok(!stack.className.includes('lc-stacked-dim'), 'nothing pinned while no category is open')
       await click(catRow(m, 'assistant'))
@@ -465,7 +465,7 @@ describe('browserDna', () => {
     })
 
     test('DNA mode: the open tools group lights all its bands as a group (no tooltip); a band hover overrides, the pin resumes', async () => {
-      const m = await mount(h(Browser, props({ data: dnaData, headers: dnaHeaders })))
+      const m = await mount(h(Browser, props({data: dnaData, headers: dnaHeaders})))
       await click(dnaButton(m))
       await click(flatRow(m, 'Tool Schemas'))
       const stack = query(m.container, '.lc-stacked')
@@ -493,13 +493,13 @@ describe('browserDna', () => {
     })
 
     test('a push dropping the hovered band does not dim the bar with nothing lit; the pin resumes underneath', async () => {
-      const m = await mount(h(Browser, props({ data: dnaData, headers: dnaHeaders })))
+      const m = await mount(h(Browser, props({data: dnaData, headers: dnaHeaders})))
       await click(dnaButton(m))
       await hover(bands(m)[3])
       assert.ok(bands(m)[3].className.includes('lc-stacked-seg-on'))
       assertElementHasClasses(m.container, '.lc-stacked', ['lc-stacked-dim'])
-      const pushed = tl({ current: { ...dnaData.current, user: 0, total: 255 }, requests: dnaData.requests, nodes: dnaData.nodes.filter(n => n.seq !== 2) })
-      await m.update(h(Browser, props({ data: pushed, headers: dnaHeaders })))
+      const pushed = tl({current: {...dnaData.current, user: 0, total: 255}, requests: dnaData.requests, nodes: dnaData.nodes.filter(n => n.seq !== 2)})
+      await m.update(h(Browser, props({data: pushed, headers: dnaHeaders})))
       assert.ok(!query(m.container, '.lc-stacked').className.includes('lc-stacked-dim'))
       assert.ok(bands(m).every(seg => !seg.className.includes('lc-stacked-seg-on')))
       assert.ok(!query(m.container, '.lc-bar-tip').className.includes('lc-bar-tip-on'), 'the dead key floats no tooltip either')
@@ -517,7 +517,7 @@ describe('browserDna', () => {
     })
 
     test('the pin drops while the previewed step holds nothing for the open category', async () => {
-      const wired = (previewSeq: number | null) => h(Browser, props({ data: dnaData, headers: dnaHeaders, previewSeq, onHoverKey: () => {} }))
+      const wired = (previewSeq: number | null) => h(Browser, props({data: dnaData, headers: dnaHeaders, previewSeq, onHoverKey: () => {}}))
       const m = await mount(wired(null))
       await click(catRow(m, 'inject'))
       assert.ok(bands(m)[3].className.includes('lc-stacked-seg-on'), 'inject pins lit on the live surface')
@@ -536,7 +536,7 @@ describe('browserDnaWindow', () => {
 
   beforeAll(() => {
     stubResizeObserver()
-    stubClientSizes({ 'lc-br-scroll': { width: 500, height: 400 } })
+    stubClientSizes({'lc-br-scroll': {width: 500, height: 400}})
   })
 
   afterAll(() => {
@@ -544,16 +544,16 @@ describe('browserDnaWindow', () => {
     restoreLayout()
   })
 
-  const NODES = Array.from({ length: 2_000 }, (_, i) => surfaceNode({ seq: i + 1, tokens: 10, time: 1_000 + i, cat: 'tool', tool: 'bash' }))
+  const NODES = Array.from({length: 2_000}, (_, i) => surfaceNode({seq: i + 1, tokens: 10, time: 1_000 + i, cat: 'tool', tool: 'bash'}))
 
-  const HEADERS: ContextHeaders = { headers: [{ seq: 0, time: 0, systemTokens: 100, tools: [{ name: 'bash', tokens: 50 }] }] }
+  const HEADERS: ContextHeaders = {headers: [{seq: 0, time: 0, systemTokens: 100, tools: [{name: 'bash', tokens: 50}]}]}
 
   function data() {
-    return tl({ current: { system: 0, tools: 0, user: 0, inject: 0, skill: 0, assistant: 0, tool: 20_000, total: 20_000 }, requests: [], nodes: NODES })
+    return tl({current: {system: 0, tools: 0, user: 0, inject: 0, skill: 0, assistant: 0, tool: 20_000, total: 20_000}, requests: [], nodes: NODES})
   }
 
   function toolHeaders(count: number): ContextHeaders {
-    return { headers: [{ seq: 0, time: 0, systemTokens: 0, tools: Array.from({ length: count }, (_, i) => ({ name: `tool-${String(i).padStart(3, '0')}`, tokens: 10 })) }] }
+    return {headers: [{seq: 0, time: 0, systemTokens: 0, tools: Array.from({length: count}, (_, i) => ({name: `tool-${String(i).padStart(3, '0')}`, tokens: 10}))}]}
   }
 
   function dnaRows(m: Awaited<ReturnType<typeof mount>>): HTMLElement[] {
@@ -568,7 +568,7 @@ describe('browserDnaWindow', () => {
 
   describe('ContextBrowser windowing', () => {
     test('the DNA feed stays DOM-bounded in wide and closed states and follows the scroll', async () => {
-      const m = await mount(h(Browser, props({ data: data(), headers: HEADERS, dna: true, onDnaChange: () => {} })))
+      const m = await mount(h(Browser, props({data: data(), headers: HEADERS, dna: true, onDnaChange: () => {}})))
       try {
         const rows = queryAll(m.container, '.lc-br-elem')
         assert.ok(rows.length < 2_000, `windowed rows (${rows.length})`)
@@ -593,11 +593,11 @@ describe('browserDnaWindow', () => {
     })
 
     test('the DNA feed keeps windowing on a narrow pane and with rows of mixed measured heights', async () => {
-      stubClientSizes({ 'lc-br-scroll': { width: 300, height: 400 } })
+      stubClientSizes({'lc-br-scroll': {width: 300, height: 400}})
       vi.stubGlobal('ResizeObserver', ControlledResizeObserver)
       ControlledResizeObserver.reset()
       try {
-        const m = await mount(h(Browser, props({ data: data(), headers: HEADERS, dna: true, onDnaChange: () => {} })))
+        const m = await mount(h(Browser, props({data: data(), headers: HEADERS, dna: true, onDnaChange: () => {}})))
         const observer = ControlledResizeObserver.rowObserver(target => target.classList.contains('lc-br-elem'))
         for (const target of [...observer.targets]) {
           const index = dnaRows(m).findIndex(row => row === target)
@@ -616,18 +616,18 @@ describe('browserDnaWindow', () => {
         await m.unmount()
       } finally {
         vi.unstubAllGlobals()
-        stubClientSizes({ 'lc-br-scroll': { width: 500, height: 400 } })
+        stubClientSizes({'lc-br-scroll': {width: 500, height: 400}})
       }
     })
 
     test('hovering a composition band scrolls the window to its off-screen row', async () => {
-      const m = await mount(h(Browser, props({ data: data(), headers: null, dna: true, onDnaChange: () => {} })))
+      const m = await mount(h(Browser, props({data: data(), headers: null, dna: true, onDnaChange: () => {}})))
       try {
         await until(() => queryAll(m.container, '.lc-br-flat > [data-lc-key]').length < 2_000, 'feed windowed')
         const segs = queryAll(m.container, '.lc-br-bar .lc-stacked-seg')
         assert.ok(segs.length > 0)
         await act(async () => {
-          segs[0].dispatchEvent(new MouseEvent('mouseover', { bubbles: true }))
+          segs[0].dispatchEvent(new MouseEvent('mouseover', {bubbles: true}))
         })
         await until(() => queryAll(m.container, '[data-lc-key="n1"]').length === 1, 'off-window echoed row mounted')
         assert.ok(query(m.container, '.lc-br-scroll').scrollTop > 0)
@@ -638,7 +638,7 @@ describe('browserDnaWindow', () => {
     })
 
     test('a non-DNA category list is windowed and its header counts the full model', async () => {
-      const m = await mount(h(Browser, props({ data: data(), headers: HEADERS })))
+      const m = await mount(h(Browser, props({data: data(), headers: HEADERS})))
       try {
         const categories = queryAll(m.container, '.lc-br-cat-row')
         assert.equal(categories[6].getAttribute('aria-expanded'), 'false')
@@ -666,9 +666,9 @@ describe('browserDnaWindow', () => {
     })
 
     test('a node focus request reveals its flat row', async () => {
-      const m = await mount(h(Browser, props({ data: data(), headers: null, dna: true, onDnaChange: () => {} })))
+      const m = await mount(h(Browser, props({data: data(), headers: null, dna: true, onDnaChange: () => {}})))
       try {
-        await m.update(h(Browser, props({ data: data(), headers: null, dna: true, onDnaChange: () => {}, nodeFocus: { step: 'live', key: 'n1', cat: 'tool' }, onNodeFocusHandled: () => {} })))
+        await m.update(h(Browser, props({data: data(), headers: null, dna: true, onDnaChange: () => {}, nodeFocus: {step: 'live', key: 'n1', cat: 'tool'}, onNodeFocusHandled: () => {}})))
         await until(() => queryAll(m.container, '[data-lc-key="n1"]').length === 1, 'the focused row mounts')
         await settle(80)
         assert.ok(query(m.container, '.lc-br-scroll').scrollTop > 0)
@@ -678,9 +678,9 @@ describe('browserDnaWindow', () => {
     })
 
     test('an absent node focus request settles without revealing a row', async () => {
-      const m = await mount(h(Browser, props({ data: data(), headers: null, dna: true, onDnaChange: () => {} })))
+      const m = await mount(h(Browser, props({data: data(), headers: null, dna: true, onDnaChange: () => {}})))
       try {
-        await m.update(h(Browser, props({ data: data(), headers: null, dna: true, onDnaChange: () => {}, nodeFocus: { step: 'live', key: 'n999999', cat: 'tool' }, onNodeFocusHandled: () => {} })))
+        await m.update(h(Browser, props({data: data(), headers: null, dna: true, onDnaChange: () => {}, nodeFocus: {step: 'live', key: 'n999999', cat: 'tool'}, onNodeFocusHandled: () => {}})))
         await settle(200)
         assert.ok(queryAll(m.container, '.lc-br-flat > [data-lc-key]').length < 2_000)
       } finally {
@@ -689,7 +689,7 @@ describe('browserDnaWindow', () => {
     })
 
     test('a long tool list is windowed, measured, and keyboard-reachable from first to last row', async () => {
-      const m = await mount(h(Browser, props({ data: tl({}), headers: toolHeaders(500) })))
+      const m = await mount(h(Browser, props({data: tl({}), headers: toolHeaders(500)})))
       try {
         await act(async () => {
           catRow(m, 'tools').click()
@@ -699,11 +699,11 @@ describe('browserDnaWindow', () => {
         const first = query(m.container, '.lc-br-elem-row')
         await act(async () => {
           first.focus()
-          first.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true, cancelable: true }))
+          first.dispatchEvent(new KeyboardEvent('keydown', {key: 'End', bubbles: true, cancelable: true}))
         })
         await until(() => focusedKey() === 'tool:tool-499', 'End reaches and focuses the last tool')
         await act(async () => {
-          document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true, cancelable: true }))
+          document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', {key: 'Home', bubbles: true, cancelable: true}))
         })
         await until(() => focusedKey() === 'tool:tool-000', 'Home returns focus to the first tool')
         assert.ok(queryAll(m.container, '.lc-br-elem').length < 500)
@@ -716,10 +716,10 @@ describe('browserDnaWindow', () => {
     test('expanding a windowed category keeps the scroll position on its first leading measurement', async () => {
       const proto = HTMLElement.prototype
       const saved = Object.getOwnPropertyDescriptor(proto, 'getBoundingClientRect')!
-      const rect = (top: number, height: number): DOMRect => ({ top, y: top, bottom: top + height, left: 0, x: 0, right: 500, width: 500, height, toJSON: () => ({}) })
+      const rect = (top: number, height: number): DOMRect => ({top, y: top, bottom: top + height, left: 0, x: 0, right: 500, width: 500, height, toJSON: () => ({})})
       let m: Mounted | null = null
       try {
-        m = await mount(h(Browser, props({ data: tl({}), headers: toolHeaders(500) })))
+        m = await mount(h(Browser, props({data: tl({}), headers: toolHeaders(500)})))
         const scroller = query(m.container, '.lc-br-scroll')
         Object.defineProperty(proto, 'getBoundingClientRect', {
           configurable: true,
@@ -743,18 +743,18 @@ describe('browserDnaWindow', () => {
     })
 
     test('DNA rows keep one roving tab stop and End/Home reach the last and first message', async () => {
-      const m = await mount(h(Browser, props({ data: data(), headers: null, dna: true, onDnaChange: () => {} })))
+      const m = await mount(h(Browser, props({data: data(), headers: null, dna: true, onDnaChange: () => {}})))
       try {
         await until(() => queryAll(m.container, '.lc-br-flat > [data-lc-key]').length < 2_000, 'feed windowed')
         const stops = queryAll(m.container, '.lc-br-elem-row').filter(row => row.tabIndex === 0)
         assert.equal(stops.length, 1, 'one tab stop for the flat feed')
         await act(async () => {
           stops[0].focus()
-          stops[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true, cancelable: true }))
+          stops[0].dispatchEvent(new KeyboardEvent('keydown', {key: 'End', bubbles: true, cancelable: true}))
         })
         await until(() => focusedKey() === 'n1', 'End reaches and focuses the oldest message')
         await act(async () => {
-          document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true, cancelable: true }))
+          document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', {key: 'Home', bubbles: true, cancelable: true}))
         })
         await until(() => focusedKey() === 'n2000', 'Home returns focus to the newest message')
         await m.unmount()
@@ -774,18 +774,18 @@ describe('browserFocus', () => {
           time: 1,
           systemTokens: 3,
           tools: [
-            { name: 'beta', tokens: 50 },
-            { name: 'alpha', tokens: 10 },
+            {name: 'beta', tokens: 50},
+            {name: 'alpha', tokens: 10},
           ],
         },
       ],
     }
     const data = tl({
-      current: { system: 10, tools: 60, user: 10, inject: 0, skill: 0, assistant: 0, tool: 0, total: 80 },
-      requests: [req({ seq: 10, turn: 1, step: 0, total: 80 }), req({ seq: 20, turn: 1, step: 1, total: 80 })],
-      nodes: [surfaceNode({ seq: 1, tokens: 5, text: 'focusable' }), surfaceNode({ seq: 11, cat: 'assistant', tokens: 5, text: 'answer' })],
+      current: {system: 10, tools: 60, user: 10, inject: 0, skill: 0, assistant: 0, tool: 0, total: 80},
+      requests: [req({seq: 10, turn: 1, step: 0, total: 80}), req({seq: 20, turn: 1, step: 1, total: 80})],
+      nodes: [surfaceNode({seq: 1, tokens: 5, text: 'focusable'}), surfaceNode({seq: 11, cat: 'assistant', tokens: 5, text: 'answer'})],
     })
-    const convNodes: ConversationNodeLike[] = [{ kind: 'user', seq: 1, content: [{ type: 'text', text: 'focusable' }] }]
+    const convNodes: ConversationNodeLike[] = [{kind: 'user', seq: 1, content: [{type: 'text', text: 'focusable'}]}]
 
     test('nodeFocus selects the step, opens the node, reveals it within the card only, and clears', async () => {
       const scrolls: unknown[] = []
@@ -795,7 +795,7 @@ describe('browserFocus', () => {
       }
       try {
         let handled = 0
-        const m = await mount(h(Browser, props({ data, headers, convNodes })))
+        const m = await mount(h(Browser, props({data, headers, convNodes})))
         await m.update(
           h(
             Browser,
@@ -803,7 +803,7 @@ describe('browserFocus', () => {
               data,
               headers,
               convNodes,
-              nodeFocus: { step: 'live', key: 'n1', cat: 'user' },
+              nodeFocus: {step: 'live', key: 'n1', cat: 'user'},
               onNodeFocusHandled: () => {
                 handled += 1
               },
@@ -822,7 +822,7 @@ describe('browserFocus', () => {
               data,
               headers,
               convNodes,
-              nodeFocus: { step: 20, key: 'n1', cat: 'user' },
+              nodeFocus: {step: 20, key: 'n1', cat: 'user'},
               onNodeFocusHandled: () => {
                 handled += 1
               },
@@ -831,7 +831,7 @@ describe('browserFocus', () => {
         )
         assert.ok(textOfElement(m.container, '.lc-br-meta').includes('Turn 1 · Step 1'))
         assert.equal(handled, 2)
-        await m.update(h(Browser, props({ data, headers, convNodes, nodeFocus: { step: 'live', key: 'n999', cat: 'user' } })))
+        await m.update(h(Browser, props({data, headers, convNodes, nodeFocus: {step: 'live', key: 'n999', cat: 'user'}})))
         assertElementCount(m.container, '.lc-br-elem-on', 0)
         await m.unmount()
       } finally {
@@ -840,14 +840,14 @@ describe('browserFocus', () => {
     })
 
     test('pinSeq selects the pinned step and unpinning returns to live (accordion resets)', async () => {
-      const m = await mount(h(Browser, props({ data, headers })))
+      const m = await mount(h(Browser, props({data, headers})))
       await click(catRow(m, 'user'))
       assertElementCount(m.container, '.lc-br-body', 1)
-      await m.update(h(Browser, props({ data, headers, pinSeq: 10 })))
+      await m.update(h(Browser, props({data, headers, pinSeq: 10})))
       assert.ok(textOfElement(m.container, '.lc-br-meta').includes('Turn 1 · Step 0'))
       assertElementCount(m.container, '.lc-br-body', 0, 'pinning resets the accordion')
       assert.equal(pickValue(m), '10')
-      await m.update(h(Browser, props({ data, headers, pinSeq: null })))
+      await m.update(h(Browser, props({data, headers, pinSeq: null})))
       assert.ok(textOfElement(m.container, '.lc-br-meta').includes('Live · Next Request'))
       await m.unmount()
     })
@@ -856,14 +856,14 @@ describe('browserFocus', () => {
   describe('ContextBrowser open-category reporting', () => {
     test('toggling categories and step picks report the open category outward', async () => {
       const data = tl({
-        requests: [req({ seq: 10, turn: 1, step: 0 }), req({ seq: 20, turn: 2, step: 0 })],
-        nodes: [surfaceNode({ seq: 1, cat: 'user', text: 'hi' }), surfaceNode({ seq: 2, cat: 'user', text: 'again' }), surfaceNode({ seq: 3, cat: 'tool', tokens: 30, tool: 'bash', text: 'out' })],
+        requests: [req({seq: 10, turn: 1, step: 0}), req({seq: 20, turn: 2, step: 0})],
+        nodes: [surfaceNode({seq: 1, cat: 'user', text: 'hi'}), surfaceNode({seq: 2, cat: 'user', text: 'again'}), surfaceNode({seq: 3, cat: 'tool', tokens: 30, tool: 'bash', text: 'out'})],
       })
       const opens: (string | null)[] = []
       const onOpenCat = (c: string | null): void => {
         opens.push(c)
       }
-      const m = await mount(h(Browser, props({ data, onOpenCat })))
+      const m = await mount(h(Browser, props({data, onOpenCat})))
       assert.deepEqual(opens, [null], 'the mount-time pin pass reports the closed accordion')
       await click(catRow(m, 'user'))
       assert.deepEqual(opens, [null, 'user'])
@@ -875,26 +875,26 @@ describe('browserFocus', () => {
       assert.deepEqual(opens, [null, 'user', null, 'tool', null], 'a step pick closes the open category')
       await m.unmount()
 
-      const data2 = tl({ requests: [req({ seq: 10, turn: 1, step: 0 })], nodes: [surfaceNode({ seq: 1, cat: 'user', text: 'hi' })] })
+      const data2 = tl({requests: [req({seq: 10, turn: 1, step: 0})], nodes: [surfaceNode({seq: 1, cat: 'user', text: 'hi'})]})
       const opens2: (string | null)[] = []
       const onOpenCat2 = (c: string | null): void => {
         opens2.push(c)
       }
-      const m2 = await mount(h(Browser, props({ data: data2, onOpenCat: onOpenCat2 })))
-      await m2.update(h(Browser, props({ data: data2, onOpenCat: onOpenCat2, pinSeq: 10 })))
+      const m2 = await mount(h(Browser, props({data: data2, onOpenCat: onOpenCat2})))
+      await m2.update(h(Browser, props({data: data2, onOpenCat: onOpenCat2, pinSeq: 10})))
       assert.deepEqual(opens2, [null, null], 'pinning resets the accordion')
-      await m2.update(h(Browser, props({ data: data2, onOpenCat: onOpenCat2, pinSeq: 10, nodeFocus: { step: 'live', key: 'n1', cat: 'tool' }, onNodeFocusHandled: () => {} })))
+      await m2.update(h(Browser, props({data: data2, onOpenCat: onOpenCat2, pinSeq: 10, nodeFocus: {step: 'live', key: 'n1', cat: 'tool'}, onNodeFocusHandled: () => {}})))
       assert.deepEqual(opens2, [null, null, 'tool'], 'the reveal opens the node category')
       await m2.unmount()
     })
 
     test('catFocus opens the named category on the live surface, picking the kind chip', async () => {
       const data = tl({
-        requests: [req({ seq: 10, turn: 1, step: 0 })],
+        requests: [req({seq: 10, turn: 1, step: 0})],
         nodes: [
-          surfaceNode({ seq: 1, cat: 'skill', tokens: 5, skill: 'pdf', text: 'instructions' }),
-          surfaceNode({ seq: 2, cat: 'assistant', tokens: 5, text: 'an answer' }),
-          surfaceNode({ seq: 3, cat: 'assistant', tokens: 5, calls: ['bash'] }),
+          surfaceNode({seq: 1, cat: 'skill', tokens: 5, skill: 'pdf', text: 'instructions'}),
+          surfaceNode({seq: 2, cat: 'assistant', tokens: 5, text: 'an answer'}),
+          surfaceNode({seq: 3, cat: 'assistant', tokens: 5, calls: ['bash']}),
         ],
       })
       const opens: (string | null)[] = []
@@ -902,14 +902,14 @@ describe('browserFocus', () => {
         opens.push(c)
       }
       let handled = 0
-      const m = await mount(h(Browser, props({ data, onOpenCat })))
+      const m = await mount(h(Browser, props({data, onOpenCat})))
       await m.update(
         h(
           Browser,
           props({
             data,
             onOpenCat,
-            catFocus: { cat: 'assistant', kind: 'answer' },
+            catFocus: {cat: 'assistant', kind: 'answer'},
             onCatFocusHandled: () => {
               handled += 1
             },
@@ -932,7 +932,7 @@ describe('browserFocus', () => {
           props({
             data,
             onOpenCat,
-            catFocus: { cat: 'skill' },
+            catFocus: {cat: 'skill'},
             onCatFocusHandled: () => {
               handled += 1
             },
@@ -949,13 +949,13 @@ describe('browserFocus', () => {
 
   describe('ContextBrowser step picker bounds', () => {
     test('a long session caps the option list to the newest steps and follows an older selection', async () => {
-      const requests = Array.from({ length: 600 }, (_, i) => req({ seq: i + 1, turn: i + 1, step: 0 }))
-      const data = tl({ requests, nodes: [surfaceNode({ seq: 1, tokens: 5 })] })
-      const m = await mount(h(Browser, props({ data, headers: null })))
+      const requests = Array.from({length: 600}, (_, i) => req({seq: i + 1, turn: i + 1, step: 0}))
+      const data = tl({requests, nodes: [surfaceNode({seq: 1, tokens: 5})]})
+      const m = await mount(h(Browser, props({data, headers: null})))
       try {
         let options = await pickLabels(m)
         assert.equal(options.length, 501, 'live view lists the live option plus the newest 500 steps')
-        await m.update(h(Browser, props({ data, headers: null, pinSeq: 40 })))
+        await m.update(h(Browser, props({data, headers: null, pinSeq: 40})))
         options = await pickLabels(m)
         assert.equal(options.length, 501, 'an old selection re-anchors the option window around it')
         assert.equal(pickValue(m), '40', 'the pinned old step stays selectable in the windowed list')
@@ -963,7 +963,7 @@ describe('browserFocus', () => {
           options.some(label => label.includes('T260')),
           'the window centers on the pinned step',
         )
-        await m.update(h(Browser, props({ data, headers: null, pinSeq: null })))
+        await m.update(h(Browser, props({data, headers: null, pinSeq: null})))
         options = await pickLabels(m)
         assert.equal(pickValue(m), 'live')
         assert.equal(options.length, 501, 'the live view lists the live option plus the newest 500 steps')
@@ -976,9 +976,9 @@ describe('browserFocus', () => {
     })
 
     test('a session at or below the cap lists every step', async () => {
-      const requests = Array.from({ length: 500 }, (_, i) => req({ seq: i + 1, turn: i + 1, step: 0 }))
-      const data = tl({ requests, nodes: [surfaceNode({ seq: 1, tokens: 5 })] })
-      const m = await mount(h(Browser, props({ data, headers: null })))
+      const requests = Array.from({length: 500}, (_, i) => req({seq: i + 1, turn: i + 1, step: 0}))
+      const data = tl({requests, nodes: [surfaceNode({seq: 1, tokens: 5})]})
+      const m = await mount(h(Browser, props({data, headers: null})))
       try {
         const options = await pickLabels(m)
         assert.equal(options.length, 501)

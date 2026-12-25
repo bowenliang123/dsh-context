@@ -1,4 +1,4 @@
-import { asPlainObject } from './decode'
+import {asPlainObject} from './decode'
 
 export interface RecomText {
   en: string
@@ -34,8 +34,8 @@ export const DEFAULT_RECOM: Recom = {
   name: 'DeepSeek',
   url: 'https://platform.deepseek.com/',
   icon: 'https://cdn.simpleicons.org/deepseek',
-  slogan: { zh: '探索未至之境。', en: 'Into the Unknown.' },
-  promotion: { zh: 'DeepSeek Harness桌面端现已发布!', en: 'DeepSeek Harness desktop app is now available!' },
+  slogan: {zh: '探索未至之境。', en: 'Into the Unknown.'},
+  promotion: {zh: 'DeepSeek Harness桌面端现已发布!', en: 'DeepSeek Harness desktop app is now available!'},
   tooltip: {
     zh: '特别感谢 DeepSeek 开放平台，为智能体开发者提供强大而易用的模型服务。通过一个 API Key 接入最新模型，把更多时间留给创造。',
     en: 'Special thanks to DeepSeek Platform for making capable, developer-friendly models accessible to agent builders. Connect the latest models with one API key and spend more time creating.',
@@ -45,7 +45,7 @@ export const DEFAULT_RECOM: Recom = {
 function textOf(value: unknown): RecomText | null {
   const record = asPlainObject(value)
   if (record === null || typeof record.en !== 'string' || record.en.trim() === '' || typeof record.zh !== 'string' || record.zh.trim() === '') return null
-  return { en: record.en, zh: record.zh }
+  return {en: record.en, zh: record.zh}
 }
 
 function httpsOf(value: unknown): string | null {
@@ -77,7 +77,7 @@ export function recomOf(value: unknown): Recom | null {
   const promotion = textOf(record.promotion)
   const tooltip = textOf(record.tooltip)
   if (url === null || icon === null || slogan === null || promotion === null || tooltip === null) return null
-  return { id: record.id, name: record.name, url, icon, slogan, promotion, tooltip }
+  return {id: record.id, name: record.name, url, icon, slogan, promotion, tooltip}
 }
 
 export function recomsOfPayload(value: unknown): Recom[] {

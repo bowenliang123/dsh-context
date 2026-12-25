@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MutableRefObject, type PointerEvent, type ReactElement, type ReactNode } from 'react'
-import { createPortal } from 'react-dom'
+import {useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MutableRefObject, type PointerEvent, type ReactElement, type ReactNode} from 'react'
+import {createPortal} from 'react-dom'
 
 export function tipShiftOf(anchor: number, tipWidth: number, frameWidth: number): number {
   const leftOver = tipWidth / 2 - anchor
@@ -81,16 +81,16 @@ function clampPlacement(value: number, min: number, max: number): number {
   return Math.round(Math.min(Math.max(value, min), Math.max(min, max)))
 }
 
-export function placePanelTip(panel: TipRect, anchor: TipRect, box: TipBox, viewport: TipBox, align: 'center' | 'start' = 'center'): { left: number; top: number } {
+export function placePanelTip(panel: TipRect, anchor: TipRect, box: TipBox, viewport: TipBox, align: 'center' | 'start' = 'center'): {left: number; top: number} {
   const maxTop = viewport.height - box.height - TIP_MARGIN
   const centredLeft = clampPlacement(anchor.left + anchor.width / 2 - box.width / 2, TIP_MARGIN, viewport.width - box.width - TIP_MARGIN)
   const alignedTop = align === 'start' ? anchor.top : anchor.top + anchor.height / 2 - box.height / 2
-  if (panel.left - TIP_GAP - box.width >= TIP_MARGIN) return { left: Math.round(panel.left - TIP_GAP - box.width), top: clampPlacement(alignedTop, TIP_MARGIN, maxTop) }
+  if (panel.left - TIP_GAP - box.width >= TIP_MARGIN) return {left: Math.round(panel.left - TIP_GAP - box.width), top: clampPlacement(alignedTop, TIP_MARGIN, maxTop)}
   const above = anchor.top - TIP_GAP - box.height
-  if (above >= TIP_MARGIN && above <= maxTop) return { left: centredLeft, top: Math.round(above) }
+  if (above >= TIP_MARGIN && above <= maxTop) return {left: centredLeft, top: Math.round(above)}
   const below = anchor.bottom + TIP_GAP
-  if (below >= TIP_MARGIN && below <= maxTop) return { left: centredLeft, top: Math.round(below) }
-  return { left: centredLeft, top: clampPlacement(above, TIP_MARGIN, maxTop) }
+  if (below >= TIP_MARGIN && below <= maxTop) return {left: centredLeft, top: Math.round(below)}
+  return {left: centredLeft, top: clampPlacement(above, TIP_MARGIN, maxTop)}
 }
 
 export interface PanelTipProps {
@@ -110,7 +110,7 @@ export interface PanelTipProps {
 }
 
 export function PanelTip(props: PanelTipProps): ReactElement {
-  const [placed, setPlaced] = useState<{ left: number; top: number } | null>(null)
+  const [placed, setPlaced] = useState<{left: number; top: number} | null>(null)
   const leftRef = useRef(props.leftPct)
   leftRef.current = props.leftPct
   const shownRef = useRef(props.shown)
@@ -123,12 +123,12 @@ export function PanelTip(props: PanelTipProps): ReactElement {
     if (wrapEl === null || tipEl === null) return
     const wrap = wrapEl.getBoundingClientRect()
     const panelEl = wrapEl.closest('[data-session-panel]')
-    const anchor = { left: wrap.left + (leftRef.current / 100) * wrap.width, top: props.topRef?.current?.getBoundingClientRect().top ?? wrap.top, width: 0, height: wrap.height, bottom: wrap.bottom }
+    const anchor = {left: wrap.left + (leftRef.current / 100) * wrap.width, top: props.topRef?.current?.getBoundingClientRect().top ?? wrap.top, width: 0, height: wrap.height, bottom: wrap.bottom}
     const next = placePanelTip(
       (panelEl ?? wrapEl).getBoundingClientRect(),
       anchor,
-      { width: tipEl.offsetWidth, height: tipEl.offsetHeight },
-      { width: window.innerWidth, height: window.innerHeight },
+      {width: tipEl.offsetWidth, height: tipEl.offsetHeight},
+      {width: window.innerWidth, height: window.innerHeight},
       alignRef.current,
     )
     setPlaced(current => (current !== null && current.left === next.left && current.top === next.top ? current : next))
@@ -175,7 +175,7 @@ export function PanelTip(props: PanelTipProps): ReactElement {
       onMouseEnter={props.onMouseEnter}
       onMouseLeave={props.onMouseLeave}
       onPointerDown={props.onPointerDown}
-      style={placed === null ? { visibility: 'hidden' } : { left: placed.left, top: placed.top }}
+      style={placed === null ? {visibility: 'hidden'} : {left: placed.left, top: placed.top}}
     >
       {props.children}
     </TipBubble>,
@@ -221,7 +221,7 @@ export function tipShiftTransform(shift: number): string {
 }
 
 export function tipShiftStyle(shift: number): CSSProperties | undefined {
-  return shift === 0 ? undefined : { transform: tipShiftTransform(shift) }
+  return shift === 0 ? undefined : {transform: tipShiftTransform(shift)}
 }
 
 export interface TipBubbleProps {
@@ -238,10 +238,10 @@ export interface TipBubbleProps {
   onPointerDown?: (event: PointerEvent<HTMLDivElement>) => void
 }
 
-function TipHead(props: { head?: string; color?: string; aside?: string }): ReactElement {
+function TipHead(props: {head?: string; color?: string; aside?: string}): ReactElement {
   return (
     <b className="lc-bar-tip-head">
-      {props.color !== undefined ? <i className="lc-bar-tip-dot" style={{ background: props.color }} /> : null}
+      {props.color !== undefined ? <i className="lc-bar-tip-dot" style={{background: props.color}} /> : null}
       {props.head}
       {props.aside === undefined ? null : ' '}
       {props.aside !== undefined ? <span className="lc-bar-tip-head-aside">{props.aside}</span> : null}
@@ -283,7 +283,7 @@ export function TipBubble(props: TipBubbleProps): ReactElement {
                 <span className="lc-bar-tip-rows">
                   {content.rows.map((row, index) => (
                     <span key={index} className="lc-bar-tip-row">
-                      <i className="lc-bar-tip-dot" style={{ background: row.color }} />
+                      <i className="lc-bar-tip-dot" style={{background: row.color}} />
                       <span className="lc-bar-tip-row-label">{row.label}</span> <span className="lc-bar-tip-row-value">{row.value}</span>
                     </span>
                   ))}
@@ -301,7 +301,7 @@ export function TipBubble(props: TipBubbleProps): ReactElement {
                 <span className="lc-bar-tip-brief">
                   {content.brief.map((line, index) => (
                     <span key={index} className={`lc-bar-tip-brief-line${line.wrap === true ? ' lc-bar-tip-brief-line-wrap' : ''}`}>
-                      <i className="lc-bar-tip-dot" style={{ background: line.color }} />
+                      <i className="lc-bar-tip-dot" style={{background: line.color}} />
                       {line.tag !== undefined ? <b className="lc-bar-tip-brief-tag">{line.tag}</b> : null}
                       <span className="lc-bar-tip-brief-text">{line.text}</span>
                       {line.more !== undefined ? <span className="lc-bar-tip-brief-more">{line.more}</span> : null}

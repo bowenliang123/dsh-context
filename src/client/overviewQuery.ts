@@ -1,5 +1,5 @@
-import { endOfDayKey, startOfDayKey, startOfRecentRange } from '../shared/days'
-import type { DefaultOverviewRange } from '../shared/types'
+import {endOfDayKey, startOfDayKey, startOfRecentRange} from '../shared/days'
+import type {DefaultOverviewRange} from '../shared/types'
 
 export type OverviewCoverage = 'all' | 'active' | 'archived'
 
@@ -16,19 +16,19 @@ export interface DayRange {
 }
 
 export function orderedDayRange(a: string, b: string): DayRange {
-  return a <= b ? { from: a, to: b } : { from: b, to: a }
+  return a <= b ? {from: a, to: b} : {from: b, to: a}
 }
 
 export function rangeWindowOf(range: OverviewRange, now: number): RangeWindow {
-  return { start: startOfRecentRange(range, now), end: null }
+  return {start: startOfRecentRange(range, now), end: null}
 }
 
-export function dayRangeWindow(range: DayRange): { start: number; end: number } | null {
+export function dayRangeWindow(range: DayRange): {start: number; end: number} | null {
   const ordered = orderedDayRange(range.from, range.to)
   const start = startOfDayKey(ordered.from)
   const end = endOfDayKey(ordered.to)
   if (start === null || end === null) return null
-  return { start, end }
+  return {start, end}
 }
 
 export type OverviewSort = 'recent' | 'tokens' | 'context'

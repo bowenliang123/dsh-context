@@ -1,23 +1,23 @@
-import { spawn } from 'node:child_process'
-import { cp, mkdir, rm, writeFile } from 'node:fs/promises'
-import { resolve } from 'node:path'
-import { fileURLToPath, pathToFileURL } from 'node:url'
+import {spawn} from 'node:child_process'
+import {cp, mkdir, rm, writeFile} from 'node:fs/promises'
+import {resolve} from 'node:path'
+import {fileURLToPath, pathToFileURL} from 'node:url'
 
 const dshRoot = resolve(process.env.DSH_BENCH_DSH_ROOT ?? '../deepseek-harness')
 const offlinePath = pathToFileURL(fileURLToPath(new URL('offline.mjs', import.meta.url))).href
 const cliPath = resolve(dshRoot, 'apps/cli/lib/bin.js')
 
-export async function startBenchmarkWeb({ plugin, corpus, work, port = '0', debug = false }) {
+export async function startBenchmarkWeb({plugin, corpus, work, port = '0', debug = false}) {
   const pluginRoot = resolve(plugin)
   const corpusRoot = resolve(corpus)
   const workRoot = resolve(work)
   const home = resolve(workRoot, 'home')
   const projection = resolve(workRoot, 'projection-storages')
   const profilePlugin = resolve(home, 'profiles/web/node_modules/dsh-context')
-  await rm(workRoot, { recursive: true, force: true })
-  await mkdir(profilePlugin, { recursive: true })
-  await cp(pluginRoot, profilePlugin, { recursive: true })
-  await cp(resolve(corpusRoot, 'storages'), projection, { recursive: true })
+  await rm(workRoot, {recursive: true, force: true})
+  await mkdir(profilePlugin, {recursive: true})
+  await cp(pluginRoot, profilePlugin, {recursive: true})
+  await cp(resolve(corpusRoot, 'storages'), projection, {recursive: true})
   const patch = [
     '- id: session-persistence-jsonl',
     '  config:',
@@ -39,7 +39,7 @@ export async function startBenchmarkWeb({ plugin, corpus, work, port = '0', debu
   await writeFile(patchPath, patch)
   const child = spawn(process.execPath, ['--import', offlinePath, cliPath, '--profile', 'web', '--patch', patchPath, '--no-open', '--port', port], {
     cwd: workRoot,
-    env: { ...process.env, DSH_HOME: home },
+    env: {...process.env, DSH_HOME: home},
     stdio: ['ignore', 'pipe', 'pipe'],
   })
   let stdout = ''
@@ -78,7 +78,7 @@ export async function startBenchmarkWeb({ plugin, corpus, work, port = '0', debu
     child.kill()
     await new Promise(resolveStop => child.once('exit', resolveStop))
   }
-  return { url, stop, work: workRoot, logs: () => ({ stdout, stderr }) }
+  return {url, stop, work: workRoot, logs: () => ({stdout, stderr})}
 }
 
 if (process.argv[1] !== undefined && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
@@ -88,7 +88,7 @@ if (process.argv[1] !== undefined && fileURLToPath(import.meta.url) === resolve(
     if (index < 0) throw new Error(`missing --${name}`)
     return args[index + 1]
   }
-  const server = await startBenchmarkWeb({ plugin: option('plugin'), corpus: option('corpus'), work: option('work'), debug: true })
+  const server = await startBenchmarkWeb({plugin: option('plugin'), corpus: option('corpus'), work: option('work'), debug: true})
   process.stdout.write(`${server.url}\n`)
   if (args.includes('--url-file')) {
     const index = args.indexOf('--url-file')

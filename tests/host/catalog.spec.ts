@@ -1,35 +1,35 @@
 import assert from 'node:assert/strict'
-import { existsSync, readFileSync } from 'node:fs'
-import { readFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
-import { describe, test, vi } from 'vitest'
-import { PRICE_BOOK_FILE, PRICE_BOOK_FORMAT, createCatalogService, currentVersionOf, priceBookPath, type CatalogFetcher, type PriceCacheIo } from '../../src/host/catalog'
-import { priceOf, priceSourceOf, pricesBookOf } from '../../src/shared/pricing'
-import { until } from './helpers/backfill'
-import { cacheIoOf } from './helpers/cacheIo'
-import { withTempHome } from './helpers/tempHome'
+import {existsSync, readFileSync} from 'node:fs'
+import {readFile} from 'node:fs/promises'
+import {tmpdir} from 'node:os'
+import {join} from 'node:path'
+import {describe, test, vi} from 'vitest'
+import {PRICE_BOOK_FILE, PRICE_BOOK_FORMAT, createCatalogService, currentVersionOf, priceBookPath, type CatalogFetcher, type PriceCacheIo} from '../../src/host/catalog'
+import {priceOf, priceSourceOf, pricesBookOf} from '../../src/shared/pricing'
+import {until} from './helpers/backfill'
+import {cacheIoOf} from './helpers/cacheIo'
+import {withTempHome} from './helpers/tempHome'
 
 describe('catalog', () => {
-  const PRICES = { deepseek: { models: { 'deepseek-v4-flash': { cost: { input: 0.15, output: 0.6, cache_read: 0.003, cache_write: 0.15 }, canonical_model_id: 'deepseek/deepseek-v4-flash' } } } }
+  const PRICES = {deepseek: {models: {'deepseek-v4-flash': {cost: {input: 0.15, output: 0.6, cache_read: 0.003, cache_write: 0.15}, canonical_model_id: 'deepseek/deepseek-v4-flash'}}}}
 
   interface FetchCall {
     url: string
   }
 
-  function fetcherOf(routes: readonly { match: (url: string) => boolean; body?: unknown; status?: number; reject?: boolean }[], calls: FetchCall[] = []): CatalogFetcher {
+  function fetcherOf(routes: readonly {match: (url: string) => boolean; body?: unknown; status?: number; reject?: boolean}[], calls: FetchCall[] = []): CatalogFetcher {
     return url => {
-      calls.push({ url })
+      calls.push({url})
       const route = routes.find(candidate => candidate.match(url))
       if (route === undefined) return Promise.reject(new Error(`unexpected ${url}`))
       if (route.reject === true) return Promise.reject(new Error('down'))
-      return Promise.resolve({ ok: (route.status ?? 200) === 200, status: route.status ?? 200, json: async () => route.body } as unknown as Response)
+      return Promise.resolve({ok: (route.status ?? 200) === 200, status: route.status ?? 200, json: async () => route.body} as unknown as Response)
     }
   }
 
   function catalogOf(
-    routes: readonly { match: (url: string) => boolean; body?: unknown; status?: number; reject?: boolean }[],
-    extra: { now?: () => number; currentVersion?: string; calls?: FetchCall[]; cachePath?: string | null; cacheIo?: PriceCacheIo } = {},
+    routes: readonly {match: (url: string) => boolean; body?: unknown; status?: number; reject?: boolean}[],
+    extra: {now?: () => number; currentVersion?: string; calls?: FetchCall[]; cachePath?: string | null; cacheIo?: PriceCacheIo} = {},
   ) {
     const calls: FetchCall[] = extra.calls ?? []
     return {
@@ -39,7 +39,7 @@ describe('catalog', () => {
         now: extra.now,
         currentVersion: extra.currentVersion ?? '0.82.2',
         cachePath: extra.cachePath === undefined ? null : extra.cachePath,
-        ...(extra.cacheIo === undefined ? {} : { cacheIo: extra.cacheIo }),
+        ...(extra.cacheIo === undefined ? {} : {cacheIo: extra.cacheIo}),
       }),
     }
   }
@@ -47,7 +47,7 @@ describe('catalog', () => {
   const CACHE_PATH = join(tmpdir(), 'dsh-context-test-price-book.v1.json')
 
   function cachedBook(body: unknown, fetchedAt: unknown = 1_000, format: unknown = PRICE_BOOK_FORMAT): string {
-    return JSON.stringify({ format, fetchedAt, source: body })
+    return JSON.stringify({format, fetchedAt, source: body})
   }
 
   const isVersionUrl = (url: string): boolean => url.includes('registry.npmjs.org') || url.includes('registry.npmmirror.com')
@@ -57,16 +57,16 @@ describe('catalog', () => {
     test('serves the npm latest version, falling back to the mirror and caching for the TTL', async () => {
       let clock = 1_000
       const calls: FetchCall[] = []
-      const { service } = catalogOf(
+      const {service} = catalogOf(
         [
-          { match: url => url.includes('registry.npmjs.org'), body: { version: '' } },
-          { match: url => url.includes('registry.npmmirror.com'), body: { version: '0.83.0' } },
+          {match: url => url.includes('registry.npmjs.org'), body: {version: ''}},
+          {match: url => url.includes('registry.npmmirror.com'), body: {version: '0.83.0'}},
         ],
-        { calls, now: () => clock },
+        {calls, now: () => clock},
       )
       assert.equal(service.currentVersion(), '0.82.2')
       const first = await service.version()
-      assert.deepEqual(first, { value: '0.83.0', ready: true, failed: false, checkedAt: 1_000 })
+      assert.deepEqual(first, {value: '0.83.0', ready: true, failed: false, checkedAt: 1_000})
       assert.equal(calls.length, 2)
       const cached = await service.version()
       assert.equal(cached.value, '0.83.0')
@@ -77,19 +77,19 @@ describe('catalog', () => {
     })
 
     test('reports a failed version check when every registry fails or answers garbage', async () => {
-      const { service, calls } = catalogOf([{ match: isVersionUrl, reject: true }])
+      const {service, calls} = catalogOf([{match: isVersionUrl, reject: true}])
       const read = await service.version()
-      assert.deepEqual(read, { value: null, ready: false, failed: true, checkedAt: read.checkedAt })
+      assert.deepEqual(read, {value: null, ready: false, failed: true, checkedAt: read.checkedAt})
       assert.equal(calls.length, 2)
       const retry = await service.version()
       assert.equal(retry.failed, true)
       assert.equal(calls.length, 2, 'a failed check is cached until the TTL')
-      const garbage = catalogOf([{ match: isVersionUrl, body: { version: 7 } }]).service
+      const garbage = catalogOf([{match: isVersionUrl, body: {version: 7}}]).service
       assert.equal((await garbage.version()).failed, true)
     })
 
     test('coalesces concurrent version checks into one fetch pair', async () => {
-      const { service, calls } = catalogOf([{ match: isVersionUrl, body: { version: '0.83.1' } }])
+      const {service, calls} = catalogOf([{match: isVersionUrl, body: {version: '0.83.1'}}])
       const [a, b] = await Promise.all([service.version(), service.version()])
       assert.equal(a.value, '0.83.1')
       assert.equal(b.value, '0.83.1')
@@ -98,7 +98,7 @@ describe('catalog', () => {
 
     test('parses the models.dev catalog into a compact price book once', async () => {
       let clock = 5_000
-      const { service, calls } = catalogOf([{ match: isPricesUrl, body: PRICES }], { now: () => clock })
+      const {service, calls} = catalogOf([{match: isPricesUrl, body: PRICES}], {now: () => clock})
       assert.equal(service.book(), null)
       const read = await service.prices()
       assert.equal(read.ready, true)
@@ -116,17 +116,17 @@ describe('catalog', () => {
     })
 
     test('degrades a malformed or unreachable price catalog without throwing', async () => {
-      const malformed = catalogOf([{ match: isPricesUrl, body: [1, 2, 3] }], { now: () => 0 }).service
-      assert.deepEqual(await malformed.prices(), { value: null, ready: false, failed: true, checkedAt: 0 })
+      const malformed = catalogOf([{match: isPricesUrl, body: [1, 2, 3]}], {now: () => 0}).service
+      assert.deepEqual(await malformed.prices(), {value: null, ready: false, failed: true, checkedAt: 0})
       assert.equal(malformed.book(), null)
-      const rejected = catalogOf([{ match: isPricesUrl, reject: true }]).service
+      const rejected = catalogOf([{match: isPricesUrl, reject: true}]).service
       const read = await rejected.prices()
       assert.equal(read.ready, false)
       assert.equal(read.failed, true)
     })
 
     test('dispose stops later reads from serving a book', async () => {
-      const { service } = catalogOf([{ match: isPricesUrl, body: PRICES }])
+      const {service} = catalogOf([{match: isPricesUrl, body: PRICES}])
       await service.prices()
       assert.ok(service.book() !== null)
       service.dispose()
@@ -136,7 +136,7 @@ describe('catalog', () => {
     })
 
     test('a non-ok registry response counts as a failed check', async () => {
-      const { service } = catalogOf([{ match: isVersionUrl, status: 500 }])
+      const {service} = catalogOf([{match: isVersionUrl, status: 500}])
       const read = await service.version()
       assert.equal(read.ready, false)
       assert.equal(read.failed, true)
@@ -148,10 +148,10 @@ describe('catalog', () => {
       const calls: string[] = []
       vi.stubGlobal('fetch', async (url: string | URL) => {
         calls.push(String(url))
-        return { ok: true, status: 200, json: async () => PRICES } as unknown as Response
+        return {ok: true, status: 200, json: async () => PRICES} as unknown as Response
       })
       try {
-        const service = createCatalogService({ currentVersion: '0.82.2', cachePath: null })
+        const service = createCatalogService({currentVersion: '0.82.2', cachePath: null})
         assert.equal(service.book(), null)
         service.ensure()
         const read = await service.prices()
@@ -165,8 +165,8 @@ describe('catalog', () => {
     })
 
     test('reads the plugin version from its own package manifest when no override is injected', async () => {
-      const pkg = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')) as { version: string }
-      const service = createCatalogService({ fetch: fetcherOf([{ match: isVersionUrl, body: { version: '0.90.0' } }]), cachePath: null })
+      const pkg = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')) as {version: string}
+      const service = createCatalogService({fetch: fetcherOf([{match: isVersionUrl, body: {version: '0.90.0'}}]), cachePath: null})
       assert.equal(service.currentVersion(), pkg.version)
       assert.equal((await service.version()).value, '0.90.0')
       assert.equal(
@@ -180,7 +180,7 @@ describe('catalog', () => {
   describe('catalog refresh and failure backoff', () => {
     test('a stale price book refreshes after the TTL and bumps the prices version', async () => {
       let clock = 1_000
-      const { service, calls } = catalogOf([{ match: isPricesUrl, body: PRICES }], { now: () => clock })
+      const {service, calls} = catalogOf([{match: isPricesUrl, body: PRICES}], {now: () => clock})
       await service.prices()
       assert.equal(calls.length, 1)
       assert.equal(service.pricesVersion(), 1, 'the first successful book is version one')
@@ -193,7 +193,7 @@ describe('catalog', () => {
     test('a failed price fetch backs off before the next attempt and then retries', async () => {
       let clock = 1_000
       const calls: FetchCall[] = []
-      const { service } = catalogOf([{ match: isPricesUrl, reject: true }], { now: () => clock, calls })
+      const {service} = catalogOf([{match: isPricesUrl, reject: true}], {now: () => clock, calls})
       await service.prices()
       assert.equal(calls.length, 1)
       assert.equal(service.book(), null)
@@ -211,9 +211,9 @@ describe('catalog', () => {
     test('serves a fresh persisted book without touching the network', async () => {
       const io = cacheIoOf()
       io.files.set(CACHE_PATH, cachedBook(PRICES, 1_000))
-      const { service, calls } = catalogOf([{ match: isPricesUrl, body: PRICES }], { now: () => 2_000, cachePath: CACHE_PATH, cacheIo: io })
+      const {service, calls} = catalogOf([{match: isPricesUrl, body: PRICES}], {now: () => 2_000, cachePath: CACHE_PATH, cacheIo: io})
       const read = await service.prices()
-      assert.deepEqual(read, { value: null, ready: true, failed: false, checkedAt: 1_000 })
+      assert.deepEqual(read, {value: null, ready: true, failed: false, checkedAt: 1_000})
       assert.equal(calls.length, 0)
       assert.equal(io.writes, 0, 'a fresh cache is never rewritten')
       assert.equal(service.pricesVersion(), 1)
@@ -230,8 +230,8 @@ describe('catalog', () => {
       const calls: FetchCall[] = []
       const service = createCatalogService({
         fetch: url => {
-          calls.push({ url })
-          return pending.then(body => ({ ok: true, status: 200, json: async () => body }) as unknown as Response)
+          calls.push({url})
+          return pending.then(body => ({ok: true, status: 200, json: async () => body}) as unknown as Response)
         },
         now: () => 2_000,
         cachePath: CACHE_PATH,
@@ -247,7 +247,7 @@ describe('catalog', () => {
       assert.equal(read.ready, true)
       assert.equal(service.pricesVersion(), 2, 'the refreshed book bumps the version')
       assert.equal(io.writes, 1)
-      const saved = JSON.parse(io.files.get(CACHE_PATH) ?? '{}') as { format?: unknown; fetchedAt?: unknown; source?: unknown }
+      const saved = JSON.parse(io.files.get(CACHE_PATH) ?? '{}') as {format?: unknown; fetchedAt?: unknown; source?: unknown}
       assert.equal(saved.format, PRICE_BOOK_FORMAT)
       assert.equal(saved.fetchedAt, 2_000)
       assert.deepEqual(saved.source, PRICES)
@@ -261,14 +261,14 @@ describe('catalog', () => {
         ['a negative timestamp', cachedBook(PRICES, -1)],
         ['a timestamp ahead of the clock', cachedBook(PRICES, 2_000 + 60 * 60 * 1000 + 1)],
         ['an empty book', cachedBook({})],
-        ['an error body', cachedBook({ error: 'rate limited' })],
+        ['an error body', cachedBook({error: 'rate limited'})],
         ['a bad source', cachedBook([1, 2])],
         ['a null body', 'null'],
       ]
       for (const [label, body] of cases) {
         const io = cacheIoOf()
         io.files.set(CACHE_PATH, body)
-        const { service, calls } = catalogOf([{ match: isPricesUrl, body: PRICES }], { now: () => 2_000, cachePath: CACHE_PATH, cacheIo: io })
+        const {service, calls} = catalogOf([{match: isPricesUrl, body: PRICES}], {now: () => 2_000, cachePath: CACHE_PATH, cacheIo: io})
         const read = await service.prices()
         assert.equal(read.ready, true, label)
         assert.equal(calls.length, 1, label)
@@ -276,7 +276,7 @@ describe('catalog', () => {
       }
       const io = cacheIoOf()
       io.failRead = true
-      const failing = catalogOf([{ match: isPricesUrl, body: PRICES }], { now: () => 2_000, cachePath: CACHE_PATH, cacheIo: io })
+      const failing = catalogOf([{match: isPricesUrl, body: PRICES}], {now: () => 2_000, cachePath: CACHE_PATH, cacheIo: io})
       assert.equal((await failing.service.prices()).ready, true, 'an unreadable cache falls back to the network')
       assert.equal(failing.calls.length, 1)
     })
@@ -284,7 +284,7 @@ describe('catalog', () => {
     test('a failed cache write never disturbs the served book', async () => {
       const io = cacheIoOf()
       io.failWrite = true
-      const { service, calls } = catalogOf([{ match: isPricesUrl, body: PRICES }], { now: () => 2_000, cachePath: CACHE_PATH, cacheIo: io })
+      const {service, calls} = catalogOf([{match: isPricesUrl, body: PRICES}], {now: () => 2_000, cachePath: CACHE_PATH, cacheIo: io})
       const read = await service.prices()
       assert.equal(io.writes, 1, 'the write is attempted before the read settles')
       assert.equal(read.ready, true)
@@ -295,7 +295,7 @@ describe('catalog', () => {
     test('an empty catalogue payload never replaces the persisted book', async () => {
       const io = cacheIoOf()
       io.files.set(CACHE_PATH, cachedBook(PRICES, 0))
-      const { service, calls } = catalogOf([{ match: isPricesUrl, body: {} }], { now: () => 2_000, cachePath: CACHE_PATH, cacheIo: io })
+      const {service, calls} = catalogOf([{match: isPricesUrl, body: {}}], {now: () => 2_000, cachePath: CACHE_PATH, cacheIo: io})
       const read = await service.prices()
       assert.equal(calls.length, 1)
       assert.equal(read.ready, true)
@@ -303,7 +303,7 @@ describe('catalog', () => {
       assert.equal(service.pricesVersion(), 1)
       assert.equal(priceOf(service.book(), 'deepseek', 'deepseek-v4-flash')?.out, 0.6, 'the in-memory book survives')
       assert.equal(io.writes, 0, 'an empty source is never persisted')
-      assert.deepEqual((JSON.parse(io.files.get(CACHE_PATH) ?? '{}') as { source?: unknown }).source, PRICES, 'the good persisted book survives')
+      assert.deepEqual((JSON.parse(io.files.get(CACHE_PATH) ?? '{}') as {source?: unknown}).source, PRICES, 'the good persisted book survives')
     })
 
     test('a transient cache read failure is retried on a later ensure', async () => {
@@ -311,7 +311,7 @@ describe('catalog', () => {
       io.files.set(CACHE_PATH, cachedBook(PRICES, 1_000))
       io.failRead = true
       let clock = 2_000
-      const { service, calls } = catalogOf([{ match: isPricesUrl, reject: true }], { now: () => clock, cachePath: CACHE_PATH, cacheIo: io })
+      const {service, calls} = catalogOf([{match: isPricesUrl, reject: true}], {now: () => clock, cachePath: CACHE_PATH, cacheIo: io})
       await service.prices()
       assert.equal(service.book(), null)
       assert.equal(calls.length, 1)
@@ -327,7 +327,7 @@ describe('catalog', () => {
       const io = cacheIoOf()
       io.failRead = true
       let clock = 2_000
-      const { service } = catalogOf([{ match: isPricesUrl, reject: true }], { now: () => clock, cachePath: CACHE_PATH, cacheIo: io })
+      const {service} = catalogOf([{match: isPricesUrl, reject: true}], {now: () => clock, cachePath: CACHE_PATH, cacheIo: io})
       await service.prices()
       clock += 30_000
       await service.prices()
@@ -343,7 +343,7 @@ describe('catalog', () => {
     test('a null cache path disables persistence', async () => {
       const io = cacheIoOf()
       io.files.set(CACHE_PATH, cachedBook(PRICES, 1_000))
-      const { service, calls } = catalogOf([{ match: isPricesUrl, body: PRICES }], { now: () => 2_000, cachePath: null, cacheIo: io })
+      const {service, calls} = catalogOf([{match: isPricesUrl, body: PRICES}], {now: () => 2_000, cachePath: null, cacheIo: io})
       await service.prices()
       assert.equal(io.reads, 0)
       assert.equal(io.writes, 0)
@@ -354,14 +354,14 @@ describe('catalog', () => {
       await withTempHome('dsh-context-price-book-', async home => {
         const path = join(home, 'storages', 'dsh-context', PRICE_BOOK_FILE)
         const firstCalls: FetchCall[] = []
-        const first = createCatalogService({ fetch: fetcherOf([{ match: isPricesUrl, body: PRICES }], firstCalls), now: () => 2_000, currentVersion: '0.82.2' })
+        const first = createCatalogService({fetch: fetcherOf([{match: isPricesUrl, body: PRICES}], firstCalls), now: () => 2_000, currentVersion: '0.82.2'})
         await first.prices()
         await until(() => existsSync(path) || undefined, 'the default cache path never wrote')
         assert.equal(firstCalls.length, 1)
-        const saved = JSON.parse(await readFile(path, 'utf8')) as { format?: unknown }
+        const saved = JSON.parse(await readFile(path, 'utf8')) as {format?: unknown}
         assert.equal(saved.format, PRICE_BOOK_FORMAT)
         const secondCalls: FetchCall[] = []
-        const second = createCatalogService({ fetch: fetcherOf([{ match: isPricesUrl, body: PRICES }], secondCalls), now: () => 2_000, currentVersion: '0.82.2' })
+        const second = createCatalogService({fetch: fetcherOf([{match: isPricesUrl, body: PRICES}], secondCalls), now: () => 2_000, currentVersion: '0.82.2'})
         const read = await second.prices()
         assert.equal(read.ready, true)
         assert.equal(secondCalls.length, 0, 'the persisted book serves the next process')
@@ -371,9 +371,9 @@ describe('catalog', () => {
     })
 
     test('the price book path follows DSH_HOME and falls back to the home directory', () => {
-      assert.equal(priceBookPath({ DSH_HOME: join('custom', 'dsh') }, join('home', 'u')), join('custom', 'dsh', 'storages', 'dsh-context', PRICE_BOOK_FILE))
+      assert.equal(priceBookPath({DSH_HOME: join('custom', 'dsh')}, join('home', 'u')), join('custom', 'dsh', 'storages', 'dsh-context', PRICE_BOOK_FILE))
       assert.equal(priceBookPath({}, join('home', 'u')), join('home', 'u', '.dsh', 'storages', 'dsh-context', PRICE_BOOK_FILE))
-      assert.equal(priceBookPath({ DSH_HOME: '   ' }, join('home', 'u')), join('home', 'u', '.dsh', 'storages', 'dsh-context', PRICE_BOOK_FILE))
+      assert.equal(priceBookPath({DSH_HOME: '   '}, join('home', 'u')), join('home', 'u', '.dsh', 'storages', 'dsh-context', PRICE_BOOK_FILE))
     })
   })
 })
@@ -386,22 +386,22 @@ describe('priceSourceOf', () => {
         models: {
           'deepseek-v4-flash': {
             name: 'DeepSeek V4 Flash',
-            limit: { context: 128000 },
-            cost: { input: 0.15, output: 0.6, cache_read: 0.003, cache_write: 0.15, reasoning: 0.6 },
+            limit: {context: 128000},
+            cost: {input: 0.15, output: 0.6, cache_read: 0.003, cache_write: 0.15, reasoning: 0.6},
             canonical_model_id: 'deepseek/deepseek-v4-flash',
           },
-          free: { cost: { input: 0, output: 0 } },
+          free: {cost: {input: 0, output: 0}},
         },
       },
       junk: 7,
-      broken: { models: 'nope' },
-      other: { models: { failed: {} } },
+      broken: {models: 'nope'},
+      other: {models: {failed: {}}},
     })
     assert.deepEqual(source, {
       deepseek: {
         models: {
-          'deepseek-v4-flash': { cost: { input: 0.15, output: 0.6, cache_read: 0.003, cache_write: 0.15, reasoning: 0.6 }, canonical_model_id: 'deepseek/deepseek-v4-flash' },
-          free: { cost: { input: 0, output: 0 } },
+          'deepseek-v4-flash': {cost: {input: 0.15, output: 0.6, cache_read: 0.003, cache_write: 0.15, reasoning: 0.6}, canonical_model_id: 'deepseek/deepseek-v4-flash'},
+          free: {cost: {input: 0, output: 0}},
         },
       },
     })
@@ -415,17 +415,15 @@ describe('priceSourceOf', () => {
       '{"__proto__":{"models":{"m":{"cost":{"input":1,"output":2}}}},"deepseek":{"models":{"__proto__":{"cost":{"input":1,"output":2}},"constructor":{"cost":{"input":1,"output":2}},"real":{"cost":{"input":1,"output":2}}}}}',
     ) as Record<string, unknown>
     const source = priceSourceOf(payload)
-    assert.deepEqual(source, { deepseek: { models: { real: { cost: { input: 1, output: 2 } } } } })
+    assert.deepEqual(source, {deepseek: {models: {real: {cost: {input: 1, output: 2}}}}})
   })
 
   test('a model without a cost record is dropped, and absent numbers are omitted', () => {
-    assert.deepEqual(priceSourceOf({ p: { models: { broken: null, bare: { cost: {} }, partial: { cost: { cache_read: 1 } } } } }), {
-      p: { models: { bare: { cost: {} }, partial: { cost: { cache_read: 1 } } } },
-    })
+    assert.deepEqual(priceSourceOf({p: {models: {broken: null, bare: {cost: {}}, partial: {cost: {cache_read: 1}}}}}), {p: {models: {bare: {cost: {}}, partial: {cost: {cache_read: 1}}}}})
   })
 
   test('the pruned source rebuilds the same price book as the payload', () => {
-    const payload = { deepseek: { models: { 'deepseek-v4-flash': { cost: { input: 0.15, output: 0.6, cache_read: 0.003 }, canonical_model_id: 'deepseek/deepseek-v4-flash' } } } }
+    const payload = {deepseek: {models: {'deepseek-v4-flash': {cost: {input: 0.15, output: 0.6, cache_read: 0.003}, canonical_model_id: 'deepseek/deepseek-v4-flash'}}}}
     assert.deepEqual(pricesBookOf(priceSourceOf(payload)), pricesBookOf(payload))
   })
 })

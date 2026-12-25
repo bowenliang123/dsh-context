@@ -1,11 +1,11 @@
-import { useEffect, useState, type ReactElement } from 'react'
-import { DEFAULT_RECOM, recomsOfPayload, type Recom, type RecomRead, type RecomsRead, type RecomText } from '../../shared/recoms'
-import { RECOM_ROUTE } from '../apiRoutes'
-import type { ClientCtx } from '../services'
-import type { ViewKit } from '../viewkit'
-import { RecomCardView } from './recomCardView'
+import {useEffect, useState, type ReactElement} from 'react'
+import {DEFAULT_RECOM, recomsOfPayload, type Recom, type RecomRead, type RecomsRead, type RecomText} from '../../shared/recoms'
+import {RECOM_ROUTE} from '../apiRoutes'
+import type {ClientCtx} from '../services'
+import type {ViewKit} from '../viewkit'
+import {RecomCardView} from './recomCardView'
 
-const UNCACHED_STATE: RecomRead = { recom: DEFAULT_RECOM, degraded: false }
+const UNCACHED_STATE: RecomRead = {recom: DEFAULT_RECOM, degraded: false}
 
 const textKeyOf = (value: RecomText): string => `${value.en}\u0000${value.zh}`
 
@@ -38,16 +38,16 @@ export function resetRecomCache(): void {
 function nextCachedState(): RecomRead | null {
   if (pool === null) return null
   const index = pool.findIndex(item => item.id === latest?.recom.id)
-  return { recom: pool[(index + 1) % pool.length], degraded: false }
+  return {recom: pool[(index + 1) % pool.length], degraded: false}
 }
 
 async function requestRecoms(): Promise<RecomsRead | null> {
   try {
-    const response = await fetch(RECOM_ROUTE, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' })
+    const response = await fetch(RECOM_ROUTE, {method: 'POST', headers: {'content-type': 'application/json'}, body: '{}'})
     if (!response.ok) return null
-    const payload = (await response.json()) as { value?: unknown; degraded?: unknown } | null
+    const payload = (await response.json()) as {value?: unknown; degraded?: unknown} | null
     const recoms = recomsOfPayload(payload?.value)
-    return recoms.length === 0 ? null : { recoms, degraded: payload?.degraded === true }
+    return recoms.length === 0 ? null : {recoms, degraded: payload?.degraded === true}
   } catch {
     return null
   }
@@ -56,10 +56,10 @@ async function requestRecoms(): Promise<RecomsRead | null> {
 function loadRecom(): Promise<RecomRead> {
   if (inFlight !== null) return inFlight
   const request = requestRecoms().then(next => {
-    const read: RecomsRead = next ?? { recoms: [DEFAULT_RECOM], degraded: true }
+    const read: RecomsRead = next ?? {recoms: [DEFAULT_RECOM], degraded: true}
     pool = read.degraded ? null : read.recoms
     const recom = read.recoms[Math.floor(Math.random() * read.recoms.length)]
-    latest = { recom, degraded: read.degraded }
+    latest = {recom, degraded: read.degraded}
     latestAt = Date.now()
     return latest
   })

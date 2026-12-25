@@ -1,10 +1,10 @@
-import { copyFile, link, mkdir, readdir, rm, stat } from 'node:fs/promises'
-import { basename, dirname, join } from 'node:path'
-import type { Context } from '@deepseek-ai/cordis'
-import { attachmentOf, isImageName, leafNameOf, type AttachmentRef } from '../shared/attachment'
-import { type ColdReadGate, makeColdReadGate } from './coldRead'
-import { failure, leaseOf, mountPostRoute, observeOf, readBody, reply } from './postRoute'
-import { asRecord } from './record'
+import {copyFile, link, mkdir, readdir, rm, stat} from 'node:fs/promises'
+import {basename, dirname, join} from 'node:path'
+import type {Context} from '@deepseek-ai/cordis'
+import {attachmentOf, isImageName, leafNameOf, type AttachmentRef} from '../shared/attachment'
+import {type ColdReadGate, makeColdReadGate} from './coldRead'
+import {failure, leaseOf, mountPostRoute, observeOf, readBody, reply} from './postRoute'
+import {asRecord} from './record'
 
 export const ATTACHMENT_ROUTE = '/api/dsh-context/attachment'
 
@@ -14,7 +14,7 @@ export const PREVIEWS_MAX_DIRS = 512
 
 const PREVIEWS_SWEEP_DELAY_MS = 60_000
 
-const IMAGE_MEDIA_EXTENSION: Readonly<Record<string, string>> = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/gif': 'gif' }
+const IMAGE_MEDIA_EXTENSION: Readonly<Record<string, string>> = {'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/gif': 'gif'}
 
 interface AttachmentStoreFace {
   fileHostPath?(ref: unknown): string | undefined
@@ -68,7 +68,7 @@ function previewAliasDirOf(objectPath: string): string | null {
 function filePathOf(store: AttachmentStoreFace | undefined, ref: AttachmentRef): string | null {
   if (typeof store?.fileHostPath !== 'function') return null
   try {
-    const path = store.fileHostPath({ attachmentId: ref.attachmentId, name: ref.name ?? '', bytes: ref.bytes ?? 0 })
+    const path = store.fileHostPath({attachmentId: ref.attachmentId, name: ref.name ?? '', bytes: ref.bytes ?? 0})
     return typeof path === 'string' && path !== '' ? path : null
   } catch {
     return null
@@ -81,11 +81,11 @@ async function imageAliasOf(store: AttachmentStoreFace | undefined, ref: Attachm
   try {
     objectPath = store.imageHostPath({
       attachmentId: ref.attachmentId,
-      ...(ref.mediaType !== undefined ? { mediaType: ref.mediaType } : {}),
-      ...(ref.bytes !== undefined ? { bytes: ref.bytes } : {}),
-      ...(ref.width !== undefined ? { width: ref.width } : {}),
-      ...(ref.height !== undefined ? { height: ref.height } : {}),
-      ...(ref.name !== undefined ? { name: ref.name } : {}),
+      ...(ref.mediaType !== undefined ? {mediaType: ref.mediaType} : {}),
+      ...(ref.bytes !== undefined ? {bytes: ref.bytes} : {}),
+      ...(ref.width !== undefined ? {width: ref.width} : {}),
+      ...(ref.height !== undefined ? {height: ref.height} : {}),
+      ...(ref.name !== undefined ? {name: ref.name} : {}),
     })
   } catch {
     return null
@@ -97,7 +97,7 @@ async function imageAliasOf(store: AttachmentStoreFace | undefined, ref: Attachm
   if (directory === null) return null
   const alias = join(directory, basename(dirname(objectPath)), basename(objectPath), name)
   try {
-    await mkdir(dirname(alias), { recursive: true })
+    await mkdir(dirname(alias), {recursive: true})
     try {
       await link(objectPath, alias)
     } catch (err) {
@@ -122,8 +122,8 @@ export interface PreviewSweeper {
 
 export interface PreviewSweepFs {
   readdir: (path: string) => Promise<string[]>
-  stat: (path: string) => Promise<{ isDirectory(): boolean; mtimeMs: number }>
-  rm: (path: string, options: { recursive: boolean; force: boolean }) => Promise<void>
+  stat: (path: string) => Promise<{isDirectory(): boolean; mtimeMs: number}>
+  rm: (path: string, options: {recursive: boolean; force: boolean}) => Promise<void>
 }
 
 export function makePreviewSweeper(
@@ -131,7 +131,7 @@ export function makePreviewSweeper(
   delayMs: number = PREVIEWS_SWEEP_DELAY_MS,
   ttlMs: number = PREVIEWS_TTL_MS,
   maxDirs: number = PREVIEWS_MAX_DIRS,
-  fs: PreviewSweepFs = { readdir, stat, rm },
+  fs: PreviewSweepFs = {readdir, stat, rm},
 ): PreviewSweeper {
   let timer: ReturnType<typeof setTimeout> | null = null
   const pending = new Set<string>()
@@ -150,18 +150,18 @@ export function makePreviewSweeper(
       return
     }
     const cutoff = now() - ttlMs
-    const dated: { name: string; mtimeMs: number }[] = []
+    const dated: {name: string; mtimeMs: number}[] = []
     for (const name of entries) {
       try {
         const info = await fs.stat(join(directory, name))
         if (!info.isDirectory()) continue
-        dated.push({ name, mtimeMs: info.mtimeMs })
+        dated.push({name, mtimeMs: info.mtimeMs})
       } catch {}
     }
     const expired = dated.filter(entry => entry.mtimeMs < cutoff)
     for (const entry of expired) {
       try {
-        await fs.rm(join(directory, entry.name), { recursive: true, force: true })
+        await fs.rm(join(directory, entry.name), {recursive: true, force: true})
       } catch {}
     }
     const kept = dated.length - expired.length
@@ -172,7 +172,7 @@ export function makePreviewSweeper(
       .slice(0, kept - maxDirs)
     for (const entry of removable) {
       try {
-        await fs.rm(join(directory, entry.name), { recursive: true, force: true })
+        await fs.rm(join(directory, entry.name), {recursive: true, force: true})
       } catch {}
     }
   }
@@ -185,7 +185,7 @@ export function makePreviewSweeper(
         for (const target of pending) void sweep(target)
         pending.clear()
       }, delayMs)
-      ;(timer as { unref?: () => void }).unref?.()
+      ;(timer as {unref?: () => void}).unref?.()
     },
     sweepNow: sweep,
     dispose: clear,
@@ -216,23 +216,23 @@ export function watchAttachmentChannel(ctx: Context, coldReads: ColdReadGate = m
         if (typeof attachmentId !== 'string' || attachmentId === '') return failure('dsh-context/bad-request', 'missing attachmentId')
         try {
           const observe = observeOf(ctx)
-          if (observe === undefined) return reply({ ok: true, value: null })
+          if (observe === undefined) return reply({ok: true, value: null})
           const store = ctx.get('attachments') as AttachmentStoreFace | undefined
           const value = await coldReads.admit(async () => {
-            const observation = await observe(sessionId, { projectionMode: 'none' })
+            const observation = await observe(sessionId, {projectionMode: 'none'})
             const release = leaseOf(observation)
             try {
-              const events = (observation as { events?: unknown } | null)?.events
+              const events = (observation as {events?: unknown} | null)?.events
               if (!Array.isArray(events)) return null
               const ref = referencedAttachmentOf(events, attachmentId)
               if (ref === null) return null
               const path = await previewPathOf(store, ref, sweeper)
-              return path === null ? null : { path }
+              return path === null ? null : {path}
             } finally {
               release()
             }
           })
-          return reply({ ok: true, value: value ?? null })
+          return reply({ok: true, value: value ?? null})
         } catch (err) {
           return failure('gateway/internal', err instanceof Error ? err.message : String(err))
         }

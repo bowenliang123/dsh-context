@@ -1,25 +1,25 @@
-import { pathPartsOf } from '@deepseek-ai/dsh-util-workspace-path'
-import { memo, useCallback, useEffect, useId, useMemo, useRef, useState, type ComponentType, type CSSProperties, type ReactElement, type ReactNode } from 'react'
-import { absPathOf, baseNameOf, displayPathOf, displayStyleOf, glyphOf, mergeByDisplay, surfaceSeqOf, totalsOf, type FileActivity, type FileEntry, type FileOp, type FileOpKind } from '../fileActivity'
-import { IconWorkspaceTree } from '../primitives'
-import type { ContextSettings, DefaultFileSort } from '../settings'
-import type { DetailState } from '../timelineSource'
-import type { ViewKit } from '../viewkit'
-import { ClearableInput } from './clearableInput'
-import { makeDetailNote } from './detailNote'
-import { LoadingLane } from './skeleton'
-import { remoteStateOf } from './useRemoteState'
-import { useSurfaceWindow } from './useRowWindow'
+import {pathPartsOf} from '@deepseek-ai/dsh-util-workspace-path'
+import {memo, useCallback, useEffect, useId, useMemo, useRef, useState, type ComponentType, type CSSProperties, type ReactElement, type ReactNode} from 'react'
+import {absPathOf, baseNameOf, displayPathOf, displayStyleOf, glyphOf, mergeByDisplay, surfaceSeqOf, totalsOf, type FileActivity, type FileEntry, type FileOp, type FileOpKind} from '../fileActivity'
+import {IconWorkspaceTree} from '../primitives'
+import type {ContextSettings, DefaultFileSort} from '../settings'
+import type {DetailState} from '../timelineSource'
+import type {ViewKit} from '../viewkit'
+import {ClearableInput} from './clearableInput'
+import {makeDetailNote} from './detailNote'
+import {LoadingLane} from './skeleton'
+import {remoteStateOf} from './useRemoteState'
+import {useSurfaceWindow} from './useRowWindow'
 
 export type FileFilter = 'all' | FileOpKind | 'image'
 
 const FILE_ROW_ESTIMATE = 30
 const rowEstimateSize = (): number => FILE_ROW_ESTIMATE
 
-function slashPartsOf(path: string): { directory: string; name: string } {
+function slashPartsOf(path: string): {directory: string; name: string} {
   const trimmed = path.endsWith('/') ? path.slice(0, -1) : path
   const cut = trimmed.lastIndexOf('/')
-  return cut >= 0 ? { directory: trimmed.slice(0, cut + 1), name: trimmed.slice(cut + 1) } : { directory: '', name: trimmed }
+  return cut >= 0 ? {directory: trimmed.slice(0, cut + 1), name: trimmed.slice(cut + 1)} : {directory: '', name: trimmed}
 }
 
 export interface FileCardProps {
@@ -31,7 +31,7 @@ export interface FileCardProps {
   onPreview?: (entry: FileEntry) => boolean
   onOpen?: (absPath: string) => void
   onLocate?: (op: FileOp) => void
-  stampOf?: (seq: number) => { turn: number; step: number } | null
+  stampOf?: (seq: number) => {turn: number; step: number} | null
   state?: DetailState
   onRetry?: () => void
   toolbar?: ReactNode
@@ -46,10 +46,10 @@ export interface FileAgentIdentity {
 const FILE_AGENT_TAGS_MAX = 2
 
 function agentHueStyle(hue: string | undefined): CSSProperties | undefined {
-  return hue === undefined ? undefined : ({ '--lc-fa-agent-hue': hue } as CSSProperties)
+  return hue === undefined ? undefined : ({'--lc-fa-agent-hue': hue} as CSSProperties)
 }
 
-function AgentChip(props: { agent: FileAgentIdentity; className?: string }): ReactElement {
+function AgentChip(props: {agent: FileAgentIdentity; className?: string}): ReactElement {
   return (
     <span className={`lc-fa-agent${props.className === undefined ? '' : ` ${props.className}`}`} style={agentHueStyle(props.agent.hue)} title={props.agent.name}>
       <i className="lc-fa-agent-dot" aria-hidden="true" />
@@ -59,7 +59,7 @@ function AgentChip(props: { agent: FileAgentIdentity; className?: string }): Rea
 }
 
 export function makeFileCard(kit: ViewKit, settings: ContextSettings): ComponentType<FileCardProps> {
-  const { t, fmt, fmtTime } = kit
+  const {t, fmt, fmtTime} = kit
   const DetailNote = makeDetailNote(kit)
 
   function matches(e: FileEntry, f: FileFilter): boolean {
@@ -70,7 +70,7 @@ export function makeFileCard(kit: ViewKit, settings: ContextSettings): Component
     return e.searches > 0
   }
 
-  function DeltaPair(props: { added: number; removed: number }): ReactElement {
+  function DeltaPair(props: {added: number; removed: number}): ReactElement {
     return (
       <span className="lc-fa-delta">
         {props.added > 0 ? <span className="lc-fa-up">{`+${fmt(props.added)}`}</span> : null}
@@ -81,7 +81,7 @@ export function makeFileCard(kit: ViewKit, settings: ContextSettings): Component
 
   return memo((props: FileCardProps): ReactElement => {
     kit.useLocaleTick()
-    const { activity } = props
+    const {activity} = props
     const [filter, setFilter] = useState<FileFilter>('all')
     const [sort, setSort] = useState<DefaultFileSort>(() => settings.defaultFileSort())
     const [query, setQuery] = useState('')
@@ -100,7 +100,7 @@ export function makeFileCard(kit: ViewKit, settings: ContextSettings): Component
 
     const workspace = props.workspace
     const agentIndex = useMemo(() => new Map((props.agents ?? []).map(agent => [agent.id, agent])), [props.agents])
-    const agentFor = useCallback((id: string): FileAgentIdentity => agentIndex.get(id) ?? { id, name: id }, [agentIndex])
+    const agentFor = useCallback((id: string): FileAgentIdentity => agentIndex.get(id) ?? {id, name: id}, [agentIndex])
     const displayOf = useCallback((e: FileEntry): string => (e.pattern === true ? e.path : displayPathOf(e.path, workspace)), [workspace])
     const entries = useMemo(() => mergeByDisplay(activity.entries, workspace), [activity.entries, workspace])
     const matched = useMemo(() => {
@@ -134,20 +134,20 @@ export function makeFileCard(kit: ViewKit, settings: ContextSettings): Component
     const matchedTotals = useMemo(() => totalsOf(matched), [matched])
     const shownTotals = useMemo(() => totalsOf(shown), [shown])
     const getKey = useCallback((index: number): string => shown[index].path, [shown])
-    const scope = useSurfaceWindow(listRef, { count: shown.length, getKey, estimateSize: rowEstimateSize, overscan: 240, seed: 10 })
+    const scope = useSurfaceWindow(listRef, {count: shown.length, getKey, estimateSize: rowEstimateSize, overscan: 240, seed: 10})
     const remote = remoteStateOf(entries.length, props.state, props.onRetry)
-    const chips: { key: FileFilter; files: number; ops: number }[] = [
-      { key: 'all', files: matched.length, ops: matchedTotals.read.ops + matchedTotals.write.ops + matchedTotals.search.ops },
-      { key: 'read', files: matchedTotals.read.files, ops: matchedTotals.read.ops },
-      { key: 'write', files: matchedTotals.write.files, ops: matchedTotals.write.ops },
-      { key: 'search', files: matchedTotals.search.files, ops: matchedTotals.search.ops },
-      { key: 'image', files: matchedTotals.image.files, ops: matchedTotals.image.ops },
+    const chips: {key: FileFilter; files: number; ops: number}[] = [
+      {key: 'all', files: matched.length, ops: matchedTotals.read.ops + matchedTotals.write.ops + matchedTotals.search.ops},
+      {key: 'read', files: matchedTotals.read.files, ops: matchedTotals.read.ops},
+      {key: 'write', files: matchedTotals.write.files, ops: matchedTotals.write.ops},
+      {key: 'search', files: matchedTotals.search.files, ops: matchedTotals.search.ops},
+      {key: 'image', files: matchedTotals.image.files, ops: matchedTotals.image.ops},
     ]
     const bodyIdOf = (index: number): string => `${idBase}-${index}`
 
     const opLine = (op: FileOp): ReactElement => {
       const stamp = props.stampOf?.(surfaceSeqOf(op)) ?? null
-      const stampText = stamp !== null ? t('browser.stepAt', { t: stamp.turn, s: stamp.step }) : null
+      const stampText = stamp !== null ? t('browser.stepAt', {t: stamp.turn, s: stamp.step}) : null
       const timeText = op.time !== undefined ? fmtTime(op.time) : null
       const agent = op.agent === undefined ? undefined : agentFor(op.agent)
       return (
@@ -156,18 +156,18 @@ export function makeFileCard(kit: ViewKit, settings: ContextSettings): Component
             {op.tool}
           </span>
           {op.detail !== undefined ? <span className="lc-fa-op-detail">{op.detail}</span> : null}
-          {op.hits !== undefined ? <span className="lc-fa-op-detail">{t('files.hits', { n: fmt(op.hits) })}</span> : null}
+          {op.hits !== undefined ? <span className="lc-fa-op-detail">{t('files.hits', {n: fmt(op.hits)})}</span> : null}
           {op.detail === undefined && op.hits === undefined && op.program !== undefined ? <span className="lc-fa-op-detail">{op.program}</span> : null}
           <span className="lc-fa-op-meta">
             {agent !== undefined ? <AgentChip agent={agent} className="lc-fa-op-agent" /> : null}
             {op.read !== undefined ? (
-              <span className="lc-fa-read" title={'est' in op.read ? t('files.readEst') : t('files.readTip', { a: fmt(op.read.start), b: fmt(op.read.start + op.read.count - 1) })}>
+              <span className="lc-fa-read" title={'est' in op.read ? t('files.readEst') : t('files.readTip', {a: fmt(op.read.start), b: fmt(op.read.start + op.read.count - 1)})}>
                 {('est' in op.read ? '≈' : '>>') + fmt(op.read.count)}
               </span>
             ) : null}
             {op.added + op.removed > 0 ? <DeltaPair added={op.added} removed={op.removed} /> : null}
             {op.err ? <span className="lc-br-err-dot" title={t('node.failed')} /> : null}
-            <span className="lc-fa-op-time" title={stamp !== null ? t('browser.stepAtTip', { t: stamp.turn, s: stamp.step }) : undefined}>
+            <span className="lc-fa-op-time" title={stamp !== null ? t('browser.stepAtTip', {t: stamp.turn, s: stamp.step}) : undefined}>
               {[stampText, timeText].filter(part => part !== null).join(' · ') || '—'}
             </span>
           </span>
@@ -183,7 +183,7 @@ export function makeFileCard(kit: ViewKit, settings: ContextSettings): Component
             {t('files.title')}
           </span>
           <span className="lc-fa-meta">
-            <span>{t(shown.length === 1 ? 'files.file' : 'files.files', { n: shown.length })}</span>
+            <span>{t(shown.length === 1 ? 'files.file' : 'files.files', {n: shown.length})}</span>
             {shownTotals.added + shownTotals.removed > 0 ? (
               <span className="lc-fa-meta-delta group/tip">
                 <DeltaPair added={shownTotals.added} removed={shownTotals.removed} />
@@ -200,7 +200,7 @@ export function makeFileCard(kit: ViewKit, settings: ContextSettings): Component
                 type="button"
                 className={`lc-gran-btn${filter === c.key ? ' lc-gran-on' : ''}${c.key === 'image' ? '' : ` lc-fa-chip-${c.key}`}`}
                 aria-pressed={filter === c.key}
-                title={t('files.chipTip', { files: c.files, ops: c.ops })}
+                title={t('files.chipTip', {files: c.files, ops: c.ops})}
                 onClick={() => {
                   setFilter(cur => (cur === c.key ? 'all' : c.key))
                 }}
@@ -239,14 +239,14 @@ export function makeFileCard(kit: ViewKit, settings: ContextSettings): Component
             <div className="lc-empty lc-lane">{t(entries.length === 0 ? 'files.empty' : 'files.noMatch')}</div>
           ) : (
             <div className="lc-fa-list" ref={listRef} onKeyDown={scope.onKeyDown}>
-              {scope.topPad > 0 ? <div className="lc-row-pad" style={{ height: scope.topPad }} aria-hidden="true" /> : null}
+              {scope.topPad > 0 ? <div className="lc-row-pad" style={{height: scope.topPad}} aria-hidden="true" /> : null}
               {shown.slice(scope.from, scope.to + 1).map((e, i) => {
                 const index = scope.from + i
                 const open = openPath === e.path
                 const alt = index % 2 === 0
                 const display = displayOf(e)
                 const windows = e.pattern !== true && displayStyleOf(e.path, workspace) === 'windows'
-                const { directory: dir, name: base } = windows || !display.includes('\\') ? pathPartsOf(display) : slashPartsOf(display)
+                const {directory: dir, name: base} = windows || !display.includes('\\') ? pathPartsOf(display) : slashPartsOf(display)
                 const glyph = glyphOf(e.path, e.form)
                 const abs = e.pattern === true ? undefined : absPathOf(e.path, workspace)
                 const previewable = props.onPreview !== undefined && e.pattern !== true && e.form !== 'dir'
@@ -275,7 +275,7 @@ export function makeFileCard(kit: ViewKit, settings: ContextSettings): Component
                           className="lc-fa-toggle"
                           tabIndex={scope.tabIndexFor(e.path)}
                           aria-expanded={open}
-                          {...(open ? { 'aria-controls': bodyId } : {})}
+                          {...(open ? {'aria-controls': bodyId} : {})}
                           aria-label={t(open ? 'fleet.collapse' : 'fleet.expand')}
                           onClick={ev => {
                             ev.stopPropagation()
@@ -285,7 +285,7 @@ export function makeFileCard(kit: ViewKit, settings: ContextSettings): Component
                           <span className={`lc-br-chev${open ? ' lc-br-chev-on' : ''}`} />
                           <span className="lc-fa-form" title={t(glyph.tip)}>
                             {glyph.color !== undefined ? (
-                              <span className="lc-fa-lang" style={{ background: glyph.color, color: glyph.text }}>
+                              <span className="lc-fa-lang" style={{background: glyph.color, color: glyph.text}}>
                                 {glyph.glyph}
                               </span>
                             ) : (
@@ -375,7 +375,7 @@ export function makeFileCard(kit: ViewKit, settings: ContextSettings): Component
                   </div>
                 )
               })}
-              {scope.bottomPad > 0 ? <div className="lc-row-pad" style={{ height: scope.bottomPad }} aria-hidden="true" /> : null}
+              {scope.bottomPad > 0 ? <div className="lc-row-pad" style={{height: scope.bottomPad}} aria-hidden="true" /> : null}
             </div>
           )}
         </div>

@@ -1,46 +1,46 @@
 import assert from 'node:assert/strict'
-import { describe, test, afterEach, vi } from 'vitest'
-import { resolveBounds } from '../../src/host/config'
-import { type TimelineEvent, createTimelineState } from '../../src/host/fold'
-import { makeFoldCache, type FoldCacheOptions } from '../../src/host/foldCache'
-import { makeFoldJournal } from '../../src/host/foldJournal'
-import { buildTimelineDetail } from '../../src/host/foldWire'
-import { type CostBucketTotals, type SessionCostUsage } from '../../src/shared/types'
-import { fakeCtx } from './helpers/ctx'
-import { assistantMessage, at, compaction, toolCall, toolResult, userMessage, header, planMode, requestContext } from './helpers/events'
-import { assertPlainJson, driveTimeline, fullDef, timelineDef } from './helpers/projection'
+import {describe, test, afterEach, vi} from 'vitest'
+import {resolveBounds} from '../../src/host/config'
+import {type TimelineEvent, createTimelineState} from '../../src/host/fold'
+import {makeFoldCache, type FoldCacheOptions} from '../../src/host/foldCache'
+import {makeFoldJournal} from '../../src/host/foldJournal'
+import {buildTimelineDetail} from '../../src/host/foldWire'
+import {type CostBucketTotals, type SessionCostUsage} from '../../src/shared/types'
+import {fakeCtx} from './helpers/ctx'
+import {assistantMessage, at, compaction, toolCall, toolResult, userMessage, header, planMode, requestContext} from './helpers/events'
+import {assertPlainJson, driveTimeline, fullDef, timelineDef} from './helpers/projection'
 
 describe('fold-surface', () => {
-  const text = (t: string) => [{ type: 'text', text: t }]
+  const text = (t: string) => [{type: 'text', text: t}]
 
   describe('applySurface assistant branch', () => {
     test('assistant text lands on the node preview; a text-less message lists its tool-call names capped at three, or neither', () => {
-      const spoken = driveTimeline([assistantMessage(1, { content: text('hello world') })]).state.surface.at(-1)
+      const spoken = driveTimeline([assistantMessage(1, {content: text('hello world')})]).state.surface.at(-1)
       assert.equal(spoken?.text, 'hello world')
       assert.equal(spoken?.cat, 'assistant')
       const named = driveTimeline([
         assistantMessage(1, {
           content: [
-            { type: 'tool-call', name: 'bash', arguments: '{}' },
-            { type: 'tool-call', name: 'read', arguments: '{}' },
-            { type: 'tool-call', name: 'edit', arguments: '{}' },
-            { type: 'tool-call', name: 'grep', arguments: '{}' },
+            {type: 'tool-call', name: 'bash', arguments: '{}'},
+            {type: 'tool-call', name: 'read', arguments: '{}'},
+            {type: 'tool-call', name: 'edit', arguments: '{}'},
+            {type: 'tool-call', name: 'grep', arguments: '{}'},
           ],
         }),
       ]).state.surface.at(-1)
       assert.equal(named?.text, undefined)
       assert.deepEqual(named?.calls, ['bash', 'read', 'edit'])
-      const unnamed = driveTimeline([assistantMessage(1, { content: [{ type: 'tool-call', arguments: '{}' }] })]).state.surface.at(-1)
+      const unnamed = driveTimeline([assistantMessage(1, {content: [{type: 'tool-call', arguments: '{}'}]})]).state.surface.at(-1)
       assert.equal(unnamed?.text, undefined)
       assert.equal(unnamed?.calls, undefined)
     })
   })
 
   describe('assistant reasoning accounting', () => {
-    const reasoning = (t: string) => ({ type: 'reasoning', text: t })
+    const reasoning = (t: string) => ({type: 'reasoning', text: t})
 
     test('a node prices its reasoning blocks as a live subset, and the whole message as the generated tally', () => {
-      const drive = driveTimeline([assistantMessage(1, { content: [reasoning('think'), ...text('reply')] })])
+      const drive = driveTimeline([assistantMessage(1, {content: [reasoning('think'), ...text('reply')]})])
       const node = drive.state.surface.at(-1)
       assert.deepEqual([node?.tokens, node?.reasoning], [16, 6])
       assert.equal(drive.state.sums.assistant, 16)
@@ -53,32 +53,32 @@ describe('fold-surface', () => {
 
     test('a replacement drops the live price but keeps the generated tally; a reasoning-less log stays absent', () => {
       const drive = driveTimeline([
-        assistantMessage(1, { content: [reasoning('think')] }),
-        compaction(2, 'summary', { shadowedTokenCount: 10, shadowedSeqs: [1] }),
-        assistantMessage(3, { content: [reasoning('more')], surfaceOp: { op: 'replace', startSeq: 1, endSeq: 1 } }),
+        assistantMessage(1, {content: [reasoning('think')]}),
+        compaction(2, 'summary', {shadowedTokenCount: 10, shadowedSeqs: [1]}),
+        assistantMessage(3, {content: [reasoning('more')], surfaceOp: {op: 'replace', startSeq: 1, endSeq: 1}}),
       ])
       assert.equal(drive.state.assistantReasoning, 5, "'more' is 4 chars: ceil(4/4) + 4")
       assert.equal(drive.state.generatedReasoning, 11, 'the shadowed message was still generated')
       assert.equal(drive.state.archived[0]?.reasoning, 6)
       assert.deepEqual([drive.view.current.assistant, drive.view.current.assistantReasoning], [9, 5])
-      const plain = driveTimeline([assistantMessage(1, { content: text('reply') })])
+      const plain = driveTimeline([assistantMessage(1, {content: text('reply')})])
       assert.deepEqual([plain.view.current.assistantReasoning, plain.view.generatedReasoning], [0, undefined])
       assert.ok(!('generatedReasoning' in plain.view))
     })
 
     test('a provider reasoning count wins over the estimate, clamps to output, and survives without an output bucket; an unreadable count falls back', () => {
-      const generated = (usage: Record<string, unknown>): number | undefined => driveTimeline([assistantMessage(1, { content: [reasoning('think')], usage })]).state.generatedReasoning
-      assert.equal(generated({ inputTokens: 1, outputTokens: 3, reasoningTokens: 2 }), 2)
-      assert.equal(generated({ inputTokens: 1, outputTokens: 3, reasoningTokens: 9 }), 3)
-      assert.equal(generated({ reasoningTokens: 2 }), 2)
-      assert.equal(generated({ inputTokens: 1, outputTokens: 3, reasoningTokens: 'x' }), 6, 'the estimate stands in')
-      assert.equal(generated({ inputTokens: 1, outputTokens: 3, reasoningTokens: -1 }), undefined, 'a zero provider count stays zero')
+      const generated = (usage: Record<string, unknown>): number | undefined => driveTimeline([assistantMessage(1, {content: [reasoning('think')], usage})]).state.generatedReasoning
+      assert.equal(generated({inputTokens: 1, outputTokens: 3, reasoningTokens: 2}), 2)
+      assert.equal(generated({inputTokens: 1, outputTokens: 3, reasoningTokens: 9}), 3)
+      assert.equal(generated({reasoningTokens: 2}), 2)
+      assert.equal(generated({inputTokens: 1, outputTokens: 3, reasoningTokens: 'x'}), 6, 'the estimate stands in')
+      assert.equal(generated({inputTokens: 1, outputTokens: 3, reasoningTokens: -1}), undefined, 'a zero provider count stays zero')
     })
   })
 
   describe('applySurface tool/result branch', () => {
     test('a source callId armed by tool/call names the node, is consumed, and leaves other pending calls armed', () => {
-      const { state } = driveTimeline([toolCall(1, { callId: 'c1', name: 'bash' }), toolCall(2, { callId: 'c2', name: 'read' }), toolResult(3, { callId: 'c1', content: text('ok') })])
+      const {state} = driveTimeline([toolCall(1, {callId: 'c1', name: 'bash'}), toolCall(2, {callId: 'c2', name: 'read'}), toolResult(3, {callId: 'c1', content: text('ok')})])
       const node = state.surface.at(-1)
       assert.equal(node?.tool, 'bash')
       assert.equal(node?.err, undefined, 'no error flag without the message mark')
@@ -87,58 +87,58 @@ describe('fold-surface', () => {
     })
 
     test('an untraced result with an unknown or missing source callId pairs nothing and leaves callNames untouched', () => {
-      const unknown = driveTimeline([toolResult(1, { callId: 'ghost', content: text('ok') })]).state
+      const unknown = driveTimeline([toolResult(1, {callId: 'ghost', content: text('ok')})]).state
       assert.equal(unknown.surface.at(-1)?.tool, undefined)
       assert.deepEqual(unknown.callNames, {})
-      const ev: TimelineEvent = { type: 'tool/result', seq: 2, time: at(), data: { message: { role: 'tool', toolCallId: 'keep', content: text('ok') } }, surfaceOp: 'append' }
-      const sourceless = driveTimeline([toolCall(1, { callId: 'keep', name: 'read' }), ev]).state
+      const ev: TimelineEvent = {type: 'tool/result', seq: 2, time: at(), data: {message: {role: 'tool', toolCallId: 'keep', content: text('ok')}}, surfaceOp: 'append'}
+      const sourceless = driveTimeline([toolCall(1, {callId: 'keep', name: 'read'}), ev]).state
       assert.equal(sourceless.surface.at(-1)?.tool, undefined)
       assert.equal(sourceless.callNames.keep?.name, 'read')
     })
 
     test('the message isError flags the node; the retired envelope-only mark no longer does', () => {
-      const flagged = driveTimeline([toolCall(1, { callId: 'c1', name: 'bash' }), toolResult(2, { callId: 'c1', content: text('boom'), error: true })]).state.surface.at(-1)
+      const flagged = driveTimeline([toolCall(1, {callId: 'c1', name: 'bash'}), toolResult(2, {callId: 'c1', content: text('boom'), error: true})]).state.surface.at(-1)
       assert.deepEqual([flagged?.err, flagged?.tool], [true, 'bash'], 'the message mark flags while the source callId still pairs')
       const ev: TimelineEvent = {
         type: 'tool/result',
         seq: 2,
         time: at(),
-        data: { error: true, message: { role: 'tool', toolCallId: 'c1', source: { kind: 'tool', callId: 'c1' }, content: text('boom') } },
+        data: {error: true, message: {role: 'tool', toolCallId: 'c1', source: {kind: 'tool', callId: 'c1'}, content: text('boom')}},
         surfaceOp: 'append',
       }
-      const { state } = driveTimeline([toolCall(1, { callId: 'c1', name: 'bash' }), ev])
+      const {state} = driveTimeline([toolCall(1, {callId: 'c1', name: 'bash'}), ev])
       assert.deepEqual([state.surface.at(-1)?.err, state.surface.at(-1)?.tool], [undefined, 'bash'])
     })
   })
 
   describe('applySurface user-message previews', () => {
     test('skill sources carry the skill name, or ? when nameless; the catalog joins the bucket unnamed', () => {
-      const named = driveTimeline([userMessage(1, text('run it'), { kind: 'skill-invocation', name: 'pdf' })]).state
+      const named = driveTimeline([userMessage(1, text('run it'), {kind: 'skill-invocation', name: 'pdf'})]).state
       assert.equal(named.surface.at(-1)?.skill, 'pdf')
       assert.equal(named.surface.at(-1)?.cat, 'skill')
-      const nameless = driveTimeline([userMessage(1, text('run it'), { kind: 'skill-invocation' })]).state
+      const nameless = driveTimeline([userMessage(1, text('run it'), {kind: 'skill-invocation'})]).state
       assert.equal(nameless.surface.at(-1)?.skill, '?')
-      const catalog = driveTimeline([userMessage(1, text('<available_skills>'), { kind: 'skill-catalog', form: 'catalog' })]).state
+      const catalog = driveTimeline([userMessage(1, text('<available_skills>'), {kind: 'skill-catalog', form: 'catalog'})]).state
       assert.equal(catalog.surface.at(-1)?.cat, 'skill')
       assert.equal(catalog.surface.at(-1)?.skill, undefined)
       assert.equal(catalog.surface.at(-1)?.form, 'catalog')
     })
 
     test('plugin notice sources preview the summary; snapshots join section names, skipping nulls, truncated to 80', () => {
-      const notice = driveTimeline([userMessage(1, text('injected'), { kind: 'plugin', form: 'notice', plugin: 'dsh-x', summary: 'Skill injected (pdf)' })]).state.surface.at(-1)
+      const notice = driveTimeline([userMessage(1, text('injected'), {kind: 'plugin', form: 'notice', plugin: 'dsh-x', summary: 'Skill injected (pdf)'})]).state.surface.at(-1)
       assert.equal(notice?.text, 'Skill injected (pdf)')
       assert.equal(notice?.form, 'notice')
-      const sections = [{ name: 'a'.repeat(50) }, null, { name: 'b'.repeat(50) }, {}]
-      const snapshot = driveTimeline([userMessage(1, text('snapshot'), { kind: 'plugin', form: 'snapshot', sections })]).state.surface.at(-1)
+      const sections = [{name: 'a'.repeat(50)}, null, {name: 'b'.repeat(50)}, {}]
+      const snapshot = driveTimeline([userMessage(1, text('snapshot'), {kind: 'plugin', form: 'snapshot', sections})]).state.surface.at(-1)
       const expected = `${'a'.repeat(50)}, ${'b'.repeat(50)}`.slice(0, 80)
       assert.equal(expected.length, 80, 'fixture must actually exceed the truncation bound')
       assert.equal(snapshot?.text, expected)
     })
 
     test('other plugin forms preview the first text, or nothing without one', () => {
-      const withText = driveTimeline([userMessage(1, text('plain body'), { kind: 'plugin', form: 'instructions' })]).state
+      const withText = driveTimeline([userMessage(1, text('plain body'), {kind: 'plugin', form: 'instructions'})]).state
       assert.equal(withText.surface.at(-1)?.text, 'plain body')
-      const empty = driveTimeline([userMessage(1, [], { kind: 'plugin', form: 'instructions' })]).state
+      const empty = driveTimeline([userMessage(1, [], {kind: 'plugin', form: 'instructions'})]).state
       assert.equal(empty.surface.at(-1)?.text, undefined)
     })
 
@@ -150,14 +150,14 @@ describe('fold-surface', () => {
       assert.equal(node?.form, undefined, 'no source, no form stamp')
       const empty = driveTimeline([userMessage(1, [])]).state
       assert.equal(empty.surface.at(-1)?.text, undefined)
-      const image = driveTimeline([userMessage(1, [{ type: 'image', attachment: { width: 800, height: 600 } }])]).state.surface.at(-1)
+      const image = driveTimeline([userMessage(1, [{type: 'image', attachment: {width: 800, height: 600}}])]).state.surface.at(-1)
       assert.equal(image?.imgs, 1)
     })
   })
 
   describe('shadow-price claim lifecycle', () => {
     test('the next surface event consumes and DELETES the armed claim', () => {
-      const { state } = driveTimeline([compaction(1, 'summary', { shadowedTokenCount: 10, shadowedSeqs: [1] }), userMessage(2, text('after'))])
+      const {state} = driveTimeline([compaction(1, 'summary', {shadowedTokenCount: 10, shadowedSeqs: [1]}), userMessage(2, text('after'))])
       assert.ok(!('pendingShadowedSeqs' in state), 'consumed claims are deleted, not undefined-valued')
       assert.ok(!('pendingShadowEventSeq' in state))
       assertPlainJson(state)
@@ -168,9 +168,9 @@ describe('fold-surface', () => {
     const big = 'a'.repeat(16)
 
     test('a null, non-object, or non-replace surfaceOp appends', () => {
-      for (const surfaceOp of [null, 'append', undefined, { op: 'insert', startSeq: 0, endSeq: 0 }]) {
-        const ev: TimelineEvent = { type: 'user/message', seq: 1, time: at(), data: { content: text('x') }, surfaceOp }
-        const { state } = driveTimeline([ev])
+      for (const surfaceOp of [null, 'append', undefined, {op: 'insert', startSeq: 0, endSeq: 0}]) {
+        const ev: TimelineEvent = {type: 'user/message', seq: 1, time: at(), data: {content: text('x')}, surfaceOp}
+        const {state} = driveTimeline([ev])
         assert.deepEqual(
           state.surface.map(n => n.seq),
           [1],
@@ -180,12 +180,12 @@ describe('fold-surface', () => {
     })
 
     test('a replace with an armed claim removes by seqs, inserts at the replaced position, and rewrites the metering event net-freed, clamped at zero', () => {
-      const { state } = driveTimeline([
+      const {state} = driveTimeline([
         userMessage(1, text(big)),
         userMessage(2, text(big)),
         userMessage(3, text(big)),
-        compaction(4, 'summary', { shadowedTokenCount: 100, shadowedSeqs: [1, 2] }),
-        userMessage(5, text('bbbbbbbb'), undefined, { surfaceOp: { op: 'replace', startSeq: 1, endSeq: 2 } }),
+        compaction(4, 'summary', {shadowedTokenCount: 100, shadowedSeqs: [1, 2]}),
+        userMessage(5, text('bbbbbbbb'), undefined, {surfaceOp: {op: 'replace', startSeq: 1, endSeq: 2}}),
       ])
       assert.deepEqual(
         [state.surface.map(n => n.seq), state.sums.user, state.archived.map(n => [n.seq, n.gone]), state.events[0].tokens, state.events[0].grossTokens],
@@ -204,8 +204,8 @@ describe('fold-surface', () => {
       assertPlainJson(state)
       const clamped = driveTimeline([
         userMessage(1, text(big)),
-        compaction(2, 'prune', { shadowedTokenCount: 12, shadowedSeqs: [1] }),
-        userMessage(3, text('x'.repeat(400)), undefined, { surfaceOp: { op: 'replace', startSeq: 1, endSeq: 1 } }),
+        compaction(2, 'prune', {shadowedTokenCount: 12, shadowedSeqs: [1]}),
+        userMessage(3, text('x'.repeat(400)), undefined, {surfaceOp: {op: 'replace', startSeq: 1, endSeq: 1}}),
       ]).state
       assert.equal(clamped.events[0].tokens, 0)
       assert.equal(clamped.events[0].grossTokens, undefined, 'a prune has no summary replacement')
@@ -213,11 +213,11 @@ describe('fold-surface', () => {
     })
 
     test('the range path splices in place and never rewrites the metering event; missing endpoints append', () => {
-      const { state } = driveTimeline([
+      const {state} = driveTimeline([
         userMessage(1, text('aaaa')),
         userMessage(2, text('bbbb')),
-        compaction(3, 'summary', { shadowedTokenCount: 50, shadowedSeqs: [] }),
-        userMessage(4, text('cccc'), undefined, { surfaceOp: { op: 'replace', startSeq: 1, endSeq: 2 } }),
+        compaction(3, 'summary', {shadowedTokenCount: 50, shadowedSeqs: []}),
+        userMessage(4, text('cccc'), undefined, {surfaceOp: {op: 'replace', startSeq: 1, endSeq: 2}}),
       ])
       assert.deepEqual(
         state.surface.map(n => n.seq),
@@ -235,7 +235,7 @@ describe('fold-surface', () => {
         userMessage(1, text('aaaa')),
         userMessage(2, text('bbbb')),
         userMessage(3, text('cccc')),
-        userMessage(4, text('dddddddd'), undefined, { surfaceOp: { op: 'replace', startSeq: 2, endSeq: 2 } }),
+        userMessage(4, text('dddddddd'), undefined, {surfaceOp: {op: 'replace', startSeq: 2, endSeq: 2}}),
       ]).state
       assert.deepEqual(
         single.surface.map(n => n.seq),
@@ -246,10 +246,10 @@ describe('fold-surface', () => {
         [[2, 4]],
       )
       for (const surfaceOp of [
-        { op: 'replace', startSeq: 99, endSeq: 100 },
-        { op: 'replace', startSeq: 1, endSeq: 99 },
+        {op: 'replace', startSeq: 99, endSeq: 100},
+        {op: 'replace', startSeq: 1, endSeq: 99},
       ]) {
-        const missing = driveTimeline([userMessage(1, text('aaaa')), userMessage(2, text('bbbb'), undefined, { surfaceOp })]).state
+        const missing = driveTimeline([userMessage(1, text('aaaa')), userMessage(2, text('bbbb'), undefined, {surfaceOp})]).state
         assert.deepEqual(
           missing.surface.map(n => n.seq),
           [1, 2],
@@ -261,7 +261,7 @@ describe('fold-surface', () => {
     test('an armed claim whose seqs are absent from the surface appends the replacement', () => {
       const def = fullDef({})
       const base = driveTimeline([userMessage(1, text('aaaa'))]).state
-      const applied = def.apply({ ...base, pendingShadowedSeqs: [99], pendingShadowEventSeq: 99 }, userMessage(2, text('bbbb'), undefined, { surfaceOp: { op: 'replace', startSeq: 1, endSeq: 1 } }))
+      const applied = def.apply({...base, pendingShadowedSeqs: [99], pendingShadowEventSeq: 99}, userMessage(2, text('bbbb'), undefined, {surfaceOp: {op: 'replace', startSeq: 1, endSeq: 1}}))
       assert.deepEqual(
         applied.surface.map(n => n.seq),
         [1, 2],
@@ -273,7 +273,7 @@ describe('fold-surface', () => {
     test('restored state: a claim whose metering event cannot be rewritten skips the rewrite', () => {
       const def = fullDef({})
       const base = driveTimeline([userMessage(1, text(big))]).state
-      const withoutSeq = def.apply({ ...base, pendingShadowedSeqs: [1] }, userMessage(2, text('bbbb'), undefined, { surfaceOp: { op: 'replace', startSeq: 1, endSeq: 1 } }))
+      const withoutSeq = def.apply({...base, pendingShadowedSeqs: [1]}, userMessage(2, text('bbbb'), undefined, {surfaceOp: {op: 'replace', startSeq: 1, endSeq: 1}}))
       assert.deepEqual(
         withoutSeq.surface.map(n => n.seq),
         [2],
@@ -282,10 +282,7 @@ describe('fold-surface', () => {
       assert.equal(withoutSeq.events.length, 0, 'no event to rewrite, no crash')
       assert.ok(!('pendingShadowedSeqs' in withoutSeq))
       assertPlainJson(withoutSeq)
-      const missingEvent = def.apply(
-        { ...base, pendingShadowedSeqs: [1], pendingShadowEventSeq: 999 },
-        userMessage(2, text('bbbb'), undefined, { surfaceOp: { op: 'replace', startSeq: 1, endSeq: 1 } }),
-      )
+      const missingEvent = def.apply({...base, pendingShadowedSeqs: [1], pendingShadowEventSeq: 999}, userMessage(2, text('bbbb'), undefined, {surfaceOp: {op: 'replace', startSeq: 1, endSeq: 1}}))
       assert.deepEqual(
         missingEvent.surface.map(n => n.seq),
         [2],
@@ -296,10 +293,10 @@ describe('fold-surface', () => {
   })
 
   describe('assistant content subsets', () => {
-    const reasoning = (t: string) => ({ type: 'reasoning', text: t })
+    const reasoning = (t: string) => ({type: 'reasoning', text: t})
 
     test('a node prices its text blocks as a live subset and the whole text as the generated tally', () => {
-      const drive = driveTimeline([assistantMessage(1, { content: [...text('reply'), reasoning('think'), { type: 'tool-call', name: 'bash', arguments: '{}' }] })])
+      const drive = driveTimeline([assistantMessage(1, {content: [...text('reply'), reasoning('think'), {type: 'tool-call', name: 'bash', arguments: '{}'}]})])
       const node = drive.state.surface.at(-1)
       assert.deepEqual([node?.tokens, node?.answerTokens, node?.reasoning, node?.callTokens], [22, 6, 6, 6])
       assert.equal(drive.state.assistantAnswerTokens, 6)
@@ -315,31 +312,31 @@ describe('fold-surface', () => {
 
     test('a replacement drops the live price but keeps the generated tally; a text-less log stays absent', () => {
       const drive = driveTimeline([
-        assistantMessage(1, { content: text('hello') }),
-        compaction(2, 'summary', { shadowedTokenCount: 10, shadowedSeqs: [1] }),
-        assistantMessage(3, { content: text('more'), surfaceOp: { op: 'replace', startSeq: 1, endSeq: 1 } }),
+        assistantMessage(1, {content: text('hello')}),
+        compaction(2, 'summary', {shadowedTokenCount: 10, shadowedSeqs: [1]}),
+        assistantMessage(3, {content: text('more'), surfaceOp: {op: 'replace', startSeq: 1, endSeq: 1}}),
       ])
       assert.equal(drive.state.assistantAnswerTokens, 5, "'more' is 4 chars: ceil(4/4) + 4")
       assert.equal(drive.state.generatedAnswerTokens, 11, 'the shadowed message was still generated')
       assert.equal(drive.state.archived[0]?.answerTokens, 6)
       assert.deepEqual([drive.view.current.assistant, drive.view.current.assistantAnswerTokens], [9, 5])
-      const toolOnly = driveTimeline([assistantMessage(1, { content: [{ type: 'tool-call', name: 'bash', arguments: '{}' }] })])
+      const toolOnly = driveTimeline([assistantMessage(1, {content: [{type: 'tool-call', name: 'bash', arguments: '{}'}]})])
       assert.deepEqual([toolOnly.view.current.assistantAnswerTokens, toolOnly.view.generatedAnswerTokens], [0, undefined])
       assert.ok(!('generatedAnswerTokens' in toolOnly.view))
     })
 
     test('a replacement drops the live tool-call price but keeps the generated tally', () => {
-      const call = (name: string) => ({ type: 'tool-call', name, arguments: '{}' })
+      const call = (name: string) => ({type: 'tool-call', name, arguments: '{}'})
       const drive = driveTimeline([
-        assistantMessage(1, { content: [call('bash')] }),
-        compaction(2, 'summary', { shadowedTokenCount: 10, shadowedSeqs: [1] }),
-        assistantMessage(3, { content: [call('ls')], surfaceOp: { op: 'replace', startSeq: 1, endSeq: 1 } }),
+        assistantMessage(1, {content: [call('bash')]}),
+        compaction(2, 'summary', {shadowedTokenCount: 10, shadowedSeqs: [1]}),
+        assistantMessage(3, {content: [call('ls')], surfaceOp: {op: 'replace', startSeq: 1, endSeq: 1}}),
       ])
       assert.equal(drive.state.assistantCallTokens, 6)
       assert.equal(drive.state.generatedCallTokens, 12, 'the shadowed message was still generated')
       assert.equal(drive.state.archived[0]?.callTokens, 6)
       assert.deepEqual([drive.view.current.assistant, drive.view.current.assistantCallTokens], [10, 6])
-      const plain = driveTimeline([assistantMessage(1, { content: text('reply') })])
+      const plain = driveTimeline([assistantMessage(1, {content: text('reply')})])
       assert.deepEqual([plain.view.current.assistantCallTokens, plain.view.generatedCallTokens], [0, undefined])
       assert.ok(!('generatedCallTokens' in plain.view))
     })
@@ -347,13 +344,13 @@ describe('fold-surface', () => {
 })
 
 describe('fold-view', () => {
-  type ContentBlocks = { type: 'text'; text: string }[]
+  type ContentBlocks = {type: 'text'; text: string}[]
 
   function text(content: string): ContentBlocks {
-    return [{ type: 'text', text: content }]
+    return [{type: 'text', text: content}]
   }
 
-  const bucket = (uncached: number, cacheRead: number, cacheWrite: number, output: number): CostBucketTotals => ({ uncached, cacheRead, cacheWrite, output })
+  const bucket = (uncached: number, cacheRead: number, cacheWrite: number, output: number): CostBucketTotals => ({uncached, cacheRead, cacheWrite, output})
 
   describe('buildTimelineDetail on a fresh state', () => {
     test('an absent detailRev reads as rev 0 and the collections stay empty', () => {
@@ -367,8 +364,8 @@ describe('fold-view', () => {
     test('a slim state serves the detailCollections filter honestly', () => {
       const def = fullDef({}, false)
       let state = def.init()
-      state = def.apply(state, header(1, { model: 'm' }))
-      state = def.apply(state, userMessage(2, text('hi'), { kind: 'user' }))
+      state = def.apply(state, header(1, {model: 'm'}))
+      state = def.apply(state, userMessage(2, text('hi'), {kind: 'user'}))
       const detail = buildTimelineDetail(state, resolveBounds({}))
       assert.deepEqual(detail.requests, [], 'slim request records never pose as full ones')
       assert.ok(detail.nodes.length > 0, 'the slim surface index still serves')
@@ -377,7 +374,7 @@ describe('fold-view', () => {
 
   describe('buildTimelineView unknown-model shape', () => {
     test('optional scalars stay ABSENT keys until known, then ride their own keys (issue #29)', () => {
-      const unknown = driveTimeline([userMessage(1, [{ type: 'text', text: 'aaaa' }]), assistantMessage(2, { turn: 1, step: 1 })]).view
+      const unknown = driveTimeline([userMessage(1, [{type: 'text', text: 'aaaa'}]), assistantMessage(2, {turn: 1, step: 1})]).view
       assert.equal(unknown.ok, true)
       assert.ok(!('model' in unknown), 'no own `model` key')
       assert.ok(!('provider' in unknown), 'no own `provider` key')
@@ -386,9 +383,9 @@ describe('fold-view', () => {
       assert.ok(!('maxOutputTokens' in unknown), 'no own `maxOutputTokens` key')
       assertPlainJson(unknown)
       const known = driveTimeline([
-        header(1, { config: { model: 'deepseek-v4-flash', provider: 'deepseek', reasoningEffort: 'max', maxTokens: 256000 } }),
-        requestContext(2, { provider: 'deepseek', model: 'deepseek-v4-flash', contextWindow: 128000 }),
-        userMessage(3, [{ type: 'text', text: 'hi' }]),
+        header(1, {config: {model: 'deepseek-v4-flash', provider: 'deepseek', reasoningEffort: 'max', maxTokens: 256000}}),
+        requestContext(2, {provider: 'deepseek', model: 'deepseek-v4-flash', contextWindow: 128000}),
+        userMessage(3, [{type: 'text', text: 'hi'}]),
       ]).view
       assert.equal(known.ok, true)
       assert.equal(known.model, 'deepseek-v4-flash')
@@ -400,20 +397,20 @@ describe('fold-view', () => {
     })
 
     test('the reasoning effort and output cap are LAST-WINS across headers; hostile values clear them', () => {
-      const cleared = driveTimeline([header(1, { config: { model: 'm', reasoningEffort: 'max', maxTokens: 256000 } }), header(2, { config: { model: 'm' }, reason: 'change' })]).view
+      const cleared = driveTimeline([header(1, {config: {model: 'm', reasoningEffort: 'max', maxTokens: 256000}}), header(2, {config: {model: 'm'}, reason: 'change'})]).view
       assert.equal(cleared.reasoningEffort, undefined)
       assert.equal(cleared.maxOutputTokens, undefined, 'a cap-less header clears it (dsh reserves zero, not the old envelope)')
       for (const effort of ['', 42, null, false] as const) {
-        const { view } = driveTimeline([header(1, { config: { model: 'm', reasoningEffort: effort } })])
+        const {view} = driveTimeline([header(1, {config: {model: 'm', reasoningEffort: effort}})])
         assert.equal(view.reasoningEffort, undefined, String(effort))
       }
       for (const maxTokens of ['256000', -1, 0, Number.NaN, Number.POSITIVE_INFINITY, null] as const) {
-        const { view } = driveTimeline([header(1, { config: { model: 'm', provider: 'p', maxTokens } })])
+        const {view} = driveTimeline([header(1, {config: {model: 'm', provider: 'p', maxTokens}})])
         assert.equal(view.maxOutputTokens, undefined, String(maxTokens))
       }
       const kept = driveTimeline([
-        header(1, { config: { model: 'm', provider: 'p', reasoningEffort: 'low', maxTokens: 8000 } }),
-        header(2, { config: { model: 'm', provider: 'p', reasoningEffort: 'max', maxTokens: 256000 }, reason: 'change' }),
+        header(1, {config: {model: 'm', provider: 'p', reasoningEffort: 'low', maxTokens: 8000}}),
+        header(2, {config: {model: 'm', provider: 'p', reasoningEffort: 'max', maxTokens: 256000}, reason: 'change'}),
       ]).view
       assert.equal(kept.reasoningEffort, 'max')
       assert.equal(kept.maxOutputTokens, 256000)
@@ -422,11 +419,11 @@ describe('fold-view', () => {
 
   describe('buildTimelineView counters', () => {
     test('images sum live surface nodes and toolCalls counts cumulative tool calls, absent counts as zero', () => {
-      const { view } = driveTimeline([
-        userMessage(1, [{ type: 'image', attachment: { width: 800, height: 600 } }]),
-        userMessage(2, [{ type: 'text', text: 'no image here' }]),
-        toolCall(3, { callId: 'c1', name: 'bash' }),
-        toolResult(4, { callId: 'c1', content: [{ type: 'text', text: 'ok' }] }),
+      const {view} = driveTimeline([
+        userMessage(1, [{type: 'image', attachment: {width: 800, height: 600}}]),
+        userMessage(2, [{type: 'text', text: 'no image here'}]),
+        toolCall(3, {callId: 'c1', name: 'bash'}),
+        toolResult(4, {callId: 'c1', content: [{type: 'text', text: 'ok'}]}),
       ])
       assert.equal(view.images, 1)
       assert.equal(view.toolCalls, 1)
@@ -434,29 +431,29 @@ describe('fold-view', () => {
     })
 
     test("humanInputs tallies the user's own messages and answered questions, other tool results excluded", () => {
-      const { view } = driveTimeline([
-        userMessage(1, [{ type: 'text', text: 'hello' }], { kind: 'user' }),
-        userMessage(2, [{ type: 'text', text: 'again' }]),
-        userMessage(3, [{ type: 'text', text: 'AGENTS.md' }], { kind: 'plugin', form: 'context', plugin: 'dsh-test' }),
-        userMessage(4, [{ type: 'text', text: '/skill' }], { kind: 'skill-invocation', name: 's' }),
-        userMessage(5, [{ type: 'image', attachment: { width: 8, height: 8 } }], { kind: 'user' }),
-        toolCall(6, { callId: 'q1', name: 'ask_user_question' }),
-        toolResult(7, { callId: 'q1', content: [{ type: 'text', text: '{"answers":[{"id":"a","selected":["x"]}]}' }] }),
-        toolCall(8, { callId: 'b1', name: 'bash' }),
-        toolResult(9, { callId: 'b1', content: [{ type: 'text', text: 'ok' }] }),
-        toolCall(10, { callId: 'q2', name: 'ask_user_question' }),
-        toolResult(11, { callId: 'q2', content: [{ type: 'text', text: '{"answers":[{"id":"b","selected":["y"]}]}' }] }),
+      const {view} = driveTimeline([
+        userMessage(1, [{type: 'text', text: 'hello'}], {kind: 'user'}),
+        userMessage(2, [{type: 'text', text: 'again'}]),
+        userMessage(3, [{type: 'text', text: 'AGENTS.md'}], {kind: 'plugin', form: 'context', plugin: 'dsh-test'}),
+        userMessage(4, [{type: 'text', text: '/skill'}], {kind: 'skill-invocation', name: 's'}),
+        userMessage(5, [{type: 'image', attachment: {width: 8, height: 8}}], {kind: 'user'}),
+        toolCall(6, {callId: 'q1', name: 'ask_user_question'}),
+        toolResult(7, {callId: 'q1', content: [{type: 'text', text: '{"answers":[{"id":"a","selected":["x"]}]}'}]}),
+        toolCall(8, {callId: 'b1', name: 'bash'}),
+        toolResult(9, {callId: 'b1', content: [{type: 'text', text: 'ok'}]}),
+        toolCall(10, {callId: 'q2', name: 'ask_user_question'}),
+        toolResult(11, {callId: 'q2', content: [{type: 'text', text: '{"answers":[{"id":"b","selected":["y"]}]}'}]}),
       ])
       assert.equal(view.humanInputs, 5)
       const standalone = driveTimeline([
-        toolCall(1, { callId: 'q1', name: 'ask_user_question' }),
-        toolResult(2, { callId: 'q1', content: [{ type: 'text', text: '{"answers":[{"id":"a","selected":["y"]}]}' }] }),
+        toolCall(1, {callId: 'q1', name: 'ask_user_question'}),
+        toolResult(2, {callId: 'q1', content: [{type: 'text', text: '{"answers":[{"id":"a","selected":["y"]}]}'}]}),
       ]).view
       assert.equal(standalone.humanInputs, 1)
     })
 
     test('humanInputs stays ABSENT until the first human input — never undefined-valued', () => {
-      const { state, view } = driveTimeline([toolCall(1, { callId: 'b1', name: 'bash' }), toolResult(2, { callId: 'b1', content: [{ type: 'text', text: 'ok' }] }), planMode(3, { active: true })])
+      const {state, view} = driveTimeline([toolCall(1, {callId: 'b1', name: 'bash'}), toolResult(2, {callId: 'b1', content: [{type: 'text', text: 'ok'}]}), planMode(3, {active: true})])
       assert.equal(view.humanInputs, 0)
       assert.ok(!('humanInputs' in state), 'no own key on the persisted state')
       assertPlainJson(state)
@@ -465,23 +462,23 @@ describe('fold-view', () => {
 
   describe('buildTimelineView lastUser preview', () => {
     test('the newest own message rides the view, whitespace collapsed and bounded; injections and text-less inputs leave it alone', () => {
-      const { view } = driveTimeline([
-        userMessage(1, [{ type: 'text', text: '  hello   world  ' }]),
-        userMessage(2, [{ type: 'text', text: 'AGENTS.md' }], { kind: 'plugin', form: 'context', plugin: 'dsh-test' }),
-        userMessage(3, [{ type: 'text', text: '/skill' }], { kind: 'skill-invocation', name: 's' }),
-        userMessage(4, [{ type: 'image', attachment: { width: 8, height: 8 } }]),
+      const {view} = driveTimeline([
+        userMessage(1, [{type: 'text', text: '  hello   world  '}]),
+        userMessage(2, [{type: 'text', text: 'AGENTS.md'}], {kind: 'plugin', form: 'context', plugin: 'dsh-test'}),
+        userMessage(3, [{type: 'text', text: '/skill'}], {kind: 'skill-invocation', name: 's'}),
+        userMessage(4, [{type: 'image', attachment: {width: 8, height: 8}}]),
       ])
       assert.equal(view.lastUser, 'hello world')
-      const newer = driveTimeline([userMessage(1, [{ type: 'text', text: 'first' }]), userMessage(2, [{ type: 'text', text: 'second' }])])
+      const newer = driveTimeline([userMessage(1, [{type: 'text', text: 'first'}]), userMessage(2, [{type: 'text', text: 'second'}])])
       assert.equal(newer.state.lastUser, 'second')
       assert.equal(newer.view.lastUser, 'second')
       assertPlainJson(newer.state)
-      const long = driveTimeline([userMessage(1, [{ type: 'text', text: 'x'.repeat(500) }])]).view
+      const long = driveTimeline([userMessage(1, [{type: 'text', text: 'x'.repeat(500)}])]).view
       assert.equal(long.lastUser?.length, 80)
     })
 
     test('stays ABSENT before any textual user message — never undefined-valued', () => {
-      const { state, view } = driveTimeline([toolCall(1, { callId: 'b1', name: 'bash' }), userMessage(2, [{ type: 'image', attachment: { width: 8, height: 8 } }])])
+      const {state, view} = driveTimeline([toolCall(1, {callId: 'b1', name: 'bash'}), userMessage(2, [{type: 'image', attachment: {width: 8, height: 8}}])])
       assert.ok(!('lastUser' in view), 'no own key on the view')
       assert.ok(!('lastUser' in state), 'no own key on the persisted state')
       assertPlainJson(view)
@@ -490,11 +487,11 @@ describe('fold-view', () => {
 
   describe('buildTimelineView copies', () => {
     test('the view is detached from state; repeated views are deep-equal but distinct, and state is untouched', () => {
-      const { def, state } = driveTimeline([
-        userMessage(1, [{ type: 'text', text: 'aaaa' }]),
-        planMode(2, { active: true }),
-        assistantMessage(3, { turn: 1, step: 1 }),
-        userMessage(4, [{ type: 'text', text: 'b' }], undefined, { surfaceOp: { op: 'replace', startSeq: 1, endSeq: 1 } }),
+      const {def, state} = driveTimeline([
+        userMessage(1, [{type: 'text', text: 'aaaa'}]),
+        planMode(2, {active: true}),
+        assistantMessage(3, {turn: 1, step: 1}),
+        userMessage(4, [{type: 'text', text: 'b'}], undefined, {surfaceOp: {op: 'replace', startSeq: 1, endSeq: 1}}),
       ])
       const before = assertPlainJson(state)
       const v1 = def.wire.view(state)
@@ -521,9 +518,9 @@ describe('fold-view', () => {
     test('every provider, model, and period branch copies through; no cost omits the field', () => {
       const st = createTimelineState()
       st.cost = {
-        'deepseek-official': { 'deepseek-v4-flash': { peak: bucket(1, 0, 0, 2) }, 'deepseek-v4-pro': { peak: bucket(3, 0, 0, 4), off: bucket(5, 0, 6, 0) } },
-        'kimi-coding': { 'kimi-k2.7-code': { peak: bucket(7, 8, 0, 9) } },
-        '': { 'mystery-model': { peak: bucket(8, 0, 9, 10) } },
+        'deepseek-official': {'deepseek-v4-flash': {peak: bucket(1, 0, 0, 2)}, 'deepseek-v4-pro': {peak: bucket(3, 0, 0, 4), off: bucket(5, 0, 6, 0)}},
+        'kimi-coding': {'kimi-k2.7-code': {peak: bucket(7, 8, 0, 9)}},
+        '': {'mystery-model': {peak: bucket(8, 0, 9, 10)}},
       }
       const view = timelineDef({}).wire.view(st)
       assert.deepEqual<SessionCostUsage | undefined>(view.cost, st.cost)
@@ -538,15 +535,15 @@ describe('fold-view', () => {
 
   describe('buildTimelineView serving window', () => {
     test('overflow drops the oldest non-inject nodes and floors the newest dropped seq', () => {
-      const { view } = driveTimeline(
+      const {view} = driveTimeline(
         [
-          userMessage(1, [{ type: 'text', text: 'injected' }], { kind: 'plugin', form: 'context', plugin: 'dsh-test' }),
-          userMessage(2, [{ type: 'text', text: 'x1' }]),
-          userMessage(3, [{ type: 'text', text: 'x2' }]),
-          userMessage(4, [{ type: 'text', text: 'x3' }]),
-          userMessage(5, [{ type: 'text', text: 'x4' }]),
+          userMessage(1, [{type: 'text', text: 'injected'}], {kind: 'plugin', form: 'context', plugin: 'dsh-test'}),
+          userMessage(2, [{type: 'text', text: 'x1'}]),
+          userMessage(3, [{type: 'text', text: 'x2'}]),
+          userMessage(4, [{type: 'text', text: 'x3'}]),
+          userMessage(5, [{type: 'text', text: 'x4'}]),
         ],
-        { maxNodes: 2 },
+        {maxNodes: 2},
       )
       assert.deepEqual(
         view.nodes.map(n => n.seq),
@@ -558,7 +555,7 @@ describe('fold-view', () => {
     })
 
     test('without overflow the served nodes are a plain tail copy; no floors ride, and the payload derives the archive floor', () => {
-      const { state, view } = driveTimeline([userMessage(1, [{ type: 'text', text: 'a' }]), userMessage(2, [{ type: 'text', text: 'b' }])], { maxNodes: 4 })
+      const {state, view} = driveTimeline([userMessage(1, [{type: 'text', text: 'a'}]), userMessage(2, [{type: 'text', text: 'b'}])], {maxNodes: 4})
       assert.deepEqual(
         view.nodes.map(n => n.seq),
         [1, 2],
@@ -568,16 +565,15 @@ describe('fold-view', () => {
       assert.equal('surfaceFloor' in view, false)
       assert.equal('archiveFloor' in view, false)
       const archived = createTimelineState()
-      archived.requests.push({ seq: 5, time: 1, total: 0 })
-      archived.archived.push({ seq: 1, cat: 'user', tokens: 1, gone: 2 }, { seq: 2, cat: 'user', tokens: 1, gone: 6 })
+      archived.requests.push({seq: 5, time: 1, total: 0})
+      archived.archived.push({seq: 1, cat: 'user', tokens: 1, gone: 2}, {seq: 2, cat: 'user', tokens: 1, gone: 6})
       assert.equal(timelineDef({}).wire.view(archived).archiveFloor, 2)
     })
 
     test('an overflow made only of injects drops nothing and sets no floor', () => {
-      const { view } = driveTimeline(
-        [userMessage(1, [{ type: 'text', text: 'i1' }], { kind: 'plugin', form: 'context', plugin: 'p1' }), userMessage(2, [{ type: 'text', text: 'i2' }], { kind: 'goal' })],
-        { maxNodes: 1 },
-      )
+      const {view} = driveTimeline([userMessage(1, [{type: 'text', text: 'i1'}], {kind: 'plugin', form: 'context', plugin: 'p1'}), userMessage(2, [{type: 'text', text: 'i2'}], {kind: 'goal'})], {
+        maxNodes: 1,
+      })
       assert.deepEqual(
         view.nodes.map(n => n.seq),
         [1, 2],
@@ -588,15 +584,15 @@ describe('fold-view', () => {
     })
 
     test('skill nodes pin like injects when the window overflows (issue #66)', () => {
-      const { view } = driveTimeline(
+      const {view} = driveTimeline(
         [
-          userMessage(1, [{ type: 'text', text: '<available_skills>' }], { kind: 'skill-catalog', form: 'catalog' }),
-          userMessage(2, [{ type: 'text', text: 'x1' }]),
-          userMessage(3, [{ type: 'text', text: 'x2' }]),
-          toolCall(4, { callId: 'c1', name: 'skill' }),
-          toolResult(5, { callId: 'c1', content: [{ type: 'text', text: '<skill_content name="pdf">body</skill_content>' }] }),
+          userMessage(1, [{type: 'text', text: '<available_skills>'}], {kind: 'skill-catalog', form: 'catalog'}),
+          userMessage(2, [{type: 'text', text: 'x1'}]),
+          userMessage(3, [{type: 'text', text: 'x2'}]),
+          toolCall(4, {callId: 'c1', name: 'skill'}),
+          toolResult(5, {callId: 'c1', content: [{type: 'text', text: '<skill_content name="pdf">body</skill_content>'}]}),
         ],
-        { maxNodes: 2 },
+        {maxNodes: 2},
       )
       assert.deepEqual(
         view.nodes.map(n => n.seq),
@@ -609,14 +605,14 @@ describe('fold-view', () => {
 
   describe('buildTimelineView event attribution', () => {
     test('an event before the first or after the last request takes only the available side; between two requests, both', () => {
-      const before = driveTimeline([userMessage(1, [{ type: 'text', text: 'ctx' }], { kind: 'plugin', form: 'notice', plugin: 'p', summary: 'hi' }), assistantMessage(2, { turn: 1, step: 1 })]).view
+      const before = driveTimeline([userMessage(1, [{type: 'text', text: 'ctx'}], {kind: 'plugin', form: 'notice', plugin: 'p', summary: 'hi'}), assistantMessage(2, {turn: 1, step: 1})]).view
         .events[0]
       assert.equal(before.kind, 'inject')
       assert.equal(before.turn, 1)
       assert.equal(before.step, 1)
       assert.equal(before.fromTurn, undefined)
       assert.equal(before.fromStep, undefined)
-      const after = driveTimeline([assistantMessage(1, { turn: 1, step: 1 }), planMode(2, { active: false })]).view.events[0]
+      const after = driveTimeline([assistantMessage(1, {turn: 1, step: 1}), planMode(2, {active: false})]).view.events[0]
       assert.equal(after.turn, undefined)
       assert.equal(after.step, undefined)
       assert.equal(after.fromTurn, 1)
@@ -625,7 +621,7 @@ describe('fold-view', () => {
         [1, 2, 1, 1],
         [2, 1, 1, 1],
       ] as const) {
-        const { view } = driveTimeline([assistantMessage(1, { turn: 1, step: 1 }), planMode(2, { active: true }), assistantMessage(3, { turn: nextTurn, step: nextStep })])
+        const {view} = driveTimeline([assistantMessage(1, {turn: 1, step: 1}), planMode(2, {active: true}), assistantMessage(3, {turn: nextTurn, step: nextStep})])
         const ev = view.events[0]
         assert.equal(ev.turn, nextTurn, `next turn ${nextTurn}`)
         assert.equal(ev.step, nextStep)
@@ -635,20 +631,20 @@ describe('fold-view', () => {
     })
 
     test('an event with no requests, or an incomplete next request, takes no side', () => {
-      const { view } = driveTimeline([planMode(1, { active: true })])
+      const {view} = driveTimeline([planMode(1, {active: true})])
       const ev = view.events[0]
       assert.equal(ev.turn, undefined)
       assert.equal(ev.fromTurn, undefined)
-      for (const next of [{}, { turn: 3 }]) {
-        const none = driveTimeline([planMode(1, { active: true }), assistantMessage(2, next)]).view.events[0]
+      for (const next of [{}, {turn: 3}]) {
+        const none = driveTimeline([planMode(1, {active: true}), assistantMessage(2, next)]).view.events[0]
         assert.equal(none.turn, undefined, JSON.stringify(next))
         assert.equal(none.step, undefined)
       }
     })
 
     test('a previous request without a complete turn/step pair stamps no from-side', () => {
-      for (const previous of [{}, { turn: 7 }]) {
-        const { view } = driveTimeline([assistantMessage(1, previous), planMode(2, { active: true }), assistantMessage(3, { turn: 8, step: 1 })])
+      for (const previous of [{}, {turn: 7}]) {
+        const {view} = driveTimeline([assistantMessage(1, previous), planMode(2, {active: true}), assistantMessage(3, {turn: 8, step: 1})])
         const ev = view.events[0]
         assert.equal(ev.fromTurn, undefined, JSON.stringify(previous))
         assert.equal(ev.fromStep, undefined)
@@ -670,7 +666,7 @@ describe('foldCache', () => {
 
   describe('fold cache', () => {
     test('bounds entries, promotes accepted reads, and misses are undefined', () => {
-      const cache = cacheOf<number>({ maxEntries: 2 })
+      const cache = cacheOf<number>({maxEntries: 2})
       cache.set('a', 1)
       cache.set('b', 2)
       assert.equal(
@@ -699,7 +695,7 @@ describe('foldCache', () => {
     })
 
     test('a rejected read does not promote', () => {
-      const cache = cacheOf<number>({ maxEntries: 2 })
+      const cache = cacheOf<number>({maxEntries: 2})
       cache.set('a', 1)
       cache.set('b', 2)
       assert.equal(
@@ -723,7 +719,7 @@ describe('foldCache', () => {
     })
 
     test('bounds bytes without evicting the entry just stored', () => {
-      const cache = cacheOf<number>({ maxEntries: 8, maxBytes: 10, bytesOf: value => value })
+      const cache = cacheOf<number>({maxEntries: 8, maxBytes: 10, bytesOf: value => value})
       cache.set('a', 6)
       cache.set('b', 6)
       assert.equal(
@@ -750,7 +746,7 @@ describe('foldCache', () => {
     test('sweeps after idle and runs the sweep hook', () => {
       vi.useFakeTimers()
       const swept = vi.fn()
-      const cache = cacheOf<number>({ maxEntries: 2, idleMs: 10, onSweep: swept })
+      const cache = cacheOf<number>({maxEntries: 2, idleMs: 10, onSweep: swept})
       cache.set('a', 1)
       cache.touch()
       vi.advanceTimersByTime(9)
@@ -768,7 +764,7 @@ describe('foldCache', () => {
 
     test('sweeps without a hook', () => {
       vi.useFakeTimers()
-      const cache = cacheOf<number>({ maxEntries: 2, idleMs: 10 })
+      const cache = cacheOf<number>({maxEntries: 2, idleMs: 10})
       cache.set('a', 1)
       cache.touch()
       vi.advanceTimersByTime(10)
@@ -781,7 +777,7 @@ describe('foldCache', () => {
     test('defaults to the twenty-second idle window and resets on each touch', () => {
       vi.useFakeTimers()
       const swept = vi.fn()
-      const cache = cacheOf<number>({ maxEntries: 2, onSweep: swept })
+      const cache = cacheOf<number>({maxEntries: 2, onSweep: swept})
       cache.set('a', 1)
       cache.touch()
       cache.touch()
@@ -804,7 +800,7 @@ describe('foldCache', () => {
     test('the context teardown disarms the sweep and clears the store', () => {
       vi.useFakeTimers()
       const fake = fakeCtx({})
-      const cache = makeFoldCache<number>(fake.ctx, { maxEntries: 2, idleMs: 10 })
+      const cache = makeFoldCache<number>(fake.ctx, {maxEntries: 2, idleMs: 10})
       cache.set('a', 1)
       cache.touch()
       fake.dispose()
@@ -826,7 +822,7 @@ describe('foldJournal', () => {
       const drained = journal.drain()
       assert.deepEqual(drained.ids, ['a', 'b'])
       assert.deepEqual(drained.workerIds, ['b'])
-      assert.deepEqual(journal.drain(), { ids: [], workerIds: [] })
+      assert.deepEqual(journal.drain(), {ids: [], workerIds: []})
     })
 
     test('an id overflow reports the whole corpus dirty once, then recovers', () => {
@@ -835,9 +831,9 @@ describe('foldJournal', () => {
       const drained = journal.drain()
       assert.equal(drained.ids, null)
       assert.equal(drained.workerIds, null)
-      assert.deepEqual(journal.drain(), { ids: [], workerIds: [] })
+      assert.deepEqual(journal.drain(), {ids: [], workerIds: []})
       journal.note('a', true)
-      assert.deepEqual(journal.drain(), { ids: ['a'], workerIds: ['a'] })
+      assert.deepEqual(journal.drain(), {ids: ['a'], workerIds: ['a']})
     })
   })
 })

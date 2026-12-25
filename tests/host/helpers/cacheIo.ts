@@ -1,4 +1,4 @@
-import type { FileIo } from '../../../src/host/storage'
+import type {FileIo} from '../../../src/host/storage'
 
 export interface FakeCacheIo extends FileIo {
   files: Map<string, string>

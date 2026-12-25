@@ -1,7 +1,7 @@
-import type { Assembled } from './assemble'
-import { CATS } from './categories'
-import type { Increment, IncrementCat } from './increment'
-import type { Category, HeaderRecord, HeaderTool, SurfaceNode, SystemPromptNode } from './types'
+import type {Assembled} from './assemble'
+import {CATS} from './categories'
+import type {Increment, IncrementCat} from './increment'
+import type {Category, HeaderRecord, HeaderTool, SurfaceNode, SystemPromptNode} from './types'
 
 export interface ContextDelta {
   added: SurfaceNode[]
@@ -63,7 +63,7 @@ export function incrementOfDelta(delta: ContextDelta): Increment {
     removed: delta.removedCounts,
     tokenUp: delta.tokenUp,
     tokenDown: delta.tokenDown,
-    parts: CATS.map(cat => ({ key: cat.key, color: cat.color, value: delta.tokens[cat.key] })),
+    parts: CATS.map(cat => ({key: cat.key, color: cat.color, value: delta.tokens[cat.key]})),
     items: delta.items,
     total: delta.total,
   }

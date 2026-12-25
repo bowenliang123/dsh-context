@@ -1,10 +1,10 @@
-import { fileAddressFor, isAbsoluteWorkspacePath, resolveWorkspacePath } from '@deepseek-ai/dsh-util-workspace-path'
-import { leafNameOf } from '../shared/attachment'
-import { isImageFileOp, opsOfCall, parseCallArgs } from '../shared/fileOps'
-import type { FileOpRecord, RequestRecord, SurfaceNode } from '../shared/types'
-import type { ConversationNodeLike } from './services'
+import {fileAddressFor, isAbsoluteWorkspacePath, resolveWorkspacePath} from '@deepseek-ai/dsh-util-workspace-path'
+import {leafNameOf} from '../shared/attachment'
+import {isImageFileOp, opsOfCall, parseCallArgs} from '../shared/fileOps'
+import type {FileOpRecord, RequestRecord, SurfaceNode} from '../shared/types'
+import type {ConversationNodeLike} from './services'
 
-export type FileOp = FileOpRecord & { agent?: string }
+export type FileOp = FileOpRecord & {agent?: string}
 export type FileOpKind = FileOpRecord['kind']
 type FileForm = 'text' | 'image' | 'dir'
 
@@ -31,7 +31,7 @@ interface FileKindTotal {
 
 export interface FileActivity {
   entries: FileEntry[]
-  totals: Record<FileOpKind | 'image', FileKindTotal> & { added: number; removed: number }
+  totals: Record<FileOpKind | 'image', FileKindTotal> & {added: number; removed: number}
 }
 
 export function formOf(tool: string, path: string): FileForm {
@@ -107,29 +107,29 @@ const EXT_BUCKETS: (readonly [readonly string[], string, string])[] = [
 ]
 
 function dirGlyph(base: string): FileGlyph {
-  if (base === '' || base === '.') return { glyph: '🏠', tip: 'files.glyph.root' }
+  if (base === '' || base === '.') return {glyph: '🏠', tip: 'files.glyph.root'}
   const name = base.toLowerCase()
-  for (const [names, glyph, tip] of DIR_BUCKETS) if (names.includes(name)) return { glyph, tip }
-  if (name.startsWith('.')) return { glyph: '🗄️', tip: 'files.glyph.hidden' }
-  return { glyph: '📁', tip: 'files.form.dir' }
+  for (const [names, glyph, tip] of DIR_BUCKETS) if (names.includes(name)) return {glyph, tip}
+  if (name.startsWith('.')) return {glyph: '🗄️', tip: 'files.glyph.hidden'}
+  return {glyph: '📁', tip: 'files.form.dir'}
 }
 
 function fileGlyph(base: string): FileGlyph {
   const name = base.toLowerCase()
   const dot = name.lastIndexOf('.')
   const ext = dot > 0 ? name.slice(dot + 1) : ''
-  if (name.endsWith('.lock') || LOCK_NAMES.includes(name)) return { glyph: '🔒', tip: 'files.glyph.lock' }
-  if (TEST_NAME.test(name)) return { glyph: '🧪', tip: 'files.glyph.tests' }
-  if (name === 'dockerfile' || name.startsWith('dockerfile.')) return { glyph: '🐳', tip: 'files.glyph.docker' }
-  if (MAKE_NAMES.includes(name)) return { glyph: '🛠️', tip: 'files.glyph.scripts' }
-  if (name === '.gitignore' || name === '.gitattributes') return { glyph: '🚫', tip: 'files.glyph.ignore' }
-  if (name === 'license' || name.startsWith('license.') || name === 'copying') return { glyph: '⚖️', tip: 'files.glyph.license' }
-  if (name === '.env' || name.startsWith('.env.')) return { glyph: '⚙️', tip: 'files.glyph.config' }
+  if (name.endsWith('.lock') || LOCK_NAMES.includes(name)) return {glyph: '🔒', tip: 'files.glyph.lock'}
+  if (TEST_NAME.test(name)) return {glyph: '🧪', tip: 'files.glyph.tests'}
+  if (name === 'dockerfile' || name.startsWith('dockerfile.')) return {glyph: '🐳', tip: 'files.glyph.docker'}
+  if (MAKE_NAMES.includes(name)) return {glyph: '🛠️', tip: 'files.glyph.scripts'}
+  if (name === '.gitignore' || name === '.gitattributes') return {glyph: '🚫', tip: 'files.glyph.ignore'}
+  if (name === 'license' || name.startsWith('license.') || name === 'copying') return {glyph: '⚖️', tip: 'files.glyph.license'}
+  if (name === '.env' || name.startsWith('.env.')) return {glyph: '⚙️', tip: 'files.glyph.config'}
   if (ext !== '') {
-    for (const [exts, label, color, tip] of CODE_LANGS) if (exts.includes(ext)) return { glyph: label, tip, color, text: badgeTextColor(color) }
-    for (const [exts, glyph, tip] of EXT_BUCKETS) if (exts.includes(ext)) return { glyph, tip }
+    for (const [exts, label, color, tip] of CODE_LANGS) if (exts.includes(ext)) return {glyph: label, tip, color, text: badgeTextColor(color)}
+    for (const [exts, glyph, tip] of EXT_BUCKETS) if (exts.includes(ext)) return {glyph, tip}
   }
-  return { glyph: '📄', tip: 'files.form.text' }
+  return {glyph: '📄', tip: 'files.form.text'}
 }
 
 export function baseNameOf(path: string): string {
@@ -137,7 +137,7 @@ export function baseNameOf(path: string): string {
 }
 
 export function glyphOf(path: string, form: FileForm): FileGlyph {
-  if (form === 'image') return { glyph: '🖼', tip: 'files.form.image' }
+  if (form === 'image') return {glyph: '🖼', tip: 'files.form.image'}
   const base = baseNameOf(path)
   return form === 'dir' ? dirGlyph(base) : fileGlyph(base)
 }
@@ -219,7 +219,7 @@ export function displayStyleOf(path: string, workspace: string | undefined): Dis
 }
 
 export function totalsOf(entries: readonly FileEntry[]): FileActivity['totals'] {
-  const totals: FileActivity['totals'] = { read: { files: 0, ops: 0 }, write: { files: 0, ops: 0 }, search: { files: 0, ops: 0 }, image: { files: 0, ops: 0 }, added: 0, removed: 0 }
+  const totals: FileActivity['totals'] = {read: {files: 0, ops: 0}, write: {files: 0, ops: 0}, search: {files: 0, ops: 0}, image: {files: 0, ops: 0}, added: 0, removed: 0}
   for (const e of entries) {
     if (e.reads > 0) totals.read.files++
     if (e.writes > 0) totals.write.files++
@@ -244,7 +244,7 @@ function aggregateOps(ops: readonly FileOp[], before: number | null): FileActivi
     if (before !== null && key >= before) continue
     let entry = byPath.get(op.path)
     if (entry === undefined) {
-      entry = { path: op.path, form: formOf(op.tool, op.path), reads: 0, writes: 0, searches: 0, added: 0, removed: 0, ops: [], ...(op.pattern === true ? { pattern: true as const } : {}) }
+      entry = {path: op.path, form: formOf(op.tool, op.path), reads: 0, writes: 0, searches: 0, added: 0, removed: 0, ops: [], ...(op.pattern === true ? {pattern: true as const} : {})}
       byPath.set(op.path, entry)
     }
     if (op.kind === 'read') entry.reads++
@@ -257,7 +257,7 @@ function aggregateOps(ops: readonly FileOp[], before: number | null): FileActivi
   const entries = [...byPath.values()]
   for (const e of entries) e.ops.sort((a, b) => b.seq - a.seq)
   entries.sort((a, b) => b.ops[0].seq - a.ops[0].seq)
-  return { entries, totals: totalsOf(entries) }
+  return {entries, totals: totalsOf(entries)}
 }
 
 export function mergeByDisplay(entries: readonly FileEntry[], workspace: string | undefined): FileEntry[] {
@@ -266,7 +266,7 @@ export function mergeByDisplay(entries: readonly FileEntry[], workspace: string 
     const key = e.pattern === true ? `p:${e.path}` : displayPathOf(e.path, workspace)
     const prev = byDisplay.get(key)
     if (prev === undefined) {
-      byDisplay.set(key, { ...e, ops: [...e.ops] })
+      byDisplay.set(key, {...e, ops: [...e.ops]})
       continue
     }
     prev.reads += e.reads
@@ -286,7 +286,7 @@ export function activityOfOps(ops: readonly FileOpRecord[], archive: readonly Su
   for (const n of archive) if (n.gone !== undefined) goneBySeq.set(n.seq, n.gone)
   const joined = ops.map(op => {
     const gone = goneBySeq.get(surfaceSeqOf(op))
-    return gone !== undefined && op.gone === undefined ? { ...op, gone } : op
+    return gone !== undefined && op.gone === undefined ? {...op, gone} : op
   })
   return aggregateOps(joined, before)
 }
@@ -304,16 +304,16 @@ function subCallOf(block: unknown): SubCall | null {
   const b = block as Record<string, unknown>
   if (b.kind !== 'tool-result') return null
   if (b.call === null || typeof b.call !== 'object') return null
-  const call = b.call as { name?: unknown; argsRaw?: unknown }
+  const call = b.call as {name?: unknown; argsRaw?: unknown}
   if (typeof call.name !== 'string' || typeof call.argsRaw !== 'string') return null
   if (typeof b.seq !== 'number' || !Number.isFinite(b.seq)) return null
   return {
     name: call.name,
     argsRaw: call.argsRaw,
     seq: b.seq,
-    ...(typeof b.time === 'number' ? { time: b.time } : {}),
-    ...(b.isError === true ? { err: true } : { err: false }),
-    ...(Array.isArray(b.subCalls) ? { subCalls: b.subCalls } : {}),
+    ...(typeof b.time === 'number' ? {time: b.time} : {}),
+    ...(b.isError === true ? {err: true} : {err: false}),
+    ...(Array.isArray(b.subCalls) ? {subCalls: b.subCalls} : {}),
   }
 }
 
@@ -337,10 +337,10 @@ function foldSubCalls(blocks: readonly unknown[], parent: SurfaceNode, program: 
           tool: sub.name,
           argsRaw: sub.argsRaw,
           err: sub.err,
-          ...(sub.time !== undefined ? { time: sub.time } : {}),
-          ...(parent.gone !== undefined ? { gone: parent.gone } : {}),
+          ...(sub.time !== undefined ? {time: sub.time} : {}),
+          ...(parent.gone !== undefined ? {gone: parent.gone} : {}),
           parent: parent.seq,
-          ...(program !== undefined ? { program } : {}),
+          ...(program !== undefined ? {program} : {}),
         }),
       )
       if (sub.subCalls !== undefined) foldSubCalls(sub.subCalls, parent, program, ops, seen, depth + 1)
@@ -364,8 +364,8 @@ export function activityOf(nodes: SurfaceNode[], convOf: (seq: number) => Conver
           argsRaw: conv?.call?.argsRaw,
           meta: conv?.meta,
           err: n.err === true || conv?.isError === true,
-          ...(n.time !== undefined ? { time: n.time } : {}),
-          ...(n.gone !== undefined ? { gone: n.gone } : {}),
+          ...(n.time !== undefined ? {time: n.time} : {}),
+          ...(n.gone !== undefined ? {gone: n.gone} : {}),
         }),
       )
       const subCalls = conv?.subCalls

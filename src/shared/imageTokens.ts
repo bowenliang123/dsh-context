@@ -48,13 +48,13 @@ function solveResizeRatio(height: number, width: number, budget: number): GridRe
   }
   const gridHeight = gridCells(bestHeight)
   const gridWidth = gridCells(bestWidth)
-  return { gridHeight, gridWidth, bestHeight, bestWidth, numTokens: gridTokens(gridHeight, gridWidth) }
+  return {gridHeight, gridWidth, bestHeight, bestWidth, numTokens: gridTokens(gridHeight, gridWidth)}
 }
 
 function safeResize(height: number, width: number, paddedHeight: number, paddedWidth: number): GridResize {
   const gridHeight = gridCells(paddedHeight)
   const gridWidth = gridCells(paddedWidth)
-  const direct: GridResize = { gridHeight, gridWidth, bestHeight: paddedHeight, bestWidth: paddedWidth, numTokens: gridTokens(gridHeight, gridWidth) }
+  const direct: GridResize = {gridHeight, gridWidth, bestHeight: paddedHeight, bestWidth: paddedWidth, numTokens: gridTokens(gridHeight, gridWidth)}
   if (direct.numTokens <= MAX_IMAGE_TOKENS) return direct
   const solved = solveResizeRatio(height, width, MAX_IMAGE_TOKENS)
   if (solved.numTokens > MAX_IMAGE_TOKENS) throw new Error(`image tokens: no grid fits ${width}x${height}`)

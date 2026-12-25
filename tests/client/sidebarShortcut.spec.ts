@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
 import assert from 'node:assert/strict'
-import { describe, test } from 'vitest'
-import { DICT_EN, DICT_ZH, type DictKey } from '../../src/client/i18n'
-import { watchPlacement } from '../../src/client/placement'
-import type { ShortcutCommandLike, SidebarTabDefinitionLike } from '../../src/client/services'
-import { createContextSettings, type SettingsScopeLike } from '../../src/client/settings'
-import { CONTEXT_SHORTCUT_ID, SIDEBAR_CONTEXT_KIND, watchSidebarContextTab } from '../../src/client/sidebar'
-import { TestClientCtx, asClientCtx } from './helpers/harness'
-import { makeTranslate } from './helpers/kit'
+import {describe, test} from 'vitest'
+import {DICT_EN, DICT_ZH, type DictKey} from '../../src/client/i18n'
+import {watchPlacement} from '../../src/client/placement'
+import type {ShortcutCommandLike, SidebarTabDefinitionLike} from '../../src/client/services'
+import {createContextSettings, type SettingsScopeLike} from '../../src/client/settings'
+import {CONTEXT_SHORTCUT_ID, SIDEBAR_CONTEXT_KIND, watchSidebarContextTab} from '../../src/client/sidebar'
+import {TestClientCtx, asClientCtx} from './helpers/harness'
+import {makeTranslate} from './helpers/kit'
 
 function tabsRegistry() {
   const rec = {
@@ -23,8 +23,8 @@ function tabsRegistry() {
   return rec
 }
 
-function shortcutService(options: { throwOnRegister?: boolean; nonFunctionDisposer?: boolean } = {}) {
-  const state = { commands: [] as ShortcutCommandLike[], registerCalls: 0, offCalls: 0 }
+function shortcutService(options: {throwOnRegister?: boolean; nonFunctionDisposer?: boolean} = {}) {
+  const state = {commands: [] as ShortcutCommandLike[], registerCalls: 0, offCalls: 0}
   const service = {
     register(command: ShortcutCommandLike): () => void {
       state.registerCalls += 1
@@ -36,13 +36,13 @@ function shortcutService(options: { throwOnRegister?: boolean; nonFunctionDispos
       }
     },
   }
-  return { state, service }
+  return {state, service}
 }
 
 function sidebarService() {
-  const calls: { kind: string; target: unknown }[] = []
+  const calls: {kind: string; target: unknown}[] = []
   const seenElements: (Element | null)[] = []
-  let target: unknown = { tabId: 'tab-1', paneId: 'pane-1' }
+  let target: unknown = {tabId: 'tab-1', paneId: 'pane-1'}
   let failTarget = false
   let failOpen = false
   const service = {
@@ -53,7 +53,7 @@ function sidebarService() {
     },
     openTabFromTarget(kind: string, next: unknown): void {
       if (failOpen) throw new Error('surface gone')
-      calls.push({ kind, target: next })
+      calls.push({kind, target: next})
     },
   }
   return {
@@ -84,7 +84,7 @@ function setupShortcut() {
   ctx.setService('sidebarRightTabs', tabs)
   ctx.setService('shortcuts', shortcuts.service)
   ctx.setService('sidebarRight', sidebar.service)
-  return { ctx, tabs, shortcuts, sidebar }
+  return {ctx, tabs, shortcuts, sidebar}
 }
 
 function assertSidebarIntact(ctx: TestClientCtx, tabs: ReturnType<typeof tabsRegistry>): void {
@@ -100,7 +100,7 @@ describe('sidebar shortcut — registration and command shape', () => {
     const tabs = tabsRegistry()
     const shortcuts = shortcutService()
     const sidebar = sidebarService()
-    const ctx = new TestClientCtx({ locale: 'zh' })
+    const ctx = new TestClientCtx({locale: 'zh'})
     ctx.setService('sidebarRightTabs', tabs)
     ctx.setService('shortcuts', shortcuts.service)
     ctx.setService('sidebarRight', sidebar.service)
@@ -117,10 +117,10 @@ describe('sidebar shortcut — registration and command shape', () => {
     assert.equal(command.label(), 'Open context')
 
     assert.deepEqual(command.defaults, {
-      'desktop:windows': { code: 'KeyX', modifiers: ['primary', 'alt'] },
-      'web:windows': { code: 'KeyX', modifiers: ['primary', 'alt'] },
-      'desktop:macos': { code: 'KeyX', modifiers: ['primary', 'alt'] },
-      'web:macos': { code: 'KeyX', modifiers: ['primary', 'alt'] },
+      'desktop:windows': {code: 'KeyX', modifiers: ['primary', 'alt']},
+      'web:windows': {code: 'KeyX', modifiers: ['primary', 'alt']},
+      'desktop:macos': {code: 'KeyX', modifiers: ['primary', 'alt']},
+      'web:macos': {code: 'KeyX', modifiers: ['primary', 'alt']},
     })
     assert.deepEqual(command.regions, ['page', 'editable', 'terminal'])
     assert.deepEqual(command.modals, [])
@@ -150,29 +150,29 @@ describe('sidebar shortcut — registration and command shape', () => {
 
 describe('sidebar shortcut — resolve and run behavior', () => {
   test('handled resolution runs openTabFromTarget with the context kind and captured target for the focused element', () => {
-    const { ctx, shortcuts, sidebar } = setupShortcut()
-    const target = { tabId: 'tab-focused', paneId: 'pane-2' }
+    const {ctx, shortcuts, sidebar} = setupShortcut()
+    const target = {tabId: 'tab-focused', paneId: 'pane-2'}
     sidebar.setTarget(target)
     mountSidebar(ctx)
 
     const element = document.createElement('textarea')
-    const resolution = shortcuts.state.commands[0].resolve({ target: element })
+    const resolution = shortcuts.state.commands[0].resolve({target: element})
     assert.equal(resolution.status, 'handled')
     assert.deepEqual(sidebar.seenElements, [element], 'the live DOM target is passed to commandTarget at resolve time')
     assert.deepEqual(sidebar.calls, [], 'opening runs only inside run()')
     if (resolution.status === 'handled') resolution.run()
-    assert.deepEqual(sidebar.calls, [{ kind: SIDEBAR_CONTEXT_KIND, target }])
+    assert.deepEqual(sidebar.calls, [{kind: SIDEBAR_CONTEXT_KIND, target}])
     ctx.dispose()
   })
 
   test('no on-screen session surface (undefined or null target) passes the gesture through without opening', () => {
-    const { ctx, shortcuts, sidebar } = setupShortcut()
+    const {ctx, shortcuts, sidebar} = setupShortcut()
     mountSidebar(ctx)
     const command = shortcuts.state.commands[0]
 
     for (const empty of [undefined, null]) {
       sidebar.setTarget(empty)
-      assert.deepEqual(command.resolve({ target: null }), { status: 'pass' })
+      assert.deepEqual(command.resolve({target: null}), {status: 'pass'})
     }
     assert.deepEqual(sidebar.calls, [])
     ctx.dispose()
@@ -182,12 +182,12 @@ describe('sidebar shortcut — resolve and run behavior', () => {
     const first = setupShortcut()
     first.sidebar.failCommandTarget()
     mountSidebar(first.ctx)
-    assert.deepEqual(first.shortcuts.state.commands[0].resolve({ target: null }), { status: 'pass' })
+    assert.deepEqual(first.shortcuts.state.commands[0].resolve({target: null}), {status: 'pass'})
 
     const second = setupShortcut()
     second.sidebar.failOpenTab()
     mountSidebar(second.ctx)
-    const resolution = second.shortcuts.state.commands[0].resolve({ target: null })
+    const resolution = second.shortcuts.state.commands[0].resolve({target: null})
     assert.equal(resolution.status, 'handled')
     assert.doesNotThrow(() => {
       if (resolution.status === 'handled') resolution.run()
@@ -209,7 +209,7 @@ describe('sidebar shortcut — optional seams, failures, and disposal', () => {
     assertSidebarIntact(withoutShortcuts, bareTabs)
     withoutShortcuts.dispose()
 
-    for (const face of [null, {}, 'shortcuts', 42, { register: 42 }]) {
+    for (const face of [null, {}, 'shortcuts', 42, {register: 42}]) {
       const ctx = new TestClientCtx()
       const tabs = tabsRegistry()
       ctx.setService('sidebarRightTabs', tabs)
@@ -236,7 +236,7 @@ describe('sidebar shortcut — optional seams, failures, and disposal', () => {
     assert.equal(bareShortcuts.state.registerCalls, 0)
     withoutSidebar.dispose()
 
-    for (const face of [null, {}, { commandTarget: 1 }, { commandTarget: () => ({}) }, { openTabFromTarget: () => {} }]) {
+    for (const face of [null, {}, {commandTarget: 1}, {commandTarget: () => ({})}, {openTabFromTarget: () => {}}]) {
       const ctx = new TestClientCtx()
       const tabs = tabsRegistry()
       const shortcuts = shortcutService()
@@ -300,8 +300,8 @@ describe('sidebar shortcut — optional seams, failures, and disposal', () => {
   })
 
   test('a throwing shortcuts.register (conflicting defaults) is isolated and never unwinds the sidebar tab', () => {
-    const { ctx, tabs } = setupShortcut()
-    ctx.setService('shortcuts', shortcutService({ throwOnRegister: true }).service)
+    const {ctx, tabs} = setupShortcut()
+    ctx.setService('shortcuts', shortcutService({throwOnRegister: true}).service)
     assert.doesNotThrow(() => {
       mountSidebar(ctx)
     })
@@ -315,7 +315,7 @@ describe('sidebar shortcut — optional seams, failures, and disposal', () => {
 
   test('a non-function disposer returned by register is tolerated on unload', () => {
     const ctx = new TestClientCtx()
-    const shortcuts = shortcutService({ nonFunctionDisposer: true })
+    const shortcuts = shortcutService({nonFunctionDisposer: true})
     ctx.setService('sidebarRightTabs', tabsRegistry())
     ctx.setService('shortcuts', shortcuts.service)
     ctx.setService('sidebarRight', sidebarService().service)
@@ -330,7 +330,7 @@ describe('sidebar shortcut — optional seams, failures, and disposal', () => {
   })
 
   test('calling the returned disposer unwinds tab, slots and shortcut idempotently', () => {
-    const { ctx, tabs, shortcuts } = setupShortcut()
+    const {ctx, tabs, shortcuts} = setupShortcut()
     const unmount = mountSidebar(ctx)
 
     assert.equal(shortcuts.state.registerCalls, 1)
@@ -358,11 +358,11 @@ describe('sidebar shortcut — optional seams, failures, and disposal', () => {
 })
 
 describe('sidebar shortcut — placement lifecycle', () => {
-  function scopeServing(placement: string): SettingsScopeLike & { emit(next: string): void } {
+  function scopeServing(placement: string): SettingsScopeLike & {emit(next: string): void} {
     let value = placement
     const listeners = new Set<() => void>()
     return {
-      getSnapshot: () => ({ status: 'ready', value: { defaultPlacement: value }, writable: true }),
+      getSnapshot: () => ({status: 'ready', value: {defaultPlacement: value}, writable: true}),
       subscribe(listener) {
         listeners.add(listener)
         return () => listeners.delete(listener)
@@ -376,12 +376,12 @@ describe('sidebar shortcut — placement lifecycle', () => {
   }
 
   test('shortcut lives and dies with the sidebar surface across placement flips', () => {
-    const { ctx, tabs, shortcuts } = setupShortcut()
+    const {ctx, tabs, shortcuts} = setupShortcut()
     const settings = createContextSettings()
     const scope = scopeServing('all')
     settings.attach(scope)
     const t = makeTranslate('en')
-    const stopPlacement = watchPlacement(settings, { tab: () => {}, sidebar: () => watchSidebarContextTab(asClientCtx(ctx), props => props, t, 'dsh-context') })
+    const stopPlacement = watchPlacement(settings, {tab: () => {}, sidebar: () => watchSidebarContextTab(asClientCtx(ctx), props => props, t, 'dsh-context')})
 
     assert.equal(shortcuts.state.registerCalls, 1)
     assert.equal(shortcuts.state.offCalls, 0)

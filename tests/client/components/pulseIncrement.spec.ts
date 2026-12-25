@@ -1,15 +1,15 @@
 // @vitest-environment jsdom
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
-import { act, createElement as h } from 'react'
-import { describe, test, vi } from 'vitest'
-import type { CommsAgent } from '../../../src/client/commsModel'
-import { PulseIncrement, incrementRangeKeysOf, isPartialActive, type PulseIncrementProps } from '../../../src/client/components/pulseIncrement'
-import { agentResolverOf } from '../../../src/client/fleetAgents'
-import type { CommsRow, FleetDelegationRow } from '../../../src/client/fleetDetail'
-import type { IncrementRequest } from '../../../src/client/fleetSeries'
-import type { PulseIncrementFlagEvent } from '../../../src/client/pulseIncrementModel'
+import {readFileSync} from 'node:fs'
+import {join} from 'node:path'
+import {act, createElement as h} from 'react'
+import {describe, test, vi} from 'vitest'
+import type {CommsAgent} from '../../../src/client/commsModel'
+import {PulseIncrement, incrementRangeKeysOf, isPartialActive, type PulseIncrementProps} from '../../../src/client/components/pulseIncrement'
+import {agentResolverOf} from '../../../src/client/fleetAgents'
+import type {CommsRow, FleetDelegationRow} from '../../../src/client/fleetDetail'
+import type {IncrementRequest} from '../../../src/client/fleetSeries'
+import type {PulseIncrementFlagEvent} from '../../../src/client/pulseIncrementModel'
 import {
   assertElementAttribute,
   assertElementCount,
@@ -34,36 +34,36 @@ const SERIES = new Map<string, readonly IncrementRequest[]>([
   [
     'root',
     [
-      { time: 0, total: 10 },
-      { time: 120_000, total: 20 },
+      {time: 0, total: 10},
+      {time: 120_000, total: 20},
     ],
   ],
   [
     'p1',
     [
-      { time: 0, total: 4 },
-      { time: 240_000, total: 8 },
+      {time: 0, total: 4},
+      {time: 240_000, total: 8},
     ],
   ],
-  ['p2', [{ time: 180_000, total: 6 }]],
+  ['p2', [{time: 180_000, total: 6}]],
 ])
 
 const DELEGATIONS: FleetDelegationRow[] = [
-  { key: 'd1', from: 'root', to: 'p1', time: 0, seq: 1, mode: 'continuable', label: 'Alpha task' },
-  { key: 'd2', from: 'root', to: 'p2', time: 180_000, seq: 2, mode: 'one-shot', label: 'Beta task' },
+  {key: 'd1', from: 'root', to: 'p1', time: 0, seq: 1, mode: 'continuable', label: 'Alpha task'},
+  {key: 'd2', from: 'root', to: 'p2', time: 180_000, seq: 2, mode: 'one-shot', label: 'Beta task'},
 ]
 
 const COMMS: CommsRow[] = [
-  { key: 'r1', to: 'root', from: 'p1', seq: 3, time: 120_000, kind: 'settled', text: 'alpha done', summary: 'alpha done' },
-  { key: 'r2', to: 'root', from: 'p2', seq: 4, time: 120_000, kind: 'settled', text: 'beta done', summary: 'beta done' },
-  { key: 'r3', to: 'root', from: 'p1', seq: 5, time: 180_000, kind: 'settled', text: 'alpha more', summary: 'alpha more' },
-  { key: 'r4', to: 'root', from: 'p1', seq: 6, time: 240_000, kind: 'settled', text: 'alpha final', summary: 'alpha final' },
+  {key: 'r1', to: 'root', from: 'p1', seq: 3, time: 120_000, kind: 'settled', text: 'alpha done', summary: 'alpha done'},
+  {key: 'r2', to: 'root', from: 'p2', seq: 4, time: 120_000, kind: 'settled', text: 'beta done', summary: 'beta done'},
+  {key: 'r3', to: 'root', from: 'p1', seq: 5, time: 180_000, kind: 'settled', text: 'alpha more', summary: 'alpha more'},
+  {key: 'r4', to: 'root', from: 'p1', seq: 6, time: 240_000, kind: 'settled', text: 'alpha final', summary: 'alpha final'},
 ]
 
 const AGENTS = new Map<string, CommsAgent>([
-  ['root', { id: 'root', name: 'Root Agent', role: 'lead', self: true, hue: 'rgb(10, 20, 30)' }],
-  ['p1', { id: 'p1', name: 'Alpha Worker', role: 'subagent', self: false, hue: 'rgb(40, 50, 60)' }],
-  ['p2', { id: 'p2', name: 'Beta Worker', role: 'subagent', self: false, hue: 'rgb(70, 80, 90)' }],
+  ['root', {id: 'root', name: 'Root Agent', role: 'lead', self: true, hue: 'rgb(10, 20, 30)'}],
+  ['p1', {id: 'p1', name: 'Alpha Worker', role: 'subagent', self: false, hue: 'rgb(40, 50, 60)'}],
+  ['p2', {id: 'p2', name: 'Beta Worker', role: 'subagent', self: false, hue: 'rgb(70, 80, 90)'}],
 ])
 
 const USAGE = new Map<string, number>([
@@ -73,34 +73,34 @@ const USAGE = new Map<string, number>([
 ])
 
 function rectOf(left: number, top: number, width: number, height: number): DOMRect {
-  return { left, top, width, height, right: left + width, bottom: top + height, x: left, y: top, toJSON: () => ({}) }
+  return {left, top, width, height, right: left + width, bottom: top + height, x: left, y: top, toJSON: () => ({})}
 }
 
 function stubRect(el: Element, rect: DOMRect): void {
-  Object.defineProperty(el, 'getBoundingClientRect', { configurable: true, value: () => rect })
+  Object.defineProperty(el, 'getBoundingClientRect', {configurable: true, value: () => rect})
 }
 
 async function pointerOver(el: Element): Promise<void> {
   await act(async () => {
-    el.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }))
+    el.dispatchEvent(new PointerEvent('pointerover', {bubbles: true, pointerType: 'mouse'}))
   })
 }
 
 async function pointerOut(el: Element, relatedTarget: EventTarget | null = document.body): Promise<void> {
   await act(async () => {
-    el.dispatchEvent(new PointerEvent('pointerout', { bubbles: true, pointerType: 'mouse', relatedTarget }))
+    el.dispatchEvent(new PointerEvent('pointerout', {bubbles: true, pointerType: 'mouse', relatedTarget}))
   })
 }
 
 async function pointerMove(el: Element, clientX: number, clientY: number): Promise<void> {
   await act(async () => {
-    el.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX, clientY, pointerType: 'mouse' }))
+    el.dispatchEvent(new PointerEvent('pointermove', {bubbles: true, clientX, clientY, pointerType: 'mouse'}))
   })
 }
 
 async function pointerClick(el: Element, clientX: number): Promise<void> {
   await act(async () => {
-    el.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX, clientY: 0 }))
+    el.dispatchEvent(new MouseEvent('click', {bubbles: true, clientX, clientY: 0}))
   })
 }
 
@@ -155,23 +155,23 @@ function ticksText(container: ParentNode): string[] {
   return queryAll(container, '.lc-inc-tick').map(tick => tick.textContent ?? '')
 }
 
-type CssRule = { selectors: string[]; body: string }
+type CssRule = {selectors: string[]; body: string}
 
 function pulseCss(): string {
   return readFileSync(join(process.cwd(), 'src/client/styles/pulse.css'), 'utf8')
 }
 
 function cssRulesOf(source: string): CssRule[] {
-  return [...source.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(match => ({ selectors: match[1].split(',').map(item => item.trim()), body: match[2] }))
+  return [...source.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(match => ({selectors: match[1].split(',').map(item => item.trim()), body: match[2]}))
 }
 
-function pulseContainerRules(css: string): { query: string; rules: CssRule[] }[] {
-  return [...css.matchAll(/@container pulse \(([^)]+)\) \{((?:[^{}]|\{[^{}]*\})*)\}/g)].map(match => ({ query: match[1].trim(), rules: cssRulesOf(match[2]) }))
+function pulseContainerRules(css: string): {query: string; rules: CssRule[]}[] {
+  return [...css.matchAll(/@container pulse \(([^)]+)\) \{((?:[^{}]|\{[^{}]*\})*)\}/g)].map(match => ({query: match[1].trim(), rules: cssRulesOf(match[2])}))
 }
 
 describe('PulseIncrement', () => {
   test('range buckets switch the ledger wording to range labels', () => {
-    assert.deepEqual(incrementRangeKeysOf(1), { hint: 'fleet.increment.hint', ledger: 'fleet.increment.ledgerMinute', tag: 'fleet.increment.tagMinute', caption: 'fleet.increment.captionMinute' })
+    assert.deepEqual(incrementRangeKeysOf(1), {hint: 'fleet.increment.hint', ledger: 'fleet.increment.ledgerMinute', tag: 'fleet.increment.tagMinute', caption: 'fleet.increment.captionMinute'})
     assert.deepEqual(incrementRangeKeysOf(2), {
       hint: 'fleet.increment.hintRange',
       ledger: 'fleet.increment.ledgerMinuteRange',
@@ -236,7 +236,7 @@ describe('PulseIncrement', () => {
   })
 
   test('shows a skeleton while pending and the empty or failed card otherwise', async () => {
-    const props = makeProps({ series: new Map(), pending: true })
+    const props = makeProps({series: new Map(), pending: true})
     const m = await mount(h(PulseIncrement, props))
     assertElementExists(m.container, '.lc-inc.lc-inc-loading')
     assertElementMissing(m.container, '.lc-inc-empty')
@@ -245,17 +245,17 @@ describe('PulseIncrement', () => {
     assertElementExists(m.container, '.lc-inc-loading-plot .lc-skel-plot')
     assertElementAttribute(m.container, '.lc-inc.lc-inc-loading', 'aria-busy', 'true')
     assertElementText(m.container, '.lc-inc-window', kit.t('fleet.increment.loading'))
-    await m.update(h(PulseIncrement, { ...props, series: SERIES, pending: true }))
+    await m.update(h(PulseIncrement, {...props, series: SERIES, pending: true}))
     assertElementExists(m.container, '.lc-inc.lc-inc-loading')
     assertElementMissing(m.container, '.lc-inc-empty')
-    await m.update(h(PulseIncrement, { ...props, pending: false }))
+    await m.update(h(PulseIncrement, {...props, pending: false}))
     assertElementExists(m.container, '.lc-inc.lc-inc-empty')
     assertElementMissing(m.container, '.lc-inc-loading')
     assertElementMissing(m.container, '.lc-inc-main')
     assertElementMissing(m.container, '.lc-inc-retry')
     assertElementText(m.container, '.lc-inc-empty-note', kit.t('fleet.increment.empty'))
     const retry = vi.fn()
-    await m.update(h(PulseIncrement, { ...props, pending: false, failed: true, onRetry: retry }))
+    await m.update(h(PulseIncrement, {...props, pending: false, failed: true, onRetry: retry}))
     assertElementText(m.container, '.lc-inc-empty-note', kit.t('fleet.increment.loadFailed'))
     assertElementExists(m.container, '.lc-inc-retry')
     await click(query(m.container, '.lc-inc-retry'))
@@ -264,7 +264,7 @@ describe('PulseIncrement', () => {
   })
 
   test('a failed background refresh keeps the chart and offers retry', async () => {
-    const props = makeProps({ failed: true })
+    const props = makeProps({failed: true})
     const m = await mount(h(PulseIncrement, props))
     const root = m.container
     assertElementExists(root, '.lc-inc-main')
@@ -287,13 +287,13 @@ describe('PulseIncrement', () => {
     assertElementAttribute(root, '.lc-inc-info', 'data-tip', kit.t('fleet.increment.definition'))
     assertElementMissing(root, '.lc-inc-sub')
     assertElementText(root, '.lc-inc-hint', kit.t('fleet.increment.hint'))
-    assertElementText(root, '.lc-inc-window', kit.t('tip.duration', { n: '5m' }))
+    assertElementText(root, '.lc-inc-window', kit.t('tip.duration', {n: '5m'}))
     assertElementText(root, '.lc-inc-label-top .lc-inc-label-k', kit.t('fleet.increment.currentAdded'))
     assertElementText(root, '.lc-inc-label-bottom .lc-inc-label-k', kit.t('fleet.increment.others'))
     assertElementText(root, '.lc-inc-label-top b', '+20')
-    assertElementText(root, '.lc-inc-label-top small', `${kit.t('agents.steps', { n: 2 })} · ${kit.t('fleet.increment.peak', { value: '10' })}`)
+    assertElementText(root, '.lc-inc-label-top small', `${kit.t('agents.steps', {n: 2})} · ${kit.t('fleet.increment.peak', {value: '10'})}`)
     assertElementText(root, '.lc-inc-label-bottom b', '+14')
-    assertElementText(root, '.lc-inc-label-bottom small', `${kit.t('agents.chip.count', { n: 2 })} · ${kit.t('agents.steps', { n: 3 })} · ${kit.t('fleet.increment.peak', { value: '6' })}`)
+    assertElementText(root, '.lc-inc-label-bottom small', `${kit.t('agents.chip.count', {n: 2})} · ${kit.t('agents.steps', {n: 3})} · ${kit.t('fleet.increment.peak', {value: '6'})}`)
     assertElementCount(root, '.lc-inc-plot-top svg', 1)
     assertElementCount(root, '.lc-inc-plot-bottom svg', 1)
     assertElementExists(root, '.lc-inc-plot-bottom')
@@ -304,7 +304,7 @@ describe('PulseIncrement', () => {
       queryAll(root, '.lc-inc-wave').map(wave => wave.textContent),
       ['01', '02'],
     )
-    assert.equal(queryAll(root, '.lc-inc-wave')[0].getAttribute('title'), `${kit.t('fleet.increment.wave', { n: '01' })} · 0:00–0:05 · ${kit.t('agents.chip.count', { n: 1 })}`)
+    assert.equal(queryAll(root, '.lc-inc-wave')[0].getAttribute('title'), `${kit.t('fleet.increment.wave', {n: '01'})} · 0:00–0:05 · ${kit.t('agents.chip.count', {n: 1})}`)
     assert.equal(queryAll(root, '.lc-inc-wave')[0].getAttribute('aria-pressed'), 'false')
     assert.equal(queryAll(root, '.lc-inc-wave')[0].style.left, '0%')
     assert.equal(queryAll(root, '.lc-inc-wave')[1].style.left, '60%')
@@ -328,7 +328,7 @@ describe('PulseIncrement', () => {
     assert.ok(rows.every(row => row.getAttribute('aria-pressed') === 'false'))
     assertElementText(root, '.lc-inc-side-title h3', kit.t('fleet.increment.ledgerFull'))
     assertElementText(root, '.lc-inc-mode-tag', kit.t('fleet.increment.tagTotal'))
-    assertElementText(root, '.lc-inc-mode-sub', `${kit.t('agents.chip.count', { n: 3 })} · ${kit.t('agents.steps', { n: 5 })}`)
+    assertElementText(root, '.lc-inc-mode-sub', `${kit.t('agents.chip.count', {n: 3})} · ${kit.t('agents.steps', {n: 5})}`)
     assertElementText(root, '.lc-inc-side-total b', '2.8M')
     assertElementText(root, '.lc-inc-side-total small', kit.t('fleet.increment.captionFull'))
     assertElementAttribute(root, '.lc-inc-side', 'aria-label', kit.t('fleet.increment.ledgerAria'))
@@ -354,12 +354,12 @@ describe('PulseIncrement', () => {
   })
 
   test('solo sessions drop the other-agent track and keep the current ledger', async () => {
-    const series = new Map<string, readonly IncrementRequest[]>([['root', [{ time: 0, total: 5 }]]])
-    const props = makeProps({ series, agents: new Map(), usage: new Map(), delegations: [], comms: [] })
+    const series = new Map<string, readonly IncrementRequest[]>([['root', [{time: 0, total: 5}]]])
+    const props = makeProps({series, agents: new Map(), usage: new Map(), delegations: [], comms: []})
     const m = await mount(h(PulseIncrement, props))
     const root = m.container
     assertElementExists(root, '.lc-inc.is-solo')
-    assertElementText(root, '.lc-inc-window', kit.t('tip.duration', { n: '1m' }))
+    assertElementText(root, '.lc-inc-window', kit.t('tip.duration', {n: '1m'}))
     assertElementMissing(root, '.lc-inc-label-bottom')
     assertElementMissing(root, '.lc-inc-plot-bottom')
     assertElementCount(root, '.lc-inc-layer', 0)
@@ -382,26 +382,26 @@ describe('PulseIncrement', () => {
       [
         'root',
         [
-          { time: 0, total: 10 },
-          { time: 600_000, total: 20 },
+          {time: 0, total: 10},
+          {time: 600_000, total: 20},
         ],
       ],
-      ['p1', [{ time: 300_000, total: 5 }]],
+      ['p1', [{time: 300_000, total: 5}]],
     ])
     const spans = new Map([
       [
         'root',
         [
-          { start: -30_000, end: 30_000 },
-          { start: 570_000, end: 630_000 },
+          {start: -30_000, end: 30_000},
+          {start: 570_000, end: 630_000},
         ],
       ],
-      ['p1', [{ start: 270_000, end: 330_000 }]],
+      ['p1', [{start: 270_000, end: 330_000}]],
     ])
-    const props = makeProps({ series, spans, delegations: [], comms: [] })
+    const props = makeProps({series, spans, delegations: [], comms: []})
     const m = await mount(h(PulseIncrement, props))
     const root = m.container
-    assertElementText(root, '.lc-inc-window', kit.t('fleet.increment.activeWindow', { n: '3m' }))
+    assertElementText(root, '.lc-inc-window', kit.t('fleet.increment.activeWindow', {n: '3m'}))
     assert.deepEqual(ticksText(root), ['0:00', '0:03'])
     assertElementExists(root, '.lc-inc-plot-bottom')
     await m.unmount()
@@ -409,19 +409,19 @@ describe('PulseIncrement', () => {
 
   test('long sessions keep ticks readable and right-align the last wave chip', async () => {
     const series = new Map<string, readonly IncrementRequest[]>([
-      ['root', [{ time: 0, total: 1 }]],
-      ['p1', [{ time: 59 * 60_000, total: 1 }]],
-      ['p2', [{ time: 30 * 60_000, total: 1 }]],
+      ['root', [{time: 0, total: 1}]],
+      ['p1', [{time: 59 * 60_000, total: 1}]],
+      ['p2', [{time: 30 * 60_000, total: 1}]],
     ])
     const delegations: FleetDelegationRow[] = [
-      { key: 'd1', from: 'root', to: 'p1', time: 59 * 60_000, seq: 1, mode: 'one-shot' },
-      { key: 'd2', from: 'root', to: 'p2', time: 30 * 60_000, seq: 2, mode: 'one-shot' },
-      { key: 'd0', from: 'root', to: 'p2', time: 0, seq: 3, mode: 'one-shot' },
+      {key: 'd1', from: 'root', to: 'p1', time: 59 * 60_000, seq: 1, mode: 'one-shot'},
+      {key: 'd2', from: 'root', to: 'p2', time: 30 * 60_000, seq: 2, mode: 'one-shot'},
+      {key: 'd0', from: 'root', to: 'p2', time: 0, seq: 3, mode: 'one-shot'},
     ]
-    const props = makeProps({ series, delegations, comms: [], agents: new Map() })
+    const props = makeProps({series, delegations, comms: [], agents: new Map()})
     const m = await mount(h(PulseIncrement, props))
     const root = m.container
-    assertElementText(root, '.lc-inc-window', kit.t('tip.duration', { n: '1h' }))
+    assertElementText(root, '.lc-inc-window', kit.t('tip.duration', {n: '1h'}))
     assert.deepEqual(ticksText(root), ['0:00', '0:10', '0:20', '0:30', '0:40', '0:50', '1:00'])
     const waves = queryAll(root, '.lc-inc-wave')
     assert.equal(waves[0].style.left, '0%')
@@ -524,15 +524,15 @@ describe('PulseIncrement', () => {
     await keydown('End', plot)
     assertElementText(root, '.lc-inc-mode-sub', `0:04–0:05 · ${kit.t('fleet.increment.pinned')}`)
     const refreshed = new Map<string, readonly IncrementRequest[]>([
-      ['root', [{ time: 0, total: 10 }]],
-      ['p1', [{ time: 0, total: 4 }]],
+      ['root', [{time: 0, total: 10}]],
+      ['p1', [{time: 0, total: 4}]],
     ])
-    await m.update(h(PulseIncrement, { ...props, series: refreshed }))
-    assertElementText(root, '.lc-inc-mode-sub', `${kit.t('agents.chip.count', { n: 2 })} · ${kit.t('agents.steps', { n: 2 })}`)
+    await m.update(h(PulseIncrement, {...props, series: refreshed}))
+    assertElementText(root, '.lc-inc-mode-sub', `${kit.t('agents.chip.count', {n: 2})} · ${kit.t('agents.steps', {n: 2})}`)
     assertElementMissing(root, '.lc-inc-tip')
     assertElementMissing(root, '.lc-inc-side.is-minute')
-    await m.update(h(PulseIncrement, { ...props, series: SERIES }))
-    assertElementText(root, '.lc-inc-mode-sub', `${kit.t('agents.chip.count', { n: 3 })} · ${kit.t('agents.steps', { n: 5 })}`)
+    await m.update(h(PulseIncrement, {...props, series: SERIES}))
+    assertElementText(root, '.lc-inc-mode-sub', `${kit.t('agents.chip.count', {n: 3})} · ${kit.t('agents.steps', {n: 5})}`)
     assertElementMissing(root, '.lc-inc-tip')
     await m.unmount()
   })
@@ -634,7 +634,7 @@ describe('PulseIncrement', () => {
     const plot = query(root, '.lc-inc-plot-wrap')
     const topSvg = query<SVGSVGElement>(root, '.lc-inc-plot-top svg')
     stubRect(plot, rectOf(0, 0, 1000, 188))
-    await m.update(h(PulseIncrement, { ...props, selectedEventKey: 'r1' }))
+    await m.update(h(PulseIncrement, {...props, selectedEventKey: 'r1'}))
     assertElementCount(root, '.lc-inc-flag.is-active', 1)
     assert.equal(queryAll(root, '.lc-inc-flag.is-active .lc-inc-flag-head')[0].getAttribute('aria-label')?.startsWith('0:02 ·'), true)
     assert.equal(queryAll(root, '.lc-inc-flag.is-active .lc-inc-flag-head')[0].getAttribute('aria-pressed'), 'true')
@@ -642,11 +642,11 @@ describe('PulseIncrement', () => {
     assertElementText(root, '.lc-inc-tip-event', `Alpha Worker · ${kit.t('fleet.increment.reportKind')}`)
     await pointerMove(topSvg, 100, 20)
     assertElementMissing(root, '.lc-inc-tip-event')
-    await m.update(h(PulseIncrement, { ...props, selectedDelegationKey: 'd2' }))
+    await m.update(h(PulseIncrement, {...props, selectedDelegationKey: 'd2'}))
     assert.equal(queryAll(root, '.lc-inc-flag.is-active .lc-inc-flag-head')[0].getAttribute('aria-label')?.startsWith('0:03 ·'), true)
     await pointerMove(topSvg, 700, 20)
     assertElementText(root, '.lc-inc-tip-event', `Beta Worker · ${kit.t('fleet.pulse.delegationShort')}`)
-    await m.update(h(PulseIncrement, { ...props, selectedEventKey: 'missing' }))
+    await m.update(h(PulseIncrement, {...props, selectedEventKey: 'missing'}))
     assertElementCount(root, '.lc-inc-flag.is-active', 0)
     assert.equal(queryAll(root, '.lc-inc-flag.is-dim').length, 0)
     await pointerMove(topSvg, 100, 20)
@@ -667,32 +667,32 @@ describe('PulseIncrement', () => {
     assert.equal(first.kind, 'report')
     assert.equal(first.key, 'r1')
     assertElementText(root, '.lc-inc-mode-sub', `0:02–0:03 · ${kit.t('fleet.increment.pinned')}`)
-    await m.update(h(PulseIncrement, { ...props, selectedEventKey: 'r1' }))
+    await m.update(h(PulseIncrement, {...props, selectedEventKey: 'r1'}))
     await click(flagOf(root, '0:02 ·'))
     const second = pickMock.mock.calls[1][0] as PulseIncrementFlagEvent
     assert.equal(second.key, 'r2')
-    await m.update(h(PulseIncrement, { ...props, selectedEventKey: 'r2' }))
+    await m.update(h(PulseIncrement, {...props, selectedEventKey: 'r2'}))
     await click(flagOf(root, '0:02 ·'))
     assert.equal(pickMock.mock.calls.length, 2)
     assert.equal(clearMock.mock.calls.length, 1)
     assertElementMissing(root, '.lc-inc-side.is-minute')
     assertElementMissing(root, '.lc-inc-cursor')
 
-    await m.update(h(PulseIncrement, { ...props, selectedEventKey: null }))
+    await m.update(h(PulseIncrement, {...props, selectedEventKey: null}))
     await click(flagOf(root, '0:02 ·'))
     assert.equal((pickMock.mock.calls[2][0] as PulseIncrementFlagEvent).key, 'r1')
 
-    await m.update(h(PulseIncrement, { ...props, selectedDelegationKey: 'd2' }))
+    await m.update(h(PulseIncrement, {...props, selectedDelegationKey: 'd2'}))
     await click(flagOf(root, '0:03 ·'))
     const fourth = pickMock.mock.calls[3][0] as PulseIncrementFlagEvent
     assert.equal(fourth.kind, 'report')
     assert.equal(fourth.key, 'r3')
-    await m.update(h(PulseIncrement, { ...props, selectedEventKey: 'r3', selectedDelegationKey: null }))
+    await m.update(h(PulseIncrement, {...props, selectedEventKey: 'r3', selectedDelegationKey: null}))
     await click(flagOf(root, '0:03 ·'))
     assert.equal(pickMock.mock.calls.length, 4)
     assert.equal(clearMock.mock.calls.length, 2)
 
-    await m.update(h(PulseIncrement, { ...props, selectedDelegationKey: 'd1' }))
+    await m.update(h(PulseIncrement, {...props, selectedDelegationKey: 'd1'}))
     await click(flagOf(root, '0:00 ·'))
     assert.equal(pickMock.mock.calls.length, 4)
     assert.equal(clearMock.mock.calls.length, 3)
@@ -704,7 +704,7 @@ describe('PulseIncrement', () => {
     const m = await mount(h(PulseIncrement, props))
     const clearMock = props.onClearTeamEvent as ReturnType<typeof vi.fn>
 
-    await press(query(m.container, '.lc-inc-plot-wrap'), { key: 'Escape' })
+    await press(query(m.container, '.lc-inc-plot-wrap'), {key: 'Escape'})
     assert.equal(clearMock.mock.calls.length, 0)
 
     const plot = query(m.container, '.lc-inc-plot-wrap')
@@ -712,7 +712,7 @@ describe('PulseIncrement', () => {
     stubRect(plot, rectOf(0, 0, 1000, 188))
     await pointerClick(topSvg, 500)
     assertElementExists(m.container, '.lc-inc-side.is-minute')
-    const unpin = await press(query(m.container, '.lc-inc-plot-wrap'), { key: 'Escape' })
+    const unpin = await press(query(m.container, '.lc-inc-plot-wrap'), {key: 'Escape'})
     assert.equal(unpin.ev.defaultPrevented, true)
     assert.equal(unpin.reachedDocument, false)
     assert.equal(clearMock.mock.calls.length, 1)
@@ -720,7 +720,7 @@ describe('PulseIncrement', () => {
 
     await pointerOver(flagOf(m.container, '0:02 ·'))
     assertElementCount(document.body, '.lc-flagtip', 1)
-    await m.update(h(PulseIncrement, { ...props, selectedEventKey: 'r1' }))
+    await m.update(h(PulseIncrement, {...props, selectedEventKey: 'r1'}))
     assertElementExists(document.body, '.lc-flagtip-item.is-selected')
     await keydown('Escape', window)
     assert.equal(clearMock.mock.calls.length, 2)
@@ -747,9 +747,9 @@ describe('PulseIncrement', () => {
   })
 
   test('flag pins release on external deselect while chart pins stay, and cycle delegations before reports', async () => {
-    const delegations: FleetDelegationRow[] = [{ key: 'dlate', from: 'root', to: 'p1', time: 140_000, seq: 1, mode: 'one-shot', label: 'Later delegation' }]
-    const comms: CommsRow[] = [{ key: 'rearly', to: 'root', from: 'p1', seq: 2, time: 120_000, kind: 'settled', text: 'early report', summary: 'early report' }]
-    const props = makeProps({ delegations, comms })
+    const delegations: FleetDelegationRow[] = [{key: 'dlate', from: 'root', to: 'p1', time: 140_000, seq: 1, mode: 'one-shot', label: 'Later delegation'}]
+    const comms: CommsRow[] = [{key: 'rearly', to: 'root', from: 'p1', seq: 2, time: 120_000, kind: 'settled', text: 'early report', summary: 'early report'}]
+    const props = makeProps({delegations, comms})
     const m = await mount(h(PulseIncrement, props))
     const root = m.container
     const plot = query(root, '.lc-inc-plot-wrap')
@@ -757,20 +757,20 @@ describe('PulseIncrement', () => {
     await click(flagOf(root, '0:02 ·'))
     const pickMock = props.onPickTeamEvent as ReturnType<typeof vi.fn>
     assert.equal((pickMock.mock.calls[0][0] as PulseIncrementFlagEvent).key, 'dlate')
-    await m.update(h(PulseIncrement, { ...props, selectedDelegationKey: 'dlate' }))
+    await m.update(h(PulseIncrement, {...props, selectedDelegationKey: 'dlate'}))
     assertElementExists(root, '.lc-inc-side.is-minute')
     assert.ok(flagWrapOf(root, '0:02 ·').classList.contains('is-active'))
     assert.ok(!flagWrapOf(root, '0:02 ·').classList.contains('is-hover'))
 
-    await m.update(h(PulseIncrement, { ...props, selectedDelegationKey: null }))
+    await m.update(h(PulseIncrement, {...props, selectedDelegationKey: null}))
     assertElementExists(root, '.lc-inc-side.is-minute')
-    await m.update(h(PulseIncrement, { ...props, selectedDelegationKey: null, clearPinVersion: 1 }))
+    await m.update(h(PulseIncrement, {...props, selectedDelegationKey: null, clearPinVersion: 1}))
     assertElementMissing(root, '.lc-inc-side.is-minute')
     assertElementMissing(root, '.lc-inc-cursor')
 
     await keydown('ArrowRight', plot)
     assertElementExists(root, '.lc-inc-side.is-minute')
-    await m.update(h(PulseIncrement, { ...props, clearPinVersion: 2 }))
+    await m.update(h(PulseIncrement, {...props, clearPinVersion: 2}))
     assertElementMissing(root, '.lc-inc-side.is-minute')
     await m.unmount()
   })
@@ -779,7 +779,7 @@ describe('PulseIncrement', () => {
     const props = makeProps()
     const m = await mount(h(PulseIncrement, props))
     const root = m.container
-    await m.update(h(PulseIncrement, { ...props, selectedAgent: 'p2' }))
+    await m.update(h(PulseIncrement, {...props, selectedAgent: 'p2'}))
     assert.equal(query(root, '.lc-inc-step-current').style.opacity, '0.32')
     assert.equal(layerOf(root, 'p1').getAttribute('fill-opacity'), '0.115')
     assert.equal(layerOf(root, 'p2').getAttribute('fill-opacity'), '0.72')
@@ -795,14 +795,14 @@ describe('PulseIncrement', () => {
     assert.deepEqual(onHover.mock.calls.at(-1), ['p1'])
     await pointerOut(rowOf(root, 1))
     assert.deepEqual(onHover.mock.calls.at(-1), [null])
-    await m.update(h(PulseIncrement, { ...props, selectedAgent: 'root' }))
+    await m.update(h(PulseIncrement, {...props, selectedAgent: 'root'}))
     assert.equal(query(root, '.lc-inc-step-current').style.opacity, '1')
     assert.equal(layerOf(root, 'p1').getAttribute('fill-opacity'), '0.202')
     assert.equal(layerOf(root, 'p2').getAttribute('fill-opacity'), '0.202')
     assertElementHasClasses(root, '.lc-inc-row:nth-child(1)', ['is-selected'])
     assertElementHasClasses(root, '.lc-inc-row:nth-child(2)', ['is-dim'])
     assertElementCount(root, '.lc-inc-flag.is-dim', 0)
-    await m.update(h(PulseIncrement, { ...props, selectedAgent: 'root', hoveredAgent: 'p2' }))
+    await m.update(h(PulseIncrement, {...props, selectedAgent: 'root', hoveredAgent: 'p2'}))
     assertElementHasClasses(root, '.lc-inc-row:nth-child(3)', ['is-hover'])
     assertElementHasClasses(root, '.lc-inc-row:nth-child(1)', ['is-dim'])
     assertElementHasClasses(root, '.lc-inc-row:nth-child(1)', ['is-selected'])
@@ -816,24 +816,24 @@ describe('PulseIncrement', () => {
 
   test('flag dimming follows sender or recipient participation and never dims hovered, focused, or active flags', async () => {
     const delegations: FleetDelegationRow[] = [
-      { key: 'da', from: 'p1', to: 'p2', time: 0, seq: 1, mode: 'one-shot', label: 'p1 to p2' },
-      { key: 'db', from: 'p2', to: 'p1', time: 120_000, seq: 2, mode: 'one-shot', label: 'p2 to p1' },
+      {key: 'da', from: 'p1', to: 'p2', time: 0, seq: 1, mode: 'one-shot', label: 'p1 to p2'},
+      {key: 'db', from: 'p2', to: 'p1', time: 120_000, seq: 2, mode: 'one-shot', label: 'p2 to p1'},
     ]
-    const comms: CommsRow[] = [{ key: 'rc', to: 'root', from: 'p1', seq: 3, time: 60_000, kind: 'settled', text: 'alpha done', summary: 'alpha done' }]
-    const props = makeProps({ delegations, comms })
+    const comms: CommsRow[] = [{key: 'rc', to: 'root', from: 'p1', seq: 3, time: 60_000, kind: 'settled', text: 'alpha done', summary: 'alpha done'}]
+    const props = makeProps({delegations, comms})
     const m = await mount(h(PulseIncrement, props))
     const root = m.container
     const plot = query(root, '.lc-inc-plot-wrap')
     const topSvg = query<SVGSVGElement>(root, '.lc-inc-plot-top svg')
     stubRect(plot, rectOf(0, 0, 1000, 188))
 
-    await m.update(h(PulseIncrement, { ...props, hoveredAgent: 'p2' }))
+    await m.update(h(PulseIncrement, {...props, hoveredAgent: 'p2'}))
     assertElementCount(root, '.lc-inc-flag.is-dim', 1)
     assert.ok(flagWrapOf(root, '0:01 ·').classList.contains('is-dim'))
     assert.ok(!flagWrapOf(root, '0:00 ·').classList.contains('is-dim'))
     assert.ok(!flagWrapOf(root, '0:02 ·').classList.contains('is-dim'))
 
-    await m.update(h(PulseIncrement, { ...props, hoveredAgent: 'root' }))
+    await m.update(h(PulseIncrement, {...props, hoveredAgent: 'root'}))
     assertElementCount(root, '.lc-inc-flag.is-dim', 2)
     assert.ok(!flagWrapOf(root, '0:01 ·').classList.contains('is-dim'))
 
@@ -856,7 +856,7 @@ describe('PulseIncrement', () => {
     assert.ok(flagWrapOf(root, '0:00 ·').classList.contains('is-dim'))
     await pointerOut(plot, document.body)
 
-    await m.update(h(PulseIncrement, { ...props, hoveredAgent: null, selectedAgent: 'root', selectedEventKey: 'rc' }))
+    await m.update(h(PulseIncrement, {...props, hoveredAgent: null, selectedAgent: 'root', selectedEventKey: 'rc'}))
     assert.ok(flagWrapOf(root, '0:01 ·').classList.contains('is-active'))
     assert.ok(!flagWrapOf(root, '0:01 ·').classList.contains('is-dim'))
     assertElementCount(root, '.lc-inc-flag.is-dim', 2)
@@ -874,7 +874,7 @@ describe('PulseIncrement', () => {
     assertElementExists(root, '.lc-inc-stack-line')
     assert.ok((p2Layer.getAttribute('d') ?? '').startsWith('M 0 37.333'))
     assert.equal(p2Layer.getAttribute('stroke'), null)
-    await m.update(h(PulseIncrement, { ...props, selectedAgent: 'p2' }))
+    await m.update(h(PulseIncrement, {...props, selectedAgent: 'p2'}))
     assert.equal(layerOf(root, 'p2').getAttribute('fill-opacity'), '0.72')
     await m.unmount()
   })
@@ -885,7 +885,7 @@ describe('PulseIncrement', () => {
     const root = m.container
     const onSelect = props.onSelectAgent as ReturnType<typeof vi.fn>
     await act(async () => {
-      query(root, '.lc-inc-layer[data-agent="p1"]').dispatchEvent(new MouseEvent('click', { bubbles: true }))
+      query(root, '.lc-inc-layer[data-agent="p1"]').dispatchEvent(new MouseEvent('click', {bubbles: true}))
     })
     assert.deepEqual(onSelect.mock.calls, [['p1']])
     assertElementText(root, '.lc-inc-side-title h3', kit.t('fleet.increment.ledgerFull'))
@@ -894,7 +894,7 @@ describe('PulseIncrement', () => {
     const plot = query(root, '.lc-inc-plot-wrap')
     stubRect(plot, rectOf(0, 0, 1000, 188))
     await act(async () => {
-      query(root, '.lc-inc-area-current').dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 200 }))
+      query(root, '.lc-inc-area-current').dispatchEvent(new MouseEvent('click', {bubbles: true, clientX: 200}))
     })
     assert.equal(onSelect.mock.calls.length, 0)
     assertElementText(root, '.lc-inc-side-title h3', kit.t('fleet.increment.ledgerMinute'))
@@ -903,9 +903,9 @@ describe('PulseIncrement', () => {
 
   test('partial active badge renders exact text, two window pills and one working head retry', async () => {
     const retry = vi.fn()
-    const partial = { loaded: 35, total: 36 }
+    const partial = {loaded: 35, total: 36}
     const expectedText = kit.t('fleet.increment.partial', partial)
-    const m = await mount(h(PulseIncrement, makeProps({ partial, failed: false, onRetry: retry })))
+    const m = await mount(h(PulseIncrement, makeProps({partial, failed: false, onRetry: retry})))
     const root = m.container
     assertElementAttribute(root, '[data-partial="true"]', 'data-partial', 'true')
     assertElementText(root, '[data-partial="true"]', expectedText)
@@ -918,7 +918,7 @@ describe('PulseIncrement', () => {
   })
 
   test('failed true without partial keeps failed head retry title and no partial badge', async () => {
-    const m = await mount(h(PulseIncrement, makeProps({ failed: true })))
+    const m = await mount(h(PulseIncrement, makeProps({failed: true})))
     const root = m.container
     assertElementCount(root, '.lc-inc-head-retry', 1)
     assertElementAttribute(root, '.lc-inc-head-retry', 'title', kit.t('fleet.increment.loadFailed'))
@@ -928,7 +928,7 @@ describe('PulseIncrement', () => {
   })
 
   test('partial loaded equal to total without failure hides partial badge and head retry', async () => {
-    const m = await mount(h(PulseIncrement, makeProps({ partial: { loaded: 36, total: 36 }, failed: false })))
+    const m = await mount(h(PulseIncrement, makeProps({partial: {loaded: 36, total: 36}, failed: false})))
     const root = m.container
     assertElementMissing(root, '[data-partial]')
     assertElementMissing(root, '.lc-inc-head-retry')
@@ -938,7 +938,7 @@ describe('PulseIncrement', () => {
 
   test('failed true with partial still renders single failed head retry with loadFailed title', async () => {
     const retry = vi.fn()
-    const m = await mount(h(PulseIncrement, makeProps({ failed: true, partial: { loaded: 35, total: 36 }, onRetry: retry })))
+    const m = await mount(h(PulseIncrement, makeProps({failed: true, partial: {loaded: 35, total: 36}, onRetry: retry})))
     const root = m.container
     assertElementCount(root, '.lc-inc-head-retry', 1)
     assertElementAttribute(root, '.lc-inc-head-retry', 'title', kit.t('fleet.increment.loadFailed'))
@@ -949,9 +949,9 @@ describe('PulseIncrement', () => {
 
   test('isPartialActive pure predicate matches loaded strictly below total', () => {
     assert.equal(isPartialActive(undefined), false)
-    assert.equal(isPartialActive({ loaded: 35, total: 36 }), true)
-    assert.equal(isPartialActive({ loaded: 0, total: 36 }), true)
-    assert.equal(isPartialActive({ loaded: 36, total: 36 }), false)
-    assert.equal(isPartialActive({ loaded: 0, total: 0 }), false)
+    assert.equal(isPartialActive({loaded: 35, total: 36}), true)
+    assert.equal(isPartialActive({loaded: 0, total: 36}), true)
+    assert.equal(isPartialActive({loaded: 36, total: 36}), false)
+    assert.equal(isPartialActive({loaded: 0, total: 0}), false)
   })
 })

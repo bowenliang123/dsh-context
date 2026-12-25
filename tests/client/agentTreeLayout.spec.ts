@@ -1,8 +1,8 @@
 // @vitest-environment node
 import assert from 'node:assert/strict'
-import { describe, test } from 'vitest'
-import { AGENT_CARD_H, agentForestOf, barSegments, familyHue, layoutForest, neighborhoodOf, pressureColorOf, type AgentForest } from '../../src/client/agentTree'
-import { row, snap } from './helpers/agentTreeFixtures'
+import {describe, test} from 'vitest'
+import {AGENT_CARD_H, agentForestOf, barSegments, familyHue, layoutForest, neighborhoodOf, pressureColorOf, type AgentForest} from '../../src/client/agentTree'
+import {row, snap} from './helpers/agentTreeFixtures'
 
 const LEVEL = 180
 
@@ -13,7 +13,7 @@ describe('layoutForest', () => {
     const nodes = ids.map(([id, parent], i) => ({
       id,
       label: id,
-      ...(parent !== undefined ? { parentId: parent } : {}),
+      ...(parent !== undefined ? {parentId: parent} : {}),
       depth: 0,
       family: 0,
       isCurrent: i === 0,
@@ -43,7 +43,7 @@ describe('layoutForest', () => {
       while (cur.depth > 1) cur = nodes.find(m => m.id === cur.parentId) as typeof cur
       n.family = cur.depth === 0 ? -1 : levelOne.indexOf(cur)
     }
-    return { nodes, edges: ids.filter(pair => pair[1] !== undefined).map(([to, from]) => ({ from: from as string, to })), solo: ids.length === 1 }
+    return {nodes, edges: ids.filter(pair => pair[1] !== undefined).map(([to, from]) => ({from: from as string, to})), solo: ids.length === 1}
   }
 
   test('single node: no links, minimal stage (even when a stage width is given)', () => {
@@ -193,7 +193,7 @@ describe('layoutForest', () => {
 
 describe('neighborhoodOf', () => {
   const forest = agentForestOf(
-    snap({ root: row({}), a: row({ parentId: 'root', origin: 'subagent' }), b: row({ parentId: 'root', origin: 'subagent' }), g: row({ parentId: 'a', origin: 'subagent' }) }),
+    snap({root: row({}), a: row({parentId: 'root', origin: 'subagent'}), b: row({parentId: 'root', origin: 'subagent'}), g: row({parentId: 'a', origin: 'subagent'})}),
     'root',
   )
   assert.ok(forest !== null)
@@ -207,7 +207,7 @@ describe('neighborhoodOf', () => {
     assert.deepEqual([...(neighborhoodOf(forest, 'g') ?? [])].sort(), ['a', 'g'])
     assert.deepEqual([...(neighborhoodOf(forest, 'root') ?? [])].sort(), ['a', 'b', 'root'])
     assert.deepEqual([...(neighborhoodOf(forest, 'a') ?? [])].sort(), ['a', 'g', 'root'])
-    const cycle = agentForestOf(snap({ a: row({ parentId: 'b', origin: 'subagent' }), b: row({ parentId: 'a', origin: 'subagent' }) }), 'a')
+    const cycle = agentForestOf(snap({a: row({parentId: 'b', origin: 'subagent'}), b: row({parentId: 'a', origin: 'subagent'})}), 'a')
     assert.ok(cycle !== null)
     assert.deepEqual([...(neighborhoodOf(cycle, 'a') ?? [])].sort(), ['a', 'b'])
   })
@@ -218,9 +218,9 @@ describe('barSegments', () => {
     assert.deepEqual(barSegments([], null, 'gray'), [])
     const segs = barSegments(
       [
-        { key: 'system', color: 'red', value: 1 },
-        { key: 'user', color: 'green', value: -5 },
-        { key: 'tool', color: 'blue', value: 3 },
+        {key: 'system', color: 'red', value: 1},
+        {key: 'user', color: 'green', value: -5},
+        {key: 'tool', color: 'blue', value: 3},
       ],
       null,
       'gray',
@@ -234,8 +234,8 @@ describe('barSegments', () => {
   test('a known window scales composition to the occupancy share and appends the free remainder', () => {
     const segs = barSegments(
       [
-        { key: 'system', color: 'red', value: 1 },
-        { key: 'tool', color: 'blue', value: 3 },
+        {key: 'system', color: 'red', value: 1},
+        {key: 'tool', color: 'blue', value: 3},
       ],
       50,
       'gray',
@@ -255,11 +255,11 @@ describe('barSegments', () => {
     assert.equal(segs[0].share, 0.4)
     assert.equal(segs[1].free, true)
     assert.equal(segs[1].share, 0.6)
-    const zero = barSegments([{ key: 'system', color: 'red', value: 5 }], 0, 'gray')
+    const zero = barSegments([{key: 'system', color: 'red', value: 5}], 0, 'gray')
     assert.equal(zero.length, 1)
     assert.equal(zero[0].free, true)
     assert.equal(zero[0].share, 1)
-    const over = barSegments([{ key: 'system', color: 'red', value: 5 }], 150, 'gray')
+    const over = barSegments([{key: 'system', color: 'red', value: 5}], 150, 'gray')
     assert.equal(over.length, 1)
     assert.equal(over[0].share, 1)
     const neg = barSegments([], -5, 'gray')

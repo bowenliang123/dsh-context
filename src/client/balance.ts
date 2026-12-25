@@ -1,8 +1,8 @@
-import { amountOf } from '../shared/decode'
-import type { PlatformBalance, PlatformBalanceEntry, PlatformBalances } from '../shared/types'
-import { BALANCE_ROUTE } from './apiRoutes'
-import { postRouteQuietly } from './route'
-import { asRecord } from './services'
+import {amountOf} from '../shared/decode'
+import type {PlatformBalance, PlatformBalanceEntry, PlatformBalances} from '../shared/types'
+import {BALANCE_ROUTE} from './apiRoutes'
+import {postRouteQuietly} from './route'
+import {asRecord} from './services'
 
 const STORAGE_KEY = 'dsh-context:platform-balance'
 
@@ -34,12 +34,12 @@ export function platformBalanceOf(value: unknown): PlatformBalance | null {
       const granted = amountOf(entry.granted)
       const toppedUp = amountOf(entry.toppedUp)
       if (typeof currency !== 'string' || currency === '' || total === null || granted === null || toppedUp === null) continue
-      balances.push({ currency, total, granted, toppedUp })
+      balances.push({currency, total, granted, toppedUp})
     } catch {
       continue
     }
   }
-  return balances.length > 0 ? { isAvailable: data.isAvailable === true, balances } : null
+  return balances.length > 0 ? {isAvailable: data.isAvailable === true, balances} : null
 }
 
 function armOf(value: unknown): PlatformBalance | null {
@@ -54,10 +54,10 @@ function armOf(value: unknown): PlatformBalance | null {
 export function platformBalancesOf(value: unknown): PlatformBalances | null {
   const data = asRecord(value)
   if (data === null || !('account' in data) || !('api' in data)) return null
-  return { account: armOf(data.account), api: armOf(data.api) }
+  return {account: armOf(data.account), api: armOf(data.api)}
 }
 
-const CURRENCY_RANKS: Record<string, number> = { CNY: 0, USD: 1 }
+const CURRENCY_RANKS: Record<string, number> = {CNY: 0, USD: 1}
 const OTHER_RANK = 2
 
 function rankOf(entry: PlatformBalanceEntry): number {
@@ -106,7 +106,7 @@ function storedBalances(): PlatformBalances | null {
 
 function rememberBalances(value: PlatformBalances | null): void {
   try {
-    storageFn()?.setItem(STORAGE_KEY, JSON.stringify({ at: Date.now(), balances: value }))
+    storageFn()?.setItem(STORAGE_KEY, JSON.stringify({at: Date.now(), balances: value}))
   } catch {}
 }
 

@@ -1,7 +1,7 @@
-import { modelLabelOf, type AgentForest, type AgentNode } from './agentTree'
-import { fromPartyOf, kindGroupOf, type CommsAgent, type CommsKindFilter } from './commsModel'
-import type { CommsRow, FleetDelegationRow } from './fleetDetail'
-import { familyOthersOf, taskOwnerIdOf, type FleetTeam, type FleetTeamTask } from './fleetTeam'
+import {modelLabelOf, type AgentForest, type AgentNode} from './agentTree'
+import {fromPartyOf, kindGroupOf, type CommsAgent, type CommsKindFilter} from './commsModel'
+import type {CommsRow, FleetDelegationRow} from './fleetDetail'
+import {familyOthersOf, taskOwnerIdOf, type FleetTeam, type FleetTeamTask} from './fleetTeam'
 
 interface PulseTimelineBase {
   key: string
@@ -24,8 +24,8 @@ export type PulseTimelineItem = PulseMessageItem | PulseDelegationItem
 
 function pulseItemsOf(rows: readonly CommsRow[], delegations: readonly FleetDelegationRow[]): PulseTimelineItem[] {
   return [
-    ...rows.map(row => ({ kind: 'message' as const, key: row.key, time: row.time, from: fromPartyOf(row), to: row.to, row })),
-    ...delegations.map(delegation => ({ kind: 'delegation' as const, key: delegation.key, time: delegation.time, from: delegation.from, to: delegation.to, delegation })),
+    ...rows.map(row => ({kind: 'message' as const, key: row.key, time: row.time, from: fromPartyOf(row), to: row.to, row})),
+    ...delegations.map(delegation => ({kind: 'delegation' as const, key: delegation.key, time: delegation.time, from: delegation.from, to: delegation.to, delegation})),
   ]
 }
 
@@ -76,15 +76,15 @@ interface PulseLayout {
 }
 
 export function layoutPulse(items: readonly PulseTimelineItem[], laneIds: readonly string[], totalCount = items.length, offset = 0): PulseLayout {
-  const lanes = laneIds.map((id, index) => ({ id, top: index * PULSE_LANE_HEIGHT, height: PULSE_LANE_HEIGHT, center: index * PULSE_LANE_HEIGHT + PULSE_LANE_HEIGHT / 2 }))
+  const lanes = laneIds.map((id, index) => ({id, top: index * PULSE_LANE_HEIGHT, height: PULSE_LANE_HEIGHT, center: index * PULSE_LANE_HEIGHT + PULSE_LANE_HEIGHT / 2}))
   const laneAt = new Map(lanes.map(lane => [lane.id, lane]))
   const points: PulsePointLayout[] = []
   items.forEach((item, index) => {
     const lane = laneAt.get(item.to)
     if (lane === undefined) return
-    points.push({ key: item.key, item, x: PULSE_TRACK_PADDING + (offset + index) * PULSE_POINT_PITCH + PULSE_POINT_PITCH / 2, y: lane.center })
+    points.push({key: item.key, item, x: PULSE_TRACK_PADDING + (offset + index) * PULSE_POINT_PITCH + PULSE_POINT_PITCH / 2, y: lane.center})
   })
-  return { width: PULSE_TRACK_PADDING * 2 + totalCount * PULSE_POINT_PITCH, lanes, points, height: lanes.length * PULSE_LANE_HEIGHT }
+  return {width: PULSE_TRACK_PADDING * 2 + totalCount * PULSE_POINT_PITCH, lanes, points, height: lanes.length * PULSE_LANE_HEIGHT}
 }
 
 export interface PulseLaneStats {
@@ -140,16 +140,16 @@ export function pulseLaneVisibility(
       if (matched.has(link.from) && (related === null || related.has(link.to))) linked.add(link.to)
       else if (matched.has(link.to) && (related === null || related.has(link.from))) linked.add(link.from)
     }
-    return { visible: lanes.filter(lane => matched.has(lane.agent.id) || linked.has(lane.agent.id)).map(lane => lane.agent.id), matched }
+    return {visible: lanes.filter(lane => matched.has(lane.agent.id) || linked.has(lane.agent.id)).map(lane => lane.agent.id), matched}
   }
-  if (related !== null) return { visible: lanes.filter(lane => related.has(lane.agent.id)).map(lane => lane.agent.id), matched: new Set() }
-  if (showQuiet || lanes.length <= 8) return { visible: lanes.map(lane => lane.agent.id), matched: new Set() }
+  if (related !== null) return {visible: lanes.filter(lane => related.has(lane.agent.id)).map(lane => lane.agent.id), matched: new Set()}
+  if (showQuiet || lanes.length <= 8) return {visible: lanes.map(lane => lane.agent.id), matched: new Set()}
   const communicating = new Set<string>()
   for (const row of rows) {
     communicating.add(fromPartyOf(row))
     communicating.add(row.to)
   }
-  return { visible: lanes.filter(lane => lane.active || communicating.has(lane.agent.id)).map(lane => lane.agent.id), matched: new Set() }
+  return {visible: lanes.filter(lane => lane.active || communicating.has(lane.agent.id)).map(lane => lane.agent.id), matched: new Set()}
 }
 
 export function pulseTaskBadgeOf(id: string): string {
@@ -227,11 +227,11 @@ export function pulseWorkItemsOf(forest: AgentForest | null, team: FleetTeam | n
       kind: 'team',
       subject: task.subject,
       status: task.status,
-      ...(ownerId !== undefined ? { ownerId } : {}),
-      ...(ownerName !== undefined ? { ownerName } : {}),
-      ...(ownerState !== undefined ? { ownerState } : {}),
-      ...(ownerModel !== undefined ? { ownerModel } : {}),
-      ...(task.description !== '' ? { description: task.description } : {}),
+      ...(ownerId !== undefined ? {ownerId} : {}),
+      ...(ownerName !== undefined ? {ownerName} : {}),
+      ...(ownerState !== undefined ? {ownerState} : {}),
+      ...(ownerModel !== undefined ? {ownerModel} : {}),
+      ...(task.description !== '' ? {description: task.description} : {}),
       blockedBy: task.blockedBy,
       writeScopes: task.writeScopes,
       warnings: task.warnings,
@@ -250,14 +250,14 @@ export function pulseWorkItemsOf(forest: AgentForest | null, team: FleetTeam | n
       ownerId: node.id,
       ownerName: node.label,
       ownerState,
-      ...(ownerModel !== undefined ? { ownerModel } : {}),
+      ...(ownerModel !== undefined ? {ownerModel} : {}),
       blockedBy: [],
       writeScopes: [],
       warnings: [],
       ready: false,
     }
   })
-  const order: Record<PulseWorkItem['status'], number> = { in_progress: 0, pending: 1, idle: 2, latest_complete: 3, completed: 4 }
+  const order: Record<PulseWorkItem['status'], number> = {in_progress: 0, pending: 1, idle: 2, latest_complete: 3, completed: 4}
   return [...teamRows, ...agentRows].sort((a, b) => order[a.status] - order[b.status])
 }
 
@@ -272,7 +272,7 @@ export function pulseWorkGroupsOf(items: readonly PulseWorkItem[]): PulseWorkGro
   const groups = new Map<string, PulseWorkGroup>()
   for (const item of items) {
     const key = item.ownerId !== undefined ? `id:${item.ownerId}` : item.ownerName !== undefined ? `name:${item.ownerName}` : 'unowned'
-    const group = groups.get(key) ?? { key, ...(item.ownerId !== undefined ? { ownerId: item.ownerId } : {}), ...(item.ownerName !== undefined ? { ownerName: item.ownerName } : {}), items: [] }
+    const group = groups.get(key) ?? {key, ...(item.ownerId !== undefined ? {ownerId: item.ownerId} : {}), ...(item.ownerName !== undefined ? {ownerName: item.ownerName} : {}), items: []}
     group.items.push(item)
     groups.set(key, group)
   }

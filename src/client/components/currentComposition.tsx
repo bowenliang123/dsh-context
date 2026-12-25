@@ -1,8 +1,8 @@
-import { type ReactElement } from 'react'
-import type { Headline } from '../headline'
-import { IconGauge } from '../primitives'
-import type { ViewKit } from '../viewkit'
-import type { StackedBarProps, LegendProps } from './stackedBar'
+import {type ReactElement} from 'react'
+import type {Headline} from '../headline'
+import {IconGauge} from '../primitives'
+import type {ViewKit} from '../viewkit'
+import type {StackedBarProps, LegendProps} from './stackedBar'
 
 type LegendFn = (props: LegendProps) => ReactElement
 
@@ -14,7 +14,7 @@ export interface CurrentCompositionProps {
 }
 
 export function makeCurrentComposition(kit: ViewKit, StackedBar: (props: StackedBarProps) => ReactElement, Legend: LegendFn): (props: CurrentCompositionProps) => ReactElement {
-  const { t, fmt } = kit
+  const {t, fmt} = kit
   return function CurrentComposition(props: CurrentCompositionProps): ReactElement {
     const head = props.head
     return (

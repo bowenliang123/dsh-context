@@ -1,14 +1,14 @@
 // @vitest-environment jsdom
 import assert from 'node:assert/strict'
-import { describe, test } from 'vitest'
-import { tokenTurnTicksOf } from '../../../src/client/components/tokenTurns'
-import type { TokenSequenceModel } from '../../../src/client/tokenSequence'
-import type { RequestRecord } from '../../../src/shared/types'
-import { tokenRequest } from '../helpers/tokenFixtures'
+import {describe, test} from 'vitest'
+import {tokenTurnTicksOf} from '../../../src/client/components/tokenTurns'
+import type {TokenSequenceModel} from '../../../src/client/tokenSequence'
+import type {RequestRecord} from '../../../src/shared/types'
+import {tokenRequest} from '../helpers/tokenFixtures'
 
-const req = (turn: number | undefined): RequestRecord => tokenRequest(0, { turn })
+const req = (turn: number | undefined): RequestRecord => tokenRequest(0, {turn})
 
-const modelOf = (turnEnds: [number, number][]): TokenSequenceModel => ({ slices: [{ key: 'system', value: 1_000 }], turnEnds: new Map(turnEnds) })
+const modelOf = (turnEnds: [number, number][]): TokenSequenceModel => ({slices: [{key: 'system', value: 1_000}], turnEnds: new Map(turnEnds)})
 
 describe('tokenTurnTicksOf', () => {
   test('maps turn ends to the cumulative token share in position order and counts steps', () => {

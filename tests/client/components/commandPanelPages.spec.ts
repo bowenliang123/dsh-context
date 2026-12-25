@@ -1,40 +1,40 @@
 // @vitest-environment jsdom
 import assert from 'node:assert/strict'
-import { act, createElement as h, type ReactElement, useState } from 'react'
-import { describe, test, vi, afterAll, beforeAll } from 'vitest'
-import { type CommandPageFetcher } from '../../../src/client/commandPages'
-import { type Command } from '../../../src/client/commands'
-import { makeCommandPanel } from '../../../src/client/components/commandPanel'
-import { makeContextJumpButton } from '../../../src/client/components/contextJump'
-import { useCommandLog } from '../../../src/client/components/useCommandLog'
-import { DICT_EN } from '../../../src/client/i18n'
-import { type ConversationNodeLike, type UseChatLike } from '../../../src/client/services'
-import { createContextSettings } from '../../../src/client/settings'
-import { takeContextFocus } from '../../../src/client/viewFocus'
-import { type CommandPage } from '../../../src/shared/types'
-import { asClientCtx, TestClientCtx } from '../helpers/harness'
-import { ControlledResizeObserver, assertElementCount, assertElementExists, assertElementText, click, mount, query, queryAll, settle, text, until, makeKit } from '../helpers/kit'
-import { restoreLayout, stubClientSizes } from '../helpers/layout'
-import { typeInto, Panel, cmd, rowTexts } from './commandPanelHarness'
+import {act, createElement as h, type ReactElement, useState} from 'react'
+import {describe, test, vi, afterAll, beforeAll} from 'vitest'
+import {type CommandPageFetcher} from '../../../src/client/commandPages'
+import {type Command} from '../../../src/client/commands'
+import {makeCommandPanel} from '../../../src/client/components/commandPanel'
+import {makeContextJumpButton} from '../../../src/client/components/contextJump'
+import {useCommandLog} from '../../../src/client/components/useCommandLog'
+import {DICT_EN} from '../../../src/client/i18n'
+import {type ConversationNodeLike, type UseChatLike} from '../../../src/client/services'
+import {createContextSettings} from '../../../src/client/settings'
+import {takeContextFocus} from '../../../src/client/viewFocus'
+import {type CommandPage} from '../../../src/shared/types'
+import {asClientCtx, TestClientCtx} from '../helpers/harness'
+import {ControlledResizeObserver, assertElementCount, assertElementExists, assertElementText, click, mount, query, queryAll, settle, text, until, makeKit} from '../helpers/kit'
+import {restoreLayout, stubClientSizes} from '../helpers/layout'
+import {typeInto, Panel, cmd, rowTexts} from './commandPanelHarness'
 
 describe('commandPanelPages', () => {
   function page(commands: CommandPage['commands'], atStart: boolean, total: number): CommandPage {
-    return { commands, atStart, total }
+    return {commands, atStart, total}
   }
 
-  function deferred<T>(): { promise: Promise<T>; resolve: (value: T) => void; reject: (reason: unknown) => void } {
+  function deferred<T>(): {promise: Promise<T>; resolve: (value: T) => void; reject: (reason: unknown) => void} {
     let resolve!: (value: T) => void
     let reject!: (reason: unknown) => void
     const promise = new Promise<T>((res, rej) => {
       resolve = res
       reject = rej
     })
-    return { promise, resolve, reject }
+    return {promise, resolve, reject}
   }
 
-  function PagedPanel(props: { commands: Command[]; floor?: number; fetchOlder?: CommandPageFetcher }): ReactElement {
+  function PagedPanel(props: {commands: Command[]; floor?: number; fetchOlder?: CommandPageFetcher}): ReactElement {
     const log = useCommandLog(props.commands, props.floor, props.fetchOlder)
-    return h(Panel, { commands: log.records, floor: props.floor, fill: log })
+    return h(Panel, {commands: log.records, floor: props.floor, fill: log})
   }
 
   const RETRY = 'Retry'
@@ -42,16 +42,12 @@ describe('commandPanelPages', () => {
   describe('CommandPanel — incremental history fill', () => {
     test('walks the served floor back to the log head and drops the coverage note', async () => {
       const calls: number[] = []
-      const pages = [
-        page([cmd(6, { cmd: 'echo 6' }), cmd(8, { cmd: 'echo 8' })], false, 7),
-        page([cmd(2, { cmd: 'echo 2' }), cmd(4, { cmd: 'echo 4' })], false, 7),
-        page([cmd(0, { cmd: 'echo 0' })], true, 7),
-      ]
+      const pages = [page([cmd(6, {cmd: 'echo 6'}), cmd(8, {cmd: 'echo 8'})], false, 7), page([cmd(2, {cmd: 'echo 2'}), cmd(4, {cmd: 'echo 4'})], false, 7), page([cmd(0, {cmd: 'echo 0'})], true, 7)]
       const fetchOlder = async (beforeSeq: number): Promise<CommandPage | null> => {
         calls.push(beforeSeq)
         return pages.shift() ?? null
       }
-      const m = await mount(h(PagedPanel, { commands: [cmd(10, { cmd: 'echo 10' }), cmd(12, { cmd: 'echo 12' })], floor: 9, fetchOlder }))
+      const m = await mount(h(PagedPanel, {commands: [cmd(10, {cmd: 'echo 10'}), cmd(12, {cmd: 'echo 12'})], floor: 9, fetchOlder}))
       try {
         await until(() => rowTexts(m.container).length === 7, 'the history never filled')
         assert.deepEqual(calls, [10, 6, 2], 'each page starts below the previous page’s oldest record')
@@ -73,16 +69,16 @@ describe('commandPanelPages', () => {
         assert.ok(next !== undefined)
         return next.promise
       }
-      const m = await mount(h(PagedPanel, { commands: [cmd(10, { cmd: 'echo 10' }), cmd(12, { cmd: 'echo 12' })], floor: 9, fetchOlder }))
+      const m = await mount(h(PagedPanel, {commands: [cmd(10, {cmd: 'echo 10'}), cmd(12, {cmd: 'echo 12'})], floor: 9, fetchOlder}))
       try {
         await until(() => text(m.container).includes('Loading earlier runs…'), 'the fill never started')
         assert.ok(!text(m.container).includes('/ 600'), 'the total is unknown before the first page')
         await act(async () => {
-          first.resolve(page([cmd(8, { cmd: 'echo 8' })], false, 600))
+          first.resolve(page([cmd(8, {cmd: 'echo 8'})], false, 600))
         })
         await until(() => text(m.container).includes('3 / 600'), 'the progress never counted the first page')
         await act(async () => {
-          second.resolve(page([cmd(6, { cmd: 'echo 6' })], true, 600))
+          second.resolve(page([cmd(6, {cmd: 'echo 6'})], true, 600))
         })
         await until(() => !text(m.container).includes('Loading earlier runs…'), 'the note never cleared')
         assert.ok(!text(m.container).includes('Covering'))
@@ -95,8 +91,8 @@ describe('commandPanelPages', () => {
       const fetchOlder = vi
         .fn<() => Promise<CommandPage | null>>()
         .mockResolvedValueOnce(null)
-        .mockResolvedValueOnce(page([cmd(8, { cmd: 'echo 8' })], true, 3))
-      const m = await mount(h(PagedPanel, { commands: [cmd(10, { cmd: 'echo 10' }), cmd(12, { cmd: 'echo 12' })], floor: 9, fetchOlder }))
+        .mockResolvedValueOnce(page([cmd(8, {cmd: 'echo 8'})], true, 3))
+      const m = await mount(h(PagedPanel, {commands: [cmd(10, {cmd: 'echo 10'}), cmd(12, {cmd: 'echo 12'})], floor: 9, fetchOlder}))
       try {
         await until(() => text(m.container).includes('older ones could not be loaded'), 'the failure note never landed')
         assert.ok(text(m.container).includes('Loaded 2 runs'))
@@ -112,8 +108,8 @@ describe('commandPanelPages', () => {
     })
 
     test('a page that makes no backward progress fails the fill instead of looping', async () => {
-      const fetchOlder = async (): Promise<CommandPage | null> => page([cmd(10, { cmd: 'echo 10' })], false, 99)
-      const m = await mount(h(PagedPanel, { commands: [cmd(10, { cmd: 'echo 10' }), cmd(12, { cmd: 'echo 12' })], floor: 9, fetchOlder }))
+      const fetchOlder = async (): Promise<CommandPage | null> => page([cmd(10, {cmd: 'echo 10'})], false, 99)
+      const m = await mount(h(PagedPanel, {commands: [cmd(10, {cmd: 'echo 10'}), cmd(12, {cmd: 'echo 12'})], floor: 9, fetchOlder}))
       try {
         await until(() => text(m.container).includes('older ones could not be loaded'), 'the no-progress guard never fired')
         assert.equal(rowTexts(m.container).length, 2)
@@ -123,25 +119,25 @@ describe('commandPanelPages', () => {
     })
 
     test('records the projection later trims away stay listed, and served updates win over their paged copies', async () => {
-      const ten = cmd(10, { cmd: 'echo 10' })
-      const twelve = cmd(12, { cmd: 'echo 12' })
-      const fourteen = cmd(14, { cmd: 'echo 14' })
-      const fetchOlder = async (): Promise<CommandPage | null> => page([cmd(8, { cmd: 'echo 8' })], true, 3)
-      const m = await mount(h(PagedPanel, { commands: [ten, twelve], floor: 9, fetchOlder }))
+      const ten = cmd(10, {cmd: 'echo 10'})
+      const twelve = cmd(12, {cmd: 'echo 12'})
+      const fourteen = cmd(14, {cmd: 'echo 14'})
+      const fetchOlder = async (): Promise<CommandPage | null> => page([cmd(8, {cmd: 'echo 8'})], true, 3)
+      const m = await mount(h(PagedPanel, {commands: [ten, twelve], floor: 9, fetchOlder}))
       try {
         await until(() => rowTexts(m.container).length === 3, 'the fill never landed')
-        await m.update(h(PagedPanel, { commands: [twelve, fourteen], floor: 11, fetchOlder }))
+        await m.update(h(PagedPanel, {commands: [twelve, fourteen], floor: 11, fetchOlder}))
         await settle(0)
         assert.equal(rowTexts(m.container).length, 4, 'the trimmed record stayed and the new one arrived')
         assert.ok(text(m.container).includes('echo 10'))
 
-        const failedTwelve = cmd(12, { cmd: 'echo 12', status: 'failed', end: undefined })
-        await m.update(h(PagedPanel, { commands: [failedTwelve, fourteen], floor: 11, fetchOlder }))
+        const failedTwelve = cmd(12, {cmd: 'echo 12', status: 'failed', end: undefined})
+        await m.update(h(PagedPanel, {commands: [failedTwelve, fourteen], floor: 11, fetchOlder}))
         await settle(0)
         const row = queryAll(m.container, '.lc-cmd-row').find(r => text(r).includes('echo 12'))
         assert.ok(row !== undefined && queryAll(row, '.lc-cmd-st-fail').length === 1, 'the served update replaced the copy')
 
-        await m.update(h(PagedPanel, { commands: [failedTwelve, fourteen], floor: 11, fetchOlder }))
+        await m.update(h(PagedPanel, {commands: [failedTwelve, fourteen], floor: 11, fetchOlder}))
         await settle(0)
         assert.equal(rowTexts(m.container).length, 4, 'an unchanged served list leaves the map alone')
       } finally {
@@ -151,7 +147,7 @@ describe('commandPanelPages', () => {
 
     test('an empty served slice arms no pager, and an unmounted panel ignores a late answer', async () => {
       const fetchOlder = vi.fn(async (): Promise<CommandPage | null> => null)
-      const empty = await mount(h(PagedPanel, { commands: [], floor: 9, fetchOlder }))
+      const empty = await mount(h(PagedPanel, {commands: [], floor: 9, fetchOlder}))
       try {
         await settle(40)
         assert.equal(fetchOlder.mock.calls.length, 0, 'nothing to page without a served record')
@@ -162,18 +158,18 @@ describe('commandPanelPages', () => {
 
       const pending = deferred<CommandPage | null>()
       const late = vi.fn(() => pending.promise)
-      const m = await mount(h(PagedPanel, { commands: [cmd(10, { cmd: 'echo 10' }), cmd(12, { cmd: 'echo 12' })], floor: 9, fetchOlder: late }))
+      const m = await mount(h(PagedPanel, {commands: [cmd(10, {cmd: 'echo 10'}), cmd(12, {cmd: 'echo 12'})], floor: 9, fetchOlder: late}))
       await until(() => late.mock.calls.length === 1, 'the read never started')
       await m.unmount()
       await act(async () => {
-        pending.resolve(page([cmd(8, { cmd: 'echo 8' })], true, 3))
+        pending.resolve(page([cmd(8, {cmd: 'echo 8'})], true, 3))
       })
       assert.equal(late.mock.calls.length, 1)
     })
 
     test('an untrimmed log never arms the pager and serves the list as-is', async () => {
       const fetchOlder = vi.fn(async (): Promise<CommandPage | null> => page([], true, 0))
-      const m = await mount(h(PagedPanel, { commands: [cmd(10), cmd(12)], fetchOlder }))
+      const m = await mount(h(PagedPanel, {commands: [cmd(10), cmd(12)], fetchOlder}))
       try {
         await settle(40)
         assert.equal(rowTexts(m.container).length, 2)
@@ -185,7 +181,7 @@ describe('commandPanelPages', () => {
     })
 
     test('an idle panel without a pager keeps the coverage note', async () => {
-      const m = await mount(h(PagedPanel, { commands: [cmd(10), cmd(12)], floor: 9 }))
+      const m = await mount(h(PagedPanel, {commands: [cmd(10), cmd(12)], floor: 9}))
       try {
         assert.ok(text(m.container).includes('Covering the latest 2 runs'))
       } finally {
@@ -197,7 +193,7 @@ describe('commandPanelPages', () => {
       const failing = async (): Promise<CommandPage | null> => {
         throw new Error('route down')
       }
-      const m = await mount(h(PagedPanel, { commands: [cmd(10, { cmd: 'echo 10' }), cmd(12, { cmd: 'echo 12' })], floor: 9, fetchOlder: failing }))
+      const m = await mount(h(PagedPanel, {commands: [cmd(10, {cmd: 'echo 10'}), cmd(12, {cmd: 'echo 12'})], floor: 9, fetchOlder: failing}))
       try {
         await until(() => text(m.container).includes('older ones could not be loaded'), 'the rejection never failed the fill')
       } finally {
@@ -206,14 +202,14 @@ describe('commandPanelPages', () => {
 
       const pending = deferred<CommandPage | null>()
       const pager = vi.fn(() => pending.promise)
-      const lost = await mount(h(PagedPanel, { commands: [cmd(10, { cmd: 'echo 10' }), cmd(12, { cmd: 'echo 12' })], floor: 9, fetchOlder: pager }))
+      const lost = await mount(h(PagedPanel, {commands: [cmd(10, {cmd: 'echo 10'}), cmd(12, {cmd: 'echo 12'})], floor: 9, fetchOlder: pager}))
       try {
         await until(() => pager.mock.calls.length === 1, 'the read never started')
-        await lost.update(h(PagedPanel, { commands: [cmd(10, { cmd: 'echo 10' }), cmd(12, { cmd: 'echo 12' })], floor: 9 }))
+        await lost.update(h(PagedPanel, {commands: [cmd(10, {cmd: 'echo 10'}), cmd(12, {cmd: 'echo 12'})], floor: 9}))
         await settle(40)
         assert.ok(text(lost.container).includes('older ones could not be loaded'), 'the lost pager fails instead of hanging')
         await act(async () => {
-          pending.resolve(page([cmd(8, { cmd: 'echo 8' })], true, 3))
+          pending.resolve(page([cmd(8, {cmd: 'echo 8'})], true, 3))
         })
         assert.equal(rowTexts(lost.container).length, 2, 'the stale answer is ignored')
       } finally {
@@ -222,7 +218,7 @@ describe('commandPanelPages', () => {
 
       const late = deferred<CommandPage | null>()
       const latePager = vi.fn(() => late.promise)
-      const lateMount = await mount(h(PagedPanel, { commands: [cmd(10, { cmd: 'echo 10' })], floor: 9, fetchOlder: latePager }))
+      const lateMount = await mount(h(PagedPanel, {commands: [cmd(10, {cmd: 'echo 10'})], floor: 9, fetchOlder: latePager}))
       await until(() => latePager.mock.calls.length === 1, 'the late read never started')
       await lateMount.unmount()
       await act(async () => {
@@ -238,9 +234,9 @@ describe('commandPanelPages', () => {
       const fetchOlder = async (beforeSeq: number): Promise<CommandPage | null> => {
         calls.push(beforeSeq)
         seq -= 1
-        return page([cmd(seq, { cmd: `deep-${String(seq)}` })], false, 5_000)
+        return page([cmd(seq, {cmd: `deep-${String(seq)}`})], false, 5_000)
       }
-      const m = await mount(h(PagedPanel, { commands: [cmd(4_001, { cmd: 'echo recent' })], floor: 4_000, fetchOlder }))
+      const m = await mount(h(PagedPanel, {commands: [cmd(4_001, {cmd: 'echo recent'})], floor: 4_000, fetchOlder}))
       try {
         await until(() => calls.length === 12, 'the burst never paused at the budget')
         const rowsBefore = rowTexts(m.container).length
@@ -262,9 +258,9 @@ describe('commandPanelPages', () => {
       const fetchOlder = async (beforeSeq: number): Promise<CommandPage | null> => {
         calls.push(beforeSeq)
         seq -= 1
-        return page([cmd(seq, { cmd: `old-${String(seq)}` })], false, 5_000)
+        return page([cmd(seq, {cmd: `old-${String(seq)}`})], false, 5_000)
       }
-      const m = await mount(h(PagedPanel, { commands: [cmd(4_001, { cmd: 'echo recent' })], floor: 4_000, fetchOlder }))
+      const m = await mount(h(PagedPanel, {commands: [cmd(4_001, {cmd: 'echo recent'})], floor: 4_000, fetchOlder}))
       try {
         await until(() => calls.length === 12, 'the burst never paused at the budget')
         await until(() => calls.length > 12, 'the visible oldest row never auto-resumed the walk')
@@ -289,7 +285,7 @@ describe('commandPanelWindow', () => {
   const T0 = 1_700_000_000_000
 
   beforeAll(() => {
-    stubClientSizes({ 'lc-cmd-list': { width: 500, height: LIST_HEIGHT } })
+    stubClientSizes({'lc-cmd-list': {width: 500, height: LIST_HEIGHT}})
   })
 
   afterAll(() => {
@@ -298,7 +294,7 @@ describe('commandPanelWindow', () => {
   })
 
   function commandsOf(count: number): Command[] {
-    return Array.from({ length: count }, (_, i) => ({
+    return Array.from({length: count}, (_, i) => ({
       seq: i + 1,
       time: T0 + i * 1000,
       tool: 'bash',
@@ -336,9 +332,9 @@ describe('commandPanelWindow', () => {
     return active.closest<HTMLElement>('.lc-cmd-item')?.querySelector<HTMLElement>('.lc-cmd-cmd')?.textContent ?? null
   }
 
-  function PagedWindow(props: { commands: Command[]; fetchOlder?: CommandPageFetcher }): ReactElement {
+  function PagedWindow(props: {commands: Command[]; fetchOlder?: CommandPageFetcher}): ReactElement {
     const log = useCommandLog(props.commands, props.commands.length > 0 ? props.commands[0].seq - 1 : undefined, props.fetchOlder)
-    return h(Panel, { commands: log.records, floor: props.commands.length > 0 ? props.commands[0].seq - 1 : undefined, fill: log })
+    return h(Panel, {commands: log.records, floor: props.commands.length > 0 ? props.commands[0].seq - 1 : undefined, fill: log})
   }
 
   describe('CommandPanel fill pause away from the history tail', () => {
@@ -364,8 +360,8 @@ describe('commandPanelWindow', () => {
           total: 5_000,
         }
       }
-      const served = commandsOf(400).map(cmd => ({ ...cmd, seq: cmd.seq + 100 }))
-      const m = await mount(h(PagedWindow, { commands: served, fetchOlder }))
+      const served = commandsOf(400).map(cmd => ({...cmd, seq: cmd.seq + 100}))
+      const m = await mount(h(PagedWindow, {commands: served, fetchOlder}))
       try {
         await until(() => calls.length === 12, 'the burst never paused at the budget', 800)
         await act(async () => {
@@ -380,7 +376,7 @@ describe('commandPanelWindow', () => {
 
   describe('CommandPanel row windowing', () => {
     test('never mounts the full list: the window follows the scroll with full-height pads', async () => {
-      const m = await mount(h(Panel, { commands: commandsOf(400), workspace: '/repo' }))
+      const m = await mount(h(Panel, {commands: commandsOf(400), workspace: '/repo'}))
       try {
         const list = query(m.container, '.lc-cmd-list')
         assert.equal(list.clientHeight, LIST_HEIGHT)
@@ -412,7 +408,7 @@ describe('commandPanelWindow', () => {
       vi.stubGlobal('ResizeObserver', ControlledResizeObserver)
       ControlledResizeObserver.reset()
       try {
-        const m = await mount(h(Panel, { commands: commandsOf(400), workspace: '/repo' }))
+        const m = await mount(h(Panel, {commands: commandsOf(400), workspace: '/repo'}))
         await measureRows(index => (index % 5 === 0 ? 90 : 30))
         assert.ok(queryAll(m.container, '.lc-cmd-item').length < 400, 'mixed heights stay windowed')
         const [first] = queryAll(m.container, '.lc-cmd-toggle')
@@ -468,16 +464,16 @@ describe('commandPanelWindow', () => {
         assert.equal(roving.length, 1, 'one tab stop for the rows')
         await act(async () => {
           roving[0].focus()
-          roving[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true, cancelable: true }))
+          roving[0].dispatchEvent(new KeyboardEvent('keydown', {key: 'End', bubbles: true, cancelable: true}))
         })
         await until(() => activeTitle()?.includes('item-0') === true, 'End reaches and focuses the oldest row')
         assert.equal(queryAll(m.container, '.lc-cmd-toggle').filter(toggle => toggle.tabIndex === 0).length, 1)
         await act(async () => {
-          document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true, cancelable: true }))
+          document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', {key: 'Home', bubbles: true, cancelable: true}))
         })
         await until(() => activeTitle()?.includes('item-399') === true, 'Home returns focus to the newest row')
         await act(async () => {
-          document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }))
+          document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', {key: 'ArrowDown', bubbles: true, cancelable: true}))
         })
         await until(() => activeTitle()?.includes('item-398') === true, 'ArrowDown moves one row')
         const locate = query(m.container, '.lc-cmd-time-link')
@@ -494,8 +490,8 @@ describe('commandPanelWindow', () => {
     })
 
     test('a filter that drops below the windowing threshold renders every remaining match', async () => {
-      const commands = commandsOf(400).map((rec, i) => ({ ...rec, cmd: `${i === 0 ? 'echo needle' : 'echo item'}-${i}` }))
-      const m = await mount(h(Panel, { commands, workspace: '/repo' }))
+      const commands = commandsOf(400).map((rec, i) => ({...rec, cmd: `${i === 0 ? 'echo needle' : 'echo item'}-${i}`}))
+      const m = await mount(h(Panel, {commands, workspace: '/repo'}))
       try {
         await typeInto(m.container, 'input.lc-fa-search', 'needle')
         await until(() => queryAll(m.container, '.lc-cmd-item').length === 1, 'the single match renders without spacers')
@@ -514,17 +510,17 @@ describe('contextJump', () => {
 
   const SESSION = 'sv-jump'
 
-  function chatWith(nodes: unknown): { useChat?: UseChatLike } {
-    return { useChat: sel => sel({ legacy: { nodes: nodes as readonly ConversationNodeLike[] } }) }
+  function chatWith(nodes: unknown): {useChat?: UseChatLike} {
+    return {useChat: sel => sel({legacy: {nodes: nodes as readonly ConversationNodeLike[]}})}
   }
 
-  const reply = { kind: 'assistant', seq: 4, messageId: 'msg-4' }
-  const toolNode = { kind: 'tool', seq: 3, messageId: 'msg-tool' }
+  const reply = {kind: 'assistant', seq: 4, messageId: 'msg-4'}
+  const toolNode = {kind: 'tool', seq: 3, messageId: 'msg-tool'}
 
   describe('ContextJump — seat guards', () => {
     test('a non-string or empty message id renders nothing', async () => {
       for (const messageId of [undefined, '', 42]) {
-        const m = await mount(h(Jump, { messageId }))
+        const m = await mount(h(Jump, {messageId}))
         assertElementCount(m.container, 'button', 0)
         await m.unmount()
       }
@@ -533,18 +529,18 @@ describe('contextJump', () => {
     test('a chat seat that appears or disappears after mount keeps the button rendering without shifting its hooks', async () => {
       function useChatSeat<T>(sel: (s: unknown) => T): T {
         useState(0)
-        return sel({ legacy: { nodes: [reply] } })
+        return sel({legacy: {nodes: [reply]}})
       }
-      const m = await mount(h(Jump, { messageId: 'msg-4', sessionId: SESSION }))
-      await m.update(h(Jump, { messageId: 'msg-4', sessionId: SESSION, useChat: useChatSeat }))
+      const m = await mount(h(Jump, {messageId: 'msg-4', sessionId: SESSION}))
+      await m.update(h(Jump, {messageId: 'msg-4', sessionId: SESSION, useChat: useChatSeat}))
       assertElementExists(m.container, 'button.lc-jump')
-      await m.update(h(Jump, { messageId: 'msg-4', sessionId: SESSION }))
+      await m.update(h(Jump, {messageId: 'msg-4', sessionId: SESSION}))
       assertElementExists(m.container, 'button.lc-jump')
       await m.unmount()
     })
 
     test('renders the labelled icon button for a finalized reply; a click with no served node seat switches tabs and mints no focus', async () => {
-      const m = await mount(h(Jump, { messageId: 'msg-4', sessionId: SESSION }))
+      const m = await mount(h(Jump, {messageId: 'msg-4', sessionId: SESSION}))
       const btn = query(m.container, 'button.lc-jump')
       assert.equal(btn.getAttribute('aria-label'), DICT_EN['jump.title'])
       assert.ok(btn.querySelector('svg') !== null)
@@ -571,7 +567,7 @@ describe('contextJump', () => {
       bar.append(chat, context)
       document.body.appendChild(bar)
       try {
-        const m = await mount(h(Jump, { messageId: 'msg-4', sessionId: SESSION, ...chatWith([reply, toolNode]) }))
+        const m = await mount(h(Jump, {messageId: 'msg-4', sessionId: SESSION, ...chatWith([reply, toolNode])}))
         await click(query(m.container, 'button.lc-jump'))
         assert.equal(takeContextFocus(SESSION), 4, 'the clicked reply’s request seq rides the relay')
         assert.equal(contextClicks, 1, 'the Context tab button was clicked')
@@ -586,9 +582,9 @@ describe('contextJump', () => {
       let reads = 0
       const useChat = ((sel: (s: unknown) => unknown) => {
         reads++
-        return sel({ legacy: { nodes: [reply] as readonly ConversationNodeLike[] } })
+        return sel({legacy: {nodes: [reply] as readonly ConversationNodeLike[]}})
       }) as UseChatLike
-      const m = await mount(h(Jump, { messageId: 'msg-4', sessionId: SESSION, useChat }))
+      const m = await mount(h(Jump, {messageId: 'msg-4', sessionId: SESSION, useChat}))
       const before = reads
       await click(query(m.container, 'button.lc-jump'))
       assert.equal(reads, before, 'no click-time seat read — the production seat throws off-render')
@@ -597,13 +593,13 @@ describe('contextJump', () => {
     })
 
     test('the seq resolution prefers the matching assistant node and drops non-finite seqs', async () => {
-      const m = await mount(h(Jump, { messageId: 'msg-tool', sessionId: SESSION, ...chatWith([reply, toolNode]) }))
+      const m = await mount(h(Jump, {messageId: 'msg-tool', sessionId: SESSION, ...chatWith([reply, toolNode])}))
       await click(query(m.container, 'button.lc-jump'))
       assert.equal(takeContextFocus(SESSION), null, 'a tool node never mints a focus')
       await m.unmount()
 
-      const broken = { kind: 'assistant', seq: Number.NaN, messageId: 'msg-x' }
-      const m2 = await mount(h(Jump, { messageId: 'msg-x', sessionId: SESSION, ...chatWith([broken]) }))
+      const broken = {kind: 'assistant', seq: Number.NaN, messageId: 'msg-x'}
+      const m2 = await mount(h(Jump, {messageId: 'msg-x', sessionId: SESSION, ...chatWith([broken])}))
       await click(query(m2.container, 'button.lc-jump'))
       assert.equal(takeContextFocus(SESSION), null, 'a non-finite seq never mints a focus')
       await m2.unmount()
@@ -615,7 +611,7 @@ describe('contextJump', () => {
           throw new Error('boom')
         },
       }
-      const m = await mount(h(Jump, { messageId: 'msg-4', sessionId: SESSION, ...chatWith([hostile, reply]) }))
+      const m = await mount(h(Jump, {messageId: 'msg-4', sessionId: SESSION, ...chatWith([hostile, reply])}))
       await click(query(m.container, 'button.lc-jump'))
       assert.equal(takeContextFocus(SESSION), 4, 'the real reply after the hostile element still resolves')
       await m.unmount()
@@ -628,7 +624,7 @@ describe('contextJump', () => {
           throw new Error('boom')
         },
       }
-      const m2 = await mount(h(Jump, { messageId: 'msg-9', sessionId: SESSION, ...chatWith([hostileMatch]) }))
+      const m2 = await mount(h(Jump, {messageId: 'msg-9', sessionId: SESSION, ...chatWith([hostileMatch])}))
       await click(query(m2.container, 'button.lc-jump'))
       assert.equal(takeContextFocus(SESSION), null, 'a hostile match candidate degrades to no focus')
       await m2.unmount()
@@ -646,13 +642,13 @@ describe('contextJump', () => {
       bar.appendChild(context)
       document.body.appendChild(bar)
       try {
-        const m = await mount(h(Jump, { messageId: 'msg-none', sessionId: SESSION, ...chatWith([reply]) }))
+        const m = await mount(h(Jump, {messageId: 'msg-none', sessionId: SESSION, ...chatWith([reply])}))
         await click(query(m.container, 'button.lc-jump'))
         assert.equal(takeContextFocus(SESSION), null)
         assert.equal(contextClicks, 1, 'the tab still opens, just without a pinned step')
         await m.unmount()
 
-        const m2 = await mount(h(Jump, { messageId: 'msg-4', sessionId: 7, ...chatWith([reply]) }))
+        const m2 = await mount(h(Jump, {messageId: 'msg-4', sessionId: 7, ...chatWith([reply])}))
         await click(query(m2.container, 'button.lc-jump'))
         assert.equal(contextClicks, 2)
         await m2.unmount()
@@ -667,7 +663,7 @@ describe('contextJump', () => {
       const settings = createContextSettings()
       settings.set('defaultPlacement', 'hide')
       const HiddenJump = makeContextJumpButton(asClientCtx(new TestClientCtx()), kit, settings)
-      const m = await mount(h(HiddenJump, { messageId: 'msg-4' }))
+      const m = await mount(h(HiddenJump, {messageId: 'msg-4'}))
       assertElementCount(m.container, 'button', 0, 'no Context surface is left to jump to')
       await act(async () => {
         settings.set('defaultPlacement', 'all')
@@ -701,7 +697,7 @@ describe('contextJump', () => {
       bar.appendChild(context)
       document.body.appendChild(bar)
       try {
-        const m = await mount(h(SidebarJump, { messageId: 'msg-4', sessionId: SESSION, ...chatWith([reply]) }))
+        const m = await mount(h(SidebarJump, {messageId: 'msg-4', sessionId: SESSION, ...chatWith([reply])}))
         await click(query(m.container, 'button.lc-jump'))
         assert.deepEqual(opened, ['dsh-context'], 'the sidebar Context tab was opened by kind')
         assert.equal(takeContextFocus(SESSION), 4, 'the clicked reply’s request seq rides the relay')
@@ -718,7 +714,7 @@ describe('contextJump', () => {
           },
         })
         const RefusingJump = makeContextJumpButton(asClientCtx(refusing), kit, createContextSettings())
-        const fallback = await mount(h(RefusingJump, { messageId: 'msg-4', sessionId: SESSION, ...chatWith([reply]) }))
+        const fallback = await mount(h(RefusingJump, {messageId: 'msg-4', sessionId: SESSION, ...chatWith([reply])}))
         await click(query(fallback.container, 'button.lc-jump'))
         assert.equal(contextClicks, 1)
         await fallback.unmount()

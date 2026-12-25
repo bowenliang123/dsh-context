@@ -1,12 +1,12 @@
-import { execFileSync } from 'node:child_process'
-import { createHash } from 'node:crypto'
-import { stat } from 'node:fs/promises'
-import { createRequire } from 'node:module'
-import { join, resolve } from 'node:path'
-import { performance, monitorEventLoopDelay } from 'node:perf_hooks'
-import { scheduler } from 'node:timers/promises'
-import { pathToFileURL } from 'node:url'
-import { filesOf } from './hashing.mjs'
+import {execFileSync} from 'node:child_process'
+import {createHash} from 'node:crypto'
+import {stat} from 'node:fs/promises'
+import {createRequire} from 'node:module'
+import {join, resolve} from 'node:path'
+import {performance, monitorEventLoopDelay} from 'node:perf_hooks'
+import {scheduler} from 'node:timers/promises'
+import {pathToFileURL} from 'node:url'
+import {filesOf} from './hashing.mjs'
 
 const required = name => {
   const value = process.env[name]
@@ -23,10 +23,10 @@ const mode = required('DSH_BENCH_MODE')
 const idleMs = Number(process.env.DSH_BENCH_IDLE_MS ?? '22000')
 const requireDsh = createRequire(join(dshRoot, 'benchmarks', 'package.json'))
 const loadDsh = name => import(pathToFileURL(requireDsh.resolve(name)).href)
-const { Context } = await loadDsh('@deepseek-ai/cordis')
-const { mountAgentLoopTestDependencies } = await loadDsh('@deepseek-ai/dsh-agent-loop-testkit')
+const {Context} = await loadDsh('@deepseek-ai/cordis')
+const {mountAgentLoopTestDependencies} = await loadDsh('@deepseek-ai/dsh-agent-loop-testkit')
 const AgentLoop = (await loadDsh('@deepseek-ai/dsh-agent-loop')).default
-const { agentPresetProjectionDefinition } = await loadDsh('@deepseek-ai/dsh-agent-preset-registry')
+const {agentPresetProjectionDefinition} = await loadDsh('@deepseek-ai/dsh-agent-preset-registry')
 const JsonlSessionPersistence = await loadDsh('@deepseek-ai/dsh-session-persistence-jsonl')
 const SessionProjectionCache = (await loadDsh('@deepseek-ai/dsh-session-projection-cache')).default
 const SqliteSessionQueryEngine = (await loadDsh('@deepseek-ai/dsh-session-query-sqlite')).default
@@ -43,26 +43,26 @@ process.env.DSH_HOME = workRoot
 const routes = new Map()
 const ctx = new Context()
 const started = performance.now()
-const loop = monitorEventLoopDelay({ resolution: 1 })
+const loop = monitorEventLoopDelay({resolution: 1})
 loop.enable()
 await mountAgentLoopTestDependencies(ctx)
-await ctx.plugin(JsonlSessionPersistence, { root: join(corpusRoot, 'sessions'), compression: 'zstd' })
+await ctx.plugin(JsonlSessionPersistence, {root: join(corpusRoot, 'sessions'), compression: 'zstd'})
 await ctx.plugin(Storage)
-await ctx.plugin(StorageJson, { root: join(workRoot, 'projection-storages') })
-await ctx.plugin(StorageDomain, { backend: 'json' })
-await ctx.plugin(SessionProjectionCache, { writeEveryEvents: 200, writeIntervalMs: 5000 })
-await ctx.plugin(SqliteSessionQueryEngine, { path: ':memory:', openAt: 'first-search' })
+await ctx.plugin(StorageJson, {root: join(workRoot, 'projection-storages')})
+await ctx.plugin(StorageDomain, {backend: 'json'})
+await ctx.plugin(SessionProjectionCache, {writeEveryEvents: 200, writeIntervalMs: 5000})
+await ctx.plugin(SqliteSessionQueryEngine, {path: ':memory:', openAt: 'first-search'})
 await ctx.sessionProjections.register(agentPresetProjectionDefinition)
-await ctx.plugin(SessionTitleService, { fallbackMaxWords: 5, fallbackMaxBytes: 40, maxTitleBytes: 80 })
+await ctx.plugin(SessionTitleService, {fallbackMaxWords: 5, fallbackMaxBytes: 40, maxTitleBytes: 80})
 await ctx.plugin(SessionStatsPlugin)
 await ctx.plugin(SessionTurnOutlinePlugin)
 await ctx.plugin(TokenMeter)
-await ctx.plugin(AgentLoop, { agents: [] })
+await ctx.plugin(AgentLoop, {agents: []})
 const dispose = () => {}
-ctx.provide('typert', { lookups: { configure: () => dispose }, contexts: { configureHost: () => dispose }, resources: { register: () => dispose } })
-ctx.provide('fileUploads', { registerAgentResolver: () => dispose })
-ctx.provide('agentDefaultModel', { currentSelection: () => ({ provider: 'bench', model: 'bench' }) })
-ctx.provide('workspaceRegistry', { list: () => [], archivedSessionIds: [] })
+ctx.provide('typert', {lookups: {configure: () => dispose}, contexts: {configureHost: () => dispose}, resources: {register: () => dispose}})
+ctx.provide('fileUploads', {registerAgentResolver: () => dispose})
+ctx.provide('agentDefaultModel', {currentSelection: () => ({provider: 'bench', model: 'bench'})})
+ctx.provide('workspaceRegistry', {list: () => [], archivedSessionIds: []})
 ctx.provide('connection', {
   fetch: {
     register: route => {
@@ -113,21 +113,21 @@ for (const path of ['/api/dsh-context/overview', '/api/dsh-context/heads', '/api
 const call = async (path, body) => {
   const route = routes.get(path)
   const before = performance.now()
-  const response = await route.fetch(new Request(`http://bench.local${path}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }))
+  const response = await route.fetch(new Request(`http://bench.local${path}`, {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(body)}))
   const text = await response.text()
   const elapsed = performance.now() - before
   const parsed = JSON.parse(text)
   if (parsed.ok !== true) throw new Error(`${path}: ${JSON.stringify(parsed)}`)
-  return { value: parsed.value, revision: parsed.revision, ms: elapsed, bytes: Buffer.byteLength(text) }
+  return {value: parsed.value, revision: parsed.revision, ms: elapsed, bytes: Buffer.byteLength(text)}
 }
 
-const scope = { range: { start: 0, end: Date.UTC(2100, 0, 1) } }
+const scope = {range: {start: 0, end: Date.UTC(2100, 0, 1)}}
 const overviewStarted = performance.now()
 let summary
 let firstCompleteOverviewMs
 const coverageDeadline = performance.now() + Number(process.env.DSH_BENCH_COVERAGE_TIMEOUT_MS ?? '900000')
 for (;;) {
-  const result = await call('/api/dsh-context/overview', { part: 'summary', scope, sort: 'recent', page: 0 })
+  const result = await call('/api/dsh-context/overview', {part: 'summary', scope, sort: 'recent', page: 0})
   summary = result.value.summary
   if (summary.coverage.complete && summary.coverage.total === expectedCount && summary.coverage.covered + summary.coverage.unsupported === expectedCount && summary.sessionsTotal > 0) {
     firstCompleteOverviewMs = performance.now() - overviewStarted
@@ -153,11 +153,11 @@ const digestOf = value =>
     .update(JSON.stringify(canonical(value)))
     .digest('hex')
 semantic.update(JSON.stringify(canonical(summary)))
-const semanticParts = { summary: digestOf(summary), days: '', tally: '', pages: '', heads: '', snapshot: '' }
-const daysResult = await call('/api/dsh-context/overview', { part: 'days', scope, sort: 'recent', page: 0 })
+const semanticParts = {summary: digestOf(summary), days: '', tally: '', pages: '', heads: '', snapshot: ''}
+const daysResult = await call('/api/dsh-context/overview', {part: 'days', scope, sort: 'recent', page: 0})
 semantic.update(JSON.stringify(canonical(daysResult.value)))
 semanticParts.days = digestOf(daysResult.value)
-const tallyResult = await call('/api/dsh-context/overview', { part: 'tally', scope, sort: 'recent', page: 0, tally: 'tools' })
+const tallyResult = await call('/api/dsh-context/overview', {part: 'tally', scope, sort: 'recent', page: 0, tally: 'tools'})
 semantic.update(JSON.stringify(canonical(tallyResult.value)))
 semanticParts.tally = digestOf(tallyResult.value)
 const pageIds = []
@@ -167,7 +167,7 @@ let pageBytes = 0
 let pageIndex = 0
 let expectedRows = 0
 for (;;) {
-  const result = await call('/api/dsh-context/overview', { part: 'page', scope, sort: 'recent', page: pageIndex })
+  const result = await call('/api/dsh-context/overview', {part: 'page', scope, sort: 'recent', page: pageIndex})
   const page = result.value.page
   pageMs += result.ms
   pageBytes += result.bytes
@@ -184,18 +184,18 @@ if (pageIds.length !== expectedRows || new Set(pageIds).size !== expectedRows) {
   throw new Error(`overview returned ${pageIds.length} unique rows of ${expectedRows}`)
 }
 
-const ids = Array.from({ length: expectedCount }, (_, rank) => `bench-${String(rank).padStart(5, '0')}`)
+const ids = Array.from({length: expectedCount}, (_, rank) => `bench-${String(rank).padStart(5, '0')}`)
 const mandatoryRanks = new Set([0, 1, 30, Math.min(500, expectedCount - 1), Math.min(1000, expectedCount - 1), Math.min(1100, expectedCount - 1), expectedCount - 1])
 for (let rank = 0; mandatoryRanks.size < 64; rank++) mandatoryRanks.add(rank)
 const selectedRanks = [...mandatoryRanks].slice(0, 64)
 if (selectedRanks.length !== 64) throw new Error(`selected ${selectedRanks.length} of 64 head ids`)
 const selected = selectedRanks.map(rank => ids[rank])
-const { sessionShape } = await import(pathToFileURL(join(dshRoot, 'benchmarks/session-corpus/corpus-shape.ts')).href)
+const {sessionShape} = await import(pathToFileURL(join(dshRoot, 'benchmarks/session-corpus/corpus-shape.ts')).href)
 const foldClasses = new Set(selectedRanks.map(rank => (sessionShape(rank, expectedCount).events > 30000 ? 'worker' : sessionShape(rank, expectedCount).events > 2000 ? 'sliced' : 'small')))
 for (const expected of ['small', 'sliced', 'worker']) {
   if (!foldClasses.has(expected)) throw new Error(`missing ${expected} head class`)
 }
-const headsResult = await call('/api/dsh-context/heads', { ids: selected })
+const headsResult = await call('/api/dsh-context/heads', {ids: selected})
 const heads = headsResult.value
 if (Object.keys(heads).length !== selected.length) throw new Error(`heads returned ${Object.keys(heads).length} of ${selected.length}`)
 for (const [index, id] of selected.entries()) {
@@ -207,7 +207,7 @@ for (const [index, id] of selected.entries()) {
 }
 semantic.update(JSON.stringify(heads))
 semanticParts.heads = digestOf(heads)
-const snapshotResult = await call('/api/dsh-context/snapshot', { ids: selected })
+const snapshotResult = await call('/api/dsh-context/snapshot', {ids: selected})
 if (Object.keys(snapshotResult.value).length !== selected.length) {
   throw new Error(`snapshot returned ${Object.keys(snapshotResult.value).length} of ${selected.length}`)
 }
@@ -229,7 +229,7 @@ if (process.env.DSH_BENCH_HISTORY !== '0' && routes.has('/api/dsh-context/histor
     const samples = []
     const seen = new Set()
     for (;;) {
-      const result = await call('/api/dsh-context/history', { sessionId: historyId, part, limit: 1_000, ...cursor })
+      const result = await call('/api/dsh-context/history', {sessionId: historyId, part, limit: 1_000, ...cursor})
       const value = result.value
       if (value === null || value === undefined || Array.isArray(value.rows) !== true) {
         throw new Error(`history ${part} returned no rows`)
@@ -245,7 +245,7 @@ if (process.env.DSH_BENCH_HISTORY !== '0' && routes.has('/api/dsh-context/histor
         if (seen.has(key)) throw new Error(`history ${part} returned duplicate ${key}`)
         seen.add(key)
       }
-      cursor = value.beforeSeq !== undefined ? { beforeSeq: value.beforeSeq } : value.beforeIndex !== undefined ? { beforeIndex: value.beforeIndex } : undefined
+      cursor = value.beforeSeq !== undefined ? {beforeSeq: value.beforeSeq} : value.beforeIndex !== undefined ? {beforeIndex: value.beforeIndex} : undefined
       if (cursor === undefined) break
       if (pages > 2_000) throw new Error(`history ${part} page walk did not terminate`)
     }
@@ -271,10 +271,10 @@ const collect = async () => {
   await scheduler.yield()
   globalThis.gc()
   const memory = process.memoryUsage()
-  return { rssBytes: memory.rss, heapUsedBytes: memory.heapUsed, heapTotalBytes: memory.heapTotal, externalBytes: memory.external }
+  return {rssBytes: memory.rss, heapUsedBytes: memory.heapUsed, heapTotalBytes: memory.heapTotal, externalBytes: memory.external}
 }
 const activeMemory = await collect()
-const loopStats = () => ({ p95Ms: loop.percentile(95) / 1e6, p99Ms: loop.percentile(99) / 1e6, maxMs: loop.max / 1e6, meanMs: loop.mean / 1e6 })
+const loopStats = () => ({p95Ms: loop.percentile(95) / 1e6, p99Ms: loop.percentile(99) / 1e6, maxMs: loop.max / 1e6, meanMs: loop.mean / 1e6})
 const activeLoop = loopStats()
 loop.reset()
 await scheduler.wait(idleMs)
@@ -282,7 +282,7 @@ const idleMemory = await collect()
 const idleLoop = loopStats()
 await ctx.fiber.dispose()
 
-const files = await Promise.all((await filesOf(join(workRoot, 'storages', 'dsh-context'), true)).map(async path => ({ path, bytes: (await stat(path)).size })))
+const files = await Promise.all((await filesOf(join(workRoot, 'storages', 'dsh-context'), true)).map(async path => ({path, bytes: (await stat(path)).size})))
 const peakWorkingSetBytes =
   process.platform === 'win32'
     ? Number(
@@ -317,7 +317,7 @@ const report = {
     .update([...pageIds].sort().join('\n'))
     .digest('hex'),
   coverage: summary.coverage,
-  summary: { sessions: summary.sessions, sessionsTotal: summary.sessionsTotal, tokens: summary.tokens, turns: summary.turns },
+  summary: {sessions: summary.sessions, sessionsTotal: summary.sessionsTotal, tokens: summary.tokens, turns: summary.turns},
   activeMemory,
   idleMemory,
   activeLoop,

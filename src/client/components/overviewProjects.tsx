@@ -1,11 +1,11 @@
-import type { ReactElement } from 'react'
-import type { OverviewProjectStat } from '../../shared/types'
-import { nameColorOf } from '../nameColor'
-import { UNGROUPED_KEY } from '../overview'
-import { IconFolderOpen } from '../primitives'
-import type { ViewKit } from '../viewkit'
-import { TallyCard, TallyRow, shareOf } from './overviewTally'
-import { SkeletonRows } from './skeleton'
+import type {ReactElement} from 'react'
+import type {OverviewProjectStat} from '../../shared/types'
+import {nameColorOf} from '../nameColor'
+import {UNGROUPED_KEY} from '../overview'
+import {IconFolderOpen} from '../primitives'
+import type {ViewKit} from '../viewkit'
+import {TallyCard, TallyRow, shareOf} from './overviewTally'
+import {SkeletonRows} from './skeleton'
 
 export interface OverviewProjectsProps {
   stats: OverviewProjectStat[]
@@ -16,14 +16,14 @@ export interface OverviewProjectsProps {
 }
 
 export function makeOverviewProjects(kit: ViewKit): (props: OverviewProjectsProps) => ReactElement {
-  const { t, fmt } = kit
+  const {t, fmt} = kit
   return function OverviewProjects(props: OverviewProjectsProps): ReactElement {
     const stats = props.stats
     const total = stats.reduce((sum, stat) => sum + stat.tokens, 0)
     const max = stats.reduce((top, stat) => Math.max(top, stat.tokens), 0)
     const title = t('ov.projects.title')
     return (
-      <TallyCard icon={<IconFolderOpen size={14} />} title={title} scope={props.scope} summary={t('ov.projects.summary', { n: fmt(stats.length), tokens: fmt(total) })}>
+      <TallyCard icon={<IconFolderOpen size={14} />} title={title} scope={props.scope} summary={t('ov.projects.summary', {n: fmt(stats.length), tokens: fmt(total)})}>
         {stats.length === 0 ? (
           props.pending === true ? (
             <SkeletonRows rows={6} className="lc-ov-tallies-skel" />
@@ -43,7 +43,7 @@ export function makeOverviewProjects(kit: ViewKit): (props: OverviewProjectsProp
                   share={shareOf(stat.tokens, max)}
                   color={stat.key === UNGROUPED_KEY ? 'var(--color-gray-400)' : nameColorOf(stat.key)}
                   selected={pinned}
-                  title={`${t('ov.projects.sessions', { n: fmt(stat.sessions) })} · ${t('ov.projects.tokens', { n: fmt(stat.tokens) })}`}
+                  title={`${t('ov.projects.sessions', {n: fmt(stat.sessions)})} · ${t('ov.projects.tokens', {n: fmt(stat.tokens)})}`}
                   onSelect={() => {
                     props.onSelect?.(pinned ? null : stat.key)
                   }}

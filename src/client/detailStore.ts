@@ -1,15 +1,15 @@
-import { WIRE_BYTES, textBytes } from '../shared/bytes'
-import type { ContextEventRecord, ContextTimeline, ContextTimelineDetail, FileOpRecord, HistoryRow, RequestRecord, SurfaceNode, TimingSpan } from '../shared/types'
-import { makeDetailFetcher, makeFactsFetchers, type CoreFetcher, type CoreRead, type FactPart, type FactWindow, type FactsFetchers, type StoreFetcher } from './detailFetcher'
-import { CANCELLED, loadAllHistory, loadHistoryTailIndex, loadTailHistory, readHistoryPage, type HistoryPagingOptions, type HistoryRows, type HistoryTailRows } from './historyPaging'
-import { subscribeInvalidations } from './invalidation'
-import { makeRetentionCache } from './retention'
-import { RouteError } from './route'
-import type { FactsRead, HistoryFetcher } from './timelineWire'
+import {WIRE_BYTES, textBytes} from '../shared/bytes'
+import type {ContextEventRecord, ContextTimeline, ContextTimelineDetail, FileOpRecord, HistoryRow, RequestRecord, SurfaceNode, TimingSpan} from '../shared/types'
+import {makeDetailFetcher, makeFactsFetchers, type CoreFetcher, type CoreRead, type FactPart, type FactWindow, type FactsFetchers, type StoreFetcher} from './detailFetcher'
+import {CANCELLED, loadAllHistory, loadHistoryTailIndex, loadTailHistory, readHistoryPage, type HistoryPagingOptions, type HistoryRows, type HistoryTailRows} from './historyPaging'
+import {subscribeInvalidations} from './invalidation'
+import {makeRetentionCache} from './retention'
+import {RouteError} from './route'
+import type {FactsRead, HistoryFetcher} from './timelineWire'
 
-export { deltaOf, detailOf, factsOf, historyOf } from './timelineWire'
-export type { DeltaFetcher, FactsRead, HistoryCursor, HistoryFetcher } from './timelineWire'
-export type { FactPart, FactWindow } from './detailFetcher'
+export {deltaOf, detailOf, factsOf, historyOf} from './timelineWire'
+export type {DeltaFetcher, FactsRead, HistoryCursor, HistoryFetcher} from './timelineWire'
+export type {FactPart, FactWindow} from './detailFetcher'
 
 export type DetailState = 'legacy' | 'loading' | 'ready' | 'failed'
 
@@ -19,7 +19,7 @@ interface DetailSnap {
   pending: boolean
 }
 
-export const EMPTY_SNAP: DetailSnap = { detail: null, failed: false, pending: false }
+export const EMPTY_SNAP: DetailSnap = {detail: null, failed: false, pending: false}
 
 const DETAIL_DEBOUNCE_MS = 300
 
@@ -40,7 +40,7 @@ type CollectionPart = 'nodes' | 'archive' | 'files' | 'spans'
 type CollectionState = 'loading' | 'ready' | 'failed'
 
 function emptyDetail(rev: number, head?: ContextTimeline, requests?: RequestRecord[]): ContextTimelineDetail {
-  return { rev, ...(head === undefined ? {} : { head }), requests: requests ?? [], events: [], nodes: [], droppedNodes: 0, archive: [] }
+  return {rev, ...(head === undefined ? {} : {head}), requests: requests ?? [], events: [], nodes: [], droppedNodes: 0, archive: []}
 }
 
 function seriesHasBreakdown(series: readonly RequestRecord[]): boolean {
@@ -59,7 +59,7 @@ function sameWindow(a: FactWindow, b: FactWindow): boolean {
 }
 
 function carriedDetail(prev: ContextTimelineDetail, facts: FactsRead): ContextTimelineDetail {
-  return { ...prev, rev: facts.rev, head: facts.parts.head ?? prev.head, requests: facts.parts.series ?? prev.requests }
+  return {...prev, rev: facts.rev, head: facts.parts.head ?? prev.head, requests: facts.parts.series ?? prev.requests}
 }
 
 function detailFromFacts(facts: FactsRead, prev: ContextTimelineDetail | null): ContextTimelineDetail {
@@ -69,7 +69,7 @@ function detailFromFacts(facts: FactsRead, prev: ContextTimelineDetail | null): 
 
 function withoutPart(detail: ContextTimelineDetail, part: FactPart): ContextTimelineDetail {
   if (part === 'requests') return detail
-  const next: ContextTimelineDetail = { ...detail }
+  const next: ContextTimelineDetail = {...detail}
   switch (part) {
     case 'events':
       next.events = []
@@ -101,15 +101,15 @@ function mergeFactsInto(detail: ContextTimelineDetail, facts: FactsRead): Contex
   const parts = facts.parts
   const next: ContextTimelineDetail = {
     ...detail,
-    ...(parts.requests === undefined ? {} : { requests: parts.requests }),
-    ...(parts.systemArchive === undefined ? {} : { systemArchive: parts.systemArchive }),
-    ...(parts.events === undefined ? {} : { events: parts.events }),
+    ...(parts.requests === undefined ? {} : {requests: parts.requests}),
+    ...(parts.systemArchive === undefined ? {} : {systemArchive: parts.systemArchive}),
+    ...(parts.events === undefined ? {} : {events: parts.events}),
     ...(parts.nodes === undefined
       ? {}
-      : { nodes: parts.nodes.nodes, droppedNodes: parts.nodes.droppedNodes, archive: parts.nodes.archive, surfaceFloor: parts.nodes.surfaceFloor, archiveFloor: parts.nodes.archiveFloor }),
-    ...(parts.files === undefined ? {} : { fileOps: parts.files.fileOps, fileOpsFloor: parts.files.fileOpsFloor }),
-    ...(parts.commands === undefined ? {} : { commands: parts.commands.commands, commandsFloor: parts.commands.commandsFloor, commandStats: parts.commands.commandStats }),
-    ...(parts.spans === undefined ? {} : { spans: parts.spans }),
+      : {nodes: parts.nodes.nodes, droppedNodes: parts.nodes.droppedNodes, archive: parts.nodes.archive, surfaceFloor: parts.nodes.surfaceFloor, archiveFloor: parts.nodes.archiveFloor}),
+    ...(parts.files === undefined ? {} : {fileOps: parts.files.fileOps, fileOpsFloor: parts.files.fileOpsFloor}),
+    ...(parts.commands === undefined ? {} : {commands: parts.commands.commands, commandsFloor: parts.commands.commandsFloor, commandStats: parts.commands.commandStats}),
+    ...(parts.spans === undefined ? {} : {spans: parts.spans}),
   }
   return next
 }
@@ -183,7 +183,7 @@ export class DetailStore {
   }
 
   private async loadHistory(history: HistoryFetcher, generation: number, epoch: number, rev: number, refresh: boolean, current: ContextTimelineDetail): Promise<void> {
-    const options = { rev, cancelled: () => this.parked || generation !== this.generation || epoch !== this.historyEpoch }
+    const options = {rev, cancelled: () => this.parked || generation !== this.generation || epoch !== this.historyEpoch}
     let sawRevMismatch = false
     let sawNullPage = false
     const mismatchOnly = (): boolean => sawRevMismatch && !sawNullPage
@@ -218,7 +218,7 @@ export class DetailStore {
           this.scheduleStaleRetry()
           return
         }
-        this.commitHistory({ ...this.detail, requests, events })
+        this.commitHistory({...this.detail, requests, events})
         return
       }
       const requests = await loadAllHistory<RequestRecord>(tracked, 'requests', options)
@@ -244,7 +244,7 @@ export class DetailStore {
         this.scheduleStaleRetry()
         return
       }
-      this.commitHistory({ ...this.detail, requests, events })
+      this.commitHistory({...this.detail, requests, events})
     } catch {
       if (refresh) this.scheduleHistoryRetry()
       else this.failHistory()
@@ -360,7 +360,7 @@ export class DetailStore {
     const rev = this.acceptedRev
     this.collectionStates.set(part, 'loading')
     const generation = this.generation
-    const options = { rev, cancelled: () => this.parked || generation !== this.generation }
+    const options = {rev, cancelled: () => this.parked || generation !== this.generation}
     let rows: HistoryRows<HistoryRow>
     try {
       if (old !== null && state === 'ready') {
@@ -477,7 +477,7 @@ export class DetailStore {
   }
 
   private withHistory(detail: ContextTimelineDetail, preferCurrentHistory = true): ContextTimelineDetail {
-    const next: ContextTimelineDetail = { ...detail }
+    const next: ContextTimelineDetail = {...detail}
     if (preferCurrentHistory && this.historyState === 'ready' && this.detail !== null) {
       next.requests = this.detail.requests
       next.events = this.detail.events
@@ -730,22 +730,22 @@ export class DetailStore {
     return fallback === null ? null : this.withHistory(fallback)
   }
 
-  private async fetchCore(): Promise<{ detail: ContextTimelineDetail | null; disable: boolean }> {
+  private async fetchCore(): Promise<{detail: ContextTimelineDetail | null; disable: boolean}> {
     const facts = this.facts
     if (facts !== undefined && !this.factsUnavailable) {
       let read: CoreRead | null
       try {
         read = await facts.core()
       } catch (error: unknown) {
-        if (error instanceof RouteError && error.status === 404) return { detail: await this.legacyRead(), disable: true }
-        return { detail: await this.legacyRead(), disable: false }
+        if (error instanceof RouteError && error.status === 404) return {detail: await this.legacyRead(), disable: true}
+        return {detail: await this.legacyRead(), disable: false}
       }
-      if (read === null) return { detail: await this.legacyDetailFallback(), disable: false }
-      if (!('parts' in read)) return { detail: read, disable: true }
-      if ('missing' in read && read.missing?.includes('series') === true) return { detail: await this.legacyDetailFallback(), disable: false }
-      return { detail: this.withHistory(detailFromFacts(read, this.detail)), disable: false }
+      if (read === null) return {detail: await this.legacyDetailFallback(), disable: false}
+      if (!('parts' in read)) return {detail: read, disable: true}
+      if ('missing' in read && read.missing?.includes('series') === true) return {detail: await this.legacyDetailFallback(), disable: false}
+      return {detail: this.withHistory(detailFromFacts(read, this.detail)), disable: false}
     }
-    return { detail: await this.legacyRead(), disable: false }
+    return {detail: await this.legacyRead(), disable: false}
   }
 
   private async fetchPart(facts: FactsFetchers, part: FactPart, window: FactWindow): Promise<void> {
@@ -906,7 +906,7 @@ export class DetailStore {
 
   private emit(): void {
     const pending = this.timer !== null || this.inFlight || this.inflightParts.size > 0 || this.partRetries.size > 0
-    const next: DetailSnap = { detail: this.detail, failed: this.failed, pending }
+    const next: DetailSnap = {detail: this.detail, failed: this.failed, pending}
     if (next.detail === this.snap.detail && next.failed === this.snap.failed && next.pending === this.snap.pending) return
     this.snap = next
     for (const fn of this.listeners) fn()
@@ -958,10 +958,10 @@ subscribeInvalidations(event => {
 export function detailStoreOf(sessionId: string): DetailStore {
   const known = stores.get(sessionId)
   if (known !== undefined) {
-    stores.trim({ protect: sessionId })
+    stores.trim({protect: sessionId})
     return known
   }
-  stores.trim({ reserveWeight: 1 })
+  stores.trim({reserveWeight: 1})
   const facts = makeFactsFetchers(sessionId)
   const resize = (): void => {
     stores.reweight(sessionId)

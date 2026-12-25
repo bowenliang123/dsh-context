@@ -1,14 +1,14 @@
-import { Component, type ReactNode } from 'react'
+import {Component, type ReactNode} from 'react'
 
 interface QuietBoundaryState {
   readonly failed: boolean
 }
 
-export class QuietBoundary extends Component<{ readonly children?: ReactNode }, QuietBoundaryState> {
-  state: QuietBoundaryState = { failed: false }
+export class QuietBoundary extends Component<{readonly children?: ReactNode}, QuietBoundaryState> {
+  state: QuietBoundaryState = {failed: false}
 
   static getDerivedStateFromError(): QuietBoundaryState {
-    return { failed: true }
+    return {failed: true}
   }
 
   render(): ReactNode {

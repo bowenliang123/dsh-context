@@ -6,9 +6,9 @@
   "singleQuote": true,
   "arrowParens": "avoid",
   "trailingComma": "all",
-  "bracketSpacing": true,
+  "bracketSpacing": false,
   "objectWrap": "collapse",
-  "sortImports": { "newlinesBetween": false },
+  "sortImports": {"newlinesBetween": false},
   "sortPackageJson": false,
   "ignorePatterns": ["**/*.css", "data/**", "tests/host/fixtures/**"]
 }

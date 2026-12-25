@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { describe, test } from 'vitest'
+import {describe, test} from 'vitest'
 import {
   DEFAULT_TIMINGS,
   EMPTY_SERIES,
@@ -23,7 +23,7 @@ import {
   type MemberPair,
   type MissingInfo,
 } from '../../src/client/fleetTimelineController'
-import { FakeClock, advanceAsync, assertSnapshotInvariants, deferred, drainMicrotasks, pairOf, tags } from './fleetTimelineTestKit'
+import {FakeClock, advanceAsync, assertSnapshotInvariants, deferred, drainMicrotasks, pairOf, tags} from './fleetTimelineTestKit'
 
 const T = DEFAULT_TIMINGS
 
@@ -45,7 +45,7 @@ describe('production FleetTimelineController behavior parity with verified proto
     const ctrl = new FleetTimelineController({
       fetchBatch: async req => ({
         members: new Map(req.filter(i => i !== 'root').map(i => [i, pairOf(i, 1)])),
-        missing: new Map(req.filter(i => i === 'root').map(i => [i, { reason: 'busy' as const, retryAfterMs: 400 }])),
+        missing: new Map(req.filter(i => i === 'root').map(i => [i, {reason: 'busy' as const, retryAfterMs: 400}])),
       }),
       onChange: s => {
         assertSnapshotInvariants(s, 'prod-c1')
@@ -69,14 +69,11 @@ describe('production FleetTimelineController behavior parity with verified proto
 
   test('C6: throttled full refresh while busy group due runs busy retry at t=400 and trailing full refresh at t=1500', async () => {
     const clock = new FakeClock()
-    const calls: { at: number; ids: string[] }[] = []
+    const calls: {at: number; ids: string[]}[] = []
     const ctrl = new FleetTimelineController({
       fetchBatch: async req => {
-        calls.push({ at: clock.now(), ids: [...req] })
-        return {
-          members: new Map(req.filter(i => i !== 'm1').map(i => [i, pairOf(i, 1)])),
-          missing: new Map(req.filter(i => i === 'm1').map(i => [i, { reason: 'busy' as const, retryAfterMs: 400 }])),
-        }
+        calls.push({at: clock.now(), ids: [...req]})
+        return {members: new Map(req.filter(i => i !== 'm1').map(i => [i, pairOf(i, 1)])), missing: new Map(req.filter(i => i === 'm1').map(i => [i, {reason: 'busy' as const, retryAfterMs: 400}]))}
       },
       onChange: s => {
         assertSnapshotInvariants(s, 'prod-c6')
@@ -88,7 +85,7 @@ describe('production FleetTimelineController behavior parity with verified proto
     ctrl.update(tags(['root', 'm1']), true, 'root')
     await advanceAsync(clock, 100)
     ctrl.update(
-      tags(['root', 'm1']).map(t => (t.id === 'm1' ? { ...t, updatedAt: 1 } : t)),
+      tags(['root', 'm1']).map(t => (t.id === 'm1' ? {...t, updatedAt: 1} : t)),
       true,
       'root',
     )
@@ -106,18 +103,18 @@ describe('production FleetTimelineController behavior parity with verified proto
 
   test('C2: cross-cycle partial never regresses loaded count', async () => {
     const clock = new FakeClock()
-    const ids = Array.from({ length: 36 }, (_, i) => (i === 0 ? 'root' : `m${i}`))
+    const ids = Array.from({length: 36}, (_, i) => (i === 0 ? 'root' : `m${i}`))
     let phase = 1
     const ctrl = new FleetTimelineController({
       fetchBatch: async req => {
         const members = new Map<string, MemberPair>()
         const missing = new Map<string, MissingInfo>()
         for (const id of req) {
-          if (id === 'm35') missing.set(id, { reason: 'unreadable', retryAfterMs: 15_000 })
+          if (id === 'm35') missing.set(id, {reason: 'unreadable', retryAfterMs: 15_000})
           else if (phase === 1 || ids.indexOf(id) < 10) members.set(id, pairOf(id, phase))
-          else missing.set(id, { reason: 'busy', retryAfterMs: 400 })
+          else missing.set(id, {reason: 'busy', retryAfterMs: 400})
         }
-        return { members, missing }
+        return {members, missing}
       },
       onChange: s => {
         assertSnapshotInvariants(s, 'prod-c2')
@@ -128,12 +125,12 @@ describe('production FleetTimelineController behavior parity with verified proto
     })
     ctrl.update(tags(ids), true, 'root')
     await drainMicrotasks()
-    assert.deepEqual(ctrl.lastSnapshot?.partial, { loaded: 35, total: 36 })
+    assert.deepEqual(ctrl.lastSnapshot?.partial, {loaded: 35, total: 36})
     phase = 2
     ctrl.retry()
     await drainMicrotasks()
     assert.ok((ctrl.lastSnapshot?.series.size ?? 0) >= 35)
-    assert.deepEqual(ctrl.lastSnapshot?.partial, { loaded: 35, total: 36 })
+    assert.deepEqual(ctrl.lastSnapshot?.partial, {loaded: 35, total: 36})
     await advanceAsync(clock, 60_000)
     assert.equal(ctrl.cycle?.missing.has('m35'), true)
     ctrl.dispose()
@@ -145,7 +142,7 @@ describe('production FleetTimelineController behavior parity with verified proto
     const ctrl = new FleetTimelineController({
       fetchBatch: async req => {
         calls += 1
-        return { members: new Map(req.map(id => [id, pairOf(id, 1)])), missing: new Map() }
+        return {members: new Map(req.map(id => [id, pairOf(id, 1)])), missing: new Map()}
       },
       onChange: s => {
         assertSnapshotInvariants(s, 'prod-c3')
@@ -170,7 +167,7 @@ describe('production FleetTimelineController behavior parity with verified proto
     const clock = new FakeClock()
     const t = tags(['root', 'child'])
     const ctrl = new FleetTimelineController({
-      fetchBatch: async req => ({ members: new Map(req.map(id => [id, id === 'root' ? pairOf(id, 1, 2, true) : pairOf(id, 1)])), missing: new Map() }),
+      fetchBatch: async req => ({members: new Map(req.map(id => [id, id === 'root' ? pairOf(id, 1, 2, true) : pairOf(id, 1)])), missing: new Map()}),
       onChange: s => {
         assertSnapshotInvariants(s, 'prod-c4')
       },
@@ -200,7 +197,7 @@ describe('production FleetTimelineController behavior parity with verified proto
     const ctrl = new FleetTimelineController({
       fetchBatch: async req => {
         calls += 1
-        return { members: new Map(req.map(id => [id, pairOf(id, 1)])), missing: new Map() }
+        return {members: new Map(req.map(id => [id, pairOf(id, 1)])), missing: new Map()}
       },
       onChange: s => {
         assertSnapshotInvariants(s, 'prod-c5')
@@ -209,8 +206,8 @@ describe('production FleetTimelineController behavior parity with verified proto
       random: () => 0.5,
       clock,
     })
-    const a = { id: 'a', updatedAt: 10 }
-    const b = { id: 'b', updatedAt: 20 }
+    const a = {id: 'a', updatedAt: 10}
+    const b = {id: 'b', updatedAt: 20}
     ctrl.update([a, b], true, 'a')
     await drainMicrotasks()
     ctrl.update([b, a], true, 'a')
@@ -223,11 +220,11 @@ describe('production FleetTimelineController behavior parity with verified proto
   test('hung in-flight fetch still fires grace timer at graceMs (partial if buildable else failed, no 0ms loop)', async () => {
     const clock = new FakeClock()
     const snaps: FleetSnapshotState[] = []
-    const ids = Array.from({ length: 140 }, (_, i) => `id${i}`)
+    const ids = Array.from({length: 140}, (_, i) => `id${i}`)
     const ctrl = new FleetTimelineController({
       fetchBatch: req => {
         if (req.includes('id64')) return new Promise<FleetSeriesBatch>(() => {})
-        return Promise.resolve({ members: new Map(req.map(id => [id, pairOf(id, 1)])), missing: new Map() })
+        return Promise.resolve({members: new Map(req.map(id => [id, pairOf(id, 1)])), missing: new Map()})
       },
       onChange: s => {
         assertSnapshotInvariants(s, 'prod-hung')
@@ -248,7 +245,7 @@ describe('production FleetTimelineController behavior parity with verified proto
 
     const clock2 = new FakeClock()
     const snaps2: FleetSnapshotState[] = []
-    const ctrl2 = new FleetTimelineController({ fetchBatch: () => new Promise<FleetSeriesBatch>(() => {}), onChange: s => snaps2.push(s), timings: T, random: () => 0.5, clock: clock2 })
+    const ctrl2 = new FleetTimelineController({fetchBatch: () => new Promise<FleetSeriesBatch>(() => {}), onChange: s => snaps2.push(s), timings: T, random: () => 0.5, clock: clock2})
     ctrl2.update(tags(['root']), true, 'root')
     await advanceAsync(clock2, 10_000)
     assert.equal(snaps2.at(-1)?.failed, true)
@@ -259,16 +256,16 @@ describe('production FleetTimelineController behavior parity with verified proto
 
   test('C14: continuous refreshKey churn every 50ms still reaches grace at t=8000 and emits 35/36 partial', async () => {
     const clock = new FakeClock()
-    const ids = Array.from({ length: 36 }, (_, i) => (i === 0 ? 'root' : i === 1 ? 'live' : i === 35 ? 'slow' : `m${i}`))
+    const ids = Array.from({length: 36}, (_, i) => (i === 0 ? 'root' : i === 1 ? 'live' : i === 35 ? 'slow' : `m${i}`))
     const ctrl = new FleetTimelineController({
       fetchBatch: async req => {
         const members = new Map<string, MemberPair>()
         const missing = new Map<string, MissingInfo>()
         for (const id of req) {
-          if (id === 'slow') missing.set(id, { reason: 'busy', retryAfterMs: 400 })
+          if (id === 'slow') missing.set(id, {reason: 'busy', retryAfterMs: 400})
           else members.set(id, pairOf(id, 1))
         }
-        return { members, missing }
+        return {members, missing}
       },
       onChange: s => {
         assertSnapshotInvariants(s, 'prod-c14')
@@ -283,14 +280,14 @@ describe('production FleetTimelineController behavior parity with verified proto
       await advanceAsync(clock, 50)
       const now = clock.now()
       ctrl.update(
-        base.map(x => (x.id === 'live' ? { ...x, updatedAt: now } : x)),
+        base.map(x => (x.id === 'live' ? {...x, updatedAt: now} : x)),
         true,
         'root',
       )
     }
     assert.equal(clock.now(), 10_000)
     assert.ok(ctrl.lastSnapshot?.partial !== undefined)
-    assert.deepEqual(ctrl.lastSnapshot?.partial, { loaded: 35, total: 36 })
+    assert.deepEqual(ctrl.lastSnapshot?.partial, {loaded: 35, total: 36})
     assert.equal(ctrl.lastSnapshot?.series.size, 35)
     assert.equal(ctrl.lastSnapshot?.pending, false)
     ctrl.dispose()
@@ -305,12 +302,12 @@ describe('production FleetTimelineController behavior parity with verified proto
         if (hangFirst) {
           return new Promise<FleetSeriesBatch>(() => {})
         }
-        return { members: new Map(req.map(id => [id, pairOf(id, 2)])), missing: new Map() }
+        return {members: new Map(req.map(id => [id, pairOf(id, 2)])), missing: new Map()}
       },
       onChange: s => {
         assertSnapshotInvariants(s, 'prod-watchdog')
       },
-      timings: { ...T, graceMs: 8_000 },
+      timings: {...T, graceMs: 8_000},
       random: () => 0.5,
       clock,
     })
@@ -334,7 +331,7 @@ describe('production FleetTimelineController behavior parity with verified proto
     const ctrl = new FleetTimelineController({
       fetchBatch: async req => {
         calls += 1
-        return { members: new Map(req.map(id => [id, pairOf(id, 1)])), missing: new Map() }
+        return {members: new Map(req.map(id => [id, pairOf(id, 1)])), missing: new Map()}
       },
       onChange: s => {
         assertSnapshotInvariants(s, 'prod-reentrant')
@@ -370,15 +367,15 @@ describe('production FleetTimelineController behavior parity with verified proto
           const st = mode === 'mixed' ? (['ok', 'empty', 'busy', 'unreadable'][(req.indexOf(id) + phaseSeed) % 4] ?? 'ok') : mode
           if (st === 'ok') members.set(id, pairOf(id, clock.now() + 1))
           else if (st === 'empty') members.set(id, pairOf(id, 1, 1, true))
-          else if (st === 'busy') missing.set(id, { reason: 'busy', retryAfterMs: 30 })
-          else missing.set(id, { reason: 'unreadable', retryAfterMs: 100 })
+          else if (st === 'busy') missing.set(id, {reason: 'busy', retryAfterMs: 30})
+          else missing.set(id, {reason: 'unreadable', retryAfterMs: 100})
         }
-        return { members, missing }
+        return {members, missing}
       },
       onChange: s => {
         assertSnapshotInvariants(s, 'prod-branch-cov')
       },
-      timings: { graceMs: 150, baseRetryMs: 20, maxBusyRetryMs: 80, unreadableRetryMs: 90, maxRetryMs: 300, refreshMinIntervalMs: 60 },
+      timings: {graceMs: 150, baseRetryMs: 20, maxBusyRetryMs: 80, unreadableRetryMs: 90, maxRetryMs: 300, refreshMinIntervalMs: 60},
       random: () => 0.5,
       clock,
     })
@@ -403,20 +400,18 @@ describe('production FleetTimelineController behavior parity with verified proto
     const cA = new FleetTimelineController({
       fetchBatch: async req => ({
         members: new Map(req.filter(i => i === 'root' || i === 'ok2').map(i => [i, pairOf(i, 1)])),
-        missing: new Map(
-          req.filter(i => i === 'u' || i === 'busy1').map(i => [i, i === 'u' ? { reason: 'unreadable' as const, retryAfterMs: 15_000 } : { reason: 'busy' as const, retryAfterMs: 30 }]),
-        ),
+        missing: new Map(req.filter(i => i === 'u' || i === 'busy1').map(i => [i, i === 'u' ? {reason: 'unreadable' as const, retryAfterMs: 15_000} : {reason: 'busy' as const, retryAfterMs: 30}])),
       }),
       onChange: s => {
         assertSnapshotInvariants(s, 'explicitA')
       },
-      timings: { ...T, graceMs: 2_000 },
+      timings: {...T, graceMs: 2_000},
       random: () => 0.5,
       clock: new FakeClock(),
     })
     cA.update(tags(['root', 'ok2', 'u', 'busy1']), true, 'root')
     await drainMicrotasks()
-    assert.deepEqual(cA.lastSnapshot?.partial, { loaded: 2, total: 4 })
+    assert.deepEqual(cA.lastSnapshot?.partial, {loaded: 2, total: 4})
     cA.emit()
     cA.update(tags(['root', 'ok2', 'u', 'busy1']), true, 'ok2')
     await drainMicrotasks()
@@ -427,12 +422,12 @@ describe('production FleetTimelineController behavior parity with verified proto
     const cB = new FleetTimelineController({
       fetchBatch: async req => ({
         members: new Map(req.filter(i => i === 'root').map(i => [i, pairOf(i, 1)])),
-        missing: new Map(req.filter(i => i !== 'root').map(i => [i, { reason: 'busy' as const, retryAfterMs: 50 }])),
+        missing: new Map(req.filter(i => i !== 'root').map(i => [i, {reason: 'busy' as const, retryAfterMs: 50}])),
       }),
       onChange: s => {
         assertSnapshotInvariants(s, 'explicitB')
       },
-      timings: { ...T, graceMs: 2_000 },
+      timings: {...T, graceMs: 2_000},
       random: () => 0.5,
       clock: clockB,
     })
@@ -440,16 +435,16 @@ describe('production FleetTimelineController behavior parity with verified proto
     await drainMicrotasks()
     assert.equal(cB.lastSnapshot?.pending, true)
     await advanceAsync(clockB, 2_100)
-    assert.deepEqual(cB.lastSnapshot?.partial, { loaded: 1, total: 2 })
+    assert.deepEqual(cB.lastSnapshot?.partial, {loaded: 1, total: 2})
     cB.dispose()
 
     const clockD = new FakeClock()
     const cD = new FleetTimelineController({
-      fetchBatch: async req => ({ members: new Map(req.map(id => [id, pairOf(id, 1)])), missing: new Map() }),
+      fetchBatch: async req => ({members: new Map(req.map(id => [id, pairOf(id, 1)])), missing: new Map()}),
       onChange: s => {
         assertSnapshotInvariants(s, 'explicitD')
       },
-      timings: { ...T, graceMs: 2_000 },
+      timings: {...T, graceMs: 2_000},
       random: () => 0.5,
       clock: clockD,
     })
@@ -475,7 +470,7 @@ describe('production controller defensive branches and defaults', () => {
         for (const id of req) {
           if (id !== 'omitted') members.set(id, pairOf(id, 1))
         }
-        return { members, missing: new Map() }
+        return {members, missing: new Map()}
       },
       onChange: () => {},
       timings: DEFAULT_TIMINGS,
@@ -499,7 +494,7 @@ describe('production controller defensive branches and defaults', () => {
     assert.equal(ctrl.debugCycle()?.missing.has('omitted'), true)
     assert.equal(ctrl.debugCycle()?.missing.get('omitted')?.retryAfterMs, 400)
 
-    const ctrl2 = new FleetTimelineController({ fetchBatch: async () => ({ members: new Map(), missing: new Map() }), onChange: () => {}, timings: DEFAULT_TIMINGS, clock })
+    const ctrl2 = new FleetTimelineController({fetchBatch: async () => ({members: new Map(), missing: new Map()}), onChange: () => {}, timings: DEFAULT_TIMINGS, clock})
     ctrl2.update(tags(['a']), true, 'a')
     await drainMicrotasks()
     internalsOf(ctrl2).onTimerWake()
@@ -509,24 +504,24 @@ describe('production controller defensive branches and defaults', () => {
 
   test('stale timer callback ignored; startThrottledFullRefresh activeRound guard; cycle-null onTimerWake; stale chunk reject; aborted non-stale chunk continue; null-cycle merge guards', async () => {
     const clock = new FakeClock()
-    const reqs: { d: ReturnType<typeof deferred<FleetSeriesBatch>>; signal: AbortSignal }[] = []
+    const reqs: {d: ReturnType<typeof deferred<FleetSeriesBatch>>; signal: AbortSignal}[] = []
     const ctrl = new FleetTimelineController({
       fetchBatch: (_req, signal) => {
         const d = deferred<FleetSeriesBatch>()
-        reqs.push({ d, signal })
+        reqs.push({d, signal})
         return d.promise
       },
       onChange: () => {},
-      timings: { ...DEFAULT_TIMINGS, graceMs: 50_000 },
+      timings: {...DEFAULT_TIMINGS, graceMs: 50_000},
       random: () => 0.5,
       clock,
     })
-    ctrl.update(tags(Array.from({ length: 70 }, (_, i) => `id${i}`)), true, 'id0')
+    ctrl.update(tags(Array.from({length: 70}, (_, i) => `id${i}`)), true, 'id0')
     assert.ok(reqs.length >= 2)
 
     internalsOf(ctrl).startThrottledFullRefresh()
     ctrl.update(
-      tags(Array.from({ length: 70 }, (_, i) => `id${i}`)).map(t => (t.id === 'id1' ? { ...t, updatedAt: 999 } : t)),
+      tags(Array.from({length: 70}, (_, i) => `id${i}`)).map(t => (t.id === 'id1' ? {...t, updatedAt: 999} : t)),
       true,
       'id0',
     )
@@ -546,7 +541,7 @@ describe('production controller defensive branches and defaults', () => {
     const savedCycle = i.cycle
     i.cycle = null
     i.onTimerWake()
-    i.mergeChunk(['id0'], { members: new Map(), missing: new Map() })
+    i.mergeChunk(['id0'], {members: new Map(), missing: new Map()})
     i.mergeChunkFailure(['id0'])
     i.cycle = savedCycle
     ctrl.dispose()
@@ -554,7 +549,7 @@ describe('production controller defensive branches and defaults', () => {
 
   test('enabled=false onTimerWake and scheduleNext early return branches', () => {
     const clock = new FakeClock()
-    const ctrl = new FleetTimelineController({ fetchBatch: async () => ({ members: new Map(), missing: new Map() }), onChange: () => {}, timings: DEFAULT_TIMINGS, clock })
+    const ctrl = new FleetTimelineController({fetchBatch: async () => ({members: new Map(), missing: new Map()}), onChange: () => {}, timings: DEFAULT_TIMINGS, clock})
     internalsOf(ctrl).onTimerWake()
     internalsOf(ctrl).scheduleNext()
     ctrl.dispose()
@@ -563,7 +558,7 @@ describe('production controller defensive branches and defaults', () => {
   test('default clock, default timings, default random and default roundWatchdogMs work with real timers', async () => {
     const fullDef = deferred<FleetSnapshotState>()
     const ctrl: FleetTimelineController = new FleetTimelineController({
-      fetchBatch: async req => ({ members: new Map(req.map(id => [id, pairOf(id, 3)])), missing: new Map() }),
+      fetchBatch: async req => ({members: new Map(req.map(id => [id, pairOf(id, 3)])), missing: new Map()}),
       onChange: s => {
         if (!s.pending && !s.failed && s.partial === undefined && s.series.size === 2) fullDef.resolve(s)
       },
@@ -606,7 +601,7 @@ describe('C13 resetToIdle requestIds/targets clear and new requestIdsOf ordering
     const ctrl = new FleetTimelineController({
       fetchBatch: async req => {
         fetches.push([...req])
-        return { members: new Map(req.map(id => [id, pairOf(id, 2)])), missing: new Map() }
+        return {members: new Map(req.map(id => [id, pairOf(id, 2)])), missing: new Map()}
       },
       onChange: s => {
         assertSnapshotInvariants(s, 'resetToIdle')
@@ -663,19 +658,19 @@ describe('exported pure helpers single-file contract', () => {
       unreadableDelayMs(15_000, T, () => 0.5),
       15_000,
     )
-    assert.equal(canBuildChartFor('root', new Map([['root', [{ time: 1, total: 2 }]]])), true)
+    assert.equal(canBuildChartFor('root', new Map([['root', [{time: 1, total: 2}]]])), true)
     assert.equal(canBuildChartFor('root', new Map()), false)
-    assert.equal(canBuildChartFor('', new Map([['', [{ time: 1, total: 2 }]]])), false)
-    assert.equal(hasUnreadableMissing(new Map([['a', { reason: 'busy', retryAfterMs: 100 }]])), false)
-    assert.equal(hasUnreadableMissing(new Map([['a', { reason: 'unreadable', retryAfterMs: 100 }]])), true)
+    assert.equal(canBuildChartFor('', new Map([['', [{time: 1, total: 2}]]])), false)
+    assert.equal(hasUnreadableMissing(new Map([['a', {reason: 'busy', retryAfterMs: 100}]])), false)
+    assert.equal(hasUnreadableMissing(new Map([['a', {reason: 'unreadable', retryAfterMs: 100}]])), true)
     assert.equal(sameStringList(['a', 'b'], ['a', 'b']), true)
     assert.equal(sameStringList(['a'], ['a', 'b']), false)
     assert.equal(sameStringList(['a', 'c'], ['a', 'b']), false)
     assert.equal(targetKeyOf(tags(['b', 'a', 'b'])), 'a\u0001b')
     assert.equal(
       sortedRefreshKeyOf([
-        { id: 'b', updatedAt: 5, detailRev: 2 },
-        { id: 'b', updatedAt: 9 },
+        {id: 'b', updatedAt: 5, detailRev: 2},
+        {id: 'b', updatedAt: 9},
       ]),
       'b@5@2',
     )
@@ -695,10 +690,10 @@ describe('exported pure helpers single-file contract', () => {
     assert.equal(INITIAL_EMPTY_SNAPSHOT.pending, false)
     assert.equal(INITIAL_EMPTY_SNAPSHOT.failed, false)
     assert.equal(INITIAL_EMPTY_SNAPSHOT.partial, undefined)
-    const opts: FleetTimelineControllerOptions = { fetchBatch: async () => ({ members: new Map(), missing: new Map() }), onChange: () => {} }
+    const opts: FleetTimelineControllerOptions = {fetchBatch: async () => ({members: new Map(), missing: new Map()}), onChange: () => {}}
     assert.equal(typeof opts.fetchBatch, 'function')
     assert.equal(typeof opts.onChange, 'function')
-    const partialTimings: FleetTimelineTimings = { ...DEFAULT_TIMINGS }
+    const partialTimings: FleetTimelineTimings = {...DEFAULT_TIMINGS}
     assert.equal(partialTimings.baseRetryMs, T.baseRetryMs)
   })
 })
@@ -718,11 +713,11 @@ describe('empty target sequences and unreadable transport preservation', () => {
                 () => {
                   rej(new Error('aborted by test'))
                 },
-                { once: true },
+                {once: true},
               )
             })
           }
-          return Promise.resolve({ members: new Map(req.map(id => [id, pairOf(id, 2)])), missing: new Map() })
+          return Promise.resolve({members: new Map(req.map(id => [id, pairOf(id, 2)])), missing: new Map()})
         },
         onChange: s => {
           assertSnapshotInvariants(s, 'empty-seq')
@@ -767,14 +762,14 @@ describe('empty target sequences and unreadable transport preservation', () => {
         seenIds.push([...req])
         if (phase === 'fail-transport') throw new Error('simulated network down')
         if (phase === 'initial') {
-          return { members: new Map(req.filter(i => i === 'root').map(i => [i, pairOf(i, 1)])), missing: new Map<string, MissingInfo>([['u', { reason: 'unreadable', retryAfterMs: 90 }]]) }
+          return {members: new Map(req.filter(i => i === 'root').map(i => [i, pairOf(i, 1)])), missing: new Map<string, MissingInfo>([['u', {reason: 'unreadable', retryAfterMs: 90}]])}
         }
-        return { members: new Map(req.map(i => [i, pairOf(i, 4)])), missing: new Map() }
+        return {members: new Map(req.map(i => [i, pairOf(i, 4)])), missing: new Map()}
       },
       onChange: s => {
         assertSnapshotInvariants(s, 'transport-unreadable')
       },
-      timings: { ...T, graceMs: 40, baseRetryMs: 20, maxBusyRetryMs: 100, unreadableRetryMs: 90, maxRetryMs: 300 },
+      timings: {...T, graceMs: 40, baseRetryMs: 20, maxBusyRetryMs: 100, unreadableRetryMs: 90, maxRetryMs: 300},
       random: () => 0.5,
       clock,
     })
@@ -818,28 +813,28 @@ describe('review regressions: non-current order churn and unreadable grace reten
     })
     ctrl.update(
       [
-        { id: 'a', updatedAt: 10 },
-        { id: 'b', updatedAt: 20 },
-        { id: 'c', updatedAt: 30 },
+        {id: 'a', updatedAt: 10},
+        {id: 'b', updatedAt: 20},
+        {id: 'c', updatedAt: 30},
       ],
       true,
       'a',
     )
     await drainMicrotasks()
-    const activeBefore = (ctrl as unknown as { activeRound: unknown }).activeRound
+    const activeBefore = (ctrl as unknown as {activeRound: unknown}).activeRound
     assert.ok(activeBefore !== null)
     assert.equal(calls, 1)
     ctrl.update(
       [
-        { id: 'c', updatedAt: 99 },
-        { id: 'a', updatedAt: 10 },
-        { id: 'b', updatedAt: 20 },
+        {id: 'c', updatedAt: 99},
+        {id: 'a', updatedAt: 10},
+        {id: 'b', updatedAt: 20},
       ],
       true,
       'a',
     )
     await drainMicrotasks()
-    assert.equal((ctrl as unknown as { activeRound: unknown }).activeRound, activeBefore)
+    assert.equal((ctrl as unknown as {activeRound: unknown}).activeRound, activeBefore)
     assert.equal(calls, 1)
     gate.resolve({
       members: new Map([
@@ -864,20 +859,20 @@ describe('review regressions: non-current order churn and unreadable grace reten
     const ctrl = new FleetTimelineController({
       fetchBatch: async () => {
         calls += 1
-        if (calls === 1) return { members: new Map([['b', pairOf('b', 1)]]), missing: new Map([['a', { reason: 'unreadable' as const, retryAfterMs: 15_000 }]]) }
+        if (calls === 1) return {members: new Map([['b', pairOf('b', 1)]]), missing: new Map([['a', {reason: 'unreadable' as const, retryAfterMs: 15_000}]])}
         return second.promise
       },
       onChange: s => {
         snaps.push(s)
       },
-      timings: { ...T, graceMs: 60_000 },
+      timings: {...T, graceMs: 60_000},
       random: () => 0.5,
       clock,
     })
     ctrl.update(
       [
-        { id: 'a', updatedAt: 1 },
-        { id: 'b', updatedAt: 2 },
+        {id: 'a', updatedAt: 1},
+        {id: 'b', updatedAt: 2},
       ],
       true,
       'a',
@@ -896,7 +891,7 @@ describe('review regressions: non-current order churn and unreadable grace reten
       snaps.every(s => !s.pending),
       'known unreadable must prevent reverting to pending skeleton',
     )
-    second.resolve({ members: new Map(), missing: new Map() })
+    second.resolve({members: new Map(), missing: new Map()})
     await drainMicrotasks()
     ctrl.dispose()
   })

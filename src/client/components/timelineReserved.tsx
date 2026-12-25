@@ -1,8 +1,8 @@
-import type { ReactElement, ReactNode } from 'react'
-import type { Category } from '../../shared/types'
-import { CATS } from '../categories'
+import type {ReactElement, ReactNode} from 'react'
+import type {Category} from '../../shared/types'
+import {CATS} from '../categories'
 
-export function TimelineReserved(props: { children: ReactNode; catLabel: (cat: Category | 'system' | 'tools') => string }): ReactElement {
+export function TimelineReserved(props: {children: ReactNode; catLabel: (cat: Category | 'system' | 'tools') => string}): ReactElement {
   return (
     <div className="lc-timeline-lane">
       <div className="lc-timeline-plot">{props.children}</div>
@@ -15,7 +15,7 @@ export function TimelineReserved(props: { children: ReactNode; catLabel: (cat: C
         <div className="lc-legend">
           {CATS.map(c => (
             <span key={c.key} className="lc-chip">
-              <i style={{ background: c.color }} />
+              <i style={{background: c.color}} />
               <span className="lc-chip-label">{props.catLabel(c.key)}</span>
               <span className="lc-chip-nums" />
             </span>

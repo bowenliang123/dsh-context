@@ -19,4 +19,4 @@ export const DICT_JA = ja satisfies Record<DictKey, string>
 export const DICT_PT = pt satisfies Record<DictKey, string>
 export const DICT_RU = ru satisfies Record<DictKey, string>
 
-export const DICTS = { de: DICT_DE, en: DICT_EN, es: DICT_ES, fr: DICT_FR, ja: DICT_JA, pt: DICT_PT, ru: DICT_RU, zh: DICT_ZH }
+export const DICTS = {de: DICT_DE, en: DICT_EN, es: DICT_ES, fr: DICT_FR, ja: DICT_JA, pt: DICT_PT, ru: DICT_RU, zh: DICT_ZH}

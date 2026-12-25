@@ -1,12 +1,12 @@
 // @vitest-environment node
 
 import assert from 'node:assert/strict'
-import { afterEach, describe, test, vi } from 'vitest'
-import type { HistoryFetcher } from '../../src/client/timelineSource'
-import type { ContextTimelineDetail, HistoryPage } from '../../src/shared/types'
-import { core, head, storeOf } from './helpers/factsFixtures'
-import { historyPagesOf, historyStoreOf, injectEvent, node, pageOf, request as hRequest } from './helpers/historyFixtures'
-import { until } from './helpers/kit'
+import {afterEach, describe, test, vi} from 'vitest'
+import type {HistoryFetcher} from '../../src/client/timelineSource'
+import type {ContextTimelineDetail, HistoryPage} from '../../src/shared/types'
+import {core, head, storeOf} from './helpers/factsFixtures'
+import {historyPagesOf, historyStoreOf, injectEvent, node, pageOf, request as hRequest} from './helpers/historyFixtures'
+import {until} from './helpers/kit'
 
 describe('DetailStore refresh cascade convergence', () => {
   afterEach(() => {
@@ -32,7 +32,7 @@ describe('DetailStore refresh cascade convergence', () => {
       inFlightReq--
       return pageOf('requests', [hRequest(callRev)], callRev)
     }
-    const store = historyStoreOf(pages, { rev: () => rev, core: async () => ({ rev, live: true, parts: { head: head(rev), series: [hRequest(rev)] } }) })
+    const store = historyStoreOf(pages, {rev: () => rev, core: async () => ({rev, live: true, parts: {head: head(rev), series: [hRequest(rev)]}})})
     store.subscribe(() => {
       store.ensureHistory()
     })
@@ -62,10 +62,10 @@ describe('DetailStore refresh cascade convergence', () => {
       if (part === 'events') return pageOf('events', [injectEvent(rev)], rev)
       if (rev === 1) return pageOf('requests', [hRequest(1)], 1)
       staleRounds++
-      if (staleRounds <= 5) return { ...pageOf('requests', [hRequest(1)], rev - 1), total: 2 }
-      return { ...pageOf('requests', [hRequest(1), hRequest(2)], rev), total: 2 }
+      if (staleRounds <= 5) return {...pageOf('requests', [hRequest(1)], rev - 1), total: 2}
+      return {...pageOf('requests', [hRequest(1), hRequest(2)], rev), total: 2}
     }
-    const store = historyStoreOf(history, { rev: () => rev, core: async () => ({ rev, live: true, parts: { head: head(rev), series: [hRequest(rev)] } }) })
+    const store = historyStoreOf(history, {rev: () => rev, core: async () => ({rev, live: true, parts: {head: head(rev), series: [hRequest(rev)]}})})
     store.subscribe(() => {
       store.ensureHistory()
     })
@@ -83,18 +83,18 @@ describe('DetailStore refresh cascade convergence', () => {
     let rev = 1
     const sharedHead = head(1)
     const pages = historyPagesOf(
-      { requests: () => [hRequest(1)], events: () => [injectEvent(1)], nodes: () => [node(1), node(2)], archive: () => [node(9)], files: () => [], spans: () => [] },
+      {requests: () => [hRequest(1)], events: () => [injectEvent(1)], nodes: () => [node(1), node(2)], archive: () => [node(9)], files: () => [], spans: () => []},
       () => rev,
     )
     const store = historyStoreOf(
       async (part, cursor, limit, knownTotal) => {
         const page = await pages(part, cursor, limit)
         if (page !== null && knownTotal !== undefined && (part === 'archive' || part === 'nodes') && page.total === knownTotal) {
-          return { ...page, rows: [] }
+          return {...page, rows: []}
         }
         return page
       },
-      { rev: () => rev, core: async () => ({ rev, live: true, parts: { head: { ...sharedHead, detailRev: rev }, series: [hRequest(1)] } }) },
+      {rev: () => rev, core: async () => ({rev, live: true, parts: {head: {...sharedHead, detailRev: rev}, series: [hRequest(1)]}})},
     )
     const notified: (ContextTimelineDetail | null)[] = []
     store.subscribe(() => {
@@ -152,8 +152,8 @@ describe('DetailStore refresh cascade convergence', () => {
   test('a history commit with unchanged requests still refreshes changed collections', async () => {
     let rev = 1
     const store = historyStoreOf(
-      historyPagesOf({ requests: () => [hRequest(1)], events: () => [injectEvent(1)], nodes: current => (current === 1 ? [node(1)] : [node(1), node(2)]), archive: () => [] }, () => rev),
-      { rev: () => rev, core: async () => ({ rev, live: true, parts: { head: head(rev), series: [hRequest(1)] } }) },
+      historyPagesOf({requests: () => [hRequest(1)], events: () => [injectEvent(1)], nodes: current => (current === 1 ? [node(1)] : [node(1), node(2)]), archive: () => []}, () => rev),
+      {rev: () => rev, core: async () => ({rev, live: true, parts: {head: head(rev), series: [hRequest(1)]}})},
     )
     store.subscribe(() => {
       store.ensureHistory()
@@ -190,7 +190,7 @@ describe('DetailStore refresh cascade convergence', () => {
       })
       return pageOf('requests', [hRequest(pageRev === rev ? 2 : 1)], pageRev)
     }
-    const store = historyStoreOf(history, { rev: () => rev, core: async () => ({ rev, live: true, parts: { head: head(rev), series: [hRequest(rev)] } }) })
+    const store = historyStoreOf(history, {rev: () => rev, core: async () => ({rev, live: true, parts: {head: head(rev), series: [hRequest(rev)]}})})
     store.subscribe(() => {
       store.ensureHistory()
     })
@@ -231,7 +231,7 @@ describe('DetailStore refresh cascade convergence', () => {
         if (part === 'events') return pageOf('events', [injectEvent(newWalkEvents ? 99 : 1)], pageRev)
         return pageOf('requests', [hRequest(1)], pageRev)
       }
-      const store = historyStoreOf(history, { rev: () => rev })
+      const store = historyStoreOf(history, {rev: () => rev})
       let off = store.subscribe(() => {
         store.ensureHistory()
       })
@@ -278,7 +278,7 @@ describe('DetailStore refresh cascade convergence', () => {
       async () => core(rev),
       async part => {
         partCalls.push(part)
-        return { rev, parts: { commands: { commands: [], commandStats: { runs: 0, failed: 0, ms: 0, bg: 0 } } } }
+        return {rev, parts: {commands: {commands: [], commandStats: {runs: 0, failed: 0, ms: 0, bg: 0}}}}
       },
     )
     const off = store.subscribe(() => {})
@@ -296,6 +296,6 @@ describe('DetailStore refresh cascade convergence', () => {
   })
 })
 
-function hasSeq(rows: readonly { seq: number }[] | undefined, seq: number): boolean {
+function hasSeq(rows: readonly {seq: number}[] | undefined, seq: number): boolean {
   return rows?.some(row => row.seq === seq) ?? false
 }

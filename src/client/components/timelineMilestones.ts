@@ -1,9 +1,9 @@
-import { milestoneKindOf, type MilestoneKind } from '../../shared/milestones'
-import type { ContextEventRecord, RequestRecord } from '../../shared/types'
-import { boundaryIndex } from './timelineModel'
-import { BAR_GAP, BAR_W } from './timelineWindow'
+import {milestoneKindOf, type MilestoneKind} from '../../shared/milestones'
+import type {ContextEventRecord, RequestRecord} from '../../shared/types'
+import {boundaryIndex} from './timelineModel'
+import {BAR_GAP, BAR_W} from './timelineWindow'
 
-export { milestoneKindOf, type MilestoneKind } from '../../shared/milestones'
+export {milestoneKindOf, type MilestoneKind} from '../../shared/milestones'
 
 export const MILESTONE_PRIORITY: Record<MilestoneKind, number> = {
   compaction: 0,
@@ -92,21 +92,21 @@ export function eventTargetIndex(requests: RequestRecord[], ev: ContextEventReco
   return boundaryIndex(requests, ev.seq)
 }
 
-export function metricPeaksOf(requests: RequestRecord[]): { longest: Peak | null; growth: Peak | null } {
+export function metricPeaksOf(requests: RequestRecord[]): {longest: Peak | null; growth: Peak | null} {
   let longest: Peak | null = null
   let growth: Peak | null = null
   let prev: number | null = null
   for (let i = 0; i < requests.length; i++) {
     const req = requests[i]
     const activeMs = req.activeMs ?? 0
-    if (activeMs > 0 && (longest === null || activeMs > longest.value)) longest = { idx: i, value: activeMs }
+    if (activeMs > 0 && (longest === null || activeMs > longest.value)) longest = {idx: i, value: activeMs}
     if (prev !== null) {
       const delta = req.total - prev
-      if (delta > 0 && (growth === null || delta > growth.value)) growth = { idx: i, value: delta }
+      if (delta > 0 && (growth === null || delta > growth.value)) growth = {idx: i, value: delta}
     }
     prev = req.total
   }
-  return { longest, growth }
+  return {longest, growth}
 }
 
 export function milestonesOf(requests: RequestRecord[], events: ContextEventRecord[], granularity: 'step' | 'turn'): MilestoneGroup[] {
@@ -116,7 +116,7 @@ export function milestonesOf(requests: RequestRecord[], events: ContextEventReco
     const key = (anchor === 'bar' ? 'm:' : 'b:') + String(idx)
     const hit = groups.get(key)
     if (hit !== undefined) return hit
-    const group: MilestoneGroup = { key, targetIdx: idx, targetSeq: target.seq, targetTurn: typeof target.turn === 'number' ? target.turn : null, anchor, leadKind: kind, entries: [] }
+    const group: MilestoneGroup = {key, targetIdx: idx, targetSeq: target.seq, targetTurn: typeof target.turn === 'number' ? target.turn : null, anchor, leadKind: kind, entries: []}
     groups.set(key, group)
     return group
   }
@@ -128,7 +128,7 @@ export function milestonesOf(requests: RequestRecord[], events: ContextEventReco
     const group = groupAt(idx, 'boundary', kind)
     let entry = group.entries.find((item): item is MilestoneEventEntry => !isMetricEntry(item) && item.kind === kind)
     if (entry === undefined) {
-      entry = { kind, events: [] }
+      entry = {kind, events: []}
       group.entries.push(entry)
     }
     entry.events.push(ev)
@@ -137,7 +137,7 @@ export function milestonesOf(requests: RequestRecord[], events: ContextEventReco
   const addMetric = (peak: Peak | null, kind: 'longest' | 'growth'): void => {
     if (peak === null) return
     const group = groupAt(peak.idx, 'bar', kind)
-    group.entries.push({ kind, value: peak.value })
+    group.entries.push({kind, value: peak.value})
   }
   addMetric(peaks.longest, 'longest')
   addMetric(peaks.growth, 'growth')
@@ -175,7 +175,7 @@ export function bandItemsOf(groups: MilestoneGroup[], geometry: MilestoneGeometr
     const local = group.targetIdx - geometry.shownFrom
     const base = geometry.leftPad + (geometry.leftPad > 0 ? BAR_GAP : 0)
     const x = base + local * pitch + (group.anchor === 'bar' ? BAR_W / 2 : -BAR_GAP / 2)
-    items.push({ key: group.key, x, maxIcons: 3, group, ...(x < MS_HEAD_PAD ? { align: 'start' as const } : {}) })
+    items.push({key: group.key, x, maxIcons: 3, group, ...(x < MS_HEAD_PAD ? {align: 'start' as const} : {})})
   }
   items.sort((a, b) => a.x - b.x)
   const packed = packNearby(items)
@@ -193,7 +193,7 @@ function mergeCluster(members: MilestoneGroup[]): MilestoneGroup {
     for (const entry of group.entries) {
       const hit = byKind.get(entry.kind)
       if (hit === undefined) {
-        const copy: MilestoneEntry = isMetricEntry(entry) ? { kind: entry.kind, value: entry.value } : { kind: entry.kind, events: [...entry.events] }
+        const copy: MilestoneEntry = isMetricEntry(entry) ? {kind: entry.kind, value: entry.value} : {kind: entry.kind, events: [...entry.events]}
         byKind.set(entry.kind, copy)
         owner.set(entry.kind, group)
         entries.push(copy)
@@ -237,7 +237,7 @@ function packNearby(items: MilestoneBandItem[]): MilestoneBandItem[] {
     }
     const group = mergeCluster([prev.group, item.group])
     const owner = group.targetIdx === item.group.targetIdx ? item : prev
-    packed[packed.length - 1] = { key: group.key, x: owner.x, maxIcons: 3, group, ...(owner.align !== undefined ? { align: owner.align } : {}) }
+    packed[packed.length - 1] = {key: group.key, x: owner.x, maxIcons: 3, group, ...(owner.align !== undefined ? {align: owner.align} : {})}
   }
   return packed
 }
@@ -248,21 +248,21 @@ export function fitBandItemsOf(groups: MilestoneGroup[], width: number, denomina
   const placed = mergeSameTarget(groups)
     .map(group => {
       const fraction = (group.targetIdx + (group.anchor === 'bar' ? 0 : -0.5)) / span
-      return { group, x: Math.min(width, Math.max(0, fraction * width)) }
+      return {group, x: Math.min(width, Math.max(0, fraction * width))}
     })
     .sort((a, b) => a.x - b.x)
-  const buckets: { members: MilestoneGroup[]; from: number; to: number }[] = []
+  const buckets: {members: MilestoneGroup[]; from: number; to: number}[] = []
   for (const item of placed) {
     const last = buckets.length > 0 ? buckets[buckets.length - 1] : null
     if (last !== null && item.x - last.to < FIT_CLUSTER_PX) {
       last.members.push(item.group)
       last.to = item.x
-    } else buckets.push({ members: [item.group], from: item.x, to: item.x })
+    } else buckets.push({members: [item.group], from: item.x, to: item.x})
   }
   const items: MilestoneBandItem[] = buckets.map(bucket => {
     const group = bucket.members.length === 1 ? bucket.members[0] : mergeCluster(bucket.members)
     const x = (bucket.from + bucket.to) / 2
-    return { key: group.key, x, maxIcons: 3, group, ...(x < MS_HEAD_PAD ? { align: 'start' as const } : x > width - MS_HEAD_PAD ? { align: 'end' as const } : {}) }
+    return {key: group.key, x, maxIcons: 3, group, ...(x < MS_HEAD_PAD ? {align: 'start' as const} : x > width - MS_HEAD_PAD ? {align: 'end' as const} : {})}
   })
   setIconCapacity(items)
   return items

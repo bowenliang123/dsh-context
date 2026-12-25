@@ -1,4 +1,4 @@
-import { wheelDeltaPx } from '../wheel'
+import {wheelDeltaPx} from '../wheel'
 
 export const ZOOM_FIT = 1
 export const ZOOM_CAP_FLOOR = 2
@@ -25,7 +25,7 @@ export function clampZoom(zoom: number, maxZoom: number): number {
 }
 
 export function zoomAnchorOf(scrollLeft: number, vx: number, contentWidth: number): ZoomAnchor {
-  return { frac: Math.min(1, Math.max(0, (scrollLeft + vx) / Math.max(1, contentWidth))), vx }
+  return {frac: Math.min(1, Math.max(0, (scrollLeft + vx) / Math.max(1, contentWidth))), vx}
 }
 
 export function anchoredScrollLeft(anchor: ZoomAnchor, contentWidth: number, paneWidth: number): number {

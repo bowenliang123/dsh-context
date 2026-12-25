@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 import assert from 'node:assert/strict'
-import { createElement as h } from 'react'
-import { describe, test } from 'vitest'
-import { type ContextBrowserProps } from '../../../src/client/components/browser'
-import { type ConversationNodeLike, type ImageLoader } from '../../../src/client/services'
-import { type ContextHeaders } from '../../../src/shared/types'
+import {createElement as h} from 'react'
+import {describe, test} from 'vitest'
+import {type ContextBrowserProps} from '../../../src/client/components/browser'
+import {type ConversationNodeLike, type ImageLoader} from '../../../src/client/services'
+import {type ContextHeaders} from '../../../src/shared/types'
 import {
   click,
   flush,
@@ -22,7 +22,7 @@ import {
   assertElementAttribute,
   assertArrayIncludesAll,
 } from '../helpers/kit'
-import { Browser, catRow, elemRows, filterStat, kit, props, tl, typeToolSearch } from './browserHarness'
+import {Browser, catRow, elemRows, filterStat, kit, props, tl, typeToolSearch} from './browserHarness'
 
 describe('browserMessageCategories', () => {
   describe('ContextBrowser message categories', () => {
@@ -31,80 +31,80 @@ describe('browserMessageCategories', () => {
         kind: 'user',
         seq: 1,
         content: [
-          { type: 'image', attachment: { attachmentId: 'a1', name: 'one.png', bytes: 2048, width: 100, height: 50 } },
-          { type: 'image', attachment: { attachmentId: 'a2' } },
-          { type: 'text', text: 'with images' },
+          {type: 'image', attachment: {attachmentId: 'a1', name: 'one.png', bytes: 2048, width: 100, height: 50}},
+          {type: 'image', attachment: {attachmentId: 'a2'}},
+          {type: 'text', text: 'with images'},
         ],
       },
       {
         kind: 'user',
         seq: 2,
         content: [
-          { type: 'text', text: 'one pic' },
-          { kind: 'image', attachment: { attachmentId: 'a3' } },
+          {type: 'text', text: 'one pic'},
+          {kind: 'image', attachment: {attachmentId: 'a3'}},
         ],
       },
-      { kind: 'user', seq: 5 },
+      {kind: 'user', seq: 5},
       {
         kind: 'assistant',
         seq: 68,
         blocks: [
-          { kind: 'text', text: 'final answer' },
-          { type: 'reasoning', text: 'thinking hard' },
-          { kind: 'tool-call', name: 'bash', argsRaw: '{"command":"ls","timeout":30,"opts":{"a":1}}' },
-          { kind: 'tool-call', name: 'broken', argsRaw: 'not json' },
-          { type: 'tool-call', arguments: '{"file_path":"x.ts"}' },
-          { kind: 'tool-call', name: 'noargs' },
+          {kind: 'text', text: 'final answer'},
+          {type: 'reasoning', text: 'thinking hard'},
+          {kind: 'tool-call', name: 'bash', argsRaw: '{"command":"ls","timeout":30,"opts":{"a":1}}'},
+          {kind: 'tool-call', name: 'broken', argsRaw: 'not json'},
+          {type: 'tool-call', arguments: '{"file_path":"x.ts"}'},
+          {kind: 'tool-call', name: 'noargs'},
           {
             type: 'tool-result',
             content: [
-              { type: 'text', text: 'inner result' },
-              { type: 'image', attachment: { attachmentId: 'b1' } },
+              {type: 'text', text: 'inner result'},
+              {type: 'image', attachment: {attachmentId: 'b1'}},
             ],
           },
-          { type: 'tool-result', content: 'not-an-array' },
-          { kind: 'image', attachment: { attachmentId: 'b2', name: 'pic.png', bytes: 4096, width: 640, height: 480 } },
-          { type: 'mystery', foo: 1 },
-          { type: 'text', text: 42 },
-          { kind: 'reasoning', text: 42 },
+          {type: 'tool-result', content: 'not-an-array'},
+          {kind: 'image', attachment: {attachmentId: 'b2', name: 'pic.png', bytes: 4096, width: 640, height: 480}},
+          {type: 'mystery', foo: 1},
+          {type: 'text', text: 42},
+          {kind: 'reasoning', text: 42},
           'plain string block',
-          { foo: 'bar' },
+          {foo: 'bar'},
         ],
       },
-      { kind: 'assistant', seq: 67, content: [{ type: 'text', text: 'legacy body' }] },
-      { kind: 'assistant', seq: 62, blocks: [{ kind: 'tool-call', name: 'write', argsRaw: '{"file_path":"a.ts"}' }] },
-      { kind: 'assistant', seq: 63, blocks: [{ kind: 'tool-call', name: 'read', argsRaw: '{}' }] },
-      { kind: 'assistant', seq: 64, blocks: [{ kind: 'tool-call', name: 'edit', argsRaw: '{"path":"b.ts"}' }] },
-      { kind: 'compaction', seq: 70, summary: 'SUMMARY BODY' },
-      { kind: 'compaction', seq: 71, summary: null },
-      { kind: 'compaction', seq: 72, summary: '' },
-      { kind: 'user', seq: 54, content: [{ type: 'text', text: 'relay body full' }] },
+      {kind: 'assistant', seq: 67, content: [{type: 'text', text: 'legacy body'}]},
+      {kind: 'assistant', seq: 62, blocks: [{kind: 'tool-call', name: 'write', argsRaw: '{"file_path":"a.ts"}'}]},
+      {kind: 'assistant', seq: 63, blocks: [{kind: 'tool-call', name: 'read', argsRaw: '{}'}]},
+      {kind: 'assistant', seq: 64, blocks: [{kind: 'tool-call', name: 'edit', argsRaw: '{"path":"b.ts"}'}]},
+      {kind: 'compaction', seq: 70, summary: 'SUMMARY BODY'},
+      {kind: 'compaction', seq: 71, summary: null},
+      {kind: 'compaction', seq: 72, summary: ''},
+      {kind: 'user', seq: 54, content: [{type: 'text', text: 'relay body full'}]},
     ]
 
     const data = tl({
-      current: { system: 0, tools: 0, user: 40, inject: 20, skill: 0, assistant: 60, tool: 30, total: 150 },
+      current: {system: 0, tools: 0, user: 40, inject: 20, skill: 0, assistant: 60, tool: 30, total: 150},
       nodes: [
-        surfaceNode({ seq: 1, tokens: 10, text: 'with images', time: 100 }),
-        surfaceNode({ seq: 2, tokens: 9, text: 'one pic', time: 200 }),
-        surfaceNode({ seq: 3, tokens: 5, text: 'fallback text', time: 300 }),
-        surfaceNode({ seq: 4, tokens: 4, text: '', time: 400 }),
-        surfaceNode({ seq: 5, tokens: 4, text: 'no content array', time: 500 }),
-        surfaceNode({ seq: 50, cat: 'inject', tokens: 5, form: 'snapshot', text: 'state' }),
-        surfaceNode({ seq: 51, cat: 'inject', tokens: 5, form: 'notice', text: 'heads up' }),
-        surfaceNode({ seq: 55, cat: 'inject', tokens: 5, form: 'notice', text: '' }),
-        surfaceNode({ seq: 56, cat: 'inject', tokens: 5, text: 'no form' }),
-        surfaceNode({ seq: 54, cat: 'inject', tokens: 5, form: 'relay', text: 'relay body' }),
-        surfaceNode({ seq: 61, cat: 'assistant', tokens: 8, calls: ['bash', 'write'], text: 'done all' }),
-        surfaceNode({ seq: 62, cat: 'assistant', tokens: 8, calls: ['write'] }),
-        surfaceNode({ seq: 63, cat: 'assistant', tokens: 8, calls: ['read'] }),
-        surfaceNode({ seq: 64, cat: 'assistant', tokens: 8 }),
-        surfaceNode({ seq: 65, cat: 'assistant', tokens: 8 }),
-        surfaceNode({ seq: 66, cat: 'assistant', tokens: 8, calls: [], text: 'plain text' }),
-        surfaceNode({ seq: 67, cat: 'assistant', tokens: 8, text: 'legacy' }),
-        surfaceNode({ seq: 68, cat: 'assistant', tokens: 20, text: 'full cascade' }),
-        surfaceNode({ seq: 70, tokens: 6, text: 'summary node' }),
-        surfaceNode({ seq: 71, tokens: 6, text: '' }),
-        surfaceNode({ seq: 72, tokens: 6, text: 'empty summary' }),
+        surfaceNode({seq: 1, tokens: 10, text: 'with images', time: 100}),
+        surfaceNode({seq: 2, tokens: 9, text: 'one pic', time: 200}),
+        surfaceNode({seq: 3, tokens: 5, text: 'fallback text', time: 300}),
+        surfaceNode({seq: 4, tokens: 4, text: '', time: 400}),
+        surfaceNode({seq: 5, tokens: 4, text: 'no content array', time: 500}),
+        surfaceNode({seq: 50, cat: 'inject', tokens: 5, form: 'snapshot', text: 'state'}),
+        surfaceNode({seq: 51, cat: 'inject', tokens: 5, form: 'notice', text: 'heads up'}),
+        surfaceNode({seq: 55, cat: 'inject', tokens: 5, form: 'notice', text: ''}),
+        surfaceNode({seq: 56, cat: 'inject', tokens: 5, text: 'no form'}),
+        surfaceNode({seq: 54, cat: 'inject', tokens: 5, form: 'relay', text: 'relay body'}),
+        surfaceNode({seq: 61, cat: 'assistant', tokens: 8, calls: ['bash', 'write'], text: 'done all'}),
+        surfaceNode({seq: 62, cat: 'assistant', tokens: 8, calls: ['write']}),
+        surfaceNode({seq: 63, cat: 'assistant', tokens: 8, calls: ['read']}),
+        surfaceNode({seq: 64, cat: 'assistant', tokens: 8}),
+        surfaceNode({seq: 65, cat: 'assistant', tokens: 8}),
+        surfaceNode({seq: 66, cat: 'assistant', tokens: 8, calls: [], text: 'plain text'}),
+        surfaceNode({seq: 67, cat: 'assistant', tokens: 8, text: 'legacy'}),
+        surfaceNode({seq: 68, cat: 'assistant', tokens: 20, text: 'full cascade'}),
+        surfaceNode({seq: 70, tokens: 6, text: 'summary node'}),
+        surfaceNode({seq: 71, tokens: 6, text: ''}),
+        surfaceNode({seq: 72, tokens: 6, text: 'empty summary'}),
       ],
     })
 
@@ -113,7 +113,7 @@ describe('browserMessageCategories', () => {
       return `blob:${att.attachmentId}`
     }
 
-    const mountBrowser = async (over: Partial<ContextBrowserProps> = {}) => mount(h(Browser, props({ data, convNodes, loadImage, ...over })))
+    const mountBrowser = async (over: Partial<ContextBrowserProps> = {}) => mount(h(Browser, props({data, convNodes, loadImage, ...over})))
 
     test('user rows: image chips on collapsed rows, join content, fallbacks', async () => {
       const m = await mountBrowser()
@@ -158,7 +158,7 @@ describe('browserMessageCategories', () => {
       assert.ok(text(content).includes('outside the loaded message window'))
       await m.unmount()
 
-      const noLoader = await mountBrowser({ loadImage: undefined })
+      const noLoader = await mountBrowser({loadImage: undefined})
       await click(catRow(noLoader, 'user'))
       await click(elemRows(noLoader).find(r => text(r).includes('one pic')) as HTMLElement)
       assertElementCount(noLoader.container, '.lc-att-ph', 1, 'no loader → placeholder')
@@ -166,11 +166,8 @@ describe('browserMessageCategories', () => {
     })
 
     test('a single-node category opens its node with the category', async () => {
-      const solo = tl({
-        current: { system: 0, tools: 0, user: 10, inject: 0, skill: 0, assistant: 0, tool: 0, total: 10 },
-        nodes: [surfaceNode({ seq: 1, tokens: 10, text: 'only message', time: 100 })],
-      })
-      const m = await mount(h(Browser, props({ data: solo, convNodes: [{ kind: 'user', seq: 1, content: [{ type: 'text', text: 'only message' }] }] })))
+      const solo = tl({current: {system: 0, tools: 0, user: 10, inject: 0, skill: 0, assistant: 0, tool: 0, total: 10}, nodes: [surfaceNode({seq: 1, tokens: 10, text: 'only message', time: 100})]})
+      const m = await mount(h(Browser, props({data: solo, convNodes: [{kind: 'user', seq: 1, content: [{type: 'text', text: 'only message'}]}]})))
       await click(catRow(m, 'user'))
       assert.equal(elemRows(m).length, 1)
       assertElementCount(m.container, '.lc-br-content', 1, 'the lone node is already expanded')
@@ -181,14 +178,14 @@ describe('browserMessageCategories', () => {
     test('node previews display workspace-rooted call arguments relative to the workspace', async () => {
       const ws = 'C:\\Users\\Administrator\\dev\\dsh-context'
       const data = tl({
-        current: { system: 0, tools: 8, user: 0, inject: 0, skill: 0, assistant: 8, tool: 0, total: 16 },
-        nodes: [surfaceNode({ seq: 1, cat: 'assistant', tokens: 8, calls: ['write'] }), surfaceNode({ seq: 2, cat: 'tool', tokens: 8, tool: 'read' })],
+        current: {system: 0, tools: 8, user: 0, inject: 0, skill: 0, assistant: 8, tool: 0, total: 16},
+        nodes: [surfaceNode({seq: 1, cat: 'assistant', tokens: 8, calls: ['write']}), surfaceNode({seq: 2, cat: 'tool', tokens: 8, tool: 'read'})],
       })
       const nodes: ConversationNodeLike[] = [
-        { kind: 'assistant', seq: 1, blocks: [{ kind: 'tool-call', name: 'write', argsRaw: JSON.stringify({ file_path: `${ws}\\src\\a.ts` }) }] },
-        { kind: 'tool-result', seq: 2, call: { name: 'read', argsRaw: JSON.stringify({ file_path: `${ws}\\.tmp\\read.jsonl` }) } },
+        {kind: 'assistant', seq: 1, blocks: [{kind: 'tool-call', name: 'write', argsRaw: JSON.stringify({file_path: `${ws}\\src\\a.ts`})}]},
+        {kind: 'tool-result', seq: 2, call: {name: 'read', argsRaw: JSON.stringify({file_path: `${ws}\\.tmp\\read.jsonl`})}},
       ]
-      const m = await mount(h(Browser, props({ data, convNodes: nodes, workspace: ws })))
+      const m = await mount(h(Browser, props({data, convNodes: nodes, workspace: ws})))
       await click(catRow(m, 'assistant'))
       assertElementText(elemRows(m)[0], '.lc-br-preview', 'src\\a.ts')
       await click(catRow(m, 'tool'))
@@ -311,21 +308,21 @@ describe('browserMessageCategories', () => {
 
     test('the Answer kind follows the fold-stamped reply text, never a blank join text block', async () => {
       const data = tl({
-        current: { system: 0, tools: 0, user: 0, inject: 0, skill: 0, assistant: 16, tool: 0, total: 16 },
-        nodes: [surfaceNode({ seq: 2, cat: 'assistant', tokens: 8, calls: ['bash'] }), surfaceNode({ seq: 3, cat: 'assistant', tokens: 8, text: 'real reply' })],
+        current: {system: 0, tools: 0, user: 0, inject: 0, skill: 0, assistant: 16, tool: 0, total: 16},
+        nodes: [surfaceNode({seq: 2, cat: 'assistant', tokens: 8, calls: ['bash']}), surfaceNode({seq: 3, cat: 'assistant', tokens: 8, text: 'real reply'})],
       })
       const blankTextConvNodes: ConversationNodeLike[] = [
         {
           kind: 'assistant',
           seq: 2,
           blocks: [
-            { kind: 'text', text: '\n\n' },
-            { kind: 'tool-call', name: 'bash', argsRaw: '{}' },
+            {kind: 'text', text: '\n\n'},
+            {kind: 'tool-call', name: 'bash', argsRaw: '{}'},
           ],
         },
-        { kind: 'assistant', seq: 3, blocks: [{ kind: 'text', text: 'real reply' }] },
+        {kind: 'assistant', seq: 3, blocks: [{kind: 'text', text: 'real reply'}]},
       ]
-      const m = await mount(h(Browser, props({ data, convNodes: blankTextConvNodes })))
+      const m = await mount(h(Browser, props({data, convNodes: blankTextConvNodes})))
       await click(catRow(m, 'assistant'))
       const chips = () => queryAll<HTMLButtonElement>(m.container, '.lc-br-toolctl .lc-gran-btn')
       assert.deepEqual(
@@ -348,13 +345,13 @@ describe('browserMessageCategories', () => {
             time: 1,
             systemTokens: 3,
             tools: [
-              { name: 'bash', tokens: 5 },
-              { name: 'write', tokens: 3 },
+              {name: 'bash', tokens: 5},
+              {name: 'write', tokens: 3},
             ],
           },
         ],
       }
-      const m = await mountBrowser({ headers })
+      const m = await mountBrowser({headers})
       await click(catRow(m, 'assistant'))
       const crumbRow = elemRows(m).find(r => text(r).includes('done all')) as HTMLElement
       await click(query(crumbRow, '.lc-br-tag'))
@@ -433,17 +430,17 @@ describe('browserMessageCategories', () => {
             time: 1,
             systemTokens: 3,
             tools: [
-              { name: 'bash', tokens: 5 },
-              { name: 'write', tokens: 3 },
+              {name: 'bash', tokens: 5},
+              {name: 'write', tokens: 3},
             ],
           },
         ],
       }
       const repeated = tl({
-        current: { system: 0, tools: 0, user: 0, inject: 0, skill: 0, assistant: 8, tool: 0, total: 8 },
-        nodes: [surfaceNode({ seq: 2, cat: 'assistant', tokens: 8, calls: ['bash', 'write', 'bash', 'bash'] })],
+        current: {system: 0, tools: 0, user: 0, inject: 0, skill: 0, assistant: 8, tool: 0, total: 8},
+        nodes: [surfaceNode({seq: 2, cat: 'assistant', tokens: 8, calls: ['bash', 'write', 'bash', 'bash']})],
       })
-      const folded = await mount(h(Browser, props({ data: repeated, headers })))
+      const folded = await mount(h(Browser, props({data: repeated, headers})))
       await click(catRow(folded, 'assistant'))
       assertElementTexts(elemRows(folded)[0], '.lc-br-tag', ['bash ×3', 'write'])
       await folded.unmount()
@@ -466,8 +463,8 @@ describe('browserMessageCategories', () => {
     })
 
     test('a loaded node with an empty content array shows the fallback note', async () => {
-      const data = tl({ current: { system: 0, tools: 0, user: 10, inject: 0, skill: 0, assistant: 0, tool: 0, total: 10 }, nodes: [surfaceNode({ seq: 1, tokens: 10, text: 'empty body' })] })
-      const m = await mount(h(Browser, props({ data, convNodes: [{ kind: 'user', seq: 1, content: [] }] })))
+      const data = tl({current: {system: 0, tools: 0, user: 10, inject: 0, skill: 0, assistant: 0, tool: 0, total: 10}, nodes: [surfaceNode({seq: 1, tokens: 10, text: 'empty body'})]})
+      const m = await mount(h(Browser, props({data, convNodes: [{kind: 'user', seq: 1, content: []}]})))
       await click(catRow(m, 'user'))
       assert.equal(text(query(m.container, '.lc-br-content')), kit.t('browser.noContent'))
       await m.unmount()
@@ -494,16 +491,16 @@ describe('browserMessageCategories', () => {
 
     test('inject rows label the fold-stamped source identity; the folded text stays filterable', async () => {
       const data = tl({
-        current: { system: 0, tools: 0, user: 0, inject: 45, skill: 0, assistant: 0, tool: 0, total: 45 },
+        current: {system: 0, tools: 0, user: 0, inject: 45, skill: 0, assistant: 0, tool: 0, total: 45},
         nodes: [
-          surfaceNode({ seq: 50, cat: 'inject', tokens: 9, form: 'snapshot', name: '@deepseek-ai/dsh-system-prompt', text: 'policy sections' }),
-          surfaceNode({ seq: 51, cat: 'inject', tokens: 9, form: 'instructions', name: 'AGENTS.md', text: '<system-reminder> instructions' }),
-          surfaceNode({ seq: 52, cat: 'inject', tokens: 9, form: 'snapshot', text: 'state' }),
-          surfaceNode({ seq: 53, cat: 'inject', tokens: 9, name: 42 as never, text: 'drift body' }),
-          surfaceNode({ seq: 54, cat: 'inject', tokens: 9, name: '', text: 'empty body' }),
+          surfaceNode({seq: 50, cat: 'inject', tokens: 9, form: 'snapshot', name: '@deepseek-ai/dsh-system-prompt', text: 'policy sections'}),
+          surfaceNode({seq: 51, cat: 'inject', tokens: 9, form: 'instructions', name: 'AGENTS.md', text: '<system-reminder> instructions'}),
+          surfaceNode({seq: 52, cat: 'inject', tokens: 9, form: 'snapshot', text: 'state'}),
+          surfaceNode({seq: 53, cat: 'inject', tokens: 9, name: 42 as never, text: 'drift body'}),
+          surfaceNode({seq: 54, cat: 'inject', tokens: 9, name: '', text: 'empty body'}),
         ],
       })
-      const m = await mount(h(Browser, props({ data })))
+      const m = await mount(h(Browser, props({data})))
       await click(catRow(m, 'inject'))
       const tags = elemRows(m).map(r => {
         const tag = r.querySelector<HTMLElement>('.lc-br-tag')
@@ -526,17 +523,17 @@ describe('browserMessageCategories', () => {
 
     test('inject rows append the subagent name carried by the node', async () => {
       const data = tl({
-        current: { system: 0, tools: 0, user: 0, inject: 45, skill: 0, assistant: 0, tool: 0, total: 45 },
+        current: {system: 0, tools: 0, user: 0, inject: 45, skill: 0, assistant: 0, tool: 0, total: 45},
         nodes: [
-          surfaceNode({ seq: 50, cat: 'inject', tokens: 9, form: 'notice', name: 'subagent-settled' }),
-          surfaceNode({ seq: 51, cat: 'inject', tokens: 9, form: 'notice', name: 'subagent-settled', text: 'settled body', agent: 'explorer-1' }),
-          surfaceNode({ seq: 52, cat: 'inject', tokens: 9, form: 'notice', text: 'plain notice' }),
-          surfaceNode({ seq: 53, cat: 'inject', tokens: 9, form: 'relay', name: 'agent-message' }),
-          surfaceNode({ seq: 54, cat: 'inject', tokens: 9, form: 'relay', text: 'relay body', agent: 'planner-2' }),
-          surfaceNode({ seq: 55, cat: 'inject', tokens: 9, form: 'notice', agent: 'solo-3' }),
+          surfaceNode({seq: 50, cat: 'inject', tokens: 9, form: 'notice', name: 'subagent-settled'}),
+          surfaceNode({seq: 51, cat: 'inject', tokens: 9, form: 'notice', name: 'subagent-settled', text: 'settled body', agent: 'explorer-1'}),
+          surfaceNode({seq: 52, cat: 'inject', tokens: 9, form: 'notice', text: 'plain notice'}),
+          surfaceNode({seq: 53, cat: 'inject', tokens: 9, form: 'relay', name: 'agent-message'}),
+          surfaceNode({seq: 54, cat: 'inject', tokens: 9, form: 'relay', text: 'relay body', agent: 'planner-2'}),
+          surfaceNode({seq: 55, cat: 'inject', tokens: 9, form: 'notice', agent: 'solo-3'}),
         ],
       })
-      const m = await mount(h(Browser, props({ data })))
+      const m = await mount(h(Browser, props({data})))
       await click(catRow(m, 'inject'))
       const previews = elemRows(m).map(r => textOfElement(r, '.lc-br-preview'))
       assertArrayIncludesAll(
@@ -553,20 +550,18 @@ describe('browserMessageCategories', () => {
     })
 
     test('skill rows: event label in the tag, skill name beside it, and catalog identity', async () => {
-      const convNodes: ConversationNodeLike[] = [
-        { kind: 'tool-result', seq: 72, call: { name: 'skill', argsRaw: '{"description":"grill the plan"}' }, content: [{ type: 'text', text: 'skill body' }] },
-      ]
+      const convNodes: ConversationNodeLike[] = [{kind: 'tool-result', seq: 72, call: {name: 'skill', argsRaw: '{"description":"grill the plan"}'}, content: [{type: 'text', text: 'skill body'}]}]
       const data = tl({
-        current: { system: 0, tools: 0, user: 0, inject: 0, skill: 40, assistant: 0, tool: 0, total: 40 },
+        current: {system: 0, tools: 0, user: 0, inject: 0, skill: 40, assistant: 0, tool: 0, total: 40},
         nodes: [
-          surfaceNode({ seq: 70, cat: 'skill', tokens: 9, skill: 'code-review', text: 'skill body' }),
-          surfaceNode({ seq: 71, cat: 'skill', tokens: 9, form: 'catalog' }),
-          surfaceNode({ seq: 72, cat: 'skill', tokens: 9, tool: 'skill', skill: 'grilling' }),
-          surfaceNode({ seq: 73, cat: 'skill', tokens: 4 }),
-          surfaceNode({ seq: 74, cat: 'skill', tokens: 9, form: 'catalog', name: 'skill-catalog', text: 'digest body' }),
+          surfaceNode({seq: 70, cat: 'skill', tokens: 9, skill: 'code-review', text: 'skill body'}),
+          surfaceNode({seq: 71, cat: 'skill', tokens: 9, form: 'catalog'}),
+          surfaceNode({seq: 72, cat: 'skill', tokens: 9, tool: 'skill', skill: 'grilling'}),
+          surfaceNode({seq: 73, cat: 'skill', tokens: 4}),
+          surfaceNode({seq: 74, cat: 'skill', tokens: 9, form: 'catalog', name: 'skill-catalog', text: 'digest body'}),
         ],
       })
-      const m = await mount(h(Browser, props({ data, convNodes })))
+      const m = await mount(h(Browser, props({data, convNodes})))
       assertTextIncludesAll(text(catRow(m, 'skill')), ['Skill Injections', '5 Items'], 'the skill category carries its title and size')
       await click(catRow(m, 'skill'))
       const rows = elemRows(m)

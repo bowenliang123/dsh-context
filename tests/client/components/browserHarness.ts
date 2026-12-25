@@ -1,9 +1,9 @@
-import { afterEach, vi } from 'vitest'
-import { makeContextBrowser, type ContextBrowserProps } from '../../../src/client/components/browser'
-import { makeStackedBar } from '../../../src/client/components/stackedBar'
-import { createContextSettings } from '../../../src/client/settings'
-import type { ContextHeaders, ContextTimeline, HeaderEpochContent, RequestRecord, SurfaceNode } from '../../../src/shared/types'
-import { makeKit, click, query, queryAll, text, typeText, type Mounted } from '../helpers/kit'
+import {afterEach, vi} from 'vitest'
+import {makeContextBrowser, type ContextBrowserProps} from '../../../src/client/components/browser'
+import {makeStackedBar} from '../../../src/client/components/stackedBar'
+import {createContextSettings} from '../../../src/client/settings'
+import type {ContextHeaders, ContextTimeline, HeaderEpochContent, RequestRecord, SurfaceNode} from '../../../src/shared/types'
+import {makeKit, click, query, queryAll, text, typeText, type Mounted} from '../helpers/kit'
 
 export const kit = makeKit()
 export const settings = createContextSettings()
@@ -17,14 +17,14 @@ export function silenceFetchWarn(): void {
   vi.spyOn(console, 'warn').mockImplementation(() => {})
 }
 
-export const ROW = { system: 0, tools: 1, user: 2, inject: 3, skill: 4, assistant: 5, tool: 6 } as const
+export const ROW = {system: 0, tools: 1, user: 2, inject: 3, skill: 4, assistant: 5, tool: 6} as const
 
 export function tl(over: Partial<ContextTimeline>): ContextTimeline {
-  return { ok: true, current: { system: 0, tools: 0, user: 0, inject: 0, skill: 0, assistant: 0, tool: 0, total: 0 }, requests: [], events: [], nodes: [], droppedNodes: 0, archive: [], ...over }
+  return {ok: true, current: {system: 0, tools: 0, user: 0, inject: 0, skill: 0, assistant: 0, tool: 0, total: 0}, requests: [], events: [], nodes: [], droppedNodes: 0, archive: [], ...over}
 }
 
 export function req(over: Partial<RequestRecord>): RequestRecord {
-  return { time: 1_000, seq: 1, turn: 1, step: 0, system: 0, tools: 0, user: 0, inject: 0, assistant: 0, tool: 0, total: 0, ...over }
+  return {time: 1_000, seq: 1, turn: 1, step: 0, system: 0, tools: 0, user: 0, inject: 0, assistant: 0, tool: 0, total: 0, ...over}
 }
 
 export function catRow(m: Mounted, cat: keyof typeof ROW): HTMLElement {
@@ -32,7 +32,7 @@ export function catRow(m: Mounted, cat: keyof typeof ROW): HTMLElement {
 }
 
 export function node(seq: number, cat: SurfaceNode['cat'], tokens: number): SurfaceNode {
-  return { seq, cat, tokens }
+  return {seq, cat, tokens}
 }
 
 export function elemRows(m: Mounted): HTMLElement[] {
@@ -84,9 +84,9 @@ function browserPickOptions(): HTMLElement[] {
 }
 
 export function props(over: Partial<ContextBrowserProps>): ContextBrowserProps {
-  return { data: tl({}), headers: null, ...over }
+  return {data: tl({}), headers: null, ...over}
 }
 
-export function withEpochContent(headers: ContextHeaders, contents: Record<number, HeaderEpochContent>): { headers: ContextHeaders; fetchHeader: (seq: number) => Promise<HeaderEpochContent | null> } {
-  return { headers, fetchHeader: seq => Promise.resolve(contents[seq] ?? null) }
+export function withEpochContent(headers: ContextHeaders, contents: Record<number, HeaderEpochContent>): {headers: ContextHeaders; fetchHeader: (seq: number) => Promise<HeaderEpochContent | null>} {
+  return {headers, fetchHeader: seq => Promise.resolve(contents[seq] ?? null)}
 }

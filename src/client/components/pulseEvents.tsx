@@ -1,19 +1,19 @@
-import { IconPanelLeftOutlineRegular, IconQueueOutlineRegular, IconRightUpOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives'
-import { memo, useEffect, useRef, type ReactElement } from 'react'
-import type { FleetMessage } from '../../shared/types'
-import { previewOf, type CommsAgent, type CommsKindFilter } from '../commsModel'
-import type { CommsRow, FleetDelegationRow } from '../fleetDetail'
-import { agentPromptOf, type FleetDetailState } from '../fleetModel'
-import { fmtDateTime } from '../format'
-import { pulseEventGroupOf, pulseEventRowsOf, type PulseTimelineItem } from '../pulseModel'
-import { scrollIntoViewIfPossible, scrollToPos, settleReveal } from '../revealScroll'
-import type { ViewKit } from '../viewkit'
-import { ClearableInput } from './clearableInput'
-import { AgentAvatar, channelStyle } from './commsAgent'
-import { CommsEvent, CommsEventDetail, DelegationEvent } from './commsEvent'
-import { PulseSelectionPill } from './pulseSelection'
-import type { RichKit } from './richText'
-import { useRowGeometry, useWindowedRows } from './useRowWindow'
+import {IconPanelLeftOutlineRegular, IconQueueOutlineRegular, IconRightUpOutlineRegular} from '@deepseek-ai/dsh-client-ui-primitives'
+import {memo, useEffect, useRef, type ReactElement} from 'react'
+import type {FleetMessage} from '../../shared/types'
+import {previewOf, type CommsAgent, type CommsKindFilter} from '../commsModel'
+import type {CommsRow, FleetDelegationRow} from '../fleetDetail'
+import {agentPromptOf, type FleetDetailState} from '../fleetModel'
+import {fmtDateTime} from '../format'
+import {pulseEventGroupOf, pulseEventRowsOf, type PulseTimelineItem} from '../pulseModel'
+import {scrollIntoViewIfPossible, scrollToPos, settleReveal} from '../revealScroll'
+import type {ViewKit} from '../viewkit'
+import {ClearableInput} from './clearableInput'
+import {AgentAvatar, channelStyle} from './commsAgent'
+import {CommsEvent, CommsEventDetail, DelegationEvent} from './commsEvent'
+import {PulseSelectionPill} from './pulseSelection'
+import type {RichKit} from './richText'
+import {useRowGeometry, useWindowedRows} from './useRowWindow'
 
 function fullMessageOf(details: FleetDetailState, row: CommsRow): FleetMessage | null {
   const detail = details.fullLanded.get(row.to)
@@ -50,7 +50,7 @@ interface PulseDelegationDetailProps {
 }
 
 function PulseDelegationDetail(props: PulseDelegationDetailProps): ReactElement {
-  const { delegation, t } = props
+  const {delegation, t} = props
   const from = props.agentOf(delegation.from)
   const to = props.agentOf(delegation.to)
   const brief = props.prompt ?? ''
@@ -60,7 +60,7 @@ function PulseDelegationDetail(props: PulseDelegationDetailProps): ReactElement 
       <div className="lc-comms-detail-meta">
         <span className="lc-agents-badge">{t('fleet.pulse.delegation')}</span>
         <span className="lc-comms-detail-time">{fmtDateTime(delegation.time)}</span>
-        <span className="lc-comms-detail-seq">{t('fleet.comms.detail.seq', { n: delegation.seq })}</span>
+        <span className="lc-comms-detail-seq">{t('fleet.comms.detail.seq', {n: delegation.seq})}</span>
         <span className="lc-comms-detail-actions">
           <button type="button" className="lc-inspector-btn lc-comms-detail-close" aria-label={t('fleet.collapse')} onClick={props.onClose}>
             ×
@@ -165,13 +165,13 @@ interface PulseEventsProps {
 const EVENT_KINDS = ['all', 'message', 'report', 'delegation'] as const
 
 export const PulseEvents = memo((props: PulseEventsProps): ReactElement => {
-  const { t } = props
+  const {t} = props
   const inspectorRef = useRef<HTMLDivElement | null>(null)
   const listRef = useRef<HTMLUListElement | null>(null)
   const alignedRef = useRef<string | null>(null)
   const listClickRef = useRef<string | null>(null)
   const estimateRef = useRef<string | null>(null)
-  const counts = { all: props.scopedEvents.length, message: 0, report: 0, delegation: 0 }
+  const counts = {all: props.scopedEvents.length, message: 0, report: 0, delegation: 0}
   for (const item of props.scopedEvents) counts[pulseEventGroupOf(item)] += 1
   const shown = props.selectedItem ?? (props.events.length > 0 ? props.events[0] : undefined)
   const full = shown?.kind === 'message' ? fullMessageOf(props.details, shown.row) : null
@@ -208,19 +208,19 @@ export const PulseEvents = memo((props: PulseEventsProps): ReactElement => {
         )
         const target = index * rows.pitch
         if (Math.abs(list.scrollTop - target) <= 1) return false
-        scrollToPos(list, { top: target })
+        scrollToPos(list, {top: target})
         return true
       }
       alignedRef.current = selectedKey
       const delta = row.getBoundingClientRect().top - list.getBoundingClientRect().top
       if (Math.abs(delta) <= 1) return false
-      scrollToPos(list, { top: list.scrollTop + delta })
+      scrollToPos(list, {top: list.scrollTop + delta})
       return true
     }
     settleReveal(list, align)
   }, [geometry, props.events, rows.from, rows.pitch, selectedKey])
   useEffect(() => {
-    if (selectedKey !== null) scrollIntoViewIfPossible(inspectorRef.current, { block: 'nearest', behavior: 'smooth' })
+    if (selectedKey !== null) scrollIntoViewIfPossible(inspectorRef.current, {block: 'nearest', behavior: 'smooth'})
   }, [selectedKey])
   return (
     <section className="lc-card lc-pulse-events">
@@ -229,7 +229,7 @@ export const PulseEvents = memo((props: PulseEventsProps): ReactElement => {
           <IconQueueOutlineRegular size={14} />
           {t('fleet.pulse.events')}
         </span>
-        <span className="lc-card-sub">{t('fleet.comms.filtered', { n: props.events.length, total: props.scopedEvents.length })}</span>
+        <span className="lc-card-sub">{t('fleet.comms.filtered', {n: props.events.length, total: props.scopedEvents.length})}</span>
       </div>
       <div className="lc-fleet-toolbar lc-pulse-event-tools">
         <div className="lc-fleet-filters" role="group" aria-label={t('fleet.comms.kindGroup')}>
@@ -255,7 +255,7 @@ export const PulseEvents = memo((props: PulseEventsProps): ReactElement => {
         <div className="lc-pulse-event-stream">
           {props.events.length === 0 ? <div className="lc-empty">{t(props.scopedEvents.length === 0 ? 'fleet.comms.empty' : 'fleet.comms.noMatch')}</div> : null}
           <ul className="lc-comms-list lc-pulse-event-list" ref={listRef} hidden={props.events.length === 0}>
-            {windowed && rows.topPad > 0 ? <li aria-hidden="true" style={{ height: rows.topPad }} /> : null}
+            {windowed && rows.topPad > 0 ? <li aria-hidden="true" style={{height: rows.topPad}} /> : null}
             {shownEvents.map(item =>
               item.kind === 'delegation' ? (
                 <DelegationEvent
@@ -285,7 +285,7 @@ export const PulseEvents = memo((props: PulseEventsProps): ReactElement => {
                 />
               ),
             )}
-            {windowed && rows.bottomPad > 0 ? <li aria-hidden="true" style={{ height: rows.bottomPad }} /> : null}
+            {windowed && rows.bottomPad > 0 ? <li aria-hidden="true" style={{height: rows.bottomPad}} /> : null}
           </ul>
         </div>
         <div className="lc-pulse-inspector" ref={inspectorRef}>
@@ -326,9 +326,9 @@ export const PulseEvents = memo((props: PulseEventsProps): ReactElement => {
       </div>
       {props.events.length < props.scopedEvents.length || clipped > 0 || hidden > 0 ? (
         <div className="lc-comms-notes">
-          {props.events.length < props.scopedEvents.length ? <span>{t('fleet.comms.filtered', { n: props.events.length, total: props.scopedEvents.length })}</span> : null}
-          {clipped > 0 ? <span>{t('fleet.comms.clipped', { n: clipped })}</span> : null}
-          {hidden > 0 ? <span>{t('fleet.comms.hidden', { n: hidden })}</span> : null}
+          {props.events.length < props.scopedEvents.length ? <span>{t('fleet.comms.filtered', {n: props.events.length, total: props.scopedEvents.length})}</span> : null}
+          {clipped > 0 ? <span>{t('fleet.comms.clipped', {n: clipped})}</span> : null}
+          {hidden > 0 ? <span>{t('fleet.comms.hidden', {n: hidden})}</span> : null}
         </div>
       ) : null}
     </section>

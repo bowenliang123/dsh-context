@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 import assert from 'node:assert/strict'
-import { act, createElement as h } from 'react'
-import { describe, test } from 'vitest'
-import { makeTimingStrip, timingGradientOf } from '../../../src/client/components/timingStrip'
-import type { TimingSpan } from '../../../src/shared/types'
-import { assertElementAttribute, assertElementHasClasses, assertElementCount, assertElementText, assertTextIncludesAll, flush, makeKit, mount, query, queryAll, hover, unhover } from '../helpers/kit'
-import { SPANS, TURN_REQUESTS, timeOf } from './statsFixtures'
+import {act, createElement as h} from 'react'
+import {describe, test} from 'vitest'
+import {makeTimingStrip, timingGradientOf} from '../../../src/client/components/timingStrip'
+import type {TimingSpan} from '../../../src/shared/types'
+import {assertElementAttribute, assertElementHasClasses, assertElementCount, assertElementText, assertTextIncludesAll, flush, makeKit, mount, query, queryAll, hover, unhover} from '../helpers/kit'
+import {SPANS, TURN_REQUESTS, timeOf} from './statsFixtures'
 
 const kit = makeKit()
 const Strip = makeTimingStrip(kit)
@@ -16,7 +16,7 @@ const widthsOf = (container: HTMLElement): number[] => segsOf(container).map(s =
 
 describe('TimingStrip', () => {
   test('every span packs by its share of the active time in occurrence order; the axis ticks the quartiles', async () => {
-    const m = await mount(h(Strip, { spans: SPANS }))
+    const m = await mount(h(Strip, {spans: SPANS}))
     const segs = segsOf(m.container)
     assert.equal(segs.length, 5)
     assert.deepEqual(leftsOf(m.container), [0, 12.5, 37.5, 50, 87.5])
@@ -40,7 +40,7 @@ describe('TimingStrip', () => {
     assertElementCount(m.container, '.lc-tstrip-turn', 0, 'no turn metadata leaves no turn ticks')
     assertElementAttribute(m.container, '.lc-tstrip', 'role', 'img')
     assertElementAttribute(m.container, '.lc-tstrip', 'aria-label', kit.t('timing.strip'), 'the accessible name is the localized strip description')
-    const zh = await mount(h(makeTimingStrip(makeKit('zh')), { spans: SPANS }))
+    const zh = await mount(h(makeTimingStrip(makeKit('zh')), {spans: SPANS}))
     assertElementAttribute(zh.container, '.lc-tstrip', 'aria-label', makeKit('zh').t('timing.strip'))
     await zh.unmount()
     assertElementAttribute(m.container, '.lc-bar-tip', 'class', 'lc-tip lc-bar-tip')
@@ -48,7 +48,7 @@ describe('TimingStrip', () => {
   })
 
   test('turn-boundary ticks replace the quartile notches at the real cumulative turn ends', async () => {
-    const m = await mount(h(Strip, { spans: SPANS, requests: TURN_REQUESTS }))
+    const m = await mount(h(Strip, {spans: SPANS, requests: TURN_REQUESTS}))
     const strip = query(m.container, '.lc-tstrip')
     assert.equal(strip.children[0].className, 'lc-tstrip-axis')
     assert.equal(strip.children[1].className, 'lc-tstrip-wrap')
@@ -59,7 +59,7 @@ describe('TimingStrip', () => {
     )
     assert.deepEqual(
       turns.map(t => t.getAttribute('title')),
-      [kit.t('tip.turn', { t: 1, n: kit.fmt(2) }), kit.t('tip.turn1', { t: 2 })],
+      [kit.t('tip.turn', {t: 1, n: kit.fmt(2)}), kit.t('tip.turn1', {t: 2})],
     )
     assert.equal(query(m.container, '.lc-tstrip-axis').textContent?.replace(/\s+/g, ''), '010.0s20.0s30.0s40.0s', 'no visible turn numerals')
     await m.unmount()
@@ -67,8 +67,8 @@ describe('TimingStrip', () => {
 
   test('the grow-in rides ONE wrapper, never a per-band animation (a packed strip must not storm the compositor)', async () => {
     const spans: TimingSpan[] = []
-    for (let i = 0; i < 300; i++) spans.push({ kind: 'tools', start: i * 1_000, end: i * 1_000 + 500 })
-    const m = await mount(h(Strip, { spans }))
+    for (let i = 0; i < 300; i++) spans.push({kind: 'tools', start: i * 1_000, end: i * 1_000 + 500})
+    const m = await mount(h(Strip, {spans}))
     const wrapper = queryAll(m.container, '.lc-tstrip-fill')
     assert.equal(wrapper.length, 1)
     assertTextIncludesAll(wrapper[0].className, ['animate-lc-stacked-in', 'motion-reduce:animate-none'])
@@ -108,7 +108,7 @@ describe('TimingStrip', () => {
     assert.equal(query(m.container, '.lc-bar-tip').style.left, '90%')
     await m.unmount()
 
-    const inert = await mount(h(Strip, { spans: SPANS }))
+    const inert = await mount(h(Strip, {spans: SPANS}))
     await hover(segsOf(inert.container)[3])
     assertElementText(inert.container, '.lc-bar-tip', `Tool runs 15.0s · ${timeOf(26_000)}`)
     await unhover(query(inert.container, '.lc-tstrip-bar'))
@@ -117,8 +117,8 @@ describe('TimingStrip', () => {
   })
 
   test('every span of the hovered KIND lights together and dims the rest, WITHOUT floating the tip (the mirror rule)', async () => {
-    const spans: TimingSpan[] = [...SPANS, { kind: 'ttft', start: 21_000, end: 26_000 }]
-    const m = await mount(h(Strip, { spans, hoverKey: 'ttft' }))
+    const spans: TimingSpan[] = [...SPANS, {kind: 'ttft', start: 21_000, end: 26_000}]
+    const m = await mount(h(Strip, {spans, hoverKey: 'ttft'}))
     const on = queryAll(m.container, '.lc-tstrip-seg-on')
     assert.equal(on.length, 2)
     assert.equal(on[0], segsOf(m.container)[0])
@@ -130,7 +130,7 @@ describe('TimingStrip', () => {
 
   test('a packed strip paints gradient layers and hit-tests the full band model', async () => {
     const spans: TimingSpan[] = []
-    for (let i = 0; i < 700; i++) spans.push({ kind: i % 2 === 0 ? 'ttft' : 'tools', start: i * 1_000, end: i * 1_000 + 500 })
+    for (let i = 0; i < 700; i++) spans.push({kind: i % 2 === 0 ? 'ttft' : 'tools', start: i * 1_000, end: i * 1_000 + 500})
     let relayed: string | null = 'unset'
     const m = await mount(
       h(Strip, {
@@ -143,13 +143,13 @@ describe('TimingStrip', () => {
     assert.equal(segsOf(m.container).length, 0)
     const bar = query(m.container, '.lc-tstrip-bar')
     await act(async () => {
-      bar.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX: 10 }))
+      bar.dispatchEvent(new MouseEvent('mousemove', {bubbles: true, clientX: 10}))
     })
     await flush()
     assertElementCount(m.container, '.lc-bar-tip-on', 0)
-    Object.defineProperty(bar, 'getBoundingClientRect', { configurable: true, value: () => ({ left: 0, top: 0, width: 1_000, height: 12, right: 1_000, bottom: 12 }) })
+    Object.defineProperty(bar, 'getBoundingClientRect', {configurable: true, value: () => ({left: 0, top: 0, width: 1_000, height: 12, right: 1_000, bottom: 12})})
     await act(async () => {
-      bar.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX: 500 }))
+      bar.dispatchEvent(new MouseEvent('mousemove', {bubbles: true, clientX: 500}))
     })
     await flush()
     assert.equal(relayed, 'ttft')
@@ -158,7 +158,7 @@ describe('TimingStrip', () => {
     assert.ok(tip.textContent?.startsWith('TTFT 500ms'))
     assert.ok(tip.textContent?.includes(timeOf(350_000)))
     await act(async () => {
-      bar.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX: 1_500 }))
+      bar.dispatchEvent(new MouseEvent('mousemove', {bubbles: true, clientX: 1_500}))
     })
     await flush()
     assert.equal(relayed, 'tools')
@@ -169,9 +169,9 @@ describe('TimingStrip', () => {
 
   test('gradient stops coalesce contiguous same-kind runs', () => {
     const bands = [
-      { kind: 'tools' as const, leftPct: 0, widthPct: 10 },
-      { kind: 'tools' as const, leftPct: 10, widthPct: 10 },
-      { kind: 'ttft' as const, leftPct: 20, widthPct: 10 },
+      {kind: 'tools' as const, leftPct: 0, widthPct: 10},
+      {kind: 'tools' as const, leftPct: 10, widthPct: 10},
+      {kind: 'ttft' as const, leftPct: 20, widthPct: 10},
     ]
     const base = timingGradientOf(bands, null)
     assert.equal((base.match(/--color-teal-500/g) ?? []).length, 1)
@@ -182,8 +182,8 @@ describe('TimingStrip', () => {
 
   test('a dense hover lights its kind through the hot layer', async () => {
     const spans: TimingSpan[] = []
-    for (let i = 0; i < 700; i++) spans.push({ kind: i % 2 === 0 ? 'ttft' : 'tools', start: i * 1_000, end: i * 1_000 + 500 })
-    const m = await mount(h(Strip, { spans, hoverKey: 'ttft' }))
+    for (let i = 0; i < 700; i++) spans.push({kind: i % 2 === 0 ? 'ttft' : 'tools', start: i * 1_000, end: i * 1_000 + 500})
+    const m = await mount(h(Strip, {spans, hoverKey: 'ttft'}))
     assertElementHasClasses(m.container, '.lc-tstrip-bar', ['lc-tstrip-dim'])
     const hot = query(m.container, '.lc-tstrip-gradient-hot')
     assert.ok(hot.style.background.includes('--color-blue-500'))
@@ -192,7 +192,7 @@ describe('TimingStrip', () => {
 
   test('a hover key naming no painted kind leaves the strip at rest', async () => {
     for (const hoverKey of ['toolarg', 'zz']) {
-      const m = await mount(h(Strip, { spans: SPANS, hoverKey }))
+      const m = await mount(h(Strip, {spans: SPANS, hoverKey}))
       assert.ok(!query(m.container, '.lc-tstrip-bar').className.includes('lc-tstrip-dim'), hoverKey)
       assertElementCount(m.container, '.lc-tstrip-seg-on', 0)
       await m.unmount()
@@ -201,20 +201,20 @@ describe('TimingStrip', () => {
 
   test('a hostile span — unknown kind, NaN or inverted instant — drops out whole; an empty or all-hostile collection renders nothing', async () => {
     const hostile: TimingSpan[] = [
-      { kind: 'nope', start: 2_000, end: 4_000 } as unknown as TimingSpan,
-      { kind: 'ttft', start: Number.NaN, end: 4_000 },
-      { kind: 'ttft', start: 2_000, end: Number.NaN },
-      { kind: 'ttft', start: 4_000, end: 2_000 },
-      { kind: 'ttft', start: 3_000, end: 3_000 },
+      {kind: 'nope', start: 2_000, end: 4_000} as unknown as TimingSpan,
+      {kind: 'ttft', start: Number.NaN, end: 4_000},
+      {kind: 'ttft', start: 2_000, end: Number.NaN},
+      {kind: 'ttft', start: 4_000, end: 2_000},
+      {kind: 'ttft', start: 3_000, end: 3_000},
       ...SPANS,
     ]
-    const m = await mount(h(Strip, { spans: hostile }))
+    const m = await mount(h(Strip, {spans: hostile}))
     assert.equal(segsOf(m.container).length, 5)
     assert.deepEqual(leftsOf(m.container), [0, 12.5, 37.5, 50, 87.5])
     await m.unmount()
 
     for (const spans of [[], hostile.slice(0, 4)]) {
-      const empty = await mount(h(Strip, { spans }))
+      const empty = await mount(h(Strip, {spans}))
       assertElementCount(empty.container, '.lc-tstrip', 0, JSON.stringify(spans.length))
       await empty.unmount()
     }

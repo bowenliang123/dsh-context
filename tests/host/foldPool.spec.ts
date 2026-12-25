@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
-import type { Worker } from 'node:worker_threads'
-import type { SessionEvent } from '@deepseek-ai/dsh-session'
-import { describe, test, vi } from 'vitest'
-import { createFoldPool } from '../../src/host/foldWorker'
+import type {Worker} from 'node:worker_threads'
+import type {SessionEvent} from '@deepseek-ai/dsh-session'
+import {describe, test, vi} from 'vitest'
+import {createFoldPool} from '../../src/host/foldWorker'
 
 interface SentMessage {
   kind: string
@@ -33,13 +33,13 @@ function workerRig(rejectTerminate = false, postError: unknown = '', postErrorAt
     for (const handler of handlers.get(event) ?? []) handler(value)
   }
   const done = () => {
-    emit('message', { kind: 'done', timeline: {}, activity: {}, lastPromptAt: 0, blank: true })
+    emit('message', {kind: 'done', timeline: {}, activity: {}, lastPromptAt: 0, blank: true})
   }
-  return { worker, sent, emit, done, terminations: () => terminations }
+  return {worker, sent, emit, done, terminations: () => terminations}
 }
 
 function events(length: number): SessionEvent[] {
-  return Array.from({ length }, (_, seq) => ({ type: 'todo/write', seq, time: seq, data: {} })) as unknown as SessionEvent[]
+  return Array.from({length}, (_, seq) => ({type: 'todo/write', seq, time: seq, data: {}})) as unknown as SessionEvent[]
 }
 
 const flush = () => new Promise(resolve => setImmediate(resolve))
@@ -54,17 +54,17 @@ describe('fold pool backpressure and bounded queue', () => {
       ['begin', 'chunk'],
     )
     assert.equal(rig.sent[1].events?.length, 2_000)
-    rig.emit('message', { kind: 'ack' })
+    rig.emit('message', {kind: 'ack'})
     await flush()
     assert.deepEqual(
       rig.sent.map(message => message.kind),
       ['begin', 'chunk', 'chunk'],
     )
     assert.equal(rig.sent[2].events?.length, 2_000)
-    rig.emit('message', { kind: 'ack' })
+    rig.emit('message', {kind: 'ack'})
     await flush()
     assert.equal(rig.sent[3].events?.length, 1)
-    rig.emit('message', { kind: 'ack' })
+    rig.emit('message', {kind: 'ack'})
     await flush()
     assert.deepEqual(
       rig.sent.map(message => message.kind),
@@ -78,7 +78,7 @@ describe('fold pool backpressure and bounded queue', () => {
 
   test('the waiting queue has a hard bound and disposal rejects every job', async () => {
     const rig = workerRig()
-    const pool = createFoldPool(() => rig.worker, { maxQueue: 1 })
+    const pool = createFoldPool(() => rig.worker, {maxQueue: 1})
     const active = pool.fold({}, events(1))
     const queued = pool.fold({}, events(1))
     await assert.rejects(pool.fold({}, events(1)), /queue is full/)
@@ -102,7 +102,7 @@ describe('fold pool backpressure and bounded queue', () => {
       rig.sent.map(message => message.kind),
       ['begin', 'chunk', 'begin', 'chunk'],
     )
-    rig.emit('message', { kind: 'ack' })
+    rig.emit('message', {kind: 'ack'})
     await flush()
     rig.done()
     await queued
@@ -120,7 +120,7 @@ describe('fold pool backpressure and bounded queue', () => {
     const first = pool.fold({}, events(1))
     const second = pool.fold({}, events(1))
     await assert.rejects(first, /spawn failed/)
-    spawned.emit('message', { kind: 'ack' })
+    spawned.emit('message', {kind: 'ack'})
     spawned.done()
     await second
     assert.deepEqual(
@@ -136,7 +136,7 @@ describe('fold pool backpressure and bounded queue', () => {
     const rejected = posting.fold({}, events(1))
     const restarted = posting.fold({}, events(1))
     await assert.rejects(rejected, /post failed/)
-    replacement.emit('message', { kind: 'ack' })
+    replacement.emit('message', {kind: 'ack'})
     replacement.done()
     await restarted
     assert.deepEqual(
@@ -151,9 +151,9 @@ describe('fold pool backpressure and bounded queue', () => {
     const acknowledged = createFoldPool(() => ackWorkers.shift()?.worker as Worker)
     const afterAck = acknowledged.fold({}, events(1))
     const nextAfterAck = acknowledged.fold({}, events(1))
-    ackBroken.emit('message', { kind: 'ack' })
+    ackBroken.emit('message', {kind: 'ack'})
     await assert.rejects(afterAck, /post failed/)
-    ackReplacement.emit('message', { kind: 'ack' })
+    ackReplacement.emit('message', {kind: 'ack'})
     ackReplacement.done()
     await nextAfterAck
     assert.deepEqual(
@@ -168,9 +168,9 @@ describe('fold pool backpressure and bounded queue', () => {
     const errors = createFoldPool(() => errorWorkers.shift()?.worker as Worker)
     const afterError = errors.fold({}, events(1))
     const nextAfterError = errors.fold({}, events(1))
-    errorBroken.emit('message', { kind: 'ack' })
+    errorBroken.emit('message', {kind: 'ack'})
     await assert.rejects(afterError, /post failed/)
-    errorReplacement.emit('message', { kind: 'ack' })
+    errorReplacement.emit('message', {kind: 'ack'})
     errorReplacement.done()
     await nextAfterError
     assert.deepEqual(
@@ -186,21 +186,21 @@ describe('fold pool backpressure and bounded queue', () => {
       const first = workerRig(true)
       const second = workerRig()
       const rigs = [first, second]
-      const pool = createFoldPool(() => rigs.shift()?.worker as Worker, { idleMs: 20 })
+      const pool = createFoldPool(() => rigs.shift()?.worker as Worker, {idleMs: 20})
       const one = pool.fold({}, events(1))
-      first.emit('message', { kind: 'ack' })
+      first.emit('message', {kind: 'ack'})
       first.done()
       await one
       await vi.advanceTimersByTimeAsync(19)
       assert.equal(first.terminations(), 0)
       const two = pool.fold({}, events(1))
-      first.emit('message', { kind: 'ack' })
+      first.emit('message', {kind: 'ack'})
       first.done()
       await two
       await vi.advanceTimersByTimeAsync(20)
       assert.equal(first.terminations(), 1)
       const three = pool.fold({}, events(1))
-      second.emit('message', { kind: 'ack' })
+      second.emit('message', {kind: 'ack'})
       second.done()
       await three
       first.emit('error', new Error('late worker error'))
@@ -217,9 +217,9 @@ describe('fold pool backpressure and bounded queue', () => {
 
   test('a negative idle timeout keeps the worker until disposal', async () => {
     const rig = workerRig()
-    const pool = createFoldPool(() => rig.worker, { idleMs: -1 })
+    const pool = createFoldPool(() => rig.worker, {idleMs: -1})
     const pending = pool.fold({}, events(1))
-    rig.emit('message', { kind: 'ack' })
+    rig.emit('message', {kind: 'ack'})
     rig.done()
     await pending
     assert.equal(rig.terminations(), 0)

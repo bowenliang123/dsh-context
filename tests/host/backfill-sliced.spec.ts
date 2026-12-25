@@ -1,32 +1,32 @@
 import assert from 'node:assert/strict'
-import { join } from 'node:path'
-import { Context } from '@deepseek-ai/cordis'
-import { type SessionEvent } from '@deepseek-ai/dsh-session'
-import { SessionProjectionRegistry } from '@deepseek-ai/dsh-session-projection'
+import {join} from 'node:path'
+import {Context} from '@deepseek-ai/cordis'
+import {type SessionEvent} from '@deepseek-ai/dsh-session'
+import {SessionProjectionRegistry} from '@deepseek-ai/dsh-session-projection'
 import z from '@deepseek-ai/schemastery'
-import { describe, test } from 'vitest'
-import { ATTACHMENT_ROUTE, BACKFILL_ROUTE, BALANCE_ROUTE, COMMANDS_ROUTE, DETAIL_ROUTE, FLEET_ROUTE, OVERVIEW_ROUTE, SKILLS_ROUTE } from '../../src/client/apiRoutes'
-import { createContextActivityDefinition } from '../../src/host/activity'
-import { ATTACHMENT_ROUTE as HOST_ATTACHMENT_ROUTE } from '../../src/host/attachment'
-import { nextSliceSize, watchActivityBackfill, type FoldPool, BACKFILL_ROUTE as HOST_BACKFILL_ROUTE } from '../../src/host/backfill'
-import { BALANCE_ROUTE as HOST_BALANCE_ROUTE } from '../../src/host/balance'
-import { COMMANDS_ROUTE as HOST_COMMANDS_ROUTE } from '../../src/host/commandPages'
-import { Config, DEFAULT_BOUNDS, resolveBounds, volatileField } from '../../src/host/config'
-import { DETAIL_ROUTE as HOST_DETAIL_ROUTE } from '../../src/host/detail'
-import { FLEET_ROUTE as HOST_FLEET_ROUTE } from '../../src/host/fleet'
-import { createContextHeadersDefinition } from '../../src/host/headers'
-import { OVERVIEW_ROUTE as HOST_OVERVIEW_ROUTE } from '../../src/host/overview'
-import { createOverviewCache, type DurableIdentity, type OverviewCache } from '../../src/host/overviewCache'
-import { type HostSession } from '../../src/host/overviewCorpus'
-import { activityOf } from '../../src/host/overviewDecode'
-import { serviceIdentityOf } from '../../src/host/serviceIdentity'
-import { SKILLS_ROUTE as HOST_SKILLS_ROUTE } from '../../src/host/skills'
-import { createContextTimelineDefinition } from '../../src/host/timeline'
-import { arm, captureLogs, connectionOf, fakeState, trigger, until, type RouteBox } from './helpers/backfill'
-import { NO_RUN } from './helpers/ctx'
-import { userMessage } from './helpers/events'
-import { inProcessPool } from './helpers/foldWorker'
-import { withTempHome } from './helpers/tempHome'
+import {describe, test} from 'vitest'
+import {ATTACHMENT_ROUTE, BACKFILL_ROUTE, BALANCE_ROUTE, COMMANDS_ROUTE, DETAIL_ROUTE, FLEET_ROUTE, OVERVIEW_ROUTE, SKILLS_ROUTE} from '../../src/client/apiRoutes'
+import {createContextActivityDefinition} from '../../src/host/activity'
+import {ATTACHMENT_ROUTE as HOST_ATTACHMENT_ROUTE} from '../../src/host/attachment'
+import {nextSliceSize, watchActivityBackfill, type FoldPool, BACKFILL_ROUTE as HOST_BACKFILL_ROUTE} from '../../src/host/backfill'
+import {BALANCE_ROUTE as HOST_BALANCE_ROUTE} from '../../src/host/balance'
+import {COMMANDS_ROUTE as HOST_COMMANDS_ROUTE} from '../../src/host/commandPages'
+import {Config, DEFAULT_BOUNDS, resolveBounds, volatileField} from '../../src/host/config'
+import {DETAIL_ROUTE as HOST_DETAIL_ROUTE} from '../../src/host/detail'
+import {FLEET_ROUTE as HOST_FLEET_ROUTE} from '../../src/host/fleet'
+import {createContextHeadersDefinition} from '../../src/host/headers'
+import {OVERVIEW_ROUTE as HOST_OVERVIEW_ROUTE} from '../../src/host/overview'
+import {createOverviewCache, type DurableIdentity, type OverviewCache} from '../../src/host/overviewCache'
+import {type HostSession} from '../../src/host/overviewCorpus'
+import {activityOf} from '../../src/host/overviewDecode'
+import {serviceIdentityOf} from '../../src/host/serviceIdentity'
+import {SKILLS_ROUTE as HOST_SKILLS_ROUTE} from '../../src/host/skills'
+import {createContextTimelineDefinition} from '../../src/host/timeline'
+import {arm, captureLogs, connectionOf, fakeState, trigger, until, type RouteBox} from './helpers/backfill'
+import {NO_RUN} from './helpers/ctx'
+import {userMessage} from './helpers/events'
+import {inProcessPool} from './helpers/foldWorker'
+import {withTempHome} from './helpers/tempHome'
 
 describe('backfill-sliced', () => {
   interface SavedRecord {
@@ -39,14 +39,14 @@ describe('backfill-sliced', () => {
     captureMissing: string[] = [],
     rebuild: Set<string> = new Set(),
     saveResults: boolean[] = [],
-  ): OverviewCache & { saved: SavedRecord[]; saveAttempts: () => number } {
+  ): OverviewCache & {saved: SavedRecord[]; saveAttempts: () => number} {
     const saved: SavedRecord[] = []
     let saveAttempts = 0
     return {
-      load: async () => ({ sessions, identities: new Map(), rebuild }),
-      probe: async () => ({ warm: new Set(sessions.keys()), identities: new Map(), rebuild }),
-      refresh: async () => ({ identities: new Map(), changed: new Set() }),
-      capture: async (ids: readonly string[]) => new Map(ids.filter(id => !captureMissing.includes(id)).map(id => [id, { path: `/repo/${id}.jsonl`, sizeBytes: 10, mtimeMs: 3 }])),
+      load: async () => ({sessions, identities: new Map(), rebuild}),
+      probe: async () => ({warm: new Set(sessions.keys()), identities: new Map(), rebuild}),
+      refresh: async () => ({identities: new Map(), changed: new Set()}),
+      capture: async (ids: readonly string[]) => new Map(ids.filter(id => !captureMissing.includes(id)).map(id => [id, {path: `/repo/${id}.jsonl`, sizeBytes: 10, mtimeMs: 3}])),
       save: async (records: readonly SavedRecord[]) => {
         saveAttempts++
         const accepted = saveResults.shift() ?? true
@@ -57,7 +57,7 @@ describe('backfill-sliced', () => {
       dispose: () => {},
       saved,
       saveAttempts: () => saveAttempts,
-    } as unknown as OverviewCache & { saved: SavedRecord[]; saveAttempts: () => number }
+    } as unknown as OverviewCache & {saved: SavedRecord[]; saveAttempts: () => number}
   }
 
   function activityReference(events: readonly SessionEvent[]): unknown {
@@ -66,12 +66,12 @@ describe('backfill-sliced', () => {
     registry.register(createContextTimelineDefinition({}, () => false) as never)
     registry.register(createContextActivityDefinition() as never)
     registry.register(createContextHeadersDefinition() as never)
-    const values = registry.restore({}, events, 0 as never, { id: 'monster', version: 1, createdAt: 1, cwd: '/repo/monster', isSeeded: false } as never, 0 as never).snapshot.values
-    return (values as { contextActivity: unknown }).contextActivity
+    const values = registry.restore({}, events, 0 as never, {id: 'monster', version: 1, createdAt: 1, cwd: '/repo/monster', isSeeded: false} as never, 0 as never).snapshot.values
+    return (values as {contextActivity: unknown}).contextActivity
   }
 
   function fakeEvents(length: number): SessionEvent[] {
-    return Array.from({ length }, (_, seq) => ({ type: 'todo/write', seq, time: seq + 1, data: {} })) as unknown as SessionEvent[]
+    return Array.from({length}, (_, seq) => ({type: 'todo/write', seq, time: seq + 1, data: {}})) as unknown as SessionEvent[]
   }
 
   interface SliceRig {
@@ -84,11 +84,11 @@ describe('backfill-sliced', () => {
   function armSliced(
     ctx: Context,
     eventsById: Map<string, SessionEvent[]>,
-    opts: { hostileRestoreAt?: number; stat?: boolean; coldValues?: Record<string, unknown>; readHeader?: unknown; noViewCheckpoint?: boolean } = {},
+    opts: {hostileRestoreAt?: number; stat?: boolean; coldValues?: Record<string, unknown>; readHeader?: unknown; noViewCheckpoint?: boolean} = {},
   ): SliceRig {
     const route: RouteBox = {}
-    const state = fakeState([...eventsById.keys()].map(id => ({ header: { id, cwd: `/repo/${id}` } })))
-    const rig: SliceRig = { route, coldSnapshots: state.coldSnapshots, restoreCalls: [], viewed: 0 }
+    const state = fakeState([...eventsById.keys()].map(id => ({header: {id, cwd: `/repo/${id}`}})))
+    const rig: SliceRig = {route, coldSnapshots: state.coldSnapshots, restoreCalls: [], viewed: 0}
     const registry = new SessionProjectionRegistry(ctx)
     registry.register(createContextTimelineDefinition({}, () => true) as never)
     registry.register(createContextActivityDefinition() as never)
@@ -104,29 +104,29 @@ describe('backfill-sliced', () => {
       rig.viewed++
       return realViewCheckpoint(...args)
     }
-    if (opts.noViewCheckpoint === true) (registry as unknown as { viewCheckpoint?: unknown }).viewCheckpoint = undefined
+    if (opts.noViewCheckpoint === true) (registry as unknown as {viewCheckpoint?: unknown}).viewCheckpoint = undefined
     ctx.provide('connection', connectionOf(route))
-    ctx.provide('sessionQuery', { listSessions: async () => state.listed })
+    ctx.provide('sessionQuery', {listSessions: async () => state.listed})
     ctx.provide('sessionProjectionCache', {
       cachedSnapshot: () => {},
-      coldSnapshot: (header: { id: string }) => {
+      coldSnapshot: (header: {id: string}) => {
         state.coldSnapshots.push(header.id)
-        return { asOfSeq: 0, values: opts.coldValues ?? {} }
+        return {asOfSeq: 0, values: opts.coldValues ?? {}}
       },
     })
     ctx.provide('sessionPersistence', {
-      ...(opts.stat === true ? { stat: async (id: string) => ({ path: `/repo/${id}.jsonl`, sizeBytes: 10, mtimeMs: 3 }) } : {}),
+      ...(opts.stat === true ? {stat: async (id: string) => ({path: `/repo/${id}.jsonl`, sizeBytes: 10, mtimeMs: 3})} : {}),
       open: async (id: string) => {
         state.coldReads.push(id)
         return {
-          header: opts.readHeader ?? { id, version: 1, createdAt: 1, cwd: `/repo/${id}`, isSeeded: false },
+          header: opts.readHeader ?? {id, version: 1, createdAt: 1, cwd: `/repo/${id}`, isSeeded: false},
           inheritedEventCount: 0,
-          read: async () => ({ events: eventsById.get(id) ?? [] }),
+          read: async () => ({events: eventsById.get(id) ?? []}),
           close: async () => {},
         }
       },
     })
-    ctx.provide('sessions', { get: (id: string) => (state.live.has(id) ? { id } : undefined) })
+    ctx.provide('sessions', {get: (id: string) => (state.live.has(id) ? {id} : undefined)})
     return rig
   }
 
@@ -134,9 +134,9 @@ describe('backfill-sliced', () => {
     test('a monster session folds in slices (a dropped restore answer refolds from init) and lands only the plugin cache', async () => {
       const ctx = new Context()
       const events = fakeEvents(4_001)
-      const rig = armSliced(ctx, new Map([['monster', events]]), { hostileRestoreAt: 2, stat: true })
+      const rig = armSliced(ctx, new Map([['monster', events]]), {hostileRestoreAt: 2, stat: true})
       const ownCache = ownCacheStub()
-      const handle = watchActivityBackfill(ctx, undefined, undefined, { ownCache, config: {} })
+      const handle = watchActivityBackfill(ctx, undefined, undefined, {ownCache, config: {}})
       await trigger(rig.route)
       await until(() => (ownCache.saved.length === 1 ? true : undefined), 'the plugin-cache row landed')
       handle()
@@ -146,14 +146,14 @@ describe('backfill-sliced', () => {
       const session = ownCache.saved[0].session
       assert.equal(session.id, 'monster')
       assert.deepStrictEqual(session.activity, activityOf(activityReference(events)))
-      const materialization = (session as unknown as { materialization?: { asOfSeq: number; values: Record<string, unknown> } }).materialization
+      const materialization = (session as unknown as {materialization?: {asOfSeq: number; values: Record<string, unknown>}}).materialization
       assert.equal(materialization?.asOfSeq, events.at(-1)?.seq)
       assert.ok(materialization?.values.contextTimeline !== undefined)
     })
 
     test('a generation without the view face stays single-shot', async () => {
       const ctx = new Context()
-      const rig = armSliced(ctx, new Map([['monster', fakeEvents(4_001)]]), { noViewCheckpoint: true })
+      const rig = armSliced(ctx, new Map([['monster', fakeEvents(4_001)]]), {noViewCheckpoint: true})
       const dispose = watchActivityBackfill(ctx)
       await trigger(rig.route)
       await until(() => (rig.coldSnapshots.length === 1 ? true : undefined), 'the single-shot fold ran')
@@ -190,7 +190,7 @@ describe('backfill-sliced', () => {
 
     test('pacing rests proportionally to measured work and takes a logged recovery pause at the round budget', async () => {
       const ctx = new Context()
-      const state = fakeState([1, 2, 3, 4].map(i => ({ header: { id: `s${i}`, cwd: `/repo/s${i}` } })))
+      const state = fakeState([1, 2, 3, 4].map(i => ({header: {id: `s${i}`, cwd: `/repo/s${i}`}})))
       const route = arm(ctx, state)
       const lines = captureLogs(ctx)
       const sleeps: number[] = []
@@ -215,7 +215,7 @@ describe('backfill-sliced', () => {
       assert.match(pauses[0].text, /pausing after 1s of fold work; resuming in 1s/)
 
       const floorCtx = new Context()
-      const floorState = fakeState([{ header: { id: 'a', cwd: '/repo/a' } }, { header: { id: 'b', cwd: '/repo/b' } }])
+      const floorState = fakeState([{header: {id: 'a', cwd: '/repo/a'}}, {header: {id: 'b', cwd: '/repo/b'}}])
       const floorRoute = arm(floorCtx, floorState)
       const floorSleeps: number[] = []
       const disposeFloor = watchActivityBackfill(floorCtx, undefined, {
@@ -256,7 +256,7 @@ describe('backfill-sliced', () => {
 
     test('dispose wakes a pending rest early (the pass never waits out a pause); a rest armed after dispose returns at once', async () => {
       const ctx = new Context()
-      const state = fakeState([{ header: { id: 'a', cwd: '/repo/a' } }, { header: { id: 'b', cwd: '/repo/b' } }])
+      const state = fakeState([{header: {id: 'a', cwd: '/repo/a'}}, {header: {id: 'b', cwd: '/repo/b'}}])
       const route = arm(ctx, state)
       let sleeping = false
       const dispose = watchActivityBackfill(ctx, undefined, {
@@ -276,7 +276,7 @@ describe('backfill-sliced', () => {
       assert.deepEqual(state.coldSnapshots, ['a'], 'the abort woke the pending rest; the pass stopped without hanging')
 
       const laterCtx = new Context()
-      const laterState = fakeState([{ header: { id: 'a', cwd: '/repo/a' } }, { header: { id: 'b', cwd: '/repo/b' } }])
+      const laterState = fakeState([{header: {id: 'a', cwd: '/repo/a'}}, {header: {id: 'b', cwd: '/repo/b'}}])
       const laterRoute = arm(laterCtx, laterState)
       let disposeLater: () => void = () => {}
       let folds = 0
@@ -336,7 +336,7 @@ describe('backfill-sliced', () => {
       const events = fakeEvents(4_001)
       const rig = armSliced(ctx, new Map([['monster', events]]))
       let clock = 0
-      const dispose = watchActivityBackfill(ctx, undefined, { now: () => (clock += 400), sleep: async () => {}, minRestMs: 25, workBudgetMs: 60_000, roundPauseMs: 2_000, sliceBudgetMs: 150 })
+      const dispose = watchActivityBackfill(ctx, undefined, {now: () => (clock += 400), sleep: async () => {}, minRestMs: 25, workBudgetMs: 60_000, roundPauseMs: 2_000, sliceBudgetMs: 150})
       await trigger(rig.route)
       await until(() => (rig.viewed === 1 ? true : undefined), 'the viewed rows landed')
       dispose()
@@ -354,31 +354,31 @@ describe('backfill-sliced', () => {
 
     test('worker metadata mirrors dsh turn, source, ordering, and logged-title semantics', async () => {
       const pool = inProcessPool()
-      const nonUser = { type: 'user/message', seq: 0, time: 100, data: { content: [], source: { kind: 'skill-invocation' } } } as unknown as SessionEvent
+      const nonUser = {type: 'user/message', seq: 0, time: 100, data: {content: [], source: {kind: 'skill-invocation'}}} as unknown as SessionEvent
       const blank = await pool.fold({}, [nonUser])
       assert.equal(blank.blank, true)
       assert.equal(blank.lastPromptAt, 0)
       const events = [
-        { type: 'session/title', seq: 0, time: 100, data: { title: '' } },
-        { type: 'turn/start', seq: 1, time: 110, data: {} },
-        userMessage(2, [{ type: 'text', text: 'newer' }], { kind: 'user' }, { time: 200 }),
-        { type: 'session/title', seq: 3, time: 210, data: { title: 'First' } },
-        userMessage(4, [{ type: 'text', text: 'older' }], { kind: 'user' }, { time: 150 }),
-        { type: 'session/title', seq: 5, time: 220, data: { title: 'Latest' } },
+        {type: 'session/title', seq: 0, time: 100, data: {title: ''}},
+        {type: 'turn/start', seq: 1, time: 110, data: {}},
+        userMessage(2, [{type: 'text', text: 'newer'}], {kind: 'user'}, {time: 200}),
+        {type: 'session/title', seq: 3, time: 210, data: {title: 'First'}},
+        userMessage(4, [{type: 'text', text: 'older'}], {kind: 'user'}, {time: 150}),
+        {type: 'session/title', seq: 5, time: 220, data: {title: 'Latest'}},
       ] as unknown as SessionEvent[]
       const folded = await pool.fold({}, events)
       assert.equal(folded.blank, false)
       assert.equal(folded.lastPromptAt, 150)
-      assert.equal((folded as typeof folded & { title?: string }).title, 'Latest')
+      assert.equal((folded as typeof folded & {title?: string}).title, 'Latest')
       pool.dispose()
     })
 
     test('a sliced cold fold also lands its materialized snapshot in the plugin cache', async () => {
       const ctx = new Context()
       const events = fakeEvents(2_001)
-      const rig = armSliced(ctx, new Map([['sliced', events]]), { stat: true })
+      const rig = armSliced(ctx, new Map([['sliced', events]]), {stat: true})
       const ownCache = ownCacheStub()
-      const handle = watchActivityBackfill(ctx, undefined, undefined, { ownCache, config: {} })
+      const handle = watchActivityBackfill(ctx, undefined, undefined, {ownCache, config: {}})
       await trigger(rig.route)
       await until(() => (rig.viewed === 1 ? true : undefined), 'the sliced rows landed')
       await new Promise(resolve => setTimeout(resolve, 20))
@@ -387,17 +387,17 @@ describe('backfill-sliced', () => {
       const session = ownCache.saved[0].session
       assert.equal(session.id, 'sliced')
       assert.deepStrictEqual(session.activity, activityOf(activityReference(events)))
-      const materialization = (session as unknown as { materialization?: { asOfSeq: number; values: Record<string, unknown> } }).materialization!
+      const materialization = (session as unknown as {materialization?: {asOfSeq: number; values: Record<string, unknown>}}).materialization!
       assert.ok(Number.isSafeInteger(materialization.asOfSeq))
       assert.ok(materialization.values.contextTimeline !== undefined)
     })
 
     test('invalid read headers and empty snapshots complete without a materialized cache write', async () => {
-      for (const options of [{ readHeader: { id: '' } }, {}]) {
+      for (const options of [{readHeader: {id: ''}}, {}]) {
         const ctx = new Context()
-        const rig = armSliced(ctx, new Map([['small', []]]), { stat: true, ...options })
+        const rig = armSliced(ctx, new Map([['small', []]]), {stat: true, ...options})
         const ownCache = ownCacheStub()
-        const handle = watchActivityBackfill(ctx, undefined, undefined, { ownCache, config: {} })
+        const handle = watchActivityBackfill(ctx, undefined, undefined, {ownCache, config: {}})
         await trigger(rig.route)
         await until(() => (rig.coldSnapshots.length === 1 ? true : undefined), 'the cold read completed')
         await new Promise(resolve => setTimeout(resolve, 10))
@@ -413,16 +413,16 @@ describe('backfill-sliced', () => {
         coldValues: {
           contextTimeline: {
             ok: true,
-            current: { system: 1, tools: 0, user: 0, inject: 0, skill: 0, assistant: 0, tool: 0, total: 1 },
-            counts: { turns: 1, steps: 1, injects: 0, compactions: 0, prunes: 0 },
+            current: {system: 1, tools: 0, user: 0, inject: 0, skill: 0, assistant: 0, tool: 0, total: 1},
+            counts: {turns: 1, steps: 1, injects: 0, compactions: 0, prunes: 0},
           },
-          contextActivity: { days: {} },
+          contextActivity: {days: {}},
           title: 'Named session',
-          sessionListMetadata: { blank: false, lastPromptAt: 50 },
+          sessionListMetadata: {blank: false, lastPromptAt: 50},
         },
       })
       const ownCache = ownCacheStub()
-      const handle = watchActivityBackfill(ctx, undefined, undefined, { ownCache, config: {} })
+      const handle = watchActivityBackfill(ctx, undefined, undefined, {ownCache, config: {}})
       await trigger(rig.route)
       await until(() => (rig.coldSnapshots.length === 1 ? true : undefined), 'the single-shot fold completed')
       await new Promise(resolve => setTimeout(resolve, 20))
@@ -431,7 +431,7 @@ describe('backfill-sliced', () => {
       const record = ownCache.saved[0]
       assert.equal(record.session.title, 'Named session')
       assert.equal(record.session.updatedAt, 50)
-      const materialization = (record.session as unknown as { materialization?: { asOfSeq: number; values: Record<string, unknown> } }).materialization
+      const materialization = (record.session as unknown as {materialization?: {asOfSeq: number; values: Record<string, unknown>}}).materialization
       assert.equal(materialization?.asOfSeq, 0)
       assert.equal(materialization?.values.title, 'Named session')
     })
@@ -440,14 +440,14 @@ describe('backfill-sliced', () => {
       const ctx = new Context()
       const events = [
         ...fakeEvents(30_001),
-        { type: 'turn/start', seq: 30_001, time: 499, data: {} } as unknown as SessionEvent,
-        userMessage(30_002, [{ type: 'text', text: 'prompt' }], { kind: 'user' }, { time: 500 }) as unknown as SessionEvent,
-        { type: 'session/title', seq: 30_003, time: 501, data: { title: 'Worker title' } } as unknown as SessionEvent,
+        {type: 'turn/start', seq: 30_001, time: 499, data: {}} as unknown as SessionEvent,
+        userMessage(30_002, [{type: 'text', text: 'prompt'}], {kind: 'user'}, {time: 500}) as unknown as SessionEvent,
+        {type: 'session/title', seq: 30_003, time: 501, data: {title: 'Worker title'}} as unknown as SessionEvent,
       ]
-      const rig = armSliced(ctx, new Map([['monster', events]]), { stat: true })
+      const rig = armSliced(ctx, new Map([['monster', events]]), {stat: true})
       const ownCache = ownCacheStub()
       const pool = inProcessPool()
-      const dispose = watchActivityBackfill(ctx, undefined, undefined, { ownCache, config: {}, pool })
+      const dispose = watchActivityBackfill(ctx, undefined, undefined, {ownCache, config: {}, pool})
       await trigger(rig.route)
       await until(() => (ownCache.saved.length === 1 ? true : undefined), 'the plugin-cache row landed')
       dispose()
@@ -471,10 +471,10 @@ describe('backfill-sliced', () => {
     test('a missing durable identity still lands the worker row with an identity-less signature', async () => {
       const ctx = new Context()
       const events = fakeEvents(30_001)
-      const rig = armSliced(ctx, new Map([['monster', events]]), { stat: true })
+      const rig = armSliced(ctx, new Map([['monster', events]]), {stat: true})
       const ownCache = ownCacheStub(new Map(), ['monster'])
       const pool = inProcessPool()
-      const dispose = watchActivityBackfill(ctx, undefined, undefined, { ownCache, config: {}, pool })
+      const dispose = watchActivityBackfill(ctx, undefined, undefined, {ownCache, config: {}, pool})
       await trigger(rig.route)
       await until(() => (ownCache.saved.length === 1 ? true : undefined), 'the plugin-cache row landed')
       dispose()
@@ -487,16 +487,16 @@ describe('backfill-sliced', () => {
     test('a worker result is discarded when the durable identity changes across its read and fold', async () => {
       const ctx = new Context()
       const events = fakeEvents(30_001)
-      const rig = armSliced(ctx, new Map([['monster', events]]), { stat: true })
+      const rig = armSliced(ctx, new Map([['monster', events]]), {stat: true})
       const ownCache = ownCacheStub()
       const pool = inProcessPool()
       let captures = 0
       ownCache.capture = async (ids: readonly string[]) => {
         captures++
         const mtimeMs = captures === 1 ? 1 : 2
-        return new Map(ids.map(id => [id, { path: `/repo/${id}.jsonl`, sizeBytes: 10, mtimeMs }]))
+        return new Map(ids.map(id => [id, {path: `/repo/${id}.jsonl`, sizeBytes: 10, mtimeMs}]))
       }
-      const handle = watchActivityBackfill(ctx, undefined, undefined, { ownCache, config: {}, pool })
+      const handle = watchActivityBackfill(ctx, undefined, undefined, {ownCache, config: {}, pool})
       await trigger(rig.route)
       await until(() => (captures >= 2 || ownCache.saved.length > 0 ? true : undefined), 'the worker reached its commit check')
       await new Promise(resolve => setTimeout(resolve, 20))
@@ -508,15 +508,15 @@ describe('backfill-sliced', () => {
 
     test('a small result never reaches coldSnapshot when the source moves after the read', async () => {
       const ctx = new Context()
-      const rig = armSliced(ctx, new Map([['small', []]]), { stat: true })
+      const rig = armSliced(ctx, new Map([['small', []]]), {stat: true})
       const ownCache = ownCacheStub()
       let captures = 0
       ownCache.capture = async (ids: readonly string[]) => {
         captures++
         const mtimeMs = captures === 1 ? 1 : 2
-        return new Map(ids.map(id => [id, { path: `/repo/${id}.jsonl`, sizeBytes: 10, mtimeMs }]))
+        return new Map(ids.map(id => [id, {path: `/repo/${id}.jsonl`, sizeBytes: 10, mtimeMs}]))
       }
-      const handle = watchActivityBackfill(ctx, undefined, undefined, { ownCache, config: {} })
+      const handle = watchActivityBackfill(ctx, undefined, undefined, {ownCache, config: {}})
       await trigger(rig.route)
       await until(() => (captures >= 2 ? true : undefined), 'the small fold reached its preflight check')
       await new Promise(resolve => setTimeout(resolve, 20))
@@ -528,15 +528,15 @@ describe('backfill-sliced', () => {
     test('a sliced result changes neither cache when the source moves before commit', async () => {
       const ctx = new Context()
       const events = fakeEvents(2_001)
-      const rig = armSliced(ctx, new Map([['sliced', events]]), { stat: true })
+      const rig = armSliced(ctx, new Map([['sliced', events]]), {stat: true})
       const ownCache = ownCacheStub()
       let captures = 0
       ownCache.capture = async (ids: readonly string[]) => {
         captures++
         const mtimeMs = captures === 1 ? 1 : 2
-        return new Map(ids.map(id => [id, { path: `/repo/${id}.jsonl`, sizeBytes: 10, mtimeMs }]))
+        return new Map(ids.map(id => [id, {path: `/repo/${id}.jsonl`, sizeBytes: 10, mtimeMs}]))
       }
-      const handle = watchActivityBackfill(ctx, undefined, undefined, { ownCache, config: {} })
+      const handle = watchActivityBackfill(ctx, undefined, undefined, {ownCache, config: {}})
       await trigger(rig.route)
       await until(() => (captures >= 2 ? true : undefined), 'the sliced fold reached its commit check')
       await new Promise(resolve => setTimeout(resolve, 20))
@@ -548,7 +548,7 @@ describe('backfill-sliced', () => {
       const ctx = new Context()
       const events = fakeEvents(30_001)
       const rig = armSliced(ctx, new Map([['monster', events]]))
-      const dispose = watchActivityBackfill(ctx, undefined, { now: () => performance.now(), sleep: async () => {}, minRestMs: 0, workBudgetMs: 600_000, roundPauseMs: 1_000 })
+      const dispose = watchActivityBackfill(ctx, undefined, {now: () => performance.now(), sleep: async () => {}, minRestMs: 0, workBudgetMs: 600_000, roundPauseMs: 1_000})
       await trigger(rig.route)
       await until(() => (rig.viewed === 1 ? true : undefined), 'the host-thread fold landed')
       dispose()
@@ -558,7 +558,7 @@ describe('backfill-sliced', () => {
     test('an abort during a worker fold lands nothing', async () => {
       const ctx = new Context()
       const events = fakeEvents(30_001)
-      const rig = armSliced(ctx, new Map([['monster', events]]), { stat: true })
+      const rig = armSliced(ctx, new Map([['monster', events]]), {stat: true})
       const ownCache = ownCacheStub()
       let rejectFold!: (error: Error) => void
       const pool = {
@@ -568,7 +568,7 @@ describe('backfill-sliced', () => {
           }),
         dispose: () => {},
       } as unknown as FoldPool
-      const handle = watchActivityBackfill(ctx, undefined, undefined, { ownCache, config: {}, pool })
+      const handle = watchActivityBackfill(ctx, undefined, undefined, {ownCache, config: {}, pool})
       await trigger(rig.route)
       await until(() => (rejectFold !== undefined ? true : undefined), 'the worker fold started')
       handle()
@@ -580,14 +580,14 @@ describe('backfill-sliced', () => {
     test('a worker fold failure falls back to the host-thread sliced fold', async () => {
       const ctx = new Context()
       const events = fakeEvents(30_001)
-      const rig = armSliced(ctx, new Map([['monster', events]]), { stat: true })
+      const rig = armSliced(ctx, new Map([['monster', events]]), {stat: true})
       const lines = captureLogs(ctx)
       const ownCache = ownCacheStub()
       const dispose = watchActivityBackfill(
         ctx,
         undefined,
-        { now: () => performance.now(), sleep: async () => {}, minRestMs: 0, workBudgetMs: 600_000, roundPauseMs: 1_000 },
-        { ownCache, config: {}, pool: { fold: () => Promise.reject(new Error('fold worker unavailable')), dispose: () => {} } },
+        {now: () => performance.now(), sleep: async () => {}, minRestMs: 0, workBudgetMs: 600_000, roundPauseMs: 1_000},
+        {ownCache, config: {}, pool: {fold: () => Promise.reject(new Error('fold worker unavailable')), dispose: () => {}}},
       )
       await trigger(rig.route)
       await until(() => (rig.viewed === 1 ? true : undefined), 'the sliced fallback landed')
@@ -605,15 +605,15 @@ describe('backfill-sliced', () => {
         coldValues: {
           contextTimeline: {
             ok: true,
-            current: { system: 1, tools: 0, user: 0, inject: 0, skill: 0, assistant: 0, tool: 0, total: 1 },
-            counts: { turns: 1, steps: 1, injects: 0, compactions: 0, prunes: 0 },
+            current: {system: 1, tools: 0, user: 0, inject: 0, skill: 0, assistant: 0, tool: 0, total: 1},
+            counts: {turns: 1, steps: 1, injects: 0, compactions: 0, prunes: 0},
           },
-          contextActivity: { days: {} },
+          contextActivity: {days: {}},
         },
       })
       const lines = captureLogs(ctx)
       const ownCache = ownCacheStub(new Map(), [], new Set(), [false])
-      const handle = watchActivityBackfill(ctx, undefined, undefined, { ownCache, config: {} })
+      const handle = watchActivityBackfill(ctx, undefined, undefined, {ownCache, config: {}})
       await trigger(rig.route)
       await until(() => (!handle.coverage().running && handle.coverage().total === 1 ? true : undefined), 'the rejected pass settled')
       handle()
@@ -627,10 +627,10 @@ describe('backfill-sliced', () => {
     test('a rejected worker cache write falls back without reporting the worker result as accepted', async () => {
       const ctx = new Context()
       const events = fakeEvents(30_001)
-      const rig = armSliced(ctx, new Map([['monster', events]]), { stat: true })
+      const rig = armSliced(ctx, new Map([['monster', events]]), {stat: true})
       const ownCache = ownCacheStub(new Map(), [], new Set(), [false, true])
       const pool = inProcessPool()
-      const dispose = watchActivityBackfill(ctx, undefined, undefined, { ownCache, config: {}, pool })
+      const dispose = watchActivityBackfill(ctx, undefined, undefined, {ownCache, config: {}, pool})
       await trigger(rig.route)
       await until(() => (ownCache.saved.length === 1 ? true : undefined), 'the host fallback row landed')
       dispose()
@@ -641,11 +641,11 @@ describe('backfill-sliced', () => {
 
     test('a session already warm in the plugin cache skips the read entirely', async () => {
       const ctx = new Context()
-      const state = fakeState([{ header: { id: 'warm', cwd: '/repo/warm' } }, { header: { id: 'cold', cwd: '/repo/cold' } }, { header: { id: 'nocwd' } }])
+      const state = fakeState([{header: {id: 'warm', cwd: '/repo/warm'}}, {header: {id: 'cold', cwd: '/repo/cold'}}, {header: {id: 'nocwd'}}])
       const route = arm(ctx, state)
-      const warm = { id: 'warm', title: 'Warm', updatedAt: 1, blank: false, timeline: null, activity: null, signature: '' }
+      const warm = {id: 'warm', title: 'Warm', updatedAt: 1, blank: false, timeline: null, activity: null, signature: ''}
       const ownCache = ownCacheStub(new Map([['warm', warm]]))
-      const dispose = watchActivityBackfill(ctx, undefined, undefined, { ownCache })
+      const dispose = watchActivityBackfill(ctx, undefined, undefined, {ownCache})
       await trigger(route)
       await until(() => (state.coldSnapshots.length === 1 ? true : undefined), 'only the cold session folded')
       dispose()
@@ -655,17 +655,17 @@ describe('backfill-sliced', () => {
 
     test('a verified pass does not hide a cold identity change behind the same list headers', async () => {
       const ctx = new Context()
-      const state = fakeState([{ header: { id: 'a', cwd: '/repo/a' } }])
+      const state = fakeState([{header: {id: 'a', cwd: '/repo/a'}}])
       const route = arm(ctx, state)
       let loads = 0
       const ownCache = ownCacheStub()
       ownCache.probe = async () => {
         loads++
         return loads === 1
-          ? { warm: new Set(['a']), identities: new Map([['a', { path: '/repo/a.jsonl', sizeBytes: 10, mtimeMs: 1 }]]), rebuild: new Set() }
-          : { warm: new Set(), identities: new Map([['a', { path: '/repo/a.jsonl', sizeBytes: 10, mtimeMs: 3 }]]), rebuild: new Set(['a']) }
+          ? {warm: new Set(['a']), identities: new Map([['a', {path: '/repo/a.jsonl', sizeBytes: 10, mtimeMs: 1}]]), rebuild: new Set()}
+          : {warm: new Set(), identities: new Map([['a', {path: '/repo/a.jsonl', sizeBytes: 10, mtimeMs: 3}]]), rebuild: new Set(['a'])}
       }
-      const handle = watchActivityBackfill(ctx, undefined, undefined, { ownCache, config: {} })
+      const handle = watchActivityBackfill(ctx, undefined, undefined, {ownCache, config: {}})
       await trigger(route)
       await until(() => (handle.coverage().complete ? true : undefined), 'the warm pass finished')
       await trigger(route)
@@ -677,11 +677,11 @@ describe('backfill-sliced', () => {
 
     test('a presence-only projection hit does not certify freshness when the own cache is enabled', async () => {
       const ctx = new Context()
-      const state = fakeState([{ header: { id: 'cold', cwd: '/repo/cold' } }])
+      const state = fakeState([{header: {id: 'cold', cwd: '/repo/cold'}}])
       state.served.add('cold')
       const route = arm(ctx, state)
       const ownCache = ownCacheStub()
-      const handle = watchActivityBackfill(ctx, undefined, undefined, { ownCache })
+      const handle = watchActivityBackfill(ctx, undefined, undefined, {ownCache})
       await trigger(route)
       await until(() => (handle.coverage().complete ? true : undefined), 'the verification pass finished')
       handle()
@@ -691,11 +691,11 @@ describe('backfill-sliced', () => {
 
     test('an own-cache rebuild marker wins over a presence-only projection hit', async () => {
       const ctx = new Context()
-      const state = fakeState([{ header: { id: 'stale', cwd: '/repo/stale' } }])
+      const state = fakeState([{header: {id: 'stale', cwd: '/repo/stale'}}])
       state.served.add('stale')
       const route = arm(ctx, state)
       const ownCache = ownCacheStub(new Map(), [], new Set(['stale']))
-      const handle = watchActivityBackfill(ctx, undefined, undefined, { ownCache })
+      const handle = watchActivityBackfill(ctx, undefined, undefined, {ownCache})
       await trigger(route)
       await until(() => (handle.coverage().complete ? true : undefined), 'the rebuild pass finished')
       handle()
@@ -705,9 +705,9 @@ describe('backfill-sliced', () => {
     test('a SQLite stat revision keeps a folded session warm on the next pass', async () => {
       await withTempHome('dsh-context-sqlite-cache-', async home => {
         const ctx = new Context()
-        const state = fakeState([{ header: { id: 'sqlite', cwd: '/repo/sqlite' } }])
-        const header = { id: 'sqlite', version: 1, createdAt: 1, cwd: '/repo/sqlite', isSeeded: false }
-        const snapshot = { header, formatStatus: 'current', eventCount: 0, revision: 'sqlite-head:0' }
+        const state = fakeState([{header: {id: 'sqlite', cwd: '/repo/sqlite'}}])
+        const header = {id: 'sqlite', version: 1, createdAt: 1, cwd: '/repo/sqlite', isSeeded: false}
+        const snapshot = {header, formatStatus: 'current', eventCount: 0, revision: 'sqlite-head:0'}
         const stat = async (): Promise<unknown> => snapshot
         const route = arm(ctx, state, {
           sessionPersistence: {
@@ -715,36 +715,36 @@ describe('backfill-sliced', () => {
             list: async () => [snapshot],
             open: async (id: string) => {
               state.coldReads.push(id)
-              return { header, inheritedEventCount: 0, read: async () => ({ events: [] }), close: async () => {} }
+              return {header, inheritedEventCount: 0, read: async () => ({events: []}), close: async () => {}}
             },
           },
           sessionProjectionCache: {
             cachedSnapshot: () => {},
-            coldSnapshot: (coldHeader: { id: string }) => {
+            coldSnapshot: (coldHeader: {id: string}) => {
               state.coldSnapshots.push(coldHeader.id)
               return {
                 asOfSeq: 0,
                 values: {
                   contextTimeline: {
                     ok: true,
-                    current: { system: 1, tools: 0, user: 0, inject: 0, skill: 0, assistant: 0, tool: 0, total: 1 },
-                    counts: { turns: 1, steps: 1, injects: 0, compactions: 0, prunes: 0 },
+                    current: {system: 1, tools: 0, user: 0, inject: 0, skill: 0, assistant: 0, tool: 0, total: 1},
+                    counts: {turns: 1, steps: 1, injects: 0, compactions: 0, prunes: 0},
                   },
-                  contextActivity: { days: {} },
+                  contextActivity: {days: {}},
                   title: 'SQLite session',
-                  sessionListMetadata: { blank: false, lastPromptAt: 50 },
+                  sessionListMetadata: {blank: false, lastPromptAt: 50},
                 },
               }
             },
           },
         })
-        const cache = createOverviewCache({ path: join(home, 'overview-cache.v3'), debounceMs: 1 })
-        const handle = watchActivityBackfill(ctx, undefined, undefined, { ownCache: cache, config: {} })
+        const cache = createOverviewCache({path: join(home, 'overview-cache.v3'), debounceMs: 1})
+        const handle = watchActivityBackfill(ctx, undefined, undefined, {ownCache: cache, config: {}})
         await trigger(route)
         await until(() => (handle.coverage().complete ? true : undefined), 'the first pass finished')
         await cache.flush()
         assert.deepEqual(state.coldReads, ['sqlite'])
-        const probed = await cache.probe(new Set(['sqlite']), { stat })
+        const probed = await cache.probe(new Set(['sqlite']), {stat})
         assert.deepEqual([...probed.warm], ['sqlite'])
         await trigger(route)
         await until(() => (!handle.coverage().running ? true : undefined), 'the second pass settled')
@@ -778,12 +778,12 @@ describe('apiRoutes', () => {
 describe('serviceIdentity', () => {
   describe('serviceIdentityOf', () => {
     test('uses the stable identity of a re-bound service wrapper', () => {
-      assert.equal(serviceIdentityOf({ identity: 'persistence-1', generation: 1 }), 'persistence-1')
-      assert.equal(serviceIdentityOf({ identity: 'persistence-1', generation: 2 }), 'persistence-1')
+      assert.equal(serviceIdentityOf({identity: 'persistence-1', generation: 1}), 'persistence-1')
+      assert.equal(serviceIdentityOf({identity: 'persistence-1', generation: 2}), 'persistence-1')
     })
 
     test('falls back to the value itself when no identity is exposed', () => {
-      const service = { id: 'persistence' }
+      const service = {id: 'persistence'}
       assert.equal(serviceIdentityOf(service), service)
       assert.equal(serviceIdentityOf(undefined), undefined)
       assert.equal(serviceIdentityOf('persistence'), 'persistence')
@@ -793,7 +793,7 @@ describe('serviceIdentity', () => {
 
 describe('config', () => {
   function deref(value: unknown): unknown {
-    return value !== null && typeof value === 'object' && typeof (value as { get?: unknown }).get === 'function' ? (value as { get: () => unknown }).get() : value
+    return value !== null && typeof value === 'object' && typeof (value as {get?: unknown}).get === 'function' ? (value as {get: () => unknown}).get() : value
   }
 
   describe('Config validator (cordis Standard Schema face)', () => {
@@ -820,23 +820,23 @@ describe('config', () => {
       })
       assert.deepEqual(resolveBounds(undefined), DEFAULT_BOUNDS)
       assert.deepEqual(resolveBounds({}), DEFAULT_BOUNDS)
-      assert.equal(resolveBounds({ maxRequestSteps: 7 }).maxRequestSteps, 7)
-      assert.equal(resolveBounds({ maxKeptTurns: 7 }).maxKeptTurns, 7)
-      assert.equal(resolveBounds({ maxEvents: 7 }).maxEvents, 7)
-      assert.equal(resolveBounds({ maxNodes: 7 }).maxNodes, 7)
-      assert.equal(resolveBounds({ maxArchiveNodes: 7 }).maxArchiveNodes, 7)
-      assert.equal(resolveBounds({ maxNodes: 7 }).maxEvents, DEFAULT_BOUNDS.maxEvents)
+      assert.equal(resolveBounds({maxRequestSteps: 7}).maxRequestSteps, 7)
+      assert.equal(resolveBounds({maxKeptTurns: 7}).maxKeptTurns, 7)
+      assert.equal(resolveBounds({maxEvents: 7}).maxEvents, 7)
+      assert.equal(resolveBounds({maxNodes: 7}).maxNodes, 7)
+      assert.equal(resolveBounds({maxArchiveNodes: 7}).maxArchiveNodes, 7)
+      assert.equal(resolveBounds({maxNodes: 7}).maxEvents, DEFAULT_BOUNDS.maxEvents)
     })
 
     test('rejects bounds below 1, non-integers, and non-numbers', () => {
-      assert.throws(() => Config({ maxRequestSteps: 0 }))
-      assert.throws(() => Config({ maxNodes: -1 }))
-      assert.throws(() => Config({ maxEvents: 1.5 }))
-      assert.throws(() => Config({ maxKeptTurns: '300' } as unknown as Config))
+      assert.throws(() => Config({maxRequestSteps: 0}))
+      assert.throws(() => Config({maxNodes: -1}))
+      assert.throws(() => Config({maxEvents: 1.5}))
+      assert.throws(() => Config({maxKeptTurns: '300'} as unknown as Config))
     })
 
     test('unknown keys merge through (schemastery objects are not key-strict)', () => {
-      assert.equal(deref(Config({ unknown: 1 }).maxEvents), DEFAULT_BOUNDS.maxEvents)
+      assert.equal(deref(Config({unknown: 1}).maxEvents), DEFAULT_BOUNDS.maxEvents)
     })
   })
 
@@ -860,9 +860,9 @@ describe('config', () => {
         'promptPrefix',
         'promptSuffix',
       ])
-        assert.equal((dict[pref] as z['dict'] extends undefined ? never : { meta?: { volatile?: boolean } }).meta?.volatile, true, pref)
+        assert.equal((dict[pref] as z['dict'] extends undefined ? never : {meta?: {volatile?: boolean}}).meta?.volatile, true, pref)
       for (const bound of ['maxRequestSteps', 'maxKeptTurns', 'maxEvents', 'maxNodes', 'maxArchiveNodes', 'maxFileOps'])
-        assert.notEqual((dict[bound] as { meta?: { volatile?: boolean } }).meta?.volatile, true, bound)
+        assert.notEqual((dict[bound] as {meta?: {volatile?: boolean}}).meta?.volatile, true, bound)
     })
 
     test('preferences resolve to defaults, stale values degrade, and stored values survive', () => {
@@ -920,7 +920,7 @@ describe('config', () => {
     test('marks the field where schemastery ships the modifier; returns it unchanged on an older schemastery', () => {
       assert.equal(volatileField(z.union(['a', 'b']).default('a')).meta?.volatile, true)
       const plain = z.union(['a', 'b']).default('a')
-      const legacy = { meta: plain.meta } as typeof plain
+      const legacy = {meta: plain.meta} as typeof plain
       assert.equal(volatileField(legacy), legacy)
       assert.equal(legacy.meta?.volatile, undefined)
     })

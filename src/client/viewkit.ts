@@ -1,9 +1,9 @@
-import { useSyncExternalStore } from 'react'
-import type { ContextEventRecord } from '../shared/types'
-import { makeEventText, type EventLabelParts } from './components/events'
-import { fmt, fmtDuration, fmtShare, fmtTime } from './format'
-import type { Translate } from './i18n'
-import type { LocaleService } from './services'
+import {useSyncExternalStore} from 'react'
+import type {ContextEventRecord} from '../shared/types'
+import {makeEventText, type EventLabelParts} from './components/events'
+import {fmt, fmtDuration, fmtShare, fmtTime} from './format'
+import type {Translate} from './i18n'
+import type {LocaleService} from './services'
 
 export interface ViewKit {
   t: Translate
@@ -21,7 +21,7 @@ export interface ViewKit {
 const noopLocaleTick = (): void => {}
 
 export function makeViewKit(t: Translate, locale?: LocaleService): ViewKit {
-  const { eventLabel, eventLabelParts, eventAt } = makeEventText(t)
+  const {eventLabel, eventLabelParts, eventAt} = makeEventText(t)
   const subscribe = locale !== undefined && typeof locale.subscribe === 'function' ? locale.subscribe.bind(locale) : undefined
   const useLocaleTick =
     subscribe === undefined
@@ -29,5 +29,5 @@ export function makeViewKit(t: Translate, locale?: LocaleService): ViewKit {
       : (): void => {
           useSyncExternalStore(subscribe, () => locale?.getLocale?.().active ?? '')
         }
-  return { t, fmt, fmtTime, fmtDuration, fmtShare, catLabel: key => t(`cat.${key}`), eventLabel, eventLabelParts, eventAt, useLocaleTick }
+  return {t, fmt, fmtTime, fmtDuration, fmtShare, catLabel: key => t(`cat.${key}`), eventLabel, eventLabelParts, eventAt, useLocaleTick}
 }

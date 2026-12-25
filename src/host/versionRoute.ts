@@ -1,7 +1,7 @@
-import type { Context } from '@deepseek-ai/cordis'
-import { isNewerRelease } from '../shared/version'
-import type { CatalogService } from './catalog'
-import { failure, mountPostRoute, reply } from './postRoute'
+import type {Context} from '@deepseek-ai/cordis'
+import {isNewerRelease} from '../shared/version'
+import type {CatalogService} from './catalog'
+import {failure, mountPostRoute, reply} from './postRoute'
 
 export const VERSION_ROUTE = '/api/dsh-context/version'
 
@@ -23,7 +23,7 @@ export function watchVersionChannel(ctx: Context, catalog: CatalogService): void
             checkedAt: entry.checkedAt,
             current,
             updateAvailable: entry.value !== null && current !== null ? isNewerRelease(entry.value, current) : null,
-            ...(entry.value === null ? {} : { latest: entry.value }),
+            ...(entry.value === null ? {} : {latest: entry.value}),
           },
         })
       } catch (err) {

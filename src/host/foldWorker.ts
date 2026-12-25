@@ -1,12 +1,12 @@
-import { fileURLToPath } from 'node:url'
-import { parentPort, Worker, type MessagePort } from 'node:worker_threads'
-import type { SessionEvent } from '@deepseek-ai/dsh-session'
-import { createContextActivityDefinition, type ActivityState } from './activity'
-import type { Config } from './config'
-import type { TimelineState } from './foldState'
-import type { WiredProjection } from './projection'
-import { asRecord } from './record'
-import { createContextTimelineDefinition } from './timeline'
+import {fileURLToPath} from 'node:url'
+import {parentPort, Worker, type MessagePort} from 'node:worker_threads'
+import type {SessionEvent} from '@deepseek-ai/dsh-session'
+import {createContextActivityDefinition, type ActivityState} from './activity'
+import type {Config} from './config'
+import type {TimelineState} from './foldState'
+import type {WiredProjection} from './projection'
+import {asRecord} from './record'
+import {createContextTimelineDefinition} from './timeline'
 
 export interface FoldedOverview {
   timeline: unknown
@@ -61,7 +61,7 @@ class OverviewFolder {
       this.timelineState = this.timeline.apply(this.timelineState, event)
       this.activityState = this.activity.apply(this.activityState, event)
       const eventType: string = event.type
-      const data = asRecord((event as { data?: unknown }).data)
+      const data = asRecord((event as {data?: unknown}).data)
       if (eventType === 'turn/start') this.blank = false
       if (eventType === 'session/title') {
         const title = data?.title
@@ -78,7 +78,7 @@ class OverviewFolder {
       activity: this.activity.wire.viewSchema.parse(this.activity.wire.view(this.activityState)),
       lastPromptAt: this.lastPromptAt,
       blank: this.blank,
-      ...(this.title === null ? {} : { title: this.title }),
+      ...(this.title === null ? {} : {title: this.title}),
     }
   }
 }
@@ -95,15 +95,15 @@ export function startFoldWorkerChannel(port: FoldPort | null = parentPort): void
       if (data.kind === 'begin') folder = new OverviewFolder(asRecord(data.config) ?? {})
       else if (data.kind === 'chunk' && folder !== null && Array.isArray(data.events)) {
         folder.apply(data.events as SessionEvent[])
-        port.postMessage({ kind: 'ack' })
+        port.postMessage({kind: 'ack'})
       } else if (data.kind === 'end' && folder !== null) {
         const done = folder.end()
         folder = null
-        port.postMessage({ kind: 'done', ...done })
+        port.postMessage({kind: 'done', ...done})
       }
     } catch (error) {
       folder = null
-      port.postMessage({ kind: 'failed', message: error instanceof Error ? error.message : String(error) })
+      port.postMessage({kind: 'failed', message: error instanceof Error ? error.message : String(error)})
     }
   })
 }
@@ -121,7 +121,7 @@ interface FoldPoolOptions {
 }
 
 function spawnFoldWorker(): Worker {
-  return new Worker(FOLD_WORKER_BOOTSTRAP, { eval: true, workerData: { entry: fileURLToPath(new URL('./index.js', import.meta.url)) } })
+  return new Worker(FOLD_WORKER_BOOTSTRAP, {eval: true, workerData: {entry: fileURLToPath(new URL('./index.js', import.meta.url))}})
 }
 
 export function createFoldPool(spawnWorker: () => Worker = spawnFoldWorker, options: FoldPoolOptions = {}): FoldPool {
@@ -149,7 +149,7 @@ export function createFoldPool(spawnWorker: () => Worker = spawnFoldWorker, opti
       worker = null
       void active.terminate().catch(() => {})
     }, idleMs)
-    ;(idleTimer as { unref?: () => void }).unref?.()
+    ;(idleTimer as {unref?: () => void}).unref?.()
   }
 
   const sendNext = (): void => {
@@ -158,10 +158,10 @@ export function createFoldPool(spawnWorker: () => Worker = spawnFoldWorker, opti
     if (current === null || active === null) return
     try {
       if (offset >= current.events.length) {
-        active.postMessage({ kind: 'end' })
+        active.postMessage({kind: 'end'})
         return
       }
-      active.postMessage({ kind: 'chunk', events: current.events.slice(offset, offset + WORKER_CHUNK_EVENTS) })
+      active.postMessage({kind: 'chunk', events: current.events.slice(offset, offset + WORKER_CHUNK_EVENTS)})
       offset += WORKER_CHUNK_EVENTS
     } catch (error) {
       failCurrent(error instanceof Error ? error : new Error(String(error)), active)
@@ -179,7 +179,7 @@ export function createFoldPool(spawnWorker: () => Worker = spawnFoldWorker, opti
     offset = 0
     try {
       const active = ensure()
-      active.postMessage({ kind: 'begin', config: pending.config })
+      active.postMessage({kind: 'begin', config: pending.config})
       sendNext()
     } catch (error) {
       failCurrent(error instanceof Error ? error : new Error(String(error)), worker)
@@ -224,7 +224,7 @@ export function createFoldPool(spawnWorker: () => Worker = spawnFoldWorker, opti
         activity: data.activity,
         lastPromptAt: typeof data.lastPromptAt === 'number' && Number.isFinite(data.lastPromptAt) ? data.lastPromptAt : 0,
         blank: data.blank === true,
-        ...(typeof data.title === 'string' && data.title !== '' ? { title: data.title } : {}),
+        ...(typeof data.title === 'string' && data.title !== '' ? {title: data.title} : {}),
       })
       pump()
     })
@@ -256,7 +256,7 @@ export function createFoldPool(spawnWorker: () => Worker = spawnFoldWorker, opti
           reject(new Error('fold worker queue is full'))
           return
         }
-        queue.push({ config, events, resolve, reject })
+        queue.push({config, events, resolve, reject})
         pump()
       }),
     dispose: () => {

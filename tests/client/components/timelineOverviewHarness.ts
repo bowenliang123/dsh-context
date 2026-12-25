@@ -1,8 +1,8 @@
-import { act } from 'react'
-import type { TimelineOverviewProps } from '../../../src/client/components/timelineOverview'
-import type { RequestRecord } from '../../../src/shared/types'
-import { wheel } from '../helpers/kit'
-import { req } from './timelineChartHarness'
+import {act} from 'react'
+import type {TimelineOverviewProps} from '../../../src/client/components/timelineOverview'
+import type {RequestRecord} from '../../../src/shared/types'
+import {wheel} from '../helpers/kit'
+import {req} from './timelineChartHarness'
 
 export function propsOf(requests: RequestRecord[], over: Partial<TimelineOverviewProps> = {}): TimelineOverviewProps {
   return {
@@ -24,7 +24,7 @@ export function propsOf(requests: RequestRecord[], over: Partial<TimelineOvervie
 }
 
 export function steps(count: number, perTurn = 1): RequestRecord[] {
-  return Array.from({ length: count }, (_, i) => req(i + 1, { turn: Math.ceil((i + 1) / perTurn), step: i % perTurn }))
+  return Array.from({length: count}, (_, i) => req(i + 1, {turn: Math.ceil((i + 1) / perTurn), step: i % perTurn}))
 }
 
 export async function wheelAt(target: Element, deltaX: number, deltaY: number, init: WheelEventInit = {}): Promise<boolean> {
@@ -40,9 +40,9 @@ interface ScrollProbe {
 }
 
 export function probeScroll(scroller: HTMLElement, width: number | (() => number) = 400): ScrollProbe {
-  const probe: ScrollProbe = { scrollLeft: 0 }
+  const probe: ScrollProbe = {scrollLeft: 0}
   const widthOf = typeof width === 'function' ? width : (): number => width
-  Object.defineProperty(scroller, 'clientWidth', { configurable: true, get: widthOf })
+  Object.defineProperty(scroller, 'clientWidth', {configurable: true, get: widthOf})
   Object.defineProperty(scroller, 'scrollLeft', {
     configurable: true,
     get: () => probe.scrollLeft,

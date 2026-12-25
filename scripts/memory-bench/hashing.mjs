@@ -1,13 +1,13 @@
-import { createHash } from 'node:crypto'
-import { readFile, readdir } from 'node:fs/promises'
-import { join, relative } from 'node:path'
+import {createHash} from 'node:crypto'
+import {readFile, readdir} from 'node:fs/promises'
+import {join, relative} from 'node:path'
 
 export const filesOf = async (root, allowMissing = false) => {
   const files = []
   const visit = async path => {
     let entries
     try {
-      entries = await readdir(path, { withFileTypes: true })
+      entries = await readdir(path, {withFileTypes: true})
     } catch (error) {
       if (allowMissing && error?.code === 'ENOENT') return
       throw error
@@ -39,5 +39,5 @@ export const hashTree = async root => {
     hash.update('\n')
     lines.push(`${digest}  ${name}`)
   }
-  return { sha256: hash.digest('hex'), lines }
+  return {sha256: hash.digest('hex'), lines}
 }

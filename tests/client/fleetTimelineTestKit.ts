@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import type { Clock, FleetSeriesTarget, FleetSnapshotState, MemberPair } from '../../src/client/fleetTimelineController'
+import type {Clock, FleetSeriesTarget, FleetSnapshotState, MemberPair} from '../../src/client/fleetTimelineController'
 
 export interface VirtualTimer {
   id: number
@@ -41,7 +41,7 @@ export class FakeClock implements Clock {
 
   setTimer(fn: () => void, ms: number): unknown {
     const delay = Number.isFinite(ms) ? Math.max(0, ms) : 0
-    const t: VirtualTimer = { id: this.nextId++, dueAt: this.current + delay, seq: this.seq++, delay, createdAt: this.current, fn }
+    const t: VirtualTimer = {id: this.nextId++, dueAt: this.current + delay, seq: this.seq++, delay, createdAt: this.current, fn}
     this.timers.set(t.id, t)
     this.created.push(t)
     return t.id
@@ -92,7 +92,7 @@ export async function drainMicrotasks(turns = 1): Promise<void> {
   }
 }
 
-export async function advanceAsync(clock: FakeClock, ms: number, opts: { maxSteps?: number } = {}): Promise<number> {
+export async function advanceAsync(clock: FakeClock, ms: number, opts: {maxSteps?: number} = {}): Promise<number> {
   await drainMicrotasks()
   const target = clock.now() + ms
   const maxSteps = opts.maxSteps ?? 50_000
@@ -142,7 +142,7 @@ export interface Deferred<T> {
 }
 
 export function deferred<T>(): Deferred<T> {
-  const box: { resolve?: (value: T) => void; reject?: (err: unknown) => void } = {}
+  const box: {resolve?: (value: T) => void; reject?: (err: unknown) => void} = {}
   const promise = new Promise<T>((res, rej) => {
     box.resolve = res
     box.reject = rej
@@ -150,21 +150,21 @@ export function deferred<T>(): Deferred<T> {
   const resolve = box.resolve
   const reject = box.reject
   if (resolve === undefined || reject === undefined) throw new Error('deferred resolver was not initialized')
-  return { promise, resolve, reject }
+  return {promise, resolve, reject}
 }
 
 export function pairOf(id: string, cut: number, count = 2, empty = false): MemberPair {
-  if (empty) return { series: [], spans: [] }
+  if (empty) return {series: [], spans: []}
   const base = id.split('').reduce((a, c) => a + c.charCodeAt(0), 0)
   const series = []
   const spans = []
   for (let i = 0; i < count; i++) {
-    series.push({ time: 1_000_000 + base * 100 + i * 1000 + cut, total: ((base % 97) + 10) * (i + 1) * 100 + cut })
-    spans.push({ start: 1_000_000 + base * 100 + i * 1000, end: 1_000_000 + base * 100 + i * 1000 + 400 })
+    series.push({time: 1_000_000 + base * 100 + i * 1000 + cut, total: ((base % 97) + 10) * (i + 1) * 100 + cut})
+    spans.push({start: 1_000_000 + base * 100 + i * 1000, end: 1_000_000 + base * 100 + i * 1000 + 400})
   }
-  return { series, spans }
+  return {series, spans}
 }
 
 export function tags(ids: readonly string[], updatedAt = 0): FleetSeriesTarget[] {
-  return ids.map(id => ({ id, updatedAt }))
+  return ids.map(id => ({id, updatedAt}))
 }

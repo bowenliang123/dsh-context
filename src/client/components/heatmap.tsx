@@ -1,7 +1,7 @@
-import type { ReactElement } from 'react'
-import { dayKeyOf, shiftDayKey, sundayOfWeek } from '../../shared/days'
-import { type DayTotals } from '../overview'
-import type { ViewKit } from '../viewkit'
+import type {ReactElement} from 'react'
+import {dayKeyOf, shiftDayKey, sundayOfWeek} from '../../shared/days'
+import {type DayTotals} from '../overview'
+import type {ViewKit} from '../viewkit'
 
 export type HeatMetric = 'sessions' | 'tokens'
 
@@ -34,7 +34,7 @@ export function gridOf(today: string, weeks: number): HeatCell[][] | null {
     for (let d = 0; d < 7; d++) {
       const key = shiftDayKey(sunday, d)
       if (key === null) return null
-      column.push({ key, future: key > today, entry: undefined })
+      column.push({key, future: key > today, entry: undefined})
     }
     columns.push(column)
   }
@@ -51,7 +51,7 @@ function levelOf(tokens: number, max: number): number {
 }
 
 export function makeHeatmap(kit: ViewKit): (props: HeatmapProps) => ReactElement {
-  const { t, fmt } = kit
+  const {t, fmt} = kit
   return function Heatmap(props: HeatmapProps): ReactElement {
     const weeks = props.weeks ?? 8
     const metric = props.metric ?? 'tokens'
@@ -74,7 +74,7 @@ export function makeHeatmap(kit: ViewKit): (props: HeatmapProps) => ReactElement
     if (!any && props.pending !== true) return <div className="lc-empty">{t('ov.heat.empty')}</div>
     const max = metric === 'sessions' ? maxSessions : maxTokens
     const metricValueOf = (entry: DayTotals): number => (metric === 'sessions' ? entry.sessions : entry.tokens)
-    const weekdayLabels: Record<number, string> = { 1: t('ov.heat.wd.1'), 3: t('ov.heat.wd.3'), 5: t('ov.heat.wd.5') }
+    const weekdayLabels: Record<number, string> = {1: t('ov.heat.wd.1'), 3: t('ov.heat.wd.3'), 5: t('ov.heat.wd.5')}
     return (
       <div className="lc-heat-wrap">
         <div className="lc-heat" role="group" aria-label={t('ov.heat.title')}>
@@ -100,7 +100,7 @@ export function makeHeatmap(kit: ViewKit): (props: HeatmapProps) => ReactElement
                     const level = cell.entry === undefined ? 0 : levelOf(metricValueOf(cell.entry), max)
                     if (cell.entry === undefined) return <span key={cell.key} className="lc-heat-cell lc-heat-0" data-lc-tip={cell.key} />
                     const picked = props.selected === cell.key
-                    const label = `${cell.key}\n${t('ov.heat.sessions', { n: cell.entry.sessions })}\n${t('ov.heat.tokens', { n: fmt(cell.entry.tokens) })}`
+                    const label = `${cell.key}\n${t('ov.heat.sessions', {n: cell.entry.sessions})}\n${t('ov.heat.tokens', {n: fmt(cell.entry.tokens)})}`
                     return (
                       <button
                         key={cell.key}

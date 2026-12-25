@@ -1,4 +1,4 @@
-import { pushEvent, type TimelineState } from './foldState'
+import {pushEvent, type TimelineState} from './foldState'
 
 const CUA_TOOLS = new Set(['cua', 'cua_run_code'])
 
@@ -10,6 +10,6 @@ export function cuaBoundaryToMark(state: TimelineState, name: string): number | 
 
 export function markCuaBoundary(state: TimelineState, boundary: number, seq: number, time: number): void {
   state.cuaMarkedReqSeq = boundary
-  pushEvent(state, { seq, time, kind: 'cua' })
+  pushEvent(state, {seq, time, kind: 'cua'})
   state.detailRev = (state.detailRev ?? 0) + 1
 }

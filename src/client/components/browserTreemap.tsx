@@ -1,10 +1,10 @@
-import { useRef, useState, type CSSProperties, type ReactElement } from 'react'
-import type { Assembled } from '../../shared/assemble'
-import { CAT_COLOR } from '../categories'
-import { mapOf, squarify, type MapBlock, type MapCat } from '../treemap'
-import type { ViewKit } from '../viewkit'
-import { TipBubble, tipShiftTransform, useTipShift } from './tip'
-import { useElementSize } from './useElementMetrics'
+import {useRef, useState, type CSSProperties, type ReactElement} from 'react'
+import type {Assembled} from '../../shared/assemble'
+import {CAT_COLOR} from '../categories'
+import {mapOf, squarify, type MapBlock, type MapCat} from '../treemap'
+import type {ViewKit} from '../viewkit'
+import {TipBubble, tipShiftTransform, useTipShift} from './tip'
+import {useElementSize} from './useElementMetrics'
 
 export interface BrowserTreemapProps {
   view: Assembled
@@ -74,7 +74,7 @@ interface MapTip {
 
 function layoutTree(cats: MapCat[], w: number, h: number): LaidCat[] {
   const out: LaidCat[] = []
-  for (const lc of squarify(cats, { x: 0, y: 0, w, h })) {
+  for (const lc of squarify(cats, {x: 0, y: 0, w, h})) {
     const rw = lc.rect.w - GAP
     const rh = lc.rect.h - GAP
     if (rw < MIN_RECT || rh < MIN_RECT) continue
@@ -84,7 +84,7 @@ function layoutTree(cats: MapCat[], w: number, h: number): LaidCat[] {
     const ih = rh - 2 * FRAME - headH - 2 * PAD
     const blocks: LaidBlock[] = []
     if (iw >= MIN_RECT && ih >= MIN_RECT) {
-      for (const lb of squarify(lc.item.blocks, { x: 0, y: 0, w: iw, h: ih })) {
+      for (const lb of squarify(lc.item.blocks, {x: 0, y: 0, w: iw, h: ih})) {
         const bw = lb.rect.w - GAP
         const bh = lb.rect.h - GAP
         if (bw < MIN_RECT || bh < MIN_RECT) continue
@@ -99,13 +99,13 @@ function layoutTree(cats: MapCat[], w: number, h: number): LaidCat[] {
         })
       }
     }
-    out.push({ c: lc.item, x: lc.rect.x + GAP / 2, y: lc.rect.y + GAP / 2, w: rw, h: rh, showHead, blocks })
+    out.push({c: lc.item, x: lc.rect.x + GAP / 2, y: lc.rect.y + GAP / 2, w: rw, h: rh, showHead, blocks})
   }
   return out
 }
 
 export function makeBrowserTreemap(kit: ViewKit): (props: BrowserTreemapProps) => ReactElement {
-  const { t, fmt, catLabel } = kit
+  const {t, fmt, catLabel} = kit
   return function BrowserTreemap(props: BrowserTreemapProps): ReactElement {
     const wrapRef = useRef<HTMLDivElement | null>(null)
     const tipRef = useRef<HTMLDivElement | null>(null)
@@ -135,7 +135,7 @@ export function makeBrowserTreemap(kit: ViewKit): (props: BrowserTreemapProps) =
         tip = {
           head: catLabel(catHit.c.cat),
           fig: `≈${fmt(catHit.c.tokens)} · ${pct}% ${props.shareLabel ?? t('overview.ofUsed')}`,
-          note: t('browser.items', { n: items }),
+          note: t('browser.items', {n: items}),
           cx: catHit.x + catHit.w / 2,
           top: catHit.y,
           bottom: catHit.y + catHit.h,
@@ -153,13 +153,13 @@ export function makeBrowserTreemap(kit: ViewKit): (props: BrowserTreemapProps) =
       }
     }
 
-    const tipShift = useTipShift(wrapRef, tipRef, tip === null ? null : { unit: 'px', value: tip.cx })
+    const tipShift = useTipShift(wrapRef, tipRef, tip === null ? null : {unit: 'px', value: tip.cx})
     const flip = tip !== null && tip.top < TIP_FLIP_Y
     const shiftX = tipShiftTransform(tipShift)
     const tipStyle =
       tip === null
-        ? { left: '0px', top: '0px' }
-        : { left: `${Math.round(tip.cx)}px`, top: flip ? `${Math.round(tip.bottom + 4)}px` : `${Math.round(tip.top - 4)}px`, transform: flip ? shiftX : `${shiftX} translateY(-100%)` }
+        ? {left: '0px', top: '0px'}
+        : {left: `${Math.round(tip.cx)}px`, top: flip ? `${Math.round(tip.bottom + 4)}px` : `${Math.round(tip.top - 4)}px`, transform: flip ? shiftX : `${shiftX} translateY(-100%)`}
 
     const enter = (key: string, cat: string) => (): void => {
       setTipKey(key)
@@ -178,7 +178,7 @@ export function makeBrowserTreemap(kit: ViewKit): (props: BrowserTreemapProps) =
           const c = lc.c
           const frameCls = `lc-map-cat${props.openCat === c.cat ? ' lc-map-cat-open' : ''}${props.hoverKey === c.cat ? ' lc-map-cat-on' : ''}`
           return (
-            <div key={c.cat} className={frameCls} style={{ left: lc.x, top: lc.y, width: lc.w, height: lc.h, '--lc-map-c': CAT_COLOR[c.cat] } as CSSProperties}>
+            <div key={c.cat} className={frameCls} style={{left: lc.x, top: lc.y, width: lc.w, height: lc.h, '--lc-map-c': CAT_COLOR[c.cat]} as CSSProperties}>
               {lc.showHead ? (
                 <button
                   type="button"
@@ -203,7 +203,7 @@ export function makeBrowserTreemap(kit: ViewKit): (props: BrowserTreemapProps) =
                     key={b.key}
                     type="button"
                     className={`lc-map-block${on ? ' lc-map-block-on' : ''}`}
-                    style={{ left: lb.sx, top: lb.sy, width: lb.sw, height: lb.sh, '--lc-map-a': `${alpha}%` } as CSSProperties}
+                    style={{left: lb.sx, top: lb.sy, width: lb.sw, height: lb.sh, '--lc-map-a': `${alpha}%`} as CSSProperties}
                     onMouseEnter={enter(b.key, c.cat)}
                     onFocus={enter(b.key, c.cat)}
                     onBlur={leave}
@@ -224,7 +224,7 @@ export function makeBrowserTreemap(kit: ViewKit): (props: BrowserTreemapProps) =
             </div>
           )
         })}
-        <TipBubble content={{ head: tip?.head, figure: tip?.fig, note: tip?.note }} tipRef={tipRef} className="lc-tip lc-map-tip" onClass="lc-map-tip-on" shown={tip !== null} style={tipStyle} />
+        <TipBubble content={{head: tip?.head, figure: tip?.fig, note: tip?.note}} tipRef={tipRef} className="lc-tip lc-map-tip" onClass="lc-map-tip-on" shown={tip !== null} style={tipStyle} />
       </div>
     )
   }

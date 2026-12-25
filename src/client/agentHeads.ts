@@ -1,13 +1,13 @@
-import { useCallback, useSyncExternalStore } from 'react'
-import type { ContextTimeline } from '../shared/types'
-import type { SessionsFaceLike } from './agentTree'
-import { DETAIL_ROUTE, HEADS_ROUTE } from './apiRoutes'
-import { byteSizeOf } from './boundedCache'
-import { noteCostPending } from './costRefresh'
-import { subscribeInvalidations } from './invalidation'
-import { registerRetentionCleanup, makeRetentionCache } from './retention'
-import { postRoute } from './route'
-import { asRecord, timelineOf } from './services'
+import {useCallback, useSyncExternalStore} from 'react'
+import type {ContextTimeline} from '../shared/types'
+import type {SessionsFaceLike} from './agentTree'
+import {DETAIL_ROUTE, HEADS_ROUTE} from './apiRoutes'
+import {byteSizeOf} from './boundedCache'
+import {noteCostPending} from './costRefresh'
+import {subscribeInvalidations} from './invalidation'
+import {registerRetentionCleanup, makeRetentionCache} from './retention'
+import {postRoute} from './route'
+import {asRecord, timelineOf} from './services'
 
 export interface AgentHeads {
   headOf(id: string): Promise<ContextTimeline | null>
@@ -16,7 +16,7 @@ export interface AgentHeads {
 
 export function makeHeadFetcher(sessionId: string): (() => Promise<ContextTimeline | null>) | undefined {
   if (sessionId === '') return undefined
-  return () => postRoute(DETAIL_ROUTE, { sessionId, head: true }, value => timelineOf(asRecord(value)?.head), { label: 'head' })
+  return () => postRoute(DETAIL_ROUTE, {sessionId, head: true}, value => timelineOf(asRecord(value)?.head), {label: 'head'})
 }
 
 export function headsOf(value: unknown): Map<string, ContextTimeline> | null {
@@ -32,13 +32,13 @@ export function headsOf(value: unknown): Map<string, ContextTimeline> | null {
 }
 
 export function makeBatchHeadFetcher(ids: readonly string[]): () => Promise<Map<string, ContextTimeline> | null> {
-  return () => postRoute(HEADS_ROUTE, { ids }, headsOf, { label: 'heads' })
+  return () => postRoute(HEADS_ROUTE, {ids}, headsOf, {label: 'heads'})
 }
 
 export async function readHeads(heads: AgentHeads, ids: readonly string[]): Promise<ReadonlyMap<string, ContextTimeline>> {
   if (heads.headOfMany !== undefined) return heads.headOfMany(ids)
   const result = new Map<string, ContextTimeline>()
-  const reads = await Promise.allSettled(ids.map(async id => ({ id, head: await heads.headOf(id) })))
+  const reads = await Promise.allSettled(ids.map(async id => ({id, head: await heads.headOf(id)})))
   let failure: unknown
   for (const read of reads) {
     if (read.status === 'rejected') {
@@ -63,7 +63,7 @@ interface HeadEntry {
 }
 
 export function makeAgentHeads(): AgentHeads {
-  const heads = makeRetentionCache<string, HeadEntry>('agentHeads', { sizeOf: entry => entry.bytes })
+  const heads = makeRetentionCache<string, HeadEntry>('agentHeads', {sizeOf: entry => entry.bytes})
   const inflight = new Map<string, HeadEntry>()
   let generation = 0
   const offInvalidation = subscribeInvalidations(event => {
@@ -94,7 +94,7 @@ export function makeAgentHeads(): AgentHeads {
       const running = inflight.get(id)
       if (running !== undefined) return running.promise
       const fetcher = makeHeadFetcher(id)
-      const entry: HeadEntry = { promise: Promise.resolve(null), bytes: 0 }
+      const entry: HeadEntry = {promise: Promise.resolve(null), bytes: 0}
       const pending = fetcher !== undefined ? fetcher() : Promise.resolve(null)
       const startedAt = generation
       entry.promise = pending.then(
@@ -141,7 +141,7 @@ export function makeAgentHeads(): AgentHeads {
         const chunk = needed.slice(offset, offset + HEAD_BATCH_SIZE)
         const pending = makeBatchHeadFetcher(chunk)()
         for (const id of chunk) {
-          const entry: HeadEntry = { promise: Promise.resolve(null), bytes: 0 }
+          const entry: HeadEntry = {promise: Promise.resolve(null), bytes: 0}
           const startedAt = generation
           entry.promise = pending.then(
             batch => {
@@ -163,7 +163,7 @@ export function makeAgentHeads(): AgentHeads {
           entries.set(id, entry)
         }
       }
-      const outcomes = await Promise.allSettled([...entries].map(async ([id, entry]) => ({ id, head: await entry.promise })))
+      const outcomes = await Promise.allSettled([...entries].map(async ([id, entry]) => ({id, head: await entry.promise})))
       let failure: unknown
       const missing: string[] = []
       for (const outcome of outcomes) {
@@ -181,12 +181,12 @@ export function makeAgentHeads(): AgentHeads {
           chunk.map(async id => {
             const startedAt = generation
             const head = await (makeHeadFetcher(id) as () => Promise<ContextTimeline | null>)()
-            if (head === null) return { id, head: null }
+            if (head === null) return {id, head: null}
             if (startedAt === generation) {
-              const entry: HeadEntry = { promise: Promise.resolve(head), bytes: byteSizeOf(head) }
+              const entry: HeadEntry = {promise: Promise.resolve(head), bytes: byteSizeOf(head)}
               heads.set(id, entry)
             }
-            return { id, head }
+            return {id, head}
           }),
         )
         for (const read of reads) {

@@ -1,30 +1,30 @@
 // @vitest-environment jsdom
 import assert from 'node:assert/strict'
-import { act, createElement as h } from 'react'
-import { describe, test, vi } from 'vitest'
-import type { CommsAgent } from '../../../src/client/commsModel'
-import { MissionPulse } from '../../../src/client/components/missionPulse'
-import { makeRichText } from '../../../src/client/components/richText'
-import type { CommsRow } from '../../../src/client/fleetDetail'
-import type { FleetTeam } from '../../../src/client/fleetTeam'
-import { assertElementCount, assertElementExists, mount, pinScroll, query, queryAll, until } from '../helpers/kit'
-import { makeDetails } from './missionPulseFixtures'
-import { graph, kit } from './missionPulseHarness'
+import {act, createElement as h} from 'react'
+import {describe, test, vi} from 'vitest'
+import type {CommsAgent} from '../../../src/client/commsModel'
+import {MissionPulse} from '../../../src/client/components/missionPulse'
+import {makeRichText} from '../../../src/client/components/richText'
+import type {CommsRow} from '../../../src/client/fleetDetail'
+import type {FleetTeam} from '../../../src/client/fleetTeam'
+import {assertElementCount, assertElementExists, mount, pinScroll, query, queryAll, until} from '../helpers/kit'
+import {makeDetails} from './missionPulseFixtures'
+import {graph, kit} from './missionPulseHarness'
 
 describe('Fleet pane virtualization', () => {
-  function manyAgents(count: number): { agents: Map<string, CommsAgent>; comms: CommsRow[] } {
+  function manyAgents(count: number): {agents: Map<string, CommsAgent>; comms: CommsRow[]} {
     const agents = new Map<string, CommsAgent>()
     const comms: CommsRow[] = []
     for (let index = 0; index < count; index++) {
       const id = `agent-${index}`
-      agents.set(id, { id, name: `Worker ${index}`, role: 'subagent', self: false, hue: `hsl(${index} 50% 50%)` })
-      comms.push({ key: `${id}:1:${1000 + index}:relay`, to: id, seq: 1, time: 1000 + index, kind: 'relay', from: 'root', text: `note ${index}` })
+      agents.set(id, {id, name: `Worker ${index}`, role: 'subagent', self: false, hue: `hsl(${index} 50% 50%)`})
+      comms.push({key: `${id}:1:${1000 + index}:relay`, to: id, seq: 1, time: 1000 + index, kind: 'relay', from: 'root', text: `note ${index}`})
     }
-    return { agents, comms }
+    return {agents, comms}
   }
 
   function pinViewport(el: HTMLElement, height: number): void {
-    Object.defineProperty(el, 'clientHeight', { configurable: true, value: height })
+    Object.defineProperty(el, 'clientHeight', {configurable: true, value: height})
   }
 
   async function flushFrames(frames: FrameRequestCallback[]): Promise<void> {
@@ -34,7 +34,7 @@ describe('Fleet pane virtualization', () => {
   }
 
   test('windows a very large lane set and follows its measured scroll range', async () => {
-    const { agents, comms } = manyAgents(241)
+    const {agents, comms} = manyAgents(241)
     const mounted = await mount(
       h(MissionPulse, {
         graph,
@@ -94,10 +94,10 @@ describe('Fleet pane virtualization', () => {
       return frames.length
     })
     try {
-      const { agents, comms } = manyAgents(40)
+      const {agents, comms} = manyAgents(40)
       const team: FleetTeam = {
-        members: [{ id: 'root', name: 'Lead', role: 'lead', phase: 'active' }],
-        tasks: Array.from({ length: 40 }, (_, index) => ({
+        members: [{id: 'root', name: 'Lead', role: 'lead', phase: 'active'}],
+        tasks: Array.from({length: 40}, (_, index) => ({
           id: `task-${index}`,
           subject: `task ${index}`,
           description: 'work',
@@ -185,12 +185,12 @@ describe('Fleet work board — large owner groups', () => {
       const comms: CommsRow[] = []
       for (let index = 0; index < 40; index++) {
         const id = `agent-${index}`
-        agents.set(id, { id, name: `Worker ${index}`, role: 'subagent', self: false, hue: `hsl(${index} 50% 50%)` })
-        comms.push({ key: `${id}:1:${1000 + index}:relay`, to: id, seq: 1, time: 1000 + index, kind: 'relay', from: 'root', text: `note ${index}` })
+        agents.set(id, {id, name: `Worker ${index}`, role: 'subagent', self: false, hue: `hsl(${index} 50% 50%)`})
+        comms.push({key: `${id}:1:${1000 + index}:relay`, to: id, seq: 1, time: 1000 + index, kind: 'relay', from: 'root', text: `note ${index}`})
       }
       const team: FleetTeam = {
-        members: [{ id: 'root', name: 'Lead', role: 'lead', phase: 'active' }],
-        tasks: Array.from({ length: 40 }, (_, index) => ({
+        members: [{id: 'root', name: 'Lead', role: 'lead', phase: 'active'}],
+        tasks: Array.from({length: 40}, (_, index) => ({
           id: `task-${index}`,
           subject: `owned ${index}`,
           description: '',
@@ -224,7 +224,7 @@ describe('Fleet work board — large owner groups', () => {
       )
       const body = query(mounted.container, '.lc-pulse-work-body')
       pinScroll(body)
-      Object.defineProperty(body, 'clientHeight', { configurable: true, value: 200 })
+      Object.defineProperty(body, 'clientHeight', {configurable: true, value: 200})
       await act(async () => {
         body.dispatchEvent(new Event('scroll'))
       })

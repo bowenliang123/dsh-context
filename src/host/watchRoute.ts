@@ -1,6 +1,6 @@
-import type { Context } from '@deepseek-ai/cordis'
-import { failure, mountPostRoute, readBody, reply } from './postRoute'
-import { asRecord } from './record'
+import type {Context} from '@deepseek-ai/cordis'
+import {failure, mountPostRoute, readBody, reply} from './postRoute'
+import {asRecord} from './record'
 
 export const WATCH_ROUTE = '/api/dsh-context/watch'
 
@@ -31,7 +31,7 @@ export function watchDetailPresence(ctx: Context, targets: DetailWatchTargets): 
         if (typeof sessionId !== 'string' || sessionId === '' || (!detail && !recent)) return failure('dsh-context/bad-request', 'sessionId and a watch target are required')
         if (detail) targets.detail.watch(sessionId)
         if (recent) targets.recent.watch(sessionId)
-        return reply({ ok: true, value: null })
+        return reply({ok: true, value: null})
       },
   })
 }

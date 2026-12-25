@@ -1,26 +1,26 @@
 import assert from 'node:assert/strict'
-import { Context } from '@deepseek-ai/cordis'
-import { type SessionEvent, type SessionHeader } from '@deepseek-ai/dsh-session'
-import { SessionProjectionRegistry } from '@deepseek-ai/dsh-session-projection'
-import { describe, test } from 'vitest'
-import { createContextActivityDefinition } from '../../src/host/activity'
-import { createFoldPool, startFoldWorkerChannel } from '../../src/host/foldWorker'
-import { createContextTimelineDefinition } from '../../src/host/timeline'
-import { assistantMessage, header, userMessage } from './helpers/events'
-import { foldInProcess, inProcessPool } from './helpers/foldWorker'
+import {Context} from '@deepseek-ai/cordis'
+import {type SessionEvent, type SessionHeader} from '@deepseek-ai/dsh-session'
+import {SessionProjectionRegistry} from '@deepseek-ai/dsh-session-projection'
+import {describe, test} from 'vitest'
+import {createContextActivityDefinition} from '../../src/host/activity'
+import {createFoldPool, startFoldWorkerChannel} from '../../src/host/foldWorker'
+import {createContextTimelineDefinition} from '../../src/host/timeline'
+import {assistantMessage, header, userMessage} from './helpers/events'
+import {foldInProcess, inProcessPool} from './helpers/foldWorker'
 
 describe('foldWorker', () => {
-  const META = { id: 'w1', version: 4, createdAt: 1, cwd: '/repo/w1', isSeeded: false } as unknown as SessionHeader
+  const META = {id: 'w1', version: 4, createdAt: 1, cwd: '/repo/w1', isSeeded: false} as unknown as SessionHeader
 
   function messageEvents(): SessionEvent[] {
     const events: SessionEvent[] = [
-      header(0, { model: 'deepseek-v4-flash', provider: 'deepseek' }) as unknown as SessionEvent,
-      { type: 'turn/start', seq: 1, time: 1, data: {} } as unknown as SessionEvent,
+      header(0, {model: 'deepseek-v4-flash', provider: 'deepseek'}) as unknown as SessionEvent,
+      {type: 'turn/start', seq: 1, time: 1, data: {}} as unknown as SessionEvent,
     ]
     let seq = 2
     for (const [text, tokens] of [['first', 10] as const, ['second', 30] as const]) {
-      events.push(userMessage(seq++, [{ type: 'text', text }], { kind: 'user' }) as unknown as SessionEvent)
-      events.push(assistantMessage(seq++, { turn: seq, usage: { inputTokens: tokens, outputTokens: 5 } }) as unknown as SessionEvent)
+      events.push(userMessage(seq++, [{type: 'text', text}], {kind: 'user'}) as unknown as SessionEvent)
+      events.push(assistantMessage(seq++, {turn: seq, usage: {inputTokens: tokens, outputTokens: 5}}) as unknown as SessionEvent)
     }
     return events
   }
@@ -49,7 +49,7 @@ describe('foldWorker', () => {
       const folded = await foldInProcess({}, [header(0) as unknown as SessionEvent])
       assert.equal(folded.blank, true)
       assert.equal(folded.lastPromptAt, 0)
-      assert.deepEqual(folded.activity, { days: {} })
+      assert.deepEqual(folded.activity, {days: {}})
     })
 
     test('a fold that throws reports the failure through the pool', async () => {
@@ -140,8 +140,8 @@ describe('foldWorker', () => {
       const pool = inProcessPool()
       try {
         pool.sendToWorker('junk')
-        pool.sendToWorker({ kind: 'begin' })
-        pool.sendToWorker({ kind: 'end' })
+        pool.sendToWorker({kind: 'begin'})
+        pool.sendToWorker({kind: 'end'})
         const folded = await pool.fold({}, messageEvents())
         assert.ok('timeline' in folded)
       } finally {
@@ -152,7 +152,7 @@ describe('foldWorker', () => {
     test('a chunk that throws a non-error reports the failure and the pool recovers', async () => {
       const pool = inProcessPool()
       try {
-        pool.sendToWorker({ kind: 'begin', config: {} })
+        pool.sendToWorker({kind: 'begin', config: {}})
         pool.sendToWorker({
           kind: 'chunk',
           events: [
@@ -185,10 +185,10 @@ describe('foldWorker', () => {
       const pool = inProcessPool()
       try {
         const failing = pool.fold({}, messageEvents())
-        pool.worker.emit('message', { kind: 'failed', message: 42 })
+        pool.worker.emit('message', {kind: 'failed', message: 42})
         await assert.rejects(failing, /fold worker failed/)
         const pending = pool.fold({}, messageEvents())
-        pool.worker.emit('message', { kind: 'done', timeline: {}, activity: {}, lastPromptAt: 'x', blank: true })
+        pool.worker.emit('message', {kind: 'done', timeline: {}, activity: {}, lastPromptAt: 'x', blank: true})
         const folded = await pending
         assert.equal(folded.lastPromptAt, 0)
         assert.equal(folded.blank, true)

@@ -1,15 +1,15 @@
 // @vitest-environment jsdom
 import assert from 'node:assert/strict'
-import { act, createElement as h, useMemo, useSyncExternalStore, type ReactElement } from 'react'
-import { describe, test } from 'vitest'
-import { teamOfProjection } from '../../../src/client/fleetTeam'
-import type { SessionStandardProps } from '../../../src/client/services'
-import { mount } from '../helpers/kit'
+import {act, createElement as h, useMemo, useSyncExternalStore, type ReactElement} from 'react'
+import {describe, test} from 'vitest'
+import {teamOfProjection} from '../../../src/client/fleetTeam'
+import type {SessionStandardProps} from '../../../src/client/services'
+import {mount} from '../helpers/kit'
 
-const TEAM = { enabled: true, tasks: [] }
+const TEAM = {enabled: true, tasks: []}
 
 function catalogOf(size: number) {
-  return Array.from({ length: size - 1 }, (_, index) => ({ id: `w${index + 1}`, name: `worker-${index + 1}`, mode: 'continuable', createdAt: index + 1 }))
+  return Array.from({length: size - 1}, (_, index) => ({id: `w${index + 1}`, name: `worker-${index + 1}`, mode: 'continuable', createdAt: index + 1}))
 }
 
 function projectionSeat(values: Record<string, unknown>) {
@@ -41,7 +41,7 @@ function projectionSeat(values: Record<string, unknown>) {
 function Probe(props: SessionStandardProps): ReactElement {
   const team = teamOfProjection(props, 'root')
   const size = useMemo(() => team?.members.length ?? -1, [team])
-  return h('span', { 'data-size': String(size) })
+  return h('span', {'data-size': String(size)})
 }
 
 function sizeOf(container: HTMLElement): string | null {
@@ -50,8 +50,8 @@ function sizeOf(container: HTMLElement): string | null {
 
 describe('teamOfProjection hook order', () => {
   test('keeps the hook sequence when the team projection disappears', async () => {
-    const seat = projectionSeat({ agentTeam: TEAM, subagentCatalog: catalogOf(64) })
-    const m = await mount(h(Probe, { sessionId: 'root', useProjection: seat.useProjection }))
+    const seat = projectionSeat({agentTeam: TEAM, subagentCatalog: catalogOf(64)})
+    const m = await mount(h(Probe, {sessionId: 'root', useProjection: seat.useProjection}))
     assert.equal(sizeOf(m.container), '64')
     await seat.clear('agentTeam')
     assert.equal(sizeOf(m.container), '-1')
@@ -59,8 +59,8 @@ describe('teamOfProjection hook order', () => {
   })
 
   test('keeps the hook sequence when the team projection arrives', async () => {
-    const seat = projectionSeat({ subagentCatalog: catalogOf(64) })
-    const m = await mount(h(Probe, { sessionId: 'root', useProjection: seat.useProjection }))
+    const seat = projectionSeat({subagentCatalog: catalogOf(64)})
+    const m = await mount(h(Probe, {sessionId: 'root', useProjection: seat.useProjection}))
     assert.equal(sizeOf(m.container), '-1')
     await seat.set('agentTeam', TEAM)
     assert.equal(sizeOf(m.container), '64')

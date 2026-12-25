@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState } from 'react'
-import type { Assembled } from '../../shared/assemble'
-import { incrementOfDelta, type ContextDelta } from '../../shared/delta'
-import type { Increment } from '../../shared/increment'
-import type { DeltaFetcher } from '../timelineSource'
+import {useEffect, useMemo, useState} from 'react'
+import type {Assembled} from '../../shared/assemble'
+import {incrementOfDelta, type ContextDelta} from '../../shared/delta'
+import type {Increment} from '../../shared/increment'
+import type {DeltaFetcher} from '../timelineSource'
 
 export interface BrowserDeltaInput {
   fetchDelta?: DeltaFetcher
@@ -23,10 +23,10 @@ export interface BrowserDelta {
 }
 
 export function useBrowserDelta(input: BrowserDeltaInput): BrowserDelta {
-  const { fetchDelta, seq, baseSeq, session, revision, localView, prevView, localDiff } = input
+  const {fetchDelta, seq, baseSeq, session, revision, localView, prevView, localDiff} = input
   const noFetch = fetchDelta === undefined || (seq === null && baseSeq === null)
   const deltaKey = `${session ?? ''}:${revision}:${seq === null ? 'live' : String(seq)}:${baseSeq === null ? 'none' : String(baseSeq)}`
-  const [deltaRead, setDeltaRead] = useState<{ key: string; value: ContextDelta | null } | null>(null)
+  const [deltaRead, setDeltaRead] = useState<{key: string; value: ContextDelta | null} | null>(null)
   useEffect(() => {
     if (noFetch) {
       setDeltaRead(null)
@@ -37,10 +37,10 @@ export function useBrowserDelta(input: BrowserDeltaInput): BrowserDelta {
     setDeltaRead(null)
     void fetchDelta(seq, baseSeq, controller.signal).then(
       value => {
-        if (!cancelled) setDeltaRead({ key: deltaKey, value })
+        if (!cancelled) setDeltaRead({key: deltaKey, value})
       },
       () => {
-        if (!cancelled) setDeltaRead({ key: deltaKey, value: null })
+        if (!cancelled) setDeltaRead({key: deltaKey, value: null})
       },
     )
     return () => {
@@ -55,8 +55,8 @@ export function useBrowserDelta(input: BrowserDeltaInput): BrowserDelta {
     () =>
       hostDelta === null || seq === null
         ? null
-        : { live: false, header: hostDelta.viewHeader, system: hostDelta.viewSystem, systems: hostDelta.viewSystems, nodes: hostDelta.viewNodes, missingLive: 0, approximate: false },
+        : {live: false, header: hostDelta.viewHeader, system: hostDelta.viewSystem, systems: hostDelta.viewSystems, nodes: hostDelta.viewNodes, missingLive: 0, approximate: false},
     [hostDelta, seq],
   )
-  return { view, pending: !noFetch && !settled, approximate: hostDelta === null && (localView.approximate || prevView?.approximate === true), diff: inc ?? (noFetch || settled ? localDiff : null) }
+  return {view, pending: !noFetch && !settled, approximate: hostDelta === null && (localView.approximate || prevView?.approximate === true), diff: inc ?? (noFetch || settled ? localDiff : null)}
 }

@@ -1,15 +1,6 @@
-import type { ReactElement, ReactNode } from 'react'
+import type {ReactElement, ReactNode} from 'react'
 
-export function Section(props: {
-  label: string
-  labelClass?: string
-  foldHead?: boolean
-  headNote?: string
-  count?: number
-  actions?: ReactNode
-  meta?: ReactNode
-  children: ReactNode
-}): ReactElement {
+export function Section(props: {label: string; labelClass?: string; foldHead?: boolean; headNote?: string; count?: number; actions?: ReactNode; meta?: ReactNode; children: ReactNode}): ReactElement {
   const right = props.actions !== undefined || props.meta !== undefined
   return (
     <div className="lc-ts-card">

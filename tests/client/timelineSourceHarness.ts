@@ -1,5 +1,5 @@
-import { afterEach, vi } from 'vitest'
-import { resetTimelineDetailStores } from '../../src/client/timelineSource'
+import {afterEach, vi} from 'vitest'
+import {resetTimelineDetailStores} from '../../src/client/timelineSource'
 
 afterEach(() => {
   resetTimelineDetailStores()

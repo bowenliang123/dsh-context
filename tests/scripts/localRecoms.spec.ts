@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
-import { join, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
-import { afterEach, describe, test, vi } from 'vitest'
-import { LOCAL_RECOMS_ENV, localRecomsPath, readLocalRecoms } from '../../scripts/localRecoms'
-import { DEFAULT_RECOM } from '../../src/shared/recoms'
+import {mkdirSync, mkdtempSync, rmSync, writeFileSync} from 'node:fs'
+import {join, resolve} from 'node:path'
+import {fileURLToPath} from 'node:url'
+import {afterEach, describe, test, vi} from 'vitest'
+import {LOCAL_RECOMS_ENV, localRecomsPath, readLocalRecoms} from '../../scripts/localRecoms'
+import {DEFAULT_RECOM} from '../../src/shared/recoms'
 
 const root = resolve(fileURLToPath(new URL('../..', import.meta.url)))
 const tempParent = join(root, '.tmp')
@@ -13,30 +13,30 @@ describe('local recoms build input', () => {
   const dirs: string[] = []
 
   function tempDir(): string {
-    mkdirSync(tempParent, { recursive: true })
+    mkdirSync(tempParent, {recursive: true})
     const dir = mkdtempSync(join(tempParent, '20261225-1850-local-recoms-'))
     dirs.push(dir)
     return dir
   }
 
   afterEach(() => {
-    for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true })
+    for (const dir of dirs.splice(0)) rmSync(dir, {recursive: true, force: true})
     vi.restoreAllMocks()
   })
 
   test('resolves the default data file, relative overrides, and absolute overrides', () => {
     assert.equal(localRecomsPath('/repo', {}), resolve('/repo', 'data/recoms.json'))
-    assert.equal(localRecomsPath('/repo', { [LOCAL_RECOMS_ENV]: '   ' }), resolve('/repo', 'data/recoms.json'))
-    assert.equal(localRecomsPath('/repo', { [LOCAL_RECOMS_ENV]: ' .tmp/my-recoms.json ' }), resolve('/repo', '.tmp/my-recoms.json'))
+    assert.equal(localRecomsPath('/repo', {[LOCAL_RECOMS_ENV]: '   '}), resolve('/repo', 'data/recoms.json'))
+    assert.equal(localRecomsPath('/repo', {[LOCAL_RECOMS_ENV]: ' .tmp/my-recoms.json '}), resolve('/repo', '.tmp/my-recoms.json'))
     const absolute = resolve('/elsewhere/custom.json')
-    assert.equal(localRecomsPath('/repo', { [LOCAL_RECOMS_ENV]: absolute }), absolute)
+    assert.equal(localRecomsPath('/repo', {[LOCAL_RECOMS_ENV]: absolute}), absolute)
   })
 
   test('reads a valid entry array, a single entry object, and filters invalid entries with warnings', () => {
     const dir = tempDir()
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
-    const first = { ...DEFAULT_RECOM, id: 'one' }
-    const second = { ...DEFAULT_RECOM, id: 'two' }
+    const first = {...DEFAULT_RECOM, id: 'one'}
+    const second = {...DEFAULT_RECOM, id: 'two'}
 
     const arrayFile = join(dir, 'array.json')
     writeFileSync(arrayFile, JSON.stringify([first, second]))
@@ -54,7 +54,7 @@ describe('local recoms build input', () => {
     assert.equal(warn.mock.calls.length, 0)
 
     const mixedFile = join(dir, 'mixed.json')
-    writeFileSync(mixedFile, JSON.stringify([first, { id: 'broken' }, second]))
+    writeFileSync(mixedFile, JSON.stringify([first, {id: 'broken'}, second]))
     assert.deepEqual(readLocalRecoms(mixedFile), [first, second])
     assert.equal(warn.mock.calls.length, 1)
     assert.ok(String(warn.mock.calls[0]?.[0]).includes('skipped 1 invalid entries'))

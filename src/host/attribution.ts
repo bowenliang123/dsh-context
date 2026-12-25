@@ -1,11 +1,11 @@
 /// <reference types="node" />
 
-import { existsSync, readFileSync } from 'node:fs'
-import { dirname, join, normalize } from 'node:path'
-import { fileURLToPath } from 'node:url'
-import type { Context } from '@deepseek-ai/cordis'
-import { UNKNOWN_TOOL_SOURCE } from '../shared/types'
-import { mcpSourceOf, pinnedSourceOf } from './toolSources'
+import {existsSync, readFileSync} from 'node:fs'
+import {dirname, join, normalize} from 'node:path'
+import {fileURLToPath} from 'node:url'
+import type {Context} from '@deepseek-ai/cordis'
+import {UNKNOWN_TOOL_SOURCE} from '../shared/types'
+import {mcpSourceOf, pinnedSourceOf} from './toolSources'
 
 export interface ToolAttribution {
   ownerOf(name: string): string | undefined
@@ -23,7 +23,7 @@ export function packageNameFrom(file: string): string | undefined {
     const packageFile = join(dir, 'package.json')
     if (existsSync(packageFile)) {
       try {
-        const name = (JSON.parse(readFileSync(packageFile, 'utf8')) as { name?: unknown }).name
+        const name = (JSON.parse(readFileSync(packageFile, 'utf8')) as {name?: unknown}).name
         if (typeof name === 'string' && name) {
           packageCache.set(dir, name)
           return name
@@ -43,7 +43,7 @@ const FRAME_POSITION = /:\d+:\d+$/
 const CORDIS_ORIGINAL = Symbol.for('cordis.original')
 
 function rawInstanceOf(tools: unknown): unknown {
-  const raw = (tools as { [key: symbol]: unknown } | undefined | null)?.[CORDIS_ORIGINAL]
+  const raw = (tools as {[key: symbol]: unknown} | undefined | null)?.[CORDIS_ORIGINAL]
   return raw ?? tools
 }
 
@@ -53,7 +53,7 @@ function isTracedView(receiver: unknown): boolean {
 
 function receiverFiberNameOf(receiver: unknown): string | undefined {
   if (!isTracedView(receiver)) return undefined
-  const name = (receiver as { ctx?: { fiber?: { name?: unknown } } }).ctx?.fiber?.name
+  const name = (receiver as {ctx?: {fiber?: {name?: unknown}}}).ctx?.fiber?.name
   return typeof name === 'string' ? name : undefined
 }
 
@@ -87,7 +87,7 @@ export function callerPackageFrom(stack: string | undefined): string | undefined
 }
 
 interface ToolServiceLike {
-  layers?: { global?: { tools?: { entries?: () => Iterable<[string, unknown]> }; includes?: { values?: () => Iterable<unknown> } } }
+  layers?: {global?: {tools?: {entries?: () => Iterable<[string, unknown]>}; includes?: {values?: () => Iterable<unknown>}}}
 }
 
 type ToolsMethod = (this: unknown, ...args: never[]) => unknown
@@ -120,7 +120,7 @@ function includesTool(toolsService: unknown, name: string): boolean {
 
 function watchCleanup(receiver: unknown, cleanup: () => void): (() => void) | undefined {
   try {
-    const context: unknown = (receiver as { ctx?: unknown } | null | undefined)?.ctx
+    const context: unknown = (receiver as {ctx?: unknown} | null | undefined)?.ctx
     if (!context || (typeof context !== 'object' && typeof context !== 'function')) return undefined
     const effect: unknown = Reflect.get(context, 'effect')
     if (typeof effect !== 'function') return undefined
@@ -146,7 +146,7 @@ function trackedDisposer(receiver: unknown, dispose: unknown, forget: () => void
 
 export function createToolAttribution(ctx: Context, harnessVersion?: string): ToolAttribution {
   const live = new Map<string, string>()
-  const inclusions = new Set<{ source: unknown; owner: string | undefined }>()
+  const inclusions = new Set<{source: unknown; owner: string | undefined}>()
   const wrapped = new WeakSet()
   const self = ctx.fiber.name
   let lastReader: string | undefined
@@ -161,7 +161,7 @@ export function createToolAttribution(ctx: Context, harnessVersion?: string): To
   const patchMethod = (target: object, key: 'register' | 'include', wrap: (original: ToolsMethod) => ToolsMethod): void => {
     const method: unknown = Reflect.get(target, key)
     if (typeof method !== 'function') return
-    const candidate: unknown = (method as { attributedOriginal?: unknown }).attributedOriginal ?? method
+    const candidate: unknown = (method as {attributedOriginal?: unknown}).attributedOriginal ?? method
     if (typeof candidate !== 'function') return
     const original = candidate as ToolsMethod
     const wrappedMethod = wrap(original)
@@ -179,7 +179,7 @@ export function createToolAttribution(ctx: Context, harnessVersion?: string): To
       tools,
       'register',
       original =>
-        function (this: unknown, definition?: { name?: unknown }, ...args: unknown[]) {
+        function (this: unknown, definition?: {name?: unknown}, ...args: unknown[]) {
           const toolName = definition?.name
           const owner = callOwner(this)
           const dispose: unknown = Reflect.apply(original, this, [definition, ...args])
@@ -199,7 +199,7 @@ export function createToolAttribution(ctx: Context, harnessVersion?: string): To
         function (this: unknown, registry?: unknown, ...args: unknown[]) {
           const owner = callOwner(this)
           const dispose: unknown = Reflect.apply(original, this, [registry, ...args])
-          const record = { source: registry, owner }
+          const record = {source: registry, owner}
           inclusions.add(record)
           return trackedDisposer(this, dispose, () => {
             inclusions.delete(record)

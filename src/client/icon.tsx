@@ -1,6 +1,6 @@
-import { useId, type ReactElement } from 'react'
+import {useId, type ReactElement} from 'react'
 import sheetMarkup from '../../icon.svg?raw'
-import type { Translate } from './i18n'
+import type {Translate} from './i18n'
 
 const SHEET_MARKUP = sheetMarkup
   .slice(sheetMarkup.indexOf('>') + 1, sheetMarkup.lastIndexOf('</svg>'))
@@ -15,7 +15,7 @@ const SHEET_STROKE = 98
 
 const INSET = (SHEET_STROKE - HARNESS_STROKE) / 2
 
-const CANVAS = { x: -2 * INSET, y: -2 * INSET, width: 1024 + 4 * INSET, height: 1024 + 4 * INSET }
+const CANVAS = {x: -2 * INSET, y: -2 * INSET, width: 1024 + 4 * INSET, height: 1024 + 4 * INSET}
 const CANVAS_ATTRS = `x="${CANVAS.x}" y="${CANVAS.y}" width="${CANVAS.width}" height="${CANVAS.height}"`
 
 const canvasRect = (fill: string, rest = ''): string => `<rect ${CANVAS_ATTRS} fill="${fill}"${rest}/>`
@@ -45,7 +45,7 @@ interface ContextIconProps {
   mono?: boolean
 }
 
-export function ContextIcon({ size = 20, className, mono = false }: ContextIconProps): ReactElement {
+export function ContextIcon({size = 20, className, mono = false}: ContextIconProps): ReactElement {
   const id = `dsh-context-sheet-${useId().replaceAll(':', '')}`
   return (
     <svg
@@ -55,12 +55,12 @@ export function ContextIcon({ size = 20, className, mono = false }: ContextIconP
       className={className}
       aria-hidden="true"
       xmlns="http://www.w3.org/2000/svg"
-      dangerouslySetInnerHTML={{ __html: mono ? monoMarkup(id) : SHEET_MARKUP }}
+      dangerouslySetInnerHTML={{__html: mono ? monoMarkup(id) : SHEET_MARKUP}}
     />
   )
 }
 
-export function InsightPanelIcon({ size = 18 }: { size?: number }): ReactElement {
+export function InsightPanelIcon({size = 18}: {size?: number}): ReactElement {
   return <ContextIcon size={size} mono />
 }
 

@@ -1,6 +1,6 @@
 export function isTokenChunk(chunk: unknown): boolean {
   if (chunk === null || typeof chunk !== 'object') return false
-  const c = chunk as { type?: unknown; text?: unknown; argumentsDelta?: unknown; name?: unknown }
+  const c = chunk as {type?: unknown; text?: unknown; argumentsDelta?: unknown; name?: unknown}
   switch (c.type) {
     case 'text-delta':
     case 'reasoning-delta':
@@ -57,7 +57,7 @@ interface StreamTiming {
 
 export function streamTimingOf(stream: unknown, endTime: number): StreamTiming {
   const spans: DecodeSpan[] = []
-  const result: StreamTiming = { spans }
+  const result: StreamTiming = {spans}
   if (!Array.isArray(stream)) return result
   const markersReadable = Number.isFinite(endTime)
   let firstToken: number | undefined
@@ -65,13 +65,13 @@ export function streamTimingOf(stream: unknown, endTime: number): StreamTiming {
   let since = 0
   const close = (to: number): void => {
     if (kind === undefined || to <= since) return
-    spans.push({ kind, start: since, end: to })
+    spans.push({kind, start: since, end: to})
   }
   for (const record of stream) {
     if (record === null || typeof record !== 'object') continue
     const r = record as Record<string, unknown>
     if (r.type === 'chunk') {
-      const chunk = r.chunk !== null && typeof r.chunk === 'object' ? (r.chunk as { type?: unknown; blockType?: unknown }) : null
+      const chunk = r.chunk !== null && typeof r.chunk === 'object' ? (r.chunk as {type?: unknown; blockType?: unknown}) : null
       const time = r.time
       if (!Number.isFinite(time)) continue
       if (markersReadable && chunk?.type === 'block-start') {
@@ -90,12 +90,12 @@ export function streamTimingOf(stream: unknown, endTime: number): StreamTiming {
   return result
 }
 
-export function replaceRangeOf(surfaceOp: unknown): { start: number; end: number } | null {
+export function replaceRangeOf(surfaceOp: unknown): {start: number; end: number} | null {
   if (surfaceOp === null || typeof surfaceOp !== 'object') return null
-  const op = surfaceOp as { op?: unknown; startSeq?: unknown; endSeq?: unknown }
+  const op = surfaceOp as {op?: unknown; startSeq?: unknown; endSeq?: unknown}
   if (op.op !== 'replace') return null
-  const { startSeq: start, endSeq: end } = op
+  const {startSeq: start, endSeq: end} = op
   if (typeof start !== 'number' || !Number.isFinite(start)) return null
   if (typeof end !== 'number' || !Number.isFinite(end)) return null
-  return { start, end }
+  return {start, end}
 }

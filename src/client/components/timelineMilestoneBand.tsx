@@ -1,6 +1,6 @@
-import type { CSSProperties, ReactElement } from 'react'
-import { MILESTONE_COLOR, MilestoneIcon } from './milestoneIcons'
-import { milestoneEntryCount, type MilestoneBandItem } from './timelineMilestones'
+import type {CSSProperties, ReactElement} from 'react'
+import {MILESTONE_COLOR, MilestoneIcon} from './milestoneIcons'
+import {milestoneEntryCount, type MilestoneBandItem} from './timelineMilestones'
 
 export interface TimelineMilestoneBandProps {
   items: MilestoneBandItem[]
@@ -22,12 +22,12 @@ export function TimelineMilestoneBand(props: TimelineMilestoneBandProps): ReactE
         const active = props.activeKey === item.key
         const selected = props.selectedSeq === group.targetSeq
         const inTurn = props.activeTurn !== null && group.targetTurn === props.activeTurn
-        const lead = { '--lc-ms-c': MILESTONE_COLOR[group.leadKind] } as CSSProperties
+        const lead = {'--lc-ms-c': MILESTONE_COLOR[group.leadKind]} as CSSProperties
         return (
           <div
             key={item.key}
             className={`lc-ms${active ? ' lc-ms-active' : ''}${selected ? ' lc-ms-selected' : ''}${inTurn ? ' lc-ms-in-turn' : ''}`}
-            style={{ left: `${item.x}px`, ...lead }}
+            style={{left: `${item.x}px`, ...lead}}
             data-anchor={group.anchor}
             data-target-idx={group.targetIdx}
             data-target-seq={group.targetSeq}
@@ -68,7 +68,7 @@ export function TimelineMilestoneBand(props: TimelineMilestoneBandProps): ReactE
                 {group.entries.slice(0, item.maxIcons).map(entry => {
                   const count = milestoneEntryCount(entry)
                   return (
-                    <span key={entry.kind} className="lc-ms-flag" data-kind={entry.kind} style={{ '--lc-ms-c': MILESTONE_COLOR[entry.kind] } as CSSProperties}>
+                    <span key={entry.kind} className="lc-ms-flag" data-kind={entry.kind} style={{'--lc-ms-c': MILESTONE_COLOR[entry.kind]} as CSSProperties}>
                       <MilestoneIcon kind={entry.kind} />
                       {count > 1 ? <span className="lc-ms-count">{count}</span> : null}
                     </span>

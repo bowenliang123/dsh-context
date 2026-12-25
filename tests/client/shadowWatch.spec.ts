@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 import assert from 'node:assert/strict'
-import { createElement as h } from 'react'
-import { afterEach, describe, test, vi } from 'vitest'
-import { SHADOW_WATCH_HEARTBEAT_MS, resetShadowWatches, useShadowWatch, watchShadowSession, type ShadowWatchKind } from '../../src/client/shadowWatch'
-import { valueReply, stubFetch } from './helpers/fetch'
-import { mount } from './helpers/kit'
+import {createElement as h} from 'react'
+import {afterEach, describe, test, vi} from 'vitest'
+import {SHADOW_WATCH_HEARTBEAT_MS, resetShadowWatches, useShadowWatch, watchShadowSession, type ShadowWatchKind} from '../../src/client/shadowWatch'
+import {valueReply, stubFetch} from './helpers/fetch'
+import {mount} from './helpers/kit'
 
 const flush = async (): Promise<void> => {
   await vi.advanceTimersByTimeAsync(0)
@@ -26,7 +26,7 @@ describe('shadow watch', () => {
     await flush()
     assert.equal(calls.length, 1)
     assert.equal(calls[0]?.url, 'api/dsh-context/watch')
-    assert.deepEqual(calls[0]?.body, { sessionId: 's1', detail: true, recent: false })
+    assert.deepEqual(calls[0]?.body, {sessionId: 's1', detail: true, recent: false})
 
     const releaseDetailAgain = watchShadowSession('s1', 'detail')
     await flush()
@@ -34,15 +34,15 @@ describe('shadow watch', () => {
     const releaseRecent = watchShadowSession('s1', 'recent')
     await flush()
     assert.equal(calls.length, 2, 'a newly added target gets an immediate coalesced beat')
-    assert.deepEqual(calls[1]?.body, { sessionId: 's1', detail: true, recent: true })
+    assert.deepEqual(calls[1]?.body, {sessionId: 's1', detail: true, recent: true})
     await vi.advanceTimersByTimeAsync(SHADOW_WATCH_HEARTBEAT_MS)
     assert.equal(calls.length, 3)
-    assert.deepEqual(calls[2]?.body, { sessionId: 's1', detail: true, recent: true })
+    assert.deepEqual(calls[2]?.body, {sessionId: 's1', detail: true, recent: true})
 
     releaseRecent()
     await vi.advanceTimersByTimeAsync(SHADOW_WATCH_HEARTBEAT_MS)
     assert.equal(calls.length, 4)
-    assert.deepEqual(calls[3]?.body, { sessionId: 's1', detail: true, recent: false })
+    assert.deepEqual(calls[3]?.body, {sessionId: 's1', detail: true, recent: false})
 
     const releaseRecentAgain = watchShadowSession('s1', 'recent')
     await flush()
@@ -51,7 +51,7 @@ describe('shadow watch', () => {
     releaseDetail()
     await vi.advanceTimersByTimeAsync(SHADOW_WATCH_HEARTBEAT_MS)
     assert.equal(calls.length, 6)
-    assert.deepEqual(calls[5]?.body, { sessionId: 's1', detail: false, recent: true })
+    assert.deepEqual(calls[5]?.body, {sessionId: 's1', detail: false, recent: true})
 
     releaseRecentAgain()
     releaseRecentAgain()
@@ -77,8 +77,8 @@ describe('shadow watch', () => {
   test('visibility hides and resumes the heartbeat, with duplicate transitions tolerated', async () => {
     vi.useFakeTimers()
     const calls = stubFetch(() => valueReply(null))
-    const visibility = { value: 'hidden' }
-    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => visibility.value })
+    const visibility = {value: 'hidden'}
+    Object.defineProperty(document, 'visibilityState', {configurable: true, get: () => visibility.value})
     const release = watchShadowSession('s2', 'recent')
     await flush()
     assert.equal(calls.length, 0, 'a hidden consumer stays quiet')
@@ -90,7 +90,7 @@ describe('shadow watch', () => {
     document.dispatchEvent(new Event('visibilitychange'))
     await flush()
     assert.equal(calls.length, 1)
-    assert.deepEqual(calls[0]?.body, { sessionId: 's2', detail: false, recent: true })
+    assert.deepEqual(calls[0]?.body, {sessionId: 's2', detail: false, recent: true})
     document.dispatchEvent(new Event('visibilitychange'))
     await flush()
     assert.equal(calls.length, 2, 'a visible transition beats even when the timer already runs')
@@ -115,20 +115,20 @@ describe('shadow watch', () => {
   test('the hook watches a string session and clears on empty or unmounted sessions', async () => {
     vi.useFakeTimers()
     const calls = stubFetch(() => valueReply(null))
-    function Watch(props: { id: string; kind: ShadowWatchKind }) {
+    function Watch(props: {id: string; kind: ShadowWatchKind}) {
       useShadowWatch(props.id, props.kind)
       return null
     }
-    const m = await mount(h(Watch, { id: '', kind: 'detail' }))
+    const m = await mount(h(Watch, {id: '', kind: 'detail'}))
     await flush()
     assert.equal(calls.length, 0)
-    await m.update(h(Watch, { id: 'hook-s1', kind: 'detail' }))
+    await m.update(h(Watch, {id: 'hook-s1', kind: 'detail'}))
     await flush()
     assert.equal(calls.length, 1)
-    await m.update(h(Watch, { id: '', kind: 'detail' }))
+    await m.update(h(Watch, {id: '', kind: 'detail'}))
     await vi.advanceTimersByTimeAsync(SHADOW_WATCH_HEARTBEAT_MS * 2)
     assert.equal(calls.length, 1)
-    await m.update(h(Watch, { id: 'hook-s2', kind: 'recent' }))
+    await m.update(h(Watch, {id: 'hook-s2', kind: 'recent'}))
     await flush()
     assert.equal(calls.length, 2)
     await m.unmount()

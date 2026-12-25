@@ -1,6 +1,6 @@
-import type { Category, ContextEventRecord } from '../shared/types'
-import { pushEvent, TALLY_NAME_CHARS_MAX, type AgentAlias, type TimelineState } from './foldState'
-import { isInjection, type ContentBlock, type MessageSource } from './pricing'
+import type {Category, ContextEventRecord} from '../shared/types'
+import {pushEvent, TALLY_NAME_CHARS_MAX, type AgentAlias, type TimelineState} from './foldState'
+import {isInjection, type ContentBlock, type MessageSource} from './pricing'
 
 export interface MessageLike {
   content?: ContentBlock[]
@@ -8,7 +8,7 @@ export interface MessageLike {
   isError?: unknown
 }
 
-export function categoryOf(type: string, message: { source?: MessageSource } | undefined): Category {
+export function categoryOf(type: string, message: {source?: MessageSource} | undefined): Category {
   if (type === 'assistant/message') return 'assistant'
   if (type === 'tool/result') return 'tool'
   if (type === 'developer/message') return 'inject'
@@ -106,27 +106,27 @@ export function agentOfInjection(source: MessageSource | null | undefined, conte
   return agentNameOf(alias?.catalogLabel)
 }
 
-function agentAliasEvent(type: string, data: Record<string, unknown> | undefined): { id: string; alias: AgentAlias } | null {
+function agentAliasEvent(type: string, data: Record<string, unknown> | undefined): {id: string; alias: AgentAlias} | null {
   if (type === 'subagent/catalog') {
     const childId = data?.childId
     if (typeof childId !== 'string' || childId === '' || childId === '__proto__') return null
     const name = agentNameOf(data?.name)
     const label = agentNameOf(data?.label)
     if (name === undefined && label === undefined) return null
-    return { id: childId, alias: { ...(name !== undefined ? { catalogName: name } : {}), ...(label !== undefined ? { catalogLabel: label } : {}) } }
+    return {id: childId, alias: {...(name !== undefined ? {catalogName: name} : {}), ...(label !== undefined ? {catalogLabel: label} : {})}}
   }
   const member = data?.member
   if (member === null || typeof member !== 'object') return null
-  const record = member as { id?: unknown; name?: unknown }
+  const record = member as {id?: unknown; name?: unknown}
   if (typeof record.id !== 'string' || record.id === '' || record.id === '__proto__') return null
   const name = agentNameOf(record.name)
-  return name === undefined ? null : { id: record.id, alias: { memberName: name } }
+  return name === undefined ? null : {id: record.id, alias: {memberName: name}}
 }
 
 function noteAgentAlias(st: TimelineState, id: string, alias: AgentAlias): boolean {
-  const agents = { ...st.agents }
+  const agents = {...st.agents}
   if (Object.hasOwn(agents, id)) {
-    agents[id] = { ...agents[id], ...alias }
+    agents[id] = {...agents[id], ...alias}
     st.agents = agents
     return true
   }
@@ -139,7 +139,7 @@ function noteAgentAlias(st: TimelineState, id: string, alias: AgentAlias): boole
 export function applyAgentAliasEvent(state: TimelineState, type: string, data: Record<string, unknown> | undefined): TimelineState | undefined {
   const fact = agentAliasEvent(type, data)
   if (fact === null) return undefined
-  const st = { ...state }
+  const st = {...state}
   return noteAgentAlias(st, fact.id, fact.alias) ? st : undefined
 }
 
@@ -151,15 +151,15 @@ export function applyCatalogEvent(state: TimelineState, type: string, seq: numbe
   if (name === undefined) return applied
   const base = applied ?? state
   const mode = data?.mode
-  const st: TimelineState = { ...base, events: [...base.events] }
+  const st: TimelineState = {...base, events: [...base.events]}
   const record: ContextEventRecord = {
     seq,
     time,
     kind: 'agent',
     form: 'spawn',
     name,
-    ...(label !== undefined && label !== name ? { detail: label } : {}),
-    ...(mode === 'one-shot' || mode === 'continuable' || mode === 'external' || mode === 'unknown' ? { sub: mode } : {}),
+    ...(label !== undefined && label !== name ? {detail: label} : {}),
+    ...(mode === 'one-shot' || mode === 'continuable' || mode === 'external' || mode === 'unknown' ? {sub: mode} : {}),
   }
   pushEvent(st, record)
   st.detailRev = (st.detailRev ?? 0) + 1

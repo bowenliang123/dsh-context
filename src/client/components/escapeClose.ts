@@ -1,5 +1,5 @@
-import { useEffect, useRef } from 'react'
-import { isBareEscape, isClearableField, ownsClearEscape } from './clearableInput'
+import {useEffect, useRef} from 'react'
+import {isBareEscape, isClearableField, ownsClearEscape} from './clearableInput'
 
 const layers: symbol[] = []
 

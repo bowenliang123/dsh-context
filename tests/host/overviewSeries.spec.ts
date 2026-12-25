@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
-import { describe, test } from 'vitest'
-import { seriesOf } from '../../src/host/overviewAggregate'
-import type { SessionCostUsage } from '../../src/shared/types'
-import { fakeCost, usageOf } from './helpers/overview'
+import {describe, test} from 'vitest'
+import {seriesOf} from '../../src/host/overviewAggregate'
+import type {SessionCostUsage} from '../../src/shared/types'
+import {fakeCost, usageOf} from './helpers/overview'
 
 describe('overview usage series', () => {
   test('a missing window side yields no buckets', () => {
@@ -26,8 +26,8 @@ describe('overview usage series', () => {
     ])
     const buckets = seriesOf('2026-09-15', '2026-09-16', tokenByDay, costByDay, fakeCost(true))
     assert.deepEqual(buckets, [
-      { from: '2026-09-15', to: '2026-09-15', tokens: 0, costUsd: null },
-      { from: '2026-09-16', to: '2026-09-16', tokens: 5, costUsd: 5 },
+      {from: '2026-09-15', to: '2026-09-15', tokens: 0, costUsd: null},
+      {from: '2026-09-16', to: '2026-09-16', tokens: 5, costUsd: 5},
     ])
   })
 

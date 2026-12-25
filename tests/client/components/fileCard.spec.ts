@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 import assert from 'node:assert/strict'
-import { createElement as h } from 'react'
-import { describe, test } from 'vitest'
-import { makeFileCard, type FileAgentIdentity, type FileFilter } from '../../../src/client/components/fileCard'
-import { type FileActivity, type FileEntry, type FileOp } from '../../../src/client/fileActivity'
-import { createContextSettings } from '../../../src/client/settings'
+import {createElement as h} from 'react'
+import {describe, test} from 'vitest'
+import {makeFileCard, type FileAgentIdentity, type FileFilter} from '../../../src/client/components/fileCard'
+import {type FileActivity, type FileEntry, type FileOp} from '../../../src/client/fileActivity'
+import {createContextSettings} from '../../../src/client/settings'
 import {
   makeKit,
   mount,
@@ -30,11 +30,11 @@ describe('fileCard', () => {
   const T0 = 1700000000000
 
   function fileOp(seq: number, kind: FileOp['kind'], tool: string, over: Partial<FileOp> = {}): FileOp {
-    return { seq, kind, tool, time: T0 + seq, err: false, added: 0, removed: 0, path: '', ...over }
+    return {seq, kind, tool, time: T0 + seq, err: false, added: 0, removed: 0, path: '', ...over}
   }
 
   function entry(path: string, over: Partial<FileEntry>): FileEntry {
-    return { path, form: 'text', reads: 0, writes: 0, searches: 0, added: 0, removed: 0, ops: [], ...over }
+    return {path, form: 'text', reads: 0, writes: 0, searches: 0, added: 0, removed: 0, ops: [], ...over}
   }
 
   function richActivity(over: Partial<FileActivity> = {}): FileActivity {
@@ -45,14 +45,14 @@ describe('fileCard', () => {
           writes: 2,
           added: 2,
           removed: 3,
-          ops: [fileOp(7, 'read', 'read'), fileOp(5, 'write', 'edit', { added: 2, removed: 1 }), fileOp(4, 'write', 'edit', { removed: 2, err: true }), fileOp(3, 'read', 'read', { time: undefined })],
+          ops: [fileOp(7, 'read', 'read'), fileOp(5, 'write', 'edit', {added: 2, removed: 1}), fileOp(4, 'write', 'edit', {removed: 2, err: true}), fileOp(3, 'read', 'read', {time: undefined})],
         }),
-        entry('/shots/ui.png', { form: 'image', reads: 1, ops: [fileOp(9, 'read', 'read_image')] }),
-        entry('/src/', { form: 'dir', searches: 1, ops: [fileOp(6, 'search', 'grep', { detail: 'needle' })] }),
-        entry('solo.md', { writes: 1, added: 5, ops: [fileOp(8, 'write', 'write', { added: 5, time: undefined })] }),
-        entry('/var/many.log', { reads: 9, ops: Array.from({ length: 9 }, (_, i) => fileOp(28 - i, 'read', 'read')) }),
+        entry('/shots/ui.png', {form: 'image', reads: 1, ops: [fileOp(9, 'read', 'read_image')]}),
+        entry('/src/', {form: 'dir', searches: 1, ops: [fileOp(6, 'search', 'grep', {detail: 'needle'})]}),
+        entry('solo.md', {writes: 1, added: 5, ops: [fileOp(8, 'write', 'write', {added: 5, time: undefined})]}),
+        entry('/var/many.log', {reads: 9, ops: Array.from({length: 9}, (_, i) => fileOp(28 - i, 'read', 'read'))}),
       ],
-      totals: { read: { files: 3, ops: 12 }, write: { files: 2, ops: 3 }, search: { files: 1, ops: 1 }, image: { files: 1, ops: 1 }, added: 7, removed: 3 },
+      totals: {read: {files: 3, ops: 12}, write: {files: 2, ops: 3}, search: {files: 1, ops: 1}, image: {files: 1, ops: 1}, added: 7, removed: 3},
       ...over,
     }
   }
@@ -75,7 +75,7 @@ describe('fileCard', () => {
 
   describe('FileCard — empty state', () => {
     test('no file ops keeps the controls so the card measures the same as a populated one', async () => {
-      const m = await mount(h(FileCard, { activity: richActivity({ entries: [] }) }))
+      const m = await mount(h(FileCard, {activity: richActivity({entries: []})}))
       assert.ok(text(m.container).includes('No file reads, writes, or searches'))
       assertElementCount(m.container, '.lc-card-title .lc-fa-chips', 1)
       assertElementCount(m.container, '.lc-fa-ctl', 1)
@@ -88,7 +88,7 @@ describe('fileCard', () => {
 
   describe('FileCard — header, rows, and filters', () => {
     test('renders chips with op counts, the meta strip, and fully-dressed rows', async () => {
-      const m = await mount(h(FileCard, { activity: richActivity() }))
+      const m = await mount(h(FileCard, {activity: richActivity()}))
       assert.ok(text(chipByLabel(m.container, 'All')).includes('16'))
       assert.ok(text(chipByLabel(m.container, 'Read')).includes('12'))
       assert.ok(text(chipByLabel(m.container, 'Images')).includes('1'))
@@ -134,8 +134,8 @@ describe('fileCard', () => {
       const langs = await mount(
         h(FileCard, {
           activity: richActivity({
-            entries: [entry('/src/main.ts', { reads: 1, ops: [fileOp(9, 'read', 'read')] }), entry('/notes.md', { reads: 1, ops: [fileOp(8, 'read', 'read')] })],
-            totals: { read: { files: 2, ops: 2 }, write: { files: 0, ops: 0 }, search: { files: 0, ops: 0 }, image: { files: 0, ops: 0 }, added: 0, removed: 0 },
+            entries: [entry('/src/main.ts', {reads: 1, ops: [fileOp(9, 'read', 'read')]}), entry('/notes.md', {reads: 1, ops: [fileOp(8, 'read', 'read')]})],
+            totals: {read: {files: 2, ops: 2}, write: {files: 0, ops: 0}, search: {files: 0, ops: 0}, image: {files: 0, ops: 0}, added: 0, removed: 0},
           }),
         }),
       )
@@ -153,7 +153,7 @@ describe('fileCard', () => {
     })
 
     test('purpose and form chips isolate rows; re-clicking restores all', async () => {
-      const m = await mount(h(FileCard, { activity: richActivity() }))
+      const m = await mount(h(FileCard, {activity: richActivity()}))
       const paths = () => queryAll(m.container, '.lc-fa-row').map(r => r.title)
 
       assert.ok(chipByLabel(m.container, 'Read').className.includes('lc-fa-chip-read'))
@@ -184,7 +184,7 @@ describe('fileCard', () => {
     })
 
     test('the title tallies follow both lenses while the chip counts follow the path lens', async () => {
-      const m = await mount(h(FileCard, { activity: richActivity() }))
+      const m = await mount(h(FileCard, {activity: richActivity()}))
       const meta = (): string => textOfElement(m.container, '.lc-fa-meta')
       const count = (label: string): string | null => query(chipByLabel(m.container, label), '.lc-fa-n').textContent
 
@@ -220,13 +220,13 @@ describe('fileCard', () => {
             writes: 5,
             ops: [fileOp(6, 'write', 'edit'), fileOp(5, 'write', 'edit'), fileOp(4, 'write', 'edit'), fileOp(3, 'write', 'edit'), fileOp(2, 'write', 'edit'), fileOp(1, 'read', 'read')],
           }),
-          entry('/code/y.ts', { reads: 2, ops: [fileOp(8, 'read', 'read'), fileOp(7, 'read', 'read')] }),
-          entry('/src/idx.md', { searches: 3, ops: [fileOp(11, 'search', 'glob'), fileOp(10, 'search', 'grep'), fileOp(9, 'search', 'grep')] }),
-          entry('/src/pat.txt', { searches: 1, ops: [fileOp(12, 'search', 'grep')] }),
+          entry('/code/y.ts', {reads: 2, ops: [fileOp(8, 'read', 'read'), fileOp(7, 'read', 'read')]}),
+          entry('/src/idx.md', {searches: 3, ops: [fileOp(11, 'search', 'glob'), fileOp(10, 'search', 'grep'), fileOp(9, 'search', 'grep')]}),
+          entry('/src/pat.txt', {searches: 1, ops: [fileOp(12, 'search', 'grep')]}),
         ],
-        totals: { read: { files: 2, ops: 3 }, write: { files: 1, ops: 5 }, search: { files: 2, ops: 4 }, image: { files: 0, ops: 0 }, added: 0, removed: 0 },
+        totals: {read: {files: 2, ops: 3}, write: {files: 1, ops: 5}, search: {files: 2, ops: 4}, image: {files: 0, ops: 0}, added: 0, removed: 0},
       }
-      const m = await mount(h(FileCard, { activity }))
+      const m = await mount(h(FileCard, {activity}))
       await click(queryAll(m.container, '.lc-fa-sort .lc-gran-btn')[0])
       const titles = () => queryAll(m.container, '.lc-fa-row').map(r => r.title)
       assert.deepEqual(titles(), ['/logs/x.log', '/src/idx.md', '/code/y.ts', '/src/pat.txt'])
@@ -240,7 +240,7 @@ describe('fileCard', () => {
     })
 
     test('the sort toggle defaults to line changes and switches to most-active, latest, path, and name', async () => {
-      const m = await mount(h(FileCard, { activity: richActivity() }))
+      const m = await mount(h(FileCard, {activity: richActivity()}))
       const titles = () => queryAll(m.container, '.lc-fa-row').map(r => r.title)
       const sortBtns = queryAll(m.container, '.lc-fa-sort .lc-gran-btn')
       assert.equal(sortBtns.length, 5)
@@ -263,12 +263,12 @@ describe('fileCard', () => {
       assert.deepEqual(titles(), ['/src/a.ts', 'solo.md', '/shots/ui.png', '/src/', '/var/many.log'])
       await m.unmount()
 
-      const readOne = (seq: number, path: string): FileEntry => entry(path, { reads: 1, ops: [fileOp(seq, 'read', 'read')] })
+      const readOne = (seq: number, path: string): FileEntry => entry(path, {reads: 1, ops: [fileOp(seq, 'read', 'read')]})
       const names = await mount(
         h(FileCard, {
           activity: {
             entries: [readOne(4, '/b/x.ts'), readOne(3, '/d/x.ts'), readOne(2, '/a/x.ts'), readOne(1, '/a/z.ts'), readOne(5, 'C:\\repo\\x.ts')],
-            totals: { read: { files: 5, ops: 5 }, write: { files: 0, ops: 0 }, search: { files: 0, ops: 0 }, image: { files: 0, ops: 0 }, added: 0, removed: 0 },
+            totals: {read: {files: 5, ops: 5}, write: {files: 0, ops: 0}, search: {files: 0, ops: 0}, image: {files: 0, ops: 0}, added: 0, removed: 0},
           },
         }),
       )
@@ -283,8 +283,8 @@ describe('fileCard', () => {
       const churn = await mount(
         h(FileCard, {
           activity: {
-            entries: [entry('/x/z.ts', { writes: 1, added: 2, ops: [fileOp(2, 'write', 'edit')] }), entry('/w/a.ts', { writes: 1, added: 2, ops: [fileOp(1, 'write', 'edit')] })],
-            totals: { read: { files: 0, ops: 0 }, write: { files: 2, ops: 2 }, search: { files: 0, ops: 0 }, image: { files: 0, ops: 0 }, added: 4, removed: 0 },
+            entries: [entry('/x/z.ts', {writes: 1, added: 2, ops: [fileOp(2, 'write', 'edit')]}), entry('/w/a.ts', {writes: 1, added: 2, ops: [fileOp(1, 'write', 'edit')]})],
+            totals: {read: {files: 0, ops: 0}, write: {files: 2, ops: 2}, search: {files: 0, ops: 0}, image: {files: 0, ops: 0}, added: 4, removed: 0},
           },
           workspace: '/w',
         }),
@@ -305,14 +305,14 @@ describe('fileCard', () => {
         ['name', 4, ['/src/a.ts', '/var/many.log', 'solo.md', '/src/', '/shots/ui.png']],
       ] as const) {
         settings.set('defaultFileSort', sort)
-        const m = await mount(h(FileCard, { activity: richActivity() }))
+        const m = await mount(h(FileCard, {activity: richActivity()}))
         assert.ok(sortBtns(m.container)[active].className.includes('lc-gran-on'), `${sort} is the default sort`)
         assert.deepEqual(titles(m.container), order)
         await m.unmount()
       }
 
       settings.set('defaultFileSort', 'count')
-      const m = await mount(h(FileCard, { activity: richActivity() }))
+      const m = await mount(h(FileCard, {activity: richActivity()}))
       assert.ok(sortBtns(m.container)[0].className.includes('lc-gran-on'))
       assert.deepEqual(titles(m.container), ['/var/many.log', '/src/a.ts', '/shots/ui.png', 'solo.md', '/src/'])
       await click(sortBtns(m.container)[1])
@@ -324,27 +324,27 @@ describe('fileCard', () => {
   describe('FileCard — expansion and locate', () => {
     test('file rows summarize involved agents and expanded ops name their agent', async () => {
       const agents: FileAgentIdentity[] = [
-        { id: 'a', name: 'Alice', hue: '#112233' },
-        { id: 'b', name: 'Bob' },
-        { id: 'c', name: 'Carla', hue: '#445566' },
+        {id: 'a', name: 'Alice', hue: '#112233'},
+        {id: 'b', name: 'Bob'},
+        {id: 'c', name: 'Carla', hue: '#445566'},
       ]
       const activity = richActivity({
         entries: [
           entry('/src/a.ts', {
             reads: 6,
             ops: [
-              fileOp(6, 'read', 'read', { agent: 'a' }),
-              fileOp(5, 'read', 'read', { agent: 'b' }),
-              fileOp(4, 'read', 'read', { agent: 'a' }),
-              fileOp(3, 'read', 'read', { agent: 'c' }),
-              fileOp(2, 'read', 'read', { agent: 'ghost' }),
+              fileOp(6, 'read', 'read', {agent: 'a'}),
+              fileOp(5, 'read', 'read', {agent: 'b'}),
+              fileOp(4, 'read', 'read', {agent: 'a'}),
+              fileOp(3, 'read', 'read', {agent: 'c'}),
+              fileOp(2, 'read', 'read', {agent: 'ghost'}),
               fileOp(1, 'read', 'read'),
             ],
           }),
         ],
-        totals: { read: { files: 1, ops: 6 }, write: { files: 0, ops: 0 }, search: { files: 0, ops: 0 }, image: { files: 0, ops: 0 }, added: 0, removed: 0 },
+        totals: {read: {files: 1, ops: 6}, write: {files: 0, ops: 0}, search: {files: 0, ops: 0}, image: {files: 0, ops: 0}, added: 0, removed: 0},
       })
-      const m = await mount(h(FileCard, { activity, agents }))
+      const m = await mount(h(FileCard, {activity, agents}))
       const row = rowByTitle(m.container, '/src/a.ts')
       assertElementCount(row, '.lc-fa-agents .lc-fa-agent', 2)
       assertElementText(row, '.lc-fa-agents-more', '+2')
@@ -396,7 +396,7 @@ describe('fileCard', () => {
       assertElementCount(m.container, '.lc-fa-ops', 0)
       await m.unmount()
 
-      const stamped = await mount(h(FileCard, { activity: richActivity(), stampOf: seq => (seq === 7 ? { turn: 2, step: 1 } : seq === 3 ? { turn: 3, step: 4 } : null) }))
+      const stamped = await mount(h(FileCard, {activity: richActivity(), stampOf: seq => (seq === 7 ? {turn: 2, step: 1} : seq === 3 ? {turn: 3, step: 4} : null)}))
       await click(rowByTitle(stamped.container, '/src/a.ts'))
       const stampedOps = queryAll(stamped.container, '.lc-fa-op')
       for (const op of stampedOps) assert.equal(op.lastElementChild, query(op, '.lc-fa-op-meta'), 'values and stamp ride the right edge')
@@ -411,7 +411,7 @@ describe('fileCard', () => {
     })
 
     test('a search op shows its pattern detail; the expanded log lists every op', async () => {
-      const m = await mount(h(FileCard, { activity: richActivity() }))
+      const m = await mount(h(FileCard, {activity: richActivity()}))
       await click(rowByTitle(m.container, '/src/'))
       assert.ok(textOfElement(m.container, '.lc-fa-ops').includes('needle'))
       await click(rowByTitle(m.container, '/var/many.log'))
@@ -423,10 +423,10 @@ describe('fileCard', () => {
         h(FileCard, {
           activity: richActivity({
             entries: [
-              entry('/src/a.ts', { reads: 2, ops: [fileOp(9, 'read', 'read', { parent: 30, program: 'Read failing test and its fixture' }), fileOp(7, 'read', 'read')] }),
-              entry('/src/b.ts', { searches: 1, ops: [fileOp(10, 'search', 'grep', { detail: 'needle', hits: 3 })] }),
+              entry('/src/a.ts', {reads: 2, ops: [fileOp(9, 'read', 'read', {parent: 30, program: 'Read failing test and its fixture'}), fileOp(7, 'read', 'read')]}),
+              entry('/src/b.ts', {searches: 1, ops: [fileOp(10, 'search', 'grep', {detail: 'needle', hits: 3})]}),
             ],
-            totals: { read: { files: 1, ops: 2 }, write: { files: 0, ops: 0 }, search: { files: 1, ops: 1 }, image: { files: 0, ops: 0 }, added: 0, removed: 0 },
+            totals: {read: {files: 1, ops: 2}, write: {files: 0, ops: 0}, search: {files: 1, ops: 1}, image: {files: 0, ops: 0}, added: 0, removed: 0},
           }),
         }),
       )
@@ -443,8 +443,8 @@ describe('fileCard', () => {
       const m = await mount(
         h(FileCard, {
           activity: richActivity({
-            entries: [entry('/src/a.ts', { reads: 2, ops: [fileOp(7, 'read', 'read', { read: { start: 41, count: 30 } }), fileOp(6, 'read', 'read', { read: { count: 80, est: true } })] })],
-            totals: { read: { files: 1, ops: 2 }, write: { files: 0, ops: 0 }, search: { files: 0, ops: 0 }, image: { files: 0, ops: 0 }, added: 0, removed: 0 },
+            entries: [entry('/src/a.ts', {reads: 2, ops: [fileOp(7, 'read', 'read', {read: {start: 41, count: 30}}), fileOp(6, 'read', 'read', {read: {count: 80, est: true}})]})],
+            totals: {read: {files: 1, ops: 2}, write: {files: 0, ops: 0}, search: {files: 0, ops: 0}, image: {files: 0, ops: 0}, added: 0, removed: 0},
           }),
         }),
       )
@@ -464,7 +464,7 @@ describe('fileCard', () => {
     })
 
     test('without a locate hook the op lines render inert', async () => {
-      const m = await mount(h(FileCard, { activity: richActivity() }))
+      const m = await mount(h(FileCard, {activity: richActivity()}))
       await click(queryAll(m.container, '.lc-fa-row')[0])
       assertElementCount(m.container, 'button.lc-fa-op', 0)
       assertElementExists(m.container, 'div.lc-fa-op')
@@ -476,14 +476,14 @@ describe('fileCard', () => {
     function workspaceActivity(): FileActivity {
       return {
         entries: [
-          entry('/repo/src/a.ts', { reads: 1, ops: [fileOp(5, 'read', 'read')] }),
-          entry('/etc/hosts', { reads: 1, ops: [fileOp(4, 'read', 'read')] }),
-          entry('rel/b.md', { writes: 1, ops: [fileOp(3, 'write', 'write')] }),
-          entry('needle', { searches: 1, pattern: true, ops: [fileOp(2, 'search', 'grep', { detail: 'needle' })] }),
-          entry('\\bfoo\\b', { searches: 1, pattern: true, ops: [fileOp(0, 'search', 'grep', { detail: '\\bfoo\\b' })] }),
-          entry('./dot/c.ts', { reads: 1, ops: [fileOp(1, 'read', 'read')] }),
+          entry('/repo/src/a.ts', {reads: 1, ops: [fileOp(5, 'read', 'read')]}),
+          entry('/etc/hosts', {reads: 1, ops: [fileOp(4, 'read', 'read')]}),
+          entry('rel/b.md', {writes: 1, ops: [fileOp(3, 'write', 'write')]}),
+          entry('needle', {searches: 1, pattern: true, ops: [fileOp(2, 'search', 'grep', {detail: 'needle'})]}),
+          entry('\\bfoo\\b', {searches: 1, pattern: true, ops: [fileOp(0, 'search', 'grep', {detail: '\\bfoo\\b'})]}),
+          entry('./dot/c.ts', {reads: 1, ops: [fileOp(1, 'read', 'read')]}),
         ],
-        totals: { read: { files: 3, ops: 3 }, write: { files: 1, ops: 1 }, search: { files: 1, ops: 1 }, image: { files: 0, ops: 0 }, added: 0, removed: 0 },
+        totals: {read: {files: 3, ops: 3}, write: {files: 1, ops: 1}, search: {files: 1, ops: 1}, image: {files: 0, ops: 0}, added: 0, removed: 0},
       }
     }
 
@@ -534,12 +534,12 @@ describe('fileCard', () => {
         h(FileCard, {
           activity: {
             entries: [
-              entry('C:\\repo\\src\\client\\fleet.css', { reads: 1, ops: [fileOp(4, 'read', 'read')] }),
-              entry('C:\\repo', { form: 'dir', searches: 1, ops: [fileOp(3, 'search', 'grep')] }),
-              entry('C:\\repo-sibling\\x.ts', { reads: 1, ops: [fileOp(2, 'read', 'read')] }),
-              entry('src\\client\\pulse.css', { writes: 1, ops: [fileOp(1, 'write', 'write')] }),
+              entry('C:\\repo\\src\\client\\fleet.css', {reads: 1, ops: [fileOp(4, 'read', 'read')]}),
+              entry('C:\\repo', {form: 'dir', searches: 1, ops: [fileOp(3, 'search', 'grep')]}),
+              entry('C:\\repo-sibling\\x.ts', {reads: 1, ops: [fileOp(2, 'read', 'read')]}),
+              entry('src\\client\\pulse.css', {writes: 1, ops: [fileOp(1, 'write', 'write')]}),
             ],
-            totals: { read: { files: 2, ops: 2 }, write: { files: 1, ops: 1 }, search: { files: 1, ops: 1 }, image: { files: 0, ops: 0 }, added: 0, removed: 0 },
+            totals: {read: {files: 2, ops: 2}, write: {files: 1, ops: 1}, search: {files: 1, ops: 1}, image: {files: 0, ops: 0}, added: 0, removed: 0},
           },
           workspace: 'C:\\repo',
         }),
@@ -563,8 +563,8 @@ describe('fileCard', () => {
       const m = await mount(
         h(FileCard, {
           activity: {
-            entries: [entry('/repo/src/a\\b/c.ts', { reads: 1, ops: [fileOp(2, 'read', 'read')] }), entry('/repo/src/a\\b/', { form: 'dir', searches: 1, ops: [fileOp(1, 'search', 'grep')] })],
-            totals: { read: { files: 1, ops: 1 }, write: { files: 0, ops: 0 }, search: { files: 1, ops: 1 }, image: { files: 0, ops: 0 }, added: 0, removed: 0 },
+            entries: [entry('/repo/src/a\\b/c.ts', {reads: 1, ops: [fileOp(2, 'read', 'read')]}), entry('/repo/src/a\\b/', {form: 'dir', searches: 1, ops: [fileOp(1, 'search', 'grep')]})],
+            totals: {read: {files: 1, ops: 1}, write: {files: 0, ops: 0}, search: {files: 1, ops: 1}, image: {files: 0, ops: 0}, added: 0, removed: 0},
           },
           workspace: '/repo',
         }),
@@ -583,12 +583,12 @@ describe('fileCard', () => {
         h(FileCard, {
           activity: {
             entries: [
-              entry('src/a.ts', { reads: 2, ops: [fileOp(5, 'read', 'read'), fileOp(4, 'read', 'read')] }),
-              entry('/repo/src/a.ts', { writes: 1, ops: [fileOp(6, 'write', 'write')] }),
-              entry('/repo/src/b.ts', { reads: 1, ops: [fileOp(7, 'read', 'read')] }),
-              entry('src/b.ts', { reads: 1, ops: [fileOp(8, 'read', 'read')] }),
+              entry('src/a.ts', {reads: 2, ops: [fileOp(5, 'read', 'read'), fileOp(4, 'read', 'read')]}),
+              entry('/repo/src/a.ts', {writes: 1, ops: [fileOp(6, 'write', 'write')]}),
+              entry('/repo/src/b.ts', {reads: 1, ops: [fileOp(7, 'read', 'read')]}),
+              entry('src/b.ts', {reads: 1, ops: [fileOp(8, 'read', 'read')]}),
             ],
-            totals: { read: { files: 2, ops: 4 }, write: { files: 1, ops: 1 }, search: { files: 0, ops: 0 }, image: { files: 0, ops: 0 }, added: 0, removed: 0 },
+            totals: {read: {files: 2, ops: 4}, write: {files: 1, ops: 1}, search: {files: 0, ops: 0}, image: {files: 0, ops: 0}, added: 0, removed: 0},
           },
           workspace: '/repo',
         }),
@@ -612,7 +612,7 @@ describe('fileCard', () => {
     })
 
     test('without an opener (or without the workspace) the file names render inert', async () => {
-      const m1 = await mount(h(FileCard, { activity: workspaceActivity(), workspace: '/repo' }))
+      const m1 = await mount(h(FileCard, {activity: workspaceActivity(), workspace: '/repo'}))
       assertElementCount(m1.container, '.lc-fa-file', 0)
       await m1.unmount()
       const opened: string[] = []
@@ -630,8 +630,8 @@ describe('fileCard', () => {
       await m2.unmount()
 
       const previewOnlyActivity = workspaceActivity()
-      previewOnlyActivity.entries.push(entry('/repo/src/', { form: 'dir', searches: 1, ops: [fileOp(0, 'search', 'grep')] }))
-      const previewOnly = await mount(h(FileCard, { activity: previewOnlyActivity, onPreview: () => false }))
+      previewOnlyActivity.entries.push(entry('/repo/src/', {form: 'dir', searches: 1, ops: [fileOp(0, 'search', 'grep')]}))
+      const previewOnly = await mount(h(FileCard, {activity: previewOnlyActivity, onPreview: () => false}))
       const name = baseOf(rowByTitle(previewOnly.container, 'rel/b.md'))
       assert.equal(name.getAttribute('title'), 'Preview in the sidebar')
       await click(name)
@@ -643,7 +643,7 @@ describe('fileCard', () => {
       const previewed: FileEntry[] = []
       const opened: string[] = []
       const dirActivity = workspaceActivity()
-      dirActivity.entries.push(entry('/repo/src/', { form: 'dir', searches: 1, ops: [fileOp(0, 'search', 'grep')] }))
+      dirActivity.entries.push(entry('/repo/src/', {form: 'dir', searches: 1, ops: [fileOp(0, 'search', 'grep')]}))
       const m = await mount(
         h(FileCard, {
           activity: dirActivity,
@@ -685,7 +685,7 @@ describe('fileCard', () => {
 
   describe('FileCard — the split generation detail states', () => {
     test('a pending detail read shows the loading note; a failed one arms its retry, or keeps the plain empty claim without one', async () => {
-      const m = await mount(h(FileCard, { activity: richActivity({ entries: [] }), state: 'loading', onRetry: () => {} }))
+      const m = await mount(h(FileCard, {activity: richActivity({entries: []}), state: 'loading', onRetry: () => {}}))
       assertElementExists(m.container, '.lc-loading-lane', 'a pending read paints the loading lane')
       assert.ok(!text(m.container).includes('No file reads'))
       await m.unmount()
@@ -693,7 +693,7 @@ describe('fileCard', () => {
       let retries = 0
       const failed = await mount(
         h(FileCard, {
-          activity: richActivity({ entries: [] }),
+          activity: richActivity({entries: []}),
           state: 'failed',
           onRetry: () => {
             retries++
@@ -704,7 +704,7 @@ describe('fileCard', () => {
       assert.equal(retries, 1)
       await failed.unmount()
 
-      const inert = await mount(h(FileCard, { activity: richActivity({ entries: [] }), state: 'failed' }))
+      const inert = await mount(h(FileCard, {activity: richActivity({entries: []}), state: 'failed'}))
       assert.ok(text(inert.container).includes('No file reads'), 'no retry wired — the plain empty state')
       await inert.unmount()
     })
@@ -759,7 +759,7 @@ describe('fileCard', () => {
       assert.ok(chipByLabel(m.container, 'Read').className.includes('lc-gran-on'))
       await m.unmount()
 
-      const solo = await mount(h(FileCard, { activity: richActivity(), filterFocus: 'search' }))
+      const solo = await mount(h(FileCard, {activity: richActivity(), filterFocus: 'search'}))
       assert.ok(chipByLabel(solo.container, 'Searched').className.includes('lc-gran-on'), 'a hand-back-free jump still lands')
       await click(chipByLabel(solo.container, 'Written'))
       assert.deepEqual(

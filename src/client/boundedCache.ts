@@ -36,7 +36,7 @@ export function byteSizeOf(value: unknown): number {
 }
 
 function unrefTimer(timer: ReturnType<typeof setTimeout>): void {
-  const handle = timer as unknown as { unref?: () => void }
+  const handle = timer as unknown as {unref?: () => void}
   if (typeof handle.unref === 'function') handle.unref()
 }
 
@@ -78,8 +78,8 @@ export class BoundedCache<K, V> {
       this.store.delete(key)
       this.options.onEvict?.(prev.value, key, 'replace')
     }
-    this.store.set(key, { value, expiresAt: this.expiry() })
-    this.trim({ protect: key })
+    this.store.set(key, {value, expiresAt: this.expiry()})
+    this.trim({protect: key})
     this.schedule()
   }
 
@@ -107,7 +107,7 @@ export class BoundedCache<K, V> {
 
   reweight(key: K): void {
     if (!this.store.has(key)) return
-    this.trim({ protect: key })
+    this.trim({protect: key})
     this.schedule()
   }
 

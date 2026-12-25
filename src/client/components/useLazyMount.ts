@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import {useCallback, useEffect, useState} from 'react'
 
 const IDLE_TIMEOUT_MS = 200
 
@@ -22,7 +22,7 @@ export function useLazyMount(force = false): [(el: HTMLElement | null) => void, 
           () => {
             setMounted(true)
           },
-          { timeout: IDLE_TIMEOUT_MS },
+          {timeout: IDLE_TIMEOUT_MS},
         )
       else
         idle = window.setTimeout(() => {
@@ -37,7 +37,7 @@ export function useLazyMount(force = false): [(el: HTMLElement | null) => void, 
           reveal()
         }
       },
-      { root: root instanceof Element ? root : null, rootMargin: '200px' },
+      {root: root instanceof Element ? root : null, rootMargin: '200px'},
     )
     observer.observe(node)
     return () => {

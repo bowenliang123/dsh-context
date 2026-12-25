@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 import assert from 'node:assert/strict'
-import { createElement as h, useState } from 'react'
-import { describe, test } from 'vitest'
-import { makeAttachmentSection } from '../../../src/client/components/attachments'
-import { type ContextBrowserProps } from '../../../src/client/components/browser'
-import { type AttachmentOpener, type ImageLoader } from '../../../src/client/services'
-import { type AttachmentRef } from '../../../src/shared/attachment'
-import { type ContextHeaders } from '../../../src/shared/types'
+import {createElement as h, useState} from 'react'
+import {describe, test} from 'vitest'
+import {makeAttachmentSection} from '../../../src/client/components/attachments'
+import {type ContextBrowserProps} from '../../../src/client/components/browser'
+import {type AttachmentOpener, type ImageLoader} from '../../../src/client/services'
+import {type AttachmentRef} from '../../../src/shared/attachment'
+import {type ContextHeaders} from '../../../src/shared/types'
 import {
   assertElementCount,
   assertElementExists,
@@ -30,8 +30,8 @@ import {
   makeKit,
   assertElementHasClasses,
 } from '../helpers/kit'
-import { restoreLayout, stubListRect } from '../helpers/layout'
-import { Browser, catRow, elemRows, props, tl } from './browserHarness'
+import {restoreLayout, stubListRect} from '../helpers/layout'
+import {Browser, catRow, elemRows, props, tl} from './browserHarness'
 
 describe('browserTreemap', () => {
   const mapHeaders: ContextHeaders = {
@@ -41,8 +41,8 @@ describe('browserTreemap', () => {
         time: 1000,
         systemTokens: 100,
         tools: [
-          { name: 'bash', tokens: 50 },
-          { name: 'write', tokens: 25 },
+          {name: 'bash', tokens: 50},
+          {name: 'write', tokens: 25},
         ],
       },
     ],
@@ -50,13 +50,13 @@ describe('browserTreemap', () => {
 
   function mapData(): ReturnType<typeof tl> {
     return tl({
-      current: { system: 100, tools: 75, user: 20, inject: 10, skill: 0, assistant: 40, tool: 300, total: 545 },
+      current: {system: 100, tools: 75, user: 20, inject: 10, skill: 0, assistant: 40, tool: 300, total: 545},
       nodes: [
-        surfaceNode({ seq: 2, tokens: 20, time: 2000, text: 'hi' }),
-        surfaceNode({ seq: 3, cat: 'tool', tokens: 180, tool: 'bash' }),
-        surfaceNode({ seq: 4, cat: 'tool', tokens: 120, tool: 'bash' }),
-        surfaceNode({ seq: 5, cat: 'assistant', tokens: 40, text: 'ok' }),
-        surfaceNode({ seq: 6, cat: 'inject', tokens: 10, form: 'notice' }),
+        surfaceNode({seq: 2, tokens: 20, time: 2000, text: 'hi'}),
+        surfaceNode({seq: 3, cat: 'tool', tokens: 180, tool: 'bash'}),
+        surfaceNode({seq: 4, cat: 'tool', tokens: 120, tool: 'bash'}),
+        surfaceNode({seq: 5, cat: 'assistant', tokens: 40, text: 'ok'}),
+        surfaceNode({seq: 6, cat: 'inject', tokens: 10, form: 'notice'}),
       ],
     })
   }
@@ -87,7 +87,7 @@ describe('browserTreemap', () => {
 
   describe('ContextBrowser block map', () => {
     test('the bar-right toggle opens the treemap below the bar and closes it again', async () => {
-      const m = await mount(h(Browser, props({ data: mapData(), headers: mapHeaders })))
+      const m = await mount(h(Browser, props({data: mapData(), headers: mapHeaders})))
       assertElementCount(m.container, '.lc-map', 0)
       const btn = mapBtn(m)
       assert.equal(btn.getAttribute('aria-label'), 'Toggle the block map')
@@ -110,7 +110,7 @@ describe('browserTreemap', () => {
     })
 
     test('grouped blocks carry a ×N fold and a figure, tiny blocks render bare, and a click opens the group', async () => {
-      const m = await mount(h(Browser, props({ data: mapData(), headers: mapHeaders })))
+      const m = await mount(h(Browser, props({data: mapData(), headers: mapHeaders})))
       await click(mapBtn(m))
       const bash = blockByText(m, 'bash')
       assertElementText(bash, '.lc-map-label', 'bash×2')
@@ -128,7 +128,7 @@ describe('browserTreemap', () => {
     })
 
     test('clicking a singleton block opens its exact row', async () => {
-      const m = await mount(h(Browser, props({ data: mapData(), headers: mapHeaders })))
+      const m = await mount(h(Browser, props({data: mapData(), headers: mapHeaders})))
       await click(mapBtn(m))
       await click(blockByText(m, '#2'))
       assert.ok(catRow(m, 'user').className.includes('lc-br-cat-open'))
@@ -139,7 +139,7 @@ describe('browserTreemap', () => {
     })
 
     test('clicking a region header toggles the category like its row does', async () => {
-      const m = await mount(h(Browser, props({ data: mapData(), headers: mapHeaders })))
+      const m = await mount(h(Browser, props({data: mapData(), headers: mapHeaders})))
       await click(mapBtn(m))
       const head = query(regionByHead(m, 'System Prompt'), '.lc-map-cat-head')
       await click(head)
@@ -150,10 +150,10 @@ describe('browserTreemap', () => {
       await m.unmount()
 
       const moreData = tl({
-        current: { system: 0, tools: 0, user: 1183, inject: 0, skill: 0, assistant: 0, tool: 0, total: 1183 },
-        nodes: Array.from({ length: 13 }, (_, i) => surfaceNode({ seq: i + 1, tokens: 100 - i, text: `m${i}` })),
+        current: {system: 0, tools: 0, user: 1183, inject: 0, skill: 0, assistant: 0, tool: 0, total: 1183},
+        nodes: Array.from({length: 13}, (_, i) => surfaceNode({seq: i + 1, tokens: 100 - i, text: `m${i}`})),
       })
-      const more = await mount(h(Browser, props({ data: moreData, headers: null })))
+      const more = await mount(h(Browser, props({data: moreData, headers: null})))
       await click(mapBtn(more))
       await click(blockByText(more, '2 more'))
       assert.ok(catRow(more, 'user').className.includes('lc-br-cat-open'))
@@ -178,7 +178,7 @@ describe('browserTreemap', () => {
           }),
         )
       }
-      const m = await mount(h(Harness, { data: mapData(), headers: mapHeaders }))
+      const m = await mount(h(Harness, {data: mapData(), headers: mapHeaders}))
       await click(mapBtn(m))
 
       const bash = blockByText(m, 'bash')
@@ -201,7 +201,7 @@ describe('browserTreemap', () => {
     })
 
     test('standalone hovers stay local, focus floats the bubble, DNA drops the upward link, and a removing push retracts it', async () => {
-      const standalone = await mount(h(Browser, props({ data: mapData(), headers: mapHeaders })))
+      const standalone = await mount(h(Browser, props({data: mapData(), headers: mapHeaders})))
       await click(mapBtn(standalone))
       const bash = blockByText(standalone, 'bash')
       await hover(bash)
@@ -238,18 +238,18 @@ describe('browserTreemap', () => {
       assertElementHasClasses(dna.container, '.lc-map-tip', ['lc-map-tip-on'], 'the local bubble still works')
       await hover(blockByText(dna, '#2'))
       assert.deepEqual(hovers, [])
-      await dna.update(wired({ hoverKey: 'tool' }))
+      await dna.update(wired({hoverKey: 'tool'}))
       assert.ok(regionByHead(dna, 'Tool Results').className.includes('lc-map-cat-on'))
       await dna.unmount()
 
-      const pushedMount = await mount(h(Browser, props({ data: mapData(), headers: mapHeaders })))
+      const pushedMount = await mount(h(Browser, props({data: mapData(), headers: mapHeaders})))
       await click(mapBtn(pushedMount))
       await hover(blockByText(pushedMount, 'bash'))
       assertElementHasClasses(pushedMount.container, '.lc-map-tip', ['lc-map-tip-on'])
       const pushed = mapData()
       pushed.nodes = pushed.nodes.filter(n => n.seq !== 3 && n.seq !== 4)
-      pushed.current = { ...pushed.current, tool: 0, total: 245 }
-      await pushedMount.update(h(Browser, props({ data: pushed, headers: mapHeaders })))
+      pushed.current = {...pushed.current, tool: 0, total: 245}
+      await pushedMount.update(h(Browser, props({data: pushed, headers: mapHeaders})))
       assert.ok(!query(pushedMount.container, '.lc-map-tip').className.includes('lc-map-tip-on'))
       assert.ok(!query(pushedMount.container, '.lc-map').className.includes('lc-map-dim'))
       assert.ok(blocks(pushedMount).every(b => !text(b).includes('bash×2')))
@@ -257,13 +257,13 @@ describe('browserTreemap', () => {
     })
 
     test('the bubble clamps inside the panel: shifted at the edges, centered and unflipped mid-panel', async () => {
-      const m = await mount(h(Browser, props({ data: mapData(), headers: mapHeaders })))
+      const m = await mount(h(Browser, props({data: mapData(), headers: mapHeaders})))
       stubListRect('lc-map', 400, 240)
       await click(mapBtn(m))
       const wrap = query(m.container, '.lc-map')
       const tip = query(m.container, '.lc-map-tip')
       pinRect(tip, 300)
-      await m.update(h(Browser, props({ data: mapData(), headers: mapHeaders })))
+      await m.update(h(Browser, props({data: mapData(), headers: mapHeaders})))
 
       await hover(blockByText(m, 'bash'))
       assert.ok(/translateX\(calc\(-50% \+ \d+px\)\)/.test(tip.style.transform), `left-clamped: ${tip.style.transform}`)
@@ -283,11 +283,11 @@ describe('browserTreemap', () => {
 
     test('degenerate regions: a sliver category renders a bare frame, a sub-minimum one drops out', async () => {
       const frame = tl({
-        current: { system: 10000, tools: 0, user: 190, inject: 0, skill: 0, assistant: 0, tool: 0, total: 10190 },
-        systems: [{ seq: 1, time: 1, tokens: 10000 }],
-        nodes: [surfaceNode({ seq: 2, tokens: 190 })],
+        current: {system: 10000, tools: 0, user: 190, inject: 0, skill: 0, assistant: 0, tool: 0, total: 10190},
+        systems: [{seq: 1, time: 1, tokens: 10000}],
+        nodes: [surfaceNode({seq: 2, tokens: 190})],
       })
-      const m = await mount(h(Browser, props({ data: frame, headers: null })))
+      const m = await mount(h(Browser, props({data: frame, headers: null})))
       await click(mapBtn(m))
       assert.equal(regions(m).length, 2)
       const sliver = regions(m)[1]
@@ -295,15 +295,15 @@ describe('browserTreemap', () => {
       assertElementCount(sliver, '.lc-map-block', 0)
 
       const gone = tl({
-        current: { system: 100000, tools: 0, user: 10, inject: 0, skill: 0, assistant: 0, tool: 0, total: 100010 },
-        systems: [{ seq: 1, time: 1, tokens: 100000 }],
-        nodes: [surfaceNode({ seq: 2, tokens: 10 })],
+        current: {system: 100000, tools: 0, user: 10, inject: 0, skill: 0, assistant: 0, tool: 0, total: 100010},
+        systems: [{seq: 1, time: 1, tokens: 100000}],
+        nodes: [surfaceNode({seq: 2, tokens: 10})],
       })
-      await m.update(h(Browser, props({ data: gone, headers: null })))
+      await m.update(h(Browser, props({data: gone, headers: null})))
       assert.equal(regions(m).length, 1)
       await m.unmount()
 
-      const tiny = tl({ current: { system: 200, tools: 41, user: 0, inject: 0, skill: 0, assistant: 0, tool: 0, total: 241 }, systems: [{ seq: 1, time: 1, tokens: 200 }] })
+      const tiny = tl({current: {system: 200, tools: 41, user: 0, inject: 0, skill: 0, assistant: 0, tool: 0, total: 241}, systems: [{seq: 1, time: 1, tokens: 200}]})
       const tinyHeaders: ContextHeaders = {
         headers: [
           {
@@ -311,13 +311,13 @@ describe('browserTreemap', () => {
             time: 1000,
             systemTokens: 200,
             tools: [
-              { name: 'bash', tokens: 40 },
-              { name: 'tiny', tokens: 1 },
+              {name: 'bash', tokens: 40},
+              {name: 'tiny', tokens: 1},
             ],
           },
         ],
       }
-      const tinyMap = await mount(h(Browser, props({ data: tiny, headers: tinyHeaders })))
+      const tinyMap = await mount(h(Browser, props({data: tiny, headers: tinyHeaders})))
       await click(mapBtn(tinyMap))
       const toolsBlocks = queryAll(regionByHead(tinyMap, 'Tool Schemas'), '.lc-map-block')
       assert.equal(toolsBlocks.length, 1, 'the 1-token schema sliver drops out')
@@ -326,7 +326,7 @@ describe('browserTreemap', () => {
     })
 
     test('an empty step maps to the empty note', async () => {
-      const m = await mount(h(Browser, props({ data: tl({}), headers: null })))
+      const m = await mount(h(Browser, props({data: tl({}), headers: null})))
       await click(mapBtn(m))
       assertElementText(m.container, '.lc-map-empty', 'Nothing to map — this step’s context is empty')
       await m.unmount()
@@ -339,10 +339,10 @@ describe('attachments', () => {
   const Attachments = makeAttachmentSection(kit)
 
   const CONTENT: AttachmentRef[] = [
-    { kind: 'file', attachmentId: 'sha256:f1', name: 'dsh-context-标题.svg', bytes: 2627 },
-    { kind: 'file', attachmentId: 'sha256:f2', name: '调研报告.docx', bytes: 778285 },
-    { kind: 'file', attachmentId: 'sha256:f3', name: 'REPORT.md', bytes: 47320 },
-    { kind: 'image', attachmentId: 'sha256:i1', name: 'result-image-1.jpg', mediaType: 'image/jpeg', bytes: 146227, width: 1568, height: 1350, originalDimensions: { width: 3462, height: 1211 } },
+    {kind: 'file', attachmentId: 'sha256:f1', name: 'dsh-context-标题.svg', bytes: 2627},
+    {kind: 'file', attachmentId: 'sha256:f2', name: '调研报告.docx', bytes: 778285},
+    {kind: 'file', attachmentId: 'sha256:f3', name: 'REPORT.md', bytes: 47320},
+    {kind: 'image', attachmentId: 'sha256:i1', name: 'result-image-1.jpg', mediaType: 'image/jpeg', bytes: 146227, width: 1568, height: 1350, originalDimensions: {width: 3462, height: 1211}},
   ]
 
   const loadImage: ImageLoader = async att => {
@@ -350,13 +350,13 @@ describe('attachments', () => {
     throw new Error('denied')
   }
 
-  async function mountSection(over: { attachments?: readonly AttachmentRef[]; load?: ImageLoader; open?: AttachmentOpener } = {}): Promise<Awaited<ReturnType<typeof mount>>> {
-    return await mount(h(Attachments, { attachments: over.attachments ?? CONTENT, ...(over.load !== undefined ? { load: over.load } : {}), ...(over.open !== undefined ? { open: over.open } : {}) }))
+  async function mountSection(over: {attachments?: readonly AttachmentRef[]; load?: ImageLoader; open?: AttachmentOpener} = {}): Promise<Awaited<ReturnType<typeof mount>>> {
+    return await mount(h(Attachments, {attachments: over.attachments ?? CONTENT, ...(over.load !== undefined ? {load: over.load} : {}), ...(over.open !== undefined ? {open: over.open} : {})}))
   }
 
   describe('the attachment block', () => {
     test('renders every attachment in message order, one card each', async () => {
-      const m = await mountSection({ load: loadImage })
+      const m = await mountSection({load: loadImage})
       await flush()
       const cards = queryAll(m.container, '.lc-att-item')
       assert.equal(cards.length, 4)
@@ -385,12 +385,12 @@ describe('attachments', () => {
     })
 
     test('a rejected or absent image loader degrades the thumbnail, never the block', async () => {
-      const m = await mountSection({ load: loadImage, attachments: [{ kind: 'image', attachmentId: 'sha256:x', name: 'x.png' }] })
+      const m = await mountSection({load: loadImage, attachments: [{kind: 'image', attachmentId: 'sha256:x', name: 'x.png'}]})
       await flush()
       assert.ok(textOfElement(m.container, '.lc-att-err').includes('⚠'))
       await m.unmount()
 
-      const bare = await mountSection({ attachments: [{ kind: 'image', attachmentId: 'sha256:x' }] })
+      const bare = await mountSection({attachments: [{kind: 'image', attachmentId: 'sha256:x'}]})
       await flush()
       assertElementText(bare.container, '.lc-att-ph', '🖼')
       assert.ok(textOfElement(bare.container, '.lc-att-name').includes('Image'))
@@ -398,14 +398,14 @@ describe('attachments', () => {
     })
 
     test('an unnamed file names its kind on the badge with no size or token row; an image without sent bytes still shows dimensions', async () => {
-      const m = await mountSection({ attachments: [{ kind: 'file', attachmentId: 'sha256:u' }] })
+      const m = await mountSection({attachments: [{kind: 'file', attachmentId: 'sha256:u'}]})
       const card = query(m.container, '.lc-att-item')
       assert.ok(textOfElement(card, '.lc-att-name').includes('File'))
       assertElementText(card, '.lc-att-ext', 'File', 'the kind stands in for a missing extension')
       assert.ok(!text(card).includes('Size') && !text(card).includes('Token'), 'no size or token row without a named file')
       await m.unmount()
 
-      const image = await mountSection({ attachments: [{ kind: 'image', attachmentId: 'sha256:i2', name: 'x.png', width: 10, height: 20 }] })
+      const image = await mountSection({attachments: [{kind: 'image', attachmentId: 'sha256:i2', name: 'x.png', width: 10, height: 20}]})
       assert.ok(textOfElement(image.container, '.lc-att-item').includes('10×20'))
       await image.unmount()
     })
@@ -416,10 +416,10 @@ describe('attachments', () => {
         reads += 1
         return `blob:${att.attachmentId}`
       }
-      const m = await mountSection({ load: counting, attachments: [{ kind: 'image', attachmentId: 'sha256:i1', name: 'a.png', width: 4, height: 4 }] })
+      const m = await mountSection({load: counting, attachments: [{kind: 'image', attachmentId: 'sha256:i1', name: 'a.png', width: 4, height: 4}]})
       await flush()
       assert.equal(reads, 1)
-      await m.update(h(Attachments, { attachments: [{ kind: 'image', attachmentId: 'sha256:i1', name: 'a.png', width: 4, height: 4 }], load: counting }))
+      await m.update(h(Attachments, {attachments: [{kind: 'image', attachmentId: 'sha256:i1', name: 'a.png', width: 4, height: 4}], load: counting}))
       await flush()
       assert.equal(reads, 1)
       assert.ok(query<HTMLImageElement>(m.container, '.lc-att-thumb img').src.includes('blob:sha256:i1'))
@@ -427,7 +427,7 @@ describe('attachments', () => {
     })
 
     test('an empty block renders nothing at all', async () => {
-      const m = await mountSection({ attachments: [] })
+      const m = await mountSection({attachments: []})
       assert.equal(m.container.textContent, '')
       await m.unmount()
     })
@@ -440,7 +440,7 @@ describe('attachments', () => {
         opened.push(att.attachmentId)
         return true
       }
-      const m = await mountSection({ load: loadImage, open })
+      const m = await mountSection({load: loadImage, open})
       await flush()
       for (const card of queryAll(m.container, '.lc-att-item')) await click(card)
       await flush()
@@ -456,7 +456,7 @@ describe('attachments', () => {
         new Promise(resolve => {
           settle = resolve
         })
-      const m = await mountSection({ open })
+      const m = await mountSection({open})
       await click(queryAll(m.container, '.lc-att-item')[2])
       const opening = queryAll(m.container, '.lc-att-item')[2]
       assert.equal(opening.dataset.state, 'opening')
@@ -496,10 +496,10 @@ describe('attachments', () => {
       settle?.(false)
       await flush()
       assertElementCount(m.container, '.lc-att-fail', 1)
-      await m.update(h(Attachments, { attachments: [{ kind: 'file', attachmentId: 'sha256:new', name: 'new.md', bytes: 1 }] }))
+      await m.update(h(Attachments, {attachments: [{kind: 'file', attachmentId: 'sha256:new', name: 'new.md', bytes: 1}]}))
       assertElementCount(m.container, '.lc-att-fail', 0)
       await click(queryAll(m.container, '.lc-att-item')[0])
-      await m.update(h(Attachments, { attachments: [{ kind: 'file', attachmentId: 'sha256:other', name: 'other.md', bytes: 2 }] }))
+      await m.update(h(Attachments, {attachments: [{kind: 'file', attachmentId: 'sha256:other', name: 'other.md', bytes: 2}]}))
       settle?.(false)
       await flush()
       assertElementCount(m.container, '.lc-att-fail', 0)
@@ -514,12 +514,12 @@ describe('attachments', () => {
           settle = _resolve
           reject = rejectPromise
         })
-      const m = await mountSection({ load: lateLoad, attachments: [{ kind: 'image', attachmentId: 'sha256:i9', name: 'late.png' }] })
+      const m = await mountSection({load: lateLoad, attachments: [{kind: 'image', attachmentId: 'sha256:i9', name: 'late.png'}]})
       await m.unmount()
       settle?.('blob:late')
       await flush()
 
-      const failing = await mountSection({ load: lateLoad, attachments: [{ kind: 'image', attachmentId: 'sha256:i8', name: 'late-2.png' }] })
+      const failing = await mountSection({load: lateLoad, attachments: [{kind: 'image', attachmentId: 'sha256:i8', name: 'late-2.png'}]})
       await failing.unmount()
       reject?.(new Error('denied'))
       await flush()
@@ -531,7 +531,7 @@ describe('attachments', () => {
         new Promise(resolve => {
           settles.set(att.attachmentId, resolve)
         })
-      const m = await mountSection({ open })
+      const m = await mountSection({open})
       const cards = queryAll(m.container, '.lc-att-item')
       await click(cards[0])
       await click(cards[1])

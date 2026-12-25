@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import assert from 'node:assert/strict'
-import { act, createElement as h, Profiler } from 'react'
-import { describe, test, vi } from 'vitest'
-import { DICT_EN } from '../../../src/client/i18n'
-import { TestClientCtx } from '../helpers/harness'
+import {act, createElement as h, Profiler} from 'react'
+import {describe, test, vi} from 'vitest'
+import {DICT_EN} from '../../../src/client/i18n'
+import {TestClientCtx} from '../helpers/harness'
 import {
   assertElementCount,
   assertElementExists,
@@ -23,8 +23,8 @@ import {
   assertElementHasClasses,
   assertElementAttribute,
 } from '../helpers/kit'
-import { pickValue } from './browserHarness'
-import { buttonByText, makeView, mountRich, projectionsFor, richTimeline, T0, timeline } from './contextViewHarness'
+import {pickValue} from './browserHarness'
+import {buttonByText, makeView, mountRich, projectionsFor, richTimeline, T0, timeline} from './contextViewHarness'
 
 describe('contextView.interactions', () => {
   describe('ContextView — interactions', () => {
@@ -37,9 +37,9 @@ describe('contextView.interactions', () => {
         const parent = this.parentElement
         if (!this.classList.contains('lc-card') || parent === null || !parent.classList.contains('lc-col') || parent.classList.contains('lc-col-browser')) return box
         const top = 100 + offset + [...parent.children].indexOf(this) * (cardH + 7)
-        return { x: box.x, y: box.y, width: box.width, height: box.height, top, right: box.right, bottom: top + cardH, left: box.left, toJSON: () => ({}) }
+        return {x: box.x, y: box.y, width: box.width, height: box.height, top, right: box.right, bottom: top + cardH, left: box.left, toJSON: () => ({})}
       }
-      const observers: { callback: ResizeObserverCallback; targets: Element[] }[] = []
+      const observers: {callback: ResizeObserverCallback; targets: Element[]}[] = []
       vi.stubGlobal(
         'ResizeObserver',
         class {
@@ -59,8 +59,8 @@ describe('contextView.interactions', () => {
         const el = () =>
           h(View, {
             sessionId: 'sv-cap',
-            useProjection: projectionsFor(richTimeline(), { contextHeaders: { headers: [{ seq: 1, time: T0, system: 'SYS', tools: [{ name: 'bash', tokens: 12, description: 'run' }] }] } }),
-            useChat: sel => sel({ legacy: { nodes: [] } }),
+            useProjection: projectionsFor(richTimeline(), {contextHeaders: {headers: [{seq: 1, time: T0, system: 'SYS', tools: [{name: 'bash', tokens: 12, description: 'run'}]}]}}),
+            useChat: sel => sel({legacy: {nodes: []}}),
           })
         let commits = 0
         const tree = () =>
@@ -252,8 +252,8 @@ describe('contextView.interactions', () => {
           useProjection: projectionsFor(
             timeline({
               requests: [
-                { seq: 2, turn: 1, step: 1, time: T0 + 1000, system: 100, tools: 200, user: 10, inject: 0, assistant: 20, tool: 0, total: 330, activeMs: 1000, tps: 30, prompt: 100, cacheRead: 50 },
-                { seq: 4, turn: 1, step: 2, time: T0 + 3000, system: 100, tools: 200, user: 10, inject: 0, assistant: 60, tool: 30, total: 400, activeMs: 2000, tps: 60, prompt: 100, cacheRead: 100 },
+                {seq: 2, turn: 1, step: 1, time: T0 + 1000, system: 100, tools: 200, user: 10, inject: 0, assistant: 20, tool: 0, total: 330, activeMs: 1000, tps: 30, prompt: 100, cacheRead: 50},
+                {seq: 4, turn: 1, step: 2, time: T0 + 3000, system: 100, tools: 200, user: 10, inject: 0, assistant: 60, tool: 30, total: 400, activeMs: 2000, tps: 60, prompt: 100, cacheRead: 100},
               ],
             }),
           ),
@@ -407,9 +407,9 @@ describe('contextView.interactions', () => {
       const m = await mountRich('sv-dna-reveal')
       await click(buttonByText(m.container, DICT_EN['timeline.dna']))
       const dnaDiv = query(m.container, '.lc-bar[data-seq="4"] .lc-bar-dna')
-      dnaDiv.getBoundingClientRect = () => ({ top: 0, left: 0, right: 14, bottom: 112, width: 14, height: 112, x: 0, y: 0, toJSON: () => null })
+      dnaDiv.getBoundingClientRect = () => ({top: 0, left: 0, right: 14, bottom: 112, width: 14, height: 112, x: 0, y: 0, toJSON: () => null})
       await act(async () => {
-        dnaDiv.dispatchEvent(new MouseEvent('click', { bubbles: true, clientY: 0 }))
+        dnaDiv.dispatchEvent(new MouseEvent('click', {bubbles: true, clientY: 0}))
       })
       await flush()
       assert.equal(pickValue(m), '4')

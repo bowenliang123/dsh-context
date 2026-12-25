@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react'
-import { retentionOf } from '../retention'
-import type { FetchMissState } from './fetchOnMiss'
+import {useEffect, useState} from 'react'
+import {retentionOf} from '../retention'
+import type {FetchMissState} from './fetchOnMiss'
 
 interface MissStore<T> {
   scope: string
@@ -25,23 +25,23 @@ export function useFetchManyOnMiss<T>(
   fetcher: ((key: number) => Promise<T | null>) | undefined,
   warn: string,
   scope?: string,
-): { values: Map<number, T>; state: FetchMissState; retry: () => void } {
+): {values: Map<number, T>; state: FetchMissState; retry: () => void} {
   const scopeKey = scope ?? ''
   const signature = keys.join(',')
-  const [store, setStore] = useState<MissStore<T>>(() => ({ scope: scopeKey, fetcher, values: new Map(), state: 'idle' }))
-  if (store.scope !== scopeKey || store.fetcher !== fetcher) setStore({ scope: scopeKey, fetcher, values: new Map(), state: 'idle' })
+  const [store, setStore] = useState<MissStore<T>>(() => ({scope: scopeKey, fetcher, values: new Map(), state: 'idle'}))
+  if (store.scope !== scopeKey || store.fetcher !== fetcher) setStore({scope: scopeKey, fetcher, values: new Map(), state: 'idle'})
   const [attempt, setAttempt] = useState(0)
   useEffect(() => {
     setStore(prev => {
       const values = new Map(prev.values)
       trimValues(values, keys)
-      return values.size === prev.values.size ? prev : { ...prev, values }
+      return values.size === prev.values.size ? prev : {...prev, values}
     })
   }, [scopeKey, signature])
   useEffect(() => {
     const ttl = retentionOf('contentMissValues').ttlMs as number
     const timer = setTimeout(() => {
-      setStore(prev => ({ ...prev, values: new Map(), state: 'idle' }))
+      setStore(prev => ({...prev, values: new Map(), state: 'idle'}))
       setAttempt(current => current + 1)
     }, ttl)
     return () => {
@@ -59,7 +59,7 @@ export function useFetchManyOnMiss<T>(
     const completed = new Set<number>()
     const absent = new Set<number>()
     const read = async (): Promise<void> => {
-      setStore(prev => ({ ...prev, state: 'loading' }))
+      setStore(prev => ({...prev, state: 'loading'}))
       for (const key of missing) {
         if (completed.has(key)) continue
         try {
@@ -68,7 +68,7 @@ export function useFetchManyOnMiss<T>(
           completed.add(key)
           if (value === null) {
             absent.add(key)
-            setStore(prev => ({ ...prev, state: 'absent' }))
+            setStore(prev => ({...prev, state: 'absent'}))
             continue
           }
           absent.delete(key)
@@ -76,14 +76,14 @@ export function useFetchManyOnMiss<T>(
             const values = new Map(prev.values)
             values.set(key, value)
             trimValues(values, keys)
-            return { ...prev, values, state: absent.size > 0 ? 'absent' : 'idle' }
+            return {...prev, values, state: absent.size > 0 ? 'absent' : 'idle'}
           })
         } catch (error: unknown) {
           if (!live) return
           console.warn(warn, error)
           failures++
           if (failures > RETRY_LIMIT) {
-            setStore(prev => ({ ...prev, state: 'failed' }))
+            setStore(prev => ({...prev, state: 'failed'}))
             return
           }
           timer = setTimeout(
@@ -106,7 +106,7 @@ export function useFetchManyOnMiss<T>(
     values: store.values,
     state: store.state,
     retry: () => {
-      setStore(prev => ({ ...prev, state: 'loading' }))
+      setStore(prev => ({...prev, state: 'loading'}))
       setAttempt(current => current + 1)
     },
   }

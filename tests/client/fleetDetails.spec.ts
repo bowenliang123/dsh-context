@@ -1,29 +1,29 @@
 // @vitest-environment jsdom
 import assert from 'node:assert/strict'
-import { act, createElement as h } from 'react'
-import { describe, test, vi } from 'vitest'
-import { FleetDetailCache, type FleetBatch } from '../../src/client/fleetDetail'
-import { agentPromptOf, agentReplyOf, mergedDetailOf, type FleetDetailState } from '../../src/client/fleetModel'
-import { invalidate } from '../../src/client/invalidation'
-import type { FleetDetail } from '../../src/shared/types'
-import { advance, batchOf, detailWith, eventually, familyOf, familyRequest, probeDetails, rootSummary } from './fleetDetailsHarness'
-import { flush, mount, until } from './helpers/kit'
+import {act, createElement as h} from 'react'
+import {describe, test, vi} from 'vitest'
+import {FleetDetailCache, type FleetBatch} from '../../src/client/fleetDetail'
+import {agentPromptOf, agentReplyOf, mergedDetailOf, type FleetDetailState} from '../../src/client/fleetModel'
+import {invalidate} from '../../src/client/invalidation'
+import type {FleetDetail} from '../../src/shared/types'
+import {advance, batchOf, detailWith, eventually, familyOf, familyRequest, probeDetails, rootSummary} from './fleetDetailsHarness'
+import {flush, mount, until} from './helpers/kit'
 
 describe('useFleetDetails — progressive family loading', () => {
   test('loads the summary root, then batches in updatedAt order, automatically continuing with exact totals', async () => {
     const cache = new FleetDetailCache()
     const summary = rootSummary()
     vi.spyOn(cache, 'fetchSummary').mockResolvedValue(summary)
-    const calls: { ids: readonly string[]; mode: string; rootId?: string }[] = []
+    const calls: {ids: readonly string[]; mode: string; rootId?: string}[] = []
     vi.spyOn(cache, 'fetchBatch').mockImplementation((ids, mode, rootId) => {
-      calls.push({ ids: [...ids], mode, ...(rootId === undefined ? {} : { rootId }) })
+      calls.push({ids: [...ids], mode, ...(rootId === undefined ? {} : {rootId})})
       const rows: Record<string, FleetDetail> = {}
       for (const id of ids) {
-        rows[id] = detailWith({ messages: [{ seq: 1, time: 1, kind: 'relay', text: `m-${id}` }], delegations: [{ seq: 2, time: 2, to: `kid-${id}`, mode: 'continuable', label: 'duty' }] })
+        rows[id] = detailWith({messages: [{seq: 1, time: 1, kind: 'relay', text: `m-${id}`}], delegations: [{seq: 2, time: 2, to: `kid-${id}`, mode: 'continuable', label: 'duty'}]})
       }
       return Promise.resolve(batchOf(rows))
     })
-    const { box, Probe } = probeDetails(cache)
+    const {box, Probe} = probeDetails(cache)
     const m = await mount(h(Probe))
     act(() => {
       ;(box.current as FleetDetailState).requestFamily(familyRequest(familyOf(20)))
@@ -53,17 +53,17 @@ describe('useFleetDetails — progressive family loading', () => {
       const rows: Record<string, FleetDetail> = {}
       for (const id of ids) {
         rows[id] = detailWith({
-          messages: [{ seq: 1, time: 1, kind: 'relay', text: 'x'.repeat(500_000) }],
+          messages: [{seq: 1, time: 1, kind: 'relay', text: 'x'.repeat(500_000)}],
           initialPrompt: `prompt-${id}`,
-          delegations: [{ seq: 2, time: 2, to: `kid-${id}`, mode: 'continuable' }],
+          delegations: [{seq: 2, time: 2, to: `kid-${id}`, mode: 'continuable'}],
         })
       }
       return Promise.resolve(batchOf(rows))
     })
-    const { box, Probe } = probeDetails(cache)
+    const {box, Probe} = probeDetails(cache)
     const m = await mount(h(Probe))
     act(() => {
-      ;(box.current as FleetDetailState).requestFamily(familyRequest(familyOf(20), { priority: new Set(['n19']) }))
+      ;(box.current as FleetDetailState).requestFamily(familyRequest(familyOf(20), {priority: new Set(['n19'])}))
     })
     await until(() => calls.length > 0, 'no batch ever fired')
     assert.equal(calls[0]?.[0], 'n19', 'the priority member leads the first batch')
@@ -83,7 +83,7 @@ describe('useFleetDetails — progressive family loading', () => {
     const cache = new FleetDetailCache()
     vi.spyOn(cache, 'fetchSummary').mockResolvedValue(rootSummary())
     vi.spyOn(cache, 'fetchBatch').mockResolvedValue(batchOf({}))
-    const { box, Probe } = probeDetails(cache)
+    const {box, Probe} = probeDetails(cache)
     const m = await mount(h(Probe))
     act(() => {
       for (let index = 0; index < 90; index++) (box.current as FleetDetailState).prioritize(`p${index}`)
@@ -92,7 +92,7 @@ describe('useFleetDetails — progressive family loading', () => {
       ;(box.current as FleetDetailState).requestFamily(familyRequest(familyOf(3)))
     })
     await flush()
-    assert.deepEqual(box.current?.family, { total: 4, loaded: 1, pending: 3, failed: 0, messages: null, delegations: null }, 'the priority flood leaves the family request on its normal path')
+    assert.deepEqual(box.current?.family, {total: 4, loaded: 1, pending: 3, failed: 0, messages: null, delegations: null}, 'the priority flood leaves the family request on its normal path')
     await m.unmount()
   })
 
@@ -110,7 +110,7 @@ describe('useFleetDetails — progressive family loading', () => {
           attempts.set(id, count)
           if (id === 'n1' && count < 3) continue
         }
-        rows[id] = detailWith({ messagesTotal: 1 })
+        rows[id] = detailWith({messagesTotal: 1})
       }
       return Promise.resolve(
         batchOf(
@@ -119,7 +119,7 @@ describe('useFleetDetails — progressive family loading', () => {
         ),
       )
     })
-    const { box, Probe } = probeDetails(cache)
+    const {box, Probe} = probeDetails(cache)
     const m = await mount(h(Probe))
     vi.useFakeTimers()
     act(() => {
@@ -169,12 +169,12 @@ describe('useFleetDetails — progressive family loading', () => {
       for (const id of ids) {
         rows[id] =
           mode === 'history'
-            ? detailWith({ messages: Array.from({ length: 5 }, (_, i) => ({ seq: i + 1, time: i + 1, kind: 'relay' as const, text: `old-${String(i)}` })) })
-            : detailWith({ messages: [{ seq: 1, time: 1, kind: 'relay', text: `preview-${String(previewStamp)}` }], messagesTotal: 5 })
+            ? detailWith({messages: Array.from({length: 5}, (_, i) => ({seq: i + 1, time: i + 1, kind: 'relay' as const, text: `old-${String(i)}`}))})
+            : detailWith({messages: [{seq: 1, time: 1, kind: 'relay', text: `preview-${String(previewStamp)}`}], messagesTotal: 5})
       }
       return Promise.resolve(batchOf(rows))
     })
-    const { box, Probe } = probeDetails(cache)
+    const {box, Probe} = probeDetails(cache)
     const m = await mount(h(Probe))
     act(() => {
       ;(box.current as FleetDetailState).requestFamily(familyRequest(familyOf(1)))
@@ -187,8 +187,8 @@ describe('useFleetDetails — progressive family loading', () => {
     act(() => {
       ;(box.current as FleetDetailState).requestFamily(
         familyRequest([
-          { id: 'root', updatedAt: 1 },
-          { id: 'n0', updatedAt: 101 },
+          {id: 'root', updatedAt: 1},
+          {id: 'n0', updatedAt: 101},
         ]),
       )
     })
@@ -203,24 +203,24 @@ describe('useFleetDetails — progressive family loading', () => {
     const cache = new FleetDetailCache()
     vi.spyOn(cache, 'fetchSummary').mockResolvedValue(
       rootSummary({
-        detail: detailWith({ messagesTotal: 2 }),
+        detail: detailWith({messagesTotal: 2}),
         counts: {
-          root: { readAt: 10, messagesTotal: 2, delegationsCount: 1 },
-          n0: { readAt: 10, messagesTotal: 7, delegationsCount: 2 },
-          other: { readAt: 10, messagesTotal: 9, delegationsCount: 0 },
-          unknown: { readAt: 10, messagesTotal: 4, delegationsCount: 0 },
+          root: {readAt: 10, messagesTotal: 2, delegationsCount: 1},
+          n0: {readAt: 10, messagesTotal: 7, delegationsCount: 2},
+          other: {readAt: 10, messagesTotal: 9, delegationsCount: 0},
+          unknown: {readAt: 10, messagesTotal: 4, delegationsCount: 0},
         },
       }),
     )
     const never = vi.fn(() => new Promise<never>(() => {}))
     vi.spyOn(cache, 'fetchBatch').mockImplementation(never)
-    const { box, Probe } = probeDetails(cache)
+    const {box, Probe} = probeDetails(cache)
     const m = await mount(h(Probe))
     act(() => {
       ;(box.current as FleetDetailState).requestFamily(
         familyRequest([
-          { id: 'n0', updatedAt: 5 },
-          { id: 'other', updatedAt: 5 },
+          {id: 'n0', updatedAt: 5},
+          {id: 'other', updatedAt: 5},
         ]),
       )
     })
@@ -232,9 +232,9 @@ describe('useFleetDetails — progressive family loading', () => {
     act(() => {
       ;(box.current as FleetDetailState).requestFamily(
         familyRequest([
-          { id: 'n0', updatedAt: 5 },
-          { id: 'other', updatedAt: 5 },
-          { id: 'never', updatedAt: 5 },
+          {id: 'n0', updatedAt: 5},
+          {id: 'other', updatedAt: 5},
+          {id: 'never', updatedAt: 5},
         ]),
       )
     })
@@ -247,11 +247,11 @@ describe('useFleetDetails — progressive family loading', () => {
     const cache = new FleetDetailCache()
     vi.spyOn(cache, 'fetchSummary').mockResolvedValue(null)
     vi.spyOn(cache, 'fetch').mockImplementation((id: string) =>
-      Promise.resolve(detailWith({ messages: [{ seq: 1, time: 1, kind: 'relay', text: `single-${id}` }], messagesTotal: 2, delegations: [{ seq: 2, time: 2, to: `kid-${id}`, mode: 'continuable' }] })),
+      Promise.resolve(detailWith({messages: [{seq: 1, time: 1, kind: 'relay', text: `single-${id}`}], messagesTotal: 2, delegations: [{seq: 2, time: 2, to: `kid-${id}`, mode: 'continuable'}]})),
     )
-    vi.spyOn(cache, 'fetchHistory').mockResolvedValue(detailWith({ messages: Array.from({ length: 2 }, (_, i) => ({ seq: i + 1, time: i + 1, kind: 'relay' as const, text: 'history' })) }))
+    vi.spyOn(cache, 'fetchHistory').mockResolvedValue(detailWith({messages: Array.from({length: 2}, (_, i) => ({seq: i + 1, time: i + 1, kind: 'relay' as const, text: 'history'}))}))
     const batch = vi.spyOn(cache, 'fetchBatch')
-    const { box, Probe } = probeDetails(cache)
+    const {box, Probe} = probeDetails(cache)
     const m = await mount(h(Probe))
     act(() => {
       ;(box.current as FleetDetailState).requestFamily(familyRequest(familyOf(2)))
@@ -271,8 +271,8 @@ describe('useFleetDetails — progressive family loading', () => {
       rejected += 1
       return Promise.reject(new Error('HTTP 404'))
     })
-    vi.spyOn(cache, 'fetch').mockImplementation((id: string) => Promise.resolve(detailWith({ messagesTotal: 1, initialPrompt: id })))
-    const { box, Probe } = probeDetails(cache)
+    vi.spyOn(cache, 'fetch').mockImplementation((id: string) => Promise.resolve(detailWith({messagesTotal: 1, initialPrompt: id})))
+    const {box, Probe} = probeDetails(cache)
     const m = await mount(h(Probe))
     act(() => {
       ;(box.current as FleetDetailState).requestFamily(familyRequest(familyOf(2)))
@@ -291,8 +291,8 @@ describe('useFleetDetails — progressive family loading', () => {
       if (signal !== undefined) signals.push(signal)
       return new Promise(() => {})
     })
-    const options: { scopeKey?: string } = { scopeKey: 'one' }
-    const { box, Probe } = probeDetails(cache, options)
+    const options: {scopeKey?: string} = {scopeKey: 'one'}
+    const {box, Probe} = probeDetails(cache, options)
     const m = await mount(h(Probe))
     act(() => {
       ;(box.current as FleetDetailState).requestFamily(familyRequest(familyOf(2)))
@@ -312,10 +312,10 @@ describe('useFleetDetails — progressive family loading', () => {
     vi.spyOn(cache, 'fetchSummary').mockResolvedValue(rootSummary())
     const batch = vi.spyOn(cache, 'fetchBatch').mockImplementation(ids => {
       const rows: Record<string, FleetDetail> = {}
-      for (const id of ids) rows[id] = detailWith({ messagesTotal: 1 })
+      for (const id of ids) rows[id] = detailWith({messagesTotal: 1})
       return Promise.resolve(batchOf(rows))
     })
-    const { box, Probe } = probeDetails(cache)
+    const {box, Probe} = probeDetails(cache)
     const m = await mount(h(Probe))
     act(() => {
       ;(box.current as FleetDetailState).requestFamily(familyRequest(familyOf(2)))
@@ -327,11 +327,11 @@ describe('useFleetDetails — progressive family loading', () => {
       invalidate('overview')
     })
     await act(async () => {
-      invalidate('fleet', { sessionId: 'other' })
+      invalidate('fleet', {sessionId: 'other'})
     })
     assert.equal(batch.mock.calls.length, before, 'an unrelated fleet invalidation is ignored')
     await act(async () => {
-      invalidate('fleet', { sessionId: 'root' })
+      invalidate('fleet', {sessionId: 'root'})
     })
     await until(() => batch.mock.calls.length > before, 'the fleet invalidation never refreshed the members')
     await m.unmount()
@@ -344,14 +344,14 @@ describe('useFleetDetails — progressive family loading', () => {
     vi.spyOn(cache, 'fetchSummary').mockResolvedValue(rootSummary())
     vi.spyOn(cache, 'fetchBatch').mockImplementation(ids => {
       const rows: Record<string, FleetDetail> = {}
-      for (const id of ids) rows[id] = detailWith({ messagesTotal: 1, initialPrompt: 'preview' })
+      for (const id of ids) rows[id] = detailWith({messagesTotal: 1, initialPrompt: 'preview'})
       return Promise.resolve(batchOf(rows))
     })
     vi.spyOn(cache, 'fetch').mockImplementation(() => {
       fullReads += 1
       return Promise.resolve(serve)
     })
-    const { box, Probe } = probeDetails(cache)
+    const {box, Probe} = probeDetails(cache)
     const m = await mount(h(Probe))
     act(() => {
       ;(box.current as FleetDetailState).requestFamily(familyRequest(familyOf(1)))
@@ -372,7 +372,7 @@ describe('useFleetDetails — progressive family loading', () => {
     assert.equal(box.current?.fullLanded.has('n0'), false, 'a null read does not land as a success')
     assert.equal(box.current?.fullPending.size, 0)
     assert.equal(box.current?.landed.get('n0')?.detail?.initialPrompt, 'preview', 'the excerpt ledger was never touched')
-    serve = detailWith({ messagesTotal: 1, initialPrompt: 'full', lastReply: { time: 2, text: 'report' } })
+    serve = detailWith({messagesTotal: 1, initialPrompt: 'full', lastReply: {time: 2, text: 'report'}})
     act(() => {
       ;(box.current as FleetDetailState).requestFull('n0')
     })
@@ -394,7 +394,7 @@ describe('useFleetDetails — progressive family loading', () => {
     vi.spyOn(cache, 'fetchSummary').mockResolvedValue(rootSummary())
     vi.spyOn(cache, 'fetchBatch').mockImplementation(ids => {
       const rows: Record<string, FleetDetail> = {}
-      for (const id of ids) rows[id] = detailWith({ messagesTotal: 2, messages: [{ seq: 1, time: 1, kind: 'relay', text: 'x' }] })
+      for (const id of ids) rows[id] = detailWith({messagesTotal: 2, messages: [{seq: 1, time: 1, kind: 'relay', text: 'x'}]})
       return Promise.resolve(batchOf(rows))
     })
     let releaseHistory: (batch: FleetBatch | null) => void = () => {}
@@ -404,10 +404,10 @@ describe('useFleetDetails — progressive family loading', () => {
           releaseHistory = resolve
         })
       const rows: Record<string, FleetDetail> = {}
-      for (const id of ids) rows[id] = detailWith({ messagesTotal: 2, messages: [{ seq: 1, time: 1, kind: 'relay', text: 'x' }] })
+      for (const id of ids) rows[id] = detailWith({messagesTotal: 2, messages: [{seq: 1, time: 1, kind: 'relay', text: 'x'}]})
       return Promise.resolve(batchOf(rows))
     })
-    const { box, Probe } = probeDetails(cache)
+    const {box, Probe} = probeDetails(cache)
     const m = await mount(h(Probe))
     act(() => {
       ;(box.current as FleetDetailState).requestFamily(familyRequest(familyOf(2)))
@@ -415,7 +415,7 @@ describe('useFleetDetails — progressive family loading', () => {
     await until(() => (box.current?.historyPending.size ?? 0) > 0, 'the history reads never started')
     assert.equal(box.current?.family.messages, 4, 'preview counts already serve the exact total')
     await m.unmount()
-    releaseHistory({ rows: new Map(), missing: [], total: 0 })
+    releaseHistory({rows: new Map(), missing: [], total: 0})
     await flush()
     assert.equal(box.current?.historyLanded.size, 0)
   })
@@ -425,10 +425,10 @@ describe('useFleetDetails — progressive family loading', () => {
     vi.spyOn(cache, 'fetchSummary').mockResolvedValue(rootSummary())
     vi.spyOn(cache, 'fetchBatch').mockImplementation(ids => {
       const rows: Record<string, FleetDetail> = {}
-      for (const id of ids) rows[id] = detailWith({ messagesTotal: 1, initialPrompt: 'p'.repeat(5 * 1024 * 1024) })
+      for (const id of ids) rows[id] = detailWith({messagesTotal: 1, initialPrompt: 'p'.repeat(5 * 1024 * 1024)})
       return Promise.resolve(batchOf(rows))
     })
-    const { box, Probe } = probeDetails(cache)
+    const {box, Probe} = probeDetails(cache)
     const m = await mount(h(Probe))
     act(() => {
       ;(box.current as FleetDetailState).requestFamily(familyRequest(familyOf(1)))
@@ -451,16 +451,16 @@ describe('useFleetDetails — in-flight scope and family changes', () => {
           resolvePreview = resolve
         }),
     )
-    const { box, Probe } = probeDetails(cache)
+    const {box, Probe} = probeDetails(cache)
     const m = await mount(h(Probe))
     act(() => {
       ;(box.current as FleetDetailState).requestFamily(familyRequest(familyOf(1)))
     })
     await until(() => box.current?.pending.size === 1, 'the preview read never started')
     act(() => {
-      ;(box.current as FleetDetailState).requestFamily(familyRequest([{ id: 'root', updatedAt: 1 }]))
+      ;(box.current as FleetDetailState).requestFamily(familyRequest([{id: 'root', updatedAt: 1}]))
     })
-    resolvePreview(batchOf({ n0: detailWith({ messagesTotal: 1 }) }))
+    resolvePreview(batchOf({n0: detailWith({messagesTotal: 1})}))
     await flush()
     assert.equal(box.current?.landed.has('n0'), false, 'the removed member is not resurrected')
     assert.equal(box.current?.facts.has('n0'), false)
@@ -477,19 +477,19 @@ describe('useFleetDetails — in-flight scope and family changes', () => {
           resolveHistory = resolve
         })
       const rows: Record<string, FleetDetail> = {}
-      for (const id of ids) rows[id] = detailWith({ messagesTotal: 2, messages: [{ seq: 1, time: 1, kind: 'relay', text: 'p' }] })
+      for (const id of ids) rows[id] = detailWith({messagesTotal: 2, messages: [{seq: 1, time: 1, kind: 'relay', text: 'p'}]})
       return Promise.resolve(batchOf(rows))
     })
-    const { box, Probe } = probeDetails(cache)
+    const {box, Probe} = probeDetails(cache)
     const m = await mount(h(Probe))
     act(() => {
       ;(box.current as FleetDetailState).requestFamily(familyRequest(familyOf(1)))
     })
     await until(() => box.current?.historyPending.size === 1, 'the history read never started')
     act(() => {
-      ;(box.current as FleetDetailState).requestFamily(familyRequest([{ id: 'root', updatedAt: 1 }]))
+      ;(box.current as FleetDetailState).requestFamily(familyRequest([{id: 'root', updatedAt: 1}]))
     })
-    resolveHistory(batchOf({ n0: detailWith({ messages: [] }) }))
+    resolveHistory(batchOf({n0: detailWith({messages: []})}))
     await flush()
     assert.equal(box.current?.historyLanded.has('n0'), false)
     await m.unmount()
@@ -506,8 +506,8 @@ describe('useFleetDetails — in-flight scope and family changes', () => {
         }),
     )
     const singles = vi.spyOn(cache, 'fetch')
-    const options: { scopeKey?: string } = { scopeKey: 'one' }
-    const { box, Probe } = probeDetails(cache, options)
+    const options: {scopeKey?: string} = {scopeKey: 'one'}
+    const {box, Probe} = probeDetails(cache, options)
     const m = await mount(h(Probe))
     act(() => {
       ;(box.current as FleetDetailState).requestFamily(familyRequest(familyOf(1)))
@@ -528,8 +528,8 @@ describe('useFleetDetails — summary refresh pacing', () => {
     const cache = new FleetDetailCache()
     const summary = vi.spyOn(cache, 'fetchSummary').mockResolvedValue(rootSummary())
     vi.spyOn(cache, 'fetchBatch').mockResolvedValue(batchOf({}))
-    const options: { scopeKey?: string } = { scopeKey: 'one' }
-    const { box, Probe } = probeDetails(cache, options)
+    const options: {scopeKey?: string} = {scopeKey: 'one'}
+    const {box, Probe} = probeDetails(cache, options)
     const m = await mount(h(Probe))
     act(() => {
       ;(box.current as FleetDetailState).requestFamily(familyRequest(familyOf(1)))
@@ -540,14 +540,14 @@ describe('useFleetDetails — summary refresh pacing', () => {
     assert.equal(summary.mock.calls.length, 1, 'the first paint loads the summary immediately')
     vi.useFakeTimers()
     act(() => {
-      ;(box.current as FleetDetailState).requestFamily(familyRequest([{ id: 'root', updatedAt: 2 }], { rootStamp: 2 }))
+      ;(box.current as FleetDetailState).requestFamily(familyRequest([{id: 'root', updatedAt: 2}], {rootStamp: 2}))
     })
     await advance(700)
     assert.equal(summary.mock.calls.length, 1, 'a live stamp advance waits for the refresh window')
     await advance(100)
     assert.equal(summary.mock.calls.length, 2)
     act(() => {
-      ;(box.current as FleetDetailState).requestFamily(familyRequest([{ id: 'root', updatedAt: 3 }], { rootStamp: 3 }))
+      ;(box.current as FleetDetailState).requestFamily(familyRequest([{id: 'root', updatedAt: 3}], {rootStamp: 3}))
     })
     options.scopeKey = 'two'
     await m.update(h(Probe))
@@ -561,20 +561,20 @@ describe('useFleetDetails — full-scope totals with a capped payload ledger', (
   test('a wide family keeps exact message and delegation totals after payload release', async () => {
     const cache = new FleetDetailCache()
     const members = 120
-    vi.spyOn(cache, 'fetchSummary').mockResolvedValue(rootSummary({ detail: detailWith({ messagesTotal: 3 }), counts: { root: { readAt: Date.now(), messagesTotal: 3, delegationsCount: 1 } } }))
+    vi.spyOn(cache, 'fetchSummary').mockResolvedValue(rootSummary({detail: detailWith({messagesTotal: 3}), counts: {root: {readAt: Date.now(), messagesTotal: 3, delegationsCount: 1}}}))
     vi.spyOn(cache, 'fetchBatch').mockImplementation((ids, mode) => {
       const rows: Record<string, FleetDetail> = {}
       for (const id of ids) {
         rows[id] =
           mode === 'history'
-            ? detailWith({ messages: Array.from({ length: 5 }, (_, i) => ({ seq: i + 1, time: i + 1, kind: 'relay' as const, text: `event-${String(i)}` })) })
-            : detailWith({ messagesTotal: 5, messages: [{ seq: 1, time: 1, kind: 'relay', text: 'preview' }], delegations: [{ seq: 2, time: 2, to: `kid-${id}`, mode: 'continuable' }] })
+            ? detailWith({messages: Array.from({length: 5}, (_, i) => ({seq: i + 1, time: i + 1, kind: 'relay' as const, text: `event-${String(i)}`}))})
+            : detailWith({messagesTotal: 5, messages: [{seq: 1, time: 1, kind: 'relay', text: 'preview'}], delegations: [{seq: 2, time: 2, to: `kid-${id}`, mode: 'continuable'}]})
       }
       return Promise.resolve(batchOf(rows))
     })
-    const { box, Probe } = probeDetails(cache)
+    const {box, Probe} = probeDetails(cache)
     const m = await mount(h(Probe))
-    const entries = [{ id: 'root', updatedAt: 1 }, ...Array.from({ length: members }, (_, i) => ({ id: `m${i}`, updatedAt: 1000 - i }))]
+    const entries = [{id: 'root', updatedAt: 1}, ...Array.from({length: members}, (_, i) => ({id: `m${i}`, updatedAt: 1000 - i}))]
     act(() => {
       ;(box.current as FleetDetailState).requestFamily(familyRequest(entries))
     })

@@ -1,12 +1,12 @@
 // @vitest-environment node
 
 import assert from 'node:assert/strict'
-import { describe, test } from 'vitest'
-import { absPathOf, activityOf, activityOfOps, displayPathOf, formOf, glyphOf, locateStepOf, previewAddressOf, type FileActivity, type FileOp } from '../../src/client/fileActivity'
-import { type ConversationNodeLike } from '../../src/client/services'
-import { tallyEntriesOf } from '../../src/client/tallySort'
-import { kindOfCall, kindOfTool, linesOf, pathOfArgs } from '../../src/shared/fileOps'
-import { type RequestRecord, type SurfaceNode } from '../../src/shared/types'
+import {describe, test} from 'vitest'
+import {absPathOf, activityOf, activityOfOps, displayPathOf, formOf, glyphOf, locateStepOf, previewAddressOf, type FileActivity, type FileOp} from '../../src/client/fileActivity'
+import {type ConversationNodeLike} from '../../src/client/services'
+import {tallyEntriesOf} from '../../src/client/tallySort'
+import {kindOfCall, kindOfTool, linesOf, pathOfArgs} from '../../src/shared/fileOps'
+import {type RequestRecord, type SurfaceNode} from '../../src/shared/types'
 
 describe('fileActivity', () => {
   const T0 = 1700000000000
@@ -17,14 +17,11 @@ describe('fileActivity', () => {
     args: Record<string, unknown> | null,
     extra: Partial<SurfaceNode> = {},
     convExtra: Partial<ConversationNodeLike> = {},
-  ): { node: SurfaceNode; conv: ConversationNodeLike } {
-    return {
-      node: { seq, cat: 'tool', tokens: 5, tool, time: T0 + seq, ...extra },
-      conv: { kind: 'tool', seq, call: args !== null ? { name: tool, argsRaw: JSON.stringify(args) } : null, ...convExtra },
-    }
+  ): {node: SurfaceNode; conv: ConversationNodeLike} {
+    return {node: {seq, cat: 'tool', tokens: 5, tool, time: T0 + seq, ...extra}, conv: {kind: 'tool', seq, call: args !== null ? {name: tool, argsRaw: JSON.stringify(args)} : null, ...convExtra}}
   }
 
-  function run(ops: { node: SurfaceNode; conv: ConversationNodeLike }[], before: number | null = null): FileActivity {
+  function run(ops: {node: SurfaceNode; conv: ConversationNodeLike}[], before: number | null = null): FileActivity {
     const bySeq = new Map(ops.map(o => [o.node.seq, o.conv]))
     return activityOf(
       ops.map(o => o.node),
@@ -50,15 +47,15 @@ describe('fileActivity', () => {
     test('null or target-less args yield no path; reads/writes take the first path-ish argument, searches prefer path then pattern', () => {
       assert.equal(pathOfArgs('read', null), null)
       assert.equal(pathOfArgs('read', {}), null)
-      assert.equal(pathOfArgs('read', { file_path: '' }), null)
-      assert.equal(pathOfArgs('read', { file_path: 42 }), null)
-      assert.equal(pathOfArgs('read', { file_path: '/a.ts' }), '/a.ts')
-      assert.equal(pathOfArgs('edit', { filePath: '/b.ts' }), '/b.ts')
-      assert.equal(pathOfArgs('write', { path: '/c.ts' }), '/c.ts')
-      assert.equal(pathOfArgs('grep', { pattern: 'foo', path: '/src' }), '/src')
-      assert.equal(pathOfArgs('grep', { pattern: 'foo' }), 'foo')
-      assert.equal(pathOfArgs('grep', { pattern: 'foo', path: '' }), 'foo')
-      assert.equal(pathOfArgs('glob', { pattern: '**/*.ts' }), '**/*.ts')
+      assert.equal(pathOfArgs('read', {file_path: ''}), null)
+      assert.equal(pathOfArgs('read', {file_path: 42}), null)
+      assert.equal(pathOfArgs('read', {file_path: '/a.ts'}), '/a.ts')
+      assert.equal(pathOfArgs('edit', {filePath: '/b.ts'}), '/b.ts')
+      assert.equal(pathOfArgs('write', {path: '/c.ts'}), '/c.ts')
+      assert.equal(pathOfArgs('grep', {pattern: 'foo', path: '/src'}), '/src')
+      assert.equal(pathOfArgs('grep', {pattern: 'foo'}), 'foo')
+      assert.equal(pathOfArgs('grep', {pattern: 'foo', path: ''}), 'foo')
+      assert.equal(pathOfArgs('glob', {pattern: '**/*.ts'}), '**/*.ts')
       assert.equal(pathOfArgs('glob', {}), null)
     })
   })
@@ -85,12 +82,12 @@ describe('fileActivity', () => {
   describe('activityOf', () => {
     test('aggregates reads, writes, and searches per file with counts and line deltas', () => {
       const a = run([
-        op(3, 'read', { file_path: '/src/a.ts' }),
-        op(5, 'edit', { file_path: '/src/a.ts', old_string: 'x\ny\nz', new_string: 'x\nq' }),
-        op(7, 'read', { file_path: '/src/a.ts' }),
-        op(9, 'write', { file_path: '/src/b.ts', content: 'one\ntwo\n' }),
-        op(11, 'grep', { pattern: 'needle', path: '/src' }),
-        op(13, 'glob', { pattern: '**/*.md' }),
+        op(3, 'read', {file_path: '/src/a.ts'}),
+        op(5, 'edit', {file_path: '/src/a.ts', old_string: 'x\ny\nz', new_string: 'x\nq'}),
+        op(7, 'read', {file_path: '/src/a.ts'}),
+        op(9, 'write', {file_path: '/src/b.ts', content: 'one\ntwo\n'}),
+        op(11, 'grep', {pattern: 'needle', path: '/src'}),
+        op(13, 'glob', {pattern: '**/*.md'}),
       ])
       assert.deepEqual(
         a.entries.map(e => e.path),
@@ -120,43 +117,43 @@ describe('fileActivity', () => {
       assert.equal(a.entries[0].form, 'text')
       assert.equal(a.entries[0].ops[0].detail, undefined)
 
-      assert.deepEqual(a.totals, { read: { files: 1, ops: 2 }, write: { files: 2, ops: 2 }, search: { files: 2, ops: 2 }, image: { files: 0, ops: 0 }, added: 4, removed: 3 })
+      assert.deepEqual(a.totals, {read: {files: 1, ops: 2}, write: {files: 2, ops: 2}, search: {files: 2, ops: 2}, image: {files: 0, ops: 0}, added: 4, removed: 3})
     })
 
     test('flags multimodal reads and directory targets, and totals image ops', () => {
-      const a = run([op(3, 'read_image', { file_path: '/shots/ui.png' }), op(5, 'read', { file_path: '/shots/logo.svg' }), op(7, 'grep', { pattern: 'x', path: '/src/' })])
+      const a = run([op(3, 'read_image', {file_path: '/shots/ui.png'}), op(5, 'read', {file_path: '/shots/logo.svg'}), op(7, 'grep', {pattern: 'x', path: '/src/'})])
       assert.equal(a.entries[2].form, 'image')
       assert.equal(a.entries[1].form, 'image')
       assert.equal(a.entries[0].form, 'dir')
-      assert.deepEqual(a.totals.image, { files: 2, ops: 2 })
+      assert.deepEqual(a.totals.image, {files: 2, ops: 2})
     })
 
     test('the before bound excludes later ops; null serves everything', () => {
-      const ops = [op(3, 'read', { file_path: '/a.ts' }), op(9, 'read', { file_path: '/b.ts' })]
+      const ops = [op(3, 'read', {file_path: '/a.ts'}), op(9, 'read', {file_path: '/b.ts'})]
       assert.equal(run(ops, 9).entries.length, 1)
       assert.equal(run(ops, 9).entries[0].path, '/a.ts')
       assert.equal(run(ops, null).entries.length, 2)
     })
 
     test('the error flags and the archive removal stamp ride the op', () => {
-      const a = run([op(3, 'read', { file_path: '/a.ts' }, { err: true }), op(5, 'read', { file_path: '/a.ts' }, {}, { isError: true }), op(7, 'read', { file_path: '/b.ts' })])
+      const a = run([op(3, 'read', {file_path: '/a.ts'}, {err: true}), op(5, 'read', {file_path: '/a.ts'}, {}, {isError: true}), op(7, 'read', {file_path: '/b.ts'})])
       assert.deepEqual(
         a.entries[1].ops.map(o => o.err),
         [true, true],
       )
       assert.equal(a.entries[0].ops[0].err, false)
-      const gone = run([op(3, 'read', { file_path: '/a.ts' }, { gone: 20 })])
+      const gone = run([op(3, 'read', {file_path: '/a.ts'}, {gone: 20})])
       assert.equal(gone.entries[0].ops[0].gone, 20)
     })
 
     test('non-file tools and non-tool nodes never enter the fold', () => {
-      const a = run([op(3, 'bash', { command: 'ls', description: 'List files' })])
+      const a = run([op(3, 'bash', {command: 'ls', description: 'List files'})])
       const withNoise = activityOf(
         [
-          { seq: 1, cat: 'user', tokens: 5 },
-          { seq: 2, cat: 'assistant', tokens: 5 },
-          { seq: 3, cat: 'tool', tokens: 5 },
-          { seq: 4, cat: 'tool', tokens: 5, tool: 'todo_write' },
+          {seq: 1, cat: 'user', tokens: 5},
+          {seq: 2, cat: 'assistant', tokens: 5},
+          {seq: 3, cat: 'tool', tokens: 5},
+          {seq: 4, cat: 'tool', tokens: 5, tool: 'todo_write'},
         ],
         () => {},
         null,
@@ -167,7 +164,7 @@ describe('fileActivity', () => {
     })
 
     test('file-kind ops without a resolvable path are skipped — never counted, never rowed', () => {
-      const a = run([op(3, 'read', null), op(5, 'edit', {}), op(7, 'read', { file_path: '/a.ts' })])
+      const a = run([op(3, 'read', null), op(5, 'edit', {}), op(7, 'read', {file_path: '/a.ts'})])
       assert.equal(a.entries.length, 1)
       assert.deepEqual(
         a.entries[0].ops.map(o => o.seq),
@@ -181,26 +178,26 @@ describe('fileActivity', () => {
     test('a lost or hostile join never takes the walk down', () => {
       const lost = activityOf(
         [
-          { seq: 3, cat: 'tool', tokens: 5, tool: 'read', time: T0 },
-          { seq: 5, cat: 'tool', tokens: 5, tool: 'run_code', time: T0 },
+          {seq: 3, cat: 'tool', tokens: 5, tool: 'read', time: T0},
+          {seq: 5, cat: 'tool', tokens: 5, tool: 'run_code', time: T0},
         ],
         () => {},
         null,
       )
       assert.deepEqual(lost.entries, [])
 
-      const hostile: ConversationNodeLike = { kind: 'tool', seq: 7 }
+      const hostile: ConversationNodeLike = {kind: 'tool', seq: 7}
       Object.defineProperty(hostile, 'call', {
         get(): never {
           throw new Error('boom')
         },
       })
-      const healthy = op(9, 'read', { file_path: '/a.ts' })
+      const healthy = op(9, 'read', {file_path: '/a.ts'})
       const bySeq = new Map<number, ConversationNodeLike>([
         [7, hostile],
         [9, healthy.conv],
       ])
-      const mixed = activityOf([{ seq: 7, cat: 'tool', tokens: 5, tool: 'read', time: T0 }, healthy.node], seq => bySeq.get(seq), null)
+      const mixed = activityOf([{seq: 7, cat: 'tool', tokens: 5, tool: 'read', time: T0}, healthy.node], seq => bySeq.get(seq), null)
       assert.deepEqual(
         mixed.entries.map(e => e.path),
         ['/a.ts'],
@@ -209,39 +206,39 @@ describe('fileActivity', () => {
     })
 
     test('an edit with missing strings contributes no line delta', () => {
-      const a = run([op(3, 'edit', { file_path: '/a.ts', new_string: 'only\nadded' })])
+      const a = run([op(3, 'edit', {file_path: '/a.ts', new_string: 'only\nadded'})])
       assert.equal(a.entries[0].added, 2)
       assert.equal(a.entries[0].removed, 0)
-      const b = run([op(3, 'edit', { file_path: '/a.ts', old_string: 'gone' })])
+      const b = run([op(3, 'edit', {file_path: '/a.ts', old_string: 'gone'})])
       assert.equal(b.entries[0].added, 0)
       assert.equal(b.entries[0].removed, 1)
-      const c = run([op(3, 'write', { file_path: '/a.ts' })])
+      const c = run([op(3, 'write', {file_path: '/a.ts'})])
       assert.equal(c.entries[0].added, 0)
     })
 
     test('reads report the exact window off the result meta, else the limit estimate', () => {
-      const window = Array.from({ length: 30 }, (_, i) => ({ number: 41 + i, text: 'x' }))
+      const window = Array.from({length: 30}, (_, i) => ({number: 41 + i, text: 'x'}))
       const a = run([
-        op(3, 'read', { file_path: '/a.ts', offset: 41, limit: 80 }, {}, { meta: { path: '/a.ts', offset: 41, totalLines: 500, lines: window } }),
-        op(5, 'read', { file_path: '/b.ts', limit: 80 }),
-        op(7, 'read', { file_path: '/c.ts' }),
-        op(9, 'read', { file_path: '/d.ts', limit: 0 }),
-        op(11, 'read', { file_path: '/e.ts', limit: 'many' }),
-        op(13, 'read', { file_path: '/f.ts', limit: 80 }, {}, { meta: { shape: 'nope' } }),
-        op(15, 'read', { file_path: '/g.ts', limit: 80 }, {}, { meta: { path: '/g.ts', offset: 1, lines: [] } }),
-        op(17, 'read', { file_path: '/h.ts', limit: 80 }, {}, { meta: { path: '/h.ts', offset: 0, lines: window } }),
+        op(3, 'read', {file_path: '/a.ts', offset: 41, limit: 80}, {}, {meta: {path: '/a.ts', offset: 41, totalLines: 500, lines: window}}),
+        op(5, 'read', {file_path: '/b.ts', limit: 80}),
+        op(7, 'read', {file_path: '/c.ts'}),
+        op(9, 'read', {file_path: '/d.ts', limit: 0}),
+        op(11, 'read', {file_path: '/e.ts', limit: 'many'}),
+        op(13, 'read', {file_path: '/f.ts', limit: 80}, {}, {meta: {shape: 'nope'}}),
+        op(15, 'read', {file_path: '/g.ts', limit: 80}, {}, {meta: {path: '/g.ts', offset: 1, lines: []}}),
+        op(17, 'read', {file_path: '/h.ts', limit: 80}, {}, {meta: {path: '/h.ts', offset: 0, lines: window}}),
       ])
-      assert.deepEqual(a.entries[7].ops[0].read, { start: 41, count: 30 })
-      for (const i of [0, 1, 2, 6]) assert.deepEqual(a.entries[i].ops[0].read, { count: 80, est: true })
+      assert.deepEqual(a.entries[7].ops[0].read, {start: 41, count: 30})
+      for (const i of [0, 1, 2, 6]) assert.deepEqual(a.entries[i].ops[0].read, {count: 80, est: true})
       for (const i of [3, 4, 5]) assert.equal(a.entries[i].ops[0].read, undefined)
-      const nested = run([op(20, 'run_code', null, {}, { subCalls: [sub(15, 'read', { file_path: '/n.ts', limit: 50.9 })] })])
-      assert.deepEqual(nested.entries[0].ops[0].read, { count: 50, est: true })
+      const nested = run([op(20, 'run_code', null, {}, {subCalls: [sub(15, 'read', {file_path: '/n.ts', limit: 50.9})]})])
+      assert.deepEqual(nested.entries[0].ops[0].read, {count: 50, est: true})
     })
 
     test('nodes without a timestamp carry ops without one; a search with a path but no pattern carries no detail', () => {
-      const a = run([op(3, 'read', { file_path: '/a.ts' }, { time: undefined })])
+      const a = run([op(3, 'read', {file_path: '/a.ts'}, {time: undefined})])
       assert.equal(a.entries[0].ops[0].time, undefined)
-      const searches = run([op(3, 'grep', { path: '/src' }), op(5, 'grep', { pattern: 'y', path: '' })])
+      const searches = run([op(3, 'grep', {path: '/src'}), op(5, 'grep', {pattern: 'y', path: ''})])
       assert.equal(searches.entries[1].path, '/src')
       assert.equal(searches.entries[1].ops[0].detail, undefined)
       assert.equal(searches.entries[0].path, 'y')
@@ -250,43 +247,43 @@ describe('fileActivity', () => {
   })
 
   describe('locateStepOf', () => {
-    const requests = [{ seq: 10 }, { seq: 20 }, { seq: 30 }] as RequestRecord[]
+    const requests = [{seq: 10}, {seq: 20}, {seq: 30}] as RequestRecord[]
 
     test('the first request dispatched after the op — while alive — shows it; an unconsumed live node reveals on the live surface', () => {
       assert.equal(locateStepOf(requests, 5, undefined), 10)
       assert.equal(locateStepOf(requests, 15, 25), 20)
       assert.equal(locateStepOf(requests, 5, 10), null)
       assert.equal(locateStepOf(requests, 5, 8), null)
-      assert.equal(locateStepOf([{ seq: 30 }, { seq: 10 }, { seq: 20 }] as RequestRecord[], 5, undefined), 10)
+      assert.equal(locateStepOf([{seq: 30}, {seq: 10}, {seq: 20}] as RequestRecord[], 5, undefined), 10)
       assert.equal(locateStepOf(requests, 35, undefined), 'live')
       assert.equal(locateStepOf([], 1, undefined), 'live')
     })
   })
 
   function sub(seq: number, name: string, args: Record<string, unknown> | string, over: Record<string, unknown> = {}): Record<string, unknown> {
-    return { kind: 'tool-result', seq, time: T0 + seq, call: { name, argsRaw: typeof args === 'string' ? args : JSON.stringify(args) }, isError: false, subCalls: [], ...over }
+    return {kind: 'tool-result', seq, time: T0 + seq, call: {name, argsRaw: typeof args === 'string' ? args : JSON.stringify(args)}, isError: false, subCalls: [], ...over}
   }
 
   describe('kindOfCall', () => {
     test('str_replace_editor reads on view and writes otherwise; every other tool keeps its static kind', () => {
-      assert.equal(kindOfCall('str_replace_editor', { command: 'view' }), 'read')
-      assert.equal(kindOfCall('str_replace_editor', { command: 'create' }), 'write')
-      assert.equal(kindOfCall('str_replace_editor', { command: 'str_replace' }), 'write')
-      assert.equal(kindOfCall('str_replace_editor', { command: 'insert' }), 'write')
-      assert.equal(kindOfCall('str_replace_editor', { command: 'explode' }), 'write')
+      assert.equal(kindOfCall('str_replace_editor', {command: 'view'}), 'read')
+      assert.equal(kindOfCall('str_replace_editor', {command: 'create'}), 'write')
+      assert.equal(kindOfCall('str_replace_editor', {command: 'str_replace'}), 'write')
+      assert.equal(kindOfCall('str_replace_editor', {command: 'insert'}), 'write')
+      assert.equal(kindOfCall('str_replace_editor', {command: 'explode'}), 'write')
       assert.equal(kindOfCall('str_replace_editor', null), 'write')
       assert.equal(kindOfCall('read', null), 'read')
-      assert.equal(kindOfCall('bash', { command: 'ls' }), null)
+      assert.equal(kindOfCall('bash', {command: 'ls'}), null)
     })
   })
 
   describe('activityOf — str_replace_editor', () => {
     test('view reads; create, str_replace, and insert write with their own line deltas', () => {
       const a = run([
-        op(3, 'str_replace_editor', { command: 'view', path: '/a.py' }),
-        op(5, 'str_replace_editor', { command: 'create', path: '/b.py', file_text: 'one\ntwo\n' }),
-        op(7, 'str_replace_editor', { command: 'str_replace', path: '/b.py', old_str: 'one\ntwo', new_str: 'one' }),
-        op(9, 'str_replace_editor', { command: 'insert', path: '/c.py', insert_line: 1, new_str: 'x\ny' }),
+        op(3, 'str_replace_editor', {command: 'view', path: '/a.py'}),
+        op(5, 'str_replace_editor', {command: 'create', path: '/b.py', file_text: 'one\ntwo\n'}),
+        op(7, 'str_replace_editor', {command: 'str_replace', path: '/b.py', old_str: 'one\ntwo', new_str: 'one'}),
+        op(9, 'str_replace_editor', {command: 'insert', path: '/c.py', insert_line: 1, new_str: 'x\ny'}),
       ])
       assert.deepEqual(
         a.entries.map(e => e.path),
@@ -299,10 +296,10 @@ describe('fileActivity', () => {
       assert.equal(b.removed, 2)
       assert.equal(a.entries[2].reads, 1)
       assert.equal(a.entries[0].added, 2)
-      assert.deepEqual(a.totals.read, { files: 1, ops: 1 })
-      assert.deepEqual(a.totals.write, { files: 2, ops: 3 })
+      assert.deepEqual(a.totals.read, {files: 1, ops: 1})
+      assert.deepEqual(a.totals.write, {files: 2, ops: 3})
 
-      const stringless = run([op(13, 'str_replace_editor', { command: 'str_replace', path: '/a.py' }), op(15, 'str_replace_editor', { path: '/b.py' })])
+      const stringless = run([op(13, 'str_replace_editor', {command: 'str_replace', path: '/a.py'}), op(15, 'str_replace_editor', {path: '/b.py'})])
       assert.deepEqual(
         stringless.entries.map(e => [e.writes, e.added, e.removed]),
         [
@@ -320,16 +317,16 @@ describe('fileActivity', () => {
         op(
           30,
           'run_code',
-          { code: 'await tools.read(…)', description: 'Read failing test and its fixture' },
+          {code: 'await tools.read(…)', description: 'Read failing test and its fixture'},
           {},
           {
             subCalls: [
-              sub(20, 'read', { file_path: '/src/a.ts' }),
-              sub(22, 'edit', { file_path: '/src/a.ts', old_string: 'x\ny', new_string: 'z' }),
-              sub(24, 'write', { file_path: '/src/b.ts', content: 'one\ntwo\n' }),
-              sub(26, 'grep', { pattern: 'needle', path: '/src' }),
-              sub(28, 'bash', { command: 'ls' }),
-              { kind: 'tool-result', seq: 27, call: { name: 'read', argsRaw: JSON.stringify({ file_path: '/src/a.ts' }) } },
+              sub(20, 'read', {file_path: '/src/a.ts'}),
+              sub(22, 'edit', {file_path: '/src/a.ts', old_string: 'x\ny', new_string: 'z'}),
+              sub(24, 'write', {file_path: '/src/b.ts', content: 'one\ntwo\n'}),
+              sub(26, 'grep', {pattern: 'needle', path: '/src'}),
+              sub(28, 'bash', {command: 'ls'}),
+              {kind: 'tool-result', seq: 27, call: {name: 'read', argsRaw: JSON.stringify({file_path: '/src/a.ts'})}},
             ],
           },
         ),
@@ -348,21 +345,21 @@ describe('fileActivity', () => {
       const minimal = file.ops.find(o => o.seq === 27)
       assert.equal(minimal?.time, undefined)
       assert.equal(minimal?.err, false)
-      assert.deepEqual(a.totals, { read: { files: 1, ops: 2 }, write: { files: 2, ops: 2 }, search: { files: 1, ops: 1 }, image: { files: 0, ops: 0 }, added: 3, removed: 2 })
+      assert.deepEqual(a.totals, {read: {files: 1, ops: 2}, write: {files: 2, ops: 2}, search: {files: 1, ops: 1}, image: {files: 0, ops: 0}, added: 3, removed: 2})
 
       const b = run([
-        op(30, 'run_code', null, {}, { subCalls: [sub(20, 'grep', { pattern: 'needle', path: '/src' }), sub(21, 'glob', { pattern: '**/*.md' }), sub(22, 'read_image', { file_path: '/ui.png' })] }),
+        op(30, 'run_code', null, {}, {subCalls: [sub(20, 'grep', {pattern: 'needle', path: '/src'}), sub(21, 'glob', {pattern: '**/*.md'}), sub(22, 'read_image', {file_path: '/ui.png'})]}),
       ])
       assert.equal(b.entries[1].ops[0].detail, undefined)
       assert.equal(b.entries[2].ops[0].detail, 'needle')
       assert.equal(b.entries[0].form, 'image')
-      assert.deepEqual(b.totals.image, { files: 1, ops: 1 })
-      const bare = run([op(40, 'run_code', { code: 'x' }, {}, { subCalls: [sub(30, 'read', { file_path: '/a.ts' })] })])
+      assert.deepEqual(b.totals.image, {files: 1, ops: 1})
+      const bare = run([op(40, 'run_code', {code: 'x'}, {}, {subCalls: [sub(30, 'read', {file_path: '/a.ts'})]})])
       assert.equal(bare.entries[0].ops[0].program, undefined)
     })
 
     test('the sub-call error flag and the parent removal stamp ride the op', () => {
-      const a = run([op(30, 'run_code', { code: 'x' }, { gone: 40 }, { subCalls: [sub(20, 'read', { file_path: '/a.ts' }, { isError: true }), sub(22, 'read', { file_path: '/b.ts' })] })])
+      const a = run([op(30, 'run_code', {code: 'x'}, {gone: 40}, {subCalls: [sub(20, 'read', {file_path: '/a.ts'}, {isError: true}), sub(22, 'read', {file_path: '/b.ts'})]})])
       assert.deepEqual(
         a.entries.map(e => e.path),
         ['/b.ts', '/a.ts'],
@@ -371,12 +368,12 @@ describe('fileActivity', () => {
       const ok = a.entries[0].ops[0]
       assert.equal(ok.err, false)
       assert.equal(ok.gone, 40)
-      const parentOnly = run([op(30, 'run_code', { code: 'x' }, { err: true }, { isError: true, subCalls: [sub(20, 'read', { file_path: '/c.ts' })] })])
+      const parentOnly = run([op(30, 'run_code', {code: 'x'}, {err: true}, {isError: true, subCalls: [sub(20, 'read', {file_path: '/c.ts'})]})])
       assert.equal(parentOnly.entries[0].ops[0].err, false)
     })
 
     test('the parent seq gates nested ops at the before bound', () => {
-      const runCode = op(30, 'run_code', { code: 'x' }, {}, { subCalls: [sub(20, 'read', { file_path: '/a.ts' })] })
+      const runCode = op(30, 'run_code', {code: 'x'}, {}, {subCalls: [sub(20, 'read', {file_path: '/a.ts'})]})
       assert.equal(run([runCode], 30).entries.length, 0)
       assert.equal(run([runCode], 31).entries.length, 1)
     })
@@ -393,16 +390,16 @@ describe('fileActivity', () => {
               'nope',
               null,
               42,
-              { call: { name: 'read', argsRaw: '{}' }, seq: 21 },
-              { kind: 'tool-result', seq: 22, call: null },
-              { kind: 'tool-result', seq: 23, call: 'x' },
-              { kind: 'tool-result', seq: 24, call: { name: 'read' } },
-              { kind: 'tool-result', seq: 25, call: { name: 9, argsRaw: '{}' } },
-              { kind: 'tool-result', call: { name: 'read', argsRaw: '{}' } },
-              { kind: 'tool-result', seq: Number.NaN, call: { name: 'read', argsRaw: '{}' } },
+              {call: {name: 'read', argsRaw: '{}'}, seq: 21},
+              {kind: 'tool-result', seq: 22, call: null},
+              {kind: 'tool-result', seq: 23, call: 'x'},
+              {kind: 'tool-result', seq: 24, call: {name: 'read'}},
+              {kind: 'tool-result', seq: 25, call: {name: 9, argsRaw: '{}'}},
+              {kind: 'tool-result', call: {name: 'read', argsRaw: '{}'}},
+              {kind: 'tool-result', seq: Number.NaN, call: {name: 'read', argsRaw: '{}'}},
               sub(26, 'read', 'not-json'),
               sub(27, 'read', {}),
-              sub(28, 'read', { file_path: '/ok.ts' }),
+              sub(28, 'read', {file_path: '/ok.ts'}),
             ],
           },
         ),
@@ -415,21 +412,21 @@ describe('fileActivity', () => {
     })
 
     test('the depth cap and the cycle guard bound defensive trees', () => {
-      let chain = sub(99, 'read', { file_path: '/deep.ts' })
-      for (let s = 98; s >= 90; s--) chain = { ...sub(s, 'read', { file_path: '/deep.ts' }), subCalls: [chain] }
-      const deep = run([op(100, 'run_code', null, {}, { subCalls: [chain] })])
+      let chain = sub(99, 'read', {file_path: '/deep.ts'})
+      for (let s = 98; s >= 90; s--) chain = {...sub(s, 'read', {file_path: '/deep.ts'}), subCalls: [chain]}
+      const deep = run([op(100, 'run_code', null, {}, {subCalls: [chain]})])
       assert.equal(deep.entries[0].reads, 8)
 
-      const x = sub(80, 'read', { file_path: '/cyc.ts' })
-      const y = sub(81, 'read', { file_path: '/cyc.ts' })
+      const x = sub(80, 'read', {file_path: '/cyc.ts'})
+      const y = sub(81, 'read', {file_path: '/cyc.ts'})
       y.subCalls = [x]
       x.subCalls = [y]
-      const cyclic = run([op(82, 'run_code', null, {}, { subCalls: [x] })])
+      const cyclic = run([op(82, 'run_code', null, {}, {subCalls: [x]})])
       assert.equal(cyclic.entries[0].reads, 2)
     })
 
     test('a join without subCalls — aged out, or an older client — folds nothing extra', () => {
-      const a = run([op(30, 'run_code', { code: 'x' })])
+      const a = run([op(30, 'run_code', {code: 'x'})])
       assert.deepEqual(a.entries, [])
     })
   })
@@ -440,7 +437,7 @@ describe('fileActivity', () => {
         op(
           10,
           'grep',
-          { pattern: 'needle', path: '/src' },
+          {pattern: 'needle', path: '/src'},
           {},
           {
             meta: {
@@ -451,17 +448,17 @@ describe('fileActivity', () => {
                 {
                   path: '/src/a.ts',
                   matches: [
-                    { lineNumber: 1, line: 'needle' },
-                    { lineNumber: 2, line: 'needle!' },
+                    {lineNumber: 1, line: 'needle'},
+                    {lineNumber: 2, line: 'needle!'},
                   ],
                 },
-                { path: '/src/b.ts', matches: [{ lineNumber: 5, line: 'needle' }] },
+                {path: '/src/b.ts', matches: [{lineNumber: 5, line: 'needle'}]},
               ],
             },
           },
         ),
-        op(12, 'grep', { pattern: 'broad' }, {}, { meta: { shape: 'matches', truncated: true, total: 500, files: [{ path: '/src/a.ts', matches: [{ lineNumber: 1, line: 'x' }] }] } }),
-        op(14, 'grep', { pattern: 'old' }, { gone: 20, time: undefined }, { meta: { shape: 'paths', truncated: false, total: 1, paths: ['/old.ts'] } }),
+        op(12, 'grep', {pattern: 'broad'}, {}, {meta: {shape: 'matches', truncated: true, total: 500, files: [{path: '/src/a.ts', matches: [{lineNumber: 1, line: 'x'}]}]}}),
+        op(14, 'grep', {pattern: 'old'}, {gone: 20, time: undefined}, {meta: {shape: 'paths', truncated: false, total: 1, paths: ['/old.ts']}}),
       ])
       assert.deepEqual(
         a.entries.map(e => e.path),
@@ -476,13 +473,13 @@ describe('fileActivity', () => {
       assert.equal(byPath.get('/src')!.ops[0].detail, 'needle')
       assert.equal(byPath.get('/old.ts')!.ops[0].gone, 20)
       assert.equal(byPath.get('/old.ts')!.ops[0].time, undefined)
-      assert.deepEqual(a.totals.search, { files: 6, ops: 6 })
+      assert.deepEqual(a.totals.search, {files: 6, ops: 6})
     })
 
     test('an include filter joins the detail; glob metas row without hit counts', () => {
       const a = run([
-        op(10, 'grep', { pattern: 'needle', include: '*.ts' }, {}, { meta: { shape: 'matches', truncated: false, total: 1, files: [{ path: '/a.ts', matches: [{ lineNumber: 1, line: 'x' }] }] } }),
-        op(12, 'glob', { pattern: '**/*.md' }, {}, { meta: { shape: 'paths', truncated: false, total: 2, paths: ['/r.md', '/o.md'] } }),
+        op(10, 'grep', {pattern: 'needle', include: '*.ts'}, {}, {meta: {shape: 'matches', truncated: false, total: 1, files: [{path: '/a.ts', matches: [{lineNumber: 1, line: 'x'}]}]}}),
+        op(12, 'glob', {pattern: '**/*.md'}, {}, {meta: {shape: 'paths', truncated: false, total: 2, paths: ['/r.md', '/o.md']}}),
       ])
       assert.deepEqual(
         a.entries.map(e => e.path),
@@ -499,25 +496,25 @@ describe('fileActivity', () => {
       const metas: unknown[] = [
         'junk',
         42,
-        { truncated: false, paths: ['/a.ts'] },
-        { shape: 'other', truncated: false, paths: ['/a.ts'] },
-        { shape: 'matches', truncated: false },
-        { shape: 'matches', truncated: false, files: 'x' },
-        { shape: 'matches', truncated: false, files: [] },
-        { shape: 'matches', truncated: false, files: [null, 7, { path: '' }, { path: '/a.ts' }, { path: '/a.ts', matches: 'x' }] },
-        { shape: 'paths', truncated: false },
-        { shape: 'paths', truncated: false, paths: [] },
-        { shape: 'paths', paths: ['/a.ts'] },
+        {truncated: false, paths: ['/a.ts']},
+        {shape: 'other', truncated: false, paths: ['/a.ts']},
+        {shape: 'matches', truncated: false},
+        {shape: 'matches', truncated: false, files: 'x'},
+        {shape: 'matches', truncated: false, files: []},
+        {shape: 'matches', truncated: false, files: [null, 7, {path: ''}, {path: '/a.ts'}, {path: '/a.ts', matches: 'x'}]},
+        {shape: 'paths', truncated: false},
+        {shape: 'paths', truncated: false, paths: []},
+        {shape: 'paths', paths: ['/a.ts']},
       ]
       for (const [i, meta] of metas.entries()) {
-        const a = run([op(10, 'grep', { pattern: 'needle', path: '/src' }, {}, { meta })])
+        const a = run([op(10, 'grep', {pattern: 'needle', path: '/src'}, {}, {meta})])
         assert.deepEqual(
           a.entries.map(e => e.path),
           ['/src'],
           `meta case ${i} must fall back`,
         )
       }
-      const partial = run([op(10, 'grep', { pattern: 'needle', path: '/src' }, {}, { meta: { shape: 'paths', truncated: false, total: 2, paths: ['/a.ts', ''] } })])
+      const partial = run([op(10, 'grep', {pattern: 'needle', path: '/src'}, {}, {meta: {shape: 'paths', truncated: false, total: 2, paths: ['/a.ts', '']}})])
       assert.deepEqual(
         partial.entries.map(e => e.path),
         ['/src', '/a.ts'],
@@ -526,7 +523,7 @@ describe('fileActivity', () => {
     })
 
     test('meta attribution survives an aged-out call head — no args, no pattern detail', () => {
-      const a = run([op(10, 'grep', null, {}, { meta: { shape: 'paths', truncated: false, total: 1, paths: ['/only.md'] } })])
+      const a = run([op(10, 'grep', null, {}, {meta: {shape: 'paths', truncated: false, total: 1, paths: ['/only.md']}})])
       assert.deepEqual(
         a.entries.map(e => e.path),
         ['/only.md'],
@@ -537,7 +534,7 @@ describe('fileActivity', () => {
 
   describe('glyphOf', () => {
     test('image form wins over everything the path says', () => {
-      assert.deepEqual(glyphOf('/a/data.csv', 'image'), { glyph: '🖼', tip: 'files.form.image' })
+      assert.deepEqual(glyphOf('/a/data.csv', 'image'), {glyph: '🖼', tip: 'files.form.image'})
     })
 
     test('directories match their last segment, case-insensitively', () => {
@@ -557,11 +554,11 @@ describe('fileActivity', () => {
         ['/repo/src/', '📁', 'files.form.dir'],
         ['C:\\repo\\src\\', '📁', 'files.form.dir'],
       ]
-      for (const [path, glyph, tip] of cases) assert.deepEqual(glyphOf(path, 'dir'), { glyph, tip }, path)
+      for (const [path, glyph, tip] of cases) assert.deepEqual(glyphOf(path, 'dir'), {glyph, tip}, path)
     })
 
     test('a Windows-style path keys on its backslash leaf too', () => {
-      assert.deepEqual(glyphOf('C:\\repo\\.gitignore', 'text'), { glyph: '🚫', tip: 'files.glyph.ignore' })
+      assert.deepEqual(glyphOf('C:\\repo\\.gitignore', 'text'), {glyph: '🚫', tip: 'files.glyph.ignore'})
     })
 
     test('files resolve special names before extensions, and buckets before the fallback', () => {
@@ -596,7 +593,7 @@ describe('fileActivity', () => {
         ['data.parquet', '📄', 'files.form.text'],
         ['.foo', '📄', 'files.form.text'],
       ]
-      for (const [base, glyph, tip] of cases) assert.deepEqual(glyphOf(`/x/${base}`, 'text'), { glyph, tip }, base)
+      for (const [base, glyph, tip] of cases) assert.deepEqual(glyphOf(`/x/${base}`, 'text'), {glyph, tip}, base)
     })
 
     test('code files render letter badges over their language color, with readable text', () => {
@@ -640,7 +637,7 @@ describe('fileActivity', () => {
       assert.equal(glyphOf('/x/lib.rs', 'text').text, '#1f2328')
       assert.equal(glyphOf('/x/Main.kt', 'text').text, '#ffffff')
       assert.equal(glyphOf('/x/main.ts', 'text').text, '#ffffff')
-      assert.deepEqual(glyphOf('/x/build.zig', 'text'), { glyph: '📄', tip: 'files.form.text' })
+      assert.deepEqual(glyphOf('/x/build.zig', 'text'), {glyph: '📄', tip: 'files.form.text'})
     })
 
     test('near-miss names do not trip the test-file rule', () => {
@@ -710,10 +707,10 @@ describe('fileActivity', () => {
 
   describe('activityOf — pattern rows', () => {
     test('a pathless search marks its pattern-as-target entry; a narrowed one does not', () => {
-      const top = run([op(3, 'grep', { pattern: 'needle' }), op(5, 'grep', { pattern: 'needle', path: '/src' })])
+      const top = run([op(3, 'grep', {pattern: 'needle'}), op(5, 'grep', {pattern: 'needle', path: '/src'})])
       assert.equal(top.entries[0].pattern, undefined)
       assert.equal(top.entries[1].pattern, true)
-      const nested = run([op(30, 'run_code', null, {}, { subCalls: [sub(20, 'grep', { pattern: 'needle' }), sub(22, 'grep', { pattern: 'needle', path: '/src' })] })])
+      const nested = run([op(30, 'run_code', null, {}, {subCalls: [sub(20, 'grep', {pattern: 'needle'}), sub(22, 'grep', {pattern: 'needle', path: '/src'})]})])
       assert.equal(nested.entries[0].pattern, undefined)
       assert.equal(nested.entries[1].pattern, true)
     })
@@ -766,16 +763,16 @@ describe('fileActivity', () => {
   })
 
   describe('activityOfOps — the fold-derived op log', () => {
-    function op(over: Partial<FileOp> & { seq: number; path: string }): FileOp {
-      return { kind: 'read', tool: 'read', err: false, added: 0, removed: 0, ...over }
+    function op(over: Partial<FileOp> & {seq: number; path: string}): FileOp {
+      return {kind: 'read', tool: 'read', err: false, added: 0, removed: 0, ...over}
     }
 
     test('aggregates the fold-derived records per file (newest first), scoped by the exclusive bound', () => {
       const ops = [
-        op({ seq: 1, path: 'a.ts', read: { start: 1, count: 5 } }),
-        op({ seq: 2, path: 'b.ts', kind: 'write', tool: 'write', added: 3 }),
-        op({ seq: 3, path: 'a.ts', kind: 'write', tool: 'edit', added: 1, removed: 2 }),
-        op({ seq: 4, path: 'c.ts', kind: 'search', tool: 'grep', hits: 7 }),
+        op({seq: 1, path: 'a.ts', read: {start: 1, count: 5}}),
+        op({seq: 2, path: 'b.ts', kind: 'write', tool: 'write', added: 3}),
+        op({seq: 3, path: 'a.ts', kind: 'write', tool: 'edit', added: 1, removed: 2}),
+        op({seq: 4, path: 'c.ts', kind: 'search', tool: 'grep', hits: 7}),
       ]
       const all = activityOfOps(ops, [], null)
       assert.deepEqual(
@@ -800,7 +797,7 @@ describe('fileActivity', () => {
     })
 
     test('a nested op scopes by its parent result seq (the legacy node-level rule)', () => {
-      const ops = [op({ seq: 2, path: 'a.ts', parent: 5, program: 'p' }), op({ seq: 3, path: 'b.ts' })]
+      const ops = [op({seq: 2, path: 'a.ts', parent: 5, program: 'p'}), op({seq: 3, path: 'b.ts'})]
       const scoped = activityOfOps(ops, [], 5)
       assert.deepEqual(
         scoped.entries.map(e => e.path),
@@ -809,12 +806,12 @@ describe('fileActivity', () => {
     })
 
     test('gone joins from the detail archive by the op node (or its parent), never overriding an op stamp', () => {
-      const ops = [op({ seq: 1, path: 'a.ts' }), op({ seq: 2, path: 'b.ts', gone: 50 }), op({ seq: 3, path: 'c.ts', parent: 10 })]
+      const ops = [op({seq: 1, path: 'a.ts'}), op({seq: 2, path: 'b.ts', gone: 50}), op({seq: 3, path: 'c.ts', parent: 10})]
       const archive = [
-        { seq: 1, cat: 'tool' as const, tokens: 1, gone: 40 },
-        { seq: 2, cat: 'tool' as const, tokens: 1, gone: 99 },
-        { seq: 10, cat: 'tool' as const, tokens: 1, gone: 77 },
-        { seq: 30, cat: 'tool' as const, tokens: 1 },
+        {seq: 1, cat: 'tool' as const, tokens: 1, gone: 40},
+        {seq: 2, cat: 'tool' as const, tokens: 1, gone: 99},
+        {seq: 10, cat: 'tool' as const, tokens: 1, gone: 77},
+        {seq: 30, cat: 'tool' as const, tokens: 1},
       ]
       const out = activityOfOps(ops, archive, null)
       const byPath = new Map(out.entries.map(e => [e.path, e]))
@@ -832,15 +829,15 @@ describe('tallySort', () => {
     })
 
     test('sorts by count then name, covering both name-order arms', () => {
-      assert.deepEqual(tallyEntriesOf({ low: 1, high: 3 }), [
+      assert.deepEqual(tallyEntriesOf({low: 1, high: 3}), [
         ['high', 3],
         ['low', 1],
       ])
-      assert.deepEqual(tallyEntriesOf({ zeta: 1, alpha: 1 }), [
+      assert.deepEqual(tallyEntriesOf({zeta: 1, alpha: 1}), [
         ['alpha', 1],
         ['zeta', 1],
       ])
-      assert.deepEqual(tallyEntriesOf({ alpha: 1, zeta: 1 }), [
+      assert.deepEqual(tallyEntriesOf({alpha: 1, zeta: 1}), [
         ['alpha', 1],
         ['zeta', 1],
       ])

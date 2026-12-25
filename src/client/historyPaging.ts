@@ -1,5 +1,5 @@
-import type { HistoryPage, HistoryPart, HistoryRow } from '../shared/types'
-import type { HistoryCursor, HistoryFetcher } from './timelineWire'
+import type {HistoryPage, HistoryPart, HistoryRow} from '../shared/types'
+import type {HistoryCursor, HistoryFetcher} from './timelineWire'
 
 export const HISTORY_PAGE_MAX = 1_000
 
@@ -19,8 +19,8 @@ export interface HistoryPagingOptions {
 }
 
 export function nextHistoryCursor(page: HistoryPage): HistoryCursor | undefined {
-  if (page.beforeSeq !== undefined) return { beforeSeq: page.beforeSeq }
-  if (page.beforeIndex !== undefined) return { beforeIndex: page.beforeIndex }
+  if (page.beforeSeq !== undefined) return {beforeSeq: page.beforeSeq}
+  if (page.beforeIndex !== undefined) return {beforeIndex: page.beforeIndex}
   return undefined
 }
 
@@ -54,7 +54,7 @@ export async function loadAllHistory<T extends HistoryRow>(history: HistoryFetch
   return pagesOldestFirst(collected)
 }
 
-export type HistorySeqRow = { seq: number; ord?: number }
+export type HistorySeqRow = {seq: number; ord?: number}
 
 export function historyRowKey(row: HistorySeqRow): string {
   return `${String(row.seq)}:${String(row.ord ?? '')}`
@@ -116,7 +116,7 @@ export async function loadTailHistory<T extends HistorySeqRow>(history: HistoryF
   let cursor: number | undefined
   for (let pages = 0; ; pages++) {
     if (pages >= HISTORY_PAGES_MAX) return null
-    const page = await readHistoryPage(history, part, cursor === undefined ? undefined : { beforeSeq: cursor }, HISTORY_TAIL_LIMIT, options)
+    const page = await readHistoryPage(history, part, cursor === undefined ? undefined : {beforeSeq: cursor}, HISTORY_TAIL_LIMIT, options)
     if (page === CANCELLED || page === null) return page
     const rows = page.rows as unknown as T[]
     collected.push(rows)

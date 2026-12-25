@@ -1,5 +1,5 @@
-import { asRecord, stringOf } from './decode'
-import type { SkillCatalogEntry, SkillInfo, SurfaceNode } from './types'
+import {asRecord, stringOf} from './decode'
+import type {SkillCatalogEntry, SkillInfo, SurfaceNode} from './types'
 
 export function skillInfoOfValue(value: unknown): SkillInfo | null {
   const record = asRecord(value)
@@ -16,17 +16,17 @@ export function skillInfoOfValue(value: unknown): SkillInfo | null {
   return {
     name,
     description: typeof record.description === 'string' ? record.description : '',
-    ...(path !== undefined ? { path } : {}),
-    ...(source !== undefined ? { source } : {}),
-    ...(whenToUse !== undefined ? { whenToUse } : {}),
-    ...(provider !== undefined ? { provider } : {}),
-    ...(typeof modelInvocable === 'boolean' ? { modelInvocable } : {}),
-    ...(typeof userInvocable === 'boolean' ? { userInvocable } : {}),
+    ...(path !== undefined ? {path} : {}),
+    ...(source !== undefined ? {source} : {}),
+    ...(whenToUse !== undefined ? {whenToUse} : {}),
+    ...(provider !== undefined ? {provider} : {}),
+    ...(typeof modelInvocable === 'boolean' ? {modelInvocable} : {}),
+    ...(typeof userInvocable === 'boolean' ? {userInvocable} : {}),
   }
 }
 
 export function catalogSourceMetaOf(
-  source: { kind?: string; entries?: unknown; update?: unknown; incomplete?: unknown } | undefined,
+  source: {kind?: string; entries?: unknown; update?: unknown; incomplete?: unknown} | undefined,
 ): Partial<Pick<SurfaceNode, 'catalog' | 'catalogUpdate' | 'catalogIncomplete'>> | undefined {
   if (source?.kind !== 'skill-catalog') return undefined
   const out: Partial<Pick<SurfaceNode, 'catalog' | 'catalogUpdate' | 'catalogIncomplete'>> = {}
@@ -39,7 +39,7 @@ export function catalogSourceMetaOf(
       const name = stringOf(row.name)
       if (name === undefined || seen.has(name)) continue
       seen.add(name)
-      entries.push({ name, description: typeof row.description === 'string' ? row.description : '' })
+      entries.push({name, description: typeof row.description === 'string' ? row.description : ''})
     }
     out.catalog = entries
   }

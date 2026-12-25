@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
-import { act, createElement as h } from 'react'
-import { afterEach, describe, test, vi } from 'vitest'
-import { click, flush, mount, query, queryAll, assertElementCount } from '../helpers/kit'
-import { fullHead, projectionsOf, section } from './contextPanelHarness'
+import {readFileSync} from 'node:fs'
+import {join} from 'node:path'
+import {act, createElement as h} from 'react'
+import {afterEach, describe, test, vi} from 'vitest'
+import {click, flush, mount, query, queryAll, assertElementCount} from '../helpers/kit'
+import {fullHead, projectionsOf, section} from './contextPanelHarness'
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -19,7 +19,7 @@ describe('ContextSection', () => {
   test('the footer arrow folds the chart, and the choice outlives a remount', async () => {
     localStorage.clear()
     const Section = section()
-    const m = await mount(h(Section, { sessionId: 's1', useProjection: projectionsOf(fullHead()) }))
+    const m = await mount(h(Section, {sessionId: 's1', useProjection: projectionsOf(fullHead())}))
     await flush()
     const foldOf = (container: HTMLElement): HTMLElement => query(container, '.lc-psec-fold')
     const foldedOf = (container: HTMLElement): boolean => query(container, '.lc-psec').classList.contains('lc-psec-folded')
@@ -43,7 +43,7 @@ describe('ContextSection', () => {
     assert.equal(foldOf(m.container).getAttribute('title'), 'Expand')
     await m.unmount()
 
-    const reopened = await mount(h(Section, { sessionId: 's1', useProjection: projectionsOf(fullHead()) }))
+    const reopened = await mount(h(Section, {sessionId: 's1', useProjection: projectionsOf(fullHead())}))
     await flush()
     assert.equal(foldOf(reopened.container).getAttribute('aria-expanded'), 'false', 'the choice outlives the unmount')
     assert.equal(foldedOf(reopened.container), true)
@@ -57,13 +57,13 @@ describe('ContextSection', () => {
   test('the fold motion clips only while the row animates, then releases the chart', async () => {
     localStorage.clear()
     const Section = section()
-    const m = await mount(h(Section, { sessionId: 's1', useProjection: projectionsOf(fullHead()) }))
+    const m = await mount(h(Section, {sessionId: 's1', useProjection: projectionsOf(fullHead())}))
     await flush()
     const row = (): HTMLElement => query(m.container, '.lc-psec-collapsible')
     const clipped = (): boolean => clippedOf(m.container)
     const settle = async (target: HTMLElement): Promise<void> => {
       await act(async () => {
-        target.dispatchEvent(new Event('transitionend', { bubbles: true }))
+        target.dispatchEvent(new Event('transitionend', {bubbles: true}))
       })
     }
     await click(query(m.container, '.lc-psec-fold'))
@@ -82,7 +82,7 @@ describe('ContextSection', () => {
   test('a row that never reports its transition still settles', async () => {
     localStorage.clear()
     const Section = section()
-    const m = await mount(h(Section, { sessionId: 's1', useProjection: projectionsOf(fullHead()) }))
+    const m = await mount(h(Section, {sessionId: 's1', useProjection: projectionsOf(fullHead())}))
     await flush()
     await click(query(m.container, '.lc-psec-fold'))
     await click(query(m.container, '.lc-psec-fold'))
@@ -97,9 +97,9 @@ describe('ContextSection', () => {
 
   test('reduced motion unfolds without a clipping window', async () => {
     localStorage.clear()
-    vi.stubGlobal('matchMedia', () => ({ matches: true }))
+    vi.stubGlobal('matchMedia', () => ({matches: true}))
     const Section = section()
-    const m = await mount(h(Section, { sessionId: 's1', useProjection: projectionsOf(fullHead()) }))
+    const m = await mount(h(Section, {sessionId: 's1', useProjection: projectionsOf(fullHead())}))
     await flush()
     await click(query(m.container, '.lc-psec-fold'))
     await click(query(m.container, '.lc-psec-fold'))
@@ -118,7 +118,7 @@ describe('ContextSection', () => {
       },
     })
     const Section = section()
-    const m = await mount(h(Section, { sessionId: 's1', useProjection: projectionsOf(fullHead()) }))
+    const m = await mount(h(Section, {sessionId: 's1', useProjection: projectionsOf(fullHead())}))
     await flush()
     const fold = (): HTMLElement => query(m.container, '.lc-psec-fold')
     assert.equal(fold().getAttribute('aria-expanded'), 'true')

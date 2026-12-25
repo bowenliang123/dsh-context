@@ -25,14 +25,14 @@ export interface CachedSnapshotFace {
 }
 
 export interface CacheProjectionsFace {
-  getProjectionsFromCache(header: unknown, keys?: ReadonlySet<string> | readonly string[], options?: { acceptLowerFormatVersion?: boolean }): ProjectedBlock | undefined
+  getProjectionsFromCache(header: unknown, keys?: ReadonlySet<string> | readonly string[], options?: {acceptLowerFormatVersion?: boolean}): ProjectedBlock | undefined
 }
 
 export function cachedFaceOf(cache: unknown, registry: unknown): CachedSnapshotFace | undefined {
   if (cache !== null && typeof cache === 'object' && typeof (cache as CachedSnapshotFace).cachedSnapshot === 'function') return cache as CachedSnapshotFace
   const projections = registry as CacheProjectionsFace | null | undefined
   if (projections === null || typeof projections !== 'object' || typeof projections.getProjectionsFromCache !== 'function') return undefined
-  return { cachedSnapshot: (header, keys) => projections.getProjectionsFromCache(header, keys, { acceptLowerFormatVersion: true }) }
+  return {cachedSnapshot: (header, keys) => projections.getProjectionsFromCache(header, keys, {acceptLowerFormatVersion: true})}
 }
 
 export interface SessionsFace {

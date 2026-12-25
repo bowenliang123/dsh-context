@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type RefObject } from 'react'
+import {useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type RefObject} from 'react'
 
 export const ROW_WINDOW_OVERSCAN = 8
 
@@ -8,10 +8,10 @@ export interface RowRange {
 }
 
 export function rowWindowFor(scrollTop: number, viewport: number, rowHeight: number, count: number, overscan: number = ROW_WINDOW_OVERSCAN): RowRange {
-  if (count <= 0 || rowHeight <= 0 || viewport <= 0) return { from: 0, to: Math.max(0, count - 1) }
+  if (count <= 0 || rowHeight <= 0 || viewport <= 0) return {from: 0, to: Math.max(0, count - 1)}
   const from = Math.min(count - 1, Math.max(0, Math.floor(scrollTop / rowHeight) - overscan))
   const to = Math.min(count - 1, Math.ceil((scrollTop + viewport) / rowHeight) + overscan)
-  return { from, to: Math.max(from, to) }
+  return {from, to: Math.max(from, to)}
 }
 
 export type WindowAlign = 'start' | 'center' | 'nearest'
@@ -83,7 +83,7 @@ function focusTargetOf(row: HTMLElement): HTMLElement | null {
 }
 
 function entryHeightOf(entry: ResizeObserverEntry): number {
-  const border = (entry as { borderBoxSize?: ReadonlyArray<ResizeObserverSize> }).borderBoxSize?.[0]
+  const border = (entry as {borderBoxSize?: ReadonlyArray<ResizeObserverSize>}).borderBoxSize?.[0]
   if (border !== undefined) return border.blockSize
   return entry.contentRect.height
 }
@@ -124,7 +124,7 @@ export function useSurfaceWindow(ref: RefObject<HTMLElement | null>, options: Su
   const seed = Math.max(0, Math.floor(options.seed ?? DEFAULT_SEED))
   const onFocusKeyHandled = options.onFocusKeyHandled
 
-  const keys = useMemo(() => Array.from({ length: count }, (_, index) => getKey(index)), [count, getKey])
+  const keys = useMemo(() => Array.from({length: count}, (_, index) => getKey(index)), [count, getKey])
   const indexOf = useMemo(() => new Map(keys.map((key, index) => [key, index])), [keys])
 
   const heights = useRef(new Map<string, number>())
@@ -236,8 +236,8 @@ export function useSurfaceWindow(ref: RefObject<HTMLElement | null>, options: Su
         } else high = mid - 1
       }
       to = clampIndex(Math.max(from, to), count)
-      const next: RowRange = { from, to: Math.max(from, to) }
-      last.current = { scrollTop, viewport, leading, leadingEl, offsets, keys, range: next }
+      const next: RowRange = {from, to: Math.max(from, to)}
+      last.current = {scrollTop, viewport, leading, leadingEl, offsets, keys, range: next}
       const applied = appliedRange.current
       if (applied !== null && applied.from === next.from && applied.to === next.to) return
       appliedRange.current = next
@@ -271,7 +271,7 @@ export function useSurfaceWindow(ref: RefObject<HTMLElement | null>, options: Su
       if (key === null) return
       setActiveKeyState(current => (current === key ? current : key))
     }
-    el.addEventListener('scroll', schedule, { passive: true })
+    el.addEventListener('scroll', schedule, {passive: true})
     el.addEventListener('focusin', onFocusIn)
     const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(schedule) : null
     observer?.observe(el)
@@ -477,8 +477,8 @@ export function useSurfaceWindow(ref: RefObject<HTMLElement | null>, options: Su
     [activeKey, count, enabled, indexOf, range],
   )
 
-  const fullRange: RowRange = { from: 0, to: Math.max(0, count - 1) }
-  const seeded: RowRange = { from: 0, to: Math.max(0, Math.min(seed, count) - 1) }
+  const fullRange: RowRange = {from: 0, to: Math.max(0, count - 1)}
+  const seeded: RowRange = {from: 0, to: Math.max(0, Math.min(seed, count) - 1)}
   const shown = !enabled ? fullRange : (range ?? (count > seed ? seeded : fullRange))
   return {
     from: shown.from,
@@ -516,7 +516,7 @@ export function useRowWindow(ref: RefObject<HTMLElement | null>, count: number, 
     hysteresis: 0,
     seed: Math.min(count, ROW_WINDOW_OVERSCAN),
   })
-  return { from: scope.from, to: scope.to }
+  return {from: scope.from, to: scope.to}
 }
 
 export function useColumnWindow(ref: RefObject<HTMLElement | null>, count: number, pitch: number, enabled: boolean, overscan: number = ROW_WINDOW_OVERSCAN): RowRange {
@@ -533,7 +533,7 @@ export function useColumnWindow(ref: RefObject<HTMLElement | null>, count: numbe
     hysteresis: 0,
     seed: Math.min(count, ROW_WINDOW_OVERSCAN),
   })
-  return { from: scope.from, to: scope.to }
+  return {from: scope.from, to: scope.to}
 }
 
 export interface MeasuredWindow {
@@ -562,7 +562,7 @@ export function useMeasuredWindow(ref: RefObject<HTMLElement | null>, keys: read
     seed: MEASURED_WINDOW_SEED,
     scrollAlign: 'start',
   })
-  return { from: scope.from, to: scope.to, topPad: scope.topPad, bottomPad: scope.bottomPad, measure: scope.measure, scrollToKey: scope.scrollToKey }
+  return {from: scope.from, to: scope.to, topPad: scope.topPad, bottomPad: scope.bottomPad, measure: scope.measure, scrollToKey: scope.scrollToKey}
 }
 
 export interface RowGeometry {
@@ -581,18 +581,18 @@ export function rowGeometryOf(items: readonly HTMLElement[]): RowGeometry | null
     if (Math.abs(Math.round(rects[i].height) - height) > 1) return null
     if (i > 0 && Math.abs(Math.round(rects[i].top - rects[i - 1].top) - pitch) > 1) return null
   }
-  return { pitch, gap: Math.max(0, pitch - height) }
+  return {pitch, gap: Math.max(0, pitch - height)}
 }
 
 export function useRowGeometry(ref: RefObject<HTMLElement | null>, count: number, selector: string, signature: string, enabled = true): RowGeometry | null {
-  const [measured, setMeasured] = useState<{ signature: string; geometry: RowGeometry | null } | null>(null)
+  const [measured, setMeasured] = useState<{signature: string; geometry: RowGeometry | null} | null>(null)
   useLayoutEffect(() => {
     if (!enabled || count < 2) return
     const el = ref.current
     if (el === null) return
     const items = [...el.querySelectorAll<HTMLElement>(selector)]
     if (items.length !== count) return
-    setMeasured({ signature, geometry: rowGeometryOf(items) })
+    setMeasured({signature, geometry: rowGeometryOf(items)})
   }, [count, enabled, ref, selector, signature])
   return measured?.signature === signature ? measured.geometry : null
 }
@@ -612,5 +612,5 @@ export function useWindowedRows(ref: RefObject<HTMLElement | null>, count: numbe
   const last = Math.max(0, count - 1)
   const from = Math.min(range.from, last)
   const to = Math.min(range.to, last)
-  return { from, to, topPad: from > 0 ? Math.max(0, from * pitch - gap) : 0, bottomPad: to < last ? Math.max(0, (last - to) * pitch - gap) : 0, pitch }
+  return {from, to, topPad: from > 0 ? Math.max(0, from * pitch - gap) : 0, bottomPad: to < last ? Math.max(0, (last - to) * pitch - gap) : 0, pitch}
 }

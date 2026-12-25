@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import {useState} from 'react'
 
 export function useLinkedToggle(linked: boolean | undefined, onChange: ((on: boolean) => void) | undefined): [boolean, (on: boolean) => void] {
   const [local, setLocal] = useState(false)

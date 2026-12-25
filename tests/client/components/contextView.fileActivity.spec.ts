@@ -1,75 +1,59 @@
 // @vitest-environment jsdom
 import assert from 'node:assert/strict'
-import { createElement as h, act } from 'react'
-import { describe, test, vi } from 'vitest'
-import { watchHistoryFaces } from '../../../src/client/historyPage'
-import { DICT_EN } from '../../../src/client/i18n'
-import { requestContextFocus, takeContextFocus } from '../../../src/client/viewFocus'
-import { type ContextTimeline, type CommandRecord } from '../../../src/shared/types'
-import { TestClientCtx, asClientCtx } from '../helpers/harness'
-import {
-  click,
-  flush,
-  hover,
-  mount,
-  query,
-  queryAll,
-  settle,
-  text,
-  unhover,
-  until,
-  textOfElement,
-  textsOfElements,
-  assertElementCount,
-  assertElementExists,
-  assertTextIncludesAll,
-} from '../helpers/kit'
-import { pickLabels, pickValue } from './browserHarness'
-import { buttonByText, makeView, projectionsFor, T0, timeline, richTimeline, mountInScroller } from './contextViewHarness'
+import {createElement as h, act} from 'react'
+import {describe, test, vi} from 'vitest'
+import {watchHistoryFaces} from '../../../src/client/historyPage'
+import {DICT_EN} from '../../../src/client/i18n'
+import {requestContextFocus, takeContextFocus} from '../../../src/client/viewFocus'
+import {type ContextTimeline, type CommandRecord} from '../../../src/shared/types'
+import {TestClientCtx, asClientCtx} from '../helpers/harness'
+import {click, flush, hover, mount, query, queryAll, settle, text, unhover, until, textOfElement, textsOfElements, assertElementCount, assertElementExists, assertTextIncludesAll} from '../helpers/kit'
+import {pickLabels, pickValue} from './browserHarness'
+import {buttonByText, makeView, projectionsFor, T0, timeline, richTimeline, mountInScroller} from './contextViewHarness'
 
 describe('contextView.fileActivity', () => {
   describe('ContextView — file activity card', () => {
     const rest = (): Promise<void> => new Promise(resolve => setTimeout(resolve, 200))
     function fileTimeline(): ContextTimeline {
-      const req = (seq: number, time: number, extra: Record<string, unknown> = {}) => ({ seq, time, system: 10, tools: 20, user: 10, inject: 0, assistant: 20, tool: 10, total: 70, ...extra })
+      const req = (seq: number, time: number, extra: Record<string, unknown> = {}) => ({seq, time, system: 10, tools: 20, user: 10, inject: 0, assistant: 20, tool: 10, total: 70, ...extra})
       return timeline({
         requests: [
-          req(2, T0 + 1000, { turn: 1, step: 1 }),
-          req(4, T0 + 3000, { turn: 1, step: 2 }),
+          req(2, T0 + 1000, {turn: 1, step: 1}),
+          req(4, T0 + 3000, {turn: 1, step: 2}),
           req(6, T0 + 5000),
           req(7, T0 + 6000),
-          req(8, T0 + 7000, { turn: 2, step: 1 }),
-          req(9, T0 + 8000, { turn: 3, step: 1 }),
+          req(8, T0 + 7000, {turn: 2, step: 1}),
+          req(9, T0 + 8000, {turn: 3, step: 1}),
         ],
         nodes: [
-          { seq: 1, cat: 'user', tokens: 10, text: 'hi', time: T0 + 500 },
-          { seq: 2, cat: 'assistant', tokens: 20, text: 'r1', time: T0 + 1000 },
-          { seq: 3, cat: 'tool', tokens: 30, tool: 'read', time: T0 + 2000 },
-          { seq: 4, cat: 'assistant', tokens: 60, text: 'r2', time: T0 + 3000 },
-          { seq: 6, cat: 'assistant', tokens: 80, text: 'r3', time: T0 + 5000 },
-          { seq: 7, cat: 'assistant', tokens: 80, text: 'r3b', time: T0 + 6000 },
-          { seq: 8, cat: 'assistant', tokens: 80, text: 'r4', time: T0 + 7000 },
-          { seq: 9, cat: 'assistant', tokens: 80, text: 'r5', time: T0 + 8000 },
+          {seq: 1, cat: 'user', tokens: 10, text: 'hi', time: T0 + 500},
+          {seq: 2, cat: 'assistant', tokens: 20, text: 'r1', time: T0 + 1000},
+          {seq: 3, cat: 'tool', tokens: 30, tool: 'read', time: T0 + 2000},
+          {seq: 4, cat: 'assistant', tokens: 60, text: 'r2', time: T0 + 3000},
+          {seq: 6, cat: 'assistant', tokens: 80, text: 'r3', time: T0 + 5000},
+          {seq: 7, cat: 'assistant', tokens: 80, text: 'r3b', time: T0 + 6000},
+          {seq: 8, cat: 'assistant', tokens: 80, text: 'r4', time: T0 + 7000},
+          {seq: 9, cat: 'assistant', tokens: 80, text: 'r5', time: T0 + 8000},
         ],
-        archive: [{ seq: 5, cat: 'tool', tokens: 30, tool: 'edit', gone: 6, time: T0 + 4000 }],
+        archive: [{seq: 5, cat: 'tool', tokens: 30, tool: 'edit', gone: 6, time: T0 + 4000}],
       })
     }
 
     const fileConv = [
-      { kind: 'tool', seq: 3, call: { name: 'read', argsRaw: JSON.stringify({ file_path: '/src/a.ts' }) } },
-      { kind: 'tool', seq: 5, call: { name: 'edit', argsRaw: JSON.stringify({ file_path: '/src/a.ts', old_string: 'a\nb', new_string: 'a' }) } },
+      {kind: 'tool', seq: 3, call: {name: 'read', argsRaw: JSON.stringify({file_path: '/src/a.ts'})}},
+      {kind: 'tool', seq: 5, call: {name: 'edit', argsRaw: JSON.stringify({file_path: '/src/a.ts', old_string: 'a\nb', new_string: 'a'})}},
     ]
 
     async function mountFiles(sessionId: string) {
       const View = makeView(new TestClientCtx())
-      const m = await mount(h(View, { sessionId, useProjection: projectionsFor(fileTimeline()), useChat: sel => sel({ legacy: { nodes: fileConv } }) }))
+      const m = await mount(h(View, {sessionId, useProjection: projectionsFor(fileTimeline()), useChat: sel => sel({legacy: {nodes: fileConv}})}))
       const card = queryAll(m.container, '.lc-card').find(c => text(c).includes(DICT_EN['files.title']))
       assert.ok(card !== undefined)
-      return { m, card }
+      return {m, card}
     }
 
     test('follows the chart pick with debounced hover: an exclusive next-step bound, a trailing rapid sweep, and a DNA rest', async () => {
-      const { m, card } = await mountFiles('sv-files-scope')
+      const {m, card} = await mountFiles('sv-files-scope')
       assertTextIncludesAll(text(card), ['+1', '−2'])
 
       await hover(query(m.container, '.lc-bar[data-seq="2"]'))
@@ -102,7 +86,7 @@ describe('contextView.fileActivity', () => {
     })
 
     test('op clicks reveal the result in the browser', async () => {
-      const { m, card } = await mountFiles('sv-files-locate')
+      const {m, card} = await mountFiles('sv-files-locate')
 
       await click(query(card, '.lc-fa-row'))
       const ops = queryAll(card, '.lc-fa-op')
@@ -120,34 +104,27 @@ describe('contextView.fileActivity', () => {
     test('a nested PTC op reveals on its parent run_code result, not on its dispatch seq', async () => {
       const ptcTimeline = timeline({
         requests: [
-          { seq: 2, turn: 1, step: 1, time: T0 + 1000, system: 10, tools: 20, user: 10, inject: 0, assistant: 20, tool: 10, total: 70 },
-          { seq: 4, turn: 1, step: 2, time: T0 + 3000, system: 10, tools: 20, user: 10, inject: 0, assistant: 20, tool: 10, total: 70 },
+          {seq: 2, turn: 1, step: 1, time: T0 + 1000, system: 10, tools: 20, user: 10, inject: 0, assistant: 20, tool: 10, total: 70},
+          {seq: 4, turn: 1, step: 2, time: T0 + 3000, system: 10, tools: 20, user: 10, inject: 0, assistant: 20, tool: 10, total: 70},
         ],
         nodes: [
-          { seq: 2, cat: 'assistant', tokens: 20, text: 'r1', time: T0 + 1000 },
-          { seq: 3, cat: 'tool', tokens: 30, tool: 'run_code', time: T0 + 2000 },
-          { seq: 4, cat: 'assistant', tokens: 60, text: 'r2', time: T0 + 3000 },
+          {seq: 2, cat: 'assistant', tokens: 20, text: 'r1', time: T0 + 1000},
+          {seq: 3, cat: 'tool', tokens: 30, tool: 'run_code', time: T0 + 2000},
+          {seq: 4, cat: 'assistant', tokens: 60, text: 'r2', time: T0 + 3000},
         ],
       })
       const ptcConv = [
         {
           kind: 'tool-result',
           seq: 3,
-          call: { name: 'run_code', argsRaw: JSON.stringify({ code: 'await tools.edit(…)', description: 'Fix the failing test' }) },
+          call: {name: 'run_code', argsRaw: JSON.stringify({code: 'await tools.edit(…)', description: 'Fix the failing test'})},
           subCalls: [
-            {
-              kind: 'tool-result',
-              seq: 2,
-              time: T0 + 1500,
-              call: { name: 'edit', argsRaw: JSON.stringify({ file_path: '/src/a.ts', old_string: 'a\nb', new_string: 'a' }) },
-              isError: false,
-              subCalls: [],
-            },
+            {kind: 'tool-result', seq: 2, time: T0 + 1500, call: {name: 'edit', argsRaw: JSON.stringify({file_path: '/src/a.ts', old_string: 'a\nb', new_string: 'a'})}, isError: false, subCalls: []},
           ],
         },
       ]
       const View = makeView(new TestClientCtx())
-      const m = await mount(h(View, { sessionId: 'sv-ptc-locate', useProjection: projectionsFor(ptcTimeline), useChat: sel => sel({ legacy: { nodes: ptcConv } }) }))
+      const m = await mount(h(View, {sessionId: 'sv-ptc-locate', useProjection: projectionsFor(ptcTimeline), useChat: sel => sel({legacy: {nodes: ptcConv}})}))
       const card = queryAll(m.container, '.lc-card').find(c => text(c).includes(DICT_EN['files.title']))
       assert.ok(card !== undefined)
       await click(query(card, '.lc-fa-row'))
@@ -158,42 +135,42 @@ describe('contextView.fileActivity', () => {
       await m.unmount()
     })
 
-    function openCtx(sessionId: string, sidebarRight?: { openResource: (address: string) => void }) {
+    function openCtx(sessionId: string, sidebarRight?: {openResource: (address: string) => void}) {
       const opened: string[] = []
       const calls: string[] = []
       const ctx = new TestClientCtx({
         services: {
-          sessions: { list: { getSnapshot: () => ({ byId: { [sessionId]: { cwd: '/repo' } } }) } },
+          sessions: {list: {getSnapshot: () => ({byId: {[sessionId]: {cwd: '/repo'}}})}},
           connection: {
             isLoopback: true,
             rpc: {
               call: (_channel: string, endpoint: string, payload: unknown) => {
-                if (endpoint === 'session/canOpenWorkspacePath') return Promise.resolve({ ok: true, value: true })
+                if (endpoint === 'session/canOpenWorkspacePath') return Promise.resolve({ok: true, value: true})
                 calls.push(endpoint)
-                opened.push((payload as { args: { request: { path: string } } }).args.request.path)
-                return Promise.resolve({ ok: true, value: { opened: true } })
+                opened.push((payload as {args: {request: {path: string}}}).args.request.path)
+                return Promise.resolve({ok: true, value: {opened: true}})
               },
             },
           },
-          ...(sidebarRight === undefined ? {} : { sidebarRight }),
+          ...(sidebarRight === undefined ? {} : {sidebarRight}),
         },
       })
-      return { ctx, opened, calls }
+      return {ctx, opened, calls}
     }
 
     async function mountOpen(sessionId: string, filePath: string, ctx: TestClientCtx) {
       const View = makeView(ctx)
-      const conv = [{ kind: 'tool', seq: 3, call: { name: 'read', argsRaw: JSON.stringify({ file_path: filePath }) } }]
-      const m = await mount(h(View, { sessionId, useProjection: projectionsFor(fileTimeline()), useChat: sel => sel({ legacy: { nodes: conv } }) }))
+      const conv = [{kind: 'tool', seq: 3, call: {name: 'read', argsRaw: JSON.stringify({file_path: filePath})}}]
+      const m = await mount(h(View, {sessionId, useProjection: projectionsFor(fileTimeline()), useChat: sel => sel({legacy: {nodes: conv}})}))
       await flush()
       const card = queryAll(m.container, '.lc-card').find(c => text(c).includes(DICT_EN['files.title']))
       assert.ok(card !== undefined)
-      return { m, card }
+      return {m, card}
     }
 
     test('the session workspace relativizes row paths; the host opener opens the resolved file', async () => {
-      const { ctx, opened, calls } = openCtx('sv-files-open')
-      const { m, card } = await mountOpen('sv-files-open', '/repo/src/a.ts', ctx)
+      const {ctx, opened, calls} = openCtx('sv-files-open')
+      const {m, card} = await mountOpen('sv-files-open', '/repo/src/a.ts', ctx)
       const row = query(card, '.lc-fa-row')
       assert.ok(row.querySelector('.lc-fa-path em')?.textContent === './src/')
       const name = query(row, '.lc-fa-file')
@@ -219,12 +196,12 @@ describe('contextView.fileActivity', () => {
     })
 
     test('a Sidebar that refuses the address falls back to the system opener', async () => {
-      const { ctx, opened } = openCtx('sv-preview-no', {
+      const {ctx, opened} = openCtx('sv-preview-no', {
         openResource: () => {
           throw new Error('no registered tab type claims it')
         },
       })
-      const { m, card } = await mountOpen('sv-preview-no', '/repo/src/a.ts', ctx)
+      const {m, card} = await mountOpen('sv-preview-no', '/repo/src/a.ts', ctx)
       await click(query(query(card, '.lc-fa-row'), '.lc-fa-file'))
       assert.deepEqual(opened, ['/repo/src/a.ts'])
       await m.unmount()
@@ -232,12 +209,12 @@ describe('contextView.fileActivity', () => {
 
     test('an unencodable path skips the preview and still opens on the system', async () => {
       const previewed: string[] = []
-      const { ctx, opened } = openCtx('sv-preview-bad', {
+      const {ctx, opened} = openCtx('sv-preview-bad', {
         openResource: (address: string) => {
           previewed.push(address)
         },
       })
-      const { m, card } = await mountOpen('sv-preview-bad', '\uD800', ctx)
+      const {m, card} = await mountOpen('sv-preview-bad', '\uD800', ctx)
       await click(query(query(card, '.lc-fa-row'), '.lc-fa-file'))
       assert.deepEqual(previewed, [])
       assert.deepEqual(opened, ['/repo/\uD800'])
@@ -260,15 +237,15 @@ describe('contextView.fileActivity', () => {
         },
       })
       const View = makeView(ctx)
-      const m = await mount(h(View, { sessionId: 'sv-open-late', useProjection: projectionsFor(fileTimeline()) }))
+      const m = await mount(h(View, {sessionId: 'sv-open-late', useProjection: projectionsFor(fileTimeline())}))
       await m.unmount()
-      resolveProbe({ ok: true, value: true })
+      resolveProbe({ok: true, value: true})
       await new Promise(resolve => setTimeout(resolve, 0))
     })
 
     test('a ctx without service access degrades the card wiring, not the view', async () => {
       const View = makeView({} as unknown as TestClientCtx)
-      const m = await mount(h(View, { sessionId: '' }))
+      const m = await mount(h(View, {sessionId: ''}))
       assert.ok(text(m.container).includes(DICT_EN['overview.title']), 'a sessionless view keeps the zero layout')
       await m.unmount()
     })
@@ -284,8 +261,8 @@ describe('contextView.splitDetail', () => {
         contextWindow: 128000,
         toolCalls: 3,
         images: 1,
-        counts: { turns: 1, steps: 3, injects: 1, compactions: 1, prunes: 0 },
-        last: { seq: 6, total: 420, prompt: 410 },
+        counts: {turns: 1, steps: 3, injects: 1, compactions: 1, prunes: 0},
+        last: {seq: 6, total: 420, prompt: 410},
         detailRev: 6,
         ...over,
       })
@@ -293,11 +270,11 @@ describe('contextView.splitDetail', () => {
 
     function slimDetail(rev = 6): Record<string, unknown> {
       const rich = richTimeline()
-      return { rev, requests: rich.requests, events: rich.events, nodes: rich.nodes, droppedNodes: rich.droppedNodes, archive: rich.archive }
+      return {rev, requests: rich.requests, events: rich.events, nodes: rich.nodes, droppedNodes: rich.droppedNodes, archive: rich.archive}
     }
 
     function slimCtx(serve: () => Promise<unknown>): TestClientCtx {
-      vi.stubGlobal('fetch', async () => ({ ok: true, status: 200, json: async () => await serve() }))
+      vi.stubGlobal('fetch', async () => ({ok: true, status: 200, json: async () => await serve()}))
       return new TestClientCtx()
     }
 
@@ -307,14 +284,14 @@ describe('contextView.splitDetail', () => {
         String(input).endsWith('/detail')
           ? new Promise(res => {
               release = () => {
-                res({ ok: true, status: 200, json: async () => ({ ok: true, value: slimDetail() }) })
+                res({ok: true, status: 200, json: async () => ({ok: true, value: slimDetail()})})
               }
             })
-          : Promise.resolve({ ok: true, status: 200, json: async () => ({ ok: true, value: null }) }),
+          : Promise.resolve({ok: true, status: 200, json: async () => ({ok: true, value: null})}),
       )
       const ctx = new TestClientCtx()
       const View = makeView(ctx)
-      const m = await mount(h(View, { sessionId: 'sv-slim', useProjection: projectionsFor(slimHead()) }))
+      const m = await mount(h(View, {sessionId: 'sv-slim', useProjection: projectionsFor(slimHead())}))
 
       const values = textsOfElements(m.container, '.lc-core-kv:not(.lc-core-kv-events) b')
       assert.deepEqual(values, ['1', '3', '0', '0'], 'turns/steps/skills/answers from the head counters')
@@ -338,8 +315,8 @@ describe('contextView.splitDetail', () => {
       vi.stubGlobal('fetch', () => new Promise(() => {}))
       const ctx = new TestClientCtx()
       const View = makeView(ctx)
-      const head = slimHead({ toolTally: { bash: 2, read: 1 }, programTally: { ls: 3, cat: 1 }, commandStats: { runs: 3, failed: 0, ms: 10, bg: 0 } })
-      const m = await mount(h(View, { sessionId: 'sv-tally', useProjection: projectionsFor(head) }))
+      const head = slimHead({toolTally: {bash: 2, read: 1}, programTally: {ls: 3, cat: 1}, commandStats: {runs: 3, failed: 0, ms: 10, bg: 0}})
+      const m = await mount(h(View, {sessionId: 'sv-tally', useProjection: projectionsFor(head)}))
       await until(() => text(m.container).includes('bash'), 'the tool tally never painted')
       assertTextIncludesAll(text(m.container), ['ls', 'read'], 'the tool and command tallies paint from the head')
       await m.unmount()
@@ -348,22 +325,22 @@ describe('contextView.splitDetail', () => {
     test('the facts core series carries the category breakdown for the timeline and per-step composition', async () => {
       const rich = richTimeline()
       const head = slimHead()
-      vi.stubGlobal('fetch', async (_url: unknown, init: { body: string }) => {
-        const body = JSON.parse(init.body) as { parts?: string[] }
+      vi.stubGlobal('fetch', async (_url: unknown, init: {body: string}) => {
+        const body = JSON.parse(init.body) as {parts?: string[]}
         const parts = body.parts ?? []
         let value: unknown
-        if (parts.includes('head')) value = { rev: 6, live: false, parts: { head, series: rich.requests } }
-        else if (parts.includes('nodes')) value = { rev: 6, parts: { nodes: { nodes: rich.nodes, archive: [], droppedNodes: 0 } } }
-        else if (parts.includes('events')) value = { rev: 6, parts: { events: rich.events } }
-        else if (parts.includes('files')) value = { rev: 6, parts: { files: { fileOps: [] } } }
-        else if (parts.includes('spans')) value = { rev: 6, parts: { spans: [] } }
-        else if (parts.includes('commands')) value = { rev: 6, parts: { commands: { commands: [], commandsFloor: 0 } } }
-        else value = { rev: 6, parts: {} }
-        return { ok: true, status: 200, json: async () => ({ ok: true, value }) }
+        if (parts.includes('head')) value = {rev: 6, live: false, parts: {head, series: rich.requests}}
+        else if (parts.includes('nodes')) value = {rev: 6, parts: {nodes: {nodes: rich.nodes, archive: [], droppedNodes: 0}}}
+        else if (parts.includes('events')) value = {rev: 6, parts: {events: rich.events}}
+        else if (parts.includes('files')) value = {rev: 6, parts: {files: {fileOps: []}}}
+        else if (parts.includes('spans')) value = {rev: 6, parts: {spans: []}}
+        else if (parts.includes('commands')) value = {rev: 6, parts: {commands: {commands: [], commandsFloor: 0}}}
+        else value = {rev: 6, parts: {}}
+        return {ok: true, status: 200, json: async () => ({ok: true, value})}
       })
       const ctx = new TestClientCtx()
       const View = makeView(ctx)
-      const m = await mount(h(View, { sessionId: 'sv-facts', useProjection: projectionsFor(head) }))
+      const m = await mount(h(View, {sessionId: 'sv-facts', useProjection: projectionsFor(head)}))
       await until(() => queryAll(m.container, '.lc-bar').length === 3, 'the facts series never reached the timeline')
       const segments = queryAll(m.container, '.lc-cat-seg')
       assert.ok(segments.length > 0, 'the timeline needs per-category request buckets, not only totals')
@@ -375,8 +352,8 @@ describe('contextView.splitDetail', () => {
       vi.stubGlobal('fetch', () => new Promise(() => {}))
       const ctx = new TestClientCtx()
       const View = makeView(ctx)
-      const head = slimHead({ toolTally: { bash: 1 }, programTally: { ls: 2 } })
-      const m = await mount(h(View, { sessionId: 'sv-tally2', useProjection: projectionsFor(head) }))
+      const head = slimHead({toolTally: {bash: 1}, programTally: {ls: 2}})
+      const m = await mount(h(View, {sessionId: 'sv-tally2', useProjection: projectionsFor(head)}))
       await until(() => text(m.container).includes('ls'), 'the program tally never painted')
       assert.ok(text(m.container).includes('bash'))
       await m.unmount()
@@ -389,13 +366,13 @@ describe('contextView.splitDetail', () => {
         () =>
           new Promise(res => {
             release = () => {
-              res({ ok: true, status: 200, json: async () => ({ ok: true, value: slimDetail() }) })
+              res({ok: true, status: 200, json: async () => ({ok: true, value: slimDetail()})})
             }
           }),
       )
       const ctx = new TestClientCtx()
       const View = makeView(ctx)
-      const m = await mount(h(View, { sessionId: 'sv-reserve', useProjection: projectionsFor(slimHead()) }))
+      const m = await mount(h(View, {sessionId: 'sv-reserve', useProjection: projectionsFor(slimHead())}))
 
       assertElementCount(m.container, '.lc-timeline-lane', 1, 'the reserved body renders while the read is in flight')
       assertElementCount(m.container, '.lc-timeline-lane .lc-legend .lc-chip', 7, 'the lane reserves one chip per category')
@@ -421,12 +398,10 @@ describe('contextView.splitDetail', () => {
 
     test('the stats figures jump into the browser: skill loads open the skill section, answers open assistant filtered to Answer', async () => {
       const rich = richTimeline()
-      const nodes = [...rich.nodes, { seq: 7, cat: 'skill', tokens: 5, skill: 'pdf', text: 'instructions', time: T0 + 6000 }]
-      const ctx = slimCtx(async () => ({ ok: true, value: { rev: 6, requests: rich.requests, events: rich.events, nodes, droppedNodes: rich.droppedNodes, archive: rich.archive } }))
+      const nodes = [...rich.nodes, {seq: 7, cat: 'skill', tokens: 5, skill: 'pdf', text: 'instructions', time: T0 + 6000}]
+      const ctx = slimCtx(async () => ({ok: true, value: {rev: 6, requests: rich.requests, events: rich.events, nodes, droppedNodes: rich.droppedNodes, archive: rich.archive}}))
       const View = makeView(ctx)
-      const m = await mount(
-        h(View, { sessionId: 'sv-slim', useProjection: projectionsFor(slimHead({ counts: { turns: 1, steps: 3, injects: 1, compactions: 1, prunes: 0, skills: 1 }, answers: 3 })) }),
-      )
+      const m = await mount(h(View, {sessionId: 'sv-slim', useProjection: projectionsFor(slimHead({counts: {turns: 1, steps: 3, injects: 1, compactions: 1, prunes: 0, skills: 1}, answers: 3}))}))
       await until(() => queryAll(m.container, '.lc-bar').length === 3, 'the detail never landed')
       const openCat = (): HTMLElement => {
         const on = queryAll(m.container, '.lc-br-cat-row.lc-br-cat-open')
@@ -457,10 +432,10 @@ describe('contextView.splitDetail', () => {
       let online = false
       const ctx = slimCtx(async () => {
         if (!online) throw new Error('offline')
-        return { ok: true, value: slimDetail() }
+        return {ok: true, value: slimDetail()}
       })
       const View = makeView(ctx)
-      const m = await mount(h(View, { sessionId: 'sv-slim-fail', useProjection: projectionsFor(slimHead()) }))
+      const m = await mount(h(View, {sessionId: 'sv-slim-fail', useProjection: projectionsFor(slimHead())}))
       await until(() => text(m.container).includes(DICT_EN['detail.loadFailed']), 'the failure never surfaced')
       assertElementCount(m.container, '.lc-bar', 0)
 
@@ -479,14 +454,14 @@ describe('contextView.splitDetail', () => {
         () =>
           new Promise(res => {
             release = () => {
-              res({ ok: true, status: 200, json: async () => ({ ok: true, value: slimDetail() }) })
+              res({ok: true, status: 200, json: async () => ({ok: true, value: slimDetail()})})
             }
           }),
       )
       const ctx = new TestClientCtx()
       const View = makeView(ctx)
       requestContextFocus('sv-slim-jump', 4)
-      const m = await mount(h(View, { sessionId: 'sv-slim-jump', useProjection: projectionsFor(slimHead()) }))
+      const m = await mount(h(View, {sessionId: 'sv-slim-jump', useProjection: projectionsFor(slimHead())}))
       assertElementCount(m.container, '.lc-bar-selected', 0, 'nothing pins before the detail')
       await act(async () => {
         await new Promise(resolve => setTimeout(resolve, 20))
@@ -509,21 +484,21 @@ describe('contextView.splitDetail', () => {
           ok: true,
           value: {
             rev: 1,
-            requests: [{ seq: 2, turn: 1, step: 1, time: T0, system: 1, tools: 2, user: 3, inject: 0, assistant: 4, tool: 5, total: 15 }],
+            requests: [{seq: 2, turn: 1, step: 1, time: T0, system: 1, tools: 2, user: 3, inject: 0, assistant: 4, tool: 5, total: 15}],
             events: [],
             nodes: [],
             droppedNodes: 0,
             archive: [],
             fileOps: [
-              { seq: 1, path: '/ws/README.md', kind: 'read', tool: 'read', err: false, added: 0, removed: 0, read: { start: 1, count: 12 } },
-              { seq: 2, path: '/ws/src/a.ts', kind: 'write', tool: 'edit', err: false, added: 3, removed: 1 },
+              {seq: 1, path: '/ws/README.md', kind: 'read', tool: 'read', err: false, added: 0, removed: 0, read: {start: 1, count: 12}},
+              {seq: 2, path: '/ws/src/a.ts', kind: 'write', tool: 'edit', err: false, added: 3, removed: 1},
             ],
           },
         }),
       }))
       const ctx = new TestClientCtx()
       const View = makeView(ctx)
-      const m = await mount(h(View, { sessionId: 'sv-opslog', useProjection: projectionsFor(timeline({ counts: { turns: 1, steps: 1, injects: 0, compactions: 0, prunes: 0 }, detailRev: 1 })) }))
+      const m = await mount(h(View, {sessionId: 'sv-opslog', useProjection: projectionsFor(timeline({counts: {turns: 1, steps: 1, injects: 0, compactions: 0, prunes: 0}, detailRev: 1}))}))
       await until(() => text(m.container).includes('README.md'), 'the detail never landed')
       assertTextIncludesAll(text(m.container), ['a.ts', '+3'], 'both served ops rows and the edit delta show')
       assert.ok(!text(m.container).includes('No file reads'), 'not the empty state')
@@ -535,27 +510,24 @@ describe('contextView.splitDetail', () => {
 describe('contextView.contentFetch', () => {
   describe('ContextView — targeted content fetch and image loading', () => {
     test('opening an un-joined node reads one seq-anchored history page through the gateway remote', async () => {
-      const calls: { sessionId: string; throughSeq: number; beforeSeq: number }[] = []
+      const calls: {sessionId: string; throughSeq: number; beforeSeq: number}[] = []
       const sessionFace = {
-        page: (request: { address: { sessionId: string }; throughSeq: number; beforeSeq: number }) => {
-          calls.push({ sessionId: request.address.sessionId, throughSeq: request.throughSeq, beforeSeq: request.beforeSeq })
-          return Promise.resolve({
-            ok: true,
-            value: { records: [{ type: 'event', event: { type: 'user/message', seq: request.throughSeq, data: { content: [{ type: 'text', text: 'OLD FULL BODY' }] } } }] },
-          })
+        page: (request: {address: {sessionId: string}; throughSeq: number; beforeSeq: number}) => {
+          calls.push({sessionId: request.address.sessionId, throughSeq: request.throughSeq, beforeSeq: request.beforeSeq})
+          return Promise.resolve({ok: true, value: {records: [{type: 'event', event: {type: 'user/message', seq: request.throughSeq, data: {content: [{type: 'text', text: 'OLD FULL BODY'}]}}}]}})
         },
       }
-      const ctx = new TestClientCtx({ services: { remote: { session: sessionFace }, 'remote.session': sessionFace } })
+      const ctx = new TestClientCtx({services: {remote: {session: sessionFace}, 'remote.session': sessionFace}})
       watchHistoryFaces(asClientCtx(ctx))
       const View = makeView(ctx)
       const m = await mount(
-        h(View, { sessionId: 'sv-page', useProjection: projectionsFor(timeline({ nodes: [{ seq: 1, cat: 'user', tokens: 5, text: 'old msg' }] })), useChat: sel => sel({ legacy: { nodes: [] } }) }),
+        h(View, {sessionId: 'sv-page', useProjection: projectionsFor(timeline({nodes: [{seq: 1, cat: 'user', tokens: 5, text: 'old msg'}]})), useChat: sel => sel({legacy: {nodes: []}})}),
       )
       const catRow = queryAll(m.container, '.lc-br-cat-row').find(r => text(r).includes(DICT_EN['cat.user']))
       assert.ok(catRow !== undefined)
       await click(catRow)
       await flush()
-      assert.deepEqual(calls, [{ sessionId: 'sv-page', throughSeq: 1, beforeSeq: 2 }], 'one read anchored just past the seq')
+      assert.deepEqual(calls, [{sessionId: 'sv-page', throughSeq: 1, beforeSeq: 2}], 'one read anchored just past the seq')
       assert.ok(text(m.container).includes('OLD FULL BODY'), 'mapped page content renders')
       await m.unmount()
       ctx.dispose()
@@ -568,25 +540,21 @@ describe('contextView.contentFetch', () => {
           calls.push(request)
           return Promise.resolve({
             ok: true,
-            value: { records: [{ type: 'event', event: { type: 'system/message', seq: 1, time: 1, data: { message: { content: [{ type: 'text', text: 'SYSTEM FROM PAGE' }] } } } }] },
+            value: {records: [{type: 'event', event: {type: 'system/message', seq: 1, time: 1, data: {message: {content: [{type: 'text', text: 'SYSTEM FROM PAGE'}]}}}}]},
           })
         },
       }
       const ctx = new TestClientCtx({
-        services: {
-          sessions: { subagentAddress: () => ({ parentSessionId: 'sv-parent', childSessionId: 'sv-sys', mode: 'continuable' }) },
-          remote: { session: sessionFace },
-          'remote.session': sessionFace,
-        },
+        services: {sessions: {subagentAddress: () => ({parentSessionId: 'sv-parent', childSessionId: 'sv-sys', mode: 'continuable'})}, remote: {session: sessionFace}, 'remote.session': sessionFace},
       })
       watchHistoryFaces(asClientCtx(ctx))
       const View = makeView(ctx)
-      const m = await mount(h(View, { sessionId: 'sv-sys', useProjection: projectionsFor(timeline(), { contextHeaders: { headers: [{ seq: 1, time: 0, systemTokens: 5, tools: [] }] } }) }))
+      const m = await mount(h(View, {sessionId: 'sv-sys', useProjection: projectionsFor(timeline(), {contextHeaders: {headers: [{seq: 1, time: 0, systemTokens: 5, tools: []}]}})}))
       const sysRow = queryAll(m.container, '.lc-br-cat-row').find(r => text(r).includes(DICT_EN['cat.system']))
       assert.ok(sysRow !== undefined)
       await click(sysRow)
       await flush()
-      assert.deepEqual(calls, [{ address: { kind: 'subagent', parentSessionId: 'sv-parent', childSessionId: 'sv-sys', mode: 'continuable' }, throughSeq: 1, beforeSeq: 2 }])
+      assert.deepEqual(calls, [{address: {kind: 'subagent', parentSessionId: 'sv-parent', childSessionId: 'sv-sys', mode: 'continuable'}, throughSeq: 1, beforeSeq: 2}])
       assert.ok(text(m.container).includes('SYSTEM FROM PAGE'), 'the fetched prompt renders')
       await m.unmount()
       ctx.dispose()
@@ -595,7 +563,7 @@ describe('contextView.contentFetch', () => {
     test('without a history face an uncached node shows the static note', async () => {
       const View = makeView(new TestClientCtx())
       const m = await mount(
-        h(View, { sessionId: 'sv-nopage', useProjection: projectionsFor(timeline({ nodes: [{ seq: 1, cat: 'user', tokens: 5, text: 'old msg' }] })), useChat: sel => sel({ legacy: { nodes: [] } }) }),
+        h(View, {sessionId: 'sv-nopage', useProjection: projectionsFor(timeline({nodes: [{seq: 1, cat: 'user', tokens: 5, text: 'old msg'}]})), useChat: sel => sel({legacy: {nodes: []}})}),
       )
       const catRow = queryAll(m.container, '.lc-br-cat-row').find(r => text(r).includes(DICT_EN['cat.user']))
       assert.ok(catRow !== undefined)
@@ -620,9 +588,8 @@ describe('contextView.contentFetch', () => {
       const m = await mount(
         h(View, {
           sessionId: 'sv-img',
-          useProjection: projectionsFor(timeline({ images: 1, nodes: [{ seq: 1, cat: 'user', tokens: 400, text: 'see this', imgs: 1 }] })),
-          useChat: sel =>
-            sel({ legacy: { nodes: [{ kind: 'user', seq: 1, content: [{ type: 'image', attachment: { attachmentId: 'att-1', name: 'pic.png', bytes: 2048, width: 640, height: 480 } }] }] } }),
+          useProjection: projectionsFor(timeline({images: 1, nodes: [{seq: 1, cat: 'user', tokens: 400, text: 'see this', imgs: 1}]})),
+          useChat: sel => sel({legacy: {nodes: [{kind: 'user', seq: 1, content: [{type: 'image', attachment: {attachmentId: 'att-1', name: 'pic.png', bytes: 2048, width: 640, height: 480}}]}]}}),
         }),
       )
       const catRow = queryAll(m.container, '.lc-br-cat-row').find(r => text(r).includes(DICT_EN['cat.user']))
@@ -631,7 +598,7 @@ describe('contextView.contentFetch', () => {
       await flush()
       assert.equal(resolved.length, 1)
       assert.equal(resolved[0][0], 'sv-img')
-      assert.equal((resolved[0][1] as { attachmentId: string }).attachmentId, 'att-1')
+      assert.equal((resolved[0][1] as {attachmentId: string}).attachmentId, 'att-1')
       assertElementExists(m.container, '.lc-att-item img')
       await m.unmount()
     })
@@ -640,15 +607,15 @@ describe('contextView.contentFetch', () => {
   describe('ContextView — scroll ledger', () => {
     test('restores the saved position per session and re-applies only once per mount', async () => {
       const View = makeView(new TestClientCtx())
-      const props = { sessionId: 'sv-scroll', useProjection: undefined as ((key: string) => unknown) | undefined }
+      const props = {sessionId: 'sv-scroll', useProjection: undefined as ((key: string) => unknown) | undefined}
 
       const scroller1 = document.createElement('div')
       scroller1.setAttribute('data-conversation-scroll', '')
-      const m1 = await mountInScroller(h(View, { ...props, useProjection: projectionsFor(richTimeline()) }), scroller1)
+      const m1 = await mountInScroller(h(View, {...props, useProjection: projectionsFor(richTimeline())}), scroller1)
       assert.equal(scroller1.scrollTop, 0)
 
       scroller1.scrollTop = 17
-      await m1.update(h(View, { ...props, useProjection: projectionsFor(richTimeline({ droppedNodes: 3 })) }))
+      await m1.update(h(View, {...props, useProjection: projectionsFor(richTimeline({droppedNodes: 3}))}))
       assert.equal(scroller1.scrollTop, 17)
 
       scroller1.scrollTop = 42
@@ -656,7 +623,7 @@ describe('contextView.contentFetch', () => {
 
       const scroller2 = document.createElement('div')
       scroller2.setAttribute('data-conversation-scroll', '')
-      const m2 = await mountInScroller(h(View, { ...props, useProjection: projectionsFor(richTimeline()) }), scroller2)
+      const m2 = await mountInScroller(h(View, {...props, useProjection: projectionsFor(richTimeline())}), scroller2)
       assert.equal(scroller2.scrollTop, 42)
       await m2.unmount()
     })
@@ -664,7 +631,7 @@ describe('contextView.contentFetch', () => {
 })
 
 describe('contextView.commandPanel', () => {
-  const req = (seq: number, time: number, extra: Record<string, unknown> = {}) => ({ seq, time, system: 10, tools: 20, user: 10, inject: 0, assistant: 20, tool: 10, total: 70, ...extra })
+  const req = (seq: number, time: number, extra: Record<string, unknown> = {}) => ({seq, time, system: 10, tools: 20, user: 10, inject: 0, assistant: 20, tool: 10, total: 70, ...extra})
 
   function cmd(seq: number, over: Partial<CommandRecord> = {}): CommandRecord {
     return {
@@ -683,12 +650,12 @@ describe('contextView.commandPanel', () => {
 
   function commandTimeline(commands: CommandRecord[]): ContextTimeline {
     return timeline({
-      requests: [req(2, T0 + 1000, { turn: 1, step: 1 }), req(4, T0 + 3000, { turn: 1, step: 2 })],
+      requests: [req(2, T0 + 1000, {turn: 1, step: 1}), req(4, T0 + 3000, {turn: 1, step: 2})],
       nodes: [
-        { seq: 1, cat: 'user', tokens: 10, text: 'hi', time: T0 + 500 },
-        { seq: 2, cat: 'assistant', tokens: 20, text: 'r1', time: T0 + 1000 },
-        { seq: 3, cat: 'tool', tokens: 30, tool: 'bash', text: 'on branch main', time: T0 + 2000 },
-        { seq: 4, cat: 'assistant', tokens: 60, text: 'r2', time: T0 + 3000 },
+        {seq: 1, cat: 'user', tokens: 10, text: 'hi', time: T0 + 500},
+        {seq: 2, cat: 'assistant', tokens: 20, text: 'r1', time: T0 + 1000},
+        {seq: 3, cat: 'tool', tokens: 30, tool: 'bash', text: 'on branch main', time: T0 + 2000},
+        {seq: 4, cat: 'assistant', tokens: 60, text: 'r2', time: T0 + 3000},
       ],
       commands,
     })
@@ -696,15 +663,15 @@ describe('contextView.commandPanel', () => {
 
   async function mountCommands(sessionId: string, commands: CommandRecord[]) {
     const View = makeView(new TestClientCtx())
-    const m = await mount(h(View, { sessionId, useProjection: projectionsFor(commandTimeline(commands)), useChat: sel => sel({ legacy: { nodes: [] } }) }))
+    const m = await mount(h(View, {sessionId, useProjection: projectionsFor(commandTimeline(commands)), useChat: sel => sel({legacy: {nodes: []}})}))
     const card = queryAll(m.container, '.lc-card').find(c => c.className.includes('lc-cmd-card'))
     assert.ok(card !== undefined)
-    return { m, card }
+    return {m, card}
   }
 
   describe('ContextView — command panel', () => {
     test('the panel lists the served commands and reveals the result message in the browser', async () => {
-      const { m, card } = await mountCommands('sv-cmds', [cmd(10, { resultSeq: 3 })])
+      const {m, card} = await mountCommands('sv-cmds', [cmd(10, {resultSeq: 3})])
       const row = query(card, '.lc-cmd-row')
       assert.ok(text(row).includes('git status --short'))
       await click(query(row, '.lc-cmd-time'))
@@ -714,7 +681,7 @@ describe('contextView.commandPanel', () => {
     })
 
     test('a running run without a result is not locatable; a nested run reveals on its parent', async () => {
-      const { m, card } = await mountCommands('sv-cmds-nested', [cmd(10, { status: 'running', end: undefined }), cmd(11, { cmd: 'git diff', codeMode: true, parent: 3, resultSeq: undefined })])
+      const {m, card} = await mountCommands('sv-cmds-nested', [cmd(10, {status: 'running', end: undefined}), cmd(11, {cmd: 'git diff', codeMode: true, parent: 3, resultSeq: undefined})])
       const rows = queryAll(card, '.lc-cmd-row')
       const running = rows.find(r => text(r).includes('Running'))
       const nested = rows.find(r => text(r).includes('git diff'))
@@ -726,17 +693,17 @@ describe('contextView.commandPanel', () => {
     })
 
     test('the card follows the detail channel states', async () => {
-      const { m } = await mountCommands('sv-cmds-none', [])
+      const {m} = await mountCommands('sv-cmds-none', [])
       assert.ok(text(m.container).includes('No commands executed in this session'))
       await m.unmount()
     })
 
     test('the split generation serves the command log through the detail channel', async () => {
-      const rich = commandTimeline([cmd(10, { resultSeq: 3 })])
-      const head = timeline({ counts: { turns: 1, steps: 2, injects: 0, compactions: 0, prunes: 0 }, detailRev: 2 })
+      const rich = commandTimeline([cmd(10, {resultSeq: 3})])
+      const head = timeline({counts: {turns: 1, steps: 2, injects: 0, compactions: 0, prunes: 0}, detailRev: 2})
       vi.stubGlobal('fetch', async (_url: string, init?: RequestInit) => {
         const body = typeof init?.body === 'string' ? (JSON.parse(init.body) as Record<string, unknown>) : {}
-        if ('beforeSeq' in body) return { ok: true, status: 200, json: async () => ({ ok: true, value: { commands: [], atStart: true, total: 1 } }) }
+        if ('beforeSeq' in body) return {ok: true, status: 200, json: async () => ({ok: true, value: {commands: [], atStart: true, total: 1}})}
         return {
           ok: true,
           status: 200,
@@ -751,13 +718,13 @@ describe('contextView.commandPanel', () => {
               archive: rich.archive,
               commands: rich.commands,
               commandsFloor: 1,
-              commandStats: { runs: 42, failed: 2, ms: 9100, bg: 0 },
+              commandStats: {runs: 42, failed: 2, ms: 9100, bg: 0},
             },
           }),
         }
       })
       const View = makeView(new TestClientCtx())
-      const m = await mount(h(View, { sessionId: 'sv-cmds-split', useProjection: projectionsFor(head) }))
+      const m = await mount(h(View, {sessionId: 'sv-cmds-split', useProjection: projectionsFor(head)}))
       try {
         await until(() => queryAll(m.container, '.lc-cmd-row').length === 1, 'the detail never landed')
         const card = queryAll(m.container, '.lc-card').find(c => c.className.includes('lc-cmd-card'))
@@ -773,8 +740,8 @@ describe('contextView.commandPanel', () => {
 
     test('a run whose result was compacted away before any step carried it cannot be located', async () => {
       const View = makeView(new TestClientCtx())
-      const goneTimeline = { ...commandTimeline([cmd(10, { resultSeq: 99 })]), archive: [{ seq: 99, cat: 'tool' as const, tokens: 30, tool: 'bash', gone: 6, time: T0 + 2000 }] }
-      const m = await mount(h(View, { sessionId: 'sv-cmds-gone', useProjection: projectionsFor(goneTimeline), useChat: sel => sel({ legacy: { nodes: [] } }) }))
+      const goneTimeline = {...commandTimeline([cmd(10, {resultSeq: 99})]), archive: [{seq: 99, cat: 'tool' as const, tokens: 30, tool: 'bash', gone: 6, time: T0 + 2000}]}
+      const m = await mount(h(View, {sessionId: 'sv-cmds-gone', useProjection: projectionsFor(goneTimeline), useChat: sel => sel({legacy: {nodes: []}})}))
       try {
         const card = queryAll(m.container, '.lc-card').find(c => c.className.includes('lc-cmd-card'))
         assert.ok(card !== undefined)

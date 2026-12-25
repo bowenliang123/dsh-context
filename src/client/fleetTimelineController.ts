@@ -47,14 +47,14 @@ export interface FleetTimelineTimings {
   refreshMinIntervalMs: number
 }
 
-export const DEFAULT_TIMINGS: FleetTimelineTimings = { graceMs: 8_000, baseRetryMs: 300, maxBusyRetryMs: 4_000, unreadableRetryMs: 15_000, maxRetryMs: 30_000, refreshMinIntervalMs: 1_500 }
+export const DEFAULT_TIMINGS: FleetTimelineTimings = {graceMs: 8_000, baseRetryMs: 300, maxBusyRetryMs: 4_000, unreadableRetryMs: 15_000, maxRetryMs: 30_000, refreshMinIntervalMs: 1_500}
 
 export interface FleetSnapshotState {
   series: ReadonlyMap<string, readonly IncrementRequest[]>
   spans: ReadonlyMap<string, readonly FleetActiveSpan[]>
   pending: boolean
   failed: boolean
-  partial?: { loaded: number; total: number }
+  partial?: {loaded: number; total: number}
 }
 
 export interface FleetTimelineControllerOptions {
@@ -74,7 +74,7 @@ export interface SnapshotView {
 
 export const EMPTY_SERIES: ReadonlyMap<string, readonly IncrementRequest[]> = new Map()
 export const EMPTY_SPANS: ReadonlyMap<string, readonly FleetActiveSpan[]> = new Map()
-export const INITIAL_EMPTY_SNAPSHOT: FleetSnapshotState = { series: EMPTY_SERIES, spans: EMPTY_SPANS, pending: false, failed: false, partial: undefined }
+export const INITIAL_EMPTY_SNAPSHOT: FleetSnapshotState = {series: EMPTY_SERIES, spans: EMPTY_SPANS, pending: false, failed: false, partial: undefined}
 
 const defaultClock: Clock = {
   now: () => Date.now(),
@@ -122,7 +122,7 @@ export function snapshotFromEntries(entries: ReadonlyMap<string, MemberPair>, id
     spans.set(id, pair.spans)
     keptIds.push(id)
   }
-  return { series, spans, ids: keptIds }
+  return {series, spans, ids: keptIds}
 }
 
 export function targetKeyOf(targets: readonly FleetSeriesTarget[]): string {
@@ -387,7 +387,7 @@ export class FleetTimelineController {
     const prevSame: Cycle | null = sameScopeCycle ? prevCycle : null
     this.clearRetryTimer()
     const missing = new Map<string, MissingInfo>()
-    for (const id of ids) missing.set(id, prevSame?.missing.get(id) ?? { reason: 'busy', retryAfterMs: BUSY_RETRY_AFTER_MS })
+    for (const id of ids) missing.set(id, prevSame?.missing.get(id) ?? {reason: 'busy', retryAfterMs: BUSY_RETRY_AFTER_MS})
     this.cycle = {
       ids: [...ids],
       assembly: new Map(),
@@ -410,7 +410,7 @@ export class FleetTimelineController {
     if (roundIds.length === 0 || this.activeRound !== null || this.disposed) return
     const chunks: string[][] = []
     for (let i = 0; i < roundIds.length; i += IDS_MAX) chunks.push(roundIds.slice(i, i + IDS_MAX))
-    const round: Round = { controller: new AbortController(), ids: [...roundIds], chunkCount: chunks.length, watchdogAt: this.clock.now() + this.roundWatchdogMs }
+    const round: Round = {controller: new AbortController(), ids: [...roundIds], chunkCount: chunks.length, watchdogAt: this.clock.now() + this.roundWatchdogMs}
     const gen = this.generation
     this.activeRound = round
     this.scheduleNext()
@@ -465,7 +465,7 @@ export class FleetTimelineController {
     const chunkSet = new Set(chunkIds)
     for (const [id, info] of batch.missing) {
       if (!chunkSet.has(id) || cycle.assembly.has(id)) continue
-      cycle.missing.set(id, { reason: info.reason, retryAfterMs: info.retryAfterMs })
+      cycle.missing.set(id, {reason: info.reason, retryAfterMs: info.retryAfterMs})
     }
     for (const [id, pair] of batch.members) {
       if (!chunkSet.has(id)) continue
@@ -486,7 +486,7 @@ export class FleetTimelineController {
     if (cycle === null) return
     for (const id of chunkIds) {
       if (cycle.assembly.has(id) || cycle.missing.get(id)?.reason === 'unreadable') continue
-      cycle.missing.set(id, { reason: 'busy', retryAfterMs: BUSY_RETRY_AFTER_MS })
+      cycle.missing.set(id, {reason: 'busy', retryAfterMs: BUSY_RETRY_AFTER_MS})
     }
   }
 
@@ -586,7 +586,7 @@ export class FleetTimelineController {
     }
     if (candidates.length === 0) return
     const delay = Math.max(0, Math.min(...candidates) - now)
-    const tracked: TrackedTimer = { raw: null }
+    const tracked: TrackedTimer = {raw: null}
     tracked.raw = this.clock.setTimer(() => {
       if (this.disposed || this.retryTimer !== tracked) {
         return
@@ -635,7 +635,7 @@ export class FleetTimelineController {
       spans.set(id, pair.spans)
       keptIds.push(id)
     }
-    const next: MergeCache = { cycle, assemblyVersion: version, baselineVersion: this.baselineVersion, committed, requestIds: reqIds, series, spans, keptIds }
+    const next: MergeCache = {cycle, assemblyVersion: version, baselineVersion: this.baselineVersion, committed, requestIds: reqIds, series, spans, keptIds}
     this.mergeCache = next
     return next
   }
@@ -647,10 +647,10 @@ export class FleetTimelineController {
     let next: FleetSnapshotState
 
     if (!this.enabled || reqIds.length === 0) {
-      next = { series: EMPTY_SERIES, spans: EMPTY_SPANS, pending: false, failed: false, partial: undefined }
+      next = {series: EMPTY_SERIES, spans: EMPTY_SPANS, pending: false, failed: false, partial: undefined}
     } else if (cycle !== null && cycle.missing.size === 0) {
       const view = snapshotFromEntries(cycle.assembly, reqIds)
-      this.committed = this.canBuildChart(view.series) ? { series: view.series, spans: view.spans, ids: view.ids } : null
+      this.committed = this.canBuildChart(view.series) ? {series: view.series, spans: view.spans, ids: view.ids} : null
       this.cycle = null
       this.clearRetryTimer()
       this.mergeCache = {
@@ -663,7 +663,7 @@ export class FleetTimelineController {
         spans: view.spans,
         keptIds: view.ids,
       }
-      next = { series: view.series, spans: view.spans, pending: false, failed: false, partial: undefined }
+      next = {series: view.series, spans: view.spans, pending: false, failed: false, partial: undefined}
     } else {
       const merged = this.mergedView()
       const buildable = this.canBuildChart(merged.series)
@@ -676,17 +676,17 @@ export class FleetTimelineController {
         }
         const loaded = merged.keptIds.length
         const total = reqIds.length
-        const partial = loaded < total ? { loaded, total } : undefined
-        next = { series: merged.series, spans: merged.spans, pending: false, failed: false, partial }
+        const partial = loaded < total ? {loaded, total} : undefined
+        next = {series: merged.series, spans: merged.spans, pending: false, failed: false, partial}
       } else {
         const curPair = cycle?.assembly.get(this.currentId) ?? this.baselinePairs.get(this.currentId)
         const currentConfirmedEmpty = curPair?.series.length === 0
         if (this.currentId === '' || currentConfirmedEmpty) {
-          next = { series: EMPTY_SERIES, spans: EMPTY_SPANS, pending: false, failed: false, partial: undefined }
+          next = {series: EMPTY_SERIES, spans: EMPTY_SPANS, pending: false, failed: false, partial: undefined}
         } else if (graceActive) {
-          next = { series: EMPTY_SERIES, spans: EMPTY_SPANS, pending: true, failed: false, partial: undefined }
+          next = {series: EMPTY_SERIES, spans: EMPTY_SPANS, pending: true, failed: false, partial: undefined}
         } else {
-          next = { series: EMPTY_SERIES, spans: EMPTY_SPANS, pending: false, failed: true, partial: undefined }
+          next = {series: EMPTY_SERIES, spans: EMPTY_SPANS, pending: false, failed: true, partial: undefined}
         }
       }
     }

@@ -1,27 +1,27 @@
 // @vitest-environment node
 
 import assert from 'node:assert/strict'
-import { describe, test, vi } from 'vitest'
-import { historyOf } from '../../src/client/timelineSource'
-import type { ContextEventRecord, RequestRecord } from '../../src/shared/types'
-import { head, storeOf, T0 } from './helpers/factsFixtures'
-import { historyPagesOf, historyStoreOf, injectEvent, pageOf, request } from './helpers/historyFixtures'
-import { until } from './helpers/kit'
+import {describe, test, vi} from 'vitest'
+import {historyOf} from '../../src/client/timelineSource'
+import type {ContextEventRecord, RequestRecord} from '../../src/shared/types'
+import {head, storeOf, T0} from './helpers/factsFixtures'
+import {historyPagesOf, historyStoreOf, injectEvent, pageOf, request} from './helpers/historyFixtures'
+import {until} from './helpers/kit'
 
 describe('history pages', () => {
   test('decodes valid pages and rejects unusable metadata', () => {
-    const empty = historyOf({ rev: 1, live: false, part: 'requests', rows: [], first: 0, last: -1, total: 0, atStart: true, atEnd: true })
+    const empty = historyOf({rev: 1, live: false, part: 'requests', rows: [], first: 0, last: -1, total: 0, atStart: true, atEnd: true})
     assert.equal(empty?.last, -1)
     assert.equal(historyOf(null), null)
-    assert.equal(historyOf({ rev: 1, live: false, part: 'nope', rows: [], first: 0, last: -1, total: 0, atStart: true, atEnd: true }), null)
-    assert.equal(historyOf({ rev: 1, part: 'events', rows: [], first: 0, last: 0, total: 1, atStart: true }), null)
-    assert.equal(historyOf({ rev: 1, part: 'events', rows: [], first: -1, last: 0, total: 1, atStart: true, atEnd: true }), null)
-    const indexed = historyOf({ rev: 1, live: false, part: 'nodes', rows: [], first: 2, last: 1, total: 3, atStart: false, atEnd: false, beforeIndex: 2 })
+    assert.equal(historyOf({rev: 1, live: false, part: 'nope', rows: [], first: 0, last: -1, total: 0, atStart: true, atEnd: true}), null)
+    assert.equal(historyOf({rev: 1, part: 'events', rows: [], first: 0, last: 0, total: 1, atStart: true}), null)
+    assert.equal(historyOf({rev: 1, part: 'events', rows: [], first: -1, last: 0, total: 1, atStart: true, atEnd: true}), null)
+    const indexed = historyOf({rev: 1, live: false, part: 'nodes', rows: [], first: 2, last: 1, total: 3, atStart: false, atEnd: false, beforeIndex: 2})
     assert.equal(indexed?.beforeIndex, 2)
   })
 
   test('loads every request and event page into the detail payload and appends a tail refresh', async () => {
-    const event = (seq: number): ContextEventRecord => injectEvent(seq, { time: T0 + seq })
+    const event = (seq: number): ContextEventRecord => injectEvent(seq, {time: T0 + seq})
     const page = <T>(rows: T[], first: number, total: number, atStart: boolean, beforeSeq: number | undefined, revision: number) => ({
       rev: revision,
       live: true,
@@ -32,7 +32,7 @@ describe('history pages', () => {
       total,
       atStart,
       atEnd: !beforeSeq,
-      ...(beforeSeq === undefined ? {} : { beforeSeq }),
+      ...(beforeSeq === undefined ? {} : {beforeSeq}),
     })
     const calls: string[] = []
     let rev = 1
@@ -45,9 +45,9 @@ describe('history pages', () => {
             ? page(rev === 1 ? [request(3), request(4)] : [request(4), request(5)], 2, rev === 1 ? 4 : 5, false, 3, rev)
             : page([request(1), request(2)], 0, 4, true, undefined, rev)
         }
-        return beforeSeq === undefined ? { ...page([event(3)], 2, 3, false, 3, rev), part } : { ...page([event(1)], 0, 3, true, undefined, rev), part }
+        return beforeSeq === undefined ? {...page([event(3)], 2, 3, false, 3, rev), part} : {...page([event(1)], 0, 3, true, undefined, rev), part}
       },
-      { rev: () => rev, core: async () => ({ rev, live: true, parts: { head: head(rev), series: [request(3), request(4)] } }) },
+      {rev: () => rev, core: async () => ({rev, live: true, parts: {head: head(rev), series: [request(3), request(4)]}})},
     )
     store.subscribe(() => {})
     store.request(1)
@@ -82,7 +82,7 @@ describe('history pages', () => {
 
   test('keeps loaded history against a late events part refetch', async () => {
     let partCalls = 0
-    const store = historyStoreOf(historyPagesOf({ requests: [request(1)], events: [injectEvent(1)] }), {
+    const store = historyStoreOf(historyPagesOf({requests: [request(1)], events: [injectEvent(1)]}), {
       part: async () => {
         partCalls++
         return null
@@ -117,7 +117,7 @@ describe('history pages', () => {
 
   test('a null request or event page leaves the tail untouched', async () => {
     for (const nullPart of ['requests', 'events'] as const) {
-      const store = historyStoreOf(historyPagesOf({ requests: () => (nullPart === 'requests' ? null : [request(1)]), events: () => (nullPart === 'events' ? null : [injectEvent(1)]) }))
+      const store = historyStoreOf(historyPagesOf({requests: () => (nullPart === 'requests' ? null : [request(1)]), events: () => (nullPart === 'events' ? null : [injectEvent(1)])}))
       store.subscribe(() => {})
       store.request(1)
       await until(() => store.getSnapshot().detail !== null, 'the core payload never landed')
@@ -134,13 +134,13 @@ describe('history pages', () => {
   test('a revision advancing during the event load restarts the history fetch', async () => {
     let rev = 1
     let triggered = false
-    const holder: { store: ReturnType<typeof historyStoreOf> | null } = { store: null }
+    const holder: {store: ReturnType<typeof historyStoreOf> | null} = {store: null}
     const page = (part: 'requests' | 'events', revision = rev): never =>
       ({
         rev: revision,
         live: true,
         part,
-        rows: part === 'requests' ? [request(revision === 1 ? 1 : 2)] : [{ seq: revision, time: T0, kind: 'inject', form: 'context' }],
+        rows: part === 'requests' ? [request(revision === 1 ? 1 : 2)] : [{seq: revision, time: T0, kind: 'inject', form: 'context'}],
         first: 0,
         last: 0,
         total: 1,
@@ -158,7 +158,7 @@ describe('history pages', () => {
         }
         return page(part === 'events' ? 'events' : 'requests')
       },
-      { rev: () => rev },
+      {rev: () => rev},
     )
     holder.store = store
     store.subscribe(() => {})
@@ -171,7 +171,7 @@ describe('history pages', () => {
   })
 
   test('ensureHistory is inert without history, before detail, while loading and once ready', async () => {
-    const noHistory = storeOf(async () => ({ rev: 1, live: true, parts: { head: head(1), series: [request(1)] } }))
+    const noHistory = storeOf(async () => ({rev: 1, live: true, parts: {head: head(1), series: [request(1)]}}))
     noHistory.ensureHistory()
     noHistory.subscribe(() => {})
     noHistory.request(1)
@@ -202,8 +202,8 @@ describe('history pages', () => {
   test('a failed tail refresh keeps the loaded full history', async () => {
     let rev = 1
     const store = historyStoreOf(
-      historyPagesOf({ requests: (_current: number) => [request(1)], events: (current: number) => (current === 2 ? null : [injectEvent(1)]) }, () => rev),
-      { rev: () => rev, core: async () => ({ rev, live: true, parts: { head: head(rev), series: [request(1)] } }) },
+      historyPagesOf({requests: (_current: number) => [request(1)], events: (current: number) => (current === 2 ? null : [injectEvent(1)])}, () => rev),
+      {rev: () => rev, core: async () => ({rev, live: true, parts: {head: head(rev), series: [request(1)]}})},
     )
     store.subscribe(() => {})
     store.request(1)
@@ -223,10 +223,10 @@ describe('history pages', () => {
     let rev = 1
     const store = historyStoreOf(
       historyPagesOf(
-        { requests: (current: number) => (current === 1 || current === 3 ? [] : [request(2)]), events: (current: number) => (current === 1 || current === 3 ? [] : [injectEvent(2)]) },
+        {requests: (current: number) => (current === 1 || current === 3 ? [] : [request(2)]), events: (current: number) => (current === 1 || current === 3 ? [] : [injectEvent(2)])},
         () => rev,
       ),
-      { rev: () => rev, core: async () => ({ rev, live: true, parts: { head: head(rev), series: rev === 1 ? [] : [request(2)] } }) },
+      {rev: () => rev, core: async () => ({rev, live: true, parts: {head: head(rev), series: rev === 1 ? [] : [request(2)]}})},
     )
     store.subscribe(() => {})
     store.request(1)
@@ -266,7 +266,7 @@ describe('history pages', () => {
         if (rev === 2) await new Promise(resolve => setTimeout(resolve, 5))
         return pageOf(part, part === 'requests' ? [request(1)] : [injectEvent(1)], rev)
       },
-      { rev: () => rev },
+      {rev: () => rev},
     )
     store.subscribe(() => {})
     store.request(1)
@@ -286,15 +286,15 @@ describe('history pages', () => {
     let rev = 1
     let eventCalls = 0
     const events: ContextEventRecord[] = [
-      { seq: 9, ord: 0, time: T0, kind: 'todo-add', count: 1 },
-      { seq: 9, ord: 1, time: T0, kind: 'todo-done', count: 1, items: ['a'] },
+      {seq: 9, ord: 0, time: T0, kind: 'todo-add', count: 1},
+      {seq: 9, ord: 1, time: T0, kind: 'todo-done', count: 1, items: ['a']},
     ]
     const store = historyStoreOf(
       async part => {
         if (part === 'events') eventCalls++
         return pageOf(part, part === 'events' ? events : [request(9)], rev)
       },
-      { rev: () => rev },
+      {rev: () => rev},
     )
     store.subscribe(() => {})
     store.request(1)
@@ -314,24 +314,24 @@ describe('history pages', () => {
   })
 
   test('a tail refresh closes a gap larger than one page', async () => {
-    const all = Array.from({ length: 2_505 }, (_, index) => request(index + 1))
+    const all = Array.from({length: 2_505}, (_, index) => request(index + 1))
     let rev = 1
     let requestCalls = 0
-    const pageOfGap = (beforeSeq: number | undefined): { rows: RequestRecord[]; first: number; last: number; total: number; atStart: boolean; atEnd: boolean; beforeSeq?: number } => {
-      if (rev === 1) return { rows: all.slice(0, 2), first: 0, last: 1, total: 2, atStart: true, atEnd: true }
+    const pageOfGap = (beforeSeq: number | undefined): {rows: RequestRecord[]; first: number; last: number; total: number; atStart: boolean; atEnd: boolean; beforeSeq?: number} => {
+      if (rev === 1) return {rows: all.slice(0, 2), first: 0, last: 1, total: 2, atStart: true, atEnd: true}
       const end = beforeSeq === undefined ? all.length : all.findIndex(row => row.seq >= beforeSeq)
       const start = Math.max(0, end - 1_000)
-      return { rows: all.slice(start, end), first: start, last: end - 1, total: all.length, atStart: start === 0, atEnd: end === all.length, ...(start > 0 ? { beforeSeq: all[start].seq } : {}) }
+      return {rows: all.slice(start, end), first: start, last: end - 1, total: all.length, atStart: start === 0, atEnd: end === all.length, ...(start > 0 ? {beforeSeq: all[start].seq} : {})}
     }
     const store = historyStoreOf(
       async (part, cursor) => {
         if (part === 'requests') {
           requestCalls++
-          return { rev, live: true, part, ...pageOfGap(cursor?.beforeSeq) }
+          return {rev, live: true, part, ...pageOfGap(cursor?.beforeSeq)}
         }
         return pageOf(part, [injectEvent(1)], rev)
       },
-      { rev: () => rev },
+      {rev: () => rev},
     )
     store.subscribe(() => {})
     store.request(1)
@@ -379,7 +379,7 @@ describe('history pages', () => {
     let calls = 0
     const store = historyStoreOf(async part => {
       calls++
-      return { ...pageOf(part, [request(1)]), atStart: false, atEnd: false, beforeSeq: 1 }
+      return {...pageOf(part, [request(1)]), atStart: false, atEnd: false, beforeSeq: 1}
     })
     store.subscribe(() => {})
     store.request(1)
@@ -407,10 +407,10 @@ describe('history pages', () => {
           total: rev === 1 ? 1 : 100,
           atStart: rev === 1,
           atEnd: rev === 1,
-          ...(rev === 1 ? {} : { beforeSeq: rev }),
+          ...(rev === 1 ? {} : {beforeSeq: rev}),
         }
       },
-      { rev: () => rev },
+      {rev: () => rev},
     )
     store.subscribe(() => {})
     store.request(1)
@@ -457,11 +457,11 @@ describe('history pages', () => {
         if (rev === 2 && !blocked) {
           blocked = true
           await gate
-          return { rev: 2, live: true, part, rows: [part === 'requests' ? request(1) : injectEvent(1)], first: 0, last: 0, total: 1, atStart: true, atEnd: true }
+          return {rev: 2, live: true, part, rows: [part === 'requests' ? request(1) : injectEvent(1)], first: 0, last: 0, total: 1, atStart: true, atEnd: true}
         }
-        return { rev, live: true, part, rows: [part === 'requests' ? request(1) : injectEvent(1)], first: 0, last: 0, total: 1, atStart: true, atEnd: true }
+        return {rev, live: true, part, rows: [part === 'requests' ? request(1) : injectEvent(1)], first: 0, last: 0, total: 1, atStart: true, atEnd: true}
       },
-      { rev: () => rev },
+      {rev: () => rev},
     )
     store.subscribe(() => {})
     store.request(1)
@@ -489,11 +489,11 @@ describe('history pages', () => {
       releasePart = resolve
     })
     let partCalls = 0
-    const store = historyStoreOf(historyPagesOf({ requests: [request(1)], events: [injectEvent(1), injectEvent(2, { kind: 'prune' })] }), {
+    const store = historyStoreOf(historyPagesOf({requests: [request(1)], events: [injectEvent(1), injectEvent(2, {kind: 'prune'})]}), {
       part: async part => {
         partCalls++
         await partGate
-        return { rev: 1, live: true, parts: part === 'requests' ? { requests: [request(1)] } : { events: [injectEvent(1)] } }
+        return {rev: 1, live: true, parts: part === 'requests' ? {requests: [request(1)]} : {events: [injectEvent(1)]}}
       },
     })
     store.subscribe(() => {})
@@ -550,7 +550,7 @@ describe('history pages', () => {
         if (failing && part === 'events') throw new Error('refresh failed')
         return pageOf(part, part === 'requests' ? [request(1)] : [injectEvent(1)])
       },
-      { rev: () => rev },
+      {rev: () => rev},
     )
     store.subscribe(() => {})
     store.request(1)
@@ -582,7 +582,7 @@ describe('history pages', () => {
         }
         return pageOf(part, part === 'requests' ? [request(1)] : [injectEvent(1)])
       },
-      { rev: () => rev },
+      {rev: () => rev},
     )
     const off = store.subscribe(() => {})
     store.request(1)

@@ -10,7 +10,7 @@ import {
   type TimingTotals,
   type TokenPartTotals,
 } from '../shared/types'
-import { asRecord } from './record'
+import {asRecord} from './record'
 
 export const TIMING_OPTIONAL = [...TIMING_OPTIONAL_KEYS, 'toolBusyMs'] as const
 
@@ -36,7 +36,7 @@ function tallyTableOf(value: unknown): Record<string, ActivityTally> | undefined
     const n = optionalNumOf(entry?.n)
     const last = optionalNumOf(entry?.last)
     if (n === undefined || last === undefined) continue
-    table[key] = { n, last }
+    table[key] = {n, last}
   }
   return Object.keys(table).length > 0 ? table : undefined
 }
@@ -50,7 +50,7 @@ export function activityOf(value: unknown): ContextActivity | null {
   for (const key of Object.keys(rawDays)) {
     const entry = asRecord(rawDays[key])
     if (entry === null) continue
-    const day: ActivityDay = { tokens: numOf(entry.tokens), requests: numOf(entry.requests) }
+    const day: ActivityDay = {tokens: numOf(entry.tokens), requests: numOf(entry.requests)}
     const cost = usageOf(entry.cost)
     if (cost !== undefined) day.cost = cost
     for (const field of ['turns', 'toolCalls', 'toolsMs', 'wallMs'] as const) {
@@ -63,7 +63,7 @@ export function activityOf(value: unknown): ContextActivity | null {
     }
     days[key] = day
   }
-  return { days }
+  return {days}
 }
 
 export function currentOf(value: unknown): Snapshot['current'] | null {
@@ -100,13 +100,13 @@ export function timingOf(value: unknown): TimingTotals | undefined {
   const toolCalls = optionalNumOf(data.toolCalls)
   const rawTools = asRecord(data.tools)
   if (wallMs === undefined || ttftMs === undefined || genMs === undefined || calls === undefined || toolsMs === undefined || toolCalls === undefined || rawTools === null) return undefined
-  const timing: TimingTotals = { wallMs, ttftMs, genMs, calls, toolsMs, toolCalls, tools: {} }
+  const timing: TimingTotals = {wallMs, ttftMs, genMs, calls, toolsMs, toolCalls, tools: {}}
   for (const key of Object.keys(rawTools)) {
     const entry = asRecord(rawTools[key])
     const toolCallCount = optionalNumOf(entry?.calls)
     const ms = optionalNumOf(entry?.ms)
     if (toolCallCount === undefined || ms === undefined) continue
-    timing.tools[key] = { calls: toolCallCount, ms }
+    timing.tools[key] = {calls: toolCallCount, ms}
   }
   for (const field of TIMING_OPTIONAL) {
     const figure = optionalNumOf(data[field])
@@ -126,7 +126,7 @@ function timingDayOf(value: unknown): TimingDay | null {
   const toolBusyMs = optionalNumOf(data.toolBusyMs)
   const toolCalls = optionalNumOf(data.toolCalls)
   if (wallMs === undefined || ttftMs === undefined || genMs === undefined || calls === undefined || toolsMs === undefined || toolBusyMs === undefined || toolCalls === undefined) return null
-  const day: TimingDay = { wallMs, ttftMs, genMs, calls, toolsMs, toolBusyMs, toolCalls }
+  const day: TimingDay = {wallMs, ttftMs, genMs, calls, toolsMs, toolBusyMs, toolCalls}
   for (const field of TIMING_OPTIONAL_KEYS) {
     const figure = optionalNumOf(data[field])
     if (figure !== undefined) day[field] = figure

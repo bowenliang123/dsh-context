@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 import assert from 'node:assert/strict'
-import { beforeEach, describe, test } from 'vitest'
-import type { ClientCtx } from '../../src/client/dshFaces'
-import { installFallbackStyles, registerStyleSheet } from '../../src/client/styleSheets'
+import {beforeEach, describe, test} from 'vitest'
+import type {ClientCtx} from '../../src/client/dshFaces'
+import {installFallbackStyles, registerStyleSheet} from '../../src/client/styleSheets'
 
 function ctxReturningModules(face: unknown): ClientCtx {
-  return { get: (name: string) => (name === 'modules' ? face : undefined) } as unknown as ClientCtx
+  return {get: (name: string) => (name === 'modules' ? face : undefined)} as unknown as ClientCtx
 }
 
 function countTags(tagId: string): number {
@@ -23,7 +23,7 @@ describe('client fallback styles', () => {
     const ctx = {
       get(name: string) {
         calls.push(name)
-        return { subscribeModules: () => () => {}, activeRecords: () => [] }
+        return {subscribeModules: () => () => {}, activeRecords: () => []}
       },
     } as unknown as ClientCtx
     installFallbackStyles(ctx)
@@ -46,8 +46,8 @@ describe('client fallback styles', () => {
     assert.equal(tagA.textContent, '.fb-a{color:red}')
 
     installFallbackStyles(ctxReturningModules(null))
-    installFallbackStyles(ctxReturningModules({ subscribeModules: () => () => {} }))
-    installFallbackStyles(ctxReturningModules({ subscribeModules: 'not-fn', activeRecords: () => [] }))
+    installFallbackStyles(ctxReturningModules({subscribeModules: () => () => {}}))
+    installFallbackStyles(ctxReturningModules({subscribeModules: 'not-fn', activeRecords: () => []}))
     assert.equal(countTags(idA), 1, 'partial or absent faces never duplicate tags')
     assert.equal(countTags(idB), 1)
   })

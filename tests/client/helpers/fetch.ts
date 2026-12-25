@@ -1,4 +1,4 @@
-import { vi } from 'vitest'
+import {vi} from 'vitest'
 
 export interface FetchCall {
   url: string
@@ -21,27 +21,27 @@ interface JsonReply<T = unknown> {
 }
 
 export function jsonReply<T>(envelope: T, status = 200): JsonReply<T> {
-  return { ok: status === 200, status, json: async () => envelope }
+  return {ok: status === 200, status, json: async () => envelope}
 }
 
-export function valueReply<T>(value: T): JsonReply<{ ok: true; value: T }> {
-  return jsonReply({ ok: true, value })
+export function valueReply<T>(value: T): JsonReply<{ok: true; value: T}> {
+  return jsonReply({ok: true, value})
 }
 
 export function failureReply(status: number, body: unknown = null): JsonReply {
-  return { ok: false, status, json: async () => body }
+  return {ok: false, status, json: async () => body}
 }
 
 export function stubFetch(handler: FetchHandler): FetchCall[] {
   const calls: FetchCall[] = []
-  vi.stubGlobal('fetch', async (input: unknown, init?: { body?: string; method?: string; signal?: AbortSignal }) => {
+  vi.stubGlobal('fetch', async (input: unknown, init?: {body?: string; method?: string; signal?: AbortSignal}) => {
     const raw = init?.body
     const call: FetchCall = {
       url: String(input),
       method: init?.method,
       raw,
       body: raw === undefined ? {} : (JSON.parse(raw) as Record<string, unknown>),
-      ...(init?.signal === undefined ? {} : { signal: init.signal }),
+      ...(init?.signal === undefined ? {} : {signal: init.signal}),
     }
     calls.push(call)
     return handler(call, calls.length - 1)

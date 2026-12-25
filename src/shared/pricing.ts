@@ -1,7 +1,7 @@
-import { asRecord } from './decode'
-import { bareModelOf, familyVendorOf, isSubscriptionPlanProvider, labOf, lowerModelId, normalizeModelId, orgOf, suffixKeys } from './priceIdentity'
-import { deepSeekFamilyOf, modelsDevProviderOf } from './providers'
-import type { SessionCostUsage } from './types'
+import {asRecord} from './decode'
+import {bareModelOf, familyVendorOf, isSubscriptionPlanProvider, labOf, lowerModelId, normalizeModelId, orgOf, suffixKeys} from './priceIdentity'
+import {deepSeekFamilyOf, modelsDevProviderOf} from './providers'
+import type {SessionCostUsage} from './types'
 
 function numOf(value: unknown): number {
   return typeof value === 'number' && Number.isFinite(value) ? value : 0
@@ -36,7 +36,7 @@ interface PriceCandidate {
 
 type PriceMissReason = 'book-unavailable' | 'model-unknown' | 'ambiguous' | 'no-entry'
 
-export type PriceMiss = { reason: 'ambiguous'; candidates: number } | { reason: 'book-unavailable' | 'model-unknown' | 'no-entry' }
+export type PriceMiss = {reason: 'ambiguous'; candidates: number} | {reason: 'book-unavailable' | 'model-unknown' | 'no-entry'}
 
 export interface PriceFace {
   pid: string
@@ -47,7 +47,7 @@ export interface PriceFace {
   canonical?: string
 }
 
-type PriceResolution = { kind: 'priced'; face: PriceFace } | { kind: 'unpriced'; miss: PriceMiss }
+type PriceResolution = {kind: 'priced'; face: PriceFace} | {kind: 'unpriced'; miss: PriceMiss}
 
 interface Branch {
   pid: string
@@ -60,7 +60,7 @@ export interface ModelBook {
   canonicalIds: Record<string, Record<string, string>>
 }
 
-type PriceLookup = { provider: string; model: string; face: PriceFace; miss?: undefined } | { provider: string; model: string; face: null; miss: PriceMiss }
+type PriceLookup = {provider: string; model: string; face: PriceFace; miss?: undefined} | {provider: string; model: string; face: null; miss: PriceMiss}
 
 export function toCurrency(usd: number, currency: CostCurrency): number {
   return currency === 'cny' ? usd / USD_PER_CNY : usd
@@ -76,7 +76,7 @@ function rateOfEntry(value: unknown): PriceTriple | null {
   if (v === null || typeof v !== 'object') return null
   const r = v as Record<string, unknown>
   const num = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x)
-  return num(r.hit) && num(r.miss) && num(r.write) && num(r.out) ? { hit: r.hit, miss: r.miss, write: r.write, out: r.out } : null
+  return num(r.hit) && num(r.miss) && num(r.write) && num(r.out) ? {hit: r.hit, miss: r.miss, write: r.write, out: r.out} : null
 }
 
 function unsafeKey(id: string): boolean {
@@ -110,7 +110,7 @@ function candidateOf(branch: Branch, mid: string): PriceCandidate | null {
   if (rateOfEntry(rate) === null) return null
   const canonical = canonicalOf(branch, mid)
   const lab = canonical === undefined ? undefined : labOf(canonical)
-  return { pid: branch.pid, mid, rate, ...(canonical === undefined ? {} : { canonical }), ...(lab === undefined ? {} : { lab }) }
+  return {pid: branch.pid, mid, rate, ...(canonical === undefined ? {} : {canonical}), ...(lab === undefined ? {} : {lab})}
 }
 
 function memoOf<K, V>(store: WeakMap<ModelBook, Map<K, V>>, book: ModelBook): Map<K, V> {
@@ -139,18 +139,18 @@ function multiVendorOf(book: ModelBook, branch: Branch): boolean {
   return multiVendor
 }
 
-type CandidatePick = { kind: 'hit'; candidate: PriceCandidate } | { kind: 'ambiguous'; count: number } | { kind: 'miss' }
+type CandidatePick = {kind: 'hit'; candidate: PriceCandidate} | {kind: 'ambiguous'; count: number} | {kind: 'miss'}
 
 function pickCandidates(candidates: readonly PriceCandidate[]): CandidatePick {
-  if (candidates.length === 0) return { kind: 'miss' }
+  if (candidates.length === 0) return {kind: 'miss'}
   const first = candidates[0]
-  return candidates.every(candidate => sameRate(candidate.rate, first.rate)) ? { kind: 'hit', candidate: first } : { kind: 'ambiguous', count: candidates.length }
+  return candidates.every(candidate => sameRate(candidate.rate, first.rate)) ? {kind: 'hit', candidate: first} : {kind: 'ambiguous', count: candidates.length}
 }
 
-type BranchLookup = { kind: 'hit'; face: PriceFace } | { kind: 'ambiguous'; count: number } | { kind: 'miss' }
+type BranchLookup = {kind: 'hit'; face: PriceFace} | {kind: 'ambiguous'; count: number} | {kind: 'miss'}
 
 function faceOf(candidate: PriceCandidate, via: PriceVia, confidence: PriceConfidence): PriceFace {
-  return { pid: candidate.pid, mid: candidate.mid, rate: candidate.rate, via, confidence, ...(candidate.canonical === undefined ? {} : { canonical: candidate.canonical }) }
+  return {pid: candidate.pid, mid: candidate.mid, rate: candidate.rate, via, confidence, ...(candidate.canonical === undefined ? {} : {canonical: candidate.canonical})}
 }
 
 function collectBranch(branch: Branch, match: (mid: string) => boolean): PriceCandidate[] {
@@ -170,19 +170,19 @@ function hasSuffixKey(mid: string, key: string): boolean {
 function lookupBranch(branch: Branch, model: string): BranchLookup {
   const lower = lowerModelId(model)
   const normalized = normalizeModelId(model)
-  const stages: ReadonlyArray<{ match: (mid: string) => boolean; via: PriceVia; confidence: PriceConfidence }> = [
-    { match: mid => lowerModelId(mid) === lower, via: 'direct', confidence: 'high' },
-    { match: mid => hasSuffixKey(lowerModelId(mid), lower), via: 'branch-suffix', confidence: 'high' },
-    { match: mid => normalizeModelId(mid) === normalized, via: 'branch-normalized', confidence: 'medium' },
-    { match: mid => hasSuffixKey(normalizeModelId(mid), normalized), via: 'branch-normalized', confidence: 'medium' },
+  const stages: ReadonlyArray<{match: (mid: string) => boolean; via: PriceVia; confidence: PriceConfidence}> = [
+    {match: mid => lowerModelId(mid) === lower, via: 'direct', confidence: 'high'},
+    {match: mid => hasSuffixKey(lowerModelId(mid), lower), via: 'branch-suffix', confidence: 'high'},
+    {match: mid => normalizeModelId(mid) === normalized, via: 'branch-normalized', confidence: 'medium'},
+    {match: mid => hasSuffixKey(normalizeModelId(mid), normalized), via: 'branch-normalized', confidence: 'medium'},
   ]
   for (const stage of stages) {
     const picked = pickCandidates(collectBranch(branch, stage.match))
     if (picked.kind === 'miss') continue
     if (picked.kind === 'ambiguous') return picked
-    return { kind: 'hit', face: faceOf(picked.candidate, stage.via, stage.confidence) }
+    return {kind: 'hit', face: faceOf(picked.candidate, stage.via, stage.confidence)}
   }
-  return { kind: 'miss' }
+  return {kind: 'miss'}
 }
 
 function lookupModel(branch: Branch, model: string): BranchLookup {
@@ -230,33 +230,33 @@ function labHint(model: string, labs: ReadonlySet<string>): string | undefined {
   return vendor !== undefined && labs.has(vendor) ? vendor : undefined
 }
 
-function routedBranch(book: ModelBook, provider: string): { branch: Branch; aliased: boolean } | null {
+function routedBranch(book: ModelBook, provider: string): {branch: Branch; aliased: boolean} | null {
   const exact = branchOf(book, provider)
-  if (exact !== null) return { branch: exact, aliased: false }
+  if (exact !== null) return {branch: exact, aliased: false}
   const alias = modelsDevProviderOf(provider)
   if (alias === provider) return null
   const target = branchOf(book, alias)
-  return target === null ? null : { branch: target, aliased: true }
+  return target === null ? null : {branch: target, aliased: true}
 }
 
 function makerLookup(book: ModelBook, lab: string, model: string): BranchLookup {
   const branch = branchOf(book, lab)
-  return branch === null ? { kind: 'miss' } : lookupModel(branch, model)
+  return branch === null ? {kind: 'miss'} : lookupModel(branch, model)
 }
 
 function priced(face: PriceFace): PriceResolution {
-  return { kind: 'priced', face }
+  return {kind: 'priced', face}
 }
 
 function unpriced(reason: Exclude<PriceMissReason, 'ambiguous'>): PriceResolution {
-  return { kind: 'unpriced', miss: { reason } }
+  return {kind: 'unpriced', miss: {reason}}
 }
 
 function ambiguous(count: number): PriceResolution {
-  return { kind: 'unpriced', miss: { reason: 'ambiguous', candidates: count } }
+  return {kind: 'unpriced', miss: {reason: 'ambiguous', candidates: count}}
 }
 
-const DEEPSEEK_FAMILY_TARGETS = { flash: ['deepseek-flash', 'deepseek-v4-flash'], pro: ['deepseek-v4-pro'] } as const
+const DEEPSEEK_FAMILY_TARGETS = {flash: ['deepseek-flash', 'deepseek-v4-flash'], pro: ['deepseek-v4-pro']} as const
 
 function deepSeekFamilyPriceOf(book: ModelBook, model: string): PriceResolution | null {
   const family = deepSeekFamilyOf(model)
@@ -265,7 +265,7 @@ function deepSeekFamilyPriceOf(book: ModelBook, model: string): PriceResolution 
   if (branch === null) return null
   for (const target of DEEPSEEK_FAMILY_TARGETS[family]) {
     const match = lookupModel(branch, target)
-    if (match.kind === 'hit') return priced({ ...match.face, via: 'deepseek-family', confidence: 'low' })
+    if (match.kind === 'hit') return priced({...match.face, via: 'deepseek-family', confidence: 'low'})
   }
   return null
 }
@@ -292,7 +292,7 @@ function resolvePriceOf(book: ModelBook, provider: string, model: string): Price
   const routed = routedBranch(book, provider)
   if (routed !== null) {
     const match = lookupModel(routed.branch, model)
-    if (match.kind === 'hit') return priced(routed.aliased ? { ...match.face, via: 'provider-alias' } : match.face)
+    if (match.kind === 'hit') return priced(routed.aliased ? {...match.face, via: 'provider-alias'} : match.face)
     if (match.kind === 'ambiguous') return ambiguous(match.count)
     if (!multiVendorOf(book, routed.branch)) return unpriced('model-unknown')
   }
@@ -301,7 +301,7 @@ function resolvePriceOf(book: ModelBook, provider: string, model: string): Price
     const branch = branchOf(book, org)
     if (branch !== null) {
       const match = lookupBranch(branch, bareModelOf(model))
-      if (match.kind === 'hit') return priced({ ...match.face, via: 'org-branch', confidence: 'high' })
+      if (match.kind === 'hit') return priced({...match.face, via: 'org-branch', confidence: 'high'})
       if (match.kind === 'ambiguous') return ambiguous(match.count)
     }
   }
@@ -310,13 +310,13 @@ function resolvePriceOf(book: ModelBook, provider: string, model: string): Price
   if (labs.size === 1) {
     const lab = [...labs][0]
     const match = makerLookup(book, lab, model)
-    if (match.kind === 'hit') return priced({ ...match.face, via: 'canonical-maker', confidence: 'high' })
+    if (match.kind === 'hit') return priced({...match.face, via: 'canonical-maker', confidence: 'high'})
     if (match.kind === 'ambiguous') return ambiguous(match.count)
   } else if (labs.size > 1) {
     const hint = labHint(model, labs)
     if (hint === undefined) return ambiguous(candidates.length)
     const match = makerLookup(book, hint, model)
-    if (match.kind === 'hit') return priced({ ...match.face, via: 'canonical-maker', confidence: 'high' })
+    if (match.kind === 'hit') return priced({...match.face, via: 'canonical-maker', confidence: 'high'})
     return ambiguous(match.kind === 'ambiguous' ? match.count : candidates.length)
   } else {
     const vendor = familyVendorOf(model)
@@ -324,7 +324,7 @@ function resolvePriceOf(book: ModelBook, provider: string, model: string): Price
       const branch = branchOf(book, vendor)
       if (branch !== null) {
         const match = lookupModel(branch, model)
-        if (match.kind === 'hit') return priced({ ...match.face, via: 'family', confidence: 'medium' })
+        if (match.kind === 'hit') return priced({...match.face, via: 'family', confidence: 'medium'})
         if (match.kind === 'ambiguous') return ambiguous(match.count)
       }
     }
@@ -352,7 +352,7 @@ export function priceLookupsOf(usage: SessionCostUsage | null | undefined, book:
     if (models === null) continue
     for (const model of Object.keys(models)) {
       const resolution = priceResolutionOf(book, provider, model)
-      lookups.push(resolution.kind === 'priced' ? { provider, model, face: resolution.face } : { provider, model, face: null, miss: resolution.miss })
+      lookups.push(resolution.kind === 'priced' ? {provider, model, face: resolution.face} : {provider, model, face: null, miss: resolution.miss})
     }
   }
   return lookups
@@ -396,7 +396,7 @@ function mergeInto(out: SessionCostUsage, usage: SessionCostUsage | null | undef
       for (const period of ['peak', 'off'] as const) {
         const bucket = asRecord(periods[period])
         if (bucket === null || Array.isArray(bucket)) continue
-        const prev = target[period] ?? { uncached: 0, cacheRead: 0, cacheWrite: 0, output: 0 }
+        const prev = target[period] ?? {uncached: 0, cacheRead: 0, cacheWrite: 0, output: 0}
         target[period] = {
           uncached: prev.uncached + numOf(bucket.uncached),
           cacheRead: prev.cacheRead + numOf(bucket.cacheRead),
@@ -438,7 +438,7 @@ function eachPricedEntry(value: unknown, visit: (entry: PricedEntry) => void): b
       const cost = modelRecord !== null ? asRecord(modelRecord.cost) : null
       if (cost === null) continue
       const canonical = modelRecord?.['canonical_model_id']
-      visit({ provider, model, cost, canonical: typeof canonical === 'string' && canonical.length > 0 ? canonical : undefined })
+      visit({provider, model, cost, canonical: typeof canonical === 'string' && canonical.length > 0 ? canonical : undefined})
     }
   }
   return true
@@ -446,32 +446,32 @@ function eachPricedEntry(value: unknown, visit: (entry: PricedEntry) => void): b
 
 export function priceSourceOf(value: unknown): Record<string, unknown> | null {
   const providers = new Map<string, Record<string, unknown>>()
-  const walked = eachPricedEntry(value, ({ provider, model, cost, canonical }) => {
+  const walked = eachPricedEntry(value, ({provider, model, cost, canonical}) => {
     let models = providers.get(provider)
     if (models === undefined) {
       models = {}
       providers.set(provider, models)
     }
-    models[model] = { cost: { ...cost }, ...(canonical === undefined ? {} : { canonical_model_id: canonical }) }
+    models[model] = {cost: {...cost}, ...(canonical === undefined ? {} : {canonical_model_id: canonical})}
   })
   if (!walked) return null
   const out: Record<string, unknown> = {}
-  for (const [provider, models] of providers) out[provider] = { models }
+  for (const [provider, models] of providers) out[provider] = {models}
   return out
 }
 
 export function pricesBookOf(value: unknown): ModelBook | null {
   const prices: ModelPrices = {}
   const canonicalIds: Record<string, Record<string, string>> = {}
-  const walked = eachPricedEntry(value, ({ provider, model, cost, canonical: canonicalId }) => {
+  const walked = eachPricedEntry(value, ({provider, model, cost, canonical: canonicalId}) => {
     const miss = rateNum(cost.input)
     const out = rateNum(cost.output)
     if (miss === null || out === null) return
     const branch = prices[provider] ?? (prices[provider] = {})
-    branch[model] = { hit: rateNum(cost.cache_read) ?? miss, miss, write: rateNum(cost.cache_write) ?? miss, out }
+    branch[model] = {hit: rateNum(cost.cache_read) ?? miss, miss, write: rateNum(cost.cache_write) ?? miss, out}
     if (canonicalId !== undefined) (canonicalIds[provider] ??= {})[model] = canonicalId
   })
-  return walked ? { prices, canonicalIds } : null
+  return walked ? {prices, canonicalIds} : null
 }
 
 function rateNum(value: unknown): number | null {

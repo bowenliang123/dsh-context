@@ -1,13 +1,13 @@
-import type { Command } from '../../../src/client/commands'
-import { makeCommandPanel } from '../../../src/client/components/commandPanel'
-import { makeKit, query, queryAll, text, typeText } from '../helpers/kit'
+import type {Command} from '../../../src/client/commands'
+import {makeCommandPanel} from '../../../src/client/components/commandPanel'
+import {makeKit, query, queryAll, text, typeText} from '../helpers/kit'
 
 const kit = makeKit()
 export const Panel = makeCommandPanel(kit)
 export const T0 = 1700000000000
 
 export function cmd(seq: number, over: Partial<Command> = {}): Command {
-  return { seq, time: T0 + seq * 1000, tool: 'bash', cmd: 'git status', start: T0 + seq * 1000, end: T0 + seq * 1000 + 100, status: 'completed', err: false, ...over }
+  return {seq, time: T0 + seq * 1000, tool: 'bash', cmd: 'git status', start: T0 + seq * 1000, end: T0 + seq * 1000 + 100, status: 'completed', err: false, ...over}
 }
 
 export function rowTexts(container: ParentNode): string[] {

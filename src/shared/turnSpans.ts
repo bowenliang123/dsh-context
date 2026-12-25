@@ -1,7 +1,7 @@
-import type { ContextEventRecord, RequestRecord } from './types'
+import type {ContextEventRecord, RequestRecord} from './types'
 
 export function attachTurnSpans(events: readonly ContextEventRecord[], requests: readonly Pick<RequestRecord, 'seq' | 'turn' | 'step'>[]): ContextEventRecord[] {
-  const out = events.map(event => ({ ...event }))
+  const out = events.map(event => ({...event}))
   let ri = 0
   for (const event of out) {
     while (ri < requests.length && requests[ri].seq <= event.seq) ri++

@@ -1,6 +1,6 @@
-import type { ContextBreakdown, ContextPressure, ContextTimeline } from '../shared/types'
-import { anchoredParts, officialParts, type PartsPart } from './categories'
-import { reserveGeometry, type ContextReserve } from './reserve'
+import type {ContextBreakdown, ContextPressure, ContextTimeline} from '../shared/types'
+import {anchoredParts, officialParts, type PartsPart} from './categories'
+import {reserveGeometry, type ContextReserve} from './reserve'
 
 export interface Headline {
   tokens: number
@@ -29,5 +29,5 @@ export function headlineOf(data: ContextTimeline, pressure: ContextPressure | nu
   const pct = window !== undefined && window > 0 ? occupancyPercent(tokens, window) : null
   const parts = anchoredParts(officialParts(current, breakdown), occupancyTokens !== null && tokens > 0 ? tokens : null)
   const reserve = reserveGeometry(window, data.maxOutputTokens)
-  return { tokens, window, pct, parts, ...(reserve !== undefined ? { reserve } : {}) }
+  return {tokens, window, pct, parts, ...(reserve !== undefined ? {reserve} : {})}
 }

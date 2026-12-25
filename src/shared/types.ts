@@ -1,8 +1,8 @@
 import type {} from '@deepseek-ai/dsh-session-projection'
 import type {} from '@deepseek-ai/dsh-session-projection/types'
-import type { ActivityState } from '../host/activity'
-import type { TimelineState } from '../host/foldState'
-import type { HeadersState } from '../host/headers'
+import type {ActivityState} from '../host/activity'
+import type {TimelineState} from '../host/foldState'
+import type {HeadersState} from '../host/headers'
 
 declare module '@deepseek-ai/dsh-session-projection/types' {
   interface SessionProjectionMap {
@@ -142,7 +142,7 @@ export interface FleetDelegation {
 export interface FleetDetail {
   descriptor?: FleetDescriptor
   initialPrompt?: string
-  lastReply?: { time: number; text: string }
+  lastReply?: {time: number; text: string}
   roster?: FleetMemberInfo[]
   delegations?: FleetDelegation[]
   messages: FleetMessage[]
@@ -243,7 +243,7 @@ export interface SurfaceNodeWindow {
 
 export interface Snapshot extends SurfaceNodeWindow {
   ok: boolean
-  unsupported?: { current: string; minimum: string }
+  unsupported?: {current: string; minimum: string}
   model?: string
   provider?: string
   reasoningEffort?: string
@@ -409,7 +409,7 @@ export interface FileOpRecord {
   removed: number
   detail?: string
   hits?: number
-  read?: { start: number; count: number } | { count: number; est: true }
+  read?: {start: number; count: number} | {count: number; est: true}
   parent?: number
   program?: string
   pattern?: true
@@ -459,7 +459,7 @@ export const TIMING_OPTIONAL_KEYS = ['reasoningMs', 'reasoningBlocks', 'textMs',
 
 export type TimingOptionalKey = (typeof TIMING_OPTIONAL_KEYS)[number]
 
-type TimingOptionalFigures = { [K in TimingOptionalKey]?: number }
+type TimingOptionalFigures = {[K in TimingOptionalKey]?: number}
 
 export type TimingTotals = TimingOptionalFigures & {
   wallMs: number
@@ -472,7 +472,7 @@ export type TimingTotals = TimingOptionalFigures & {
   tools: Record<string, ToolTimingTotals>
 }
 
-export type TimingDay = Omit<TimingTotals, 'tools' | 'toolBusyMs'> & { toolBusyMs: number }
+export type TimingDay = Omit<TimingTotals, 'tools' | 'toolBusyMs'> & {toolBusyMs: number}
 
 export interface CostModelUsage {
   peak?: CostBucketTotals
@@ -480,7 +480,7 @@ export interface CostModelUsage {
 }
 
 export interface SessionCostUsage {
-  [provider: string]: { [model: string]: CostModelUsage }
+  [provider: string]: {[model: string]: CostModelUsage}
 }
 
 export interface SurfaceNode {
@@ -594,8 +594,8 @@ export interface ContextHeaders {
 
 export interface HeaderEpochContent {
   system?: string
-  systemBlocks?: Array<{ text: string }>
-  tools: Array<{ name: string; description?: string; schema?: unknown }>
+  systemBlocks?: Array<{text: string}>
+  tools: Array<{name: string; description?: string; schema?: unknown}>
 }
 
 export interface PlatformBalanceEntry {
@@ -643,12 +643,12 @@ export type OverviewSort = 'recent' | 'tokens' | 'context'
 
 export type OverviewTallyField = 'skills' | 'tools' | 'cmds'
 
-export type OverviewRange = 'today' | '7d' | '30d' | { start: number; end: number }
+export type OverviewRange = 'today' | '7d' | '30d' | {start: number; end: number}
 
 export interface OverviewScope {
   range?: OverviewRange
   day?: string | null
-  calendar?: { from: string; to: string }
+  calendar?: {from: string; to: string}
   coverage?: OverviewCoverage
   group?: string | null
   query?: string

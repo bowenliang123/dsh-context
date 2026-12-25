@@ -1,4 +1,4 @@
-import { Fragment, memo, type ReactElement } from 'react'
+import {Fragment, memo, type ReactElement} from 'react'
 
 interface MetricCurveProps {
   width: number

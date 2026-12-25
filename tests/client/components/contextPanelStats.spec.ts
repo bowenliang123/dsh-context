@@ -1,14 +1,14 @@
 // @vitest-environment jsdom
 import assert from 'node:assert/strict'
-import { useModalLayer } from '@deepseek-ai/dsh-client-ui-primitives'
-import { act, createElement as h, Fragment, useRef, type ReactElement } from 'react'
-import { describe, test } from 'vitest'
-import { subagentListOf } from '../../../src/client/agentTree'
-import { makeContextSection } from '../../../src/client/components/contextPanel'
-import { panelTallyOf } from '../../../src/client/components/contextPanelStats'
-import type { ContextTimeline, RequestRecord } from '../../../src/shared/types'
-import { FakeSessions } from '../helpers/agentGraphFixtures'
-import { TestClientCtx, asClientCtx } from '../helpers/harness'
+import {useModalLayer} from '@deepseek-ai/dsh-client-ui-primitives'
+import {act, createElement as h, Fragment, useRef, type ReactElement} from 'react'
+import {describe, test} from 'vitest'
+import {subagentListOf} from '../../../src/client/agentTree'
+import {makeContextSection} from '../../../src/client/components/contextPanel'
+import {panelTallyOf} from '../../../src/client/components/contextPanelStats'
+import type {ContextTimeline, RequestRecord} from '../../../src/shared/types'
+import {FakeSessions} from '../helpers/agentGraphFixtures'
+import {TestClientCtx, asClientCtx} from '../helpers/harness'
 import {
   assertElementCount,
   assertElementText,
@@ -30,7 +30,7 @@ import {
 } from '../helpers/kit'
 
 function request(): RequestRecord {
-  return { seq: 1, turn: 1, step: 1, time: 1, total: 1200, system: 100, tools: 200, user: 300, inject: 50, assistant: 400, tool: 150 }
+  return {seq: 1, turn: 1, step: 1, time: 1, total: 1200, system: 100, tools: 200, user: 300, inject: 50, assistant: 400, tool: 150}
 }
 
 function head(over: Partial<ContextTimeline> = {}): ContextTimeline {
@@ -38,15 +38,15 @@ function head(over: Partial<ContextTimeline> = {}): ContextTimeline {
     ok: true,
     contextWindow: 128000,
     toolCalls: 35,
-    commandStats: { runs: 27, failed: 0, ms: 0, bg: 0 },
-    counts: { turns: 1, steps: 1, injects: 0, compactions: 0, prunes: 0, skills: 6 },
-    current: { system: 100, tools: 200, user: 300, inject: 50, skill: 0, assistant: 400, tool: 150, total: 1200 },
+    commandStats: {runs: 27, failed: 0, ms: 0, bg: 0},
+    counts: {turns: 1, steps: 1, injects: 0, compactions: 0, prunes: 0, skills: 6},
+    current: {system: 100, tools: 200, user: 300, inject: 50, skill: 0, assistant: 400, tool: 150, total: 1200},
     requests: [request()],
     events: [],
     nodes: [],
     droppedNodes: 0,
     archive: [],
-    last: { seq: 1, total: 1200 },
+    last: {seq: 1, total: 1200},
     ...over,
   }
 }
@@ -55,11 +55,11 @@ function projectionsOf(data: ContextTimeline) {
   return (key: string): unknown => (key === 'contextTimeline' ? data : undefined)
 }
 
-async function mountPanel(data: ContextTimeline, face = new FakeSessions({ s1: { running: true, updatedAt: 100 } }), docked = false) {
-  const ctx = new TestClientCtx({ services: { sessions: face } })
+async function mountPanel(data: ContextTimeline, face = new FakeSessions({s1: {running: true, updatedAt: 100}}), docked = false) {
+  const ctx = new TestClientCtx({services: {sessions: face}})
   const Section = makeContextSection(asClientCtx(ctx), makeKit('en'))
-  const view = h(Section, { sessionId: 's1', useProjection: projectionsOf(data) })
-  const mounted = await mount(docked ? h('aside', { 'data-session-panel': 'docked' }, view) : view)
+  const view = h(Section, {sessionId: 's1', useProjection: projectionsOf(data)})
+  const mounted = await mount(docked ? h('aside', {'data-session-panel': 'docked'}, view) : view)
   await flush()
   return mounted
 }
@@ -81,12 +81,12 @@ async function settleTip(): Promise<void> {
 function ForegroundModal(): ReactElement {
   const ref = useRef<HTMLDivElement | null>(null)
   useModalLayer(ref, true, () => {})
-  return h('div', { ref, role: 'dialog', 'aria-modal': true })
+  return h('div', {ref, role: 'dialog', 'aria-modal': true})
 }
 
 describe('Session panel stat previews', () => {
   test('ranks tools and commands by full-session invocations and replaces native titles', async () => {
-    const m = await mountPanel(head({ toolCalls: 35, toolTally: { read: 12, pwsh: 8, grep: 8, edit: 4, write: 2, glob: 1 }, programTally: { git: 9, pnpm: 7, node: 5, pwsh: 3, python: 2, rg: 1 } }))
+    const m = await mountPanel(head({toolCalls: 35, toolTally: {read: 12, pwsh: 8, grep: 8, edit: 4, write: 2, glob: 1}, programTally: {git: 9, pnpm: 7, node: 5, pwsh: 3, python: 2, rg: 1}}))
     const stats = statsOf(m.container)
     const tips = tipsOf()
     assert.equal(stats.length, 4)
@@ -112,7 +112,7 @@ describe('Session panel stat previews', () => {
       pointerReached = true
     }
     document.addEventListener('pointerdown', onPointerDown)
-    const pointer = new PointerEvent('pointerdown', { bubbles: true, cancelable: true })
+    const pointer = new PointerEvent('pointerdown', {bubbles: true, cancelable: true})
     await act(async () => {
       tips[0].dispatchEvent(pointer)
     })
@@ -139,10 +139,10 @@ describe('Session panel stat previews', () => {
     await hover(stats[1])
     await keydown('Tab', stats[0])
     assert.ok(tips[1].classList.contains('lc-bar-tip-on'))
-    const escape = await press(stats[0], { key: 'Escape' })
+    const escape = await press(stats[0], {key: 'Escape'})
     assert.equal(escape.ev.defaultPrevented, true, 'the Session overlay leaves a handled Escape alone')
     assert.equal(escape.reachedDocument, false, 'the tooltip consumes Escape before the Session overlay')
-    const secondEscape = await press(stats[0], { key: 'Escape' })
+    const secondEscape = await press(stats[0], {key: 'Escape'})
     assert.equal(secondEscape.ev.defaultPrevented, false, 'a hidden tooltip leaves the next Escape untouched')
     assert.equal(secondEscape.reachedDocument, true, 'the next Escape can dismiss the Session overlay')
     assert.equal(tips[1].classList.contains('lc-bar-tip-on'), false)
@@ -155,18 +155,18 @@ describe('Session panel stat previews', () => {
   })
 
   test('aligns all four previews with the top of the chart plot', async () => {
-    const data = head({ requests: [request(), { ...request(), seq: 2, step: 2 }], last: { seq: 2, total: 1200 } })
+    const data = head({requests: [request(), {...request(), seq: 2, step: 2}], last: {seq: 2, total: 1200}})
     const m = await mountPanel(data, undefined, true)
     const panel = query(m.container, 'aside')
-    Object.defineProperty(panel, 'getBoundingClientRect', { configurable: true, value: () => domRect(800, 0, 360, 700) })
+    Object.defineProperty(panel, 'getBoundingClientRect', {configurable: true, value: () => domRect(800, 0, 360, 700)})
     const plot = query(m.container, '.lc-psec-plot')
-    Object.defineProperty(plot, 'getBoundingClientRect', { configurable: true, value: () => domRect(820, 300, 336, 52) })
+    Object.defineProperty(plot, 'getBoundingClientRect', {configurable: true, value: () => domRect(820, 300, 336, 52)})
     const stats = statsOf(m.container)
-    for (const stat of stats) Object.defineProperty(stat, 'getBoundingClientRect', { configurable: true, value: () => domRect(820, 380, 60, 18) })
+    for (const stat of stats) Object.defineProperty(stat, 'getBoundingClientRect', {configurable: true, value: () => domRect(820, 380, 60, 18)})
     const tips = tipsOf()
     for (const tip of tips) {
-      Object.defineProperty(tip, 'offsetWidth', { configurable: true, get: () => 200 })
-      Object.defineProperty(tip, 'offsetHeight', { configurable: true, get: () => 80 })
+      Object.defineProperty(tip, 'offsetWidth', {configurable: true, get: () => 200})
+      Object.defineProperty(tip, 'offsetHeight', {configurable: true, get: () => 80})
     }
     for (const index of [0, 1, 2, 3]) {
       await hover(stats[index])
@@ -178,16 +178,16 @@ describe('Session panel stat previews', () => {
 
   test('lists newest skills first and prioritizes running agents before recent idle agents', async () => {
     const face = new FakeSessions({
-      s1: { running: true, updatedAt: 100 },
-      idleNew: { parentId: 's1', origin: 'subagent', running: false, updatedAt: 50, title: 'Idle newer' },
-      runOld: { parentId: 's1', origin: 'subagent', running: true, updatedAt: 10, projectionValues: { subagent: { mode: 'continuable', label: 'Busy first' } } },
-      runNew: { parentId: 's1', origin: 'subagent', running: true, updatedAt: 20, title: 'Busy newer' },
-      idleOld: { parentId: 's1', origin: 'subagent', running: false, updatedAt: 5, displayTitle: 'Idle older' },
-      idleLast: { parentId: 's1', origin: 'subagent', running: false, updatedAt: 4, title: 'Idle last' },
-      extra: { parentId: 's1', origin: 'subagent', running: false, updatedAt: 3, title: 'Extra agent' },
-      side: { parentId: 's1', origin: 'side', running: true, updatedAt: 200, title: 'Side conversation' },
+      s1: {running: true, updatedAt: 100},
+      idleNew: {parentId: 's1', origin: 'subagent', running: false, updatedAt: 50, title: 'Idle newer'},
+      runOld: {parentId: 's1', origin: 'subagent', running: true, updatedAt: 10, projectionValues: {subagent: {mode: 'continuable', label: 'Busy first'}}},
+      runNew: {parentId: 's1', origin: 'subagent', running: true, updatedAt: 20, title: 'Busy newer'},
+      idleOld: {parentId: 's1', origin: 'subagent', running: false, updatedAt: 5, displayTitle: 'Idle older'},
+      idleLast: {parentId: 's1', origin: 'subagent', running: false, updatedAt: 4, title: 'Idle last'},
+      extra: {parentId: 's1', origin: 'subagent', running: false, updatedAt: 3, title: 'Extra agent'},
+      side: {parentId: 's1', origin: 'side', running: true, updatedAt: 200, title: 'Side conversation'},
     })
-    const m = await mountPanel(head({ skillNames: ['alpha', 'beta', 'gamma', 'delta', 'epsilon', 'zeta'] }), face)
+    const m = await mountPanel(head({skillNames: ['alpha', 'beta', 'gamma', 'delta', 'epsilon', 'zeta']}), face)
     const stats = statsOf(m.container)
     const tips = tipsOf()
     await hover(stats[2])
@@ -214,7 +214,7 @@ describe('Session panel stat previews', () => {
   })
 
   test('dismisses a hover-only preview before DSH and releases the next Escape', async () => {
-    const m = await mountPanel(head({ toolTally: { read: 12 } }))
+    const m = await mountPanel(head({toolTally: {read: 12}}))
     const stats = statsOf(m.container)
     const tip = tipsOf()[0]
     await hover(stats[0])
@@ -222,45 +222,45 @@ describe('Session panel stat previews', () => {
     await unhover(stats[0])
     await unhover(stats[0])
     await act(async () => {
-      document.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }))
+      document.dispatchEvent(new CompositionEvent('compositionstart', {bubbles: true}))
     })
-    const composingEscape = await press(document.body, { key: 'Escape' })
+    const composingEscape = await press(document.body, {key: 'Escape'})
     assert.equal(composingEscape.ev.defaultPrevented, false)
     assert.equal(composingEscape.reachedDocument, true)
     assert.ok(tip.classList.contains('lc-bar-tip-on'), 'IME composition retains ownership of Escape')
     await act(async () => {
-      document.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true }))
+      document.dispatchEvent(new CompositionEvent('compositionend', {bubbles: true}))
     })
     await act(async () => {
-      document.dispatchEvent(new KeyboardEvent('keyup', { key: 'Escape', bubbles: true }))
+      document.dispatchEvent(new KeyboardEvent('keyup', {key: 'Escape', bubbles: true}))
     })
-    const prevented = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
+    const prevented = new KeyboardEvent('keydown', {key: 'Escape', bubbles: true, cancelable: true})
     prevented.preventDefault()
     await act(async () => {
       document.body.dispatchEvent(prevented)
     })
     assert.ok(tip.classList.contains('lc-bar-tip-on'), 'an already-owned Escape is left alone')
-    const escape = await press(document.body, { key: 'Escape' })
+    const escape = await press(document.body, {key: 'Escape'})
     assert.equal(escape.ev.defaultPrevented, true)
     assert.equal(escape.reachedDocument, false)
     assert.equal(tip.classList.contains('lc-bar-tip-on'), false)
-    const secondEscape = await press(document.body, { key: 'Escape' })
+    const secondEscape = await press(document.body, {key: 'Escape'})
     assert.equal(secondEscape.ev.defaultPrevented, false)
     assert.equal(secondEscape.reachedDocument, true)
     await m.unmount()
   })
 
   test('leaves Escape to a foreground modal instead of dismissing the preview behind it', async () => {
-    const ctx = new TestClientCtx({ services: { sessions: new FakeSessions({ s1: { running: true, updatedAt: 100 } }) } })
+    const ctx = new TestClientCtx({services: {sessions: new FakeSessions({s1: {running: true, updatedAt: 100}})}})
     const Section = makeContextSection(asClientCtx(ctx), makeKit('en'))
     const m = await mount(
-      h(Fragment, null, h('aside', { 'data-session-panel': 'docked' }, h(Section, { sessionId: 's1', useProjection: projectionsOf(head({ toolTally: { read: 12 } })) })), h(ForegroundModal)),
+      h(Fragment, null, h('aside', {'data-session-panel': 'docked'}, h(Section, {sessionId: 's1', useProjection: projectionsOf(head({toolTally: {read: 12}}))})), h(ForegroundModal)),
     )
     await flush()
     const stat = statsOf(m.container)[0]
     const tip = tipsOf()[0]
     await hover(stat)
-    const escape = await press(document.body, { key: 'Escape' })
+    const escape = await press(document.body, {key: 'Escape'})
     assert.equal(escape.ev.defaultPrevented, true, 'the modal owns Escape')
     assert.equal(escape.reachedDocument, true)
     assert.ok(tip.classList.contains('lc-bar-tip-on'), 'the background preview stays open')
@@ -273,8 +273,8 @@ describe('Session panel stat previews', () => {
         toolCalls: 0,
         toolTally: undefined,
         programTally: undefined,
-        commandStats: { runs: 0, failed: 0, ms: 0, bg: 0 },
-        counts: { turns: 1, steps: 1, injects: 0, compactions: 0, prunes: 0, skills: 0 },
+        commandStats: {runs: 0, failed: 0, ms: 0, bg: 0},
+        counts: {turns: 1, steps: 1, injects: 0, compactions: 0, prunes: 0, skills: 0},
       }),
     )
     const stats = statsOf(m.container)
@@ -291,7 +291,7 @@ describe('Session panel stat previews', () => {
 
   test('counts PTC inner tools in one total and separates program runs and unrecoverable inner logs in the tooltip', async () => {
     const activeTip = (): HTMLElement => queryAll(document.body, '.lc-psec-stat-tip.lc-bar-tip-on')[0]
-    const m = await mountPanel(head({ toolCalls: 98, ptcRuns: 32, ptcInnerCalls: 98, toolTally: { glob: 9, read: 51, grep: 36, fl_bash: 2 } }))
+    const m = await mountPanel(head({toolCalls: 98, ptcRuns: 32, ptcInnerCalls: 98, toolTally: {glob: 9, read: 51, grep: 36, fl_bash: 2}}))
     const stats = statsOf(m.container)
     assert.equal(text(stats[0]), '98 Tools')
     assertElementCount(m.container, '.lc-psec-stat-warn', 0)
@@ -303,7 +303,7 @@ describe('Session panel stat previews', () => {
     await unhover(stats[0])
     await m.unmount()
 
-    const both = await mountPanel(head({ toolCalls: 98, ptcRuns: 32, ptcInnerCalls: 98, ptcIncomplete: true, toolTally: { read: 98 } }))
+    const both = await mountPanel(head({toolCalls: 98, ptcRuns: 32, ptcInnerCalls: 98, ptcIncomplete: true, toolTally: {read: 98}}))
     assertElementText(statsOf(both.container)[0], '.lc-psec-stat-warn', '!')
     await hover(statsOf(both.container)[0])
     assertElementTexts(activeTip(), '.lc-psec-stat-tip-notes span', ['32 program runs, 98 inner tool calls', 'Inner tool calls are not fully recorded in this log and cannot be fully reconstructed'])
@@ -311,13 +311,13 @@ describe('Session panel stat previews', () => {
     await unhover(statsOf(both.container)[0])
     await both.unmount()
 
-    const incompleteOnly = await mountPanel(head({ toolCalls: 5, toolTally: { run_code: 5 }, ptcRuns: 0, ptcIncomplete: true }))
+    const incompleteOnly = await mountPanel(head({toolCalls: 5, toolTally: {run_code: 5}, ptcRuns: 0, ptcIncomplete: true}))
     await hover(statsOf(incompleteOnly.container)[0])
     assertElementTexts(activeTip(), '.lc-psec-stat-tip-notes span', ['Inner tool calls are not fully recorded in this log and cannot be fully reconstructed'])
     await unhover(statsOf(incompleteOnly.container)[0])
     await incompleteOnly.unmount()
 
-    const fallback = await mountPanel(head({ toolCalls: undefined, toolTally: { read: 3 } }))
+    const fallback = await mountPanel(head({toolCalls: undefined, toolTally: {read: 3}}))
     assert.equal(text(statsOf(fallback.container)[0]), '3 Tools')
     await fallback.unmount()
   })
@@ -337,23 +337,17 @@ describe('Session panel stat previews', () => {
   })
 
   test('sorts tally ties by name and uses stable agent id tie breakers and labels', () => {
-    assert.deepEqual(panelTallyOf(undefined), { rows: [], rest: 0, total: 0 })
-    assert.deepEqual(panelTallyOf({ beta: 2, alpha: 2 }), {
+    assert.deepEqual(panelTallyOf(undefined), {rows: [], rest: 0, total: 0})
+    assert.deepEqual(panelTallyOf({beta: 2, alpha: 2}), {
       rows: [
-        { name: 'alpha', n: 2 },
-        { name: 'beta', n: 2 },
+        {name: 'alpha', n: 2},
+        {name: 'beta', n: 2},
       ],
       rest: 0,
       total: 4,
     })
     const rows = subagentListOf(
-      {
-        byId: {
-          root: { running: true, updatedAt: 0 },
-          b: { parentId: 'root', origin: 'subagent', running: false, updatedAt: 1 },
-          a: { parentId: 'root', origin: 'subagent', running: false, updatedAt: 1 },
-        },
-      },
+      {byId: {root: {running: true, updatedAt: 0}, b: {parentId: 'root', origin: 'subagent', running: false, updatedAt: 1}, a: {parentId: 'root', origin: 'subagent', running: false, updatedAt: 1}}},
       'root',
     )
     assert.deepEqual(

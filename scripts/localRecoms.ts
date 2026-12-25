@@ -1,6 +1,6 @@
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
-import { recomsOfPayload, type Recom } from '../src/shared/recoms'
+import {readFileSync} from 'node:fs'
+import {resolve} from 'node:path'
+import {recomsOfPayload, type Recom} from '../src/shared/recoms'
 
 export const LOCAL_RECOMS_ENV = 'DSH_CONTEXT_RECOMS_FILE'
 

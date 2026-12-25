@@ -1,4 +1,4 @@
-import type { ContextHeaders, HeaderRecord, SurfaceNode, SystemPromptNode } from './types'
+import type {ContextHeaders, HeaderRecord, SurfaceNode, SystemPromptNode} from './types'
 
 export interface Assembled {
   live: boolean
@@ -42,7 +42,7 @@ export function systemOf(systems: readonly SystemPromptNode[]): SystemPromptNode
     tokens += node.tokens
     if (node.tokens > 0) anchor = node
   }
-  return anchor === null ? null : { seq: anchor.seq, time: anchor.time, tokens }
+  return anchor === null ? null : {seq: anchor.seq, time: anchor.time, tokens}
 }
 
 export function pricedSystemsOf(systems: readonly SystemPromptNode[]): SystemPromptNode[] {
@@ -54,7 +54,7 @@ export function listedSystemsOf(systems: readonly SystemPromptNode[]): SystemPro
 }
 
 function headerSystemOf(header: HeaderRecord | null): SystemPromptNode | null {
-  return header?.systemTokens !== undefined ? { seq: header.seq, time: header.time, tokens: header.systemTokens } : null
+  return header?.systemTokens !== undefined ? {seq: header.seq, time: header.time, tokens: header.systemTokens} : null
 }
 
 export function systemAt(data: Pick<AssembleSource, 'systems'>, header: HeaderRecord | null, seq: number | null): SystemPromptNode | null {
@@ -84,5 +84,5 @@ export function assemble(data: AssembleSource, headers: ContextHeaders | null, s
   const listed = systemsAt(data, seq)
   const system = listed !== null ? systemOf(listed) : headerSystemOf(header)
   const systems = listed ?? (system !== null ? [system] : [])
-  return { live, header, system, systems, nodes, missingLive, approximate }
+  return {live, header, system, systems, nodes, missingLive, approximate}
 }

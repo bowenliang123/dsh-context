@@ -1,4 +1,4 @@
-import { isVerticalWheel, wheelDeltaPx } from './wheel'
+import {isVerticalWheel, wheelDeltaPx} from './wheel'
 
 export function containHorizontalOverscroll(el: HTMLElement): () => void {
   const onWheel = (e: WheelEvent): void => {
@@ -7,7 +7,7 @@ export function containHorizontalOverscroll(el: HTMLElement): () => void {
     const atEnd = e.deltaX > 0 && el.scrollLeft + el.clientWidth >= el.scrollWidth - 1
     if (atStart || atEnd) e.preventDefault()
   }
-  el.addEventListener('wheel', onWheel, { passive: false })
+  el.addEventListener('wheel', onWheel, {passive: false})
   return () => {
     el.removeEventListener('wheel', onWheel)
   }
@@ -32,7 +32,7 @@ export function wheelScrollHorizontally(el: HTMLElement, target: HTMLElement): (
     e.preventDefault()
     panByWheel(el, e, max)
   }
-  target.addEventListener('wheel', onWheel, { passive: false })
+  target.addEventListener('wheel', onWheel, {passive: false})
   return () => {
     target.removeEventListener('wheel', onWheel)
   }
@@ -48,7 +48,7 @@ export function wheelScrollVertically(el: HTMLElement, target: HTMLElement): () 
     e.preventDefault()
     el.scrollTop = Math.max(0, Math.min(el.scrollTop + delta, max))
   }
-  target.addEventListener('wheel', onWheel, { passive: false })
+  target.addEventListener('wheel', onWheel, {passive: false})
   return () => {
     target.removeEventListener('wheel', onWheel)
   }

@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from 'react'
-import { previewAddressOf, type FileEntry } from './fileActivity'
-import { canOpenPathsOf, openPathVia, openResourceVia, type ClientCtx } from './services'
+import {useEffect, useMemo, useState} from 'react'
+import {previewAddressOf, type FileEntry} from './fileActivity'
+import {canOpenPathsOf, openPathVia, openResourceVia, type ClientCtx} from './services'
 
 export function useFileOpener(ctx: ClientCtx): ((path: string) => void) | undefined {
   const [canOpenPaths, setCanOpenPaths] = useState(false)

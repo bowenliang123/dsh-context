@@ -1,9 +1,9 @@
-import type { SessionEvent } from '@deepseek-ai/dsh-session'
-import { systemSectionsOf } from '../shared/systemSections'
-import type { SystemPromptNode } from '../shared/types'
-import { messageOf } from './foldInjections'
-import type { TimelineState } from './foldState'
-import { replaceRangeOf } from './logShapes'
+import type {SessionEvent} from '@deepseek-ai/dsh-session'
+import {systemSectionsOf} from '../shared/systemSections'
+import type {SystemPromptNode} from '../shared/types'
+import {messageOf} from './foldInjections'
+import type {TimelineState} from './foldState'
+import {replaceRangeOf} from './logShapes'
 
 function sumSystemTokens(systems: readonly SystemPromptNode[]): number {
   let tokens = 0
@@ -26,10 +26,10 @@ export function systemMetadataOf(event: SessionEvent<'system/message'>, position
   const sections = systemSectionsOf(messageOf(event.data)?.source?.sections)
   return {
     position,
-    ...(sections === undefined ? {} : { sections }),
-    ...(reset ? { reset: true } : {}),
-    ...(source?.complete === true ? { complete: true } : {}),
-    ...(op !== null && reset ? { rebuilt: true } : {}),
+    ...(sections === undefined ? {} : {sections}),
+    ...(reset ? {reset: true} : {}),
+    ...(source?.complete === true ? {complete: true} : {}),
+    ...(op !== null && reset ? {rebuilt: true} : {}),
   }
 }
 
@@ -44,7 +44,7 @@ export function dropSystems(st: TimelineState, keep: (node: SystemPromptNode) =>
   const kept = systems.filter(keep)
   if (kept.length === systems.length) return 0
   const removed = systems.filter(node => !keep(node))
-  st.systemArchive = [...(st.systemArchive ?? []), ...removed.map(node => ({ ...node, gone }))].sort(compareSystems)
+  st.systemArchive = [...(st.systemArchive ?? []), ...removed.map(node => ({...node, gone}))].sort(compareSystems)
   const keptTokens = sumSystemTokens(kept)
   const dropped = sumSystemTokens(systems) - keptTokens
   st.systems = kept

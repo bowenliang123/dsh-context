@@ -1,12 +1,12 @@
-import { Fragment, useMemo, useState, type ReactElement, type ReactNode } from 'react'
-import type { SkillInfo, SurfaceNode } from '../../shared/types'
-import type { ConversationNodeLike } from '../seats'
-import { parseSkillBlock, skillDescriptionOf, skillMetaRowsOf, skillRawTextOf, type CatalogDescriptionIndex, type SkillMetaRow } from '../skillView'
-import type { ViewKit } from '../viewkit'
-import { TextSection, toolErrOf, type DetailLabels } from './browserToolCard'
-import { ClearableInput } from './clearableInput'
-import type { RichKit } from './richText'
-import { Section } from './section'
+import {Fragment, useMemo, useState, type ReactElement, type ReactNode} from 'react'
+import type {SkillInfo, SurfaceNode} from '../../shared/types'
+import type {ConversationNodeLike} from '../seats'
+import {parseSkillBlock, skillDescriptionOf, skillMetaRowsOf, skillRawTextOf, type CatalogDescriptionIndex, type SkillMetaRow} from '../skillView'
+import type {ViewKit} from '../viewkit'
+import {TextSection, toolErrOf, type DetailLabels} from './browserToolCard'
+import {ClearableInput} from './clearableInput'
+import type {RichKit} from './richText'
+import {Section} from './section'
 
 interface SkillHeroProps {
   name: string
@@ -34,7 +34,7 @@ interface SkillCatalogBodyProps {
   hint: ReactNode
 }
 
-function PathLink(props: { text: string; path: string; mono: boolean; previewPath?: (path: string) => boolean; openExternalPath?: (path: string) => void }): ReactElement {
+function PathLink(props: {text: string; path: string; mono: boolean; previewPath?: (path: string) => boolean; openExternalPath?: (path: string) => void}): ReactElement {
   return (
     <button
       type="button"
@@ -49,9 +49,9 @@ function PathLink(props: { text: string; path: string; mono: boolean; previewPat
   )
 }
 
-export function makeSkillDetails(kit: ViewKit, rich: RichKit): { SkillBody: (props: SkillBodyProps) => ReactElement; SkillCatalogBody: (props: SkillCatalogBodyProps) => ReactElement } {
-  const { t } = kit
-  const { RichCopy } = rich
+export function makeSkillDetails(kit: ViewKit, rich: RichKit): {SkillBody: (props: SkillBodyProps) => ReactElement; SkillCatalogBody: (props: SkillCatalogBodyProps) => ReactElement} {
+  const {t} = kit
+  const {RichCopy} = rich
 
   function SkillHero(props: SkillHeroProps): ReactElement {
     const source = props.info?.source ?? ''
@@ -103,7 +103,7 @@ export function makeSkillDetails(kit: ViewKit, rich: RichKit): { SkillBody: (pro
     )
   }
 
-  function RawTextToggle(props: { raw: string }): ReactElement {
+  function RawTextToggle(props: {raw: string}): ReactElement {
     const [rawOpen, setRawOpen] = useState(false)
     return (
       <div className="lc-ts-json">
@@ -123,15 +123,15 @@ export function makeSkillDetails(kit: ViewKit, rich: RichKit): { SkillBody: (pro
   }
 
   function SkillBody(props: SkillBodyProps): ReactElement {
-    const { node, conv, info, labels } = props
+    const {node, conv, info, labels} = props
     const rawText = skillRawTextOf(conv)
     const parsed = useMemo(() => parseSkillBlock(rawText), [rawText])
-    const { err } = toolErrOf(node, conv)
+    const {err} = toolErrOf(node, conv)
     const skillKey = node.skill ?? parsed?.name ?? ''
     const description = skillDescriptionOf(props.catalogIndex, info, skillKey, node.seq)
     const name = parsed !== null && parsed.name !== '' ? parsed.name : skillKey
     const hero = (
-      <SkillHero name={name} info={info} metaRows={skillMetaRowsOf(t, { info, description, resource: parsed?.resource })} previewPath={props.previewPath} openExternalPath={props.openExternalPath} />
+      <SkillHero name={name} info={info} metaRows={skillMetaRowsOf(t, {info, description, resource: parsed?.resource})} previewPath={props.previewPath} openExternalPath={props.openExternalPath} />
     )
     if (parsed === null) {
       return (
@@ -151,7 +151,7 @@ export function makeSkillDetails(kit: ViewKit, rich: RichKit): { SkillBody: (pro
   }
 
   function SkillCatalogBody(props: SkillCatalogBodyProps): ReactElement {
-    const { node, loaded } = props
+    const {node, loaded} = props
     const entries = node.catalog
     const rawText = skillRawTextOf(props.conv)
     const title = node.catalogUpdate === true ? t('form.catalog') : t('skill.catalogTag')
@@ -172,7 +172,7 @@ export function makeSkillDetails(kit: ViewKit, rich: RichKit): { SkillBody: (pro
             {node.catalogIncomplete === true ? <span className="lc-sk-chip-warn">{t('skill.catalogIncomplete')}</span> : null}
             <span className="lc-ts-card-right lc-sk-cat-right">
               {mode === 'list' && entries !== undefined ? (
-                <span className="lc-ts-card-meta">{q === '' ? t('skill.catalogCount', { n: entries.length }) : t('skill.catalogFiltered', { n: shown.length, total: entries.length })}</span>
+                <span className="lc-ts-card-meta">{q === '' ? t('skill.catalogCount', {n: entries.length}) : t('skill.catalogFiltered', {n: shown.length, total: entries.length})}</span>
               ) : null}
               {canRaw ? (
                 <span className="lc-gran">
@@ -241,5 +241,5 @@ export function makeSkillDetails(kit: ViewKit, rich: RichKit): { SkillBody: (pro
     )
   }
 
-  return { SkillBody, SkillCatalogBody }
+  return {SkillBody, SkillCatalogBody}
 }

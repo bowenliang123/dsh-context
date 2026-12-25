@@ -1,16 +1,16 @@
-import type { Context } from '@deepseek-ai/cordis'
-import { DAY_KEY_RE, dayKeyOf } from '../shared/days'
-import type { BackfillCoverage, OverviewCoverage, OverviewPage, OverviewPart, OverviewPick, OverviewRange, OverviewScope, OverviewSort, OverviewTallyField, OverviewValue } from '../shared/types'
-import type { BackfillHandle } from './backfill'
-import type { CostSource } from './cost'
-import { cachedFaceOf, type SessionQueryFace, type SnapshotProjectionsFace } from './faces'
-import { daysOf, groupCountsOf, matches, pageOf, pageRowOf, projectStatsOf, sortOf, summaryOf, tallyStatsOf, windowOf, type Filters } from './overviewAggregate'
-import { createOverviewCache, identityKey, statHostOf, type CachedSession, type DurableIdentity, type OverviewCache, type StatHost, type StatSource } from './overviewCache'
-import { buildRows, revisionOf, scanEntriesOf, signaturesOf, workspaceOf, type HostRow, type HostSession, type RowFeed, type WorkspaceState } from './overviewCorpus'
-import { optionalNumOf } from './overviewDecode'
-import { makeScanWindow, type ScanResult } from './overviewScan'
-import { failure, mountPostRoute, readBody, reply } from './postRoute'
-import { asRecord } from './record'
+import type {Context} from '@deepseek-ai/cordis'
+import {DAY_KEY_RE, dayKeyOf} from '../shared/days'
+import type {BackfillCoverage, OverviewCoverage, OverviewPage, OverviewPart, OverviewPick, OverviewRange, OverviewScope, OverviewSort, OverviewTallyField, OverviewValue} from '../shared/types'
+import type {BackfillHandle} from './backfill'
+import type {CostSource} from './cost'
+import {cachedFaceOf, type SessionQueryFace, type SnapshotProjectionsFace} from './faces'
+import {daysOf, groupCountsOf, matches, pageOf, pageRowOf, projectStatsOf, sortOf, summaryOf, tallyStatsOf, windowOf, type Filters} from './overviewAggregate'
+import {createOverviewCache, identityKey, statHostOf, type CachedSession, type DurableIdentity, type OverviewCache, type StatHost, type StatSource} from './overviewCache'
+import {buildRows, revisionOf, scanEntriesOf, signaturesOf, workspaceOf, type HostRow, type HostSession, type RowFeed, type WorkspaceState} from './overviewCorpus'
+import {optionalNumOf} from './overviewDecode'
+import {makeScanWindow, type ScanResult} from './overviewScan'
+import {failure, mountPostRoute, readBody, reply} from './postRoute'
+import {asRecord} from './record'
 
 export const OVERVIEW_ROUTE = '/api/dsh-context/overview'
 
@@ -53,17 +53,17 @@ function rangeOf(value: unknown): OverviewRange {
   if (data !== null) {
     const start = optionalNumOf(data.start)
     const end = optionalNumOf(data.end)
-    if (start !== undefined && end !== undefined) return { start, end }
+    if (start !== undefined && end !== undefined) return {start, end}
   }
   return '30d'
 }
 
-type ParsedScope = OverviewScope & { range: OverviewRange }
+type ParsedScope = OverviewScope & {range: OverviewRange}
 
 function scopeOf(value: unknown): ParsedScope {
   const data = asRecord(value)
   const range = rangeOf(data?.range)
-  if (data === null) return { range }
+  if (data === null) return {range}
   const coverage = typeof data.coverage === 'string' && COVERAGES.has(data.coverage as OverviewCoverage) ? (data.coverage as OverviewCoverage) : undefined
   const day = typeof data.day === 'string' && data.day !== '' ? data.day : undefined
   const group = typeof data.group === 'string' && data.group !== '' ? data.group : undefined
@@ -71,15 +71,15 @@ function scopeOf(value: unknown): ParsedScope {
   const rawCalendar = asRecord(data.calendar)
   const calendar =
     rawCalendar !== null && typeof rawCalendar.from === 'string' && DAY_KEY_RE.test(rawCalendar.from) && typeof rawCalendar.to === 'string' && DAY_KEY_RE.test(rawCalendar.to)
-      ? { from: rawCalendar.from, to: rawCalendar.to }
+      ? {from: rawCalendar.from, to: rawCalendar.to}
       : undefined
   return {
     range,
-    ...(calendar === undefined ? {} : { calendar }),
-    ...(coverage === undefined ? {} : { coverage }),
-    ...(day === undefined ? {} : { day }),
-    ...(group === undefined ? {} : { group }),
-    ...(query === undefined ? {} : { query }),
+    ...(calendar === undefined ? {} : {calendar}),
+    ...(coverage === undefined ? {} : {coverage}),
+    ...(day === undefined ? {} : {day}),
+    ...(group === undefined ? {} : {group}),
+    ...(query === undefined ? {} : {query}),
   }
 }
 
@@ -88,7 +88,7 @@ function pickOf(value: unknown): OverviewPick | null {
   if (data === null) return null
   if (typeof data.field !== 'string' || !TALLY_FIELDS.has(data.field as OverviewTallyField)) return null
   if (typeof data.name !== 'string' || data.name === '') return null
-  return { field: data.field as OverviewTallyField, name: data.name }
+  return {field: data.field as OverviewTallyField, name: data.name}
 }
 
 interface ParsedRequest {
@@ -111,7 +111,7 @@ function requestOf(body: unknown): ParsedRequest | null {
   const tally = typeof data.tally === 'string' && TALLY_FIELDS.has(data.tally as OverviewTallyField) ? (data.tally as OverviewTallyField) : 'skills'
   return {
     part: data.part as OverviewPart,
-    ...(revision === undefined ? {} : { revision }),
+    ...(revision === undefined ? {} : {revision}),
     scope: scopeOf(data.scope),
     sort,
     page: pageValue === undefined ? 0 : Math.max(0, Math.floor(pageValue)),
@@ -144,7 +144,7 @@ interface FeedView {
 }
 
 function redBoxFiltersOf(filters: Filters): Filters {
-  return { ...filters, coverage: 'all', group: null, query: '', pick: null }
+  return {...filters, coverage: 'all', group: null, query: '', pick: null}
 }
 
 function valueOf(parsed: ParsedRequest, revision: string, cost: CostSource, data: FeedView): OverviewValue {
@@ -164,9 +164,9 @@ function valueOf(parsed: ParsedRequest, revision: string, cost: CostSource, data
       ),
     }
   }
-  if (parsed.part === 'days') return { revision, pricingReady, days: daysOf(data.allRows, cost), today: dayKeyOf(data.now) }
-  if (parsed.part === 'tally') return { revision, pricingReady, tally: { field: parsed.tally, stats: tallyStatsOf(data.allRows, parsed.tally) } }
-  if (parsed.part === 'projects') return { revision, pricingReady, projects: projectStatsOf(data.allRows) }
+  if (parsed.part === 'days') return {revision, pricingReady, days: daysOf(data.allRows, cost), today: dayKeyOf(data.now)}
+  if (parsed.part === 'tally') return {revision, pricingReady, tally: {field: parsed.tally, stats: tallyStatsOf(data.allRows, parsed.tally)}}
+  if (parsed.part === 'projects') return {revision, pricingReady, projects: projectStatsOf(data.allRows)}
   const sorted = sortOf(data.rows, parsed.sort)
   const paged = pageOf(sorted, parsed.page)
   const page: OverviewPage = {
@@ -177,7 +177,7 @@ function valueOf(parsed: ParsedRequest, revision: string, cost: CostSource, data
     scopeTotal: data.scoped.length,
     groups: groupCountsOf(data.scoped, data.workspace),
   }
-  return { revision, pricingReady, page }
+  return {revision, pricingReady, page}
 }
 
 export interface OverviewRouteOptions {
@@ -204,7 +204,7 @@ export function watchOverviewRoute(ctx: Context, cost: CostSource, backfill: Bac
   const idleMs = options.idleMs ?? IDLE_MS
   const captureDelayMs = options.captureDelayMs ?? CAPTURE_DELAY_MS
   const capturePollMs = options.capturePollMs ?? CAPTURE_BACKFILL_POLL_MS
-  const feed: FeedState = { revision: '', sessions: new Map(), rows: null, served: new Map(), rowsRevision: '' }
+  const feed: FeedState = {revision: '', sessions: new Map(), rows: null, served: new Map(), rowsRevision: ''}
   const scanWindow = makeScanWindow(scanTtlMs)
   ctx.on('session/created', () => {
     scanWindow.reset()
@@ -226,7 +226,7 @@ export function watchOverviewRoute(ctx: Context, cost: CostSource, backfill: Bac
   let cache: OverviewCache | null = options.cache ?? null
   let warmHandler: (() => Promise<void>) | null = null
   const cacheOf = (): OverviewCache => {
-    cache ??= createOverviewCache(options.cachePath === undefined ? {} : { path: options.cachePath })
+    cache ??= createOverviewCache(options.cachePath === undefined ? {} : {path: options.cachePath})
     return cache
   }
   const releaseFeed = (): void => {
@@ -248,7 +248,7 @@ export function watchOverviewRoute(ctx: Context, cost: CostSource, backfill: Bac
       idleTimer = null
       releaseFeed()
     }, idleMs)
-    ;(idleTimer as { unref?: () => void }).unref?.()
+    ;(idleTimer as {unref?: () => void}).unref?.()
   }
   const runMaterialize = async <T>(task: () => Promise<T>): Promise<T> => {
     clearIdle()
@@ -288,7 +288,7 @@ export function watchOverviewRoute(ctx: Context, cost: CostSource, backfill: Bac
       const query = c.get('sessionQuery') as SessionQueryFace
       const cacheFace = cachedFaceOf(c.get('sessionProjectionCache'), c.get('sessionProjections'))
       const projections = c.get('sessionProjections') as SnapshotProjectionsFace
-      const sessions = c.get('sessions') as { get?(id: string): unknown }
+      const sessions = c.get('sessions') as {get?(id: string): unknown}
       const listSessions = query.listSessions.bind(query)
       const getSession = typeof sessions.get === 'function' ? sessions.get.bind(sessions) : undefined
       const awaitScan = (): Promise<ScanResult> =>
@@ -298,7 +298,7 @@ export function watchOverviewRoute(ctx: Context, cost: CostSource, backfill: Bac
             const entries = scanEntriesOf(listed, getSession)
             const coldIds = new Set<string>()
             for (const entry of entries) if (!entry.live) coldIds.add(entry.id)
-            return { entries, coldIds, identitiesSynced: false }
+            return {entries, coldIds, identitiesSynced: false}
           },
           () => backfill.version(),
         )
@@ -358,7 +358,7 @@ export function watchOverviewRoute(ctx: Context, cost: CostSource, backfill: Bac
         for (const id of changedIds) {
           const session = feed.sessions.get(id)
           if (session === undefined) continue
-          records.push({ session, identity: identities.get(id) ?? null })
+          records.push({session, identity: identities.get(id) ?? null})
         }
         if (records.length === 0 && !prune) return true
         return await cacheOf().save(records, prune ? coldIds : undefined)
@@ -386,7 +386,7 @@ export function watchOverviewRoute(ctx: Context, cost: CostSource, backfill: Bac
           if (disposed) return
           if ((coverage.running || !coverage.complete) && Date.now() - startedAt < CAPTURE_MAX_WAIT_MS) {
             const timer = setTimeout(waitForBackfill, capturePollMs)
-            ;(timer as { unref?: () => void }).unref?.()
+            ;(timer as {unref?: () => void}).unref?.()
             return
           }
           runCapture()
@@ -430,7 +430,7 @@ export function watchOverviewRoute(ctx: Context, cost: CostSource, backfill: Bac
         const timeKey = parsed.part === 'days' ? (dayKeyOf(now) ?? '') : (dayKeyOf(filters.window.start) ?? '')
         const requestKey = requestKeyOf(parsed, timeKey)
         if (dirty.size === 0 && feed.rowsRevision === expectedRowsRevision && parsed.revision !== undefined && parsed.revision === revision && servedOf(feed, requestKey))
-          return { revision, unchanged: true }
+          return {revision, unchanged: true}
         let rows: HostRow[]
         if (feed.rows !== null && feed.rowsRevision === expectedRowsRevision && sessionsReady && dirty.size === 0) rows = feed.rows
         else {
@@ -454,10 +454,10 @@ export function watchOverviewRoute(ctx: Context, cost: CostSource, backfill: Bac
           const buildOptions =
             options.yieldEvery === undefined && options.yieldTo === undefined
               ? {}
-              : { ...(options.yieldEvery === undefined ? {} : { yieldEvery: options.yieldEvery }), ...(options.yieldTo === undefined ? {} : { yieldTo: options.yieldTo }) }
+              : {...(options.yieldEvery === undefined ? {} : {yieldEvery: options.yieldEvery}), ...(options.yieldTo === undefined ? {} : {yieldTo: options.yieldTo})}
           const previousSessions = feed.sessions
           const build = options.buildRows ?? buildRows
-          const built = await build(feed.sessions, { entries }, workspace, cacheFace, projections, c, buildOptions)
+          const built = await build(feed.sessions, {entries}, workspace, cacheFace, projections, c, buildOptions)
           feed.sessions = built.reusableSessions
           rows = built.rows
           feed.rows = rows
@@ -470,7 +470,7 @@ export function watchOverviewRoute(ctx: Context, cost: CostSource, backfill: Bac
         const value = valueOf(parsed, revision, cost, {
           allRows: rows,
           rows: rows.filter(row => matches(row, filters)),
-          scoped: rows.filter(row => matches(row, { ...filters, group: null, pick: null })),
+          scoped: rows.filter(row => matches(row, {...filters, group: null, pick: null})),
           workspace,
           coverage: backfill.coverage(),
           filters,
@@ -481,7 +481,7 @@ export function watchOverviewRoute(ctx: Context, cost: CostSource, backfill: Bac
         return value
       }
 
-      const warmingRequest: ParsedRequest = { part: 'summary', scope: { range: '30d' }, sort: 'recent', page: 0, tally: 'skills', pick: null }
+      const warmingRequest: ParsedRequest = {part: 'summary', scope: {range: '30d'}, sort: 'recent', page: 0, tally: 'skills', pick: null}
       let warmTail: Promise<void> | null = null
       let warmAgain = false
       const warmingAgain = (): boolean => warmAgain && !disposed
@@ -517,14 +517,14 @@ export function watchOverviewRoute(ctx: Context, cost: CostSource, backfill: Bac
             const scanned = await awaitScan()
             return await withMaterializeLock(() => materialize(parsed, scanned))
           })
-          return reply({ ok: true, value })
+          return reply({ok: true, value})
         } catch (err) {
           return failure('gateway/internal', err instanceof Error ? err.message : String(err))
         }
       }
     },
   })
-  return Object.assign(dispose, { warm: (): Promise<void> => warmHandler?.() ?? Promise.resolve() })
+  return Object.assign(dispose, {warm: (): Promise<void> => warmHandler?.() ?? Promise.resolve()})
 }
 
 function requestKeyOf(parsed: ParsedRequest, timeKey: string): string {

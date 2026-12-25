@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
-import { Context } from '@deepseek-ai/cordis'
-import { test } from 'vitest'
-import type { OverviewCache } from '../../src/host/overviewCache'
-import type { HostSession } from '../../src/host/overviewCorpus'
-import { SNAPSHOT_ROUTE, watchSnapshotRoute } from '../../src/host/snapshotRoute'
-import { materializedCache } from './helpers/materialized'
+import {Context} from '@deepseek-ai/cordis'
+import {test} from 'vitest'
+import type {OverviewCache} from '../../src/host/overviewCache'
+import type {HostSession} from '../../src/host/overviewCorpus'
+import {SNAPSHOT_ROUTE, watchSnapshotRoute} from '../../src/host/snapshotRoute'
+import {materializedCache} from './helpers/materialized'
 
 interface RouteBox {
   fetch?: (request: Request) => Promise<Response>
@@ -18,12 +18,12 @@ function sessionOf(): HostSession {
     blank: false,
     signature: '',
     timeline: null,
-    activity: { days: {} },
+    activity: {days: {}},
     materialization: {
       asOfSeq: 9,
-      facts: { id: 'cold-a', createdAt: 1 },
+      facts: {id: 'cold-a', createdAt: 1},
       signature: '',
-      values: { contextTimeline: { ok: true, current: { system: 1, total: 2 }, counts: { turns: 3, steps: 1 } }, contextActivity: { days: { '2026-11-01': { tokens: 5, requests: 1 } } } },
+      values: {contextTimeline: {ok: true, current: {system: 1, total: 2}, counts: {turns: 3, steps: 1}}, contextActivity: {days: {'2026-11-01': {tokens: 5, requests: 1}}}},
     },
   }
 }
@@ -33,15 +33,15 @@ function boot(cache: OverviewCache, cost?: unknown, persistence?: unknown): Map<
   const routes = new Map<string, RouteBox>()
   ctx.provide('connection', {
     fetch: {
-      register: (route: { path: string; fetch?: (request: Request) => Promise<Response> }) => {
+      register: (route: {path: string; fetch?: (request: Request) => Promise<Response>}) => {
         routes.set(route.path, route)
         return () => {}
       },
     },
   })
-  ctx.provide('sessionQuery', { listSessions: async () => [{ header: { id: 'cold-a', version: 4, createdAt: 1, cwd: '/tmp', isSeeded: false } }] })
-  ctx.provide('sessions', { get: () => {} })
-  ctx.provide('sessionProjections', { snapshot: () => {} })
+  ctx.provide('sessionQuery', {listSessions: async () => [{header: {id: 'cold-a', version: 4, createdAt: 1, cwd: '/tmp', isSeeded: false}}]})
+  ctx.provide('sessions', {get: () => {}})
+  ctx.provide('sessionProjections', {snapshot: () => {}})
   ctx.provide('sessionProjectionCache', {
     cachedSnapshot: () => {
       throw new Error('projection cache should not be read')
@@ -59,24 +59,24 @@ async function call(routes: Map<string, RouteBox>, revision?: string) {
   const response = await route.fetch(
     new Request(`http://dsh.test${SNAPSHOT_ROUTE}`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ ids: ['cold-a'], ...(revision === undefined ? {} : { revision }) }),
+      headers: {'content-type': 'application/json'},
+      body: JSON.stringify({ids: ['cold-a'], ...(revision === undefined ? {} : {revision})}),
     }),
   )
-  return (await response.json()) as { value: Record<string, Record<string, unknown>>; revision?: string; unchanged?: boolean }
+  return (await response.json()) as {value: Record<string, Record<string, unknown>>; revision?: string; unchanged?: boolean}
 }
 
 test('a materialized cold row serves its compact snapshot without the projection cache', async () => {
   const read = await call(boot(materializedCache(sessionOf())))
   const timeline = read.value['cold-a'].contextTimeline as Record<string, unknown>
-  assert.deepEqual(timeline.current, { system: 1, total: 2 })
-  assert.deepEqual(timeline.counts, { turns: 3, steps: 1 })
-  assert.deepEqual(read.value['cold-a'].contextActivity, { days: { '2026-11-01': { tokens: 5, requests: 1 } } })
+  assert.deepEqual(timeline.current, {system: 1, total: 2})
+  assert.deepEqual(timeline.counts, {turns: 3, steps: 1})
+  assert.deepEqual(read.value['cold-a'].contextActivity, {days: {'2026-11-01': {tokens: 5, requests: 1}}})
 })
 
 test('a stale materialized identity joins the revision and suppresses the projection fallback', async () => {
   const cache = materializedCache(sessionOf())
-  cache.load = async () => ({ sessions: new Map(), identities: new Map([['cold-a', { path: '/logs/cold-a', sizeBytes: 10, mtimeMs: 2 }]]), rebuild: new Set(['cold-a']) })
+  cache.load = async () => ({sessions: new Map(), identities: new Map([['cold-a', {path: '/logs/cold-a', sizeBytes: 10, mtimeMs: 2}]]), rebuild: new Set(['cold-a'])})
   const read = await call(boot(cache))
   assert.deepEqual(read.value, {})
   assert.equal(typeof read.revision, 'string')
@@ -93,7 +93,7 @@ test('a materialization without a timeline still serves its activity digest', as
 test('a price-book change invalidates a held materialized snapshot revision', async () => {
   let ready = false
   let version = 0
-  const cost = { ready: () => ready, version: () => version, read: () => ({ usd: ready ? 1 : null, ready }), usd: () => (ready ? 1 : null), complete: () => ready }
+  const cost = {ready: () => ready, version: () => version, read: () => ({usd: ready ? 1 : null, ready}), usd: () => (ready ? 1 : null), complete: () => ready}
   const routes = boot(materializedCache(sessionOf()), cost)
   const first = await call(routes)
   ready = true
@@ -101,7 +101,7 @@ test('a price-book change invalidates a held materialized snapshot revision', as
   const next = await call(routes, first.revision)
   assert.equal(next.unchanged, undefined)
   assert.ok(next.value['cold-a'] !== undefined)
-  delete (cost as { version?: () => number }).version
+  delete (cost as {version?: () => number}).version
   const withoutPriceVersion = await call(routes, next.revision)
   assert.equal(withoutPriceVersion.unchanged, undefined)
 })
@@ -114,6 +114,6 @@ test('a materialized cache receives sessionPersistence.stat for revision validat
     passedStat = host?.stat
     return load(ids, known)
   }
-  await call(boot(cache, undefined, { stat: async () => ({ revision: 'cold-a:9' }) }))
+  await call(boot(cache, undefined, {stat: async () => ({revision: 'cold-a:9'})}))
   assert.equal(typeof passedStat, 'function')
 })

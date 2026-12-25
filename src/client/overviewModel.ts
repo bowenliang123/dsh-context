@@ -1,6 +1,6 @@
-import { workspaceTitleOf } from '@deepseek-ai/dsh-util-workspace-path'
-import { seatOf } from './seats'
-import { asRecord } from './wire'
+import {workspaceTitleOf} from '@deepseek-ai/dsh-util-workspace-path'
+import {seatOf} from './seats'
+import {asRecord} from './wire'
 
 type SnapshotSeat = (selector: (snapshot: unknown) => unknown) => unknown
 
@@ -31,7 +31,7 @@ function currentKeyOf(snapshot: unknown): string {
   return typeof cwd === 'string' && cwd !== '' ? `${id}\u0000${cwd}` : id
 }
 
-export function currentSessionOf(props: { useSessions?: unknown }): CurrentSession | null {
+export function currentSessionOf(props: {useSessions?: unknown}): CurrentSession | null {
   const read = seatOf(props.useSessions, NO_SNAPSHOT)
   let key: unknown = null
   try {
@@ -39,10 +39,10 @@ export function currentSessionOf(props: { useSessions?: unknown }): CurrentSessi
   } catch {}
   if (typeof key === 'string' && key !== '') {
     const split = key.indexOf('\u0000')
-    return split < 0 ? { id: key } : { id: key.slice(0, split), cwd: key.slice(split + 1) }
+    return split < 0 ? {id: key} : {id: key.slice(0, split), cwd: key.slice(split + 1)}
   }
   const id = persistedCurrentId()
-  return id === undefined ? null : { id }
+  return id === undefined ? null : {id}
 }
 
 export function projectOf(cwd: string | undefined): string | undefined {

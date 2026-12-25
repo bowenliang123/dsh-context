@@ -1,9 +1,9 @@
-import type { ReactElement, ReactNode } from 'react'
-import { nameColorOf } from '../nameColor'
-import type { TallyStat } from '../overview'
-import { IconApi, IconSparkle, type IconComponent } from '../primitives'
-import type { ViewKit } from '../viewkit'
-import { SkeletonRows } from './skeleton'
+import type {ReactElement, ReactNode} from 'react'
+import {nameColorOf} from '../nameColor'
+import type {TallyStat} from '../overview'
+import {IconApi, IconSparkle, type IconComponent} from '../primitives'
+import type {ViewKit} from '../viewkit'
+import {SkeletonRows} from './skeleton'
 
 const MAX_ROWS = 24
 export interface TallyCardProps {
@@ -44,31 +44,31 @@ export interface TallyRowProps {
 }
 
 export function TallyRow(props: TallyRowProps): ReactElement {
-  const { onAnchor, onRelease } = props
+  const {onAnchor, onRelease} = props
   return (
     <button
       type="button"
       className="lc-ov-tally"
       aria-pressed={props.selected === true}
-      {...(props.describedBy !== undefined ? { 'aria-describedby': props.describedBy } : {})}
-      {...(props.title !== undefined ? { title: props.title } : {})}
+      {...(props.describedBy !== undefined ? {'aria-describedby': props.describedBy} : {})}
+      {...(props.title !== undefined ? {title: props.title} : {})}
       {...(onAnchor !== undefined
         ? {
-            onMouseEnter: (ev: { currentTarget: HTMLElement }) => {
+            onMouseEnter: (ev: {currentTarget: HTMLElement}) => {
               onAnchor(ev.currentTarget)
             },
-            onFocus: (ev: { currentTarget: HTMLElement }) => {
+            onFocus: (ev: {currentTarget: HTMLElement}) => {
               onAnchor(ev.currentTarget)
             },
           }
         : {})}
-      {...(onRelease !== undefined ? { onMouseLeave: onRelease, onBlur: onRelease } : {})}
+      {...(onRelease !== undefined ? {onMouseLeave: onRelease, onBlur: onRelease} : {})}
       onClick={props.onSelect}
     >
-      <i className="lc-ov-tally-dot" style={{ background: props.color }} />
+      <i className="lc-ov-tally-dot" style={{background: props.color}} />
       <span className="lc-ov-tally-name">{props.name}</span>
       <span className="lc-ov-tally-count">×{props.count}</span>
-      <i className="lc-ov-tally-bar" style={{ width: `calc(${props.share}% - ${Math.round(props.share * 12) / 100}px)`, background: props.color }} />
+      <i className="lc-ov-tally-bar" style={{width: `calc(${props.share}% - ${Math.round(props.share * 12) / 100}px)`, background: props.color}} />
     </button>
   )
 }
@@ -90,8 +90,8 @@ interface CardFace {
 }
 
 const FACES: Record<TallyCardKind, CardFace> = {
-  tool: { icon: IconSparkle, title: 'stats.toolCalls', empty: 'ov.tools.empty', summary: 'ov.tools.summary', more: 'ov.tools.more', count: 'ov.tools.calls', sessions: 'ov.tools.sessions' },
-  command: { icon: IconApi, title: 'stats.commands', empty: 'ov.cmds.empty', summary: 'ov.cmds.summary', more: 'ov.cmds.more', count: 'ov.cmds.runs', sessions: 'ov.cmds.sessions' },
+  tool: {icon: IconSparkle, title: 'stats.toolCalls', empty: 'ov.tools.empty', summary: 'ov.tools.summary', more: 'ov.tools.more', count: 'ov.tools.calls', sessions: 'ov.tools.sessions'},
+  command: {icon: IconApi, title: 'stats.commands', empty: 'ov.cmds.empty', summary: 'ov.cmds.summary', more: 'ov.cmds.more', count: 'ov.cmds.runs', sessions: 'ov.cmds.sessions'},
 }
 
 export interface OverviewTallyProps {
@@ -104,7 +104,7 @@ export interface OverviewTallyProps {
 }
 
 export function makeOverviewTally(kit: ViewKit): (props: OverviewTallyProps) => ReactElement {
-  const { t, fmt } = kit
+  const {t, fmt} = kit
   return function OverviewTally(props: OverviewTallyProps): ReactElement {
     const face = FACES[props.kind]
     const stats = props.stats
@@ -115,7 +115,7 @@ export function makeOverviewTally(kit: ViewKit): (props: OverviewTallyProps) => 
     const title = t(face.title)
     const Icon = face.icon
     return (
-      <TallyCard icon={<Icon size={14} />} title={title} scope={props.scope} summary={t(face.summary, { n: fmt(stats.length), runs: fmt(total) })}>
+      <TallyCard icon={<Icon size={14} />} title={title} scope={props.scope} summary={t(face.summary, {n: fmt(stats.length), runs: fmt(total)})}>
         {stats.length === 0 ? (
           props.pending === true ? (
             <SkeletonRows rows={6} className="lc-ov-tallies-skel" />
@@ -134,14 +134,14 @@ export function makeOverviewTally(kit: ViewKit): (props: OverviewTallyProps) => 
                   share={shareOf(s.n, max)}
                   color={nameColorOf(s.name)}
                   selected={pinned}
-                  title={`${t(face.count, { n: fmt(s.n) })} · ${t(face.sessions, { n: fmt(s.sessions) })}`}
+                  title={`${t(face.count, {n: fmt(s.n)})} · ${t(face.sessions, {n: fmt(s.sessions)})}`}
                   onSelect={() => {
                     props.onSelect?.(pinned ? null : s.name)
                   }}
                 />
               )
             })}
-            {hidden > 0 && <div className="lc-ov-tally-more">{t(face.more, { n: fmt(hidden) })}</div>}
+            {hidden > 0 && <div className="lc-ov-tally-more">{t(face.more, {n: fmt(hidden)})}</div>}
           </div>
         )}
       </TallyCard>

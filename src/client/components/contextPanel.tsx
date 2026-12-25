@@ -1,25 +1,25 @@
-import { isBehindModal, observeComposition } from '@deepseek-ai/dsh-client-ui-primitives'
-import { createElement as h, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactElement, type TransitionEvent } from 'react'
-import type { RecentFacts } from '../../shared/types'
-import { useSessionsSnapshot } from '../agentHeads'
-import { sessionsFaceOf, subagentListOf } from '../agentTree'
-import { headlineOf } from '../headline'
-import { panelFlagsOf, panelHeadRows, panelShownRowsOf, panelStepsOf, PANEL_STEP_COUNT, readPanelRecent, type PanelHeadRows } from '../panelSeries'
-import { IconChevronRightRegular, IconChevronUpRegular } from '../primitives'
-import { ptcNotesOf } from '../ptcNotes'
-import { reducedMotion } from '../revealScroll'
-import { contextBreakdownOf, contextPressureOf, conversationBySeqOf, conversationNodesOf, projectionOf, timelineOf, workspaceOf, type ClientCtx, type SessionStandardProps } from '../services'
-import { useShadowWatch } from '../shadowWatch'
-import { activateViewTab, openContextSidebar, openFleetView, requestContextFocus, requestContextView, type ContextViewTarget } from '../viewFocus'
-import type { ViewKit } from '../viewkit'
-import { makeContextPanelStat, panelTallyOf } from './contextPanelStats'
-import { MILESTONE_COLOR, MilestoneIcon } from './milestoneIcons'
-import { briefTipRowsOf, usePanelBrief } from './panelBrief'
-import { QuietBoundary } from './quietBoundary'
-import { makeStackedBar } from './stackedBar'
-import type { MilestoneGroup } from './timelineMilestones'
-import { milestoneEntryRows } from './timelineMilestoneText'
-import { PanelTip, type TipContent } from './tip'
+import {isBehindModal, observeComposition} from '@deepseek-ai/dsh-client-ui-primitives'
+import {createElement as h, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactElement, type TransitionEvent} from 'react'
+import type {RecentFacts} from '../../shared/types'
+import {useSessionsSnapshot} from '../agentHeads'
+import {sessionsFaceOf, subagentListOf} from '../agentTree'
+import {headlineOf} from '../headline'
+import {panelFlagsOf, panelHeadRows, panelShownRowsOf, panelStepsOf, PANEL_STEP_COUNT, readPanelRecent, type PanelHeadRows} from '../panelSeries'
+import {IconChevronRightRegular, IconChevronUpRegular} from '../primitives'
+import {ptcNotesOf} from '../ptcNotes'
+import {reducedMotion} from '../revealScroll'
+import {contextBreakdownOf, contextPressureOf, conversationBySeqOf, conversationNodesOf, projectionOf, timelineOf, workspaceOf, type ClientCtx, type SessionStandardProps} from '../services'
+import {useShadowWatch} from '../shadowWatch'
+import {activateViewTab, openContextSidebar, openFleetView, requestContextFocus, requestContextView, type ContextViewTarget} from '../viewFocus'
+import type {ViewKit} from '../viewkit'
+import {makeContextPanelStat, panelTallyOf} from './contextPanelStats'
+import {MILESTONE_COLOR, MilestoneIcon} from './milestoneIcons'
+import {briefTipRowsOf, usePanelBrief} from './panelBrief'
+import {QuietBoundary} from './quietBoundary'
+import {makeStackedBar} from './stackedBar'
+import type {MilestoneGroup} from './timelineMilestones'
+import {milestoneEntryRows} from './timelineMilestoneText'
+import {PanelTip, type TipContent} from './tip'
 
 const RETRIES = 2
 
@@ -31,13 +31,13 @@ const FOLD_SETTLE_MS = 600
 
 const STAT_TIP_CLOSE_MS = 120
 
-const EMPTY_RECENT: RecentFacts = { requests: [], events: [] }
+const EMPTY_RECENT: RecentFacts = {requests: [], events: []}
 
 const PANEL_BAR_EXPONENT = 0.5
 
 const FOLD_KEY = 'dsh-context:section-folded'
 
-const LANE_STYLE: CSSProperties = { gridRow: 1, background: 'color-mix(in srgb, var(--dsw-alias-label-secondary) 8%, transparent)', borderRadius: '3px 3px 1px 1px', pointerEvents: 'none' }
+const LANE_STYLE: CSSProperties = {gridRow: 1, background: 'color-mix(in srgb, var(--dsw-alias-label-secondary) 8%, transparent)', borderRadius: '3px 3px 1px 1px', pointerEvents: 'none'}
 
 function readFolded(): boolean {
   try {
@@ -62,7 +62,7 @@ export interface ContextSectionProps extends SessionStandardProps {
 }
 
 function usePanelRecent(sessionId: string, series: PanelHeadRows, visible: boolean): RecentFacts | null {
-  const [state, setState] = useState<{ sessionId: string; seq: number; recent: RecentFacts } | null>(null)
+  const [state, setState] = useState<{sessionId: string; seq: number; recent: RecentFacts} | null>(null)
   const seq = series.seq
   const needs = visible && series.rows === null && sessionId !== '' && seq !== null
   useEffect(() => {
@@ -74,7 +74,7 @@ function usePanelRecent(sessionId: string, series: PanelHeadRows, visible: boole
         const read = await readPanelRecent(sessionId, controller.signal).catch(() => null)
         if (aborted(controller)) return
         if (read?.requests?.at(-1)?.seq === seq) {
-          setState({ sessionId, seq, recent: { requests: read.requests, events: read.events } })
+          setState({sessionId, seq, recent: {requests: read.requests, events: read.events}})
           return
         }
         if (attempt < RETRIES)
@@ -82,14 +82,14 @@ function usePanelRecent(sessionId: string, series: PanelHeadRows, visible: boole
             setTimeout(resolve, RETRY_MS)
           })
       }
-      setState(current => ({ sessionId, seq, recent: current?.sessionId === sessionId && current.seq < seq ? current.recent : EMPTY_RECENT }))
+      setState(current => ({sessionId, seq, recent: current?.sessionId === sessionId && current.seq < seq ? current.recent : EMPTY_RECENT}))
     }
     void load()
     return () => {
       controller.abort()
     }
   }, [needs, sessionId, seq])
-  if (series.rows !== null) return { requests: series.rows, events: series.events }
+  if (series.rows !== null) return {requests: series.rows, events: series.events}
   if (!needs) return EMPTY_RECENT
   if (state === null || state.sessionId !== sessionId) return null
   return state.seq <= seq ? state.recent : null
@@ -102,9 +102,9 @@ function useSubagentList(ctx: ClientCtx, sessionId: string): ReturnType<typeof s
 }
 
 export function makeContextSection(ctx: ClientCtx, kit: ViewKit): (props: ContextSectionProps) => ReactElement | null {
-  const { t, fmt, fmtDuration, catLabel } = kit
+  const {t, fmt, fmtDuration, catLabel} = kit
   const signed = (value: number): string => (value > 0 ? `+${fmt(value)}` : fmt(value))
-  const stepHead = (turn?: number, step?: number): string => t('tip.stepAt', { t: turn ?? 0, s: step ?? 0 })
+  const stepHead = (turn?: number, step?: number): string => t('tip.stepAt', {t: turn ?? 0, s: step ?? 0})
   const stepTime = (activeMs?: number): string | undefined => (activeMs !== undefined && activeMs > 0 ? fmtDuration(activeMs) : undefined)
   const StackedBar = makeStackedBar(kit)
   const ContextPanelStat = makeContextPanelStat(kit)
@@ -125,7 +125,7 @@ export function makeContextSection(ctx: ClientCtx, kit: ViewKit): (props: Contex
         entries => {
           setVisible(entries[entries.length - 1]?.isIntersecting ?? false)
         },
-        { threshold: 0 },
+        {threshold: 0},
       )
       observer.observe(sectionEl)
       return () => {
@@ -217,7 +217,7 @@ export function makeContextSection(ctx: ClientCtx, kit: ViewKit): (props: Contex
       (seq: number): (() => void) =>
       () => {
         openTab(() => {
-          if (sessionId !== '') requestContextFocus(sessionId, seq, 'step', { timelineMode: 'delta', overview: false })
+          if (sessionId !== '') requestContextFocus(sessionId, seq, 'step', {timelineMode: 'delta', overview: false})
         })
       }
     const openView =
@@ -264,15 +264,15 @@ export function makeContextSection(ctx: ClientCtx, kit: ViewKit): (props: Contex
     const blurStat = (key: string): void => {
       setFocusedStat(current => (current === key ? null : current))
     }
-    const flagRowsOf = (group: MilestoneGroup): { head: string; rows: string[] } => {
+    const flagRowsOf = (group: MilestoneGroup): {head: string; rows: string[]} => {
       const target = shownRows[group.targetIdx]
-      return { head: t('browser.stepAt', { t: target.turn ?? 0, s: target.step ?? 0 }), rows: group.entries.flatMap(entry => milestoneEntryRows(kit, 'step', entry)) }
+      return {head: t('browser.stepAt', {t: target.turn ?? 0, s: target.step ?? 0}), rows: group.entries.flatMap(entry => milestoneEntryRows(kit, 'step', entry))}
     }
     const flagTip: TipContent | null =
       flagHit === null
         ? null
         : (() => {
-            const { rows: entryRows } = flagRowsOf(flagHit)
+            const {rows: entryRows} = flagRowsOf(flagHit)
             const target = shownRows[flagHit.targetIdx]
             return {
               head: stepHead(target.turn, target.step),
@@ -290,16 +290,16 @@ export function makeContextSection(ctx: ClientCtx, kit: ViewKit): (props: Contex
         : {
             head: stepHead(hovered.turn, hovered.step),
             headAside: stepTime(hovered.activeMs),
-            figure: t('tip.delta', { n: signed(hovered.net) }),
+            figure: t('tip.delta', {n: signed(hovered.net)}),
             layout: 'delta',
             tone: hovered.net === 0 ? undefined : hovered.net < 0 ? 'down' : 'up',
-            rows: hovered.changes.map(part => ({ color: part.color, label: catLabel(part.key), value: signed(part.value) })),
-            ...(briefTips === undefined ? {} : { brief: briefTips }),
-            ...(panelBrief.loading ? { briefLoading: true } : {}),
+            rows: hovered.changes.map(part => ({color: part.color, label: catLabel(part.key), value: signed(part.value)})),
+            ...(briefTips === undefined ? {} : {brief: briefTips}),
+            ...(panelBrief.loading ? {briefLoading: true} : {}),
           })
     const tipLeftPct = anchorIndex === null ? 0 : ((anchorIndex + 0.5) / PANEL_STEP_COUNT) * 100
     const flagLabel = (group: MilestoneGroup): string => {
-      const { head, rows: entryRows } = flagRowsOf(group)
+      const {head, rows: entryRows} = flagRowsOf(group)
       return [head, ...entryRows, t('timeline.ms.open')].join('. ')
     }
     const ptcNotes = ptcNotesOf(t, fmt, data.ptcRuns, data.ptcInnerCalls, data.ptcIncomplete === true)
@@ -311,7 +311,7 @@ export function makeContextSection(ctx: ClientCtx, kit: ViewKit): (props: Contex
             {line.window === undefined ? ` ${t('overview.estimate')}` : ` / ${fmt(line.window)} tokens`}
           </span>
           {line.pct !== null ? (
-            <span className="lc-psec-pct" style={{ color: 'var(--dsw-alias-label-primary)', fontSize: 13, fontWeight: 600 }}>
+            <span className="lc-psec-pct" style={{color: 'var(--dsw-alias-label-primary)', fontSize: 13, fontWeight: 600}}>
               {line.pct.toFixed(1)}%
             </span>
           ) : null}
@@ -328,7 +328,7 @@ export function makeContextSection(ctx: ClientCtx, kit: ViewKit): (props: Contex
               reserve={line.reserve}
               floatTip
               onPickKey={cat => {
-                openView({ cat })()
+                openView({cat})()
               }}
               onPickRest={openView('current')}
             />
@@ -342,7 +342,7 @@ export function makeContextSection(ctx: ClientCtx, kit: ViewKit): (props: Contex
             {rows === null ? (
               <div className="lc-psec-chart" aria-hidden="true">
                 <div className="lc-skel-plot lc-psec-skel">
-                  {Array.from({ length: PANEL_STEP_COUNT }, (_, index) => (
+                  {Array.from({length: PANEL_STEP_COUNT}, (_, index) => (
                     <span key={index} className="lc-skel-bar" />
                   ))}
                 </div>
@@ -366,7 +366,7 @@ export function makeContextSection(ctx: ClientCtx, kit: ViewKit): (props: Contex
                           key={group.key}
                           type="button"
                           className={`lc-psec-flag${linked ? ' lc-psec-flag-on' : ''}`}
-                          style={{ '--lc-flag-x': `${((group.targetIdx + 0.5) / PANEL_STEP_COUNT) * 100}%` } as CSSProperties}
+                          style={{'--lc-flag-x': `${((group.targetIdx + 0.5) / PANEL_STEP_COUNT) * 100}%`} as CSSProperties}
                           data-kind={lead.kind}
                           data-target-idx={group.targetIdx}
                           data-target-seq={group.targetSeq}
@@ -387,7 +387,7 @@ export function makeContextSection(ctx: ClientCtx, kit: ViewKit): (props: Contex
                           }}
                           onClick={openStep(group.targetSeq)}
                         >
-                          <span className="lc-ms-flag" style={{ '--lc-ms-c': MILESTONE_COLOR[lead.kind] } as CSSProperties}>
+                          <span className="lc-ms-flag" style={{'--lc-ms-c': MILESTONE_COLOR[lead.kind]} as CSSProperties}>
                             <MilestoneIcon kind={lead.kind} />
                           </span>
                         </button>
@@ -395,18 +395,18 @@ export function makeContextSection(ctx: ClientCtx, kit: ViewKit): (props: Contex
                     })}
                   </div>
                 ) : null}
-                <div className="lc-psec-plot" ref={plotRef} style={{ display: 'grid', gridTemplateColumns: `repeat(${PANEL_STEP_COUNT}, minmax(0, 1fr))` }}>
-                  {Array.from({ length: PANEL_STEP_COUNT }, (_, index) => (
-                    <span key={index} className="lc-psec-lane" aria-hidden="true" style={{ ...LANE_STYLE, gridColumn: index + 1 }} />
+                <div className="lc-psec-plot" ref={plotRef} style={{display: 'grid', gridTemplateColumns: `repeat(${PANEL_STEP_COUNT}, minmax(0, 1fr))`}}>
+                  {Array.from({length: PANEL_STEP_COUNT}, (_, index) => (
+                    <span key={index} className="lc-psec-lane" aria-hidden="true" style={{...LANE_STYLE, gridColumn: index + 1}} />
                   ))}
                   {steps.map((step, index) => (
                     <button
                       key={step.seq}
                       type="button"
                       className={`lc-psec-col${flagHit !== null && flagHit.targetIdx === index ? ' lc-psec-col-on' : ''}`}
-                      style={{ gridColumn: index + 1, gridRow: 1 }}
+                      style={{gridColumn: index + 1, gridRow: 1}}
                       data-seq={step.seq}
-                      aria-label={`${t('browser.stepAt', { t: step.turn ?? 0, s: step.step ?? 0 })} · ${t('tip.delta', { n: signed(step.net) })}`}
+                      aria-label={`${t('browser.stepAt', {t: step.turn ?? 0, s: step.step ?? 0})} · ${t('tip.delta', {n: signed(step.net)})}`}
                       onMouseEnter={() => {
                         setHoverStep(index)
                         setHoverFlag(null)
@@ -423,10 +423,10 @@ export function makeContextSection(ctx: ClientCtx, kit: ViewKit): (props: Contex
                       {step.gross > 0 ? (
                         <span
                           className="lc-psec-stack animate-lc-bar-in motion-reduce:animate-none"
-                          style={{ height: `${Math.pow(step.gross / max, PANEL_BAR_EXPONENT) * 100}%`, transformOrigin: '50% 100%' }}
+                          style={{height: `${Math.pow(step.gross / max, PANEL_BAR_EXPONENT) * 100}%`, transformOrigin: '50% 100%'}}
                         >
                           {step.up.map(part => (
-                            <span key={part.key} className="lc-psec-seg" style={{ flexGrow: Math.pow(part.value, PANEL_BAR_EXPONENT), background: part.color }} />
+                            <span key={part.key} className="lc-psec-seg" style={{flexGrow: Math.pow(part.value, PANEL_BAR_EXPONENT), background: part.color}} />
                           ))}
                         </span>
                       ) : null}
@@ -478,8 +478,8 @@ export function makeContextSection(ctx: ClientCtx, kit: ViewKit): (props: Contex
                   empty: toolCallTotal > 0 ? t('stats.toolsMoreTip') : t('stats.laneEmpty'),
                   rows: tools.rows,
                   rest: tools.rest,
-                  ...(ptcNotes.program !== undefined ? { program: ptcNotes.program } : {}),
-                  ...(ptcNotes.warning !== undefined ? { warning: ptcNotes.warning } : {}),
+                  ...(ptcNotes.program !== undefined ? {program: ptcNotes.program} : {}),
+                  ...(ptcNotes.warning !== undefined ? {warning: ptcNotes.warning} : {}),
                 }}
               />
               <ContextPanelStat
@@ -575,6 +575,6 @@ export function makeContextSection(ctx: ClientCtx, kit: ViewKit): (props: Contex
     )
   }
   return function ContextSection(props: ContextSectionProps): ReactElement {
-    return h(QuietBoundary, { key: typeof props.sessionId === 'string' ? props.sessionId : '' }, h(ContextSectionBody, props))
+    return h(QuietBoundary, {key: typeof props.sessionId === 'string' ? props.sessionId : ''}, h(ContextSectionBody, props))
   }
 }

@@ -1,10 +1,10 @@
-import type { CodeHighlighter, HighlightSpan } from '@deepseek-ai/dsh-client-ui-primitives'
-import { commandTool } from '../shared/commands'
-import { makeRetentionCache, registerRetentionCleanup } from './retention'
+import type {CodeHighlighter, HighlightSpan} from '@deepseek-ai/dsh-client-ui-primitives'
+import {commandTool} from '../shared/commands'
+import {makeRetentionCache, registerRetentionCleanup} from './retention'
 
 type ShellGrammar = 'bash' | 'powershell'
 
-const GRAMMARS: Partial<Record<string, ShellGrammar>> = { bash: 'bash', pwsh: 'powershell' }
+const GRAMMARS: Partial<Record<string, ShellGrammar>> = {bash: 'bash', pwsh: 'powershell'}
 
 export function grammarOfTool(tool: string): ShellGrammar | undefined {
   const kind = commandTool(tool)

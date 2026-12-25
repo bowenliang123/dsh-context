@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 import assert from 'node:assert/strict'
-import { act, createElement as h } from 'react'
-import { afterAll, beforeAll, describe, test } from 'vitest'
-import { makeTimelineOverview } from '../../../src/client/components/timelineOverview'
-import type { ContextEventRecord, RequestRecord } from '../../../src/shared/types'
-import { assertElementAttribute, assertElementCount, assertElementText, assertTextIncludesAll, textsOfElements, click, hover, keydown, mount, query, queryAll, unhover } from '../helpers/kit'
-import { kit, req, viewport } from './timelineChartHarness'
-import { propsOf } from './timelineOverviewHarness'
+import {act, createElement as h} from 'react'
+import {afterAll, beforeAll, describe, test} from 'vitest'
+import {makeTimelineOverview} from '../../../src/client/components/timelineOverview'
+import type {ContextEventRecord, RequestRecord} from '../../../src/shared/types'
+import {assertElementAttribute, assertElementCount, assertElementText, assertTextIncludesAll, textsOfElements, click, hover, keydown, mount, query, queryAll, unhover} from '../helpers/kit'
+import {kit, req, viewport} from './timelineChartHarness'
+import {propsOf} from './timelineOverviewHarness'
 
 const TimelineOverview = makeTimelineOverview(kit)
 
@@ -15,7 +15,7 @@ const originalRect = Reflect.get(HTMLElement.prototype, 'getBoundingClientRect')
 
 beforeAll(() => {
   HTMLElement.prototype.getBoundingClientRect = function (this: HTMLElement): DOMRect {
-    if (this.classList.contains('lc-chart')) return { top: 0, left: 0, right: chartWidth, bottom: 148, width: chartWidth, height: 148, x: 0, y: 0, toJSON: () => null }
+    if (this.classList.contains('lc-chart')) return {top: 0, left: 0, right: chartWidth, bottom: 148, width: chartWidth, height: 148, x: 0, y: 0, toJSON: () => null}
     return originalRect.call(this)
   }
 })
@@ -25,11 +25,11 @@ afterAll(() => {
 })
 
 function paced(count: number): RequestRecord[] {
-  return Array.from({ length: count }, (_, i) => req(i + 1, { turn: 1 + Math.floor(i / 5), step: i % 5, total: 1000 + i * 100 }))
+  return Array.from({length: count}, (_, i) => req(i + 1, {turn: 1 + Math.floor(i / 5), step: i % 5, total: 1000 + i * 100}))
 }
 
 function flat(count: number): RequestRecord[] {
-  return paced(count).map(record => ({ ...record, total: 100 }))
+  return paced(count).map(record => ({...record, total: 100}))
 }
 
 function headOf(container: HTMLElement, targetIdx: number): HTMLElement {
@@ -48,13 +48,13 @@ describe('TimelineOverview milestone bands', () => {
   test('places event and metric masts by their session fraction and opens the detailed step', async () => {
     chartWidth = 400
     const reqs = paced(10)
-    reqs[3] = { ...reqs[3], activeMs: 9000 }
-    reqs[7] = { ...reqs[7], total: reqs[6].total + 5000 }
+    reqs[3] = {...reqs[3], activeMs: 9000}
+    reqs[7] = {...reqs[7], total: reqs[6].total + 5000}
     const events: ContextEventRecord[] = [
-      { seq: 2, time: 1, kind: 'compaction', tokens: 1000, turn: 1, step: 1 },
-      { seq: 6, time: 2, kind: 'agent', form: 'spawn', name: 'explorer', turn: 2, step: 0 },
+      {seq: 2, time: 1, kind: 'compaction', tokens: 1000, turn: 1, step: 1},
+      {seq: 6, time: 2, kind: 'agent', form: 'spawn', name: 'explorer', turn: 2, step: 0},
     ]
-    const spies = { pick: [] as number[], select: [] as (number | null)[], hover: [] as (number | null)[], cat: [] as string[] }
+    const spies = {pick: [] as number[], select: [] as (number | null)[], hover: [] as (number | null)[], cat: [] as string[]}
     const m = await mount(
       h(
         TimelineOverview,
@@ -91,7 +91,7 @@ describe('TimelineOverview milestone bands', () => {
 
     const compaction = headOf(m.container, 1)
     await hover(compaction)
-    assert.deepEqual(tipRows(m.container), [kit.t('tip.step', { t: 1, s: 1, n: 5 }), `Compacted · −${kit.fmt(1000)}`, kit.t('timeline.ms.open')])
+    assert.deepEqual(tipRows(m.container), [kit.t('tip.step', {t: 1, s: 1, n: 5}), `Compacted · −${kit.fmt(1000)}`, kit.t('timeline.ms.open')])
     assert.equal(spies.hover.at(-1), 2)
     assert.equal(query(m.container, '.lc-fit-cursor').style.left, `${(1 / 9) * 100}%`)
     await click(compaction)
@@ -109,8 +109,8 @@ describe('TimelineOverview milestone bands', () => {
   test('a selected flag stays pressed and only its own turn stays lit', async () => {
     chartWidth = 400
     const reqs = flat(10)
-    const events: ContextEventRecord[] = [{ seq: 2, time: 1, kind: 'compaction', turn: 1, step: 1 }]
-    const m = await mount(h(TimelineOverview, propsOf(reqs, { events, selectedSeq: 2, activeTurn: 1 })))
+    const events: ContextEventRecord[] = [{seq: 2, time: 1, kind: 'compaction', turn: 1, step: 1}]
+    const m = await mount(h(TimelineOverview, propsOf(reqs, {events, selectedSeq: 2, activeTurn: 1})))
     const masts = queryAll(m.container, '.lc-ms')
     assertTextIncludesAll(masts[0].className, ['lc-ms-selected', 'lc-ms-in-turn'], 'the selected flag stays pressed and lit for its own turn')
     assertElementAttribute(masts[0], '.lc-ms-head', 'aria-pressed', 'true')
@@ -122,10 +122,10 @@ describe('TimelineOverview milestone bands', () => {
     chartWidth = 400
     const reqs = flat(40)
     const events: ContextEventRecord[] = [
-      { seq: 2, time: 1, kind: 'compaction', tokens: 100, turn: 1, step: 1 },
-      { seq: 3, time: 2, kind: 'compaction', tokens: 50, turn: 1, step: 2 },
-      { seq: 4, time: 3, kind: 'prune', tokens: 0, turn: 1, step: 3 },
-      { seq: 5, time: 4, kind: 'agent', form: 'spawn', name: 'worker', turn: 1, step: 4 },
+      {seq: 2, time: 1, kind: 'compaction', tokens: 100, turn: 1, step: 1},
+      {seq: 3, time: 2, kind: 'compaction', tokens: 50, turn: 1, step: 2},
+      {seq: 4, time: 3, kind: 'prune', tokens: 0, turn: 1, step: 3},
+      {seq: 5, time: 4, kind: 'agent', form: 'spawn', name: 'worker', turn: 1, step: 4},
     ]
     const picks: number[] = []
     const m = await mount(
@@ -149,7 +149,7 @@ describe('TimelineOverview milestone bands', () => {
 
     await hover(query(mast, '.lc-ms-head'))
     assert.deepEqual(tipRows(m.container), [
-      kit.t('tip.step', { t: 1, s: 1, n: 5 }),
+      kit.t('tip.step', {t: 1, s: 1, n: 5}),
       kit.t('timeline.ms.cluster'),
       `Compacted ×2 · −${kit.fmt(150)}`,
       'Pruned',
@@ -165,10 +165,10 @@ describe('TimelineOverview milestone bands', () => {
     chartWidth = 400
     const reqs = flat(10)
     const events: ContextEventRecord[] = [
-      { seq: 2, time: 1, kind: 'goal-create', name: 'Ship the redesign', count: 1 },
-      { seq: 2, time: 2, kind: 'todo-add', count: 2 },
-      { seq: 6, time: 3, kind: 'ask', count: 1, items: ['Which approach?'], name: 'Which approach?' },
-      { seq: 6, time: 4, kind: 'team-task-complete', name: 'Build the parser', count: 1 },
+      {seq: 2, time: 1, kind: 'goal-create', name: 'Ship the redesign', count: 1},
+      {seq: 2, time: 2, kind: 'todo-add', count: 2},
+      {seq: 6, time: 3, kind: 'ask', count: 1, items: ['Which approach?'], name: 'Which approach?'},
+      {seq: 6, time: 4, kind: 'team-task-complete', name: 'Build the parser', count: 1},
     ]
     const picks: number[] = []
     const m = await mount(
@@ -205,21 +205,21 @@ describe('TimelineOverview milestone bands', () => {
   test('an unmeasured pane shows no flags, and a removed cluster drops its tip', async () => {
     chartWidth = 400
     const reqs = flat(6)
-    const events: ContextEventRecord[] = [{ seq: 2, time: 1, kind: 'compaction', turn: 1, step: 1 }]
+    const events: ContextEventRecord[] = [{seq: 2, time: 1, kind: 'compaction', turn: 1, step: 1}]
     const saved = viewport.clientW
     viewport.clientW = 0
     try {
-      const zero = await mount(h(TimelineOverview, propsOf(reqs, { events })))
+      const zero = await mount(h(TimelineOverview, propsOf(reqs, {events})))
       assertElementCount(zero.container, '.lc-ms', 0)
       await zero.unmount()
     } finally {
       viewport.clientW = saved
     }
 
-    const m = await mount(h(TimelineOverview, propsOf(reqs, { events })))
+    const m = await mount(h(TimelineOverview, propsOf(reqs, {events})))
     await hover(headOf(m.container, 1))
     assertElementCount(m.container, '.lc-chart-tip', 1)
-    await m.update(h(TimelineOverview, propsOf(reqs, { events: [] })))
+    await m.update(h(TimelineOverview, propsOf(reqs, {events: []})))
     assertElementCount(m.container, '.lc-ms', 0)
     assertElementCount(m.container, '.lc-chart-tip', 0)
     await m.unmount()
@@ -228,7 +228,7 @@ describe('TimelineOverview milestone bands', () => {
   test('a chart move clears the milestone tip and hands hover back to the nearest record', async () => {
     chartWidth = 400
     const reqs = flat(10)
-    const events: ContextEventRecord[] = [{ seq: 2, time: 1, kind: 'compaction', turn: 1, step: 1 }]
+    const events: ContextEventRecord[] = [{seq: 2, time: 1, kind: 'compaction', turn: 1, step: 1}]
     const hovered: (number | null)[] = []
     const m = await mount(
       h(
@@ -245,11 +245,11 @@ describe('TimelineOverview milestone bands', () => {
     assertElementCount(m.container, '.lc-chart-tip', 1)
     const surface = query(m.container, '.lc-chart')
     await act(async () => {
-      surface.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX: 300, clientY: 48 }))
+      surface.dispatchEvent(new MouseEvent('mousemove', {bubbles: true, clientX: 300, clientY: 48}))
     })
     assertElementCount(m.container, '.lc-chart-tip', 1)
-    assert.equal(tipRows(m.container)[0], kit.t('tip.step', { t: 2, s: 2, n: 5 }))
-    assert.equal(tipRows(m.container).at(-1), kit.t('tip.total', { n: kit.fmt(reqs[7].total) }))
+    assert.equal(tipRows(m.container)[0], kit.t('tip.step', {t: 2, s: 2, n: 5}))
+    assert.equal(tipRows(m.container).at(-1), kit.t('tip.total', {n: kit.fmt(reqs[7].total)}))
     assert.equal(hovered.at(-1), reqs[7].seq)
     await m.unmount()
   })
@@ -257,7 +257,7 @@ describe('TimelineOverview milestone bands', () => {
   test('a chart click clears the milestone tip and still selects the nearest record', async () => {
     chartWidth = 400
     const reqs = flat(10)
-    const events: ContextEventRecord[] = [{ seq: 2, time: 1, kind: 'compaction', turn: 1, step: 1 }]
+    const events: ContextEventRecord[] = [{seq: 2, time: 1, kind: 'compaction', turn: 1, step: 1}]
     const selected: (number | null)[] = []
     const m = await mount(
       h(
@@ -274,7 +274,7 @@ describe('TimelineOverview milestone bands', () => {
     assert.ok(tipRows(m.container).includes(kit.t('timeline.ms.open')))
     const surface = query(m.container, '.lc-chart')
     await act(async () => {
-      surface.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: 200, clientY: 48 }))
+      surface.dispatchEvent(new MouseEvent('click', {bubbles: true, cancelable: true, clientX: 200, clientY: 48}))
     })
     assert.deepEqual(selected, [reqs[5].seq])
     assert.ok(!tipRows(m.container).includes(kit.t('timeline.ms.open')))
@@ -284,7 +284,7 @@ describe('TimelineOverview milestone bands', () => {
   test('without a milestone picker the flag falls back to selecting the step', async () => {
     chartWidth = 400
     const reqs = flat(6)
-    const events: ContextEventRecord[] = [{ seq: 2, time: 1, kind: 'compaction', turn: 1, step: 1 }]
+    const events: ContextEventRecord[] = [{seq: 2, time: 1, kind: 'compaction', turn: 1, step: 1}]
     const selected: (number | null)[] = []
     const m = await mount(
       h(

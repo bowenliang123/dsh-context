@@ -1,7 +1,7 @@
-import { useCallback, useState, type ReactElement } from 'react'
-import { registerRetentionCleanup, trimRetentionMap } from '../retention'
-import type { ViewKit } from '../viewkit'
-import { useEscapeClose } from './escapeClose'
+import {useCallback, useState, type ReactElement} from 'react'
+import {registerRetentionCleanup, trimRetentionMap} from '../retention'
+import type {ViewKit} from '../viewkit'
+import {useEscapeClose} from './escapeClose'
 
 const dismissed = new Map<string, true>()
 
@@ -18,7 +18,7 @@ export interface UpgradeGateProps {
 }
 
 export function makeUpgradeGate(kit: ViewKit): (props: UpgradeGateProps) => ReactElement | null {
-  const { t } = kit
+  const {t} = kit
   return function UpgradeGate(props: UpgradeGateProps): ReactElement | null {
     const sessionId = typeof props.sessionId === 'string' ? props.sessionId : ''
     const [closedFor, setClosedFor] = useState<string | null>(null)
@@ -47,7 +47,7 @@ export function makeUpgradeGate(kit: ViewKit): (props: UpgradeGateProps) => Reac
               ×
             </button>
           </div>
-          <div className="lc-gate-body">{t('gate.body', { minimum: props.minimum })}</div>
+          <div className="lc-gate-body">{t('gate.body', {minimum: props.minimum})}</div>
           <div className="lc-gate-versions">
             <span className="lc-gate-version">
               <span className="lc-gate-version-label">{t('gate.current')}</span>

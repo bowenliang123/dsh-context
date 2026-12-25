@@ -1,4 +1,4 @@
-import type { Category, ContextTimeline, SurfaceNode } from './types'
+import type {Category, ContextTimeline, SurfaceNode} from './types'
 
 export interface StepBriefRequest {
   seq: number
@@ -91,5 +91,5 @@ export function briefOf(nodes: readonly SurfaceNode[], requests: readonly StepBr
     if (turnStart && nodes[i].seq === opener?.seq) continue
     inputs.push(nodes[i])
   }
-  return { opener, inputs, response }
+  return {opener, inputs, response}
 }

@@ -1,20 +1,20 @@
 // @vitest-environment jsdom
 import assert from 'node:assert/strict'
-import { StrictMode, createElement as h } from 'react'
-import { afterEach, describe, test, vi } from 'vitest'
-import { makeRecomCard } from '../../scripts/watchRecomCard'
-import { DEFAULT_RECOM, type Recom } from '../../src/shared/recoms'
-import { TestClientCtx, asClientCtx } from '../client/helpers/harness'
-import { assertElementExists, assertElementMissing, assertElementText, assertTextIncludesAll, makeKit, mount } from '../client/helpers/kit'
+import {StrictMode, createElement as h} from 'react'
+import {afterEach, describe, test, vi} from 'vitest'
+import {makeRecomCard} from '../../scripts/watchRecomCard'
+import {DEFAULT_RECOM, type Recom} from '../../src/shared/recoms'
+import {TestClientCtx, asClientCtx} from '../client/helpers/harness'
+import {assertElementExists, assertElementMissing, assertElementText, assertTextIncludesAll, makeKit, mount} from '../client/helpers/kit'
 
 describe('watch recom card source', () => {
   const entry = (id: string, name: string): Recom => ({
     ...DEFAULT_RECOM,
     id,
     name,
-    slogan: { en: `${name} slogan`, zh: `${name} 标语` },
-    promotion: { en: `${name} promo`, zh: `${name} 推广` },
-    tooltip: { en: `${name} tip`, zh: `${name} 提示` },
+    slogan: {en: `${name} slogan`, zh: `${name} 标语`},
+    promotion: {en: `${name} promo`, zh: `${name} 推广`},
+    tooltip: {en: `${name} tip`, zh: `${name} 提示`},
   })
 
   afterEach(() => {
@@ -25,7 +25,7 @@ describe('watch recom card source', () => {
   })
 
   function card() {
-    return makeRecomCard(makeKit('zh'), asClientCtx(new TestClientCtx({ locale: 'zh' })))
+    return makeRecomCard(makeKit('zh'), asClientCtx(new TestClientCtx({locale: 'zh'})))
   }
 
   async function expectBrand(WatchCard: ReturnType<typeof card>, expected: string): Promise<void> {
@@ -62,7 +62,7 @@ describe('watch recom card source', () => {
     globals.__DSH_CTX_LOCAL_RECOMS__ = [first, second]
     await expectBrand(card(), 'First Local')
 
-    const editedFirst = { ...first, name: 'First Local Edited', slogan: { ...first.slogan, zh: '原地刷新的新标语' } }
+    const editedFirst = {...first, name: 'First Local Edited', slogan: {...first.slogan, zh: '原地刷新的新标语'}}
     globals.__DSH_CTX_LOCAL_RECOMS__ = [editedFirst, second]
     const AfterEdit = card()
     const edited = await mount(h(AfterEdit))
@@ -75,8 +75,8 @@ describe('watch recom card source', () => {
 
   test('rotates positionally across entries that share a duplicate id without oscillating', async () => {
     const globals = globalThis as Record<string, unknown>
-    const dupA = { ...entry('dup', 'First Duplicate'), id: 'dup' }
-    const dupB = { ...entry('dup', 'Second Duplicate'), id: 'dup' }
+    const dupA = {...entry('dup', 'First Duplicate'), id: 'dup'}
+    const dupB = {...entry('dup', 'Second Duplicate'), id: 'dup'}
     globals.__DSH_CTX_LOCAL_RECOMS__ = [entry('b', 'Leading Entry'), dupA, dupB]
     const WatchCard = card()
 
@@ -84,7 +84,7 @@ describe('watch recom card source', () => {
       await expectBrand(WatchCard, name)
     }
 
-    const editedDupA = { ...dupA, slogan: { ...dupA.slogan, zh: '重复 id 第一条新文案' } }
+    const editedDupA = {...dupA, slogan: {...dupA.slogan, zh: '重复 id 第一条新文案'}}
     globals.__DSH_CTX_LOCAL_RECOMS__ = [entry('b', 'Leading Entry'), editedDupA, dupB]
     const EditedDup = card()
     const m = await mount(h(EditedDup))

@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict'
-import { Context } from '@deepseek-ai/cordis'
-import { describe, test } from 'vitest'
-import { watchActivityBackfill } from '../../src/host/backfill'
-import { cachedFaceOf } from '../../src/host/faces'
-import { captureLogs, connectionOf, FAST_PACING, fakeState, trigger, until, type RouteBox } from './helpers/backfill'
+import {Context} from '@deepseek-ai/cordis'
+import {describe, test} from 'vitest'
+import {watchActivityBackfill} from '../../src/host/backfill'
+import {cachedFaceOf} from '../../src/host/faces'
+import {captureLogs, connectionOf, FAST_PACING, fakeState, trigger, until, type RouteBox} from './helpers/backfill'
 
 describe('cachedFaceOf', () => {
   test('a cache with cachedSnapshot wins; a registry adapter wraps getProjectionsFromCache; neither is undefined', () => {
-    const cache = { cachedSnapshot: () => ({ values: {} }) }
+    const cache = {cachedSnapshot: () => ({values: {}})}
     assert.equal(cachedFaceOf(cache, {}), cache)
     const fromCache: unknown[] = []
     const adapted = cachedFaceOf(
@@ -15,12 +15,12 @@ describe('cachedFaceOf', () => {
       {
         getProjectionsFromCache: (header: unknown, keys: unknown, options: unknown) => {
           fromCache.push([header, keys, options])
-          return { asOfSeq: 9, values: { contextTimeline: { ok: true } } }
+          return {asOfSeq: 9, values: {contextTimeline: {ok: true}}}
         },
       },
     )
-    assert.deepEqual(adapted?.cachedSnapshot({ id: 'a' }, ['contextTimeline']), { asOfSeq: 9, values: { contextTimeline: { ok: true } } })
-    assert.deepEqual(fromCache, [[{ id: 'a' }, ['contextTimeline'], { acceptLowerFormatVersion: true }]])
+    assert.deepEqual(adapted?.cachedSnapshot({id: 'a'}, ['contextTimeline']), {asOfSeq: 9, values: {contextTimeline: {ok: true}}})
+    assert.deepEqual(fromCache, [[{id: 'a'}, ['contextTimeline'], {acceptLowerFormatVersion: true}]])
     assert.equal(cachedFaceOf(undefined, {}), undefined)
     assert.equal(cachedFaceOf({}, {}), undefined)
     assert.equal(cachedFaceOf(7, 7), undefined)
@@ -30,27 +30,27 @@ describe('cachedFaceOf', () => {
 describe('the rc.1-shaped cold fold', () => {
   test('a cache without coldSnapshot folds cold sessions inline when a config is given', async () => {
     const ctx = new Context()
-    const state = fakeState([{ header: { id: 'a', cwd: '/repo/a' } }])
+    const state = fakeState([{header: {id: 'a', cwd: '/repo/a'}}])
     const route: RouteBox = {}
     ctx.provide('connection', connectionOf(route))
-    ctx.provide('sessionQuery', { listSessions: async () => state.listed })
+    ctx.provide('sessionQuery', {listSessions: async () => state.listed})
     ctx.provide('sessionProjectionCache', {
-      cachedSnapshot: (header: { id: string }) => (state.served.has(header.id) ? { asOfSeq: 0, values: { contextActivity: { days: {} }, contextTimeline: { ok: true } } } : undefined),
+      cachedSnapshot: (header: {id: string}) => (state.served.has(header.id) ? {asOfSeq: 0, values: {contextActivity: {days: {}}, contextTimeline: {ok: true}}} : undefined),
     })
     ctx.provide('sessionPersistence', {
       open: async (id: string) => {
         state.coldReads.push(id)
         return {
-          header: { id, version: 1, createdAt: 1, cwd: `/repo/${id}`, isSeeded: false },
+          header: {id, version: 1, createdAt: 1, cwd: `/repo/${id}`, isSeeded: false},
           inheritedEventCount: 0,
-          read: async () => ({ events: [{ type: 'todo/write', seq: 0, time: 1, data: {} }] }),
+          read: async () => ({events: [{type: 'todo/write', seq: 0, time: 1, data: {}}]}),
           close: async () => {},
         }
       },
     })
     ctx.provide('sessions', {})
     const lines = captureLogs(ctx)
-    const handle = watchActivityBackfill(ctx, undefined, FAST_PACING, { config: {} })
+    const handle = watchActivityBackfill(ctx, undefined, FAST_PACING, {config: {}})
     await trigger(route)
     await until(() => (handle.coverage().complete ? true : undefined), 'the inline fold completed the pass')
     handle()
@@ -65,13 +65,13 @@ describe('the rc.1-shaped cold fold', () => {
 
   test('the inline fold is refused without a config and without coldSnapshot', async () => {
     const ctx = new Context()
-    const state = fakeState([{ header: { id: 'a', cwd: '/repo/a' } }])
+    const state = fakeState([{header: {id: 'a', cwd: '/repo/a'}}])
     const route: RouteBox = {}
     ctx.provide('connection', connectionOf(route))
-    ctx.provide('sessionQuery', { listSessions: async () => state.listed })
-    ctx.provide('sessionProjectionCache', { cachedSnapshot: () => {} })
+    ctx.provide('sessionQuery', {listSessions: async () => state.listed})
+    ctx.provide('sessionProjectionCache', {cachedSnapshot: () => {}})
     ctx.provide('sessionPersistence', {
-      open: async () => ({ header: { id: 'a', version: 1, createdAt: 1, cwd: '/repo/a', isSeeded: false }, inheritedEventCount: 0, read: async () => ({ events: [] }), close: async () => {} }),
+      open: async () => ({header: {id: 'a', version: 1, createdAt: 1, cwd: '/repo/a', isSeeded: false}, inheritedEventCount: 0, read: async () => ({events: []}), close: async () => {}}),
     })
     ctx.provide('sessions', {})
     const dispose = watchActivityBackfill(ctx)
@@ -83,19 +83,19 @@ describe('the rc.1-shaped cold fold', () => {
 
   test('an empty inline fold still completes with the -1 watermark', async () => {
     const ctx = new Context()
-    const state = fakeState([{ header: { id: 'a', cwd: '/repo/a' } }])
+    const state = fakeState([{header: {id: 'a', cwd: '/repo/a'}}])
     const route: RouteBox = {}
     ctx.provide('connection', connectionOf(route))
-    ctx.provide('sessionQuery', { listSessions: async () => state.listed })
-    ctx.provide('sessionProjectionCache', { cachedSnapshot: () => {} })
+    ctx.provide('sessionQuery', {listSessions: async () => state.listed})
+    ctx.provide('sessionProjectionCache', {cachedSnapshot: () => {}})
     ctx.provide('sessionPersistence', {
       open: async (id: string) => {
         state.coldReads.push(id)
-        return { header: { id, version: 1, createdAt: 1, cwd: `/repo/${id}`, isSeeded: false }, inheritedEventCount: 0, read: async () => ({ events: [] }), close: async () => {} }
+        return {header: {id, version: 1, createdAt: 1, cwd: `/repo/${id}`, isSeeded: false}, inheritedEventCount: 0, read: async () => ({events: []}), close: async () => {}}
       },
     })
     ctx.provide('sessions', {})
-    const handle = watchActivityBackfill(ctx, undefined, FAST_PACING, { config: {} })
+    const handle = watchActivityBackfill(ctx, undefined, FAST_PACING, {config: {}})
     await trigger(route)
     await until(() => (handle.coverage().complete ? true : undefined), 'the empty inline fold completed')
     handle()

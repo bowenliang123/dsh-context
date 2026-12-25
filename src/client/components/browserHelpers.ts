@@ -1,7 +1,7 @@
-import { listedSystemsOf, type Assembled } from '../../shared/assemble'
-import type { Category, RequestRecord, SurfaceNode, SystemPromptNode } from '../../shared/types'
-import type { DefaultDeltaBase } from '../settings'
-import type { RowKind } from './browserNodes'
+import {listedSystemsOf, type Assembled} from '../../shared/assemble'
+import type {Category, RequestRecord, SurfaceNode, SystemPromptNode} from '../../shared/types'
+import type {DefaultDeltaBase} from '../settings'
+import type {RowKind} from './browserNodes'
 
 export interface CatFocus {
   cat: string
@@ -111,11 +111,11 @@ export function stepPickMatchesOf(requests: readonly RequestRecord[], query: str
 
 export const nodeEstimateSize = (): number => 30
 
-export function stepStampOf(requests: RequestRecord[]): (itemSeq: number) => { turn: number; step: number } | null {
+export function stepStampOf(requests: RequestRecord[]): (itemSeq: number) => {turn: number; step: number} | null {
   const sorted = requests.slice().sort((a, b) => a.seq - b.seq)
   return itemSeq => {
     for (const r of sorted) {
-      if (r.seq > itemSeq) return typeof r.turn === 'number' && typeof r.step === 'number' ? { turn: r.turn, step: r.step } : null
+      if (r.seq > itemSeq) return typeof r.turn === 'number' && typeof r.step === 'number' ? {turn: r.turn, step: r.step} : null
     }
     return null
   }

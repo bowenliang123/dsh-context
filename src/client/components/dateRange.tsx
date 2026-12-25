@@ -1,11 +1,11 @@
-import { useRef, useState, type ReactElement } from 'react'
-import { createPortal } from 'react-dom'
-import { MONTH_KEY_RE, monthGridOf, shiftDayKey, shiftMonthKey } from '../../shared/days'
-import { orderedDayRange, type DayRange } from '../overview'
-import { IconChevronDown } from '../primitives'
-import type { ViewKit } from '../viewkit'
-import { HIDDEN_PANEL, useAnchoredPanel } from './anchoredPanel'
-import { useEscapeClose } from './escapeClose'
+import {useRef, useState, type ReactElement} from 'react'
+import {createPortal} from 'react-dom'
+import {MONTH_KEY_RE, monthGridOf, shiftDayKey, shiftMonthKey} from '../../shared/days'
+import {orderedDayRange, type DayRange} from '../overview'
+import {IconChevronDown} from '../primitives'
+import type {ViewKit} from '../viewkit'
+import {HIDDEN_PANEL, useAnchoredPanel} from './anchoredPanel'
+import {useEscapeClose} from './escapeClose'
 
 export interface DateRangeProps {
   value: DayRange | null
@@ -28,11 +28,11 @@ function dayStepOf(key: string): number | null {
 export function monthLabelOf(month: string, locale: string): string {
   if (!MONTH_KEY_RE.test(month)) return month
   const date = new Date(Number(month.slice(0, 4)), Number(month.slice(5, 7)) - 1, 1)
-  return new Intl.DateTimeFormat(locale, { year: 'numeric', month: 'long' }).format(date)
+  return new Intl.DateTimeFormat(locale, {year: 'numeric', month: 'long'}).format(date)
 }
 
 export function makeDateRange(kit: ViewKit): (props: DateRangeProps) => ReactElement {
-  const { t } = kit
+  const {t} = kit
   return function DateRange(props: DateRangeProps): ReactElement {
     const [open, setOpen] = useState(false)
     const [month, setMonth] = useState('')

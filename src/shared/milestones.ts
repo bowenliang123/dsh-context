@@ -1,4 +1,4 @@
-import type { ContextEventRecord } from './types'
+import type {ContextEventRecord} from './types'
 
 export type MilestoneKind =
   | 'compaction'

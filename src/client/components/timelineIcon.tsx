@@ -1,4 +1,4 @@
-import type { ReactElement } from 'react'
+import type {ReactElement} from 'react'
 
 export function TimelineIcon(): ReactElement {
   return (

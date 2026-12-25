@@ -1,7 +1,7 @@
-import type { ContextEventRecord, TimelineCounts } from '../../shared/types'
-import { revealInScrollParent } from '../revealScroll'
+import type {ContextEventRecord, TimelineCounts} from '../../shared/types'
+import {revealInScrollParent} from '../revealScroll'
 
-export const NO_COUNTS: TimelineCounts = { turns: 0, steps: 0, injects: 0, compactions: 0, prunes: 0, skills: 0, events: 0, modelSwitches: 0 }
+export const NO_COUNTS: TimelineCounts = {turns: 0, steps: 0, injects: 0, compactions: 0, prunes: 0, skills: 0, events: 0, modelSwitches: 0}
 export const BOUNDARY_EVENT_KINDS: ReadonlySet<ContextEventRecord['kind']> = new Set([
   'compaction',
   'prune',
@@ -32,7 +32,7 @@ export function revealBrowserIfOffscreen(root: HTMLElement | null): void {
   if (br.bottom <= 0 || br.top >= window.innerHeight) revealInScrollParent(browser)
 }
 
-export function browserCapOf(cards: readonly { top: number; bottom: number }[]): number | null {
+export function browserCapOf(cards: readonly {top: number; bottom: number}[]): number | null {
   const first = cards.at(0)
   const last = cards.at(-1)
   if (first === undefined || last === undefined) return null

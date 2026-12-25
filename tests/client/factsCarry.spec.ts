@@ -1,19 +1,19 @@
 // @vitest-environment node
 
 import assert from 'node:assert/strict'
-import { describe, test, vi } from 'vitest'
-import { type FactPart } from '../../src/client/timelineSource'
-import type { ContextTimelineDetail } from '../../src/shared/types'
-import { core, head, series, storeOf, T0 } from './helpers/factsFixtures'
-import { until } from './helpers/kit'
+import {describe, test, vi} from 'vitest'
+import {type FactPart} from '../../src/client/timelineSource'
+import type {ContextTimelineDetail} from '../../src/shared/types'
+import {core, head, series, storeOf, T0} from './helpers/factsFixtures'
+import {until} from './helpers/kit'
 
 describe('DetailStore carries the accepted parts across a core refresh', () => {
   test('a core reply with a system archive merges it into the detail', async () => {
-    const store = storeOf(async () => ({ rev: 1, live: false, parts: { head: head(1), series: series(1), systemArchive: [{ seq: 4, time: T0, tokens: 9 }] } }))
+    const store = storeOf(async () => ({rev: 1, live: false, parts: {head: head(1), series: series(1), systemArchive: [{seq: 4, time: T0, tokens: 9}]}}))
     store.subscribe(() => {})
     store.request(1)
     await until(() => store.hasPayload, 'the core never landed')
-    assert.deepEqual(store.getSnapshot().detail?.systemArchive, [{ seq: 4, time: T0, tokens: 9 }])
+    assert.deepEqual(store.getSnapshot().detail?.systemArchive, [{seq: 4, time: T0, tokens: 9}])
     store.release()
   })
 
@@ -24,12 +24,12 @@ describe('DetailStore carries the accepted parts across a core refresh', () => {
     const store = storeOf(
       async () => core(rev),
       async part => {
-        if (part !== 'events') return { rev, parts: {} }
+        if (part !== 'events') return {rev, parts: {}}
         if (holdEvents)
           return new Promise(resolve => {
             releaseEvents = resolve
           })
-        return { rev, parts: { events: [{ seq: rev, time: T0, kind: 'inject', form: 'context' }] } }
+        return {rev, parts: {events: [{seq: rev, time: T0, kind: 'inject', form: 'context'}]}}
       },
     )
     store.subscribe(() => {})
@@ -50,8 +50,8 @@ describe('DetailStore carries the accepted parts across a core refresh', () => {
       rev: 2,
       parts: {
         events: [
-          { seq: 2, time: T0, kind: 'inject', form: 'context' },
-          { seq: 3, time: T0, kind: 'inject', form: 'context' },
+          {seq: 2, time: T0, kind: 'inject', form: 'context'},
+          {seq: 3, time: T0, kind: 'inject', form: 'context'},
         ],
       },
     })
@@ -70,8 +70,8 @@ describe('DetailStore carries the accepted parts across a core refresh', () => {
     const store = storeOf(
       async () => core(rev),
       async part => {
-        if (part !== 'events') return { rev, parts: {} }
-        return omit ? { rev, parts: {} } : { rev, parts: { events: [{ seq: 1, time: T0, kind: 'inject', form: 'context' }] } }
+        if (part !== 'events') return {rev, parts: {}}
+        return omit ? {rev, parts: {}} : {rev, parts: {events: [{seq: 1, time: T0, kind: 'inject', form: 'context'}]}}
       },
     )
     store.subscribe(() => {})
@@ -95,7 +95,7 @@ describe('DetailStore carries the accepted parts across a core refresh', () => {
       const store = storeOf(
         async () => core(rev),
         async part => {
-          if (part !== 'nodes') return { rev, parts: {} }
+          if (part !== 'nodes') return {rev, parts: {}}
           attempts++
           throw new Error('offline')
         },
@@ -130,12 +130,12 @@ describe('DetailStore carries the accepted parts across a core refresh', () => {
     const store = storeOf(
       async () => core(rev),
       async part => {
-        if (part !== 'events') return { rev, parts: {} }
+        if (part !== 'events') return {rev, parts: {}}
         if (holdPart)
           return new Promise(resolve => {
             releasePart = resolve
           })
-        return drop ? { rev, parts: {}, missing: ['events'] } : { rev, parts: { events: [{ seq: 1, time: T0, kind: 'inject', form: 'context' }] } }
+        return drop ? {rev, parts: {}, missing: ['events']} : {rev, parts: {events: [{seq: 1, time: T0, kind: 'inject', form: 'context'}]}}
       },
     )
     store.subscribe(() => {})
@@ -150,7 +150,7 @@ describe('DetailStore carries the accepted parts across a core refresh', () => {
     store.request(2)
     await until(() => store.getSnapshot().detail?.rev === 2, 'the newer core never landed')
     assert.equal(store.byteSize, landed, 'the carried collection keeps its retention weight')
-    releasePart({ rev: 2, parts: {}, missing: ['events'] })
+    releasePart({rev: 2, parts: {}, missing: ['events']})
     await until(() => store.getSnapshot().detail?.events.length === 0, 'the dropped collection left the ledger')
     assert.ok(store.byteSize < landed)
     store.release()
@@ -163,12 +163,12 @@ describe('DetailStore carries the accepted parts across a core refresh', () => {
     const store = storeOf(
       async () => core(rev),
       async part => {
-        if (part !== 'spans') return { rev, parts: {} }
+        if (part !== 'spans') return {rev, parts: {}}
         if (holdSpans)
           return new Promise(resolve => {
             releaseSpans = resolve
           })
-        return { rev, parts: { spans: [] } }
+        return {rev, parts: {spans: []}}
       },
     )
     store.subscribe(() => {})
@@ -181,7 +181,7 @@ describe('DetailStore carries the accepted parts across a core refresh', () => {
     store.request(2)
     await until(() => store.getSnapshot().detail?.rev === 2, 'the newer core never landed')
     assert.deepEqual(store.getSnapshot().detail?.spans, [], 'the settled empty collection survives the core pass')
-    releaseSpans({ rev: 2, parts: { spans: [{ kind: 'text', start: 1, end: 2 }] } })
+    releaseSpans({rev: 2, parts: {spans: [{kind: 'text', start: 1, end: 2}]}})
     await until(() => store.getSnapshot().detail?.spans?.length === 1, 'the replacement spans never landed')
     store.release()
   })
@@ -193,13 +193,13 @@ describe('DetailStore carries the accepted parts across a core refresh', () => {
     const store = storeOf(
       async () => core(rev),
       async part => {
-        if (part !== 'events') return { rev, parts: {} }
+        if (part !== 'events') return {rev, parts: {}}
         calls++
         if (calls === 1)
           return new Promise(resolve => {
             release = resolve
           })
-        return { rev, parts: { events: [{ seq: rev, time: T0, kind: 'inject', form: 'context' }] } }
+        return {rev, parts: {events: [{seq: rev, time: T0, kind: 'inject', form: 'context'}]}}
       },
     )
     store.subscribe(() => {})
@@ -210,7 +210,7 @@ describe('DetailStore carries the accepted parts across a core refresh', () => {
     store.request(2)
     await until(() => store.getSnapshot().detail?.rev === 2, 'the newer core never landed')
     assert.equal(calls, 1, 'the first read is still in flight when the core lands')
-    release({ rev: 1, parts: { events: [{ seq: 1, time: T0, kind: 'inject', form: 'context' }] } })
+    release({rev: 1, parts: {events: [{seq: 1, time: T0, kind: 'inject', form: 'context'}]}})
     await until(() => store.getSnapshot().detail?.events[0]?.seq === 2, 'the superseded read was never re-issued')
     assert.equal(calls, 2, 'the accepted revision re-read the part')
     store.release()
@@ -220,18 +220,16 @@ describe('DetailStore carries the accepted parts across a core refresh', () => {
     let rev = 1
     let dropAll = false
     const landed: Record<FactPart, Record<string, unknown>> = {
-      requests: { requests: [{ seq: 1, time: T0, system: 1, tools: 0, user: 0, inject: 0, assistant: 0, tool: 0, total: 1 }] },
-      nodes: { nodes: { nodes: [{ seq: 1, cat: 'user', tokens: 1 }], archive: [{ seq: 1, cat: 'tool', tokens: 1, gone: 2 }], droppedNodes: 1, surfaceFloor: 1, archiveFloor: 1 } },
-      events: { events: [{ seq: 1, time: T0, kind: 'inject', form: 'context' }] },
-      files: { files: { fileOps: [{ seq: 1, path: 'a.ts', kind: 'read', tool: 'read', err: false, added: 0, removed: 0 }], fileOpsFloor: 1 } },
-      commands: {
-        commands: { commands: [{ seq: 1, time: T0, tool: 'bash', cmd: 'ls', start: T0, status: 'completed', err: false }], commandsFloor: 1, commandStats: { runs: 1, failed: 0, ms: 1, bg: 0 } },
-      },
-      spans: { spans: [{ kind: 'text', start: 1, end: 2 }] },
+      requests: {requests: [{seq: 1, time: T0, system: 1, tools: 0, user: 0, inject: 0, assistant: 0, tool: 0, total: 1}]},
+      nodes: {nodes: {nodes: [{seq: 1, cat: 'user', tokens: 1}], archive: [{seq: 1, cat: 'tool', tokens: 1, gone: 2}], droppedNodes: 1, surfaceFloor: 1, archiveFloor: 1}},
+      events: {events: [{seq: 1, time: T0, kind: 'inject', form: 'context'}]},
+      files: {files: {fileOps: [{seq: 1, path: 'a.ts', kind: 'read', tool: 'read', err: false, added: 0, removed: 0}], fileOpsFloor: 1}},
+      commands: {commands: {commands: [{seq: 1, time: T0, tool: 'bash', cmd: 'ls', start: T0, status: 'completed', err: false}], commandsFloor: 1, commandStats: {runs: 1, failed: 0, ms: 1, bg: 0}}},
+      spans: {spans: [{kind: 'text', start: 1, end: 2}]},
     }
     const store = storeOf(
       async () => core(rev),
-      async part => (dropAll ? { rev, parts: {}, missing: [part] } : { rev, parts: landed[part] }),
+      async part => (dropAll ? {rev, parts: {}, missing: [part]} : {rev, parts: landed[part]}),
     )
     store.subscribe(() => {})
     store.request(1)
@@ -275,9 +273,9 @@ describe('DetailStore carries the accepted parts across a core refresh', () => {
       const store = storeOf(
         async () => core(rev),
         async part => {
-          if (part !== 'nodes') return { rev, parts: {} }
+          if (part !== 'nodes') return {rev, parts: {}}
           attempts++
-          if (rev === 1) return { rev, parts: { nodes: { nodes: [{ seq: 1, cat: 'user', tokens: 1 }], archive: [], droppedNodes: 0 } } }
+          if (rev === 1) return {rev, parts: {nodes: {nodes: [{seq: 1, cat: 'user', tokens: 1}], archive: [], droppedNodes: 0}}}
           throw new Error('offline')
         },
       )
@@ -305,7 +303,7 @@ describe('DetailStore carries the accepted parts across a core refresh', () => {
   })
 
   test('a degraded core read keeps the carried head and series', async () => {
-    const reads = [core(1), { rev: 2, live: true, parts: { series: series(2) as never } }, { rev: 3, live: true, parts: { head: head(3) as never } }]
+    const reads = [core(1), {rev: 2, live: true, parts: {series: series(2) as never}}, {rev: 3, live: true, parts: {head: head(3) as never}}]
     const store = storeOf(async () => reads.shift())
     store.subscribe(() => {})
     store.request(1)

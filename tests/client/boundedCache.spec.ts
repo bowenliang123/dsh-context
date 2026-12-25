@@ -1,26 +1,26 @@
 // @vitest-environment node
 
 import assert from 'node:assert/strict'
-import { readdirSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
-import { describe, test, vi, afterEach } from 'vitest'
-import { BoundedCache, byteSizeOf, lruTouch, lruTrim } from '../../src/client/boundedCache'
-import { blockSummaryOf, callNamesOf, callPreviewsOf, callSummaryOf, summaryInArgs } from '../../src/client/callSummary'
-import { DICT_EN, type DictKey, DICTS } from '../../src/client/i18n'
-import { formLabelOf, modeLabelOf } from '../../src/client/labels'
-import { modalStoreOf, setPendingConsume, takePendingConsume, type ConsumeGuard } from '../../src/client/modalStore'
-import { FileTypeGlyph, resolveFileGlyph, resolveIcon, IconBranch, IconPlus, IconCheck, IconCopy, IconClose, IconSettings, IconChevronDown } from '../../src/client/primitives'
-import { COMPACT_HEADROOM_TOKENS, reserveGeometry } from '../../src/client/reserve'
-import { disposeRetention, makeRetentionCache, registerRetentionCleanup, retentionOf, RETENTION, trimRetentionMap } from '../../src/client/retention'
-import { type ConversationNodeLike } from '../../src/client/services'
-import { makeTranslate } from './helpers/kit'
+import {readdirSync, readFileSync} from 'node:fs'
+import {join} from 'node:path'
+import {describe, test, vi, afterEach} from 'vitest'
+import {BoundedCache, byteSizeOf, lruTouch, lruTrim} from '../../src/client/boundedCache'
+import {blockSummaryOf, callNamesOf, callPreviewsOf, callSummaryOf, summaryInArgs} from '../../src/client/callSummary'
+import {DICT_EN, type DictKey, DICTS} from '../../src/client/i18n'
+import {formLabelOf, modeLabelOf} from '../../src/client/labels'
+import {modalStoreOf, setPendingConsume, takePendingConsume, type ConsumeGuard} from '../../src/client/modalStore'
+import {FileTypeGlyph, resolveFileGlyph, resolveIcon, IconBranch, IconPlus, IconCheck, IconCopy, IconClose, IconSettings, IconChevronDown} from '../../src/client/primitives'
+import {COMPACT_HEADROOM_TOKENS, reserveGeometry} from '../../src/client/reserve'
+import {disposeRetention, makeRetentionCache, registerRetentionCleanup, retentionOf, RETENTION, trimRetentionMap} from '../../src/client/retention'
+import {type ConversationNodeLike} from '../../src/client/services'
+import {makeTranslate} from './helpers/kit'
 
 describe('boundedCache', () => {
   describe('byteSizeOf', () => {
     test('sizes JSON-serializable values by their serialized length', () => {
       assert.equal(byteSizeOf('abc'), 5)
       assert.equal(byteSizeOf(12), 2)
-      assert.equal(byteSizeOf({ a: 1 }), JSON.stringify({ a: 1 }).length)
+      assert.equal(byteSizeOf({a: 1}), JSON.stringify({a: 1}).length)
       assert.equal(byteSizeOf([1, 2]), 5)
       assert.equal(byteSizeOf(null), 4)
       assert.equal(byteSizeOf(undefined), 0)
@@ -39,7 +39,7 @@ describe('boundedCache', () => {
 
   describe('BoundedCache', () => {
     test('set, get, size, bytes, and clear share one ledger', () => {
-      const cache = new BoundedCache<string, number>({ maxEntries: 10, sizeOf: value => value })
+      const cache = new BoundedCache<string, number>({maxEntries: 10, sizeOf: value => value})
       assert.equal(cache.size, 0)
       assert.equal(cache.bytes, 0)
       assert.equal(cache.get('a'), undefined)
@@ -54,7 +54,7 @@ describe('boundedCache', () => {
     })
 
     test('a read touches the entry, so the oldest untouched one is evicted first', () => {
-      const cache = new BoundedCache<string, number>({ maxEntries: 2 })
+      const cache = new BoundedCache<string, number>({maxEntries: 2})
       cache.set('a', 1)
       cache.set('b', 2)
       cache.get('a')
@@ -65,7 +65,7 @@ describe('boundedCache', () => {
     })
 
     test('a repeated set replaces the value and refreshes the age', () => {
-      const cache = new BoundedCache<string, number>({ maxEntries: 2 })
+      const cache = new BoundedCache<string, number>({maxEntries: 2})
       cache.set('a', 1)
       cache.set('b', 2)
       cache.set('a', 3)
@@ -75,7 +75,7 @@ describe('boundedCache', () => {
     })
 
     test('the entry bound protects the entry just set while trimming', () => {
-      const cache = new BoundedCache<string, number>({ maxEntries: 2 })
+      const cache = new BoundedCache<string, number>({maxEntries: 2})
       cache.set('a', 1)
       cache.set('b', 2)
       cache.set('c', 3)
@@ -86,7 +86,7 @@ describe('boundedCache', () => {
     })
 
     test('the byte bound drops the oldest entries until the weight fits', () => {
-      const cache = new BoundedCache<string, number>({ maxEntries: 10, maxBytes: 8, sizeOf: () => 4 })
+      const cache = new BoundedCache<string, number>({maxEntries: 10, maxBytes: 8, sizeOf: () => 4})
       cache.set('a', 1)
       cache.set('b', 2)
       assert.equal(cache.size, 2)
@@ -98,7 +98,7 @@ describe('boundedCache', () => {
     })
 
     test('a single entry over the byte budget survives its own set and leaves on the next trim', () => {
-      const cache = new BoundedCache<string, number>({ maxEntries: 10, maxBytes: 4, sizeOf: value => value })
+      const cache = new BoundedCache<string, number>({maxEntries: 10, maxBytes: 4, sizeOf: value => value})
       cache.set('huge', 100)
       assert.equal(cache.size, 1, 'the inserted entry is protected from its own trim')
       assert.equal(cache.bytes, 100)
@@ -107,20 +107,20 @@ describe('boundedCache', () => {
     })
 
     test('the weighted bound and its reserve admit the next payload slot like the old registry', () => {
-      const cache = new BoundedCache<string, number>({ maxEntries: 10, maxWeight: 1, weightOf: value => (value === 1 ? 1 : 0) })
+      const cache = new BoundedCache<string, number>({maxEntries: 10, maxWeight: 1, weightOf: value => (value === 1 ? 1 : 0)})
       cache.set('a', 0)
       cache.set('b', 0)
-      cache.trim({ reserveWeight: 1 })
+      cache.trim({reserveWeight: 1})
       assert.equal(cache.size, 2, 'light entries do not fill the heavy bound')
       cache.set('c', 1)
       assert.equal(cache.size, 3)
-      cache.trim({ reserveWeight: 1 })
+      cache.trim({reserveWeight: 1})
       assert.equal(cache.get('c'), undefined, 'the reserve counts as one more slot, so the weighed entry leaves')
       assert.equal(cache.size, 0)
     })
 
     test('minEntries keeps the last entry against an impossible budget', () => {
-      const cache = new BoundedCache<string, number>({ maxEntries: 10, maxBytes: 1, minEntries: 1, sizeOf: () => 10 })
+      const cache = new BoundedCache<string, number>({maxEntries: 10, maxBytes: 1, minEntries: 1, sizeOf: () => 10})
       cache.set('a', 1)
       cache.set('b', 2)
       assert.equal(cache.size, 1)
@@ -128,7 +128,7 @@ describe('boundedCache', () => {
     })
 
     test('non-evictable entries are skipped in favor of the ones behind them', () => {
-      const cache = new BoundedCache<string, string>({ maxEntries: 1, evictable: value => value !== 'pinned' })
+      const cache = new BoundedCache<string, string>({maxEntries: 1, evictable: value => value !== 'pinned'})
       cache.set('a', 'pinned')
       cache.set('b', 'other')
       assert.equal(cache.size, 2, 'the pinned oldest entry outlives the bound')
@@ -154,10 +154,10 @@ describe('boundedCache', () => {
     })
 
     test('an unconfigured size weighs nothing and a within-bounds trim is a no-op', () => {
-      const cache = new BoundedCache<string, number>({ maxEntries: 2 })
+      const cache = new BoundedCache<string, number>({maxEntries: 2})
       cache.set('a', 1)
       cache.set('b', 2)
-      cache.trim({ protect: 'a' })
+      cache.trim({protect: 'a'})
       assert.equal(cache.bytes, 0)
       assert.equal(cache.size, 2)
     })
@@ -225,7 +225,7 @@ describe('boundedCache', () => {
         vi.advanceTimersByTime(50)
         assert.deepEqual(seen, ['a:ttl', 'b:ttl'])
         assert.equal(cache.size, 0)
-        const silent = new BoundedCache<string, number>({ maxEntries: 2, ttlMs: 10 })
+        const silent = new BoundedCache<string, number>({maxEntries: 2, ttlMs: 10})
         silent.set('x', 1)
         vi.advanceTimersByTime(10)
         assert.equal(silent.size, 0)
@@ -316,10 +316,10 @@ describe('boundedCache', () => {
     })
 
     test('reweight re-trims after asynchronous payload growth and ignores missing keys', () => {
-      const cache = new BoundedCache<string, { n: number }>({ maxEntries: 10, maxBytes: 8, sizeOf: value => value.n })
-      const grown = { n: 4 }
+      const cache = new BoundedCache<string, {n: number}>({maxEntries: 10, maxBytes: 8, sizeOf: value => value.n})
+      const grown = {n: 4}
       cache.set('a', grown)
-      cache.set('b', { n: 4 })
+      cache.set('b', {n: 4})
       grown.n = 100
       cache.reweight('a')
       assert.equal(cache.size, 1)
@@ -330,7 +330,7 @@ describe('boundedCache', () => {
     })
 
     test('forEach visits every live entry in insertion order', () => {
-      const cache = new BoundedCache<string, number>({ maxEntries: 4 })
+      const cache = new BoundedCache<string, number>({maxEntries: 4})
       cache.set('a', 1)
       cache.set('b', 2)
       const seen: string[] = []
@@ -342,14 +342,14 @@ describe('boundedCache', () => {
 
     test('the expiry timer is unref-ed when the host timer exposes unref', () => {
       const unref = vi.fn()
-      const setSpy = vi.spyOn(globalThis, 'setTimeout').mockReturnValue({ unref } as never)
+      const setSpy = vi.spyOn(globalThis, 'setTimeout').mockReturnValue({unref} as never)
       const clearSpy = vi.spyOn(globalThis, 'clearTimeout').mockImplementation(() => {})
       try {
-        const cache = new BoundedCache<string, number>({ maxEntries: 2, ttlMs: 100 })
+        const cache = new BoundedCache<string, number>({maxEntries: 2, ttlMs: 100})
         cache.set('a', 1)
         assert.equal(unref.mock.calls.length, 1)
         cache.dispose()
-        const bare = new BoundedCache<string, number>({ maxEntries: 2, ttlMs: 100 })
+        const bare = new BoundedCache<string, number>({maxEntries: 2, ttlMs: 100})
         bare.set('a', 1)
         bare.dispose()
       } finally {
@@ -361,7 +361,7 @@ describe('boundedCache', () => {
 
   describe('ttl timer receiver', () => {
     test('calls unref on the timer object itself, never as a detached function', () => {
-      const receiverRef: { value: unknown } = { value: 'unset' }
+      const receiverRef: {value: unknown} = {value: 'unset'}
       const fake = {
         unref(this: unknown): void {
           receiverRef.value = this
@@ -370,7 +370,7 @@ describe('boundedCache', () => {
       const real = globalThis.setTimeout
       vi.stubGlobal('setTimeout', () => fake as unknown as ReturnType<typeof setTimeout>)
       try {
-        const cache = new BoundedCache<string, number>({ maxEntries: 4, ttlMs: 1_000 })
+        const cache = new BoundedCache<string, number>({maxEntries: 4, ttlMs: 1_000})
         cache.set('a', 1)
         assert.equal(receiverRef.value, fake, 'unref runs with its timer as receiver')
       } finally {
@@ -384,7 +384,7 @@ describe('boundedCache', () => {
       const real = globalThis.setTimeout
       vi.stubGlobal('setTimeout', () => ({}) as unknown as ReturnType<typeof setTimeout>)
       try {
-        const cache = new BoundedCache<string, number>({ maxEntries: 4, ttlMs: 1_000 })
+        const cache = new BoundedCache<string, number>({maxEntries: 4, ttlMs: 1_000})
         cache.set('a', 1)
         assert.equal(cache.get('a'), 1)
         cache.dispose()
@@ -475,14 +475,14 @@ describe('modalStore', () => {
   describe('pending consume guards', () => {
     test('take returns the guard once, then undefined; an absent guard reads undefined', () => {
       assert.equal(takePendingConsume('consume-absent'), undefined)
-      const guard: ConsumeGuard = { kind: 'bare-token', token: '/context' }
+      const guard: ConsumeGuard = {kind: 'bare-token', token: '/context'}
       setPendingConsume('consume-once', guard)
       assert.equal(takePendingConsume('consume-once'), guard)
       assert.equal(takePendingConsume('consume-once'), undefined)
     })
 
     test('guards are isolated per session', () => {
-      const guard: ConsumeGuard = { kind: 'span', span: { start: 0, end: 8, draftRev: 1 } }
+      const guard: ConsumeGuard = {kind: 'span', span: {start: 0, end: 8, draftRev: 1}}
       setPendingConsume('consume-iso-a', guard)
       assert.equal(takePendingConsume('consume-iso-b'), undefined)
       assert.equal(takePendingConsume('consume-iso-a'), guard)
@@ -513,15 +513,15 @@ describe('modalStore', () => {
     })
 
     test('pending consume guards stay bounded, dropping the oldest', () => {
-      for (let i = 0; i < 33; i++) setPendingConsume(`guard-${i}`, { kind: 'bare-token', token: `t${i}` })
+      for (let i = 0; i < 33; i++) setPendingConsume(`guard-${i}`, {kind: 'bare-token', token: `t${i}`})
       assert.equal(takePendingConsume('guard-0'), undefined)
-      assert.deepEqual(takePendingConsume('guard-32'), { kind: 'bare-token', token: 't32' })
+      assert.deepEqual(takePendingConsume('guard-32'), {kind: 'bare-token', token: 't32'})
     })
 
     test('dispose clears every stored modal state', () => {
       const store = modalStoreOf('modal-dispose')
       store.set(true)
-      setPendingConsume('modal-dispose', { kind: 'bare-token', token: '/context' })
+      setPendingConsume('modal-dispose', {kind: 'bare-token', token: '/context'})
       disposeRetention()
       assert.notEqual(modalStoreOf('modal-dispose'), store)
       assert.equal(takePendingConsume('modal-dispose'), undefined)
@@ -545,15 +545,15 @@ describe('reserve', () => {
 
     test('the deepseek defaults bind the pressure budget when it is smaller; a small output cap leaves the ratio binding', () => {
       const reserve = reserveGeometry(1_000_000, 256_000)
-      assert.deepEqual(reserve, { threshold: 678_464, headroom: COMPACT_HEADROOM_TOKENS, output: 256_000 })
+      assert.deepEqual(reserve, {threshold: 678_464, headroom: COMPACT_HEADROOM_TOKENS, output: 256_000})
       assert.ok(triggerAtOrLeftOfMasks(reserve, 1_000_000))
       const ratio = reserveGeometry(1_000_000, 8_000)
-      assert.deepEqual(ratio, { threshold: 800_000, headroom: COMPACT_HEADROOM_TOKENS, output: 8_000 })
+      assert.deepEqual(ratio, {threshold: 800_000, headroom: COMPACT_HEADROOM_TOKENS, output: 8_000})
       assert.ok(triggerAtOrLeftOfMasks(ratio, 1_000_000))
     })
 
     test('an unknown, non-positive, or non-finite output cap reserves no output', () => {
-      const expected = { threshold: 800_000, headroom: COMPACT_HEADROOM_TOKENS, output: 0 }
+      const expected = {threshold: 800_000, headroom: COMPACT_HEADROOM_TOKENS, output: 0}
       for (const cap of [undefined, 0, -8_000, Number.NaN, Number.POSITIVE_INFINITY] as const) assert.deepEqual(reserveGeometry(1_000_000, cap), expected, String(cap))
       assert.deepEqual(reserveGeometry(1_000_000, 'junk' as unknown as number), expected)
     })
@@ -565,7 +565,7 @@ describe('reserve', () => {
       assert.equal(reserveGeometry(1_000, 1_000), undefined)
       assert.equal(reserveGeometry(1_000, 5_000), undefined)
       const tight = reserveGeometry(65_537, 0)
-      assert.deepEqual(tight, { threshold: 1, headroom: COMPACT_HEADROOM_TOKENS, output: 0 })
+      assert.deepEqual(tight, {threshold: 1, headroom: COMPACT_HEADROOM_TOKENS, output: 0})
       assert.ok(triggerAtOrLeftOfMasks(tight, 65_537))
     })
   })
@@ -610,7 +610,7 @@ describe('retention', () => {
     })
 
     test('the detail store policy carries byte and weight bounds without a ttl', () => {
-      const cache = makeRetentionCache<string, number>('detailStores', { sizeOf: value => value })
+      const cache = makeRetentionCache<string, number>('detailStores', {sizeOf: value => value})
       assert.equal(retentionOf('detailStores').ttlMs, undefined)
       cache.set('a', 1024)
       assert.equal(cache.bytes, 1024)
@@ -719,7 +719,7 @@ describe('seatGuards', () => {
 
   test('no hook seat is called behind a typeof-function guard', () => {
     const offenders: string[] = []
-    for (const rel of readdirSync(ROOT, { recursive: true, encoding: 'utf8' })) {
+    for (const rel of readdirSync(ROOT, {recursive: true, encoding: 'utf8'})) {
       if (!/\.tsx?$/.test(rel)) continue
       const source = readFileSync(join(ROOT, rel), 'utf8')
       for (const name of guardedSeatCalls(source)) offenders.push(`${rel}: ${name}`)
@@ -735,8 +735,8 @@ describe('primitives', () => {
     }
 
     test('a present export resolves to the component; a non-component, a missing name, or a hostile read renders nothing', () => {
-      assert.equal(resolveIcon('icon', { icon }), icon)
-      assert.equal(resolveIcon('icon', { icon: 42 })({}), null, 'a non-component export')
+      assert.equal(resolveIcon('icon', {icon}), icon)
+      assert.equal(resolveIcon('icon', {icon: 42})({}), null, 'a non-component export')
       assert.equal(resolveIcon('IconGhostOutlineRegular', {})({}), null, 'a future rename')
       const hostile = new Proxy(
         {},
@@ -761,8 +761,8 @@ describe('primitives', () => {
     }
 
     test('a present export resolves; a missing, non-component, or hostile read renders nothing', () => {
-      assert.equal(resolveFileGlyph({ FileTypeIcon: glyph }), glyph)
-      assert.equal(resolveFileGlyph({ FileTypeIcon: 42 })({}), null)
+      assert.equal(resolveFileGlyph({FileTypeIcon: glyph}), glyph)
+      assert.equal(resolveFileGlyph({FileTypeIcon: 42})({}), null)
       assert.equal(resolveFileGlyph({})({}), null)
       const hostile = new Proxy(
         {},
@@ -839,7 +839,7 @@ describe('i18n', () => {
   ]
 
   function sourceText(): string {
-    const files = readdirSync(SRC, { recursive: true, encoding: 'utf8' }).filter(file => /\.tsx?$/.test(file) && !I18N_MODULE.test(file))
+    const files = readdirSync(SRC, {recursive: true, encoding: 'utf8'}).filter(file => /\.tsx?$/.test(file) && !I18N_MODULE.test(file))
     return files.map(file => readFileSync(join(SRC, file), 'utf8')).join('\n')
   }
 
@@ -887,29 +887,29 @@ describe('i18n', () => {
 
 describe('callSummary', () => {
   function conv(over: Partial<ConversationNodeLike> = {}): ConversationNodeLike {
-    return { kind: 'assistant', seq: 1, ...over }
+    return {kind: 'assistant', seq: 1, ...over}
   }
 
   describe('summaryInArgs', () => {
     test('the keys win in description, file_path, path, filePath order; unusable values skip', () => {
       assert.equal(summaryInArgs(null), null)
-      assert.equal(summaryInArgs({ description: 'd', file_path: 'f', path: 'p', filePath: 'fp' }), 'd')
-      assert.equal(summaryInArgs({ file_path: 'f', path: 'p', filePath: 'fp' }), 'f')
-      assert.equal(summaryInArgs({ path: 'p', filePath: 'fp' }), 'p')
-      assert.equal(summaryInArgs({ filePath: 'fp' }), 'fp')
-      assert.equal(summaryInArgs({ description: '', file_path: 'f' }), 'f')
-      assert.equal(summaryInArgs({ description: 42, path: 'p' }), 'p')
-      assert.equal(summaryInArgs({ foo: 'bar' }), null)
+      assert.equal(summaryInArgs({description: 'd', file_path: 'f', path: 'p', filePath: 'fp'}), 'd')
+      assert.equal(summaryInArgs({file_path: 'f', path: 'p', filePath: 'fp'}), 'f')
+      assert.equal(summaryInArgs({path: 'p', filePath: 'fp'}), 'p')
+      assert.equal(summaryInArgs({filePath: 'fp'}), 'fp')
+      assert.equal(summaryInArgs({description: '', file_path: 'f'}), 'f')
+      assert.equal(summaryInArgs({description: 42, path: 'p'}), 'p')
+      assert.equal(summaryInArgs({foo: 'bar'}), null)
     })
 
     test('workspace-rooted path values display relative while descriptions and outside paths stay whole', () => {
       const ws = 'C:\\Users\\Administrator\\dev\\dsh-context'
-      assert.equal(summaryInArgs({ file_path: `${ws}\\.tmp\\run.jsonl` }, ws), '.tmp\\run.jsonl')
-      assert.equal(summaryInArgs({ path: `${ws}\\src\\a.ts`, filePath: 'x' }, ws), 'src\\a.ts')
-      assert.equal(summaryInArgs({ filePath: `${ws}/src/a.ts` }, ws), 'src/a.ts')
-      assert.equal(summaryInArgs({ file_path: 'D:\\other\\a.ts' }, ws), 'D:\\other\\a.ts')
-      assert.equal(summaryInArgs({ description: `${ws}\\src\\a.ts` }, ws), `${ws}\\src\\a.ts`)
-      assert.equal(summaryInArgs({ file_path: `${ws}\\src\\a.ts` }), `${ws}\\src\\a.ts`)
+      assert.equal(summaryInArgs({file_path: `${ws}\\.tmp\\run.jsonl`}, ws), '.tmp\\run.jsonl')
+      assert.equal(summaryInArgs({path: `${ws}\\src\\a.ts`, filePath: 'x'}, ws), 'src\\a.ts')
+      assert.equal(summaryInArgs({filePath: `${ws}/src/a.ts`}, ws), 'src/a.ts')
+      assert.equal(summaryInArgs({file_path: 'D:\\other\\a.ts'}, ws), 'D:\\other\\a.ts')
+      assert.equal(summaryInArgs({description: `${ws}\\src\\a.ts`}, ws), `${ws}\\src\\a.ts`)
+      assert.equal(summaryInArgs({file_path: `${ws}\\src\\a.ts`}), `${ws}\\src\\a.ts`)
     })
   })
 
@@ -917,47 +917,47 @@ describe('callSummary', () => {
     test("an undefined conversation, a missing call, or an unusable payload yields null; otherwise the call's args supply the summary", () => {
       assert.equal(callSummaryOf(undefined), null)
       assert.equal(callSummaryOf(conv()), null)
-      assert.equal(callSummaryOf(conv({ call: null })), null)
-      assert.equal(callSummaryOf(conv({ call: { name: 'bash', argsRaw: '{oops' } })), null)
-      assert.equal(callSummaryOf(conv({ call: { name: 'edit', argsRaw: '{"file_path":"a.ts"}' } })), 'a.ts')
+      assert.equal(callSummaryOf(conv({call: null})), null)
+      assert.equal(callSummaryOf(conv({call: {name: 'bash', argsRaw: '{oops'}})), null)
+      assert.equal(callSummaryOf(conv({call: {name: 'edit', argsRaw: '{"file_path":"a.ts"}'}})), 'a.ts')
     })
 
     test('a workspace root strips from the path summary', () => {
       const ws = 'C:\\repo'
-      assert.equal(callSummaryOf(conv({ call: { name: 'read', argsRaw: JSON.stringify({ file_path: `${ws}\\src\\a.ts` }) } }), ws), 'src\\a.ts')
+      assert.equal(callSummaryOf(conv({call: {name: 'read', argsRaw: JSON.stringify({file_path: `${ws}\\src\\a.ts`})}}), ws), 'src\\a.ts')
     })
   })
 
   describe('blockSummaryOf', () => {
     test('an undefined conversation or non-array blocks yield null; unusable entries skip and the first usable tool-call summary wins', () => {
       assert.equal(blockSummaryOf(undefined), null)
-      assert.equal(blockSummaryOf(conv({ blocks: 'junk' as unknown as unknown[] })), null)
+      assert.equal(blockSummaryOf(conv({blocks: 'junk' as unknown as unknown[]})), null)
       const blocks = [
         null,
         42,
-        { kind: 'text' },
-        { kind: 'tool-call', argsRaw: '{oops' },
-        { kind: 'tool-call', argsRaw: '{"foo":1}' },
-        { kind: 'tool-call', argsRaw: '{"description":"first"}' },
-        { kind: 'tool-call', argsRaw: '{"description":"second"}' },
+        {kind: 'text'},
+        {kind: 'tool-call', argsRaw: '{oops'},
+        {kind: 'tool-call', argsRaw: '{"foo":1}'},
+        {kind: 'tool-call', argsRaw: '{"description":"first"}'},
+        {kind: 'tool-call', argsRaw: '{"description":"second"}'},
       ]
-      assert.equal(blockSummaryOf(conv({ blocks })), 'first')
-      assert.equal(blockSummaryOf(conv({ blocks: [{ kind: 'tool-call', argsRaw: '{oops' }, null] })), null)
+      assert.equal(blockSummaryOf(conv({blocks})), 'first')
+      assert.equal(blockSummaryOf(conv({blocks: [{kind: 'tool-call', argsRaw: '{oops'}, null]})), null)
     })
 
     test('a workspace root strips from the first block path summary', () => {
       const ws = 'C:\\repo'
-      const blocks = [{ kind: 'tool-call', name: 'write', argsRaw: JSON.stringify({ file_path: `${ws}\\.tmp\\out.md` }) }]
-      assert.equal(blockSummaryOf(conv({ blocks }), ws), '.tmp\\out.md')
+      const blocks = [{kind: 'tool-call', name: 'write', argsRaw: JSON.stringify({file_path: `${ws}\\.tmp\\out.md`})}]
+      assert.equal(blockSummaryOf(conv({blocks}), ws), '.tmp\\out.md')
     })
   })
 
   describe('callNamesOf', () => {
     test('an undefined conversation or non-array blocks yield an empty list; mixed entries filter to names', () => {
       assert.deepEqual(callNamesOf(undefined), [])
-      assert.deepEqual(callNamesOf(conv({ blocks: 'junk' as unknown as unknown[] })), [])
-      const blocks = [null, 42, { kind: 'text', name: 'not-a-call' }, { kind: 'tool-call' }, { kind: 'tool-call', name: 42 }, { kind: 'tool-call', name: 'bash' }, { kind: 'tool-call', name: 'read' }]
-      assert.deepEqual(callNamesOf(conv({ blocks })), ['bash', 'read'])
+      assert.deepEqual(callNamesOf(conv({blocks: 'junk' as unknown as unknown[]})), [])
+      const blocks = [null, 42, {kind: 'text', name: 'not-a-call'}, {kind: 'tool-call'}, {kind: 'tool-call', name: 42}, {kind: 'tool-call', name: 'bash'}, {kind: 'tool-call', name: 'read'}]
+      assert.deepEqual(callNamesOf(conv({blocks})), ['bash', 'read'])
     })
   })
 
@@ -965,13 +965,13 @@ describe('callSummary', () => {
     test('call previews shorten workspace-rooted path summaries', () => {
       const ws = 'C:\\repo'
       const blocks = [
-        { kind: 'tool-call', name: 'read', argsRaw: JSON.stringify({ file_path: `${ws}\\src\\a.ts` }) },
-        { kind: 'tool-call', name: 'bash', argsRaw: '{"description":"list files"}' },
-        { kind: 'tool-call', argsRaw: '{}' },
+        {kind: 'tool-call', name: 'read', argsRaw: JSON.stringify({file_path: `${ws}\\src\\a.ts`})},
+        {kind: 'tool-call', name: 'bash', argsRaw: '{"description":"list files"}'},
+        {kind: 'tool-call', argsRaw: '{}'},
       ]
-      assert.deepEqual(callPreviewsOf(conv({ blocks }), ws), [
-        { name: 'read', summary: 'src\\a.ts' },
-        { name: 'bash', summary: 'list files' },
+      assert.deepEqual(callPreviewsOf(conv({blocks}), ws), [
+        {name: 'read', summary: 'src\\a.ts'},
+        {name: 'bash', summary: 'list files'},
       ])
     })
   })

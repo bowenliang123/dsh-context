@@ -1,9 +1,9 @@
-import type { Context } from '@deepseek-ai/cordis'
-import { type ColdReadGate } from './coldRead'
-import type { FoldBounds } from './config'
-import { applyTimeline } from './fold'
-import { createTimelineState, stateBytesOf, type TimelineEvent, type TimelineState } from './foldState'
-import { asRecord } from './record'
+import type {Context} from '@deepseek-ai/cordis'
+import {type ColdReadGate} from './coldRead'
+import type {FoldBounds} from './config'
+import {applyTimeline} from './fold'
+import {createTimelineState, stateBytesOf, type TimelineEvent, type TimelineState} from './foldState'
+import {asRecord} from './record'
 
 const FOLD_SLICE_CHECK_EVENTS = 64
 
@@ -36,14 +36,14 @@ interface ShadowEntry {
 }
 
 function seqOf(event: unknown): number {
-  return typeof (event as { seq?: unknown } | null)?.seq === 'number' ? (event as { seq: number }).seq : -1
+  return typeof (event as {seq?: unknown} | null)?.seq === 'number' ? (event as {seq: number}).seq : -1
 }
 
 function isEvent(event: unknown): event is TimelineEvent {
-  return event !== null && typeof event === 'object' && typeof (event as { type?: unknown }).type === 'string'
+  return event !== null && typeof event === 'object' && typeof (event as {type?: unknown}).type === 'string'
 }
 
-export async function foldLog(events: readonly unknown[], bounds: FoldBounds, aborted?: () => boolean): Promise<{ state: TimelineState; lastSeq: number }> {
+export async function foldLog(events: readonly unknown[], bounds: FoldBounds, aborted?: () => boolean): Promise<{state: TimelineState; lastSeq: number}> {
   let state = createTimelineState()
   let lastSeq = -1
   let folded = 0
@@ -61,7 +61,7 @@ export async function foldLog(events: readonly unknown[], bounds: FoldBounds, ab
       sliceStart = Date.now()
     }
   }
-  return { state, lastSeq }
+  return {state, lastSeq}
 }
 
 const IDLE_SWEEP_MS = 20_000
@@ -116,7 +116,7 @@ export class DetailShadow {
       },
       Math.max(0, next - Date.now()),
     )
-    ;(this.sweepTimer as { unref?: () => void }).unref?.()
+    ;(this.sweepTimer as {unref?: () => void}).unref?.()
   }
 
   private sweep(): void {
@@ -153,7 +153,7 @@ export class DetailShadow {
     let entry = this.entries.get(id)
     const now = Date.now()
     if (entry === undefined) {
-      entry = { state: null, buffer: [], seed: null, touched: this.ticks, stateSeq: -1, lastReadAt: now, watchedUntil: 0 }
+      entry = {state: null, buffer: [], seed: null, touched: this.ticks, stateSeq: -1, lastReadAt: now, watchedUntil: 0}
       this.entries.set(id, entry)
       entry.seed = this.seed(id, entry)
       this.evict(id)
@@ -195,7 +195,7 @@ export class DetailShadow {
     const alive = (): boolean => this.entries.get(id) === entry
     try {
       const admitted = await this.coldReads.admit(async () => {
-        const observation = await observe(id, { projectionMode: 'none' })
+        const observation = await observe(id, {projectionMode: 'none'})
         try {
           if (!alive()) return false
           const events = asRecord(observation)?.events
@@ -205,7 +205,7 @@ export class DetailShadow {
           }
           const folded = await foldLog(events, this.bounds, () => !alive())
           if (!alive()) return false
-          let { state, lastSeq } = folded
+          let {state, lastSeq} = folded
           for (const raw of entry.buffer) {
             const seq = seqOf(raw)
             if (seq <= lastSeq) continue
@@ -217,7 +217,7 @@ export class DetailShadow {
           entry.buffer = []
           return true
         } finally {
-          const dispose = (observation as { [Symbol.dispose]?: unknown } | null | undefined)?.[Symbol.dispose]
+          const dispose = (observation as {[Symbol.dispose]?: unknown} | null | undefined)?.[Symbol.dispose]
           if (typeof dispose === 'function') dispose.call(observation)
         }
       })

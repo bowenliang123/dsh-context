@@ -1,20 +1,20 @@
 // @vitest-environment jsdom
 import assert from 'node:assert/strict'
-import { act, createElement as h, type ReactElement, useState } from 'react'
-import { afterEach, describe, test, vi } from 'vitest'
-import { makeAgentHeads } from '../../../src/client/agentHeads'
-import { type CommandPageFetcher } from '../../../src/client/commandPages'
-import { type Command } from '../../../src/client/commands'
-import { makeFleetView } from '../../../src/client/components/fleetView'
-import { MissionPulse } from '../../../src/client/components/missionPulse'
-import { makeRichText } from '../../../src/client/components/richText'
-import { useCommandLog, type CommandLog } from '../../../src/client/components/useCommandLog'
-import { type CommsRow } from '../../../src/client/fleetDetail'
-import { DICT_EN } from '../../../src/client/i18n'
-import { resetTimelineDetailStores } from '../../../src/client/timelineSource'
-import { requestFleetMemberFocus, currentFleetMemberFocus } from '../../../src/client/viewFocus'
-import { type CommandPage } from '../../../src/shared/types'
-import { TestClientCtx, asClientCtx } from '../helpers/harness'
+import {act, createElement as h, type ReactElement, useState} from 'react'
+import {afterEach, describe, test, vi} from 'vitest'
+import {makeAgentHeads} from '../../../src/client/agentHeads'
+import {type CommandPageFetcher} from '../../../src/client/commandPages'
+import {type Command} from '../../../src/client/commands'
+import {makeFleetView} from '../../../src/client/components/fleetView'
+import {MissionPulse} from '../../../src/client/components/missionPulse'
+import {makeRichText} from '../../../src/client/components/richText'
+import {useCommandLog, type CommandLog} from '../../../src/client/components/useCommandLog'
+import {type CommsRow} from '../../../src/client/fleetDetail'
+import {DICT_EN} from '../../../src/client/i18n'
+import {resetTimelineDetailStores} from '../../../src/client/timelineSource'
+import {requestFleetMemberFocus, currentFleetMemberFocus} from '../../../src/client/viewFocus'
+import {type CommandPage} from '../../../src/shared/types'
+import {TestClientCtx, asClientCtx} from '../helpers/harness'
 import {
   assertArrayIncludesAll,
   assertElementAttribute,
@@ -34,19 +34,19 @@ import {
   typeText,
   wheel,
 } from '../helpers/kit'
-import { makeScroller, mountInScroller, projectionsFor, richTimeline } from './contextViewHarness'
-import { makeDetails } from './missionPulseFixtures'
+import {makeScroller, mountInScroller, projectionsFor, richTimeline} from './contextViewHarness'
+import {makeDetails} from './missionPulseFixtures'
 
 describe('useCommandLog', () => {
   let log: CommandLog | null = null
 
   function cmd(seq: number, body: string): Command {
-    return { seq, time: 1_700_000_000_000 + seq, tool: 'bash', cmd: body, start: 1_700_000_000_000 + seq, end: 1_700_000_000_000 + seq + 10, status: 'completed', err: false }
+    return {seq, time: 1_700_000_000_000 + seq, tool: 'bash', cmd: body, start: 1_700_000_000_000 + seq, end: 1_700_000_000_000 + seq + 10, status: 'completed', err: false}
   }
 
-  function Probe(props: { commands: Command[]; floor?: number; fetchOlder?: CommandPageFetcher; scope?: string }): ReactElement {
+  function Probe(props: {commands: Command[]; floor?: number; fetchOlder?: CommandPageFetcher; scope?: string}): ReactElement {
     log = useCommandLog(props.commands, props.floor, props.fetchOlder, props.scope)
-    return h('div', null, h('span', { 'data-k': 'records' }, JSON.stringify(log.records.map(rec => [rec.seq, rec.cmd]))))
+    return h('div', null, h('span', {'data-k': 'records'}, JSON.stringify(log.records.map(rec => [rec.seq, rec.cmd]))))
   }
 
   function bodies(): string[] {
@@ -54,7 +54,7 @@ describe('useCommandLog', () => {
   }
 
   function page(commands: Command[], atStart: boolean, total: number): CommandPage {
-    return { commands, atStart, total }
+    return {commands, atStart, total}
   }
 
   afterEach(() => {
@@ -65,7 +65,7 @@ describe('useCommandLog', () => {
   describe('useCommandLog scope isolation', () => {
     test('switching session resets the known ledger and refills from the new floor', async () => {
       const fetchPage = async (beforeSeq: number): Promise<CommandPage | null> => page([cmd(beforeSeq - 1, `old ${String(beforeSeq)}`)], true, 1)
-      const m = await mount(h(Probe, { commands: [cmd(10, 'A10'), cmd(12, 'A12')], floor: 9, fetchOlder: fetchPage, scope: 'A' }))
+      const m = await mount(h(Probe, {commands: [cmd(10, 'A10'), cmd(12, 'A12')], floor: 9, fetchOlder: fetchPage, scope: 'A'}))
       try {
         await until(() => log?.status === 'done', 'session A never filled')
         assertArrayIncludesAll(bodies(), ['old 10', 'A10'], 'A read below its floor and kept its served record')
@@ -74,7 +74,7 @@ describe('useCommandLog', () => {
           bCalls.push(beforeSeq)
           return page([cmd(beforeSeq - 1, `new ${String(beforeSeq)}`)], true, 1)
         }
-        await m.update(h(Probe, { commands: [cmd(10, 'B10'), cmd(12, 'B12')], floor: 9, fetchOlder: fetchB, scope: 'B' }))
+        await m.update(h(Probe, {commands: [cmd(10, 'B10'), cmd(12, 'B12')], floor: 9, fetchOlder: fetchB, scope: 'B'}))
         await until(() => log?.status === 'done', 'session B never filled')
         assert.deepEqual(bodies().sort(), ['B10', 'B12', 'new 10'], 'only session B records remain')
         assert.deepEqual(bCalls, [10], 'the fill restarted from B’s floor')
@@ -90,10 +90,10 @@ describe('useCommandLog', () => {
           resolveOld = resolve
         })
       const fetchB = async (): Promise<CommandPage | null> => page([cmd(8, 'B8')], true, 1)
-      const m = await mount(h(Probe, { commands: [cmd(10, 'A10')], floor: 9, fetchOlder: oldPage, scope: 'A' }))
+      const m = await mount(h(Probe, {commands: [cmd(10, 'A10')], floor: 9, fetchOlder: oldPage, scope: 'A'}))
       try {
         await until(() => resolveOld !== undefined, 'the old fill never started')
-        await m.update(h(Probe, { commands: [cmd(10, 'B10')], floor: 9, fetchOlder: fetchB, scope: 'B' }))
+        await m.update(h(Probe, {commands: [cmd(10, 'B10')], floor: 9, fetchOlder: fetchB, scope: 'B'}))
         await until(() => log?.status === 'done', 'session B never filled')
         await act(async () => {
           resolveOld?.(page([cmd(8, 'A8')], true, 1))
@@ -107,14 +107,14 @@ describe('useCommandLog', () => {
     test('a fetcher identity change resets the ledger; losing and regaining the pager does not', async () => {
       const fetchA = async (): Promise<CommandPage | null> => page([cmd(8, 'A8')], true, 1)
       const fetchB = async (): Promise<CommandPage | null> => page([cmd(8, 'B8')], true, 1)
-      const m = await mount(h(Probe, { commands: [cmd(10, 'A10')], floor: 9, fetchOlder: fetchA }))
+      const m = await mount(h(Probe, {commands: [cmd(10, 'A10')], floor: 9, fetchOlder: fetchA}))
       try {
         await until(() => log?.status === 'done', 'A never filled')
-        await m.update(h(Probe, { commands: [cmd(10, 'A10')], floor: 9, fetchOlder: undefined }))
+        await m.update(h(Probe, {commands: [cmd(10, 'A10')], floor: 9, fetchOlder: undefined}))
         await act(async () => {
           await new Promise(resolve => setTimeout(resolve, 20))
         })
-        await m.update(h(Probe, { commands: [cmd(10, 'A10')], floor: 9, fetchOlder: fetchB }))
+        await m.update(h(Probe, {commands: [cmd(10, 'A10')], floor: 9, fetchOlder: fetchB}))
         assert.equal(log?.status, 'done', 'the regained pager keeps the completed fill')
         assert.deepEqual(bodies().sort(), ['A10', 'A8'])
       } finally {
@@ -125,10 +125,10 @@ describe('useCommandLog', () => {
     test('a fetcher identity change with no explicit scope resets the ledger', async () => {
       const fetchA = async (): Promise<CommandPage | null> => page([cmd(8, 'A8')], true, 1)
       const fetchB = async (): Promise<CommandPage | null> => page([cmd(8, 'B8')], true, 1)
-      const m = await mount(h(Probe, { commands: [cmd(10, 'A10')], floor: 9, fetchOlder: fetchA }))
+      const m = await mount(h(Probe, {commands: [cmd(10, 'A10')], floor: 9, fetchOlder: fetchA}))
       try {
         await until(() => log?.status === 'done', 'A never filled')
-        await m.update(h(Probe, { commands: [cmd(10, 'B10')], floor: 9, fetchOlder: fetchB }))
+        await m.update(h(Probe, {commands: [cmd(10, 'B10')], floor: 9, fetchOlder: fetchB}))
         await until(() => log?.status === 'done', 'B never filled')
         assert.deepEqual(bodies().sort(), ['B10', 'B8'], 'the new fetcher never replayed A content')
       } finally {
@@ -143,10 +143,10 @@ describe('useCommandLog', () => {
           rejectOld = reject
         })
       const fetchB = async (): Promise<CommandPage | null> => page([cmd(8, 'B8')], true, 1)
-      const m = await mount(h(Probe, { commands: [cmd(10, 'A10')], floor: 9, fetchOlder: oldPage, scope: 'A' }))
+      const m = await mount(h(Probe, {commands: [cmd(10, 'A10')], floor: 9, fetchOlder: oldPage, scope: 'A'}))
       try {
         await until(() => rejectOld !== undefined, 'the old fill never started')
-        await m.update(h(Probe, { commands: [cmd(10, 'B10')], floor: 9, fetchOlder: fetchB, scope: 'B' }))
+        await m.update(h(Probe, {commands: [cmd(10, 'B10')], floor: 9, fetchOlder: fetchB, scope: 'B'}))
         await until(() => log?.status === 'done', 'B never filled')
         await act(async () => {
           rejectOld?.(new Error('late'))
@@ -160,13 +160,13 @@ describe('useCommandLog', () => {
 
     test('a same-seq record from another session never shows the wrong command', async () => {
       const fetchPage = async (): Promise<CommandPage | null> => null
-      const m = await mount(h(Probe, { commands: [cmd(8, 'A8')], floor: 7, fetchOlder: fetchPage, scope: 'A' }))
+      const m = await mount(h(Probe, {commands: [cmd(8, 'A8')], floor: 7, fetchOlder: fetchPage, scope: 'A'}))
       try {
         await act(async () => {
           await new Promise(resolve => setTimeout(resolve, 60))
         })
         assert.deepEqual(bodies(), ['A8'])
-        await m.update(h(Probe, { commands: [cmd(8, 'B8')], floor: 7, fetchOlder: fetchPage, scope: 'B' }))
+        await m.update(h(Probe, {commands: [cmd(8, 'B8')], floor: 7, fetchOlder: fetchPage, scope: 'B'}))
         await until(() => bodies()[0] === 'B8', 'the same seq kept A’s command')
         assert.equal(bodies().length, 1)
       } finally {
@@ -177,10 +177,10 @@ describe('useCommandLog', () => {
     test('the fill status returns to idle-waiting on a new scope and refetches', async () => {
       const fetchA = async (): Promise<CommandPage | null> => page([cmd(8, 'A8')], true, 1)
       const fetchB = async (): Promise<CommandPage | null> => page([cmd(8, 'B8')], true, 1)
-      const m = await mount(h(Probe, { commands: [cmd(10, 'A10')], floor: 9, fetchOlder: fetchA, scope: 'A' }))
+      const m = await mount(h(Probe, {commands: [cmd(10, 'A10')], floor: 9, fetchOlder: fetchA, scope: 'A'}))
       try {
         await until(() => log?.status === 'done', 'A never filled')
-        await m.update(h(Probe, { commands: [cmd(10, 'B10')], floor: 9, fetchOlder: fetchB, scope: 'B' }))
+        await m.update(h(Probe, {commands: [cmd(10, 'B10')], floor: 9, fetchOlder: fetchB, scope: 'B'}))
         await until(() => log?.status === 'loading' || log?.status === 'done', 'B never restarted the fill')
         await until(() => log?.status === 'done', 'B never completed')
         assert.deepEqual(bodies().sort(), ['B10', 'B8'])
@@ -196,7 +196,7 @@ describe('useCommandLog', () => {
         .fn<() => Promise<CommandPage | null>>()
         .mockRejectedValueOnce(new Error('offline'))
         .mockResolvedValueOnce(page([cmd(8, 'recovered')], true, 1))
-      const m = await mount(h(Probe, { commands: [cmd(10, 'served')], floor: 9, fetchOlder: fetchPage, scope: 's' }))
+      const m = await mount(h(Probe, {commands: [cmd(10, 'served')], floor: 9, fetchOlder: fetchPage, scope: 's'}))
       try {
         await until(() => log?.status === 'failed', 'the rejected page never failed the fill')
         await act(async () => {
@@ -212,10 +212,10 @@ describe('useCommandLog', () => {
 
     test('losing the pager mid-fill fails instead of hanging', async () => {
       const pending = vi.fn(() => new Promise<CommandPage | null>(() => {}))
-      const m = await mount(h(Probe, { commands: [cmd(10, 'served')], floor: 9, fetchOlder: pending, scope: 's' }))
+      const m = await mount(h(Probe, {commands: [cmd(10, 'served')], floor: 9, fetchOlder: pending, scope: 's'}))
       try {
         await until(() => pending.mock.calls.length === 1, 'the fill never started')
-        await m.update(h(Probe, { commands: [cmd(10, 'served')], floor: 9, fetchOlder: undefined, scope: 's' }))
+        await m.update(h(Probe, {commands: [cmd(10, 'served')], floor: 9, fetchOlder: undefined, scope: 's'}))
         await until(() => log?.status === 'failed', 'the lost pager never failed the fill')
         assert.deepEqual(bodies(), ['served'], 'the served records stay visible')
       } finally {
@@ -225,7 +225,7 @@ describe('useCommandLog', () => {
 
     test('empty served or an unknown floor starts nothing and retry is inert outside failed', async () => {
       const fetchPage = vi.fn(async (): Promise<CommandPage | null> => page([], true, 0))
-      const idle = await mount(h(Probe, { commands: [], floor: 9, fetchOlder: fetchPage }))
+      const idle = await mount(h(Probe, {commands: [], floor: 9, fetchOlder: fetchPage}))
       try {
         await act(async () => {
           await new Promise(resolve => setTimeout(resolve, 40))
@@ -239,7 +239,7 @@ describe('useCommandLog', () => {
       } finally {
         await idle.unmount()
       }
-      const openFloor = await mount(h(Probe, { commands: [cmd(3, 'no floor')], fetchOlder: fetchPage }))
+      const openFloor = await mount(h(Probe, {commands: [cmd(3, 'no floor')], fetchOlder: fetchPage}))
       try {
         await act(async () => {
           await new Promise(resolve => setTimeout(resolve, 40))
@@ -255,17 +255,17 @@ describe('useCommandLog', () => {
     test('merging replays unchanged records and updates a changed same-seq record', async () => {
       const fetchPage = async (): Promise<CommandPage | null> => page([], true, 0)
       const kept = cmd(3, 'stable')
-      const m = await mount(h(Probe, { commands: [kept], floor: 4, fetchOlder: fetchPage, scope: 's' }))
+      const m = await mount(h(Probe, {commands: [kept], floor: 4, fetchOlder: fetchPage, scope: 's'}))
       try {
         await act(async () => {
           await new Promise(resolve => setTimeout(resolve, 40))
         })
-        await m.update(h(Probe, { commands: [kept], floor: 4, fetchOlder: fetchPage, scope: 's' }))
+        await m.update(h(Probe, {commands: [kept], floor: 4, fetchOlder: fetchPage, scope: 's'}))
         await act(async () => {
           await new Promise(resolve => setTimeout(resolve, 20))
         })
         assert.deepEqual(bodies(), ['stable'])
-        await m.update(h(Probe, { commands: [cmd(3, 'updated')], floor: 4, fetchOlder: fetchPage, scope: 's' }))
+        await m.update(h(Probe, {commands: [cmd(3, 'updated')], floor: 4, fetchOlder: fetchPage, scope: 's'}))
         await act(async () => {
           await new Promise(resolve => setTimeout(resolve, 20))
         })
@@ -282,7 +282,7 @@ describe('useCommandLog', () => {
         calls.push(beforeSeq)
         return pages.shift() ?? null
       }
-      const m = await mount(h(Probe, { commands: [cmd(10, 'served')], floor: 9, fetchOlder: fetchPage, scope: 's' }))
+      const m = await mount(h(Probe, {commands: [cmd(10, 'served')], floor: 9, fetchOlder: fetchPage, scope: 's'}))
       try {
         await until(() => log?.status === 'done', 'the fill never completed')
         assert.deepEqual(calls, [10, 8])
@@ -292,7 +292,7 @@ describe('useCommandLog', () => {
       }
 
       const stuck = vi.fn(async (): Promise<CommandPage | null> => page([cmd(10, 'same cursor')], false, 4))
-      const stuckMount = await mount(h(Probe, { commands: [cmd(10, 'served')], floor: 9, fetchOlder: stuck, scope: 's' }))
+      const stuckMount = await mount(h(Probe, {commands: [cmd(10, 'served')], floor: 9, fetchOlder: stuck, scope: 's'}))
       try {
         await until(() => log?.status === 'failed', 'the no-progress page never failed the fill')
         assert.equal(stuck.mock.calls.length, 1, 'no-progress stops after one read')
@@ -304,7 +304,7 @@ describe('useCommandLog', () => {
     test('pages continue walking down until atStart and count the total', async () => {
       const pages = [page([cmd(8, 'eight')], false, 3), page([cmd(6, 'six')], true, 3)]
       const fetchPage = async (): Promise<CommandPage | null> => pages.shift() ?? null
-      const m = await mount(h(Probe, { commands: [cmd(10, 'ten')], floor: 9, fetchOlder: fetchPage, scope: 's' }))
+      const m = await mount(h(Probe, {commands: [cmd(10, 'ten')], floor: 9, fetchOlder: fetchPage, scope: 's'}))
       try {
         await until(() => log?.status === 'done', 'the fill never reached the log head')
         assert.deepEqual(bodies().sort(), ['eight', 'six', 'ten'])
@@ -323,7 +323,7 @@ describe('useCommandLog', () => {
         seq -= 1
         return page([cmd(seq, `row ${String(seq)}`)], false, 5_000)
       }
-      const m = await mount(h(Probe, { commands: [cmd(10_001, 'served')], floor: 10_000, fetchOlder: fetchPage, scope: 's' }))
+      const m = await mount(h(Probe, {commands: [cmd(10_001, 'served')], floor: 10_000, fetchOlder: fetchPage, scope: 's'}))
       try {
         await until(() => log?.status === 'paused', 'the burst never paused at the budget')
         assert.equal(calls.length, 12, 'the burst consumed exactly the page budget')
@@ -343,7 +343,7 @@ describe('useCommandLog', () => {
     })
 
     test('the automatic fill keeps walking past the old cap without user action', async () => {
-      const rows = Array.from({ length: 60 }, (_, i) => cmd(i + 1, `row ${String(i + 1)}`))
+      const rows = Array.from({length: 60}, (_, i) => cmd(i + 1, `row ${String(i + 1)}`))
       let cursor = 100
       let served = 0
       const fetchPage = async (): Promise<CommandPage | null> => {
@@ -353,9 +353,9 @@ describe('useCommandLog', () => {
           out.push(cmd(cursor, `old ${String(cursor)}`))
         }
         served += out.length
-        return { commands: out, atStart: false, total: 10_000 }
+        return {commands: out, atStart: false, total: 10_000}
       }
-      const m = await mount(h(Probe, { commands: rows, floor: 100, fetchOlder: fetchPage, scope: 's' }))
+      const m = await mount(h(Probe, {commands: rows, floor: 100, fetchOlder: fetchPage, scope: 's'}))
       try {
         await until(() => (log?.records.length ?? 0) >= 1_000, 'the fill stopped before the old cap', 1_000)
         assert.ok(served >= 1_000)
@@ -375,10 +375,10 @@ describe('useCommandLog', () => {
           resolvePage = resolve
           rejectPage = reject
         })
-      const m = await mount(h(Probe, { commands: [cmd(10, 'served')], floor: 9, fetchOlder: pending, scope: 's' }))
+      const m = await mount(h(Probe, {commands: [cmd(10, 'served')], floor: 9, fetchOlder: pending, scope: 's'}))
       try {
         await until(() => resolvePage !== undefined, 'the fill never started')
-        await m.update(h(Probe, { commands: [cmd(10, 'served')], floor: 9, fetchOlder: undefined, scope: 's' }))
+        await m.update(h(Probe, {commands: [cmd(10, 'served')], floor: 9, fetchOlder: undefined, scope: 's'}))
         await until(() => log?.status === 'failed', 'losing the pager never failed the fill')
         await act(async () => {
           resolvePage?.(page([cmd(8, 'late')], true, 2))
@@ -400,10 +400,10 @@ describe('useCommandLog', () => {
         new Promise(resolve => {
           resolvePage = resolve
         })
-      const m = await mount(h(Probe, { commands: [cmd(10, 'A10')], floor: 9, fetchOlder: pending, scope: 'A' }))
+      const m = await mount(h(Probe, {commands: [cmd(10, 'A10')], floor: 9, fetchOlder: pending, scope: 'A'}))
       try {
         await until(() => resolvePage !== undefined, 'the fill never started')
-        await m.update(h(Probe, { commands: [cmd(10, 'B10')], floor: 9, fetchOlder: undefined, scope: 'B' }))
+        await m.update(h(Probe, {commands: [cmd(10, 'B10')], floor: 9, fetchOlder: undefined, scope: 'B'}))
         await act(async () => {
           await new Promise(resolve => setTimeout(resolve, 40))
         })
@@ -426,13 +426,13 @@ describe('missionPulseDelegations', () => {
   describe('MissionPulse delegation records', () => {
     test('renders durable delegations in natural order with colored solid links and useful inspection', async () => {
       const rows: CommsRow[] = [
-        { key: 'child:2:2000:relay', to: 'child', seq: 2, time: 2000, kind: 'relay', from: 'root', text: 'second' },
-        { key: 'child:1:1000:relay', to: 'child', seq: 1, time: 1000, kind: 'relay', from: 'root', text: 'first' },
+        {key: 'child:2:2000:relay', to: 'child', seq: 2, time: 2000, kind: 'relay', from: 'root', text: 'second'},
+        {key: 'child:1:1000:relay', to: 'child', seq: 1, time: 1000, kind: 'relay', from: 'root', text: 'first'},
       ]
-      const delegation = { key: 'root:4:child', time: 500, seq: 4, from: 'root', to: 'child', mode: 'continuable' as const, label: 'Map host boundaries' }
+      const delegation = {key: 'root:4:child', time: 500, seq: 4, from: 'root', to: 'child', mode: 'continuable' as const, label: 'Map host boundaries'}
       const agents = new Map([
-        ['root', { id: 'root', name: 'Lead', role: 'lead' as const, self: true, hue: 'red' }],
-        ['child', { id: 'child', name: 'Child', role: 'subagent' as const, self: false, hue: 'blue' }],
+        ['root', {id: 'root', name: 'Lead', role: 'lead' as const, self: true, hue: 'red'}],
+        ['child', {id: 'child', name: 'Child', role: 'subagent' as const, self: false, hue: 'blue'}],
       ])
       const pulse = (comms: CommsRow[]) =>
         h(MissionPulse, {
@@ -457,11 +457,7 @@ describe('missionPulseDelegations', () => {
       assert.ok(textOfElement(mounted.container, '.lc-pulse-inspector').includes('second'))
       assertElementHasClasses(mounted.container, '[data-comms-key="child:2:2000:relay"]', ['lc-comms-event-open'])
       const scroller = query(mounted.container, '[data-sequence-scroller]')
-      Object.defineProperties(scroller, {
-        clientWidth: { configurable: true, value: 200 },
-        scrollWidth: { configurable: true, value: 1000 },
-        scrollTop: { configurable: true, value: 120, writable: true },
-      })
+      Object.defineProperties(scroller, {clientWidth: {configurable: true, value: 200}, scrollWidth: {configurable: true, value: 1000}, scrollTop: {configurable: true, value: 120, writable: true}})
       assert.equal(scroller.scrollLeft, 0)
       await act(async () => {
         scroller.dispatchEvent(new Event('scroll'))
@@ -470,18 +466,18 @@ describe('missionPulseDelegations', () => {
       const laneButton = query<HTMLButtonElement>(mounted.container, '[data-agent="child"]')
       scroller.scrollTop = 0
       await act(async () => {
-        laneButton.dispatchEvent(new FocusEvent('focusin', { bubbles: true }))
+        laneButton.dispatchEvent(new FocusEvent('focusin', {bubbles: true}))
       })
       assert.equal(scroller.scrollTop, 136)
-      Object.defineProperty(scroller, 'clientHeight', { configurable: true, value: 1000 })
+      Object.defineProperty(scroller, 'clientHeight', {configurable: true, value: 1000})
       scroller.scrollTop = 120
       await act(async () => {
-        laneButton.dispatchEvent(new FocusEvent('focusin', { bubbles: true }))
+        laneButton.dispatchEvent(new FocusEvent('focusin', {bubbles: true}))
       })
       assert.equal(scroller.scrollTop, 68)
       scroller.scrollTop = 0
       await act(async () => {
-        laneButton.dispatchEvent(new FocusEvent('focusin', { bubbles: true }))
+        laneButton.dispatchEvent(new FocusEvent('focusin', {bubbles: true}))
       })
       assert.equal(scroller.scrollTop, 0)
       scroller.scrollLeft = 300
@@ -501,20 +497,20 @@ describe('missionPulseDelegations', () => {
       assert.equal(laneLabel.style.getPropertyValue('--lc-lane-hue'), 'red')
       assert.equal(laneTrack.style.getPropertyValue('--lc-lane-hue'), 'red')
       await act(async () => {
-        laneLabel.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }))
+        laneLabel.dispatchEvent(new MouseEvent('mouseover', {bubbles: true}))
       })
       assert.ok(laneLabel.className.includes('lc-pulse-lane-hover'))
       assert.ok(laneTrack.className.includes('lc-pulse-lane-hover'))
       await act(async () => {
-        laneLabel.dispatchEvent(new MouseEvent('mouseout', { bubbles: true }))
+        laneLabel.dispatchEvent(new MouseEvent('mouseout', {bubbles: true}))
       })
       assert.ok(!laneLabel.className.includes('lc-pulse-lane-hover'))
       await act(async () => {
-        laneTrack.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }))
+        laneTrack.dispatchEvent(new MouseEvent('mouseover', {bubbles: true}))
       })
       assert.ok(laneTrack.className.includes('lc-pulse-lane-hover'))
       await act(async () => {
-        laneTrack.dispatchEvent(new MouseEvent('mouseout', { bubbles: true }))
+        laneTrack.dispatchEvent(new MouseEvent('mouseout', {bubbles: true}))
       })
       assert.ok(!laneTrack.className.includes('lc-pulse-lane-hover'))
       for (const line of queryAll(mounted.container, '.lc-pulse-edge-line')) {
@@ -524,38 +520,38 @@ describe('missionPulseDelegations', () => {
       const otherEdge = query(mounted.container, '[data-edge-key="child:2:2000:relay"]')
       const edge = query(mounted.container, '[data-edge-key="child:1:1000:relay"]')
       await act(async () => {
-        edge.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }))
-        otherEdge.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }))
-        edge.dispatchEvent(new MouseEvent('mouseout', { bubbles: true }))
+        edge.dispatchEvent(new MouseEvent('mouseover', {bubbles: true}))
+        otherEdge.dispatchEvent(new MouseEvent('mouseover', {bubbles: true}))
+        edge.dispatchEvent(new MouseEvent('mouseout', {bubbles: true}))
       })
       assert.ok(!events[1].className.includes('lc-pulse-event-hover'), 'hovering keeps the record glyph as-is')
       assert.ok(!otherEdge.getAttribute('class')!.includes('lc-pulse-arrow-hover'), 'hovering keeps the arrow as-is')
       assert.ok(!events[2].className.includes('lc-pulse-event-hover'))
       await act(async () => {
-        otherEdge.dispatchEvent(new MouseEvent('mouseout', { bubbles: true }))
+        otherEdge.dispatchEvent(new MouseEvent('mouseout', {bubbles: true}))
       })
       await act(async () => {
-        edge.dispatchEvent(new FocusEvent('focusin', { bubbles: true }))
-        otherEdge.dispatchEvent(new FocusEvent('focusin', { bubbles: true }))
-        edge.dispatchEvent(new FocusEvent('focusout', { bubbles: true }))
-        otherEdge.dispatchEvent(new FocusEvent('focusout', { bubbles: true }))
+        edge.dispatchEvent(new FocusEvent('focusin', {bubbles: true}))
+        otherEdge.dispatchEvent(new FocusEvent('focusin', {bubbles: true}))
+        edge.dispatchEvent(new FocusEvent('focusout', {bubbles: true}))
+        otherEdge.dispatchEvent(new FocusEvent('focusout', {bubbles: true}))
       })
       assert.ok(!events[1].className.includes('lc-pulse-event-hover'))
       assert.ok(!events[2].className.includes('lc-pulse-event-hover'))
       await act(async () => {
-        edge.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', bubbles: true }))
+        edge.dispatchEvent(new KeyboardEvent('keydown', {key: 'a', bubbles: true}))
       })
       assert.ok(textOfElement(mounted.container, '.lc-pulse-inspector').includes('second'))
       await act(async () => {
-        query(edge, '.lc-pulse-edge-hit').dispatchEvent(new MouseEvent('click', { bubbles: true }))
+        query(edge, '.lc-pulse-edge-hit').dispatchEvent(new MouseEvent('click', {bubbles: true}))
       })
       assert.ok(textOfElement(mounted.container, '.lc-pulse-inspector').includes('first'))
       await act(async () => {
-        edge.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+        edge.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', bubbles: true}))
       })
       assert.ok(textOfElement(mounted.container, '.lc-pulse-inspector').includes('second'))
       await act(async () => {
-        edge.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }))
+        edge.dispatchEvent(new KeyboardEvent('keydown', {key: ' ', bubbles: true}))
       })
       assert.ok(textOfElement(mounted.container, '.lc-pulse-inspector').includes('first'))
       const [firstButton, latestButton] = queryAll<HTMLButtonElement>(mounted.container, '.lc-pulse-sequence-actions button')
@@ -572,12 +568,12 @@ describe('missionPulseDelegations', () => {
         scroller.dispatchEvent(new Event('scroll'))
       })
       assert.ok(latestButton.className.includes('lc-gran-on'))
-      Object.defineProperty(scroller, 'clientWidth', { configurable: true, value: 1000 })
+      Object.defineProperty(scroller, 'clientWidth', {configurable: true, value: 1000})
       await act(async () => {
         scroller.dispatchEvent(new Event('scroll'))
       })
       assert.ok(latestButton.className.includes('lc-gran-on'))
-      Object.defineProperty(scroller, 'clientWidth', { configurable: true, value: 200 })
+      Object.defineProperty(scroller, 'clientWidth', {configurable: true, value: 200})
       await click(firstButton)
       assert.equal(scroller.scrollLeft, 0)
       assert.ok(firstButton.className.includes('lc-gran-on'))
@@ -592,19 +588,19 @@ describe('missionPulseDelegations', () => {
       const childLabel = query(mounted.container, '[data-lane-label="child"]')
       const childTrack = query(mounted.container, '[data-lane="child"]')
       await act(async () => {
-        query(childTrack, '.lc-pulse-event').dispatchEvent(new MouseEvent('click', { bubbles: true }))
+        query(childTrack, '.lc-pulse-event').dispatchEvent(new MouseEvent('click', {bubbles: true}))
       })
       assert.ok(!childLabel.className.includes('lc-pulse-lane-selected'), 'a record pick never toggles the lane filter')
       await act(async () => {
-        childTrack.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+        childTrack.dispatchEvent(new MouseEvent('click', {bubbles: true}))
       })
       assert.ok(childLabel.className.includes('lc-pulse-lane-selected'), 'clicking the lane band filters by its agent')
       await act(async () => {
-        childTrack.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+        childTrack.dispatchEvent(new MouseEvent('click', {bubbles: true}))
       })
       assert.ok(!childLabel.className.includes('lc-pulse-lane-selected'), 'clicking the band again clears the filter')
       const labels = query(mounted.container, '.lc-pulse-lane-labels')
-      Object.defineProperties(scroller, { scrollHeight: { configurable: true, value: 400 }, clientHeight: { configurable: true, value: 100 } })
+      Object.defineProperties(scroller, {scrollHeight: {configurable: true, value: 400}, clientHeight: {configurable: true, value: 100}})
       scroller.scrollTop = 0
       assert.equal(wheel(labels, 0, 120), true, 'wheeling the labels column rolls the timeline with it')
       assert.equal(scroller.scrollTop, 120)
@@ -622,11 +618,11 @@ describe('missionPulseDelegations', () => {
       const enter = vi.fn()
       const details = makeDetails()
       details.fullPending.add('peer')
-      details.landed.set('child', { updatedAt: 1, detail: { messages: [], truncated: false, initialPrompt: 'Child deep research prompt' } })
+      details.landed.set('child', {updatedAt: 1, detail: {messages: [], truncated: false, initialPrompt: 'Child deep research prompt'}})
       const delegations = [
-        { key: 'parent:1:child', time: 500, seq: 1, from: 'parent', to: 'child', mode: 'one-shot' as const },
-        { key: 'bare:3:barechild', time: 550, seq: 3, from: 'bare', to: 'barechild', mode: 'one-shot' as const },
-        { key: 'other:2:peer', time: 600, seq: 2, from: 'other', to: 'peer', mode: 'external' as const, label: 'Peer duty' },
+        {key: 'parent:1:child', time: 500, seq: 1, from: 'parent', to: 'child', mode: 'one-shot' as const},
+        {key: 'bare:3:barechild', time: 550, seq: 3, from: 'bare', to: 'barechild', mode: 'one-shot' as const},
+        {key: 'other:2:peer', time: 600, seq: 2, from: 'other', to: 'peer', mode: 'external' as const, label: 'Peer duty'},
       ]
       const mounted = await mount(
         h(MissionPulse, {
@@ -716,12 +712,12 @@ describe('fleetView', () => {
   })
 
   function selfOnly(id: string) {
-    const snapshot = { byId: { [id]: { displayTitle: 'Main Agent', running: false, blank: false, updatedAt: 1 } } }
-    return { list: { getSnapshot: (): unknown => snapshot, subscribe: (): (() => void) => () => {} } }
+    const snapshot = {byId: {[id]: {displayTitle: 'Main Agent', running: false, blank: false, updatedAt: 1}}}
+    return {list: {getSnapshot: (): unknown => snapshot, subscribe: (): (() => void) => () => {}}}
   }
 
   function emptyFleetRoute(): void {
-    vi.stubGlobal('fetch', () => Promise.resolve({ ok: true, json: () => Promise.resolve({ ok: true, value: { messages: [], truncated: false } }) } as Response))
+    vi.stubGlobal('fetch', () => Promise.resolve({ok: true, json: () => Promise.resolve({ok: true, value: {messages: [], truncated: false}})} as Response))
   }
 
   function makeView(ctx: TestClientCtx) {
@@ -731,25 +727,25 @@ describe('fleetView', () => {
   describe('FleetView Mission Pulse states', () => {
     test('a projection seat that appears or disappears after mount keeps the view rendering without shifting its hooks', async () => {
       emptyFleetRoute()
-      const ctx = new TestClientCtx({ services: { sessions: selfOnly('sv-flip') } })
+      const ctx = new TestClientCtx({services: {sessions: selfOnly('sv-flip')}})
       const View = makeView(ctx)
       function useProjectionSeat(key: string): unknown {
         useState(0)
         return key === 'contextTimeline' ? richTimeline() : undefined
       }
-      const m = await mount(h(View, { sessionId: 'sv-flip' }))
-      await m.update(h(View, { sessionId: 'sv-flip', useProjection: useProjectionSeat }))
+      const m = await mount(h(View, {sessionId: 'sv-flip'}))
+      await m.update(h(View, {sessionId: 'sv-flip', useProjection: useProjectionSeat}))
       assert.ok(m.container.childElementCount > 0)
-      await m.update(h(View, { sessionId: 'sv-flip' }))
+      await m.update(h(View, {sessionId: 'sv-flip'}))
       assert.ok(m.container.childElementCount > 0)
       await m.unmount()
     })
 
     test('a solo session keeps its tree, an empty timeline, and an empty work queue without the retired boards', async () => {
       emptyFleetRoute()
-      const ctx = new TestClientCtx({ services: { sessions: selfOnly('sv-fleet') } })
+      const ctx = new TestClientCtx({services: {sessions: selfOnly('sv-fleet')}})
       const View = makeView(ctx)
-      const m = await mount(h(View, { sessionId: 'sv-fleet', useProjection: projectionsFor(richTimeline()) }))
+      const m = await mount(h(View, {sessionId: 'sv-fleet', useProjection: projectionsFor(richTimeline())}))
 
       assert.ok(textOfElement(m.container, '.lc-pulse-header').includes(DICT_EN['fleet.pulse.title']))
       assertElementText(m.container, '[data-pulse-stat="agents"]', '1')
@@ -772,14 +768,14 @@ describe('fleetView', () => {
         if (reads === 1)
           return new Promise(res => {
             release = () => {
-              res({ ok: false, status: 503 })
+              res({ok: false, status: 503})
             }
           })
-        return Promise.resolve({ ok: false, status: 503 } as Response)
+        return Promise.resolve({ok: false, status: 503} as Response)
       })
-      const ctx = new TestClientCtx({ services: { sessions: selfOnly('sv-cold') } })
+      const ctx = new TestClientCtx({services: {sessions: selfOnly('sv-cold')}})
       const View = makeView(ctx)
-      const m = await mount(h(View, { sessionId: 'sv-cold', useProjection: () => {} }))
+      const m = await mount(h(View, {sessionId: 'sv-cold', useProjection: () => {}}))
 
       assertElementAttribute(m.container, '.lc-pulse', 'aria-busy', 'true', 'the cold pulse lays out its shape')
       assert.ok(queryAll(m.container, '.lc-loading-lane').length >= 2, 'both boards reserve their lanes')
@@ -799,9 +795,9 @@ describe('fleetView', () => {
     })
 
     test('the baseline gate rides the Fleet tab too', async () => {
-      const ctx = new TestClientCtx({ services: { sessions: selfOnly('sv-gate') } })
+      const ctx = new TestClientCtx({services: {sessions: selfOnly('sv-gate')}})
       const View = makeView(ctx)
-      const m = await mount(h(View, { sessionId: 'sv-gate', useProjection: projectionsFor(richTimeline({ unsupported: { current: '0.1.0', minimum: '0.2.0-rc.2' } })) }))
+      const m = await mount(h(View, {sessionId: 'sv-gate', useProjection: projectionsFor(richTimeline({unsupported: {current: '0.1.0', minimum: '0.2.0-rc.2'}}))}))
 
       assertElementExists(m.container, '.lc-gate-card')
       await m.unmount()
@@ -809,9 +805,9 @@ describe('fleetView', () => {
     })
 
     test('without a session id the empty mission still paints', async () => {
-      const ctx = new TestClientCtx({ services: { sessions: selfOnly('sv-none') } })
+      const ctx = new TestClientCtx({services: {sessions: selfOnly('sv-none')}})
       const View = makeView(ctx)
-      const m = await mount(h(View, { useProjection: projectionsFor(richTimeline()) }))
+      const m = await mount(h(View, {useProjection: projectionsFor(richTimeline())}))
 
       assertElementText(m.container, '[data-pulse-stat="agents"]', '0')
       assertElementCount(m.container, '.lc-pulse-lane-label', 0)
@@ -826,13 +822,13 @@ describe('fleetView', () => {
       const id = 'sv-fleet-pick'
       const snapshot = {
         byId: {
-          [id]: { displayTitle: 'Main Agent', running: true, updatedAt: 10, projectionValues: { contextTimeline: richTimeline() } },
-          worker: { parentId: id, origin: 'subagent', running: true, updatedAt: 8, projectionValues: { contextTimeline: richTimeline(), subagent: { mode: 'continuable', label: 'worker-bee' } } },
+          [id]: {displayTitle: 'Main Agent', running: true, updatedAt: 10, projectionValues: {contextTimeline: richTimeline()}},
+          worker: {parentId: id, origin: 'subagent', running: true, updatedAt: 8, projectionValues: {contextTimeline: richTimeline(), subagent: {mode: 'continuable', label: 'worker-bee'}}},
         },
       }
-      const ctx = new TestClientCtx({ services: { sessions: { list: { getSnapshot: (): unknown => snapshot, subscribe: (): (() => void) => () => {} } } } })
+      const ctx = new TestClientCtx({services: {sessions: {list: {getSnapshot: (): unknown => snapshot, subscribe: (): (() => void) => () => {}}}}})
       const View = makeView(ctx)
-      const m = await mount(h(View, { sessionId: id, useProjection: projectionsFor(richTimeline()) }))
+      const m = await mount(h(View, {sessionId: id, useProjection: projectionsFor(richTimeline())}))
       await act(async () => {
         requestFleetMemberFocus(id, 'worker')
       })
@@ -847,8 +843,8 @@ describe('fleetView', () => {
 
   describe('FleetView shared scrollport', () => {
     test('mount and session switches claim the top of the scrollport', async () => {
-      const props = { sessionId: 'sv-fleet', useProjection: projectionsFor(richTimeline()) }
-      const ctx = new TestClientCtx({ services: { sessions: selfOnly('sv-fleet') } })
+      const props = {sessionId: 'sv-fleet', useProjection: projectionsFor(richTimeline())}
+      const ctx = new TestClientCtx({services: {sessions: selfOnly('sv-fleet')}})
       const View = makeView(ctx)
       const scroller = makeScroller()
       scroller.scrollTop = 3491
@@ -866,7 +862,7 @@ describe('fleetView', () => {
       const switched = makeScroller()
       const switchView = await mountInScroller(h(View, props), switched)
       switched.scrollTop = 300
-      await switchView.update(h(View, { sessionId: 'sv-other', useProjection: projectionsFor(richTimeline()) }))
+      await switchView.update(h(View, {sessionId: 'sv-other', useProjection: projectionsFor(richTimeline())}))
       assert.equal(switched.scrollTop, 0)
       await switchView.unmount()
       ctx.dispose()

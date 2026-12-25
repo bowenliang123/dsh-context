@@ -1,15 +1,15 @@
 // @vitest-environment jsdom
 import assert from 'node:assert/strict'
-import { describe, test } from 'vitest'
-import type { CommsRow, FleetDelegationRow } from '../../src/client/fleetDetail'
-import type { IncrementRequest } from '../../src/client/fleetSeries'
-import { agentUsageOf, buildPulseIncrement, compactSpanOf, elapsedLabel, flagEventPartiesOf, incrementTicksOf } from '../../src/client/pulseIncrementModel'
+import {describe, test} from 'vitest'
+import type {CommsRow, FleetDelegationRow} from '../../src/client/fleetDetail'
+import type {IncrementRequest} from '../../src/client/fleetSeries'
+import {agentUsageOf, buildPulseIncrement, compactSpanOf, elapsedLabel, flagEventPartiesOf, incrementTicksOf} from '../../src/client/pulseIncrementModel'
 
-const request = (time: number, total: number): IncrementRequest => ({ time, total })
+const request = (time: number, total: number): IncrementRequest => ({time, total})
 
-const delegation = (key: string, to: string, time: number): FleetDelegationRow => ({ key, from: 'root', to, time, seq: 1, mode: 'one-shot' })
+const delegation = (key: string, to: string, time: number): FleetDelegationRow => ({key, from: 'root', to, time, seq: 1, mode: 'one-shot'})
 
-const settled = (key: string, from: string, time: number): CommsRow => ({ key, to: 'root', from, time, seq: 1, kind: 'settled', text: 'done' })
+const settled = (key: string, from: string, time: number): CommsRow => ({key, to: 'root', from, time, seq: 1, kind: 'settled', text: 'done'})
 
 describe('pulseIncrementModel', () => {
   test('labels and ticks adapt to the session span', () => {
@@ -35,9 +35,9 @@ describe('pulseIncrementModel', () => {
   })
 
   test('returns null without a current-agent series', () => {
-    assert.equal(buildPulseIncrement({ currentId: 'root', series: new Map(), delegations: [], comms: [] }), null)
-    assert.equal(buildPulseIncrement({ currentId: 'root', series: new Map([['root', []]]), delegations: [], comms: [] }), null)
-    assert.equal(buildPulseIncrement({ currentId: 'root', series: new Map([['kid', [request(0, 1)]]]), delegations: [], comms: [] }), null)
+    assert.equal(buildPulseIncrement({currentId: 'root', series: new Map(), delegations: [], comms: []}), null)
+    assert.equal(buildPulseIncrement({currentId: 'root', series: new Map([['root', []]]), delegations: [], comms: []}), null)
+    assert.equal(buildPulseIncrement({currentId: 'root', series: new Map([['kid', [request(0, 1)]]]), delegations: [], comms: []}), null)
     assert.equal(
       buildPulseIncrement({
         currentId: 'root',
@@ -70,14 +70,14 @@ describe('pulseIncrementModel', () => {
       delegation('d8', 'p1', 600_000),
     ]
     const comms: CommsRow[] = [
-      { ...settled('r1', 'p1', 240_000), text: 'done' },
-      { ...settled('r2', 'p2', 180_000), text: 'done' },
+      {...settled('r1', 'p1', 240_000), text: 'done'},
+      {...settled('r2', 'p2', 180_000), text: 'done'},
       settled('r3', 'p3', 600_000),
       settled('r4', 'ghost', 180_000),
-      { ...settled('r5', 'p1', 60_000), kind: 'relay' as const },
-      { key: 'r6', to: 'root', seq: 7, time: 60_000, kind: 'settled', text: 'orphan' },
+      {...settled('r5', 'p1', 60_000), kind: 'relay' as const},
+      {key: 'r6', to: 'root', seq: 7, time: 60_000, kind: 'settled', text: 'orphan'},
     ]
-    const model = buildPulseIncrement({ currentId: 'root', series, delegations, comms })
+    const model = buildPulseIncrement({currentId: 'root', series, delegations, comms})
     assert.ok(model !== null)
     assert.equal(model.activeAxis, false)
     assert.equal(model.bucketCount, 5)
@@ -106,10 +106,10 @@ describe('pulseIncrementModel', () => {
     assert.equal(model.otherTotal, 27)
     assert.equal(model.totalSteps, 7)
     assert.deepEqual(
-      model.waves.map(wave => ({ id: wave.id, index: wave.index, startIdx: wave.startIdx, endIdx: wave.endIdx, agentIds: wave.agentIds })),
+      model.waves.map(wave => ({id: wave.id, index: wave.index, startIdx: wave.startIdx, endIdx: wave.endIdx, agentIds: wave.agentIds})),
       [
-        { id: 'w1', index: 1, startIdx: 1, endIdx: 4, agentIds: ['p1', 'p2'] },
-        { id: 'w2', index: 2, startIdx: 3, endIdx: 3, agentIds: ['p3'] },
+        {id: 'w1', index: 1, startIdx: 1, endIdx: 4, agentIds: ['p1', 'p2']},
+        {id: 'w2', index: 2, startIdx: 3, endIdx: 3, agentIds: ['p3']},
       ],
     )
     assert.deepEqual(model.waves[0].startLabel, '0:01')
@@ -117,12 +117,12 @@ describe('pulseIncrementModel', () => {
     assert.equal(model.waves[1].startLabel, '0:03')
     assert.equal(model.waves[1].endLabel, '0:04')
     assert.deepEqual(
-      model.flags.map(flag => ({ bucket: flag.bucket, events: flag.events.map(event => `${event.kind}:${event.agentId}`) })),
+      model.flags.map(flag => ({bucket: flag.bucket, events: flag.events.map(event => `${event.kind}:${event.agentId}`)})),
       [
-        { bucket: 1, events: ['delegation:p1', 'delegation:p2'] },
-        { bucket: 2, events: ['delegation:p1'] },
-        { bucket: 3, events: ['delegation:p3', 'report:p2'] },
-        { bucket: 4, events: ['delegation:p3', 'report:p1'] },
+        {bucket: 1, events: ['delegation:p1', 'delegation:p2']},
+        {bucket: 2, events: ['delegation:p1']},
+        {bucket: 3, events: ['delegation:p3', 'report:p2']},
+        {bucket: 4, events: ['delegation:p3', 'report:p1']},
       ],
     )
     assert.equal(model.flags[0].events[0].key, 'd2')
@@ -137,7 +137,7 @@ describe('pulseIncrementModel', () => {
       ['p1', [request(60_000, 2)]],
       ['p2', [request(180_000, 3)]],
     ])
-    const model = buildPulseIncrement({ currentId: 'root', series, delegations: [], comms: [] })
+    const model = buildPulseIncrement({currentId: 'root', series, delegations: [], comms: []})
     assert.ok(model !== null)
     assert.deepEqual(
       model.waves.map(wave => wave.agentIds),
@@ -154,7 +154,7 @@ describe('pulseIncrementModel', () => {
       ['p1', [request(60_000, 2)]],
       ['p2', [request(60_000, 3)]],
     ])
-    const model = buildPulseIncrement({ currentId: 'root', series, delegations: [delegation('d1', 'p1', 60_000), delegation('d2', 'p2', 60_000)], comms: [] })
+    const model = buildPulseIncrement({currentId: 'root', series, delegations: [delegation('d1', 'p1', 60_000), delegation('d2', 'p2', 60_000)], comms: []})
     assert.ok(model !== null)
     assert.deepEqual(model.waves, [])
     assert.deepEqual(
@@ -198,9 +198,9 @@ describe('pulseIncrementModel', () => {
 
   test('per-agent usage matches the agent-card rule', () => {
     const usage = agentUsageOf([
-      { id: 'root', billed: 2_600_000, costUsage: { p: { m: { peak: { uncached: 1, cacheRead: 2, cacheWrite: 3, output: 4 } } } } },
-      { id: 'p1', billed: null, costUsage: { p: { m: { off: { uncached: 10, cacheRead: 20, cacheWrite: 30, output: 40 } } } } },
-      { id: 'p2', billed: 0, costUsage: null },
+      {id: 'root', billed: 2_600_000, costUsage: {p: {m: {peak: {uncached: 1, cacheRead: 2, cacheWrite: 3, output: 4}}}}},
+      {id: 'p1', billed: null, costUsage: {p: {m: {off: {uncached: 10, cacheRead: 20, cacheWrite: 30, output: 40}}}}},
+      {id: 'p2', billed: 0, costUsage: null},
     ])
     assert.deepEqual(
       [...usage],
@@ -214,10 +214,10 @@ describe('pulseIncrementModel', () => {
   })
 
   test('flag event parties resolve sender and recipient for delegations and reports', () => {
-    const delegation: FleetDelegationRow = { key: 'd1', from: 'lead-a', to: 'worker-b', time: 10, seq: 1, mode: 'one-shot' }
-    assert.deepEqual(flagEventPartiesOf({ key: 'd1', kind: 'delegation', time: 10, agentId: 'worker-b', delegation }), { fromId: 'lead-a', toId: 'worker-b' })
-    const row: CommsRow = { key: 'r1', from: 'worker-c', to: 'lead-d', time: 20, seq: 2, kind: 'settled', text: 'done' }
-    assert.deepEqual(flagEventPartiesOf({ key: 'r1', kind: 'report', time: 20, agentId: 'worker-c', row }), { fromId: 'worker-c', toId: 'lead-d' })
+    const delegation: FleetDelegationRow = {key: 'd1', from: 'lead-a', to: 'worker-b', time: 10, seq: 1, mode: 'one-shot'}
+    assert.deepEqual(flagEventPartiesOf({key: 'd1', kind: 'delegation', time: 10, agentId: 'worker-b', delegation}), {fromId: 'lead-a', toId: 'worker-b'})
+    const row: CommsRow = {key: 'r1', from: 'worker-c', to: 'lead-d', time: 20, seq: 2, kind: 'settled', text: 'done'}
+    assert.deepEqual(flagEventPartiesOf({key: 'r1', kind: 'report', time: 20, agentId: 'worker-c', row}), {fromId: 'worker-c', toId: 'lead-d'})
   })
 
   test('active steps compress globally idle gaps while other agents keep waiting windows', () => {
@@ -226,16 +226,16 @@ describe('pulseIncrementModel', () => {
       ['p1', [request(300_000, 3)]],
       ['p2', [request(900_000, 4)]],
     ])
-    const spans = new Map<string, readonly { start: number; end: number }[]>([
+    const spans = new Map<string, readonly {start: number; end: number}[]>([
       [
         'root',
         [
-          { start: -30_000, end: 30_000 },
-          { start: 570_000, end: 630_000 },
+          {start: -30_000, end: 30_000},
+          {start: 570_000, end: 630_000},
         ],
       ],
-      ['p1', [{ start: 270_000, end: 330_000 }]],
-      ['p2', [{ start: 870_000, end: 930_000 }]],
+      ['p1', [{start: 270_000, end: 330_000}]],
+      ['p2', [{start: 870_000, end: 930_000}]],
     ])
     const model = buildPulseIncrement({
       currentId: 'root',
@@ -261,18 +261,18 @@ describe('pulseIncrementModel', () => {
     )
     assert.deepEqual(model.minuteTotals, [0, 3, 0, 4])
     assert.deepEqual(
-      model.waves.map(wave => ({ startIdx: wave.startIdx, endIdx: wave.endIdx, startLabel: wave.startLabel, endLabel: wave.endLabel, agentIds: wave.agentIds })),
+      model.waves.map(wave => ({startIdx: wave.startIdx, endIdx: wave.endIdx, startLabel: wave.startLabel, endLabel: wave.endLabel, agentIds: wave.agentIds})),
       [
-        { startIdx: 1, endIdx: 1, startLabel: '0:01', endLabel: '0:02', agentIds: ['p1'] },
-        { startIdx: 3, endIdx: 3, startLabel: '0:03', endLabel: '0:04', agentIds: ['p2'] },
+        {startIdx: 1, endIdx: 1, startLabel: '0:01', endLabel: '0:02', agentIds: ['p1']},
+        {startIdx: 3, endIdx: 3, startLabel: '0:03', endLabel: '0:04', agentIds: ['p2']},
       ],
     )
     assert.deepEqual(
-      model.flags.map(flag => ({ bucket: flag.bucket, events: flag.events.map(event => `${event.kind}:${event.key}`) })),
+      model.flags.map(flag => ({bucket: flag.bucket, events: flag.events.map(event => `${event.kind}:${event.key}`)})),
       [
-        { bucket: 0, events: ['report:r0'] },
-        { bucket: 1, events: ['delegation:d1'] },
-        { bucket: 3, events: ['report:r1', 'delegation:d2'] },
+        {bucket: 0, events: ['report:r0']},
+        {bucket: 1, events: ['delegation:d1']},
+        {bucket: 3, events: ['report:r1', 'delegation:d2']},
       ],
     )
   })
@@ -285,9 +285,9 @@ describe('pulseIncrementModel', () => {
         [
           'root',
           [
-            { start: 0, end: 120_000 },
-            { start: 200_000, end: 340_000 },
-            { start: 500_000, end: 500_000 },
+            {start: 0, end: 120_000},
+            {start: 200_000, end: 340_000},
+            {start: 500_000, end: 500_000},
           ],
         ],
       ]),
@@ -315,8 +315,8 @@ describe('pulseIncrementModel', () => {
         ['p1', [request(-15_000, 2)]],
       ]),
       spans: new Map([
-        ['root', [{ start: 0, end: 60_000 }]],
-        ['p1', [{ start: 0, end: 30_000 }]],
+        ['root', [{start: 0, end: 60_000}]],
+        ['p1', [{start: 0, end: 30_000}]],
       ]),
       delegations: [],
       comms: [],

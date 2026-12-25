@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import {mkdirSync, readFileSync, rmSync, writeFileSync} from 'node:fs'
 
 const tmpDir = new URL('../.tmp/', import.meta.url)
 
@@ -20,7 +20,7 @@ export const stateHeader = (pid, startedAt) => `pid: ${pid}\nstart time: ${forma
 
 export const writeState = (name, content) => {
   try {
-    mkdirSync(tmpDir, { recursive: true })
+    mkdirSync(tmpDir, {recursive: true})
     writeFileSync(statePath(name), content)
     return true
   } catch (error) {
@@ -31,7 +31,7 @@ export const writeState = (name, content) => {
 
 export const removeState = name => {
   try {
-    rmSync(statePath(name), { force: true })
+    rmSync(statePath(name), {force: true})
   } catch (error) {
     console.warn(`warning: could not remove .tmp/${name}: ${error.message}`)
   }

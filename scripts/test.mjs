@@ -1,8 +1,8 @@
-import { spawn } from 'node:child_process'
-import { existsSync, readFileSync, rmSync } from 'node:fs'
+import {spawn} from 'node:child_process'
+import {existsSync, readFileSync, rmSync} from 'node:fs'
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
-import { supervise } from './proc.mjs'
+import {fileURLToPath} from 'node:url'
+import {supervise} from './proc.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const extraArgs = process.argv.slice(2)
@@ -15,7 +15,7 @@ function readThresholds(configPath) {
     const value = Number(raw)
     return value <= 1 ? value : value / 100
   }
-  return { lines: ratio('lines'), functions: ratio('functions') }
+  return {lines: ratio('lines'), functions: ratio('functions')}
 }
 
 function resolveCoverageDir(args) {
@@ -32,7 +32,7 @@ function parseLcov(text) {
   let current = null
   for (const line of text.split(/\r?\n/)) {
     if (line.startsWith('SF:')) {
-      current = { file: line.slice(3).replaceAll('\\', '/'), lf: 0, lh: 0, fnf: 0, fnh: 0, uncovered: [] }
+      current = {file: line.slice(3).replaceAll('\\', '/'), lf: 0, lh: 0, fnf: 0, fnh: 0, uncovered: []}
     } else if (current) {
       if (line.startsWith('LF:')) current.lf = Number(line.slice(3))
       else if (line.startsWith('LH:')) current.lh = Number(line.slice(3))
@@ -72,8 +72,8 @@ function formatRanges(numbers) {
 function reportCoverage(thresholds, lcovFile) {
   if (!existsSync(lcovFile)) return
   const text = readFileSync(lcovFile, 'utf8')
-  rmSync(lcovFile, { force: true })
-  const files = parseLcov(text).map(entry => ({ ...entry, lineRatio: entry.lf === 0 ? 1 : entry.lh / entry.lf, funcRatio: entry.fnf === 0 ? 1 : entry.fnh / entry.fnf }))
+  rmSync(lcovFile, {force: true})
+  const files = parseLcov(text).map(entry => ({...entry, lineRatio: entry.lf === 0 ? 1 : entry.lh / entry.lf, funcRatio: entry.fnf === 0 ? 1 : entry.fnh / entry.fnf}))
   if (files.length === 0) return
   const failing = files.filter(entry => entry.lineRatio < thresholds.lines || entry.funcRatio < thresholds.functions)
   const out = []
@@ -94,12 +94,12 @@ function reportCoverage(thresholds, lcovFile) {
 
 const thresholds = readThresholds(path.join(root, 'bunfig.toml'))
 const lcovFile = path.join(resolveCoverageDir(extraArgs), 'lcov.info')
-rmSync(lcovFile, { force: true })
+rmSync(lcovFile, {force: true})
 
 const child = spawn(
   process.execPath,
   ['test', '--coverage', '--coverage-reporter=lcov', '--dots', '--parallel', '--isolate=modules', '--parallel-delay=0', '--retry=1', '--timeout', '120000', ...extraArgs],
-  { cwd: root, stdio: 'inherit', env: process.env },
+  {cwd: root, stdio: 'inherit', env: process.env},
 )
 supervise(child)
 child.on('exit', () => reportCoverage(thresholds, lcovFile))

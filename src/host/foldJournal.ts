@@ -5,7 +5,7 @@ export interface FoldJournalDrain {
 
 const FOLDED_IDS_MAX = 4096
 
-export function makeFoldJournal(): { note: (id: string, viaWorker?: boolean) => void; drain: () => FoldJournalDrain } {
+export function makeFoldJournal(): {note: (id: string, viaWorker?: boolean) => void; drain: () => FoldJournalDrain} {
   let idsOverflow = false
   const ids = new Set<string>()
   const workers = new Set<string>()
@@ -25,7 +25,7 @@ export function makeFoldJournal(): { note: (id: string, viaWorker?: boolean) => 
       ids.clear()
       workers.clear()
       idsOverflow = false
-      return { ids: drainedIds, workerIds: drainedWorkers }
+      return {ids: drainedIds, workerIds: drainedWorkers}
     },
   }
 }

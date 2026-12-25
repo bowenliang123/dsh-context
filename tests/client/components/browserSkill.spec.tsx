@@ -1,18 +1,18 @@
 // @vitest-environment jsdom
 import assert from 'node:assert/strict'
-import { createElement as h } from 'react'
-import { describe, test, vi } from 'vitest'
-import { makeSkillDetails } from '../../../src/client/components/browserSkill'
-import type { DetailLabels } from '../../../src/client/components/browserToolCard'
-import { makeRichText } from '../../../src/client/components/richText'
-import type { ConversationNodeLike } from '../../../src/client/services'
-import type { CatalogDescriptionIndex } from '../../../src/client/skillView'
-import type { SkillInfo, SurfaceNode } from '../../../src/shared/types'
-import { click, flush, mount, query, queryAll, surfaceNode, text, textOfElement, textsOfElements, typeText } from '../helpers/kit'
-import { Browser, catRow, elemRows, kit, props, tl, typeToolSearch } from './browserHarness'
+import {createElement as h} from 'react'
+import {describe, test, vi} from 'vitest'
+import {makeSkillDetails} from '../../../src/client/components/browserSkill'
+import type {DetailLabels} from '../../../src/client/components/browserToolCard'
+import {makeRichText} from '../../../src/client/components/richText'
+import type {ConversationNodeLike} from '../../../src/client/services'
+import type {CatalogDescriptionIndex} from '../../../src/client/skillView'
+import type {SkillInfo, SurfaceNode} from '../../../src/shared/types'
+import {click, flush, mount, query, queryAll, surfaceNode, text, textOfElement, textsOfElements, typeText} from '../helpers/kit'
+import {Browser, catRow, elemRows, kit, props, tl, typeToolSearch} from './browserHarness'
 
 const rich = makeRichText(kit)
-const { SkillBody, SkillCatalogBody } = makeSkillDetails(kit, rich)
+const {SkillBody, SkillCatalogBody} = makeSkillDetails(kit, rich)
 
 const labels: DetailLabels = {
   thinking: 'Thinking',
@@ -22,7 +22,7 @@ const labels: DetailLabels = {
   summary: 'Summary',
   other: 'Other',
   lines: n => `${n} lines`,
-  callState: (err, exit) => h('span', { className: err ? 'test-call-err' : 'test-call-ok' }, err ? `failed ${exit ?? 1}` : 'ok'),
+  callState: (err, exit) => h('span', {className: err ? 'test-call-err' : 'test-call-ok'}, err ? `failed ${exit ?? 1}` : 'ok'),
 }
 
 const NO_INDEX: CatalogDescriptionIndex = new Map()
@@ -43,7 +43,7 @@ function skillPayload(name: string, resource: string, body: string): string {
 }
 
 function toolConv(seq: number, name: string, text: string, isError = false): ConversationNodeLike {
-  return { kind: 'tool-result', seq, call: { name: 'skill', argsRaw: JSON.stringify({ name }) }, content: [{ type: 'text', text }], isError }
+  return {kind: 'tool-result', seq, call: {name: 'skill', argsRaw: JSON.stringify({name})}, content: [{type: 'text', text}], isError}
 }
 
 function bodyText(container: HTMLElement): string {
@@ -53,10 +53,10 @@ function bodyText(container: HTMLElement): string {
 describe('browserSkill components', () => {
   test('parsed tool skill renders hero, description, auxiliary meta and clean Markdown without arg or XML wrappers', async () => {
     const raw = skillPayload('pdf', 'Base directory for this skill: /skills/pdf on host "remote-1"', '# PDF Guide\n\nExtract **tables** safely.')
-    const node = surfaceNode({ seq: 5, cat: 'skill', tool: 'skill', skill: 'pdf', tokens: 100 })
-    const info: SkillInfo = { name: 'pdf', description: 'Live PDF desc', whenToUse: 'Use for PDF forms', path: '/skills/pdf/SKILL.md', source: 'project-dsh', provider: 'filesystem' }
-    const catalogIndex = new Map([['pdf', [{ seq: 1, description: 'Historical PDF description' }]]])
-    const m = await mount(h(SkillBody, { node, conv: toolConv(5, 'pdf', raw), info: { ...info, modelInvocable: false, userInvocable: true }, catalogIndex, labels, hint: 'missing' }))
+    const node = surfaceNode({seq: 5, cat: 'skill', tool: 'skill', skill: 'pdf', tokens: 100})
+    const info: SkillInfo = {name: 'pdf', description: 'Live PDF desc', whenToUse: 'Use for PDF forms', path: '/skills/pdf/SKILL.md', source: 'project-dsh', provider: 'filesystem'}
+    const catalogIndex = new Map([['pdf', [{seq: 1, description: 'Historical PDF description'}]]])
+    const m = await mount(h(SkillBody, {node, conv: toolConv(5, 'pdf', raw), info: {...info, modelInvocable: false, userInvocable: true}, catalogIndex, labels, hint: 'missing'}))
     const container = m.container
     assert.equal(textOfElement(container, '.lc-sk-name'), 'pdf')
     assert.deepEqual(textsOfElements(container, '.lc-sk-chip'), ['User-invocable only'])
@@ -88,14 +88,14 @@ describe('browserSkill components', () => {
     assert.equal(toggle.getAttribute('aria-expanded'), 'false')
     assert.equal(container.querySelector('.lc-ts-json pre'), null)
     const matrix = [
-      [{ modelInvocable: true, userInvocable: false }, ['Model-invocable only']],
-      [{ modelInvocable: false, userInvocable: false }, []],
-      [{ modelInvocable: false }, []],
+      [{modelInvocable: true, userInvocable: false}, ['Model-invocable only']],
+      [{modelInvocable: false, userInvocable: false}, []],
+      [{modelInvocable: false}, []],
     ] as const
     let caseIndex = 0
     for (const [flags, expected] of matrix) {
       caseIndex += 1
-      await m.update(h(SkillBody, { key: `policy-${caseIndex}`, node, conv: toolConv(5, 'pdf', raw), info: { ...info, ...flags }, catalogIndex, labels, hint: 'missing' }))
+      await m.update(h(SkillBody, {key: `policy-${caseIndex}`, node, conv: toolConv(5, 'pdf', raw), info: {...info, ...flags}, catalogIndex, labels, hint: 'missing'}))
       assert.deepEqual(textsOfElements(m.container, '.lc-sk-chip'), [...expected])
     }
     await m.unmount()
@@ -103,11 +103,11 @@ describe('browserSkill components', () => {
 
   test('path row shows full SKILL.md path as a hover-underline button that opens preview while copying still works beside it', async () => {
     const raw = skillPayload('pdf', 'Base directory for this skill: /skills/pdf', 'body')
-    const info: SkillInfo = { name: 'pdf', description: '', path: '/skills/pdf/SKILL.md' }
-    const node = surfaceNode({ seq: 50, cat: 'skill', tool: 'skill', skill: 'pdf', tokens: 10 })
+    const info: SkillInfo = {name: 'pdf', description: '', path: '/skills/pdf/SKILL.md'}
+    const node = surfaceNode({seq: 50, cat: 'skill', tool: 'skill', skill: 'pdf', tokens: 10})
     const previewSpy = vi.fn<(path: string) => boolean>(() => true)
     const externalSpy = vi.fn<(path: string) => void>()
-    const m = await mount(h(SkillBody, { node, conv: toolConv(50, 'pdf', raw), info, catalogIndex: NO_INDEX, previewPath: previewSpy, openExternalPath: externalSpy, labels, hint: 'h' }))
+    const m = await mount(h(SkillBody, {node, conv: toolConv(50, 'pdf', raw), info, catalogIndex: NO_INDEX, previewPath: previewSpy, openExternalPath: externalSpy, labels, hint: 'h'}))
     const btn = query<HTMLButtonElement>(m.container, '.lc-sk-path-link')
     assert.equal(text(btn), '/skills/pdf/SKILL.md')
     assert.equal(btn.title, '/skills/pdf/SKILL.md')
@@ -126,16 +126,16 @@ describe('browserSkill components', () => {
     assert.equal(externalSpy.mock.calls[0]?.[0], '/skills/pdf/SKILL.md')
 
     externalSpy.mockClear()
-    await m.update(h(SkillBody, { key: 'ext-only', node, conv: toolConv(50, 'pdf', raw), info, catalogIndex: NO_INDEX, openExternalPath: externalSpy, labels, hint: 'h' }))
+    await m.update(h(SkillBody, {key: 'ext-only', node, conv: toolConv(50, 'pdf', raw), info, catalogIndex: NO_INDEX, openExternalPath: externalSpy, labels, hint: 'h'}))
     await click(query(m.container, '.lc-sk-path-link'))
     assert.equal(externalSpy.mock.calls.length, 1)
     await m.unmount()
 
     const fallback = await mount(
       h(SkillBody, {
-        node: surfaceNode({ seq: 51, cat: 'skill', skill: 'plain-skill', tokens: 5 }),
-        conv: { kind: 'user', seq: 51, content: [{ type: 'text', text: 'plain body' }] },
-        info: { name: 'plain-skill', description: '', path: '/skills/plain/SKILL.md' },
+        node: surfaceNode({seq: 51, cat: 'skill', skill: 'plain-skill', tokens: 5}),
+        conv: {kind: 'user', seq: 51, content: [{type: 'text', text: 'plain body'}]},
+        info: {name: 'plain-skill', description: '', path: '/skills/plain/SKILL.md'},
         catalogIndex: NO_INDEX,
         previewPath: previewSpy,
         labels,
@@ -145,7 +145,7 @@ describe('browserSkill components', () => {
     await click(query<HTMLButtonElement>(fallback.container, '.lc-sk-path-link'))
     await fallback.unmount()
 
-    const noHandlers = await mount(h(SkillBody, { node, conv: toolConv(50, 'pdf', raw), info, catalogIndex: NO_INDEX, labels, hint: 'h' }))
+    const noHandlers = await mount(h(SkillBody, {node, conv: toolConv(50, 'pdf', raw), info, catalogIndex: NO_INDEX, labels, hint: 'h'}))
     assert.equal(noHandlers.container.querySelector('.lc-sk-path-link'), null)
     assert.ok(textOfElement(noHandlers.container, '.lc-sk-meta').includes('/skills/pdf/SKILL.md'))
     await noHandlers.unmount()
@@ -153,9 +153,9 @@ describe('browserSkill components', () => {
 
   test('user-invoked parsed skill supports URL resource base, live-only description and no invocation status', async () => {
     const raw = skillPayload('remote-pdf', 'Base URL for this skill: https://example.test/skills/remote-pdf', 'Remote body')
-    const node = surfaceNode({ seq: 6, cat: 'skill', skill: 'remote-pdf', tokens: 20 })
-    const info: SkillInfo = { name: 'remote-pdf', description: 'Live remote description' }
-    const m = await mount(h(SkillBody, { node, conv: { kind: 'user', seq: 6, content: [{ type: 'text', text: raw }] }, info, catalogIndex: NO_INDEX, labels, hint: 'h' }))
+    const node = surfaceNode({seq: 6, cat: 'skill', skill: 'remote-pdf', tokens: 20})
+    const info: SkillInfo = {name: 'remote-pdf', description: 'Live remote description'}
+    const m = await mount(h(SkillBody, {node, conv: {kind: 'user', seq: 6, content: [{type: 'text', text: raw}]}, info, catalogIndex: NO_INDEX, labels, hint: 'h'}))
     assert.deepEqual(textsOfElements(m.container, '.lc-sk-chip'), [])
     assert.equal(m.container.querySelector('.test-call-ok'), null)
     assert.equal(textsOfElements(m.container, '.lc-sk-k')[0], 'Description')
@@ -167,9 +167,9 @@ describe('browserSkill components', () => {
   })
 
   test('unparsed skill payloads degrade to labelled text sections with meta-only heroes and error states', async () => {
-    const node = surfaceNode({ seq: 7, cat: 'skill', tool: 'skill', skill: 'missing-skill', err: true, tokens: 10 })
-    const info: SkillInfo = { name: 'missing-skill', description: '', path: '/skills/missing/SKILL.md', source: 'custom', provider: '' }
-    const m = await mount(h(SkillBody, { node, conv: toolConv(7, 'missing-skill', 'Error: skill unavailable', true), info, catalogIndex: NO_INDEX, labels, hint: 'hint text' }))
+    const node = surfaceNode({seq: 7, cat: 'skill', tool: 'skill', skill: 'missing-skill', err: true, tokens: 10})
+    const info: SkillInfo = {name: 'missing-skill', description: '', path: '/skills/missing/SKILL.md', source: 'custom', provider: ''}
+    const m = await mount(h(SkillBody, {node, conv: toolConv(7, 'missing-skill', 'Error: skill unavailable', true), info, catalogIndex: NO_INDEX, labels, hint: 'hint text'}))
     assert.equal(textOfElement(m.container, '.lc-sk-name'), 'missing-skill')
     assert.equal(m.container.querySelector('.test-call-err'), null)
     assert.equal(textOfElement(m.container, '.lc-ts-card-head b'), 'Result')
@@ -183,7 +183,7 @@ describe('browserSkill components', () => {
       h(SkillBody, {
         node,
         conv: toolConv(7, 'missing-skill', 'Error: skill unavailable', true),
-        info: { name: 'missing-skill', description: '', provider: 'dsh-office' },
+        info: {name: 'missing-skill', description: '', provider: 'dsh-office'},
         catalogIndex: NO_INDEX,
         labels,
         hint: 'hint text',
@@ -194,8 +194,8 @@ describe('browserSkill components', () => {
 
     const plain = await mount(
       h(SkillBody, {
-        node: surfaceNode({ seq: 8, cat: 'skill', skill: 'user-skill', tokens: 5 }),
-        conv: { kind: 'user', seq: 8, content: [{ type: 'text', text: 'plain instructions body' }] },
+        node: surfaceNode({seq: 8, cat: 'skill', skill: 'user-skill', tokens: 5}),
+        conv: {kind: 'user', seq: 8, content: [{type: 'text', text: 'plain instructions body'}]},
         info: undefined,
         catalogIndex: NO_INDEX,
         labels,
@@ -207,7 +207,7 @@ describe('browserSkill components', () => {
     assert.equal(plain.container.querySelector('.lc-sk-meta'), null)
     await plain.unmount()
 
-    const empty = await mount(h(SkillBody, { node: surfaceNode({ seq: 9, cat: 'skill', tokens: 1 }), conv: undefined, info: undefined, catalogIndex: NO_INDEX, labels, hint: 'nothing loaded here' }))
+    const empty = await mount(h(SkillBody, {node: surfaceNode({seq: 9, cat: 'skill', tokens: 1}), conv: undefined, info: undefined, catalogIndex: NO_INDEX, labels, hint: 'nothing loaded here'}))
     assert.equal(textOfElement(empty.container, '.lc-sk-name'), '')
     assert.equal(empty.container.querySelector('.lc-sk-k'), null)
     assert.equal(textOfElement(empty.container, '.lc-br-note'), 'nothing loaded here')
@@ -218,8 +218,8 @@ describe('browserSkill components', () => {
     const raw = '<skill_content></skill_content>'
     const m = await mount(
       h(SkillBody, {
-        node: surfaceNode({ seq: 10, cat: 'skill', skill: 'fallback-name', tokens: 5 }),
-        conv: { kind: 'user', seq: 10, content: [{ type: 'text', text: raw }] },
+        node: surfaceNode({seq: 10, cat: 'skill', skill: 'fallback-name', tokens: 5}),
+        conv: {kind: 'user', seq: 10, content: [{type: 'text', text: raw}]},
         info: undefined,
         catalogIndex: NO_INDEX,
         labels,
@@ -233,8 +233,8 @@ describe('browserSkill components', () => {
 
     const innerOnly = await mount(
       h(SkillBody, {
-        node: surfaceNode({ seq: 11, cat: 'skill', tokens: 5 }),
-        conv: { kind: 'user', seq: 11, content: [{ type: 'text', text: '<skill_content name="inner-name">inner body</skill_content>' }] },
+        node: surfaceNode({seq: 11, cat: 'skill', tokens: 5}),
+        conv: {kind: 'user', seq: 11, content: [{type: 'text', text: '<skill_content name="inner-name">inner body</skill_content>'}]},
         info: undefined,
         catalogIndex: NO_INDEX,
         labels,
@@ -251,13 +251,13 @@ describe('browserSkill components', () => {
       cat: 'skill',
       form: 'catalog',
       catalog: [
-        { name: 'alpha', description: 'Alpha description' },
-        { name: 'beta', description: 'Beta description' },
+        {name: 'alpha', description: 'Alpha description'},
+        {name: 'beta', description: 'Beta description'},
       ],
       catalogIncomplete: true,
       tokens: 50,
     })
-    const m = await mount(h(SkillCatalogBody, { node, conv: { kind: 'user', seq: 20, content: [{ type: 'text', text: 'RAW CATALOG TEXT' }] }, loaded: new Set(['alpha']), hint: 'hint' }))
+    const m = await mount(h(SkillCatalogBody, {node, conv: {kind: 'user', seq: 20, content: [{type: 'text', text: 'RAW CATALOG TEXT'}]}, loaded: new Set(['alpha']), hint: 'hint'}))
     assert.equal(textOfElement(m.container, '.lc-ts-card-head b'), 'Skill Catalog')
     assert.equal(textOfElement(m.container, '.lc-sk-chip-warn'), 'Incomplete discovery')
     assert.equal(textOfElement(m.container, '.lc-ts-card-meta'), '2 skills')
@@ -313,12 +313,7 @@ describe('browserSkill components', () => {
 
   test('catalog body handles empty, update and pre-upgrade fallback shapes cleanly', async () => {
     const empty = await mount(
-      h(SkillCatalogBody, {
-        node: surfaceNode({ seq: 21, cat: 'skill', form: 'catalog', catalogUpdate: true, catalog: [], tokens: 5 }),
-        conv: undefined,
-        loaded: new Set<string>(),
-        hint: 'empty hint',
-      }),
+      h(SkillCatalogBody, {node: surfaceNode({seq: 21, cat: 'skill', form: 'catalog', catalogUpdate: true, catalog: [], tokens: 5}), conv: undefined, loaded: new Set<string>(), hint: 'empty hint'}),
     )
     assert.equal(textOfElement(empty.container, '.lc-ts-card-head b'), 'Catalog Update')
     assert.equal(empty.container.querySelector('.lc-sk-chip-warn'), null)
@@ -329,8 +324,8 @@ describe('browserSkill components', () => {
 
     const legacy = await mount(
       h(SkillCatalogBody, {
-        node: surfaceNode({ seq: 22, cat: 'skill', form: 'catalog', text: 'digest text', tokens: 5 }),
-        conv: { kind: 'user', seq: 22, content: [{ type: 'text', text: 'full <system-reminder>catalog</system-reminder> text' }] },
+        node: surfaceNode({seq: 22, cat: 'skill', form: 'catalog', text: 'digest text', tokens: 5}),
+        conv: {kind: 'user', seq: 22, content: [{type: 'text', text: 'full <system-reminder>catalog</system-reminder> text'}]},
         loaded: new Set<string>(),
         hint: 'fallback hint',
       }),
@@ -342,9 +337,7 @@ describe('browserSkill components', () => {
     assert.equal(legacy.container.querySelector('.lc-ts-json-toggle'), null)
     await legacy.unmount()
 
-    const missing = await mount(
-      h(SkillCatalogBody, { node: surfaceNode({ seq: 23, cat: 'skill', form: 'catalog', tokens: 5 }), conv: undefined, loaded: new Set<string>(), hint: 'catalog missing body' }),
-    )
+    const missing = await mount(h(SkillCatalogBody, {node: surfaceNode({seq: 23, cat: 'skill', form: 'catalog', tokens: 5}), conv: undefined, loaded: new Set<string>(), hint: 'catalog missing body'}))
     assert.equal(textOfElement(missing.container, '.lc-br-note'), 'catalog missing body')
     await missing.unmount()
   })
@@ -355,18 +348,18 @@ describe('browserSkill components', () => {
       cat: 'skill',
       form: 'catalog',
       text: '<system-reminder> A skill is a reusable set of task-specific instru',
-      catalog: [{ name: 'alpha', description: 'Alpha description' }],
+      catalog: [{name: 'alpha', description: 'Alpha description'}],
       tokens: 50,
     })
-    const retryHint = h('button', { type: 'button', className: 'test-retry-btn' }, 'retry now')
-    const m = await mount(h(SkillCatalogBody, { node, conv: undefined, loaded: new Set<string>(), hint: retryHint }))
+    const retryHint = h('button', {type: 'button', className: 'test-retry-btn'}, 'retry now')
+    const m = await mount(h(SkillCatalogBody, {node, conv: undefined, loaded: new Set<string>(), hint: retryHint}))
     assert.equal(queryAll(m.container, '.lc-sk-cat-row').length, 1)
     assert.ok(m.container.querySelector('.test-retry-btn') !== null)
     assert.equal(m.container.querySelector('.lc-gran-btn'), null)
     assert.equal(m.container.querySelector('.lc-ts-json-toggle'), null)
     assert.ok(!bodyText(m.container).includes('reusable set of task-specific'))
 
-    await m.update(h(SkillCatalogBody, { key: 'loaded', node, conv: { kind: 'user', seq: 24, content: [{ type: 'text', text: 'FULL CATALOG RAW' }] }, loaded: new Set<string>(), hint: retryHint }))
+    await m.update(h(SkillCatalogBody, {key: 'loaded', node, conv: {kind: 'user', seq: 24, content: [{type: 'text', text: 'FULL CATALOG RAW'}]}, loaded: new Set<string>(), hint: retryHint}))
     assert.equal(m.container.querySelector('.test-retry-btn'), null)
     const viewButtons = queryAll<HTMLButtonElement>(m.container, '.lc-ts-card-head .lc-gran-btn')
     assert.equal(viewButtons.length, 2)
@@ -390,32 +383,32 @@ describe('ContextBrowser skill category integration', () => {
         name: 'skill-catalog',
         tokens: 300,
         catalog: [
-          { name: 'code-review', description: 'Historical review description' },
-          { name: 'pdf', description: 'PDF description' },
-          { name: 'unused-skill', description: 'Not loaded' },
+          {name: 'code-review', description: 'Historical review description'},
+          {name: 'pdf', description: 'PDF description'},
+          {name: 'unused-skill', description: 'Not loaded'},
         ],
       }),
-      surfaceNode({ seq: 2, cat: 'skill', tool: 'skill', skill: 'code-review', tokens: 200 }),
-      surfaceNode({ seq: 3, cat: 'skill', skill: 'pdf', tokens: 150 }),
-      surfaceNode({ seq: 4, cat: 'skill', tokens: 10, text: '' }),
+      surfaceNode({seq: 2, cat: 'skill', tool: 'skill', skill: 'code-review', tokens: 200}),
+      surfaceNode({seq: 3, cat: 'skill', skill: 'pdf', tokens: 150}),
+      surfaceNode({seq: 4, cat: 'skill', tokens: 10, text: ''}),
     ]
     const convNodes: ConversationNodeLike[] = [
       toolConv(2, 'code-review', crRaw),
-      { kind: 'user', seq: 3, content: [{ type: 'text', text: pdfRaw }] },
-      { kind: 'user', seq: 1, content: [{ type: 'text', text: '<available_skills>raw</available_skills>' }] },
+      {kind: 'user', seq: 3, content: [{type: 'text', text: pdfRaw}]},
+      {kind: 'user', seq: 1, content: [{type: 'text', text: '<available_skills>raw</available_skills>'}]},
     ]
     const calls: [string | undefined, string | undefined][] = []
     const fetchSkills = async (cwd: string | undefined, sessionId: string | undefined): Promise<ReadonlyMap<string, SkillInfo> | null> => {
       calls.push([cwd, sessionId])
-      return new Map([['code-review', { name: 'code-review', description: 'Live review description', source: 'project-dsh', provider: 'filesystem', path: '/skills/code-review/SKILL.md' }]])
+      return new Map([['code-review', {name: 'code-review', description: 'Live review description', source: 'project-dsh', provider: 'filesystem', path: '/skills/code-review/SKILL.md'}]])
     }
-    const data = tl({ current: { system: 0, tools: 0, user: 0, inject: 0, skill: 660, assistant: 0, tool: 0, total: 660 }, nodes })
+    const data = tl({current: {system: 0, tools: 0, user: 0, inject: 0, skill: 660, assistant: 0, tool: 0, total: 660}, nodes})
     const previewCalls: string[] = []
     const previewPath = vi.fn((path: string): boolean => {
       previewCalls.push(path)
       return true
     })
-    const m = await mount(h(Browser, props({ data, convNodes, fetchSkills, previewPath, session: 'session-1', workspace: '/repo' })))
+    const m = await mount(h(Browser, props({data, convNodes, fetchSkills, previewPath, session: 'session-1', workspace: '/repo'})))
 
     assert.equal(calls.length, 0, 'skill catalog metadata is not fetched before the skill category is opened')
     await click(catRow(m, 'skill'))
@@ -467,17 +460,17 @@ describe('ContextBrowser skill category integration', () => {
   })
 
   test('catalog fetch cleanup drops late results after closing, and DNA mode fetches immediately with graceful null fallback', async () => {
-    const nodes = [surfaceNode({ seq: 2, cat: 'skill', tool: 'skill', skill: 'late-skill', tokens: 20 })]
-    const data = tl({ current: { system: 0, tools: 0, user: 0, inject: 0, skill: 20, assistant: 0, tool: 0, total: 20 }, nodes })
+    const nodes = [surfaceNode({seq: 2, cat: 'skill', tool: 'skill', skill: 'late-skill', tokens: 20})]
+    const data = tl({current: {system: 0, tools: 0, user: 0, inject: 0, skill: 20, assistant: 0, tool: 0, total: 20}, nodes})
     let release: ((value: ReadonlyMap<string, SkillInfo> | null) => void) | undefined
     const fetchSkills = () =>
       new Promise<ReadonlyMap<string, SkillInfo> | null>(resolve => {
         release = resolve
       })
-    const m = await mount(h(Browser, props({ data, fetchSkills, session: 's-late' })))
+    const m = await mount(h(Browser, props({data, fetchSkills, session: 's-late'})))
     await click(catRow(m, 'skill'))
     await click(catRow(m, 'skill'))
-    release?.(new Map([['late-skill', { name: 'late-skill', description: 'late' }]]))
+    release?.(new Map([['late-skill', {name: 'late-skill', description: 'late'}]]))
     await flush()
     assert.equal(m.container.querySelector('.lc-sk-name'), null)
     await m.unmount()
@@ -487,7 +480,7 @@ describe('ContextBrowser skill category integration', () => {
       dnaCalls.push(args)
       return null
     }
-    const dna = await mount(h(Browser, props({ data, dna: true, onDnaChange: () => {}, fetchSkills: dnaFetch })))
+    const dna = await mount(h(Browser, props({data, dna: true, onDnaChange: () => {}, fetchSkills: dnaFetch})))
     await flush()
     assert.equal(dnaCalls.length, 1, 'DNA flat mode shows skill rows immediately and triggers the catalog read')
     const skillRow = elemRows(dna).find(r => textOfElement(r, '.lc-br-preview') === 'late-skill')
@@ -501,13 +494,13 @@ describe('ContextBrowser skill category integration', () => {
 
   test('failed skill tool results stay in tool category with error marker but name the attempted skill on the right', async () => {
     const data = tl({
-      current: { system: 0, tools: 0, user: 0, inject: 0, skill: 0, assistant: 0, tool: 30, total: 30 },
-      nodes: [surfaceNode({ seq: 10, cat: 'tool', tool: 'skill', err: true, tokens: 30 })],
+      current: {system: 0, tools: 0, user: 0, inject: 0, skill: 0, assistant: 0, tool: 30, total: 30},
+      nodes: [surfaceNode({seq: 10, cat: 'tool', tool: 'skill', err: true, tokens: 30})],
     })
     const convNodes: ConversationNodeLike[] = [
-      { kind: 'tool-result', seq: 10, call: { name: 'skill', argsRaw: '{"name":"ghost-skill"}' }, content: [{ type: 'text', text: 'Unknown skill ghost-skill' }], isError: true },
+      {kind: 'tool-result', seq: 10, call: {name: 'skill', argsRaw: '{"name":"ghost-skill"}'}, content: [{type: 'text', text: 'Unknown skill ghost-skill'}], isError: true},
     ]
-    const m = await mount(h(Browser, props({ data, convNodes })))
+    const m = await mount(h(Browser, props({data, convNodes})))
     await click(catRow(m, 'tool'))
     const row = elemRows(m)[0]
     assert.equal(textOfElement(row, '.lc-br-tag'), 'skill')

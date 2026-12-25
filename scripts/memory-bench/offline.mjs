@@ -5,5 +5,5 @@ globalThis.fetch = async (input, init) => {
   if (url.hostname === '127.0.0.1' || url.hostname === 'localhost' || url.hostname === '::1') {
     return await originalFetch(input, init)
   }
-  return new Response('{}', { status: 503, headers: { 'content-type': 'application/json' } })
+  return new Response('{}', {status: 503, headers: {'content-type': 'application/json'}})
 }

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import assert from 'node:assert/strict'
-import { act, createElement as h, useRef } from 'react'
-import { describe, test, vi } from 'vitest'
+import {act, createElement as h, useRef} from 'react'
+import {describe, test, vi} from 'vitest'
 import {
   rowGeometryOf,
   useColumnWindow,
@@ -14,9 +14,9 @@ import {
   type SurfaceWindow,
   type WindowedRows,
 } from '../../../src/client/components/useRowWindow'
-import { ControlledResizeObserver, mount, pinScroll, query, queryAll, settle, until, assertElementCount, assertElementExists } from '../helpers/kit'
-import { restoreLayout, stubRowRects } from '../helpers/layout'
-import { estimateAt, keysOf, numbers, pinBox, pinScrollX, Probe, scrollBy, sizeOf } from './useRowWindowHarness'
+import {ControlledResizeObserver, mount, pinScroll, query, queryAll, settle, until, assertElementCount, assertElementExists} from '../helpers/kit'
+import {restoreLayout, stubRowRects} from '../helpers/layout'
+import {estimateAt, keysOf, numbers, pinBox, pinScrollX, Probe, scrollBy, sizeOf} from './useRowWindowHarness'
 
 describe('useSurfaceWindow — measurement lifecycle', () => {
   test('observed height changes reflow the window while duplicate and unknown measurements are ignored', async () => {
@@ -28,7 +28,7 @@ describe('useSurfaceWindow — measurement lifecycle', () => {
       return frames.length
     })
     try {
-      const m = await mount(h(Probe, { count: 60, options: { estimateSize: estimateAt(20), overscan: 80, hysteresis: 0 } }))
+      const m = await mount(h(Probe, {count: 60, options: {estimateSize: estimateAt(20), overscan: 80, hysteresis: 0}}))
       const el = query(m.container, 'div')
       sizeOf(el, 100)
       await scrollBy(el, 0, frames)
@@ -82,7 +82,7 @@ describe('useSurfaceWindow — measurement lifecycle', () => {
     try {
       const keys = keysOf(60)
       const estimate = (index: number): number => (index === 1 ? Number.NaN : index === 2 ? 0 : 20)
-      const m = await mount(h(Probe, { count: 60, keys, options: { estimateSize: estimate, overscan: 80, hysteresis: 0 } }))
+      const m = await mount(h(Probe, {count: 60, keys, options: {estimateSize: estimate, overscan: 80, hysteresis: 0}}))
       const el = query(m.container, 'div')
       sizeOf(el, 100)
       await scrollBy(el, 0, frames)
@@ -101,7 +101,7 @@ describe('useSurfaceWindow — measurement lifecycle', () => {
       await scrollBy(el, 0, frames)
       assertElementExists(el, '[data-row]')
       const observed = observer.targets.length
-      await m.update(h(Probe, { count: 3, keys: keys.slice(0, 3), options: { estimateSize: estimateAt(20), overscan: 80, hysteresis: 0 } }))
+      await m.update(h(Probe, {count: 3, keys: keys.slice(0, 3), options: {estimateSize: estimateAt(20), overscan: 80, hysteresis: 0}}))
       assert.ok(observer.targets.length < observed, 'removed keys stop being observed')
       assert.ok(queryAll(el, '[data-row]').length === 3)
       await m.unmount()
@@ -120,7 +120,7 @@ describe('useSurfaceWindow — measurement lifecycle', () => {
         onScope: next => {
           scope = next
         },
-        options: { estimateSize: estimateAt(20), overscan: 80, hysteresis: 0 },
+        options: {estimateSize: estimateAt(20), overscan: 80, hysteresis: 0},
       }),
     )
     try {
@@ -140,7 +140,7 @@ describe('useSurfaceWindow — measurement lifecycle', () => {
   test('pruning a measured key releases its observer target', async () => {
     vi.stubGlobal('ResizeObserver', ControlledResizeObserver)
     ControlledResizeObserver.reset()
-    const m = await mount(h(Probe, { count: 40, options: { estimateSize: estimateAt(20), overscan: 80, hysteresis: 0 } }))
+    const m = await mount(h(Probe, {count: 40, options: {estimateSize: estimateAt(20), overscan: 80, hysteresis: 0}}))
     try {
       const observer = ControlledResizeObserver.rowObserver()
       for (const target of [...observer.targets])
@@ -149,7 +149,7 @@ describe('useSurfaceWindow — measurement lifecycle', () => {
         })
       const first = query(m.container, '[data-row="row-0"]')
       assert.ok(observer.targets.includes(first))
-      await m.update(h(Probe, { count: 40, keys: keysOf(40).slice(1), options: { estimateSize: estimateAt(20), overscan: 80, hysteresis: 0 } }))
+      await m.update(h(Probe, {count: 40, keys: keysOf(40).slice(1), options: {estimateSize: estimateAt(20), overscan: 80, hysteresis: 0}}))
       await act(async () => {})
       assert.ok(!observer.targets.includes(first), 'a pruned measured row stops being observed')
     } finally {
@@ -168,7 +168,7 @@ describe('useSurfaceWindow — measurement lifecycle', () => {
         onScope: next => {
           scope = next
         },
-        options: { estimateSize: estimateAt(20), overscan: 80, hysteresis: 0 },
+        options: {estimateSize: estimateAt(20), overscan: 80, hysteresis: 0},
       }),
     )
     const el = query(m.container, 'div')
@@ -199,7 +199,7 @@ describe('useSurfaceWindow — measurement lifecycle', () => {
         onScope: next => {
           scope = next
         },
-        options: { estimateSize: estimateAt(20), overscan: 80, hysteresis: 0 },
+        options: {estimateSize: estimateAt(20), overscan: 80, hysteresis: 0},
       }),
     )
     await act(async () => {})
@@ -209,16 +209,16 @@ describe('useSurfaceWindow — measurement lifecycle', () => {
   })
 
   test('detaching the scroller resets the applied window instead of re-asserting it', async () => {
-    const options = { estimateSize: estimateAt(20), overscan: 80, hysteresis: 0 }
-    const m = await mount(h(Probe, { count: 60, options }))
+    const options = {estimateSize: estimateAt(20), overscan: 80, hysteresis: 0}
+    const m = await mount(h(Probe, {count: 60, options}))
     const el = query(m.container, 'div')
     sizeOf(el, 100)
     await scrollBy(el, 200)
     const applied = numbers(el)
     assert.ok(applied.from > 0, 'the window settled onto the scrolled range')
-    await m.update(h(Probe, { count: 61, attachRef: false, options: { ...options } }))
+    await m.update(h(Probe, {count: 61, attachRef: false, options: {...options}}))
     await act(async () => {})
-    assert.deepEqual(numbers(el), { from: 0, to: 11, top: 0, bottom: (61 - 12) * 20 }, 'the detached scroller falls back to the seeded window')
+    assert.deepEqual(numbers(el), {from: 0, to: 11, top: 0, bottom: (61 - 12) * 20}, 'the detached scroller falls back to the seeded window')
     await m.unmount()
   })
 
@@ -226,7 +226,7 @@ describe('useSurfaceWindow — measurement lifecycle', () => {
     const cancel = vi.fn()
     vi.stubGlobal('requestAnimationFrame', () => 7)
     vi.stubGlobal('cancelAnimationFrame', cancel)
-    const m = await mount(h(Probe, { count: 60, attachRef: false, options: { estimateSize: estimateAt(20), focusKey: 'row-9', onFocusKeyHandled: () => {} } }))
+    const m = await mount(h(Probe, {count: 60, attachRef: false, options: {estimateSize: estimateAt(20), focusKey: 'row-9', onFocusKeyHandled: () => {}}}))
     await m.unmount()
     assert.ok(cancel.mock.calls.length > 0, 'the pending focus frame is cancelled')
     vi.unstubAllGlobals()
@@ -236,12 +236,12 @@ describe('useSurfaceWindow — measurement lifecycle', () => {
 describe('rowGeometryOf and the legacy row helpers', () => {
   function row(height: number, top: number): HTMLElement {
     const el = document.createElement('div')
-    el.getBoundingClientRect = () => ({ top, height, bottom: top + height, left: 0, right: 100, width: 100, x: 0, y: top, toJSON: () => ({}) })
+    el.getBoundingClientRect = () => ({top, height, bottom: top + height, left: 0, right: 100, width: 100, x: 0, y: top, toJSON: () => ({})})
     return el
   }
 
   test('reads a uniform pitch and gap, and rejects a lone, tiny, tight, or mixed row set', () => {
-    assert.deepEqual(rowGeometryOf([row(28, 0), row(28, 30), row(28, 60)]), { pitch: 30, gap: 2 })
+    assert.deepEqual(rowGeometryOf([row(28, 0), row(28, 30), row(28, 60)]), {pitch: 30, gap: 2})
     assert.equal(rowGeometryOf([row(28, 0)]), null)
     assert.equal(rowGeometryOf([row(0, 0), row(0, 0)]), null)
     assert.equal(rowGeometryOf([row(30, 0), row(30, 10)]), null)
@@ -249,13 +249,13 @@ describe('rowGeometryOf and the legacy row helpers', () => {
     assert.equal(rowGeometryOf([row(28, 0), row(28, 40), row(28, 60)]), null)
   })
 
-  function GeometryProbe(props: { count: number; signature: string; onScope: (rows: WindowedRows, geometry: RowGeometry | null) => void }) {
+  function GeometryProbe(props: {count: number; signature: string; onScope: (rows: WindowedRows, geometry: RowGeometry | null) => void}) {
     const ref = useRef<HTMLDivElement | null>(null)
     const keys = keysOf(props.count)
     const geometry = useRowGeometry(ref, props.count, '.g-row', props.signature)
     const rows = useWindowedRows(ref, props.count, geometry, true)
     props.onScope(rows, geometry)
-    return h('div', { ref }, Array.from({ length: props.count }, (_, index) => h('div', { key: keys[index], className: 'g-row' }, keys[index])).slice(rows.from, rows.to + 1))
+    return h('div', {ref}, Array.from({length: props.count}, (_, index) => h('div', {key: keys[index], className: 'g-row'}, keys[index])).slice(rows.from, rows.to + 1))
   }
 
   test('measures row geometry and windows through it with derived pads', async () => {
@@ -299,17 +299,17 @@ describe('rowGeometryOf and the legacy row helpers', () => {
   })
 
   test('legacy fixed row and column windows stay bounded and follow the scroll', async () => {
-    function RowProbe(props: { count: number; enabled?: boolean }) {
+    function RowProbe(props: {count: number; enabled?: boolean}) {
       const ref = useRef<HTMLDivElement | null>(null)
       const range = useRowWindow(ref, props.count, 20, props.enabled ?? true)
-      return h('div', { ref, 'data-from': range.from, 'data-to': range.to })
+      return h('div', {ref, 'data-from': range.from, 'data-to': range.to})
     }
-    function ColumnProbe(props: { count: number }) {
+    function ColumnProbe(props: {count: number}) {
       const ref = useRef<HTMLDivElement | null>(null)
       const range = useColumnWindow(ref, props.count, 20, true)
-      return h('div', { ref, 'data-from': range.from, 'data-to': range.to })
+      return h('div', {ref, 'data-from': range.from, 'data-to': range.to})
     }
-    const m = await mount(h(RowProbe, { count: 50 }))
+    const m = await mount(h(RowProbe, {count: 50}))
     try {
       const el = query(m.container, 'div')
       sizeOf(el, 100)
@@ -323,12 +323,12 @@ describe('rowGeometryOf and the legacy row helpers', () => {
         el.dispatchEvent(new Event('scroll'))
       })
       await until(() => Number(query(m.container, 'div').dataset.from) > 0, 'the fixed window follows the scroll')
-      await m.update(h(RowProbe, { count: 50, enabled: false }))
+      await m.update(h(RowProbe, {count: 50, enabled: false}))
       assert.equal(query(m.container, 'div').dataset.to, '49', 'a disabled window renders the list')
     } finally {
       await m.unmount()
     }
-    const column = await mount(h(ColumnProbe, { count: 50 }))
+    const column = await mount(h(ColumnProbe, {count: 50}))
     try {
       const el = query(column.container, 'div')
       sizeOf(el, 0, 100)
@@ -356,14 +356,14 @@ describe('rowGeometryOf and the legacy row helpers', () => {
       frames.push(callback)
       return frames.length
     })
-    function MeasuredProbe(props: { keys: readonly string[]; rowCount?: number; onScope: (scope: MeasuredWindow) => void }) {
+    function MeasuredProbe(props: {keys: readonly string[]; rowCount?: number; onScope: (scope: MeasuredWindow) => void}) {
       const ref = useRef<HTMLDivElement | null>(null)
       const scope = useMeasuredWindow(ref, props.keys, estimateAt(40), props.rowCount)
       props.onScope(scope)
       return h(
         'div',
-        { ref, 'data-from': scope.from, 'data-to': scope.to, 'data-top': scope.topPad, 'data-bottom': scope.bottomPad },
-        props.keys.slice(scope.from, scope.to + 1).map(key => h('div', { key, 'data-row': key, ref: scope.measure(key) }, key)),
+        {ref, 'data-from': scope.from, 'data-to': scope.to, 'data-top': scope.topPad, 'data-bottom': scope.bottomPad},
+        props.keys.slice(scope.from, scope.to + 1).map(key => h('div', {key, 'data-row': key, ref: scope.measure(key)}, key)),
       )
     }
     const keys = keysOf(80)
@@ -420,7 +420,7 @@ describe('rowGeometryOf and the legacy row helpers', () => {
     } finally {
       vi.unstubAllGlobals()
     }
-    const excluded = await mount(h(MeasuredProbe, { keys: keysOf(20), rowCount: 12, onScope: () => {} }))
+    const excluded = await mount(h(MeasuredProbe, {keys: keysOf(20), rowCount: 12, onScope: () => {}}))
     try {
       const el = query(excluded.container, 'div')
       assert.equal(el.dataset.enabled, undefined)
@@ -429,7 +429,7 @@ describe('rowGeometryOf and the legacy row helpers', () => {
       await excluded.unmount()
       vi.unstubAllGlobals()
     }
-    const detached = await mount(h(MeasuredProbe, { keys: keysOf(40), rowCount: 40, onScope: () => {} }))
+    const detached = await mount(h(MeasuredProbe, {keys: keysOf(40), rowCount: 40, onScope: () => {}}))
     try {
       assert.ok(queryAll(detached.container, '[data-row]').length < 40, 'a detached scroller still renders a bounded window')
     } finally {
@@ -465,7 +465,7 @@ describe('useSurfaceWindow — hostile inputs and geometry helpers', () => {
     const m = await mount(
       h(Probe, {
         count: 50,
-        options: { axis: 'column', estimateSize: estimateAt(20), overscan: 80, hysteresis: 0 },
+        options: {axis: 'column', estimateSize: estimateAt(20), overscan: 80, hysteresis: 0},
         onScope: next => {
           columnScope = next
         },
@@ -474,7 +474,7 @@ describe('useSurfaceWindow — hostile inputs and geometry helpers', () => {
     const el = query(m.container, 'div')
     try {
       pinScrollX(el)
-      Object.defineProperty(el, 'clientWidth', { configurable: true, value: 100 })
+      Object.defineProperty(el, 'clientWidth', {configurable: true, value: 100})
       await act(async () => {
         el.dispatchEvent(new Event('scroll'))
       })
@@ -503,7 +503,7 @@ describe('useSurfaceWindow — hostile inputs and geometry helpers', () => {
     const m = await mount(
       h(Probe, {
         count: 80,
-        options: { estimateSize: estimateAt(20), overscan: 80, hysteresis: 0 },
+        options: {estimateSize: estimateAt(20), overscan: 80, hysteresis: 0},
         onScope: next => {
           scope = next
         },
@@ -516,12 +516,12 @@ describe('useSurfaceWindow — hostile inputs and geometry helpers', () => {
       const shown = scope as unknown as SurfaceWindow
       const preventDefault = vi.fn()
       await act(async () => {
-        shown.onKeyDown({ key: 'End', defaultPrevented: false, altKey: false, ctrlKey: false, metaKey: false, preventDefault, target: null } as unknown as Parameters<SurfaceWindow['onKeyDown']>[0])
+        shown.onKeyDown({key: 'End', defaultPrevented: false, altKey: false, ctrlKey: false, metaKey: false, preventDefault, target: null} as unknown as Parameters<SurfaceWindow['onKeyDown']>[0])
       })
       assert.equal(preventDefault.mock.calls.length, 1)
       await until(() => document.activeElement?.getAttribute('data-focus') === 'row-79', 'End reaches the last row')
       await act(async () => {
-        document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true, cancelable: true }))
+        document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', {key: 'End', bubbles: true, cancelable: true}))
       })
       await act(async () => {})
       sizeOf(el, 0)
@@ -531,7 +531,7 @@ describe('useSurfaceWindow — hostile inputs and geometry helpers', () => {
       await act(async () => {})
       query(el, '[data-focus="row-79"]').focus()
       await act(async () => {
-        document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'PageDown', bubbles: true, cancelable: true }))
+        document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', {key: 'PageDown', bubbles: true, cancelable: true}))
       })
       await act(async () => {})
       assert.equal(document.activeElement?.getAttribute('data-focus'), 'row-79', 'paging on a collapsed pane still lands in range')
@@ -546,7 +546,7 @@ describe('useSurfaceWindow — hostile inputs and geometry helpers', () => {
     const m = await mount(
       h(Probe, {
         count: 80,
-        options: { estimateSize: estimateAt(20), overscan: 80, hysteresis: 0 },
+        options: {estimateSize: estimateAt(20), overscan: 80, hysteresis: 0},
         onScope: next => {
           scope = next
         },
@@ -554,8 +554,8 @@ describe('useSurfaceWindow — hostile inputs and geometry helpers', () => {
     )
     const el = query(m.container, 'div')
     try {
-      Object.defineProperty(el, 'clientHeight', { configurable: true, get: () => Number.NaN })
-      Object.defineProperty(el, 'scrollTop', { configurable: true, get: () => Number.NaN })
+      Object.defineProperty(el, 'clientHeight', {configurable: true, get: () => Number.NaN})
+      Object.defineProperty(el, 'scrollTop', {configurable: true, get: () => Number.NaN})
       await act(async () => {
         el.dispatchEvent(new Event('scroll'))
       })
@@ -577,7 +577,7 @@ describe('useSurfaceWindow — hostile inputs and geometry helpers', () => {
       return frames.length
     })
     try {
-      const m = await mount(h(Probe, { count: 40, options: { estimateSize: estimateAt(20), overscan: 80, hysteresis: 0, anchorKey: 'row-2' } }))
+      const m = await mount(h(Probe, {count: 40, options: {estimateSize: estimateAt(20), overscan: 80, hysteresis: 0, anchorKey: 'row-2'}}))
       const el = query(m.container, 'div')
       sizeOf(el, 100)
       await scrollBy(el, 0, frames)
@@ -604,7 +604,7 @@ describe('useSurfaceWindow — hostile inputs and geometry helpers', () => {
   })
 
   test('an explicit small seed renders the full small list while still enabled', async () => {
-    const m = await mount(h(Probe, { count: 20, options: { estimateSize: estimateAt(20), minCount: 0, seed: 50 } }))
+    const m = await mount(h(Probe, {count: 20, options: {estimateSize: estimateAt(20), minCount: 0, seed: 50}}))
     try {
       assert.equal(query(m.container, 'div').dataset.enabled, 'true')
       assert.ok(queryAll(m.container, '[data-row]').length <= 20)
@@ -620,7 +620,7 @@ describe('useSurfaceWindow — hostile inputs and geometry helpers', () => {
     const m = await mount(
       h(Probe, {
         count: 60,
-        options: { axis: 'column', estimateSize: estimateAt(20), overscan: 80, hysteresis: 0, leadingEl: list },
+        options: {axis: 'column', estimateSize: estimateAt(20), overscan: 80, hysteresis: 0, leadingEl: list},
         onScope: next => {
           scope = next
         },
@@ -662,13 +662,13 @@ describe('useSurfaceWindow — hostile inputs and geometry helpers', () => {
       let scope: SurfaceWindow | null = null
       const base = {
         count: 60,
-        options: { estimateSize: estimateAt(20), overscan: 80, hysteresis: 0 },
+        options: {estimateSize: estimateAt(20), overscan: 80, hysteresis: 0},
         onScope: (next: SurfaceWindow) => {
           scope = next
         },
       }
       const m = await mount(
-        h(Probe, { ...base, rows: (keys, current) => keys.slice(current.from, current.to + 1).map(key => h('div', { key, 'data-row': key, ref: current.measure(key), tabIndex: 0 }, key)) }),
+        h(Probe, {...base, rows: (keys, current) => keys.slice(current.from, current.to + 1).map(key => h('div', {key, 'data-row': key, ref: current.measure(key), tabIndex: 0}, key))}),
       )
       const el = query(m.container, 'div')
       sizeOf(el, 100)
@@ -681,8 +681,8 @@ describe('useSurfaceWindow — hostile inputs and geometry helpers', () => {
       await m.update(
         h(Probe, {
           ...base,
-          rows: (keys, current) => keys.slice(current.from, current.to + 1).map(key => h('div', { key, 'data-row': key, ref: current.measure(key), tabIndex: 0 }, key)),
-          options: { ...base.options, focusKey: 'row-30', onFocusKeyHandled: () => {} },
+          rows: (keys, current) => keys.slice(current.from, current.to + 1).map(key => h('div', {key, 'data-row': key, ref: current.measure(key), tabIndex: 0}, key)),
+          options: {...base.options, focusKey: 'row-30', onFocusKeyHandled: () => {}},
         }),
       )
       await act(async () => {
@@ -700,7 +700,7 @@ describe('useSurfaceWindow — hostile inputs and geometry helpers', () => {
 
   test('a focus request for a row outside the mounted seed retries and then gives up', async () => {
     const handled = vi.fn()
-    const m = await mount(h(Probe, { count: 60, attachRef: false, options: { estimateSize: estimateAt(20), focusKey: 'row-59', onFocusKeyHandled: handled } }))
+    const m = await mount(h(Probe, {count: 60, attachRef: false, options: {estimateSize: estimateAt(20), focusKey: 'row-59', onFocusKeyHandled: handled}}))
     await until(() => handled.mock.calls.length === 1, 'the request is consumed')
     await act(async () => {
       await new Promise(resolve => setTimeout(resolve, 150))
@@ -710,7 +710,7 @@ describe('useSurfaceWindow — hostile inputs and geometry helpers', () => {
 })
 
 describe('legacy geometry windows', () => {
-  function GeometryProbe(props: { count: number; signature: string; enabled?: boolean; windowEnabled?: boolean; onScope: (rows: WindowedRows, geometry: RowGeometry | null) => void }) {
+  function GeometryProbe(props: {count: number; signature: string; enabled?: boolean; windowEnabled?: boolean; onScope: (rows: WindowedRows, geometry: RowGeometry | null) => void}) {
     const ref = useRef<HTMLDivElement | null>(null)
     const keys = keysOf(props.count)
     const geometry = useRowGeometry(ref, props.count, '.g-row', props.signature, props.enabled)
@@ -718,8 +718,8 @@ describe('legacy geometry windows', () => {
     props.onScope(rows, geometry)
     return h(
       'div',
-      { ref },
-      keys.slice(rows.from, rows.to + 1).map(key => h('div', { key, className: 'g-row', 'data-row': key }, key)),
+      {ref},
+      keys.slice(rows.from, rows.to + 1).map(key => h('div', {key, className: 'g-row', 'data-row': key}, key)),
     )
   }
 
@@ -739,7 +739,7 @@ describe('legacy geometry windows', () => {
         }),
       )
       try {
-        assert.deepEqual(geometry, { pitch: 32, gap: 2 })
+        assert.deepEqual(geometry, {pitch: 32, gap: 2})
         assert.equal((rows as unknown as WindowedRows).from, 0)
         await m.update(
           h(GeometryProbe, {
@@ -751,7 +751,7 @@ describe('legacy geometry windows', () => {
             },
           }),
         )
-        assert.deepEqual(geometry, { pitch: 32, gap: 2 }, 'a new signature remeasures the same pitch')
+        assert.deepEqual(geometry, {pitch: 32, gap: 2}, 'a new signature remeasures the same pitch')
       } finally {
         await m.unmount()
       }
@@ -797,17 +797,17 @@ describe('legacy geometry windows', () => {
   })
 
   test('windows through a supplied geometry and pads from its pitch, or falls back to unit rows', async () => {
-    function HandcraftedProbe(props: { count: number; geometry: RowGeometry | null; enabled: boolean; onScope: (rows: WindowedRows) => void }) {
+    function HandcraftedProbe(props: {count: number; geometry: RowGeometry | null; enabled: boolean; onScope: (rows: WindowedRows) => void}) {
       const ref = useRef<HTMLDivElement | null>(null)
       const rows = useWindowedRows(ref, props.count, props.geometry, props.enabled)
       props.onScope(rows)
-      return h('div', { ref, 'data-from': rows.from, 'data-to': rows.to, 'data-top': rows.topPad, 'data-bottom': rows.bottomPad, 'data-pitch': rows.pitch })
+      return h('div', {ref, 'data-from': rows.from, 'data-to': rows.to, 'data-top': rows.topPad, 'data-bottom': rows.bottomPad, 'data-pitch': rows.pitch})
     }
     let rows: WindowedRows | null = null
     const m = await mount(
       h(HandcraftedProbe, {
         count: 60,
-        geometry: { pitch: 32, gap: 2 },
+        geometry: {pitch: 32, gap: 2},
         enabled: true,
         onScope: next => {
           rows = next
@@ -847,7 +847,7 @@ describe('legacy geometry windows', () => {
       await m.unmount()
       vi.unstubAllGlobals()
     }
-    const disabled = await mount(h(HandcraftedProbe, { count: 5, geometry: { pitch: 20, gap: 0 }, enabled: false, onScope: () => {} }))
+    const disabled = await mount(h(HandcraftedProbe, {count: 5, geometry: {pitch: 20, gap: 0}, enabled: false, onScope: () => {}}))
     try {
       assert.equal(query(disabled.container, 'div').dataset.to, '4')
     } finally {
@@ -860,12 +860,12 @@ describe('legacy geometry windows', () => {
     function ZeroRowProbe() {
       const ref = useRef<HTMLDivElement | null>(null)
       const range = useRowWindow(ref, 40, 0, true)
-      return h('div', { ref, 'data-from': range.from, 'data-to': range.to })
+      return h('div', {ref, 'data-from': range.from, 'data-to': range.to})
     }
     function ZeroColumnProbe() {
       const ref = useRef<HTMLDivElement | null>(null)
       const range = useColumnWindow(ref, 40, 0, true)
-      return h('div', { ref, 'data-from': range.from, 'data-to': range.to })
+      return h('div', {ref, 'data-from': range.from, 'data-to': range.to})
     }
     const m = await mount(h(ZeroRowProbe))
     try {

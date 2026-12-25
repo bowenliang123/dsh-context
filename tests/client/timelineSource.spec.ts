@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 import assert from 'node:assert/strict'
-import { describe, test, vi } from 'vitest'
-import { DetailStore, detailBytesOf, detailOf, detailStoreOf, makeDetailFetcher, resetTimelineDetailStores } from '../../src/client/timelineSource'
-import type { ContextTimelineDetail } from '../../src/shared/types'
-import { detail, slimHead, stubDetailFetch } from './helpers/detailFixtures'
-import { until } from './helpers/kit'
+import {describe, test, vi} from 'vitest'
+import {DetailStore, detailBytesOf, detailOf, detailStoreOf, makeDetailFetcher, resetTimelineDetailStores} from '../../src/client/timelineSource'
+import type {ContextTimelineDetail} from '../../src/shared/types'
+import {detail, slimHead, stubDetailFetch} from './helpers/detailFixtures'
+import {until} from './helpers/kit'
 import './timelineSourceHarness'
 
 describe('detailOf', () => {
@@ -12,37 +12,37 @@ describe('detailOf', () => {
     assert.equal(detailOf(null), null)
     assert.equal(detailOf(42), null)
     assert.equal(detailOf({}), null)
-    assert.equal(detailOf({ rev: '1' }), null)
-    assert.equal(detailOf({ rev: -1 }), null)
-    assert.equal(detailOf({ rev: NaN }), null)
-    const d = detail(3, { requests: [{ seq: 3 }, null, 'junk'], nodes: [null, { seq: 2 }], droppedNodes: 'many', surfaceFloor: 7, archiveFloor: 'no' })
+    assert.equal(detailOf({rev: '1'}), null)
+    assert.equal(detailOf({rev: -1}), null)
+    assert.equal(detailOf({rev: NaN}), null)
+    const d = detail(3, {requests: [{seq: 3}, null, 'junk'], nodes: [null, {seq: 2}], droppedNodes: 'many', surfaceFloor: 7, archiveFloor: 'no'})
     const narrowed = detailOf(d)
     assert.ok(narrowed !== null)
     assert.equal(narrowed.rev, 3)
-    assert.deepEqual(narrowed.requests, [{ seq: 3 }])
-    assert.deepEqual(narrowed.nodes, [{ seq: 2 }])
+    assert.deepEqual(narrowed.requests, [{seq: 3}])
+    assert.deepEqual(narrowed.nodes, [{seq: 2}])
     assert.equal(narrowed.droppedNodes, 0, 'a wrong-typed scalar zeroes')
     assert.equal(narrowed.surfaceFloor, 7)
     assert.equal(narrowed.archiveFloor, undefined, 'a wrong-typed floor stays absent')
-    assert.equal(detailOf(detail(1, { archiveFloor: 9 }))?.archiveFloor, 9)
-    const withOps = detailOf(detail(1, { fileOps: [{ seq: 2, path: 'a.ts', kind: 'read', tool: 'read', err: false, added: 0, removed: 0 }, null], fileOpsFloor: 4 }))
+    assert.equal(detailOf(detail(1, {archiveFloor: 9}))?.archiveFloor, 9)
+    const withOps = detailOf(detail(1, {fileOps: [{seq: 2, path: 'a.ts', kind: 'read', tool: 'read', err: false, added: 0, removed: 0}, null], fileOpsFloor: 4}))
     assert.equal(withOps?.fileOps?.length, 1, 'junk entries drop')
     assert.equal(withOps?.fileOpsFloor, 4)
-    const withSpans = detailOf(detail(1, { spans: [{ kind: 'ttft', start: 0, end: 100 }, null] }))
+    const withSpans = detailOf(detail(1, {spans: [{kind: 'ttft', start: 0, end: 100}, null]}))
     assert.equal(withSpans?.spans?.length, 1, 'junk span entries drop')
     assert.equal(detailOf(detail(1))?.fileOps, undefined)
     assert.equal(detailOf(detail(1))?.spans, undefined)
-    const withArchive = detailOf(detail(1, { systemArchive: [{ seq: 2, time: 200, tokens: 3, gone: 5 }, null, 'junk'] }))
-    assert.deepEqual(withArchive?.systemArchive, [{ seq: 2, time: 200, tokens: 3, gone: 5 }])
+    const withArchive = detailOf(detail(1, {systemArchive: [{seq: 2, time: 200, tokens: 3, gone: 5}, null, 'junk']}))
+    assert.deepEqual(withArchive?.systemArchive, [{seq: 2, time: 200, tokens: 3, gone: 5}])
     assert.equal(detailOf(detail(1))?.systemArchive, undefined)
   })
 
   test('the slim head rides through sanitized; a malformed head drops alone', () => {
-    const served = detailOf(detail(2, { head: slimHead(2) }))
+    const served = detailOf(detail(2, {head: slimHead(2)}))
     assert.ok(served?.head !== undefined)
     assert.equal(served.head.current.total, 15)
     assert.equal(served.head.model, 'm')
-    const junkHead = detailOf(detail(2, { head: 'nope' }))
+    const junkHead = detailOf(detail(2, {head: 'nope'}))
     assert.ok(junkHead !== null)
     assert.equal(junkHead.head, undefined)
     assert.ok(junkHead.requests.length > 0)
@@ -56,15 +56,15 @@ describe('makeDetailFetcher', () => {
   })
 
   test('the envelope contract: not-ok rejects, null value means absent, malformed value rejects', async () => {
-    stubDetailFetch(() => ({ body: { ok: false, error: { code: 'x', message: 'm', details: {} } } }))
+    stubDetailFetch(() => ({body: {ok: false, error: {code: 'x', message: 'm', details: {}}}}))
     const failed = makeDetailFetcher('s1')!
     await assert.rejects(() => failed(), /detail read failed/)
 
-    stubDetailFetch(() => ({ body: { ok: true, value: null } }))
+    stubDetailFetch(() => ({body: {ok: true, value: null}}))
     const absent = makeDetailFetcher('s1')!
     assert.equal(await absent(), null)
 
-    stubDetailFetch(() => ({ body: { ok: true, value: { no: 'rev' } } }))
+    stubDetailFetch(() => ({body: {ok: true, value: {no: 'rev'}}}))
     const malformed = makeDetailFetcher('s1')!
     await assert.rejects(() => malformed(), /detail read malformed/)
 
@@ -74,27 +74,27 @@ describe('makeDetailFetcher', () => {
     const transport = makeDetailFetcher('s1')!
     await assert.rejects(() => transport(), /offline/)
 
-    stubDetailFetch(() => ({ status: 404, body: 'not found' }))
+    stubDetailFetch(() => ({status: 404, body: 'not found'}))
     const missing = makeDetailFetcher('s1')!
     await assert.rejects(() => missing(), /HTTP 404/)
   })
 
   test('a good read resolves the narrowed detail and POSTs the declared route', async () => {
-    const seen: { url?: unknown; body?: unknown } = {}
-    vi.stubGlobal('fetch', async (url: unknown, init: { body: string }) => {
+    const seen: {url?: unknown; body?: unknown} = {}
+    vi.stubGlobal('fetch', async (url: unknown, init: {body: string}) => {
       seen.url = url
       seen.body = JSON.parse(init.body)
-      return { ok: true, status: 200, json: async () => ({ ok: true, value: detail(4) }) }
+      return {ok: true, status: 200, json: async () => ({ok: true, value: detail(4)})}
     })
     const d = await makeDetailFetcher('s1')!()
     assert.equal(d?.rev, 4)
     assert.equal(seen.url, 'api/dsh-context/detail')
-    assert.deepEqual(seen.body, { sessionId: 's1' })
+    assert.deepEqual(seen.body, {sessionId: 's1'})
   })
 })
 
 describe('DetailStore', () => {
-  function scriptedFetcher(outcomes: (ContextTimelineDetail | null | Error)[]): { fetcher: () => Promise<ContextTimelineDetail | null>; calls: number[] } {
+  function scriptedFetcher(outcomes: (ContextTimelineDetail | null | Error)[]): {fetcher: () => Promise<ContextTimelineDetail | null>; calls: number[]} {
     const calls: number[] = []
     return {
       calls,
@@ -112,7 +112,7 @@ describe('DetailStore', () => {
   }
 
   test('request schedules the trailing-edge read; the snapshot transitions pending → landed', async () => {
-    const { fetcher, calls } = scriptedFetcher([detail(1), detail(2)])
+    const {fetcher, calls} = scriptedFetcher([detail(1), detail(2)])
     const store = new DetailStore(fetcher, 0)
     const seen: string[] = []
     store.subscribe(() => seen.push('change'))
@@ -137,7 +137,7 @@ describe('DetailStore', () => {
 
   test('a parked store arms no read; it parks only when its last subscriber leaves', async () => {
     vi.useFakeTimers()
-    const { fetcher, calls } = scriptedFetcher([detail(1)])
+    const {fetcher, calls} = scriptedFetcher([detail(1)])
     const store = new DetailStore(fetcher, 10)
     const offTab = store.subscribe(() => {})
     const offModal = store.subscribe(() => {})
@@ -179,7 +179,7 @@ describe('DetailStore', () => {
 
   test('a parked store resumes without a cached payload by reading again, and with one by serving the cache', async () => {
     vi.useFakeTimers()
-    const { fetcher, calls } = scriptedFetcher([new Error('offline'), detail(1)])
+    const {fetcher, calls} = scriptedFetcher([new Error('offline'), detail(1)])
     const store = new DetailStore(fetcher, 10)
     const off = store.subscribe(() => {})
     store.request(1)
@@ -209,7 +209,7 @@ describe('DetailStore', () => {
 
   test('release drops the cached payload and any armed window', async () => {
     vi.useFakeTimers()
-    const { fetcher, calls } = scriptedFetcher([detail(1), detail(2)])
+    const {fetcher, calls} = scriptedFetcher([detail(1), detail(2)])
     const store = new DetailStore(fetcher, 10)
     store.subscribe(() => {})
     store.request(1)
@@ -250,7 +250,7 @@ describe('DetailStore', () => {
   })
 
   test('latest-wins: a stale response (behind the served rev, off-target) drops; the trail re-reads', async () => {
-    const { fetcher, calls } = scriptedFetcher([detail(3), detail(2), detail(4)])
+    const {fetcher, calls} = scriptedFetcher([detail(3), detail(2), detail(4)])
     const store = new DetailStore(fetcher, 0)
     store.request(3)
     await settle()
@@ -261,7 +261,7 @@ describe('DetailStore', () => {
   })
 
   test('a rev DECREASE means the host refolded: the ledger resets and refetches', async () => {
-    const { fetcher } = scriptedFetcher([detail(5), detail(2)])
+    const {fetcher} = scriptedFetcher([detail(5), detail(2)])
     const store = new DetailStore(fetcher, 0)
     store.request(5)
     await settle()
@@ -330,7 +330,7 @@ describe('DetailStore', () => {
   })
 
   test('a transport failure with no detail arms the failed state; the backoff trailing recovers on its own', async () => {
-    const { fetcher, calls } = scriptedFetcher([new Error('offline'), detail(1)])
+    const {fetcher, calls} = scriptedFetcher([new Error('offline'), detail(1)])
     const store = new DetailStore(fetcher, 20)
     store.request(1)
     await until(() => store.getSnapshot().failed, 'the failure never surfaced')
@@ -341,7 +341,7 @@ describe('DetailStore', () => {
   })
 
   test('a transport failure WITH detail keeps the served value (no flicker to failed), then recovers', async () => {
-    const { fetcher, calls } = scriptedFetcher([detail(1), new Error('offline'), detail(2)])
+    const {fetcher, calls} = scriptedFetcher([detail(1), new Error('offline'), detail(2)])
     const store = new DetailStore(fetcher, 0)
     store.request(1)
     await until(() => store.getSnapshot().detail?.rev === 1, 'the first read never landed')
@@ -352,7 +352,7 @@ describe('DetailStore', () => {
   })
 
   test('an absent answer stops the trailing; a fresh rev asks again', async () => {
-    const { fetcher, calls } = scriptedFetcher([null, detail(2)])
+    const {fetcher, calls} = scriptedFetcher([null, detail(2)])
     const store = new DetailStore(fetcher, 0)
     store.request(1)
     await settle()
@@ -365,7 +365,7 @@ describe('DetailStore', () => {
   })
 
   test('retry with no armed timer refires directly (the stopped-trailing shape)', async () => {
-    const { fetcher, calls } = scriptedFetcher([null, detail(1)])
+    const {fetcher, calls} = scriptedFetcher([null, detail(1)])
     const store = new DetailStore(fetcher, 0)
     store.request(1)
     await until(() => store.getSnapshot().failed, 'the absent read never settled')
@@ -393,7 +393,7 @@ describe('DetailStore', () => {
   })
 
   test('absence with a served detail keeps it and stays silent', async () => {
-    const { fetcher } = scriptedFetcher([detail(1), null])
+    const {fetcher} = scriptedFetcher([detail(1), null])
     const store = new DetailStore(fetcher, 0)
     store.request(1)
     await settle()
@@ -413,7 +413,7 @@ describe('DetailStore', () => {
 
   test('retry refires at once and a landed detail absorbs later retries', async () => {
     vi.useFakeTimers()
-    const { fetcher, calls } = scriptedFetcher([new Error('offline'), detail(1)])
+    const {fetcher, calls} = scriptedFetcher([new Error('offline'), detail(1)])
     const store = new DetailStore(fetcher, 1000)
     store.request(1)
     await vi.advanceTimersByTimeAsync(1000)
@@ -431,7 +431,7 @@ describe('DetailStore', () => {
 
   test('consecutive failures back the debounce off exponentially', async () => {
     vi.useFakeTimers()
-    const { fetcher, calls } = scriptedFetcher([new Error('a'), new Error('b'), detail(1)])
+    const {fetcher, calls} = scriptedFetcher([new Error('a'), new Error('b'), detail(1)])
     const store = new DetailStore(fetcher, 10)
     store.request(1)
     await vi.advanceTimersByTimeAsync(10)
@@ -451,7 +451,7 @@ describe('DetailStore', () => {
 describe('DetailStore — eager first read, warm-up, and the byte budget', () => {
   test('the first read starts a frame after request; later revisions keep the trailing window', async () => {
     vi.useFakeTimers()
-    const { fetcher, calls } = {
+    const {fetcher, calls} = {
       calls: [] as number[],
       fetcher: async () => {
         calls.push(Date.now())
@@ -483,7 +483,7 @@ describe('DetailStore — eager first read, warm-up, and the byte budget', () =>
     const store = new DetailStore(
       async () => {
         calls++
-        return detail(calls, { nodes: Array.from({ length: 100 }, (_, i) => ({ seq: i, cat: 'user', tokens: 1 })) })
+        return detail(calls, {nodes: Array.from({length: 100}, (_, i) => ({seq: i, cat: 'user', tokens: 1}))})
       },
       300,
       true,
@@ -503,10 +503,10 @@ describe('DetailStore — eager first read, warm-up, and the byte budget', () =>
 
   test('a monster detail is demoted against the page byte budget before the smallest cached detail', async () => {
     vi.useFakeTimers()
-    const huge = detail(1, { nodes: Array.from({ length: 3_000 }, (_, i) => ({ seq: i, cat: 'user', tokens: 1 })) })
-    vi.stubGlobal('fetch', async (_url: unknown, init?: { body?: string }) => {
-      const id = (JSON.parse(init?.body ?? '{}') as { sessionId: string }).sessionId
-      return { ok: true, status: 200, json: async () => ({ ok: true, value: id.startsWith('huge') ? huge : detail(1, { nodes: [{ seq: 1, cat: 'user', tokens: 1 }] }) }) }
+    const huge = detail(1, {nodes: Array.from({length: 3_000}, (_, i) => ({seq: i, cat: 'user', tokens: 1}))})
+    vi.stubGlobal('fetch', async (_url: unknown, init?: {body?: string}) => {
+      const id = (JSON.parse(init?.body ?? '{}') as {sessionId: string}).sessionId
+      return {ok: true, status: 200, json: async () => ({ok: true, value: id.startsWith('huge') ? huge : detail(1, {nodes: [{seq: 1, cat: 'user', tokens: 1}]})})}
     })
     const small = detailStoreOf('small')
     const offSmall = small.subscribe(() => {})
@@ -530,14 +530,14 @@ describe('DetailStore — eager first read, warm-up, and the byte budget', () =>
 
   test('detailBytesOf weighs every served collection', () => {
     const base = detailBytesOf(detail(1))
-    assert.ok(detailBytesOf(detail(1, { requests: [1, 2, 3] })) > base)
-    assert.ok(detailBytesOf(detail(1, { systemArchive: [{ seq: 1, time: 1, tokens: 4 }] })) > base)
-    assert.ok(detailBytesOf(detail(1, { fileOps: [{ seq: 1, path: 'a', kind: 'read', tool: 'read', err: false, added: 0, removed: 0 }] })) > base)
-    assert.ok(detailBytesOf(detail(1, { commands: [{ seq: 1, time: 1, tool: 'bash', cmd: 'ls', start: 1, status: 'completed', err: false }] })) > base)
-    assert.ok(detailBytesOf(detail(1, { spans: [{ kind: 'ttft', start: 0, end: 1 }] })) > base)
-    const catEntry = { name: 'pdf', description: 'Handle PDFs' }
-    assert.ok(detailBytesOf(detail(1, { nodes: [{ seq: 1, cat: 'skill', tokens: 1, catalog: [catEntry] }] })) > base)
-    assert.ok(detailBytesOf(detail(1, { archive: [{ seq: 1, cat: 'skill', tokens: 1, catalog: [catEntry] }] })) > base)
+    assert.ok(detailBytesOf(detail(1, {requests: [1, 2, 3]})) > base)
+    assert.ok(detailBytesOf(detail(1, {systemArchive: [{seq: 1, time: 1, tokens: 4}]})) > base)
+    assert.ok(detailBytesOf(detail(1, {fileOps: [{seq: 1, path: 'a', kind: 'read', tool: 'read', err: false, added: 0, removed: 0}]})) > base)
+    assert.ok(detailBytesOf(detail(1, {commands: [{seq: 1, time: 1, tool: 'bash', cmd: 'ls', start: 1, status: 'completed', err: false}]})) > base)
+    assert.ok(detailBytesOf(detail(1, {spans: [{kind: 'ttft', start: 0, end: 1}]})) > base)
+    const catEntry = {name: 'pdf', description: 'Handle PDFs'}
+    assert.ok(detailBytesOf(detail(1, {nodes: [{seq: 1, cat: 'skill', tokens: 1, catalog: [catEntry]}]})) > base)
+    assert.ok(detailBytesOf(detail(1, {archive: [{seq: 1, cat: 'skill', tokens: 1, catalog: [catEntry]}]})) > base)
   })
 })
 

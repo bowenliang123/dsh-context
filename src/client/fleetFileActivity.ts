@@ -1,13 +1,13 @@
-import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from 'react'
-import { WIRE_BYTES, textBytes } from '../shared/bytes'
-import type { ContextTimelineDetail, FileOpRecord } from '../shared/types'
-import { FACTS_ROUTE } from './apiRoutes'
-import { makeFactsFetchers } from './detailFetcher'
-import { activityOfOps, mergeByDisplay, totalsOf, type FileActivity, type FileOp } from './fileActivity'
-import { CANCELLED, loadAllHistory } from './historyPaging'
-import { makeRetentionCache, registerRetentionCleanup } from './retention'
-import { postRoute } from './route'
-import { factsOf, detailOf, type FactsRead, type HistoryFetcher } from './timelineWire'
+import {useCallback, useEffect, useMemo, useRef, useSyncExternalStore} from 'react'
+import {WIRE_BYTES, textBytes} from '../shared/bytes'
+import type {ContextTimelineDetail, FileOpRecord} from '../shared/types'
+import {FACTS_ROUTE} from './apiRoutes'
+import {makeFactsFetchers} from './detailFetcher'
+import {activityOfOps, mergeByDisplay, totalsOf, type FileActivity, type FileOp} from './fileActivity'
+import {CANCELLED, loadAllHistory} from './historyPaging'
+import {makeRetentionCache, registerRetentionCleanup} from './retention'
+import {postRoute} from './route'
+import {factsOf, detailOf, type FactsRead, type HistoryFetcher} from './timelineWire'
 
 export interface FleetFileTarget {
   id: string
@@ -52,19 +52,19 @@ export function aggregateFleetFileActivity(sources: readonly FleetFileActivitySo
   for (const source of sources) {
     if (source.ops.length === 0) continue
     for (const op of source.ops) {
-      tagged.push({ agent: source.id, op, time: op.time ?? Number.NEGATIVE_INFINITY, index: tagged.length })
+      tagged.push({agent: source.id, op, time: op.time ?? Number.NEGATIVE_INFINITY, index: tagged.length})
     }
   }
   tagged.sort(compareTagged)
   const ops: FileOp[] = tagged.map((taggedOp, index) => {
-    const next: FileOp = { ...taggedOp.op, seq: index + 1, agent: taggedOp.agent }
+    const next: FileOp = {...taggedOp.op, seq: index + 1, agent: taggedOp.agent}
     delete next.parent
     return next
   })
   const activity = activityOfOps(ops, [], null)
   if (workspace === undefined) return activity
   const merged = mergeByDisplay(activity.entries, workspace)
-  return { entries: merged, totals: totalsOf(merged) }
+  return {entries: merged, totals: totalsOf(merged)}
 }
 
 type Phase = 'idle' | 'loading' | 'ready' | 'failed'
@@ -135,16 +135,16 @@ function stateOfRead(read: FactsRead | ContextTimelineDetail): ReadState | null 
   if ('parts' in read) {
     const files = read.parts.files
     if (files === undefined) return null
-    return { ops: files.fileOps, filesComplete: files.fileOpsFloor === undefined, rev: read.rev }
+    return {ops: files.fileOps, filesComplete: files.fileOpsFloor === undefined, rev: read.rev}
   }
   if (read.fileOps === undefined) return null
-  return { ops: read.fileOps, filesComplete: read.fileOpsFloor === undefined, rev: read.rev }
+  return {ops: read.fileOps, filesComplete: read.fileOpsFloor === undefined, rev: read.rev}
 }
 
 function entryOf(id: string): AgentEntry {
   const known = entries.get(id)
   if (known !== undefined) return known
-  const entry: AgentEntry = { id, stamp: Number.NaN, phase: 'idle', ops: [], generation: 0, version: 0, refs: 0 }
+  const entry: AgentEntry = {id, stamp: Number.NaN, phase: 'idle', ops: [], generation: 0, version: 0, refs: 0}
   entries.set(id, entry)
   return entry
 }
@@ -181,7 +181,7 @@ function waitForRetry(ms: number, signal: AbortSignal): Promise<void> {
       resolve()
     }
     const timer = setTimeout(finish, ms)
-    signal.addEventListener('abort', finish, { once: true })
+    signal.addEventListener('abort', finish, {once: true})
   })
 }
 
@@ -193,7 +193,7 @@ async function load(entry: AgentEntry, stamp: number, generation: number, attemp
   }
   let read: FactsRead | ContextTimelineDetail | null
   try {
-    read = await postRoute(FACTS_ROUTE, { sessionId: entry.id, parts: ['files'] }, value => factsOf(value) ?? detailOf(value), { label: 'fleet-files', signal: controller.signal })
+    read = await postRoute(FACTS_ROUTE, {sessionId: entry.id, parts: ['files']}, value => factsOf(value) ?? detailOf(value), {label: 'fleet-files', signal: controller.signal})
   } catch {
     fail(entry, generation)
     return
@@ -218,7 +218,7 @@ async function load(entry: AgentEntry, stamp: number, generation: number, attemp
     return
   }
   const history = facts.history as HistoryFetcher
-  const options = { rev: state.rev, cancelled: () => cancelled(entry, generation) }
+  const options = {rev: state.rev, cancelled: () => cancelled(entry, generation)}
   let files: FileOpRecord[] | typeof CANCELLED | null
   try {
     files = await loadAllHistory<FileOpRecord>(history, 'files', options)
@@ -272,7 +272,7 @@ function retain(id: string, stamp: number): () => void {
 export function useFleetFileActivity(targets: readonly FleetFileTarget[], options: FleetFileActivityOptions = {}): FleetFileActivityState {
   useSyncExternalStore(subscribe, getVersion)
   const enabled = options.enabled !== false
-  const held = useRef(new Map<string, { stamp: number; release: () => void }>())
+  const held = useRef(new Map<string, {stamp: number; release: () => void}>())
   const targetsRef = useRef(targets)
   targetsRef.current = targets
   const key = targets.map(target => `${target.id}@${target.updatedAt}`).join('\n')
@@ -291,7 +291,7 @@ export function useFleetFileActivity(targets: readonly FleetFileTarget[], option
     }
     for (const target of targets) {
       if (held.current.has(target.id)) continue
-      held.current.set(target.id, { stamp: target.updatedAt, release: retain(target.id, target.updatedAt) })
+      held.current.set(target.id, {stamp: target.updatedAt, release: retain(target.id, target.updatedAt)})
     }
   }, [key, enabled])
   useEffect(
@@ -326,9 +326,9 @@ export function useFleetFileActivity(targets: readonly FleetFileTarget[], option
     for (let index = 0; index < rows.length; index++) {
       const entry = rows[index]
       if (entry === undefined || entry.ops.length === 0) continue
-      sources.push({ id: entry.id, ops: entry.ops })
+      sources.push({id: entry.id, ops: entry.ops})
     }
     return aggregateFleetFileActivity(sources)
   }, [signature])
-  return { activity, pending, failed, loaded, total: enabled ? targets.length : 0, retry }
+  return {activity, pending, failed, loaded, total: enabled ? targets.length : 0, retry}
 }

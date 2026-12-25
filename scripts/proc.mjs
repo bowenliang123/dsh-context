@@ -1,4 +1,4 @@
-import { execFileSync } from 'node:child_process'
+import {execFileSync} from 'node:child_process'
 import path from 'node:path'
 
 function parsePids(output) {
@@ -14,7 +14,7 @@ function windowsPids(pattern) {
     "$ErrorActionPreference = 'Stop'; Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -and $_.CommandLine -match $env:DSH_CTX_PROC_PATTERN } | ForEach-Object { $_.ProcessId }"
   const output = execFileSync(powershell, ['-NoProfile', '-NonInteractive', '-Command', command], {
     encoding: 'utf8',
-    env: { ...process.env, DSH_CTX_PROC_PATTERN: pattern },
+    env: {...process.env, DSH_CTX_PROC_PATTERN: pattern},
     stdio: ['ignore', 'pipe', 'ignore'],
   })
   return parsePids(output)
@@ -22,7 +22,7 @@ function windowsPids(pattern) {
 
 function pgrepPids(pattern) {
   try {
-    return parsePids(execFileSync('pgrep', ['-f', pattern], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }))
+    return parsePids(execFileSync('pgrep', ['-f', pattern], {encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore']}))
   } catch (error) {
     if (error.code === 'ENOENT' || error.status === 1) return []
     throw error
@@ -31,7 +31,7 @@ function pgrepPids(pattern) {
 
 function psPids(pattern) {
   const matcher = new RegExp(pattern)
-  return execFileSync('ps', ['-axo', 'pid=,command='], { encoding: 'utf8' })
+  return execFileSync('ps', ['-axo', 'pid=,command='], {encoding: 'utf8'})
     .split(/\r?\n/)
     .flatMap(line => {
       const match = line.trim().match(/^(\d+)\s+(.*)$/)
@@ -52,7 +52,7 @@ export function ancestorPids() {
   for (let depth = 0; depth < MAX_ANCESTRY && pid > 0 && !pids.has(pid); depth += 1) {
     pids.add(pid)
     try {
-      const output = execFileSync('ps', ['-o', 'ppid=', '-p', String(pid)], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
+      const output = execFileSync('ps', ['-o', 'ppid=', '-p', String(pid)], {encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore']})
       pid = Number(output.trim())
     } catch {
       break
@@ -77,7 +77,7 @@ export function isAlive(pid) {
 function terminate(pid) {
   if (process.platform === 'win32') {
     try {
-      execFileSync('taskkill', ['/PID', String(pid), '/T', '/F'], { stdio: 'ignore' })
+      execFileSync('taskkill', ['/PID', String(pid), '/T', '/F'], {stdio: 'ignore'})
     } catch {}
     return
   }

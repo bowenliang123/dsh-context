@@ -4,7 +4,7 @@ export interface ConversationNodeLike {
   messageId?: unknown
   content?: readonly unknown[]
   blocks?: readonly unknown[]
-  call?: { name: string; argsRaw: string } | null
+  call?: {name: string; argsRaw: string} | null
   isError?: boolean
   summary?: string | null
   subCalls?: readonly unknown[]
@@ -40,7 +40,7 @@ function mapStoreNodes(raw: readonly unknown[]): ConversationNodeLike[] {
         const f = recordOf(d.finalNode)
         const seq = f !== null ? seqOf(f.seq) : null
         if (f !== null && seq !== null) {
-          const node: ConversationNodeLike = { kind: 'assistant', seq, blocks: Array.isArray(d.blocks) ? d.blocks : Array.isArray(f.blocks) ? f.blocks : [] }
+          const node: ConversationNodeLike = {kind: 'assistant', seq, blocks: Array.isArray(d.blocks) ? d.blocks : Array.isArray(f.blocks) ? f.blocks : []}
           if (typeof f.messageId === 'string') node.messageId = f.messageId
           out.push(node)
         }
@@ -49,14 +49,14 @@ function mapStoreNodes(raw: readonly unknown[]): ConversationNodeLike[] {
         if (root !== null && root.kind === 'tool-result' && seqOf(root.seq) !== null) out.push(root as unknown as ConversationNodeLike)
       } else if (n.kind === 'user' || n.kind === 'steering' || n.kind === 'context' || n.kind === 'turn-trigger') {
         const seq = seqOf(d.seq)
-        if (seq !== null) out.push({ kind: 'user', seq, content: Array.isArray(d.content) ? d.content : [] })
+        if (seq !== null) out.push({kind: 'user', seq, content: Array.isArray(d.content) ? d.content : []})
       } else if (n.kind === 'compaction' && d.kind === 'compaction') {
         const seq = seqOf(d.seq)
-        if (seq !== null) out.push({ kind: 'compaction', seq, summary: null })
+        if (seq !== null) out.push({kind: 'compaction', seq, summary: null})
       } else if (n.kind === 'manual-compaction') {
         const comp = recordOf(d.compaction)
         const seq = comp !== null ? seqOf(comp.seq) : null
-        if (seq !== null) out.push({ kind: 'compaction', seq, summary: null })
+        if (seq !== null) out.push({kind: 'compaction', seq, summary: null})
       }
     } catch {
       continue
@@ -77,7 +77,7 @@ export function seatKeyOf(props: object): string {
   return key
 }
 
-export function conversationNodesOf(props: { useChat?: UseChatLike }): readonly ConversationNodeLike[] | undefined {
+export function conversationNodesOf(props: {useChat?: UseChatLike}): readonly ConversationNodeLike[] | undefined {
   const read = seatOf(props.useChat, NO_CHAT)
   try {
     return read((s: unknown): readonly ConversationNodeLike[] | undefined => {

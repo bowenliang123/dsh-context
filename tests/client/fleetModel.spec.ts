@@ -1,26 +1,26 @@
 // @vitest-environment jsdom
 import assert from 'node:assert/strict'
-import { readFile } from 'node:fs/promises'
-import { act, createElement as h, type ReactElement } from 'react'
-import { afterEach, describe, test, vi } from 'vitest'
-import { makeAgentHeads } from '../../src/client/agentHeads'
-import { type AgentNode } from '../../src/client/agentTree'
-import { measureDock } from '../../src/client/dockMeasure'
-import { teamOfSnapshot, useFleetModel, type FleetModel } from '../../src/client/fleetModel'
-import { watchFleetTab } from '../../src/client/fleetTab'
-import { DICT_EN } from '../../src/client/i18n'
-import { ContextIcon, InsightPanelIcon, makeContextTabTitle } from '../../src/client/icon'
-import { invalidate, resetInvalidations } from '../../src/client/invalidation'
-import { clampSpacerScroll, containHorizontalOverscroll, wheelScrollHorizontally, wheelScrollVertically } from '../../src/client/overscroll'
-import { createContextSettings } from '../../src/client/settings'
-import { makeViewKit } from '../../src/client/viewkit'
-import { type ContextTimeline, type ContextEventRecord } from '../../src/shared/types'
-import { TestClientCtx, asClientCtx } from './helpers/harness'
-import { assertElementAttribute, assertElementCount, assertElementText, flush, mount, until, query, text, wheel, makeKit, makeTranslate, queryAll } from './helpers/kit'
+import {readFile} from 'node:fs/promises'
+import {act, createElement as h, type ReactElement} from 'react'
+import {afterEach, describe, test, vi} from 'vitest'
+import {makeAgentHeads} from '../../src/client/agentHeads'
+import {type AgentNode} from '../../src/client/agentTree'
+import {measureDock} from '../../src/client/dockMeasure'
+import {teamOfSnapshot, useFleetModel, type FleetModel} from '../../src/client/fleetModel'
+import {watchFleetTab} from '../../src/client/fleetTab'
+import {DICT_EN} from '../../src/client/i18n'
+import {ContextIcon, InsightPanelIcon, makeContextTabTitle} from '../../src/client/icon'
+import {invalidate, resetInvalidations} from '../../src/client/invalidation'
+import {clampSpacerScroll, containHorizontalOverscroll, wheelScrollHorizontally, wheelScrollVertically} from '../../src/client/overscroll'
+import {createContextSettings} from '../../src/client/settings'
+import {makeViewKit} from '../../src/client/viewkit'
+import {type ContextTimeline, type ContextEventRecord} from '../../src/shared/types'
+import {TestClientCtx, asClientCtx} from './helpers/harness'
+import {assertElementAttribute, assertElementCount, assertElementText, flush, mount, until, query, text, wheel, makeKit, makeTranslate, queryAll} from './helpers/kit'
 
 describe('fleetModel', () => {
   function headTimeline(total: number, over: Partial<ContextTimeline> = {}): ContextTimeline {
-    return { ok: true, current: { system: 0, tools: 0, user: total, inject: 0, skill: 0, assistant: 0, tool: 0, total }, requests: [], events: [], nodes: [], droppedNodes: 0, archive: [], ...over }
+    return {ok: true, current: {system: 0, tools: 0, user: total, inject: 0, skill: 0, assistant: 0, tool: 0, total}, requests: [], events: [], nodes: [], droppedNodes: 0, archive: [], ...over}
   }
 
   function nodeOf(id: string, over: Partial<AgentNode> = {}): AgentNode {
@@ -52,55 +52,53 @@ describe('fleetModel', () => {
   })
 
   describe('teamOfSnapshot', () => {
-    const team = { members: [{ id: 'root', name: 'lead', role: 'lead', phase: 'active' }], tasks: [] }
+    const team = {members: [{id: 'root', name: 'lead', role: 'lead', phase: 'active'}], tasks: []}
 
     test('the first carrying family row wins — DFS pre-order starts at the root', () => {
-      const forest = { nodes: [nodeOf('root'), nodeOf('kid', { parentId: 'root' })], edges: [], solo: false }
-      const snapshot = {
-        byId: { kid: { projectionValues: { agentTeam: { members: [{ id: 'kid', name: 'k', role: 'lead', phase: 'active' }], tasks: [] } } }, root: { projectionValues: { agentTeam: team } } },
-      }
+      const forest = {nodes: [nodeOf('root'), nodeOf('kid', {parentId: 'root'})], edges: [], solo: false}
+      const snapshot = {byId: {kid: {projectionValues: {agentTeam: {members: [{id: 'kid', name: 'k', role: 'lead', phase: 'active'}], tasks: []}}}, root: {projectionValues: {agentTeam: team}}}}
       assert.equal(teamOfSnapshot(snapshot, forest)?.members[0]?.id, 'root')
     })
 
     test('degrades: no forest, no byId, no carrier row, or a malformed value', () => {
-      const forest = { nodes: [nodeOf('root')], edges: [], solo: true }
+      const forest = {nodes: [nodeOf('root')], edges: [], solo: true}
       assert.equal(teamOfSnapshot(null, forest), null)
       assert.equal(teamOfSnapshot({}, forest), null)
-      assert.equal(teamOfSnapshot({ byId: null }, forest), null)
-      assert.equal(teamOfSnapshot({ byId: { root: {} } }, forest), null)
-      assert.equal(teamOfSnapshot({ byId: { root: { projectionValues: { agentTeam: 'junk' } } } }, forest), null)
-      assert.equal(teamOfSnapshot({ byId: { root: null } }, forest), null)
-      assert.equal(teamOfSnapshot({ byId: { root: { projectionValues: { agentTeam: team } } } }, null), null)
+      assert.equal(teamOfSnapshot({byId: null}, forest), null)
+      assert.equal(teamOfSnapshot({byId: {root: {}}}, forest), null)
+      assert.equal(teamOfSnapshot({byId: {root: {projectionValues: {agentTeam: 'junk'}}}}, forest), null)
+      assert.equal(teamOfSnapshot({byId: {root: null}}, forest), null)
+      assert.equal(teamOfSnapshot({byId: {root: {projectionValues: {agentTeam: team}}}}, null), null)
     })
 
     test('a members-less carrier synthesizes its Lead and named continuable children from its own catalog', () => {
-      const forest = { nodes: [nodeOf('root'), nodeOf('kid', { parentId: 'root' })], edges: [], solo: false }
+      const forest = {nodes: [nodeOf('root'), nodeOf('kid', {parentId: 'root'})], edges: [], solo: false}
       const snapshot = {
         byId: {
           root: {
             projectionValues: {
-              agentTeam: { enabled: true, tasks: [] },
+              agentTeam: {enabled: true, tasks: []},
               subagentCatalog: [
-                { id: 'kid', createdAt: 1, mode: 'continuable', label: 'parse', name: 'agent-1' },
-                { id: 's9', createdAt: 2, mode: 'one-shot', name: 'agent-2' },
+                {id: 'kid', createdAt: 1, mode: 'continuable', label: 'parse', name: 'agent-1'},
+                {id: 's9', createdAt: 2, mode: 'one-shot', name: 'agent-2'},
               ],
             },
           },
         },
       }
       assert.deepEqual(teamOfSnapshot(snapshot, forest)?.members, [
-        { id: 'root', name: 'lead', role: 'lead', phase: 'active' },
-        { id: 'kid', name: 'agent-1', role: 'teammate', phase: 'active' },
+        {id: 'root', name: 'lead', role: 'lead', phase: 'active'},
+        {id: 'kid', name: 'agent-1', role: 'teammate', phase: 'active'},
       ])
-      assert.equal(teamOfSnapshot({ byId: { root: { projectionValues: { agentTeam: { enabled: false, tasks: [] } } } } }, forest), null, 'Team mode off keeps the plain fleet')
+      assert.equal(teamOfSnapshot({byId: {root: {projectionValues: {agentTeam: {enabled: false, tasks: []}}}}}, forest), null, 'Team mode off keeps the plain fleet')
     })
   })
 
   describe('useFleetModel', () => {
     function sessionsFace(byId: Record<string, unknown>, refreshed: string[]) {
-      const snapshot = { byId }
+      const snapshot = {byId}
       return {
-        list: { getSnapshot: (): unknown => snapshot, subscribe: (): (() => void) => () => {} },
+        list: {getSnapshot: (): unknown => snapshot, subscribe: (): (() => void) => () => {}},
         refreshSubagents: (id: string) => {
           refreshed.push(id)
           return Promise.resolve()
@@ -110,8 +108,8 @@ describe('fleetModel', () => {
 
     test('inactive stays inert: no snapshot read, no refresh, no forest', async () => {
       const refreshed: string[] = []
-      const ctx = new TestClientCtx({ services: { sessions: sessionsFace({ s1: { running: true, updatedAt: 1 } }, refreshed) } })
-      const box: { current: FleetModel | null } = { current: null }
+      const ctx = new TestClientCtx({services: {sessions: sessionsFace({s1: {running: true, updatedAt: 1}}, refreshed)}})
+      const box: {current: FleetModel | null} = {current: null}
       function Probe(): null {
         box.current = useFleetModel(asClientCtx(ctx), makeAgentHeads(), 's1', undefined, false)
         return null
@@ -127,11 +125,11 @@ describe('fleetModel', () => {
     test('active derives the forest and the team, and discovers the child catalog', async () => {
       const refreshed: string[] = []
       const byId = {
-        s1: { displayTitle: 'Main', running: true, updatedAt: 1 },
-        kid: { parentId: 's1', origin: 'subagent', running: true, updatedAt: 2, projectionValues: { agentTeam: { members: [{ id: 's1', name: 'lead', role: 'lead', phase: 'active' }], tasks: [] } } },
+        s1: {displayTitle: 'Main', running: true, updatedAt: 1},
+        kid: {parentId: 's1', origin: 'subagent', running: true, updatedAt: 2, projectionValues: {agentTeam: {members: [{id: 's1', name: 'lead', role: 'lead', phase: 'active'}], tasks: []}}},
       }
-      const ctx = new TestClientCtx({ services: { sessions: sessionsFace(byId, refreshed) } })
-      const box: { current: FleetModel | null } = { current: null }
+      const ctx = new TestClientCtx({services: {sessions: sessionsFace(byId, refreshed)}})
+      const box: {current: FleetModel | null} = {current: null}
       function Probe(): null {
         box.current = useFleetModel(asClientCtx(ctx), makeAgentHeads(), 's1', undefined, true)
         return null
@@ -146,9 +144,9 @@ describe('fleetModel', () => {
     })
 
     test('a wide fleet asks every child once through the batch head channel and keeps the landed ledger', async () => {
-      const byId: Record<string, unknown> = { s1: { displayTitle: 'Main', running: true, updatedAt: 1 } }
-      for (let i = 0; i < 130; i++) byId[`kid-${i}`] = { parentId: 's1', origin: 'subagent', running: false, updatedAt: 2 }
-      const ctx = new TestClientCtx({ services: { sessions: sessionsFace(byId, []) } })
+      const byId: Record<string, unknown> = {s1: {displayTitle: 'Main', running: true, updatedAt: 1}}
+      for (let i = 0; i < 130; i++) byId[`kid-${i}`] = {parentId: 's1', origin: 'subagent', running: false, updatedAt: 2}
+      const ctx = new TestClientCtx({services: {sessions: sessionsFace(byId, [])}})
       const batches: string[][] = []
       const heads = {
         headOf: (id: string) => {
@@ -160,7 +158,7 @@ describe('fleetModel', () => {
           return Promise.resolve(new Map(ids.map(id => [id, headTimeline(5)] as const)))
         },
       }
-      const box: { current: FleetModel | null } = { current: null }
+      const box: {current: FleetModel | null} = {current: null}
       function Probe(): null {
         box.current = useFleetModel(asClientCtx(ctx), heads, 's1', undefined, true)
         return null
@@ -174,11 +172,11 @@ describe('fleetModel', () => {
     })
 
     test('a failed head batch retries on the next snapshot change; an absent head re-asks only when its stamp advances', async () => {
-      let snapshot: { byId: Record<string, unknown> } = {
+      let snapshot: {byId: Record<string, unknown>} = {
         byId: {
-          s1: { displayTitle: 'Main', running: true, updatedAt: 1 },
-          kid: { parentId: 's1', origin: 'subagent', running: false, updatedAt: 2 },
-          kid2: { parentId: 's1', origin: 'subagent', running: false, updatedAt: 2 },
+          s1: {displayTitle: 'Main', running: true, updatedAt: 1},
+          kid: {parentId: 's1', origin: 'subagent', running: false, updatedAt: 2},
+          kid2: {parentId: 's1', origin: 'subagent', running: false, updatedAt: 2},
         },
       }
       const listeners = new Set<() => void>()
@@ -210,7 +208,7 @@ describe('fleetModel', () => {
           return Promise.resolve(new Map<string, ContextTimeline>())
         },
       }
-      const box: { current: FleetModel | null } = { current: null }
+      const box: {current: FleetModel | null} = {current: null}
       function Probe(): null {
         box.current = useFleetModel(asClientCtx(ctx), heads, 's1', undefined, true)
         return null
@@ -219,13 +217,13 @@ describe('fleetModel', () => {
       await until(() => calls === 1, 'the first batch read never fired')
       fail = false
       await act(async () => {
-        snapshot = { byId: { ...snapshot.byId, kid: { parentId: 's1', origin: 'subagent', running: false, updatedAt: 3 } } }
+        snapshot = {byId: {...snapshot.byId, kid: {parentId: 's1', origin: 'subagent', running: false, updatedAt: 3}}}
         for (const fn of listeners) fn()
       })
       await until(() => calls === 2, 'the failed batch never retried')
       await flush()
       await act(async () => {
-        snapshot = { byId: { ...snapshot.byId, kid: { parentId: 's1', origin: 'subagent', running: false, updatedAt: 4 } } }
+        snapshot = {byId: {...snapshot.byId, kid: {parentId: 's1', origin: 'subagent', running: false, updatedAt: 4}}}
         for (const fn of listeners) fn()
       })
       await until(() => calls >= 3, 'the advanced child stamp re-asks the heads')
@@ -234,10 +232,10 @@ describe('fleetModel', () => {
     })
 
     test('an unrelated invalidation is ignored and a landed zero-token head is not re-asked on a version bump', async () => {
-      const byId: Record<string, unknown> = { s1: { displayTitle: 'Main', running: true, updatedAt: 1 }, kid: { parentId: 's1', origin: 'subagent', running: false, updatedAt: 2 } }
-      const ctx = new TestClientCtx({ services: { sessions: sessionsFace(byId, []) } })
-      const heads = { headOf: () => Promise.resolve(null), headOfMany: undefined as never }
-      const box: { current: FleetModel | null } = { current: null }
+      const byId: Record<string, unknown> = {s1: {displayTitle: 'Main', running: true, updatedAt: 1}, kid: {parentId: 's1', origin: 'subagent', running: false, updatedAt: 2}}
+      const ctx = new TestClientCtx({services: {sessions: sessionsFace(byId, [])}})
+      const heads = {headOf: () => Promise.resolve(null), headOfMany: undefined as never}
+      const box: {current: FleetModel | null} = {current: null}
       function Probe(): null {
         box.current = useFleetModel(asClientCtx(ctx), heads, 's1', undefined, true)
         return null
@@ -250,7 +248,7 @@ describe('fleetModel', () => {
         invalidate('overview')
       })
       await act(async () => {
-        invalidate('heads', { sessionId: 'other' })
+        invalidate('heads', {sessionId: 'other'})
       })
       await flush()
       assert.equal(reads.mock.calls.length, 1, 'an absent head with an unchanged stamp is not re-read')
@@ -260,16 +258,16 @@ describe('fleetModel', () => {
 
     test('a pricing invalidation refreshes the heads whose cost read is missing or not ready', async () => {
       const byId: Record<string, unknown> = {
-        s1: { displayTitle: 'Main', running: true, updatedAt: 1 },
-        a: { parentId: 's1', origin: 'subagent', running: false, updatedAt: 2 },
-        b: { parentId: 's1', origin: 'subagent', running: false, updatedAt: 2 },
+        s1: {displayTitle: 'Main', running: true, updatedAt: 1},
+        a: {parentId: 's1', origin: 'subagent', running: false, updatedAt: 2},
+        b: {parentId: 's1', origin: 'subagent', running: false, updatedAt: 2},
       }
-      const ctx = new TestClientCtx({ services: { sessions: sessionsFace(byId, []) } })
+      const ctx = new TestClientCtx({services: {sessions: sessionsFace(byId, [])}})
       const heads = {
-        headOf: (id: string) => Promise.resolve(headTimeline(5, id === 'a' ? { costRead: { usd: 0.2, ready: true } } : {})),
-        headOfMany: (ids: readonly string[]) => Promise.resolve(new Map(ids.map(id => [id, headTimeline(5, id === 'a' ? { costRead: { usd: 0.2, ready: true } } : {})] as const))),
+        headOf: (id: string) => Promise.resolve(headTimeline(5, id === 'a' ? {costRead: {usd: 0.2, ready: true}} : {})),
+        headOfMany: (ids: readonly string[]) => Promise.resolve(new Map(ids.map(id => [id, headTimeline(5, id === 'a' ? {costRead: {usd: 0.2, ready: true}} : {})] as const))),
       }
-      const box: { current: FleetModel | null } = { current: null }
+      const box: {current: FleetModel | null} = {current: null}
       function Probe(): null {
         box.current = useFleetModel(asClientCtx(ctx), heads, 's1', undefined, true)
         return null
@@ -285,7 +283,7 @@ describe('fleetModel', () => {
       assert.deepEqual(singles.mock.calls[0], ['b'])
       assert.equal(batches.mock.calls.length, 0, 'a single stale head reads alone')
       await act(async () => {
-        invalidate('heads', { sessionId: 'a' })
+        invalidate('heads', {sessionId: 'a'})
       })
       await flush()
       await act(async () => {
@@ -297,9 +295,7 @@ describe('fleetModel', () => {
     })
 
     test('an absent single head read settles without landing and retries when its stamp advances', async () => {
-      let snapshot: { byId: Record<string, unknown> } = {
-        byId: { s1: { displayTitle: 'Main', running: true, updatedAt: 1 }, kid: { parentId: 's1', origin: 'subagent', running: false, updatedAt: 2 } },
-      }
+      let snapshot: {byId: Record<string, unknown>} = {byId: {s1: {displayTitle: 'Main', running: true, updatedAt: 1}, kid: {parentId: 's1', origin: 'subagent', running: false, updatedAt: 2}}}
       const listeners = new Set<() => void>()
       const ctx = new TestClientCtx({
         services: {
@@ -317,7 +313,7 @@ describe('fleetModel', () => {
         },
       })
       const reads = vi.fn(() => Promise.resolve(null))
-      const heads = { headOf: reads }
+      const heads = {headOf: reads}
       function Probe(): null {
         useFleetModel(asClientCtx(ctx), heads, 's1', undefined, true)
         return null
@@ -325,7 +321,7 @@ describe('fleetModel', () => {
       const m = await mount(h(Probe))
       await until(() => reads.mock.calls.length === 1, 'the absent head was never read')
       await flush()
-      snapshot = { byId: { ...snapshot.byId, kid: { parentId: 's1', origin: 'subagent', running: false, updatedAt: 3 } } }
+      snapshot = {byId: {...snapshot.byId, kid: {parentId: 's1', origin: 'subagent', running: false, updatedAt: 3}}}
       await act(async () => {
         for (const fn of listeners) fn()
       })
@@ -336,12 +332,12 @@ describe('fleetModel', () => {
 
     test("switching sessions reads each session's own child and reuses the landed head on return", async () => {
       const byId: Record<string, unknown> = {
-        s1: { displayTitle: 'One', running: true, updatedAt: 1 },
-        s2: { displayTitle: 'Two', running: true, updatedAt: 1 },
-        kid: { parentId: 's1', origin: 'subagent', running: false, updatedAt: 2 },
-        kid2: { parentId: 's2', origin: 'subagent', running: false, updatedAt: 2 },
+        s1: {displayTitle: 'One', running: true, updatedAt: 1},
+        s2: {displayTitle: 'Two', running: true, updatedAt: 1},
+        kid: {parentId: 's1', origin: 'subagent', running: false, updatedAt: 2},
+        kid2: {parentId: 's2', origin: 'subagent', running: false, updatedAt: 2},
       }
-      const ctx = new TestClientCtx({ services: { sessions: sessionsFace(byId, []) } })
+      const ctx = new TestClientCtx({services: {sessions: sessionsFace(byId, [])}})
       const calls: string[] = []
       const heads = {
         headOf: (id: string) => {
@@ -349,16 +345,16 @@ describe('fleetModel', () => {
           return Promise.resolve(headTimeline(5))
         },
       }
-      function Probe(props: { id: string }): null {
+      function Probe(props: {id: string}): null {
         useFleetModel(asClientCtx(ctx), heads, props.id, undefined, true)
         return null
       }
-      const m = await mount(h(Probe, { id: 's1' }))
+      const m = await mount(h(Probe, {id: 's1'}))
       await until(() => calls.length === 1, 'the first session child read never fired')
-      await m.update(h(Probe, { id: 's2' }))
+      await m.update(h(Probe, {id: 's2'}))
       await until(() => calls.length === 2, 'the second session child read never fired')
       assert.deepEqual(calls, ['kid', 'kid2'])
-      await m.update(h(Probe, { id: 's1' }))
+      await m.update(h(Probe, {id: 's1'}))
       await flush()
       assert.deepEqual(calls, ['kid', 'kid2'], 'the already-landed head serves the return')
       await m.unmount()
@@ -366,9 +362,9 @@ describe('fleetModel', () => {
     })
 
     test('a rejecting catalog refresh is swallowed', async () => {
-      const snapshot = { byId: { s1: { running: true, updatedAt: 1 } } }
-      const ctx = new TestClientCtx({ services: { sessions: { list: { getSnapshot: () => snapshot, subscribe: () => () => {} }, refreshSubagents: () => Promise.reject(new Error('nope')) } } })
-      const box: { current: FleetModel | null } = { current: null }
+      const snapshot = {byId: {s1: {running: true, updatedAt: 1}}}
+      const ctx = new TestClientCtx({services: {sessions: {list: {getSnapshot: () => snapshot, subscribe: () => () => {}}, refreshSubagents: () => Promise.reject(new Error('nope'))}}})
+      const box: {current: FleetModel | null} = {current: null}
       function Probe(): null {
         box.current = useFleetModel(asClientCtx(ctx), makeAgentHeads(), 's1', undefined, true)
         return null
@@ -386,28 +382,28 @@ describe('fleetTab', () => {
   const NS = 'dsh-context'
 
   function view(): ReactElement {
-    return h('div', { className: 'fleet-view' }, 'fleet')
+    return h('div', {className: 'fleet-view'}, 'fleet')
   }
 
-  function wire(ctx: TestClientCtx, settings = createContextSettings()): { dispose: () => void; settings: ReturnType<typeof createContextSettings> } {
+  function wire(ctx: TestClientCtx, settings = createContextSettings()): {dispose: () => void; settings: ReturnType<typeof createContextSettings>} {
     const t = ctx.locale.bind(NS)
     const dispose = watchFleetTab(asClientCtx(ctx), settings, view, t, NS)
-    return { dispose, settings }
+    return {dispose, settings}
   }
 
   describe("watchFleetTab — the Fleet tab's own gate", () => {
     test('show (the default) registers the tab right of the Context tab', async () => {
       const ctx = new TestClientCtx()
-      const { dispose } = wire(ctx)
+      const {dispose} = wire(ctx)
       const entries = ctx.slots.of('conversation.view')
       assert.equal(entries.length, 1)
-      const { registration, component } = entries[0]
+      const {registration, component} = entries[0]
       assert.equal(registration.name, 'conversation.view')
       assert.equal(registration.id, 'fleet')
       assert.equal(registration.order, 30, 'right of the Context tab (20)')
       assert.equal(registration.locale, NS)
       assert.equal(registration.label?.(), 'Fleet')
-      const m = await mount(component({ sessionId: 's-1' }) as ReactElement)
+      const m = await mount(component({sessionId: 's-1'}) as ReactElement)
       assertElementText(m.container, '.fleet-view', 'fleet')
       await m.unmount()
       dispose()
@@ -415,7 +411,7 @@ describe('fleetTab', () => {
       ctx.dispose()
 
       const bare = new TestClientCtx()
-      ;(bare.slots as unknown as { register: () => unknown }).register = () => {}
+      ;(bare.slots as unknown as {register: () => unknown}).register = () => {}
       const guarded = wire(bare)
       guarded.settings.set('fleetTab', 'hide')
       guarded.settings.set('fleetTab', 'show')
@@ -427,10 +423,10 @@ describe('fleetTab', () => {
     test('hide unwinds it live and show brings it back, with no churn in between', () => {
       const ctx = new TestClientCtx()
       const settings = createContextSettings()
-      const scope = { getSnapshot: () => ({ status: 'ready', value: { fleetTab: 'hide' }, writable: true }), subscribe: () => () => {}, set: () => Promise.resolve() }
+      const scope = {getSnapshot: () => ({status: 'ready', value: {fleetTab: 'hide'}, writable: true}), subscribe: () => () => {}, set: () => Promise.resolve()}
       settings.attach(scope)
       assert.equal(settings.fleetTab(), 'hide')
-      const { dispose } = wire(ctx, settings)
+      const {dispose} = wire(ctx, settings)
       assert.deepEqual(ctx.slots.of('conversation.view'), [], 'a hidden tab never registers')
 
       settings.set('defaultGranularity', 'turn')
@@ -451,7 +447,7 @@ describe('fleetTab', () => {
       const ctx = new TestClientCtx()
       const settings = createContextSettings()
       settings.set('defaultPlacement', 'sidebar')
-      const { dispose } = wire(ctx, settings)
+      const {dispose} = wire(ctx, settings)
       assert.equal(ctx.slots.of('conversation.view').length, 1, 'a sidebar-only Context panel leaves the tab served')
       settings.set('defaultPlacement', 'all')
       assert.equal(ctx.slots.of('conversation.view').length, 1)
@@ -484,41 +480,41 @@ describe('dockMeasure', () => {
 
   describe('measureDock', () => {
     test('resolves to the full mask without a start element or without an ancestor carrying an inline template', () => {
-      assert.deepEqual(measureDock(null), { left: 0, right: 0, frame: null })
+      assert.deepEqual(measureDock(null), {left: 0, right: 0, frame: null})
       const start = chainOf(document.createElement('div'), document.createElement('div'))
-      assert.deepEqual(measureDock(start), { left: 0, right: 0, frame: null })
+      assert.deepEqual(measureDock(start), {left: 0, right: 0, frame: null})
     })
 
     test('parses the sidebar tracks off the frame ancestor (fixed right track)', () => {
       vi.stubGlobal('innerWidth', 1024)
       const frame = frameEl('280px minmax(0, 1fr) 360px')
       const start = chainOf(frame, document.createElement('div'), document.createElement('div'))
-      assert.deepEqual(measureDock(start), { left: 280, right: 360, frame })
+      assert.deepEqual(measureDock(start), {left: 280, right: 360, frame})
     })
 
     test('parses the minmax spelling: the right panel open and closed', () => {
       vi.stubGlobal('innerWidth', 1280)
       const openFrame = frameEl('280px minmax(400px, 1fr) minmax(0px, 576px)')
-      assert.deepEqual(measureDock(chainOf(openFrame, document.createElement('div'))), { left: 280, right: 576, frame: openFrame })
+      assert.deepEqual(measureDock(chainOf(openFrame, document.createElement('div'))), {left: 280, right: 576, frame: openFrame})
       const closedFrame = frameEl('280px minmax(0px, 1fr) minmax(0px, 0px)')
-      assert.deepEqual(measureDock(chainOf(closedFrame, document.createElement('div'))), { left: 280, right: 0, frame: closedFrame })
+      assert.deepEqual(measureDock(chainOf(closedFrame, document.createElement('div'))), {left: 280, right: 0, frame: closedFrame})
     })
 
     test('clamps the trailing bound to the space the centre minimum leaves (the grid squeeze)', () => {
       vi.stubGlobal('innerWidth', 1100)
       const frame = frameEl('280px minmax(400px, 1fr) minmax(0px, 576px)')
-      assert.deepEqual(measureDock(chainOf(frame, document.createElement('div'))), { left: 280, right: 420, frame })
+      assert.deepEqual(measureDock(chainOf(frame, document.createElement('div'))), {left: 280, right: 420, frame})
 
       vi.stubGlobal('innerWidth', 640)
       const starved = frameEl('280px minmax(400px, 1fr) minmax(0px, 360px)')
-      assert.deepEqual(measureDock(chainOf(starved, document.createElement('div'))), { left: 280, right: 0, frame: starved })
+      assert.deepEqual(measureDock(chainOf(starved, document.createElement('div'))), {left: 280, right: 0, frame: starved})
     })
 
     test('parses a fractional track and a collapsed 0px rail', () => {
       vi.stubGlobal('innerWidth', 1024)
       const frame = frameEl('264.5px minmax(0, 1fr) 0px')
       const start = chainOf(frame, document.createElement('div'))
-      assert.deepEqual(measureDock(start), { left: 264.5, right: 0, frame })
+      assert.deepEqual(measureDock(start), {left: 264.5, right: 0, frame})
 
       assert.deepEqual(measureDock(chainOf(frameEl('0px minmax(0, 1fr) 0px'), document.createElement('div'))).left, 0)
     })
@@ -527,20 +523,20 @@ describe('dockMeasure', () => {
       vi.stubGlobal('innerWidth', 1024)
       const frame = frameEl('280px 1fr 360px')
       const start = chainOf(frame, document.createElement('div'))
-      assert.deepEqual(measureDock(start), { left: 280, right: 360, frame })
+      assert.deepEqual(measureDock(start), {left: 280, right: 360, frame})
     })
 
     test('a template of the leading track alone insets no right edge', () => {
       vi.stubGlobal('innerWidth', 1024)
       const frame = frameEl('280px')
       const start = chainOf(frame, document.createElement('div'))
-      assert.deepEqual(measureDock(start), { left: 280, right: 0, frame })
+      assert.deepEqual(measureDock(start), {left: 280, right: 0, frame})
     })
 
     test('resolves to the full mask when the frame template is unparsable', () => {
       for (const template of ['', 'minmax(0, 1fr)', 'auto 1fr', 'auto 1fr 360px']) {
         const start = chainOf(frameEl(template), document.createElement('div'))
-        assert.deepEqual(measureDock(start), { left: 0, right: 0, frame: null })
+        assert.deepEqual(measureDock(start), {left: 0, right: 0, frame: null})
       }
     })
 
@@ -552,7 +548,7 @@ describe('dockMeasure', () => {
         },
       })
       const start = chainOf(hostile, document.createElement('div'))
-      assert.deepEqual(measureDock(start), { left: 0, right: 0, frame: null })
+      assert.deepEqual(measureDock(start), {left: 0, right: 0, frame: null})
     })
   })
 })
@@ -569,8 +565,8 @@ describe('overscroll', () => {
           left = v
         },
       },
-      clientWidth: { configurable: true, get: () => clientWidth },
-      scrollWidth: { configurable: true, get: () => scrollWidth },
+      clientWidth: {configurable: true, get: () => clientWidth},
+      scrollWidth: {configurable: true, get: () => scrollWidth},
     })
     return el
   }
@@ -578,9 +574,9 @@ describe('overscroll', () => {
   function columnScroller(top: number, clientHeight: number, scrollHeight: number): HTMLDivElement {
     const el = document.createElement('div')
     Object.defineProperties(el, {
-      scrollTop: { configurable: true, value: top, writable: true },
-      clientHeight: { configurable: true, value: clientHeight },
-      scrollHeight: { configurable: true, value: scrollHeight },
+      scrollTop: {configurable: true, value: top, writable: true},
+      clientHeight: {configurable: true, value: clientHeight},
+      scrollHeight: {configurable: true, value: scrollHeight},
     })
     return el
   }
@@ -667,13 +663,13 @@ describe('viewkit', () => {
 
     test('eventLabel delegates to makeEventText (compaction with a count)', () => {
       const kit = makeKit()
-      const ev: ContextEventRecord = { seq: 1, time: 1000, kind: 'compaction', count: 3, turn: 2, step: 4 }
+      const ev: ContextEventRecord = {seq: 1, time: 1000, kind: 'compaction', count: 3, turn: 2, step: 4}
       assert.equal(kit.eventLabel(ev), DICT_EN['ev.compaction'].replace('{n}', '3'))
     })
 
     test('eventAt is null for an event without a turn/step anchor', () => {
       const kit = makeKit()
-      const ev: ContextEventRecord = { seq: 2, time: 1000, kind: 'inject', form: 'notice' }
+      const ev: ContextEventRecord = {seq: 2, time: 1000, kind: 'inject', form: 'notice'}
       assert.equal(kit.eventAt(ev), null)
     })
 
@@ -692,7 +688,7 @@ describe('viewkit', () => {
       const locale = {
         register: () => () => {},
         bind: () => makeTranslate('en') as never,
-        getLocale: () => ({ active }),
+        getLocale: () => ({active}),
         subscribe: (fn: () => void) => {
           listeners.add(fn)
           return () => {
@@ -700,7 +696,7 @@ describe('viewkit', () => {
           }
         },
       }
-      const dicts: Record<'en' | 'zh', Record<string, string>> = { en: { 'files.title': 'File Activity' }, zh: { 'files.title': '文件活动' } }
+      const dicts: Record<'en' | 'zh', Record<string, string>> = {en: {'files.title': 'File Activity'}, zh: {'files.title': '文件活动'}}
       const liveT = (key: string, params?: Record<string, string | number>): string => {
         let s = dicts[active as 'en' | 'zh'][key] ?? key
         if (params) for (const k in params) s = s.replace(`{${k}}`, String(params[k]))
@@ -721,7 +717,7 @@ describe('viewkit', () => {
       await m2.unmount()
 
       active = 'en'
-      const bare = { subscribe: (_fn: () => void) => () => {} }
+      const bare = {subscribe: (_fn: () => void) => () => {}}
       const bareKit = makeViewKit(liveT, bare as never)
       const Bare = (): ReturnType<typeof h> => {
         bareKit.useLocaleTick()
@@ -737,7 +733,7 @@ describe('viewkit', () => {
 describe('icon', () => {
   describe('ContextIcon', () => {
     test('draws the colourful sheet at the requested edge', async () => {
-      const m = await mount(h(ContextIcon, { size: 16, className: 'lc-title-icon' }))
+      const m = await mount(h(ContextIcon, {size: 16, className: 'lc-title-icon'}))
       const svg = query<SVGSVGElement>(m.container, 'svg')
       assert.deepEqual(
         ['width', 'height', 'viewBox', 'class', 'aria-hidden'].map(name => svg.getAttribute(name)),
@@ -770,7 +766,7 @@ describe('icon', () => {
     })
 
     test('the mono seat inks the sheet in the current colour at the harness line weight', async () => {
-      const m = await mount(h(ContextIcon, { mono: true }))
+      const m = await mount(h(ContextIcon, {mono: true}))
       const svg = query<SVGSVGElement>(m.container, 'svg')
       assert.equal(svg.innerHTML.match(/fill="#[0-9A-Fa-f]{6}"/g), null, 'no palette fill survives')
       const rects = queryAll<SVGRectElement>(m.container, 'rect')
@@ -789,9 +785,9 @@ describe('icon', () => {
     })
 
     test('emblem instances never share mask defs', async () => {
-      const a = await mount(h(ContextIcon, { mono: true }))
-      const b = await mount(h(ContextIcon, { mono: true }))
-      const idsOf = (m: { container: HTMLElement }): string[] => queryAll<SVGMaskElement>(m.container, 'mask').map(mask => mask.id)
+      const a = await mount(h(ContextIcon, {mono: true}))
+      const b = await mount(h(ContextIcon, {mono: true}))
+      const idsOf = (m: {container: HTMLElement}): string[] => queryAll<SVGMaskElement>(m.container, 'mask').map(mask => mask.id)
       const ids = [...idsOf(a), ...idsOf(b)]
       assert.equal(new Set(ids).size, ids.length, 'a duplicate id would strand one emblem on the other defs')
       await a.unmount()
@@ -800,9 +796,9 @@ describe('icon', () => {
 
     test('the package-root icon.svg stays in lockstep with the component', async () => {
       const raw = await readFile('icon.svg', 'utf8')
-      const svgPaths = [...raw.matchAll(/<path d="([^"]+)" fill="([^"]+)"\/>/g)].map(([, d, fill]) => ({ d, fill }))
+      const svgPaths = [...raw.matchAll(/<path d="([^"]+)" fill="([^"]+)"\/>/g)].map(([, d, fill]) => ({d, fill}))
       const m = await mount(h(ContextIcon, {}))
-      const componentPaths = queryAll<SVGPathElement>(m.container, 'path').map(p => ({ d: p.getAttribute('d'), fill: p.getAttribute('fill') }))
+      const componentPaths = queryAll<SVGPathElement>(m.container, 'path').map(p => ({d: p.getAttribute('d'), fill: p.getAttribute('fill')}))
       await m.unmount()
       assert.ok(svgPaths.length >= 10)
       assert.deepEqual(svgPaths, componentPaths)
@@ -812,7 +808,7 @@ describe('icon', () => {
 
   describe('makeContextTabTitle — the chip-title seat', () => {
     test('renders the emblem beside the plugin label in the active locale', async () => {
-      const { t } = makeKit()
+      const {t} = makeKit()
       const Title = makeContextTabTitle(t)
       const m = await mount(h(Title))
       assertElementAttribute(m.container, 'svg', 'width', '16')

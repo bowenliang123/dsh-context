@@ -1,14 +1,14 @@
-import type { Context } from '@deepseek-ai/cordis'
-import { type ColdReadGate, makeColdReadGate } from './coldRead'
-import { resolveBounds, type FoldBounds } from './config'
-import { withCost, type CostSource } from './cost'
-import { foldLog } from './detailShadow'
-import { cachedFaceOf, type CachedSnapshotFace, type ListRecordLike, type SessionQueryFace, type SnapshotProjectionsFace } from './faces'
-import { buildTimelineHead } from './foldWire'
-import { statHostOf, type OverviewCache, type StatSource } from './overviewCache'
-import type { HostSession } from './overviewCorpus'
-import { failure, leaseOf, mountPostRoute, observeOf, readBody, reply } from './postRoute'
-import { asRecord } from './record'
+import type {Context} from '@deepseek-ai/cordis'
+import {type ColdReadGate, makeColdReadGate} from './coldRead'
+import {resolveBounds, type FoldBounds} from './config'
+import {withCost, type CostSource} from './cost'
+import {foldLog} from './detailShadow'
+import {cachedFaceOf, type CachedSnapshotFace, type ListRecordLike, type SessionQueryFace, type SnapshotProjectionsFace} from './faces'
+import {buildTimelineHead} from './foldWire'
+import {statHostOf, type OverviewCache, type StatSource} from './overviewCache'
+import type {HostSession} from './overviewCorpus'
+import {failure, leaseOf, mountPostRoute, observeOf, readBody, reply} from './postRoute'
+import {asRecord} from './record'
 
 export const HEADS_ROUTE = '/api/dsh-context/heads'
 
@@ -30,12 +30,12 @@ function wantedIdsOf(body: unknown): string[] {
   return ids
 }
 
-function blockOf(block: ReturnType<CachedSnapshotFace['cachedSnapshot']>): { head: unknown; asOfSeq?: number } | null {
+function blockOf(block: ReturnType<CachedSnapshotFace['cachedSnapshot']>): {head: unknown; asOfSeq?: number} | null {
   const served = asRecord(block?.values)
   const head = served?.contextTimeline
   if (head === undefined) return null
   const asOfSeq = typeof block?.asOfSeq === 'number' && Number.isSafeInteger(block.asOfSeq) ? block.asOfSeq : undefined
-  return { head, ...(asOfSeq === undefined ? {} : { asOfSeq }) }
+  return {head, ...(asOfSeq === undefined ? {} : {asOfSeq})}
 }
 
 async function storedHeaderOf(stat: StatSource['stat'], id: string): Promise<unknown> {
@@ -54,11 +54,11 @@ export interface HeadsRouteOptions {
   cache?: OverviewCache
 }
 
-function materializedHeadOf(session: HostSession | undefined, cost: CostSource | undefined): { head: unknown; asOfSeq?: number } | null {
+function materializedHeadOf(session: HostSession | undefined, cost: CostSource | undefined): {head: unknown; asOfSeq?: number} | null {
   const materialization = session?.materialization
   const head = asRecord(materialization?.values.contextTimeline)
   if (materialization === undefined || head === null) return null
-  return { head: withCost(cost, head), asOfSeq: materialization.asOfSeq }
+  return {head: withCost(cost, head), asOfSeq: materialization.asOfSeq}
 }
 
 async function coldHeadOf(
@@ -67,19 +67,19 @@ async function coldHeadOf(
   bounds: FoldBounds,
   cost: CostSource | undefined,
   id: string,
-): Promise<{ head: unknown; asOfSeq?: number } | null> {
+): Promise<{head: unknown; asOfSeq?: number} | null> {
   const read = observe
   if (read === undefined) return null
   return (
     (await coldReads.admit(async () => {
-      const observation = await read(id, { projectionMode: 'none' })
+      const observation = await read(id, {projectionMode: 'none'})
       const release = leaseOf(observation)
       try {
         const events = asRecord(observation)?.events
         if (!Array.isArray(events)) return null
         const folded = await foldLog(events, bounds)
         const head = withCost(cost, buildTimelineHead(folded.state))
-        return { head, ...(folded.lastSeq >= 0 ? { asOfSeq: folded.lastSeq } : {}) }
+        return {head, ...(folded.lastSeq >= 0 ? {asOfSeq: folded.lastSeq} : {})}
       } finally {
         release()
       }
@@ -101,7 +101,7 @@ export function watchHeadsChannel(ctx: Context, options: HeadsRouteOptions = {})
       const query = c.get('sessionQuery') as SessionQueryFace
       const cache = cachedFaceOf(c.get('sessionProjectionCache'), c.get('sessionProjections'))
       const projections = c.get('sessionProjections') as SnapshotProjectionsFace
-      const sessions = c.get('sessions') as { get(id: string): unknown }
+      const sessions = c.get('sessions') as {get(id: string): unknown}
       const listSessions = query.listSessions.bind(query)
       const snapshotOf = projections.snapshot.bind(projections)
       const cachedOf = cache === undefined ? undefined : cache.cachedSnapshot.bind(cache)
@@ -128,7 +128,7 @@ export function watchHeadsChannel(ctx: Context, options: HeadsRouteOptions = {})
             }
             return headers.get(id)
           }
-          const values: Record<string, { head: unknown; asOfSeq?: number }> = {}
+          const values: Record<string, {head: unknown; asOfSeq?: number}> = {}
           let materialized = new Map<string, HostSession>()
           let materializedStale = new Set<string>()
           if (options.cache !== undefined) {
@@ -139,7 +139,7 @@ export function watchHeadsChannel(ctx: Context, options: HeadsRouteOptions = {})
             } catch {}
           }
           for (const id of ids) {
-            let picked: { head: unknown; asOfSeq?: number } | null = null
+            let picked: {head: unknown; asOfSeq?: number} | null = null
             let session: unknown
             try {
               session = getSession(id)
@@ -173,7 +173,7 @@ export function watchHeadsChannel(ctx: Context, options: HeadsRouteOptions = {})
             }
             if (picked !== null) values[id] = picked
           }
-          return reply({ ok: true, value: values })
+          return reply({ok: true, value: values})
         } catch (err) {
           return failure('gateway/internal', err instanceof Error ? err.message : String(err))
         }

@@ -1,4 +1,4 @@
-import { vi } from 'vitest'
+import {vi} from 'vitest'
 
 interface Size {
   width?: number
@@ -27,7 +27,7 @@ const saved: [string, PropertyDescriptor | undefined][] = []
 let installed = false
 
 function makeRect(top: number, width: number, height: number): DOMRect {
-  return { top, y: top, bottom: top + height, left: 0, x: 0, right: width, width, height, toJSON: () => ({}) }
+  return {top, y: top, bottom: top + height, left: 0, x: 0, right: width, width, height, toJSON: () => ({})}
 }
 
 function sizeOf(el: HTMLElement, axis: keyof Size): number | undefined {
@@ -91,17 +91,17 @@ export function stubResizeObserver(): void {
 
 export function stubClientSizes(next: Record<string, Size>): void {
   install()
-  sizes = { ...sizes, ...next }
+  sizes = {...sizes, ...next}
 }
 
 export function stubRowRects(selector: string, heightOf: (index: number) => number, gap: number, width = 500): void {
   install()
-  rectConfig = { selector, heightOf, gap, width }
+  rectConfig = {selector, heightOf, gap, width}
 }
 
 export function stubListRect(className: string, width: number, height: number): void {
   install()
-  listRectConfig = { className, width, height }
+  listRectConfig = {className, width, height}
 }
 
 export function restoreLayout(): void {

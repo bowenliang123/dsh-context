@@ -1,37 +1,21 @@
 // @vitest-environment jsdom
 import assert from 'node:assert/strict'
-import { IconAgentPresetOutlineRegular, IconApiOutlineRegular, IconCompareSplitOutlineRegular, IconSparkleRegular } from '@deepseek-ai/dsh-client-ui-primitives'
-import { createElement as h } from 'react'
-import { renderToStaticMarkup } from 'react-dom/server'
-import { describe, test } from 'vitest'
-import { makeStatsContext, type StatsEventKind } from '../../../src/client/components/statsContext'
-import { DICT_EN } from '../../../src/client/i18n'
-import { nameColorOf } from '../../../src/client/nameColor'
-import type { SessionCostUsage } from '../../../src/shared/types'
-import { assertElementAttribute, assertElementCount, assertElementText, assertElementTexts, assertTextIncludesAll, textsOfElements, click, flush, mount, query, queryAll, text } from '../helpers/kit'
-import {
-  chipsOf,
-  COST,
-  costCellsOf,
-  costTipOf,
-  FACE_FLASH,
-  FACE_GLM,
-  kit,
-  NO_COUNTS,
-  NO_FILES,
-  OWN_READ,
-  StatsContext,
-  StatsContextZh,
-  stubLane,
-  SUB_READ,
-  visibleChipsOf,
-} from './statsContextHarness'
+import {IconAgentPresetOutlineRegular, IconApiOutlineRegular, IconCompareSplitOutlineRegular, IconSparkleRegular} from '@deepseek-ai/dsh-client-ui-primitives'
+import {createElement as h} from 'react'
+import {renderToStaticMarkup} from 'react-dom/server'
+import {describe, test} from 'vitest'
+import {makeStatsContext, type StatsEventKind} from '../../../src/client/components/statsContext'
+import {DICT_EN} from '../../../src/client/i18n'
+import {nameColorOf} from '../../../src/client/nameColor'
+import type {SessionCostUsage} from '../../../src/shared/types'
+import {assertElementAttribute, assertElementCount, assertElementText, assertElementTexts, assertTextIncludesAll, textsOfElements, click, flush, mount, query, queryAll, text} from '../helpers/kit'
+import {chipsOf, COST, costCellsOf, costTipOf, FACE_FLASH, FACE_GLM, kit, NO_COUNTS, NO_FILES, OWN_READ, StatsContext, StatsContextZh, stubLane, SUB_READ, visibleChipsOf} from './statsContextHarness'
 
 describe('StatsContext', () => {
   type StatsProps = Parameters<typeof StatsContext>[0]
 
   test('each lane folds its chip tail at the measured width and spells out every chip when wide', async () => {
-    const lanes: { selector: string; props: Partial<StatsProps>; cases: (readonly [number, string[]])[] }[] = [
+    const lanes: {selector: string; props: Partial<StatsProps>; cases: (readonly [number, string[]])[]}[] = [
       {
         selector: '.lc-ledger-out-chips',
         props: {
@@ -71,7 +55,7 @@ describe('StatsContext', () => {
       for (const [rowWidth, expected] of lane.cases) {
         const restore = stubLane(100, 40, rowWidth)
         try {
-          const m = await mount(h(StatsContext, { counts: NO_COUNTS, files: NO_FILES, tools: [], locale: 'en', ...lane.props }))
+          const m = await mount(h(StatsContext, {counts: NO_COUNTS, files: NO_FILES, tools: [], locale: 'en', ...lane.props}))
           await flush()
           assert.deepEqual(chipsOf(query(m.container, lane.selector)), expected)
           await m.unmount()
@@ -121,11 +105,11 @@ describe('StatsContext', () => {
   test('the ledger paints the two lanes, the KPI row with its events tile, and the Team costs', async () => {
     const m = await mount(
       h(StatsContext, {
-        counts: { turns: 3, steps: 4, injects: 3, compactions: 2, prunes: 1, skills: 2 },
+        counts: {turns: 3, steps: 4, injects: 3, compactions: 2, prunes: 1, skills: 2},
         humanInputs: 7,
         answers: 3,
         toolCalls: 12,
-        files: { reads: 9, writes: 2, searches: 4, images: 1 },
+        files: {reads: 9, writes: 2, searches: 4, images: 1},
         tools: [
           ['read', 8],
           ['bash', 3],
@@ -133,7 +117,7 @@ describe('StatsContext', () => {
           ['edit', 1],
           ['glob', 1],
         ],
-        commands: { runs: 626, top: [['python3', 212]] },
+        commands: {runs: 626, top: [['python3', 212]]},
         cost: COST,
         costRead: OWN_READ,
         locale: 'en',
@@ -188,26 +172,26 @@ describe('StatsContext', () => {
     assert.deepEqual(chipsOf(query(clean.container, '.lc-ledger-out-chips')), ['read51', 'grep36', 'glob9', 'fl_bash2'])
     await clean.unmount()
 
-    const incompleteOnly = await mount(h(StatsContext, { counts: NO_COUNTS, files: NO_FILES, toolCalls: 32, ptcRuns: 0, ptcIncomplete: true, tools: [['run_code', 32]], locale: 'en' }))
+    const incompleteOnly = await mount(h(StatsContext, {counts: NO_COUNTS, files: NO_FILES, toolCalls: 32, ptcRuns: 0, ptcIncomplete: true, tools: [['run_code', 32]], locale: 'en'}))
     await flush()
     assertElementText(incompleteOnly.container, '.lc-ledger-out-head .lc-ledger-total', '32')
     assertElementText(incompleteOnly.container, '.lc-ledger-note-warn', 'Inner tool calls are not fully recorded in this log and cannot be fully reconstructed')
     assertElementCount(incompleteOnly.container, '.lc-ledger-note > span', 1)
     await incompleteOnly.unmount()
 
-    const both = await mount(h(StatsContextZh, { counts: NO_COUNTS, files: NO_FILES, toolCalls: 10, ptcRuns: 2, ptcInnerCalls: 10, ptcIncomplete: true, tools: [['read', 10]], locale: 'zh' }))
+    const both = await mount(h(StatsContextZh, {counts: NO_COUNTS, files: NO_FILES, toolCalls: 10, ptcRuns: 2, ptcInnerCalls: 10, ptcIncomplete: true, tools: [['read', 10]], locale: 'zh'}))
     await flush()
     assertElementTexts(both.container, '.lc-ledger-note > span', ['2 次程序运行，内部 10 次工具调用', '内层工具派发记录不全，无法完整还原内层工具统计'])
     await both.unmount()
 
-    const plain = await mount(h(StatsContext, { counts: NO_COUNTS, files: NO_FILES, toolCalls: 3, tools: [['read', 3]], locale: 'en' }))
+    const plain = await mount(h(StatsContext, {counts: NO_COUNTS, files: NO_FILES, toolCalls: 3, tools: [['read', 3]], locale: 'en'}))
     await flush()
     assertElementCount(plain.container, '.lc-ledger-note', 0)
     await plain.unmount()
   })
 
   test('absent counters and cost degrade to zeros and dimmed chips', async () => {
-    const m = await mount(h(StatsContext, { counts: NO_COUNTS, files: NO_FILES, tools: [], locale: 'en' }))
+    const m = await mount(h(StatsContext, {counts: NO_COUNTS, files: NO_FILES, tools: [], locale: 'en'}))
     await flush()
     assertElementTexts(m.container, '.lc-ledger-total', ['0', '0', '0', '0/—'])
     assert.deepEqual(chipsOf(query(m.container, '.lc-ledger-in-chips')), ['User?0', 'Read0', 'Write0'], 'search/image chips only when they happened')
@@ -237,7 +221,7 @@ describe('StatsContext', () => {
   })
 
   test('the cost bubble lists the host price faces with their billed rates', async () => {
-    const m = await mount(h(StatsContext, { counts: NO_COUNTS, files: NO_FILES, tools: [], cost: COST, costRead: OWN_READ, locale: 'en' }))
+    const m = await mount(h(StatsContext, {counts: NO_COUNTS, files: NO_FILES, tools: [], cost: COST, costRead: OWN_READ, locale: 'en'}))
     await flush()
     const tips = textsOfElements(m.container, '.lc-stat-tip')
     assert.equal(tips.length, 4, 'the user chip plus the three team-cost tips')
@@ -272,9 +256,9 @@ describe('StatsContext', () => {
     await m.unmount()
 
     const split: SessionCostUsage = {
-      'deepseek-official': { 'deepseek-v4-flash': { peak: { uncached: 1_000_000, cacheRead: 0, cacheWrite: 0, output: 0 }, off: { uncached: 2_000_000, cacheRead: 0, cacheWrite: 0, output: 0 } } },
+      'deepseek-official': {'deepseek-v4-flash': {peak: {uncached: 1_000_000, cacheRead: 0, cacheWrite: 0, output: 0}, off: {uncached: 2_000_000, cacheRead: 0, cacheWrite: 0, output: 0}}},
     }
-    const splitMount = await mount(h(StatsContext, { counts: NO_COUNTS, files: NO_FILES, tools: [], cost: split, costRead: { usd: 0.6, ready: true, faces: [FACE_FLASH] }, locale: 'en' }))
+    const splitMount = await mount(h(StatsContext, {counts: NO_COUNTS, files: NO_FILES, tools: [], cost: split, costRead: {usd: 0.6, ready: true, faces: [FACE_FLASH]}, locale: 'en'}))
     await flush()
     assert.deepEqual(costCellsOf(splitMount.container)[0], 'Fleet?3.0M/$0.60')
     const splitTip = costTipOf(splitMount.container, 'team')
@@ -289,8 +273,8 @@ describe('StatsContext', () => {
         counts: NO_COUNTS,
         files: NO_FILES,
         tools: [],
-        cost: { 'zai-coding-cn': { 'glm-5.3-flash': { peak: { uncached: 1_000_000, cacheRead: 0, cacheWrite: 0, output: 0 } } } },
-        costRead: { usd: 0.15, ready: true, faces: [FACE_GLM] },
+        cost: {'zai-coding-cn': {'glm-5.3-flash': {peak: {uncached: 1_000_000, cacheRead: 0, cacheWrite: 0, output: 0}}}},
+        costRead: {usd: 0.15, ready: true, faces: [FACE_GLM]},
         locale: 'en',
       }),
     )
@@ -303,10 +287,10 @@ describe('StatsContext', () => {
 
   test('a multi-provider scope keeps the family figure unlinked and names each resolved registry face', async () => {
     const two: SessionCostUsage = {
-      'deepseek-official': { 'deepseek-v4-flash': { peak: { uncached: 1_000_000, cacheRead: 0, cacheWrite: 0, output: 0 } } },
-      'zai-coding-cn': { 'glm-5.3-flash': { peak: { uncached: 2_000_000, cacheRead: 0, cacheWrite: 0, output: 0 } } },
+      'deepseek-official': {'deepseek-v4-flash': {peak: {uncached: 1_000_000, cacheRead: 0, cacheWrite: 0, output: 0}}},
+      'zai-coding-cn': {'glm-5.3-flash': {peak: {uncached: 2_000_000, cacheRead: 0, cacheWrite: 0, output: 0}}},
     }
-    const m = await mount(h(StatsContext, { counts: NO_COUNTS, files: NO_FILES, tools: [], cost: two, costRead: { usd: 0.45, ready: true, faces: [FACE_FLASH, FACE_GLM] }, locale: 'en' }))
+    const m = await mount(h(StatsContext, {counts: NO_COUNTS, files: NO_FILES, tools: [], cost: two, costRead: {usd: 0.45, ready: true, faces: [FACE_FLASH, FACE_GLM]}, locale: 'en'}))
     await flush()
     assertElementCount(m.container, 'a.lc-strip-link', 0, 'two providers name their faces in the tooltip instead')
     const costTip = costTipOf(m.container, 'team')
@@ -318,9 +302,9 @@ describe('StatsContext', () => {
   test('the zh locale localizes the card and prices the cost in CNY at 1 CNY = 0.15 USD', async () => {
     const m = await mount(
       h(StatsContextZh, {
-        counts: { turns: 1, steps: 1, injects: 0, compactions: 1, prunes: 0, skills: 5 },
+        counts: {turns: 1, steps: 1, injects: 0, compactions: 1, prunes: 0, skills: 5},
         answers: 4,
-        files: { reads: 2, writes: 1, searches: 0, images: 0 },
+        files: {reads: 2, writes: 1, searches: 0, images: 0},
         tools: [['read', 2]],
         cost: COST,
         costRead: OWN_READ,
@@ -357,10 +341,10 @@ describe('StatsContext', () => {
   })
 
   test('each stats section label uses its approved native icon', async () => {
-    const m = await mount(h(StatsContext, { counts: NO_COUNTS, files: NO_FILES, tools: [], cost: COST, costRead: OWN_READ, locale: 'en', onTeamClick: () => {} }))
+    const m = await mount(h(StatsContext, {counts: NO_COUNTS, files: NO_FILES, tools: [], cost: COST, costRead: OWN_READ, locale: 'en', onTeamClick: () => {}}))
     await flush()
     const expected = [IconCompareSplitOutlineRegular, IconSparkleRegular, IconApiOutlineRegular, IconAgentPresetOutlineRegular].map(Icon => {
-      const markup = renderToStaticMarkup(h(Icon, { size: 12, className: 'lc-pi-labelicon' }))
+      const markup = renderToStaticMarkup(h(Icon, {size: 12, className: 'lc-pi-labelicon'}))
       return markup.slice(markup.indexOf('>') + 1, markup.lastIndexOf('</svg>'))
     })
     const icons = queryAll<SVGElement>(m.container, '.lc-ledger-head .lc-ledger-label svg')
@@ -373,7 +357,7 @@ describe('StatsContext', () => {
   })
 
   test('the lower lanes show commands, family costs, and jump command and tool chips', async () => {
-    const SUB: SessionCostUsage = { 'zai-coding-cn': { 'glm-5.3-flash': { peak: { uncached: 2_000_000, cacheRead: 0, cacheWrite: 0, output: 0 } } } }
+    const SUB: SessionCostUsage = {'zai-coding-cn': {'glm-5.3-flash': {peak: {uncached: 2_000_000, cacheRead: 0, cacheWrite: 0, output: 0}}}}
     const picks: string[] = []
     const toolPicks: string[] = []
     const programs = [
@@ -383,13 +367,13 @@ describe('StatsContext', () => {
       ['node', 20],
       ['npm', 10],
     ] as const
-    const Stats = makeStatsContext(kit, () => ({ usage: SUB, count: 5, costRead: SUB_READ }))
+    const Stats = makeStatsContext(kit, () => ({usage: SUB, count: 5, costRead: SUB_READ}))
     const m = await mount(
       h(Stats, {
         counts: NO_COUNTS,
         files: NO_FILES,
         tools: [['read', 8]],
-        commands: { runs: 626, top: programs },
+        commands: {runs: 626, top: programs},
         cost: COST,
         costRead: OWN_READ,
         locale: 'en',
@@ -421,25 +405,25 @@ describe('StatsContext', () => {
       'programs keep the shared name-hash color',
     )
     await click(cmdChips[2])
-    cmdChips[1].dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
+    cmdChips[1].dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', bubbles: true, cancelable: true}))
     assert.deepEqual(picks, ['grep', 'git'])
     const toolChips = queryAll(m.container, '.lc-ledger-out-chips .lc-ledger-chip')
     assert.equal(toolChips[0].getAttribute('title'), DICT_EN['stats.toolJump'])
     await click(toolChips[0])
-    toolChips[0].dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true }))
-    toolChips[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'x', bubbles: true, cancelable: true }))
+    toolChips[0].dispatchEvent(new KeyboardEvent('keydown', {key: ' ', bubbles: true, cancelable: true}))
+    toolChips[0].dispatchEvent(new KeyboardEvent('keydown', {key: 'x', bubbles: true, cancelable: true}))
     assert.deepEqual(toolPicks, ['read', 'read'])
     await m.unmount()
   })
 
   test('a ready read without a usd figure dashes the cost without claiming an outage; a non-ready read notes the outage', async () => {
-    const ready = await mount(h(StatsContext, { counts: NO_COUNTS, files: NO_FILES, tools: [], cost: COST, costRead: { usd: null, ready: true }, locale: 'en' }))
+    const ready = await mount(h(StatsContext, {counts: NO_COUNTS, files: NO_FILES, tools: [], cost: COST, costRead: {usd: null, ready: true}, locale: 'en'}))
     await flush()
     assert.deepEqual(costCellsOf(ready.container)[0], 'Fleet?1.0M/—')
     assert.ok(!text(ready.container).includes('unavailable'), 'a usd-less ready read is not an outage')
     await ready.unmount()
 
-    const failed = await mount(h(StatsContext, { counts: NO_COUNTS, files: NO_FILES, tools: [], cost: COST, costRead: { usd: null, ready: false }, locale: 'en' }))
+    const failed = await mount(h(StatsContext, {counts: NO_COUNTS, files: NO_FILES, tools: [], cost: COST, costRead: {usd: null, ready: false}, locale: 'en'}))
     await flush()
     assert.deepEqual(costCellsOf(failed.container)[0], 'Fleet?1.0M/—')
     const costTip = costTipOf(failed.container, 'team')
@@ -454,8 +438,8 @@ describe('StatsContext', () => {
         counts: NO_COUNTS,
         files: NO_FILES,
         tools: [],
-        cost: { 'future-provider': { 'mystery-model': { peak: { uncached: 1, cacheRead: 0, cacheWrite: 0, output: 0 } } } },
-        costRead: { usd: null, ready: true, misses: [{ provider: 'future-provider', model: 'mystery-model', reason: 'model-unknown' }] },
+        cost: {'future-provider': {'mystery-model': {peak: {uncached: 1, cacheRead: 0, cacheWrite: 0, output: 0}}}},
+        costRead: {usd: null, ready: true, misses: [{provider: 'future-provider', model: 'mystery-model', reason: 'model-unknown'}]},
         locale: 'en',
       }),
     )
@@ -470,8 +454,8 @@ describe('StatsContext', () => {
         counts: NO_COUNTS,
         files: NO_FILES,
         tools: [],
-        cost: { 'future-provider': { 'deepseek-v4-flash': { peak: { uncached: 1, cacheRead: 0, cacheWrite: 0, output: 0 } } } },
-        costRead: { usd: 0.0000015, ready: true, faces: [{ ...FACE_FLASH, priceProvider: 'deepseek', priceModel: 'deepseek-flash', via: 'deepseek-family', confidence: 'low', deepseekPeak: true }] },
+        cost: {'future-provider': {'deepseek-v4-flash': {peak: {uncached: 1, cacheRead: 0, cacheWrite: 0, output: 0}}}},
+        costRead: {usd: 0.0000015, ready: true, faces: [{...FACE_FLASH, priceProvider: 'deepseek', priceModel: 'deepseek-flash', via: 'deepseek-family', confidence: 'low', deepseekPeak: true}]},
         locale: 'en',
       }),
     )
@@ -490,8 +474,8 @@ describe('StatsContext', () => {
         counts: NO_COUNTS,
         files: NO_FILES,
         tools: [],
-        cost: { gateway: { x: { peak: { uncached: 1, cacheRead: 0, cacheWrite: 0, output: 0 } } } },
-        costRead: { usd: null, ready: true, misses: [{ provider: 'gateway', model: 'x', reason: 'ambiguous', candidates: 2 }] },
+        cost: {gateway: {x: {peak: {uncached: 1, cacheRead: 0, cacheWrite: 0, output: 0}}}},
+        costRead: {usd: null, ready: true, misses: [{provider: 'gateway', model: 'x', reason: 'ambiguous', candidates: 2}]},
         locale: 'en',
       }),
     )
@@ -505,9 +489,9 @@ describe('StatsContext', () => {
   test('a hostile cost branch is skipped by the tooltip rows, not fatal', async () => {
     const hostile = {
       junk: 5,
-      'zai-coding-cn': { 'glm-5.3-flash': { peak: { uncached: 1_000_000, cacheRead: 0, cacheWrite: 0, output: 0 }, off: { uncached: 1_000_000, cacheRead: 0, cacheWrite: 0, output: 0 } } },
+      'zai-coding-cn': {'glm-5.3-flash': {peak: {uncached: 1_000_000, cacheRead: 0, cacheWrite: 0, output: 0}, off: {uncached: 1_000_000, cacheRead: 0, cacheWrite: 0, output: 0}}},
     } as unknown as SessionCostUsage
-    const m = await mount(h(StatsContext, { counts: NO_COUNTS, files: NO_FILES, tools: [], cost: hostile, costRead: { usd: 0.15, ready: true, faces: [FACE_GLM] }, locale: 'en' }))
+    const m = await mount(h(StatsContext, {counts: NO_COUNTS, files: NO_FILES, tools: [], cost: hostile, costRead: {usd: 0.15, ready: true, faces: [FACE_GLM]}, locale: 'en'}))
     await flush()
     const costTip = costTipOf(m.container, 'team')
     assert.ok(costTip.includes('glm-5.3-flash'))
@@ -557,7 +541,7 @@ describe('StatsContext', () => {
   })
 
   test('without the relay the Fleet section, hinge figures, and chips stay inert', async () => {
-    const m = await mount(h(StatsContext, { counts: NO_COUNTS, answers: 1, humanInputs: 1, files: NO_FILES, tools: [], cost: COST, locale: 'en' }))
+    const m = await mount(h(StatsContext, {counts: NO_COUNTS, answers: 1, humanInputs: 1, files: NO_FILES, tools: [], cost: COST, locale: 'en'}))
     await flush()
     const cost = query(m.container, '.lc-ledger-team-head')
     assert.equal(cost.getAttribute('role'), null)
@@ -587,7 +571,7 @@ describe('StatsContext', () => {
     const opened: (StatsEventKind | null)[] = []
     const m = await mount(
       h(StatsContext, {
-        counts: { turns: 1, steps: 2, injects: 3, compactions: 2, prunes: 1, skills: 0 },
+        counts: {turns: 1, steps: 2, injects: 3, compactions: 2, prunes: 1, skills: 0},
         files: NO_FILES,
         tools: [],
         locale: 'en',
@@ -607,7 +591,7 @@ describe('StatsContext', () => {
     assert.deepEqual(opened, [null], 'the tile body reveals the card without narrowing its lens')
     await click(label)
     assert.deepEqual(opened, [null, null], 'the label fires once, not through the tile too')
-    label.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
+    label.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', bubbles: true, cancelable: true}))
     assert.deepEqual(opened, [null, null, null])
 
     const entries = queryAll(m.container, '.lc-core-kv-event-btn')
@@ -619,11 +603,11 @@ describe('StatsContext', () => {
     assert.equal(entries[0].getAttribute('title'), DICT_EN['stats.eventsKindJump'].replace('{kind}', 'Inject'))
     await click(entries[0])
     assert.deepEqual(opened, [null, null, null, 'inject'], 'a pill jump stays single')
-    entries[2].dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
+    entries[2].dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', bubbles: true, cancelable: true}))
     assert.deepEqual(opened, [null, null, null, 'inject', 'prune'])
-    entries[1].dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true }))
+    entries[1].dispatchEvent(new KeyboardEvent('keydown', {key: ' ', bubbles: true, cancelable: true}))
     assert.deepEqual(opened, [null, null, null, 'inject', 'prune', 'compaction'])
-    entries[1].dispatchEvent(new KeyboardEvent('keydown', { key: 'x', bubbles: true }))
+    entries[1].dispatchEvent(new KeyboardEvent('keydown', {key: 'x', bubbles: true}))
     assert.deepEqual(opened, [null, null, null, 'inject', 'prune', 'compaction'])
     await m.unmount()
   })
@@ -655,9 +639,9 @@ describe('StatsContext', () => {
     assert.equal(cells[2].getAttribute('title'), DICT_EN['stats.skillsJump'])
     await click(cells[2])
     assert.deepEqual(calls, ['turns', 'steps', 'skills'])
-    cells[3].dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
+    cells[3].dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', bubbles: true, cancelable: true}))
     assert.deepEqual(calls, ['turns', 'steps', 'skills', 'answers'])
-    cells[3].dispatchEvent(new KeyboardEvent('keydown', { key: 'x', bubbles: true, cancelable: true }))
+    cells[3].dispatchEvent(new KeyboardEvent('keydown', {key: 'x', bubbles: true, cancelable: true}))
     assert.deepEqual(calls, ['turns', 'steps', 'skills', 'answers'])
     await m.unmount()
   })
@@ -668,7 +652,7 @@ describe('StatsContext', () => {
       h(StatsContext, {
         counts: NO_COUNTS,
         humanInputs: 2,
-        files: { reads: 18, writes: 13, searches: 4, images: 9 },
+        files: {reads: 18, writes: 13, searches: 4, images: 9},
         tools: [],
         locale: 'en',
         onJump: j => {
@@ -690,11 +674,11 @@ describe('StatsContext', () => {
     await click(chips[0])
     await click(chips[1])
     assert.deepEqual(calls, ['inputs', 'read'])
-    chips[3].dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true }))
+    chips[3].dispatchEvent(new KeyboardEvent('keydown', {key: ' ', bubbles: true, cancelable: true}))
     assert.deepEqual(calls, ['inputs', 'read', 'search'])
-    chips[4].dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
+    chips[4].dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', bubbles: true, cancelable: true}))
     assert.deepEqual(calls, ['inputs', 'read', 'search', 'image'])
-    chips[4].dispatchEvent(new KeyboardEvent('keydown', { key: 'x', bubbles: true }))
+    chips[4].dispatchEvent(new KeyboardEvent('keydown', {key: 'x', bubbles: true}))
     assert.deepEqual(calls, ['inputs', 'read', 'search', 'image'])
     await m.unmount()
   })

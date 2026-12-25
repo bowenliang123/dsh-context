@@ -1,6 +1,6 @@
-import type { ContextBreakdown, ContextPressure, ContextTimeline, TokenUsage } from '../shared/types'
-import { contextBreakdownOf, contextPressureOf, projectionOf, tokenUsageOf, type SessionStandardProps } from './services'
-import { useTimelineSource, type TimelineSource } from './timelineSource'
+import type {ContextBreakdown, ContextPressure, ContextTimeline, TokenUsage} from '../shared/types'
+import {contextBreakdownOf, contextPressureOf, projectionOf, tokenUsageOf, type SessionStandardProps} from './services'
+import {useTimelineSource, type TimelineSource} from './timelineSource'
 
 interface ContextSession {
   source: TimelineSource

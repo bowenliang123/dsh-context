@@ -1,16 +1,16 @@
-import { performance } from 'node:perf_hooks'
-import type { Context } from '@deepseek-ai/cordis'
-import type { SessionEvent, SessionHeader } from '@deepseek-ai/dsh-session'
-import type { BackfillCoverage, BackfillSessionIssue } from '../shared/types'
-import { type ColdReadGate, makeColdReadGate } from './coldRead'
-import type { Config } from './config'
-import { cachedFaceOf, type CachedSnapshotFace } from './faces'
-import { makeFoldJournal } from './foldJournal'
-import { createFoldPool, foldOverview, type FoldPool, type FoldedOverview } from './foldWorker'
-import { identityKey, statHostOf, type OverviewCache, type StatSource } from './overviewCache'
-import { headerFactsOf, materializedSessionOf, revisionOf } from './overviewCorpus'
-import { mountPostRoute, reply } from './postRoute'
-import { asRecord } from './record'
+import {performance} from 'node:perf_hooks'
+import type {Context} from '@deepseek-ai/cordis'
+import type {SessionEvent, SessionHeader} from '@deepseek-ai/dsh-session'
+import type {BackfillCoverage, BackfillSessionIssue} from '../shared/types'
+import {type ColdReadGate, makeColdReadGate} from './coldRead'
+import type {Config} from './config'
+import {cachedFaceOf, type CachedSnapshotFace} from './faces'
+import {makeFoldJournal} from './foldJournal'
+import {createFoldPool, foldOverview, type FoldPool, type FoldedOverview} from './foldWorker'
+import {identityKey, statHostOf, type OverviewCache, type StatSource} from './overviewCache'
+import {headerFactsOf, materializedSessionOf, revisionOf} from './overviewCorpus'
+import {mountPostRoute, reply} from './postRoute'
+import {asRecord} from './record'
 
 export const BACKFILL_ROUTE = '/api/dsh-context/backfill'
 
@@ -46,12 +46,12 @@ type SlicedFoldFaces = SlicedFoldBase
 interface ReadHandleLike {
   header: SessionHeader
   inheritedEventCount: unknown
-  read(offset: number, limit?: undefined, options?: { signal?: AbortSignal }): Promise<{ events: readonly SessionEvent[] }>
+  read(offset: number, limit?: undefined, options?: {signal?: AbortSignal}): Promise<{events: readonly SessionEvent[]}>
   close(): Promise<void>
 }
 
 interface PersistenceLike {
-  open(id: string, access: 'read', options?: { signal?: AbortSignal }): Promise<ReadHandleLike>
+  open(id: string, access: 'read', options?: {signal?: AbortSignal}): Promise<ReadHandleLike>
   stat?(id: string): Promise<unknown>
 }
 
@@ -93,7 +93,7 @@ export interface BackfillOptions {
   onChange?: () => void
 }
 
-export type { FoldPool }
+export type {FoldPool}
 
 const DEFAULT_PACING: BackfillPacing = {
   now: () => performance.now(),
@@ -159,11 +159,11 @@ async function servesRows(persistence: PersistenceLike, cache: CachedSnapshotFac
   return asOfSeq + 1 === eventCount || asOfSeq === eventCount
 }
 
-async function readColdLog(persistence: PersistenceLike, id: string, signal: AbortSignal): Promise<{ header: SessionHeader; inheritedEventCount: unknown; events: SessionEvent[] }> {
-  const handle = await persistence.open(id, 'read', { signal })
+async function readColdLog(persistence: PersistenceLike, id: string, signal: AbortSignal): Promise<{header: SessionHeader; inheritedEventCount: unknown; events: SessionEvent[]}> {
+  const handle = await persistence.open(id, 'read', {signal})
   let events: readonly SessionEvent[]
   try {
-    const raw: unknown = await handle.read(0, undefined, { signal })
+    const raw: unknown = await handle.read(0, undefined, {signal})
     const result = asRecord(raw)?.events
     events = Array.isArray(result) ? result : []
   } catch (error: unknown) {
@@ -173,7 +173,7 @@ async function readColdLog(persistence: PersistenceLike, id: string, signal: Abo
     throw error
   }
   await handle.close()
-  return { header: handle.header, inheritedEventCount: handle.inheritedEventCount, events: [...events] }
+  return {header: handle.header, inheritedEventCount: handle.inheritedEventCount, events: [...events]}
 }
 
 function isLive(sessions: Record<string, unknown> | null, id: string): boolean {
@@ -198,27 +198,27 @@ export function nextSliceSize(size: number, costMs: number, budgetMs: number): n
   return size
 }
 
-function overviewSnapshotOf(folded: FoldedOverview, events: readonly SessionEvent[]): { asOfSeq: number; values: Record<string, unknown> } {
+function overviewSnapshotOf(folded: FoldedOverview, events: readonly SessionEvent[]): {asOfSeq: number; values: Record<string, unknown>} {
   return {
     asOfSeq: events.at(-1)?.seq ?? -1,
     values: {
       contextTimeline: folded.timeline,
       contextActivity: folded.activity,
-      ...(folded.title === undefined ? {} : { title: folded.title }),
-      sessionListMetadata: { blank: folded.blank, ...(folded.lastPromptAt > 0 ? { lastPromptAt: folded.lastPromptAt } : {}) },
+      ...(folded.title === undefined ? {} : {title: folded.title}),
+      sessionListMetadata: {blank: folded.blank, ...(folded.lastPromptAt > 0 ? {lastPromptAt: folded.lastPromptAt} : {})},
     },
   }
 }
 
 async function coldSnapshotSliced(
   faces: SlicedFoldFaces,
-  log: { header: SessionHeader; inheritedEventCount: unknown; events: readonly SessionEvent[] },
+  log: {header: SessionHeader; inheritedEventCount: unknown; events: readonly SessionEvent[]},
   signal: AbortSignal,
   rest: (costMs: number) => Promise<void>,
   now: () => number,
   budgetMs: number,
 ): Promise<SliceOutcome> {
-  const { header, inheritedEventCount, events } = log
+  const {header, inheritedEventCount, events} = log
   let rows: unknown = {}
   let workMs = 0
   let end = 0
@@ -234,11 +234,11 @@ async function coldSnapshotSliced(
     size = nextSliceSize(size, sliceCost, budgetMs)
     if (last) break
     await rest(sliceCost)
-    if (signal.aborted) return { outcome: 'aborted', workMs }
+    if (signal.aborted) return {outcome: 'aborted', workMs}
   }
   const values = faces.viewCheckpoint(rows) as Record<string, unknown>
   const lastEvent = events.at(-1) as SessionEvent
-  return { outcome: 'done', workMs, snapshot: { asOfSeq: lastEvent.seq, values } }
+  return {outcome: 'done', workMs, snapshot: {asOfSeq: lastEvent.seq, values}}
 }
 
 function isUnsupportedFormat(error: unknown): boolean {
@@ -297,7 +297,7 @@ export function watchActivityBackfill(ctx: Context, coldReads: ColdReadGate = ma
     },
     'dsh-context: fold worker pool',
   )
-  const coverage: BackfillCoverage = { complete: false, remaining: 0, failed: 0, running: false, total: 0, covered: 0, unsupported: 0, unreadable: 0 }
+  const coverage: BackfillCoverage = {complete: false, remaining: 0, failed: 0, running: false, total: 0, covered: 0, unsupported: 0, unreadable: 0}
   const startIfIdle = (): void => {
     if (disposed || running || !requested || launch === null) return
     requested = false
@@ -330,7 +330,7 @@ export function watchActivityBackfill(ctx: Context, coldReads: ColdReadGate = ma
       retryTimer = null
       requestPass()
     }, delay)
-    ;(retryTimer as { unref?: () => void }).unref?.()
+    ;(retryTimer as {unref?: () => void}).unref?.()
   }
   const noteFolded = (id: string, viaWorker = false): void => {
     retryAttempt = 0
@@ -347,12 +347,12 @@ export function watchActivityBackfill(ctx: Context, coldReads: ColdReadGate = ma
     label: 'dsh-context: backfill route',
     handler: () => () => {
       requestFreshPass()
-      return reply({ ok: true, coverage: { ...coverage } })
+      return reply({ok: true, coverage: {...coverage}})
     },
   })
 
   const runnerFiber = ctx.inject(['sessionQuery', 'sessionProjectionCache', 'sessionPersistence', 'sessions'], raw => {
-    const injected = raw as unknown as { sessionQuery?: unknown; sessionProjectionCache?: unknown; sessionPersistence?: unknown; sessions?: unknown }
+    const injected = raw as unknown as {sessionQuery?: unknown; sessionProjectionCache?: unknown; sessionPersistence?: unknown; sessions?: unknown}
     const query = asRecord(injected.sessionQuery)
     const cache = asRecord(injected.sessionProjectionCache)
     const persistence = asRecord(injected.sessionPersistence)
@@ -379,17 +379,17 @@ export function watchActivityBackfill(ctx: Context, coldReads: ColdReadGate = ma
     const viewCheckpoint = registry !== null && typeof registry.viewCheckpoint === 'function' ? (registry.viewCheckpoint as (checkpoint: unknown) => unknown).bind(registry) : undefined
     let sliceFaces: SlicedFoldFaces | null = null
     if (registry !== null && typeof registry.restore === 'function' && viewCheckpoint !== undefined) {
-      sliceFaces = { restore: (registry.restore as SlicedFoldFaces['restore']).bind(registry), viewCheckpoint }
+      sliceFaces = {restore: (registry.restore as SlicedFoldFaces['restore']).bind(registry), viewCheckpoint}
     }
 
     const abort = new AbortController()
     const cancelled = (): boolean => abort.signal.aborted
     const run = async (): Promise<void> => {
-      const pass: BackfillCoverage = { complete: false, remaining: 0, failed: 0, running: false, total: 0, covered: 0, unsupported: 0, unreadable: 0 }
+      const pass: BackfillCoverage = {complete: false, remaining: 0, failed: 0, running: false, total: 0, covered: 0, unsupported: 0, unreadable: 0}
       const unreadableSessions: BackfillSessionIssue[] = []
       const failedSessions: BackfillSessionIssue[] = []
       const noteIssue = (list: BackfillSessionIssue[], id: string, error: unknown): void => {
-        if (list.length < ISSUE_DETAIL_MAX) list.push({ id, reason: reasonOf(error) })
+        if (list.length < ISSUE_DETAIL_MAX) list.push({id, reason: reasonOf(error)})
       }
       let listed = false
       let folded = 0
@@ -407,7 +407,7 @@ export function watchActivityBackfill(ctx: Context, coldReads: ColdReadGate = ma
               onAbort = () => {
                 resolve()
               }
-              abort.signal.addEventListener('abort', onAbort, { once: true })
+              abort.signal.addEventListener('abort', onAbort, {once: true})
             }),
           ])
         } finally {
@@ -461,8 +461,8 @@ export function watchActivityBackfill(ctx: Context, coldReads: ColdReadGate = ma
         const ownCache = options.ownCache
         const workerConfig = options.config
         const statHost = statHostOf(persistence)
-        const foldResources = (): { pool: FoldPool; cache: OverviewCache; config: Config; host: StatSource } | null =>
-          ownCache !== undefined && workerConfig !== undefined && statHost !== undefined ? { pool: workerFor(), cache: ownCache, config: workerConfig, host: statHost } : null
+        const foldResources = (): {pool: FoldPool; cache: OverviewCache; config: Config; host: StatSource} | null =>
+          ownCache !== undefined && workerConfig !== undefined && statHost !== undefined ? {pool: workerFor(), cache: ownCache, config: workerConfig, host: statHost} : null
         const warmIds = new Set<string>()
         const rebuildIds = new Set<string>()
         let signature = signatureOf(listedRecords)
@@ -524,8 +524,8 @@ export function watchActivityBackfill(ctx: Context, coldReads: ColdReadGate = ma
                   if (!(await sourceIsCurrent())) return 'stale'
                   const facts = headerFactsOf(log.header as unknown as Record<string, unknown>)
                   if (facts !== null) {
-                    const session = materializedSessionOf(facts.id, facts, `C${identityKey(identity)}`, snapshot as { values?: unknown; asOfSeq?: unknown })
-                    if (session.materialization !== undefined && !(await resources.cache.save([{ session, identity }]))) return 'unaccepted'
+                    const session = materializedSessionOf(facts.id, facts, `C${identityKey(identity)}`, snapshot as {values?: unknown; asOfSeq?: unknown})
+                    if (session.materialization !== undefined && !(await resources.cache.save([{session, identity}]))) return 'unaccepted'
                   }
                   return 'done'
                 }
@@ -558,7 +558,7 @@ export function watchActivityBackfill(ctx: Context, coldReads: ColdReadGate = ma
                 if (coldSnapshot !== undefined) return await persist(coldSnapshot(log.header, log.inheritedEventCount, log.events))
                 return await persist(overviewSnapshotOf(foldOverview(options.config as Config, log.events), log.events))
               },
-              { priority: 'background' },
+              {priority: 'background'},
             )
             if (admitted === undefined) {
               paused = true
@@ -669,18 +669,18 @@ export function watchActivityBackfill(ctx: Context, coldReads: ColdReadGate = ma
     cancelStartup?.()
     cancelStartup = null
     for (const fiber of [routeFiber, runnerFiber]) {
-      const target = fiber as { dispose?: () => unknown } | undefined
+      const target = fiber as {dispose?: () => unknown} | undefined
       void target?.dispose?.()
     }
   }
   return Object.assign(disposeAll, {
     request: requestFreshPass,
-    coverage: (): BackfillCoverage => ({ ...coverage }),
+    coverage: (): BackfillCoverage => ({...coverage}),
     version: (): number => version,
     foldedSince: (marker: number): FoldedSessions => {
-      if (marker === foldedVersion) return { version: foldedVersion, ids: [], workerIds: [] }
+      if (marker === foldedVersion) return {version: foldedVersion, ids: [], workerIds: []}
       const drained = journal.drain()
-      return { version: foldedVersion, ids: drained.ids, workerIds: drained.workerIds }
+      return {version: foldedVersion, ids: drained.ids, workerIds: drained.workerIds}
     },
   })
 }

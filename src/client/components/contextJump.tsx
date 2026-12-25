@@ -1,10 +1,10 @@
-import { Tooltip } from '@deepseek-ai/dsh-client-ui-primitives'
-import { useSyncExternalStore, type ReactElement } from 'react'
-import { placementSurfaces } from '../placement'
-import { conversationNodesOf, seatKeyOf, type ClientCtx, type ConversationNodeLike, type UseChatLike } from '../services'
-import type { ContextSettings } from '../settings'
-import { activateViewTab, openContextSidebar, requestContextFocus } from '../viewFocus'
-import type { ViewKit } from '../viewkit'
+import {Tooltip} from '@deepseek-ai/dsh-client-ui-primitives'
+import {useSyncExternalStore, type ReactElement} from 'react'
+import {placementSurfaces} from '../placement'
+import {conversationNodesOf, seatKeyOf, type ClientCtx, type ConversationNodeLike, type UseChatLike} from '../services'
+import type {ContextSettings} from '../settings'
+import {activateViewTab, openContextSidebar, requestContextFocus} from '../viewFocus'
+import type {ViewKit} from '../viewkit'
 
 export interface ContextJumpProps {
   messageId?: unknown
@@ -35,7 +35,7 @@ function JumpIcon(): ReactElement {
 }
 
 export function makeContextJumpButton(ctx: ClientCtx, kit: ViewKit, settings: ContextSettings): (props: ContextJumpProps) => ReactElement | null {
-  const { t } = kit
+  const {t} = kit
   const subscribeSettings = settings.store.subscribe.bind(settings.store)
   return function ContextJump(props: ContextJumpProps): ReactElement | null {
     return <ContextJumpBody key={seatKeyOf(props)} {...props} />

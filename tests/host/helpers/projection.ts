@@ -1,17 +1,17 @@
 import assert from 'node:assert/strict'
-import { resolveBounds, type Config } from '../../../src/host/config'
-import { applyTimeline, type TimelineEvent, type TimelineState } from '../../../src/host/fold'
-import { createTimelineState } from '../../../src/host/foldState'
-import { buildTimelineView } from '../../../src/host/foldWire'
-import { createContextTimelineDefinition } from '../../../src/host/timeline'
-import type { ContextTimeline, RequestRecord } from '../../../src/shared/types'
+import {resolveBounds, type Config} from '../../../src/host/config'
+import {applyTimeline, type TimelineEvent, type TimelineState} from '../../../src/host/fold'
+import {createTimelineState} from '../../../src/host/foldState'
+import {buildTimelineView} from '../../../src/host/foldWire'
+import {createContextTimelineDefinition} from '../../../src/host/timeline'
+import type {ContextTimeline, RequestRecord} from '../../../src/shared/types'
 
 interface TimelineDefLike {
   key: string
-  stateSchema: { parse(value: unknown): unknown; safeParse(value: unknown): { success: boolean; error?: { issues: unknown[] } } }
+  stateSchema: {parse(value: unknown): unknown; safeParse(value: unknown): {success: boolean; error?: {issues: unknown[]}}}
   init(): TimelineState
   apply(state: TimelineState, event: TimelineEvent): TimelineState
-  wire: { viewSchema: { parse(value: unknown): unknown; safeParse(value: unknown): { success: boolean } }; view(state: TimelineState): ContextTimeline }
+  wire: {viewSchema: {parse(value: unknown): unknown; safeParse(value: unknown): {success: boolean}}; view(state: TimelineState): ContextTimeline}
 }
 
 export function timelineDef(config?: Config, slim = false): TimelineDefLike {
@@ -25,7 +25,7 @@ export function fullDef(config?: Config, slim = false): TimelineDefLike {
     ...real,
     init: () => createTimelineState(),
     apply: (state: TimelineState, event: TimelineEvent) => applyTimeline(state, event, bounds),
-    wire: { ...real.wire, view: (state: TimelineState) => buildTimelineView(state, bounds) },
+    wire: {...real.wire, view: (state: TimelineState) => buildTimelineView(state, bounds)},
   }
 }
 
@@ -101,7 +101,7 @@ export function driveTimeline(events: TimelineEvent[], config?: Config, headOnly
     assertNoAbsentMembers(state)
     states.push(state)
   }
-  return { def, state, states, view: def.wire.view(state) }
+  return {def, state, states, view: def.wire.view(state)}
 }
 
 export function assertStatesPlainJson(drive: TimelineDrive): void {
@@ -113,5 +113,5 @@ export function assertStable(state: TimelineState, event: TimelineEvent, def = t
 }
 
 export function requestsOf(state: TimelineState): RequestRecord[] {
-  return state.requests.filter((r): r is RequestRecord => typeof (r as { system?: unknown }).system === 'number')
+  return state.requests.filter((r): r is RequestRecord => typeof (r as {system?: unknown}).system === 'number')
 }

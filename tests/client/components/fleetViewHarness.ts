@@ -1,16 +1,16 @@
-import { afterEach, vi } from 'vitest'
-import { makeAgentHeads } from '../../../src/client/agentHeads'
-import { makeFleetView } from '../../../src/client/components/fleetView'
-import { resetTimelineDetailStores } from '../../../src/client/timelineSource'
-import { TestClientCtx, asClientCtx } from '../helpers/harness'
-import { makeKit, mount, queryAll, until } from '../helpers/kit'
-import { restoreLayout } from '../helpers/layout'
+import {afterEach, vi} from 'vitest'
+import {makeAgentHeads} from '../../../src/client/agentHeads'
+import {makeFleetView} from '../../../src/client/components/fleetView'
+import {resetTimelineDetailStores} from '../../../src/client/timelineSource'
+import {TestClientCtx, asClientCtx} from '../helpers/harness'
+import {makeKit, mount, queryAll, until} from '../helpers/kit'
+import {restoreLayout} from '../helpers/layout'
 
 export const TEAM = {
   members: [
-    { id: 'root', name: 'lead', role: 'lead', phase: 'active' },
-    { id: 'w1', name: 'worker-bee', role: 'teammate', phase: 'active' },
-    { id: 'w9', name: 'ghost-nine', role: 'teammate', phase: 'active' },
+    {id: 'root', name: 'lead', role: 'lead', phase: 'active'},
+    {id: 'w1', name: 'worker-bee', role: 'teammate', phase: 'active'},
+    {id: 'w9', name: 'ghost-nine', role: 'teammate', phase: 'active'},
   ],
   tasks: [
     {
@@ -25,7 +25,7 @@ export const TEAM = {
       ready: false,
       writeScopeWarnings: ['overlap warning'],
     },
-    { id: 'task-0', revision: 1, subject: 'schema research', description: 'Research it.', status: 'completed', ownerName: 'lead', blockedBy: [], writeScopes: [], ready: true, writeScopeWarnings: [] },
+    {id: 'task-0', revision: 1, subject: 'schema research', description: 'Research it.', status: 'completed', ownerName: 'lead', blockedBy: [], writeScopes: [], ready: true, writeScopeWarnings: []},
   ],
   failure: 'invalid revision',
 }
@@ -33,23 +33,17 @@ export const TEAM = {
 export function familySessions(team: unknown = TEAM) {
   const snapshot = {
     byId: {
-      root: { displayTitle: 'Main Agent', running: true, updatedAt: 10, projectionValues: { agentTeam: team } },
-      w1: { parentId: 'root', origin: 'subagent', running: true, updatedAt: 8, projectionValues: { subagent: { mode: 'continuable', label: 'worker-bee' } } },
-      w2: {
-        parentId: 'root',
-        origin: 'subagent',
-        running: false,
-        updatedAt: 6,
-        projectionValues: { subagent: { mode: 'one-shot', label: 'side-quest' }, subagentTiming: { lastTurnCompleted: true } },
-      },
+      root: {displayTitle: 'Main Agent', running: true, updatedAt: 10, projectionValues: {agentTeam: team}},
+      w1: {parentId: 'root', origin: 'subagent', running: true, updatedAt: 8, projectionValues: {subagent: {mode: 'continuable', label: 'worker-bee'}}},
+      w2: {parentId: 'root', origin: 'subagent', running: false, updatedAt: 6, projectionValues: {subagent: {mode: 'one-shot', label: 'side-quest'}, subagentTiming: {lastTurnCompleted: true}}},
     },
   }
-  return { list: { getSnapshot: (): unknown => snapshot, subscribe: (): (() => void) => () => {} } }
+  return {list: {getSnapshot: (): unknown => snapshot, subscribe: (): (() => void) => () => {}}}
 }
 
 export function stubFleetRoute(): void {
-  vi.stubGlobal('fetch', (_url: unknown, init: { body: string }) => {
-    const { sessionId } = JSON.parse(init.body) as { sessionId: string }
+  vi.stubGlobal('fetch', (_url: unknown, init: {body: string}) => {
+    const {sessionId} = JSON.parse(init.body) as {sessionId: string}
     const value =
       sessionId === 'w1'
         ? {
@@ -63,15 +57,15 @@ export function stubFleetRoute(): void {
                 summary: 'Background subagent w1 finished and will do no further work unless you send it more.',
                 report: 'Schema report',
               },
-              { seq: 1, time: 1000, kind: 'relay', from: 'root', text: 'Parse the schema' },
+              {seq: 1, time: 1000, kind: 'relay', from: 'root', text: 'Parse the schema'},
             ],
             messagesTotal: 6,
             truncated: false,
           }
         : sessionId === 'w2'
-          ? { messages: [], truncated: false, initialPrompt: 'Scan the package namespace apps/web in the TypeScript monorepo at the workspace root.' }
-          : { messages: [], truncated: false }
-    return Promise.resolve({ ok: true, json: () => Promise.resolve({ ok: true, value }) } as Response)
+          ? {messages: [], truncated: false, initialPrompt: 'Scan the package namespace apps/web in the TypeScript monorepo at the workspace root.'}
+          : {messages: [], truncated: false}
+    return Promise.resolve({ok: true, json: () => Promise.resolve({ok: true, value})} as Response)
   })
 }
 

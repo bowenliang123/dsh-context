@@ -1,5 +1,5 @@
-import { commandProgramsOf, commandTool, programOfCommand, firstLineOf, hideableCdPrefix, shapeOfCmd, type CommandShape } from '../shared/commands'
-import type { CommandRecord, CommandStats, SurfaceNode } from '../shared/types'
+import {commandProgramsOf, commandTool, programOfCommand, firstLineOf, hideableCdPrefix, shapeOfCmd, type CommandShape} from '../shared/commands'
+import type {CommandRecord, CommandStats, SurfaceNode} from '../shared/types'
 
 export type Command = CommandRecord
 export type CommandFilter = 'all' | 'failed' | 'slow' | 'background'
@@ -17,7 +17,7 @@ export function commandsOf(records: readonly CommandRecord[], archive: readonly 
   return records.map(rec => {
     const key = surfaceSeqOf(rec)
     const gone = key === undefined ? undefined : goneBySeq.get(key)
-    return gone !== undefined && rec.gone === undefined ? { ...rec, gone } : rec
+    return gone !== undefined && rec.gone === undefined ? {...rec, gone} : rec
   })
 }
 
@@ -45,20 +45,20 @@ function viewOf(rec: CommandRecord, workspace: string | undefined): CommandView 
   const programs = commandProgramsOf(rec.tool, rec.cmd ?? '')
   const program = programs[0] ?? programOf(rec)
   const allPrograms = programs.length > 0 ? programs : [program]
-  return { rec, program, programs: allPrograms, preview: previewOf(rec, workspace), shape: shapeOfCmd(rec.cmd ?? '') }
+  return {rec, program, programs: allPrograms, preview: previewOf(rec, workspace), shape: shapeOfCmd(rec.cmd ?? '')}
 }
 
 export function resultTextOf(node: unknown): string | null {
   const out: string[] = []
   const walk = (blocks: readonly unknown[]): void => {
     for (const b of blocks) {
-      const blk = b !== null && typeof b === 'object' ? (b as { type?: unknown; kind?: unknown; text?: unknown; content?: unknown }) : null
+      const blk = b !== null && typeof b === 'object' ? (b as {type?: unknown; kind?: unknown; text?: unknown; content?: unknown}) : null
       const kind = blk !== null ? (typeof blk.type === 'string' ? blk.type : typeof blk.kind === 'string' ? blk.kind : '') : ''
       if (kind === 'text' && typeof blk?.text === 'string' && blk.text !== '') out.push(blk.text)
       else if (kind === 'tool-result' && Array.isArray(blk?.content)) walk(blk.content)
     }
   }
-  const rec = node !== null && typeof node === 'object' ? (node as { content?: unknown; blocks?: unknown }) : null
+  const rec = node !== null && typeof node === 'object' ? (node as {content?: unknown; blocks?: unknown}) : null
   const blocks = Array.isArray(rec?.content) ? rec.content : Array.isArray(rec?.blocks) ? rec.blocks : null
   if (blocks !== null) walk(blocks)
   return out.length > 0 ? out.join('\n') : null
@@ -97,7 +97,7 @@ export function bySlowest(a: CommandRecord, b: CommandRecord): number {
 }
 
 export function tallyOfCommands(records: readonly CommandRecord[]): CommandStats {
-  const stats: CommandStats = { runs: 0, failed: 0, ms: 0, bg: 0 }
+  const stats: CommandStats = {runs: 0, failed: 0, ms: 0, bg: 0}
   for (const rec of records) {
     if (rec.background === true) stats.bg += 1
     if (rec.status === 'running') continue
@@ -121,13 +121,13 @@ interface ProgramCount {
 }
 
 export function programsOf(views: readonly CommandView[]): ProgramCount[] {
-  const counts = new Map<string, { n: number; runs: number }>()
+  const counts = new Map<string, {n: number; runs: number}>()
   for (const view of views) {
     const seen = new Set<string>()
     for (const name of view.programs) {
       let count = counts.get(name)
       if (count === undefined) {
-        count = { n: 0, runs: 0 }
+        count = {n: 0, runs: 0}
         counts.set(name, count)
       }
       count.n++
@@ -137,36 +137,36 @@ export function programsOf(views: readonly CommandView[]): ProgramCount[] {
       }
     }
   }
-  return [...counts.entries()].map(([name, count]) => ({ name, ...count })).sort((a, b) => b.n - a.n || (a.name < b.name ? -1 : 1))
+  return [...counts.entries()].map(([name, count]) => ({name, ...count})).sort((a, b) => b.n - a.n || (a.name < b.name ? -1 : 1))
 }
 
 interface CommandAttention {
-  slowest?: { cmd: string; ms: number }
-  failing?: { program: string; count: number }
-  repeats?: { cmd: string; count: number }
+  slowest?: {cmd: string; ms: number}
+  failing?: {program: string; count: number}
+  repeats?: {cmd: string; count: number}
   background?: number
 }
 
 export function attentionOf(views: readonly CommandView[]): CommandAttention {
   const out: CommandAttention = {}
-  let slowest: { cmd: string; ms: number } | undefined
+  let slowest: {cmd: string; ms: number} | undefined
   const failByProgram = new Map<string, number>()
   const repeats = new Map<string, number>()
   let background = 0
   for (const view of views) {
     const rec = view.rec
     const d = durationOf(rec)
-    if (rec.status !== 'running' && d !== undefined && d >= 1000 && (slowest === undefined || d > slowest.ms)) slowest = { cmd: rec.cmd ?? '', ms: d }
+    if (rec.status !== 'running' && d !== undefined && d >= 1000 && (slowest === undefined || d > slowest.ms)) slowest = {cmd: rec.cmd ?? '', ms: d}
     if (rec.status === 'failed' || rec.status === 'killed') for (const program of new Set(view.programs)) failByProgram.set(program, (failByProgram.get(program) ?? 0) + 1)
     if (rec.background === true) background++
     if (rec.status !== 'running') repeats.set(rec.cmd ?? '', (repeats.get(rec.cmd ?? '') ?? 0) + 1)
   }
   if (slowest !== undefined) out.slowest = slowest
-  let failing: { program: string; count: number } | undefined
-  for (const [program, count] of failByProgram) if (failing === undefined || count > failing.count) failing = { program, count }
+  let failing: {program: string; count: number} | undefined
+  for (const [program, count] of failByProgram) if (failing === undefined || count > failing.count) failing = {program, count}
   if (failing !== undefined) out.failing = failing
-  let top: { cmd: string; count: number } | undefined
-  for (const [cmd, count] of repeats) if (count >= 2 && (top === undefined || count > top.count)) top = { cmd, count }
+  let top: {cmd: string; count: number} | undefined
+  for (const [cmd, count] of repeats) if (count >= 2 && (top === undefined || count > top.count)) top = {cmd, count}
   if (top !== undefined) out.repeats = top
   if (background > 0) out.background = background
   return out

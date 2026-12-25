@@ -1,6 +1,6 @@
-import type { ContextEventRecord, RequestRecord } from '../../shared/types'
-import type { ViewKit } from '../viewkit'
-import { isMetricEntry, milestoneItemCount, type MilestoneEntry, type MilestoneGroup, type MilestoneKind } from './timelineMilestones'
+import type {ContextEventRecord, RequestRecord} from '../../shared/types'
+import type {ViewKit} from '../viewkit'
+import {isMetricEntry, milestoneItemCount, type MilestoneEntry, type MilestoneGroup, type MilestoneKind} from './timelineMilestones'
 
 export interface MilestoneTextOptions {
   granularity: 'step' | 'turn'
@@ -116,9 +116,9 @@ export function milestoneTipRows(kit: TextKit, opts: MilestoneTextOptions, group
   const head =
     opts.granularity === 'turn'
       ? n > 1
-        ? kit.t('tip.turn', { t: req.turn ?? 0, n })
-        : kit.t('tip.turn1', { t: req.turn ?? 0 })
-      : kit.t('tip.step', { t: req.turn ?? 0, s: req.step ?? 0, n: opts.stepsOf(req.turn) })
+        ? kit.t('tip.turn', {t: req.turn ?? 0, n})
+        : kit.t('tip.turn1', {t: req.turn ?? 0})
+      : kit.t('tip.step', {t: req.turn ?? 0, s: req.step ?? 0, n: opts.stepsOf(req.turn)})
   const cluster = group.members?.some(member => member.targetIdx !== group.targetIdx)
   return [head, ...(cluster ? [kit.t('timeline.ms.cluster')] : []), ...group.entries.flatMap(entry => milestoneEntryRows(kit, opts.granularity, entry)), kit.t('timeline.ms.open')]
 }

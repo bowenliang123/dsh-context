@@ -1,18 +1,18 @@
 // @vitest-environment node
 
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
-import { describe, test, afterEach, vi } from 'vitest'
-import { COMMANDS_ROUTE } from '../../src/client/apiRoutes'
-import { anchoredParts, billedParts, officialParts, partsOf, type PartsPart } from '../../src/client/categories'
-import { commandPageOf, makeCommandPager } from '../../src/client/commandPages'
-import { cacheHitPercent, fmt, fmtBytes, fmtDateTime, fmtDuration, fmtShare, fmtTime } from '../../src/client/format'
-import { headlineOf, occupancyPercent } from '../../src/client/headline'
-import { watchPlacement } from '../../src/client/placement'
-import { createContextSettings } from '../../src/client/settings'
-import { bareModelOf, familyVendorOf, isSubscriptionPlanProvider, labOf, lowerModelId, normalizeModelId, orgOf, suffixKeys } from '../../src/shared/priceIdentity'
-import { type ContextTimeline, type RequestRecord, type ContextBreakdown, type Snapshot, type TokenUsage } from '../../src/shared/types'
+import {readFileSync} from 'node:fs'
+import {join} from 'node:path'
+import {describe, test, afterEach, vi} from 'vitest'
+import {COMMANDS_ROUTE} from '../../src/client/apiRoutes'
+import {anchoredParts, billedParts, officialParts, partsOf, type PartsPart} from '../../src/client/categories'
+import {commandPageOf, makeCommandPager} from '../../src/client/commandPages'
+import {cacheHitPercent, fmt, fmtBytes, fmtDateTime, fmtDuration, fmtShare, fmtTime} from '../../src/client/format'
+import {headlineOf, occupancyPercent} from '../../src/client/headline'
+import {watchPlacement} from '../../src/client/placement'
+import {createContextSettings} from '../../src/client/settings'
+import {bareModelOf, familyVendorOf, isSubscriptionPlanProvider, labOf, lowerModelId, normalizeModelId, orgOf, suffixKeys} from '../../src/shared/priceIdentity'
+import {type ContextTimeline, type RequestRecord, type ContextBreakdown, type Snapshot, type TokenUsage} from '../../src/shared/types'
 
 describe('format', () => {
   describe('fmt', () => {
@@ -116,82 +116,73 @@ describe('format', () => {
 
 describe('headline', () => {
   function timeline(over: Partial<ContextTimeline> = {}): ContextTimeline {
-    return {
-      ok: true,
-      current: { system: 10, tools: 20, user: 30, inject: 0, skill: 0, assistant: 40, tool: 0, total: 100 },
-      requests: [],
-      events: [],
-      nodes: [],
-      droppedNodes: 0,
-      archive: [],
-      ...over,
-    }
+    return {ok: true, current: {system: 10, tools: 20, user: 30, inject: 0, skill: 0, assistant: 40, tool: 0, total: 100}, requests: [], events: [], nodes: [], droppedNodes: 0, archive: [], ...over}
   }
 
   function req(over: Partial<RequestRecord> = {}): RequestRecord {
-    return { time: 0, seq: 5, system: 0, tools: 0, user: 0, inject: 0, assistant: 0, tool: 0, total: 80, ...over }
+    return {time: 0, seq: 5, system: 0, tools: 0, user: 0, inject: 0, assistant: 0, tool: 0, total: 80, ...over}
   }
 
   describe('headlineOf occupancy', () => {
     test('the projection anchors first, then the derived request/`last` anchor, then the heuristic total', () => {
-      const h = headlineOf(timeline(), { projectedTokens: 200, contextWindow: 1000 })
+      const h = headlineOf(timeline(), {projectedTokens: 200, contextWindow: 1000})
       assert.equal(h.tokens, 200)
       assert.equal(h.window, 1000)
       assert.equal(h.pct, 20)
-      assert.equal(headlineOf(timeline({ requests: [req({ prompt: 150 })] }), { projectedTokens: 200 }).tokens, 200)
-      const data = timeline({ requests: [req({ prompt: 150 })] })
-      assert.equal(headlineOf(data, { projectedTokens: 'junk' as unknown as number }).tokens, 170)
-      assert.equal(headlineOf(data, { pressureTokens: 'junk' as unknown as number }).tokens, 170)
-      const sample = headlineOf(data, { pressureTokens: 150, contextWindow: 1000 })
+      assert.equal(headlineOf(timeline({requests: [req({prompt: 150})]}), {projectedTokens: 200}).tokens, 200)
+      const data = timeline({requests: [req({prompt: 150})]})
+      assert.equal(headlineOf(data, {projectedTokens: 'junk' as unknown as number}).tokens, 170)
+      assert.equal(headlineOf(data, {pressureTokens: 'junk' as unknown as number}).tokens, 170)
+      const sample = headlineOf(data, {pressureTokens: 150, contextWindow: 1000})
       assert.equal(sample.tokens, 150, 'the bare provider sample serves when the projection carries no forward value')
       assert.equal(sample.pct, 15)
-      assert.equal(headlineOf(timeline({ requests: [req({ prompt: 150, total: 80 })] }), null).tokens, 170)
-      assert.equal(headlineOf(timeline({ last: { seq: 9, total: 80, prompt: 150 } }), null).tokens, 170)
+      assert.equal(headlineOf(timeline({requests: [req({prompt: 150, total: 80})]}), null).tokens, 170)
+      assert.equal(headlineOf(timeline({last: {seq: 9, total: 80, prompt: 150}}), null).tokens, 170)
       assert.equal(headlineOf(timeline(), null).tokens, 100, 'empty requests yield no anchor')
-      assert.equal(headlineOf(timeline({ requests: [req()] }), null).tokens, 100, 'a request without a numeric prompt yields no anchor')
-      assert.equal(headlineOf(timeline({ last: { seq: 9, total: 80 } }), null).tokens, 100, 'a `last` without a numeric prompt yields no anchor')
+      assert.equal(headlineOf(timeline({requests: [req()]}), null).tokens, 100, 'a request without a numeric prompt yields no anchor')
+      assert.equal(headlineOf(timeline({last: {seq: 9, total: 80}}), null).tokens, 100, 'a `last` without a numeric prompt yields no anchor')
       assert.equal(headlineOf(timeline()).tokens, 100, 'no anchor anywhere')
     })
   })
 
   describe('headlineOf window and pct', () => {
     test("the pressure window wins over the timeline one; pct uses the plugin's 0.1 grid, not the kernel's whole-percent rounding; no or non-positive windows yield a null pct; pct clamps", () => {
-      assert.equal(headlineOf(timeline({ contextWindow: 1000 }), { contextWindow: 500 }).window, 500)
-      assert.equal(headlineOf(timeline({ contextWindow: 1000 }), { contextWindow: 500 }).pct, 20)
-      const fallback = headlineOf(timeline({ contextWindow: 200 }), { contextWindow: 'junk' as unknown as number })
+      assert.equal(headlineOf(timeline({contextWindow: 1000}), {contextWindow: 500}).window, 500)
+      assert.equal(headlineOf(timeline({contextWindow: 1000}), {contextWindow: 500}).pct, 20)
+      const fallback = headlineOf(timeline({contextWindow: 200}), {contextWindow: 'junk' as unknown as number})
       assert.equal(fallback.window, 200)
       assert.equal(fallback.pct, 50)
       const bare = headlineOf(timeline(), null)
       assert.equal(bare.window, undefined)
       assert.equal(bare.pct, null)
-      assert.equal(headlineOf(timeline({ contextWindow: 0 }), null).pct, null)
-      assert.equal(headlineOf(timeline(), { projectedTokens: 200, contextWindow: 300 }).pct, 66.7)
-      assert.equal(headlineOf(timeline(), { projectedTokens: 1, contextWindow: 1_000_000 }).pct, 0)
-      assert.equal(headlineOf(timeline(), { projectedTokens: 250, contextWindow: 100 }).pct, 100)
+      assert.equal(headlineOf(timeline({contextWindow: 0}), null).pct, null)
+      assert.equal(headlineOf(timeline(), {projectedTokens: 200, contextWindow: 300}).pct, 66.7)
+      assert.equal(headlineOf(timeline(), {projectedTokens: 1, contextWindow: 1_000_000}).pct, 0)
+      assert.equal(headlineOf(timeline(), {projectedTokens: 250, contextWindow: 100}).pct, 100)
       assert.equal(occupancyPercent(400, 300), 100)
     })
   })
 
   describe('headlineOf reserve', () => {
     test('the window and output cap resolve the two masks; no cap leaves the headroom mask; no window leaves no reserve', () => {
-      const h = headlineOf(timeline({ contextWindow: 1_000_000, maxOutputTokens: 256_000 }), null)
-      assert.deepEqual(h.reserve, { threshold: 678_464, headroom: 65_536, output: 256_000 })
-      const pressured = headlineOf(timeline({ maxOutputTokens: 256_000 }), { contextWindow: 1_000_000 })
-      assert.deepEqual(pressured.reserve, { threshold: 678_464, headroom: 65_536, output: 256_000 })
-      const uncapped = headlineOf(timeline({ contextWindow: 1_000_000 }), null)
-      assert.deepEqual(uncapped.reserve, { threshold: 800_000, headroom: 65_536, output: 0 })
-      const hostile = headlineOf(timeline({ contextWindow: 1_000_000, maxOutputTokens: 'junk' as unknown as number }), null)
-      assert.deepEqual(hostile.reserve, { threshold: 800_000, headroom: 65_536, output: 0 })
-      const zero = headlineOf(timeline({ contextWindow: 1_000_000, maxOutputTokens: 0 }), null)
-      assert.deepEqual(zero.reserve, { threshold: 800_000, headroom: 65_536, output: 0 })
-      assert.equal(headlineOf(timeline({ maxOutputTokens: 256_000 }), null).reserve, undefined)
+      const h = headlineOf(timeline({contextWindow: 1_000_000, maxOutputTokens: 256_000}), null)
+      assert.deepEqual(h.reserve, {threshold: 678_464, headroom: 65_536, output: 256_000})
+      const pressured = headlineOf(timeline({maxOutputTokens: 256_000}), {contextWindow: 1_000_000})
+      assert.deepEqual(pressured.reserve, {threshold: 678_464, headroom: 65_536, output: 256_000})
+      const uncapped = headlineOf(timeline({contextWindow: 1_000_000}), null)
+      assert.deepEqual(uncapped.reserve, {threshold: 800_000, headroom: 65_536, output: 0})
+      const hostile = headlineOf(timeline({contextWindow: 1_000_000, maxOutputTokens: 'junk' as unknown as number}), null)
+      assert.deepEqual(hostile.reserve, {threshold: 800_000, headroom: 65_536, output: 0})
+      const zero = headlineOf(timeline({contextWindow: 1_000_000, maxOutputTokens: 0}), null)
+      assert.deepEqual(zero.reserve, {threshold: 800_000, headroom: 65_536, output: 0})
+      assert.equal(headlineOf(timeline({maxOutputTokens: 256_000}), null).reserve, undefined)
     })
   })
 
   describe('headlineOf parts', () => {
     test('a positive occupancy anchors the parts to it; without one they stay unanchored (value equals raw)', () => {
       assert.deepEqual(
-        headlineOf(timeline(), { projectedTokens: 200 }).parts.map(p => [p.key, p.value, p.raw]),
+        headlineOf(timeline(), {projectedTokens: 200}).parts.map(p => [p.key, p.value, p.raw]),
         [
           ['system', 20, 10],
           ['tools', 40, 20],
@@ -214,7 +205,7 @@ describe('headline', () => {
           [0, 0],
         ],
       )
-      const zero = headlineOf(timeline(), { projectedTokens: 0 })
+      const zero = headlineOf(timeline(), {projectedTokens: 0})
       assert.equal(zero.tokens, 0)
       assert.deepEqual(
         zero.parts.map(p => [p.value, p.raw]),
@@ -234,7 +225,7 @@ describe('headline', () => {
 
 describe('categories', () => {
   function current(over: Partial<Snapshot['current']> = {}): Snapshot['current'] {
-    return { system: 0, tools: 0, user: 0, inject: 0, skill: 0, assistant: 0, tool: 0, total: 0, ...over }
+    return {system: 0, tools: 0, user: 0, inject: 0, skill: 0, assistant: 0, tool: 0, total: 0, ...over}
   }
 
   function values(parts: PartsPart[]): Record<string, number> {
@@ -242,12 +233,12 @@ describe('categories', () => {
   }
 
   function part(value: number, raw?: number): PartsPart {
-    return raw === undefined ? { key: 'k', color: '#000', value } : { key: 'k', color: '#000', value, raw }
+    return raw === undefined ? {key: 'k', color: '#000', value} : {key: 'k', color: '#000', value, raw}
   }
 
   describe('partsOf', () => {
     test('reads all seven categories in CATS order with their colors; missing keys fall back to zero', () => {
-      const parts = partsOf(current({ system: 1, tools: 2, user: 3, inject: 4, skill: 5, assistant: 6, tool: 7 }))
+      const parts = partsOf(current({system: 1, tools: 2, user: 3, inject: 4, skill: 5, assistant: 6, tool: 7}))
       assert.deepEqual(
         parts.map(p => [p.key, p.color, p.value]),
         [
@@ -260,47 +251,47 @@ describe('categories', () => {
           ['tool', 'var(--color-teal-500)', 7],
         ],
       )
-      assert.deepEqual(values(partsOf({ system: 5, user: 10 } as unknown as Snapshot['current'])), { system: 5, tools: 0, user: 10, inject: 0, skill: 0, assistant: 0, tool: 0 })
+      assert.deepEqual(values(partsOf({system: 5, user: 10} as unknown as Snapshot['current'])), {system: 5, tools: 0, user: 10, inject: 0, skill: 0, assistant: 0, tool: 0})
     })
   })
 
   describe('officialParts', () => {
     test('without a breakdown the fold sums serve as-is; a breakdown supplies system/tools/messages, falling back per field', () => {
-      const cur = current({ system: 5, tools: 7, user: 10, assistant: 30, tool: 60, total: 112 })
-      assert.deepEqual(values(officialParts(cur, null)), { system: 5, tools: 7, user: 10, inject: 0, skill: 0, assistant: 30, tool: 60 })
-      const partial = officialParts(current({ system: 1, tools: 2, user: 10, total: 13 }), { systemTokens: 9 } as unknown as ContextBreakdown)
-      assert.deepEqual(values(partial), { system: 9, tools: 2, user: 10, inject: 0, skill: 0, assistant: 0, tool: 0 })
-      const delivered = officialParts(current({ system: 1, tools: 2, user: 50, assistant: 50, total: 102 }), { systemTokens: 100, toolsTokens: 200, messageTokens: 20 })
-      assert.deepEqual(values(delivered), { system: 100, tools: 200, user: 10, inject: 0, skill: 0, assistant: 10, tool: 0 })
+      const cur = current({system: 5, tools: 7, user: 10, assistant: 30, tool: 60, total: 112})
+      assert.deepEqual(values(officialParts(cur, null)), {system: 5, tools: 7, user: 10, inject: 0, skill: 0, assistant: 30, tool: 60})
+      const partial = officialParts(current({system: 1, tools: 2, user: 10, total: 13}), {systemTokens: 9} as unknown as ContextBreakdown)
+      assert.deepEqual(values(partial), {system: 9, tools: 2, user: 10, inject: 0, skill: 0, assistant: 0, tool: 0})
+      const delivered = officialParts(current({system: 1, tools: 2, user: 50, assistant: 50, total: 102}), {systemTokens: 100, toolsTokens: 200, messageTokens: 20})
+      assert.deepEqual(values(delivered), {system: 100, tools: 200, user: 10, inject: 0, skill: 0, assistant: 10, tool: 0})
     })
 
     test('rounding residue lands on the largest category, a negative residue clamps to zero, and an empty surface yields zero message shares', () => {
-      const residue = officialParts(current({ tools: 2, user: 33, assistant: 33, tool: 34, total: 102 }), { systemTokens: 0, toolsTokens: 0, messageTokens: 10 })
-      assert.deepEqual(values(residue), { system: 0, tools: 0, user: 3, inject: 0, skill: 0, assistant: 3, tool: 4 })
-      const clamped = officialParts(current({ user: 25, inject: 25, assistant: 25, tool: 25, total: 100 }), { systemTokens: 0, toolsTokens: 0, messageTokens: 2 })
-      assert.deepEqual(values(clamped), { system: 0, tools: 0, user: 0, inject: 1, skill: 0, assistant: 1, tool: 1 })
-      const empty = officialParts(current(), { systemTokens: 1, toolsTokens: 2, messageTokens: 100 })
-      assert.deepEqual(values(empty), { system: 1, tools: 2, user: 0, inject: 0, skill: 0, assistant: 0, tool: 0 })
+      const residue = officialParts(current({tools: 2, user: 33, assistant: 33, tool: 34, total: 102}), {systemTokens: 0, toolsTokens: 0, messageTokens: 10})
+      assert.deepEqual(values(residue), {system: 0, tools: 0, user: 3, inject: 0, skill: 0, assistant: 3, tool: 4})
+      const clamped = officialParts(current({user: 25, inject: 25, assistant: 25, tool: 25, total: 100}), {systemTokens: 0, toolsTokens: 0, messageTokens: 2})
+      assert.deepEqual(values(clamped), {system: 0, tools: 0, user: 0, inject: 1, skill: 0, assistant: 1, tool: 1})
+      const empty = officialParts(current(), {systemTokens: 1, toolsTokens: 2, messageTokens: 100})
+      assert.deepEqual(values(empty), {system: 1, tools: 2, user: 0, inject: 0, skill: 0, assistant: 0, tool: 0})
     })
 
     test('a larger fold system price shifts the difference out of the message shares; the remainder clamps at zero', () => {
-      const undercounted = officialParts(current({ system: 95, tools: 0, user: 50, total: 145 }), { systemTokens: 27, toolsTokens: 0, messageTokens: 118 })
-      assert.deepEqual(values(undercounted), { system: 95, tools: 0, user: 50, inject: 0, skill: 0, assistant: 0, tool: 0 })
-      const clamped = officialParts(current({ system: 20, tools: 0, user: 10, total: 30 }), { systemTokens: 5, toolsTokens: 0, messageTokens: 3 })
-      assert.deepEqual(values(clamped), { system: 20, tools: 0, user: 0, inject: 0, skill: 0, assistant: 0, tool: 0 })
+      const undercounted = officialParts(current({system: 95, tools: 0, user: 50, total: 145}), {systemTokens: 27, toolsTokens: 0, messageTokens: 118})
+      assert.deepEqual(values(undercounted), {system: 95, tools: 0, user: 50, inject: 0, skill: 0, assistant: 0, tool: 0})
+      const clamped = officialParts(current({system: 20, tools: 0, user: 10, total: 30}), {systemTokens: 5, toolsTokens: 0, messageTokens: 3})
+      assert.deepEqual(values(clamped), {system: 20, tools: 0, user: 0, inject: 0, skill: 0, assistant: 0, tool: 0})
     })
   })
 
   describe('anchoredParts', () => {
     test('a null or non-positive target, or a zero raw total, returns the parts unchanged with raw defaulted', () => {
       assert.deepEqual(anchoredParts([part(100), part(50, 20)], null), [
-        { key: 'k', color: '#000', value: 100, raw: 100 },
-        { key: 'k', color: '#000', value: 50, raw: 20 },
+        {key: 'k', color: '#000', value: 100, raw: 100},
+        {key: 'k', color: '#000', value: 50, raw: 20},
       ])
-      assert.deepEqual(anchoredParts([part(100)], 0), [{ key: 'k', color: '#000', value: 100, raw: 100 }])
+      assert.deepEqual(anchoredParts([part(100)], 0), [{key: 'k', color: '#000', value: 100, raw: 100}])
       assert.deepEqual(anchoredParts([part(0), part(0)], 100), [
-        { key: 'k', color: '#000', value: 0, raw: 0 },
-        { key: 'k', color: '#000', value: 0, raw: 0 },
+        {key: 'k', color: '#000', value: 0, raw: 0},
+        {key: 'k', color: '#000', value: 0, raw: 0},
       ])
     })
 
@@ -320,10 +311,10 @@ describe('categories', () => {
   })
 
   describe('billedParts', () => {
-    const USAGE: TokenUsage = { uncachedInputTokens: 300, outputTokens: 60, cacheReadTokens: 100, cacheWriteTokens: 0 }
+    const USAGE: TokenUsage = {uncachedInputTokens: 300, outputTokens: 60, cacheReadTokens: 100, cacheWriteTokens: 0}
 
     test('the billed input splits by the estimated ratios, the assistant rest joins tool results, and the split scales when billed input differs', () => {
-      const cur = current({ system: 50, tools: 50, user: 100, inject: 0, assistant: 100, tool: 100, total: 400 })
+      const cur = current({system: 50, tools: 50, user: 100, inject: 0, assistant: 100, tool: 100, total: 400})
       assert.deepEqual(
         billedParts(cur, null, USAGE).map(p => [p.key, p.color, p.value]),
         [
@@ -337,22 +328,22 @@ describe('categories', () => {
           ['answers', 'var(--color-pink-500)', 0],
         ],
       )
-      const scaled = billedParts(current({ system: 100, user: 100, total: 200 }), null, { ...USAGE, uncachedInputTokens: 400, cacheReadTokens: 0, outputTokens: 0 })
-      assert.deepEqual(values(scaled), { system: 200, tools: 0, user: 200, inject: 0, skill: 0, toolCalls: 0, answers: 0, thinking: 0 })
+      const scaled = billedParts(current({system: 100, user: 100, total: 200}), null, {...USAGE, uncachedInputTokens: 400, cacheReadTokens: 0, outputTokens: 0})
+      assert.deepEqual(values(scaled), {system: 200, tools: 0, user: 200, inject: 0, skill: 0, toolCalls: 0, answers: 0, thinking: 0})
     })
 
     test('a delivered breakdown supplies the split ratios; a zero billed input zeroes the prompt split but keeps the output remainder', () => {
-      const cur = current({ user: 150, assistant: 150, total: 300 })
-      const split = billedParts(cur, { systemTokens: 100, toolsTokens: 100, messageTokens: 200 }, { ...USAGE, uncachedInputTokens: 800, cacheReadTokens: 0 })
-      assert.deepEqual(values(split), { system: 200, tools: 200, user: 200, inject: 0, skill: 0, toolCalls: 260, answers: 0, thinking: 0 })
-      const zero = billedParts(current({ system: 100, user: 100, total: 200 }), null, { uncachedInputTokens: 0, outputTokens: 25, cacheReadTokens: 0, cacheWriteTokens: 0 })
-      assert.deepEqual(values(zero), { system: 0, tools: 0, user: 0, inject: 0, skill: 0, toolCalls: 25, answers: 0, thinking: 0 })
+      const cur = current({user: 150, assistant: 150, total: 300})
+      const split = billedParts(cur, {systemTokens: 100, toolsTokens: 100, messageTokens: 200}, {...USAGE, uncachedInputTokens: 800, cacheReadTokens: 0})
+      assert.deepEqual(values(split), {system: 200, tools: 200, user: 200, inject: 0, skill: 0, toolCalls: 260, answers: 0, thinking: 0})
+      const zero = billedParts(current({system: 100, user: 100, total: 200}), null, {uncachedInputTokens: 0, outputTokens: 25, cacheReadTokens: 0, cacheWriteTokens: 0})
+      assert.deepEqual(values(zero), {system: 0, tools: 0, user: 0, inject: 0, skill: 0, toolCalls: 25, answers: 0, thinking: 0})
     })
 
     test('the assistant bucket splits by content ratios, and the same ratios split the generated output', () => {
-      const cur = current({ system: 100, assistant: 100, assistantReasoning: 60, assistantCallTokens: 40, total: 200 })
-      const parts = billedParts(cur, null, { uncachedInputTokens: 200, outputTokens: 50, cacheReadTokens: 0, cacheWriteTokens: 0 }, { reasoning: 20, calls: 60 })
-      assert.deepEqual(values(parts), { system: 100, tools: 0, user: 0, inject: 0, skill: 0, toolCalls: 70, answers: 0, thinking: 80 })
+      const cur = current({system: 100, assistant: 100, assistantReasoning: 60, assistantCallTokens: 40, total: 200})
+      const parts = billedParts(cur, null, {uncachedInputTokens: 200, outputTokens: 50, cacheReadTokens: 0, cacheWriteTokens: 0}, {reasoning: 20, calls: 60})
+      assert.deepEqual(values(parts), {system: 100, tools: 0, user: 0, inject: 0, skill: 0, toolCalls: 70, answers: 0, thinking: 80})
       assert.deepEqual(
         parts.map(p => p.value).reduce((a, b) => a + b, 0),
         250,
@@ -361,9 +352,9 @@ describe('categories', () => {
     })
 
     test('reply text splits out of the assistant bucket and output, and a text-only session never lands a token on Tool Calls', () => {
-      const cur = current({ assistant: 100, assistantReasoning: 60, assistantAnswerTokens: 20, total: 100 })
-      const parts = billedParts(cur, null, { uncachedInputTokens: 100, outputTokens: 50, cacheReadTokens: 0, cacheWriteTokens: 0 }, { reasoning: 20, answers: 10 })
-      assert.deepEqual(values(parts), { system: 0, tools: 0, user: 0, inject: 0, skill: 0, toolCalls: 0, answers: 55, thinking: 95 })
+      const cur = current({assistant: 100, assistantReasoning: 60, assistantAnswerTokens: 20, total: 100})
+      const parts = billedParts(cur, null, {uncachedInputTokens: 100, outputTokens: 50, cacheReadTokens: 0, cacheWriteTokens: 0}, {reasoning: 20, answers: 10})
+      assert.deepEqual(values(parts), {system: 0, tools: 0, user: 0, inject: 0, skill: 0, toolCalls: 0, answers: 55, thinking: 95})
       assert.deepEqual(
         parts.map(p => p.value).reduce((a, b) => a + b, 0),
         150,
@@ -373,44 +364,44 @@ describe('categories', () => {
 
     test('reasoning and answers never exceed their source buckets: hostile shares clamp to the assistant and output remainders', () => {
       const reasoned = billedParts(
-        current({ assistant: 100, assistantReasoning: 200, total: 100 }),
+        current({assistant: 100, assistantReasoning: 200, total: 100}),
         null,
-        { uncachedInputTokens: 100, outputTokens: 10, cacheReadTokens: 0, cacheWriteTokens: 0 },
-        { reasoning: 999 },
+        {uncachedInputTokens: 100, outputTokens: 10, cacheReadTokens: 0, cacheWriteTokens: 0},
+        {reasoning: 999},
       )
-      assert.deepEqual(values(reasoned), { system: 0, tools: 0, user: 0, inject: 0, skill: 0, toolCalls: 0, answers: 0, thinking: 110 })
+      assert.deepEqual(values(reasoned), {system: 0, tools: 0, user: 0, inject: 0, skill: 0, toolCalls: 0, answers: 0, thinking: 110})
       const answered = billedParts(
-        current({ assistant: 100, assistantReasoning: 80, assistantAnswerTokens: 90, total: 100 }),
+        current({assistant: 100, assistantReasoning: 80, assistantAnswerTokens: 90, total: 100}),
         null,
-        { uncachedInputTokens: 100, outputTokens: 10, cacheReadTokens: 0, cacheWriteTokens: 0 },
-        { reasoning: 10, answers: 999 },
+        {uncachedInputTokens: 100, outputTokens: 10, cacheReadTokens: 0, cacheWriteTokens: 0},
+        {reasoning: 10, answers: 999},
       )
-      assert.deepEqual(values(answered), { system: 0, tools: 0, user: 0, inject: 0, skill: 0, toolCalls: 0, answers: 20, thinking: 90 })
+      assert.deepEqual(values(answered), {system: 0, tools: 0, user: 0, inject: 0, skill: 0, toolCalls: 0, answers: 20, thinking: 90})
     })
 
     test('generated reasoning and answers need no live subset, and a zero billed input still splits the output remainder', () => {
-      const cur = current({ assistant: 200, total: 200 })
-      const parts = billedParts(cur, null, { uncachedInputTokens: 200, outputTokens: 50, cacheReadTokens: 0, cacheWriteTokens: 0 }, { reasoning: 20 })
-      assert.deepEqual(values(parts), { system: 0, tools: 0, user: 0, inject: 0, skill: 0, toolCalls: 200, answers: 0, thinking: 50 })
-      const noInput = billedParts(current({ assistant: 100, total: 100 }), null, { uncachedInputTokens: 0, outputTokens: 25, cacheReadTokens: 0, cacheWriteTokens: 0 }, { reasoning: 10, answers: 5 })
-      assert.deepEqual(values(noInput), { system: 0, tools: 0, user: 0, inject: 0, skill: 0, toolCalls: 0, answers: 15, thinking: 10 })
+      const cur = current({assistant: 200, total: 200})
+      const parts = billedParts(cur, null, {uncachedInputTokens: 200, outputTokens: 50, cacheReadTokens: 0, cacheWriteTokens: 0}, {reasoning: 20})
+      assert.deepEqual(values(parts), {system: 0, tools: 0, user: 0, inject: 0, skill: 0, toolCalls: 200, answers: 0, thinking: 50})
+      const noInput = billedParts(current({assistant: 100, total: 100}), null, {uncachedInputTokens: 0, outputTokens: 25, cacheReadTokens: 0, cacheWriteTokens: 0}, {reasoning: 10, answers: 5})
+      assert.deepEqual(values(noInput), {system: 0, tools: 0, user: 0, inject: 0, skill: 0, toolCalls: 0, answers: 15, thinking: 10})
     })
 
     test('an all-zero composition leaves the billed input unattributed, and hostile buckets never yield negative parts', () => {
-      assert.deepEqual(values(billedParts(current(), null, USAGE)), { system: 0, tools: 0, user: 0, inject: 0, skill: 0, toolCalls: 60, answers: 0, thinking: 0 })
+      assert.deepEqual(values(billedParts(current(), null, USAGE)), {system: 0, tools: 0, user: 0, inject: 0, skill: 0, toolCalls: 60, answers: 0, thinking: 0})
       const hostile = billedParts(
-        current({ system: 100, assistantReasoning: -5, assistantAnswerTokens: -7, total: 100 }),
+        current({system: 100, assistantReasoning: -5, assistantAnswerTokens: -7, total: 100}),
         null,
-        { uncachedInputTokens: -10, outputTokens: -5, cacheReadTokens: 0, cacheWriteTokens: 0 },
-        { reasoning: -10, answers: -20 },
+        {uncachedInputTokens: -10, outputTokens: -5, cacheReadTokens: 0, cacheWriteTokens: 0},
+        {reasoning: -10, answers: -20},
       )
-      assert.deepEqual(values(hostile), { system: 0, tools: 0, user: 0, inject: 0, skill: 0, toolCalls: 0, answers: 0, thinking: 0 })
+      assert.deepEqual(values(hostile), {system: 0, tools: 0, user: 0, inject: 0, skill: 0, toolCalls: 0, answers: 0, thinking: 0})
     })
   })
 })
 
 describe('placement', () => {
-  function mountSpy(): { factory: () => () => void; mounted: () => number; disposed: () => number } {
+  function mountSpy(): {factory: () => () => void; mounted: () => number; disposed: () => number} {
     let mountedCount = 0
     let disposedCount = 0
     return {
@@ -430,7 +421,7 @@ describe('placement', () => {
       const settings = createContextSettings()
       const tab = mountSpy()
       const sidebar = mountSpy()
-      const dispose = watchPlacement(settings, { tab: tab.factory, sidebar: sidebar.factory })
+      const dispose = watchPlacement(settings, {tab: tab.factory, sidebar: sidebar.factory})
       assert.equal(tab.mounted(), 1)
       assert.equal(sidebar.mounted(), 1)
 
@@ -452,7 +443,7 @@ describe('placement', () => {
       const settings = createContextSettings()
       const tab = mountSpy()
       const sidebar = mountSpy()
-      const dispose = watchPlacement(settings, { tab: tab.factory, sidebar: sidebar.factory })
+      const dispose = watchPlacement(settings, {tab: tab.factory, sidebar: sidebar.factory})
 
       settings.set('defaultGranularity', 'turn')
       assert.equal(tab.mounted(), 1)
@@ -483,7 +474,7 @@ describe('placement', () => {
       settings.set('defaultPlacement', 'tab')
       const tab = mountSpy()
       const sidebar = mountSpy()
-      const dispose = watchPlacement(settings, { tab: tab.factory, sidebar: sidebar.factory })
+      const dispose = watchPlacement(settings, {tab: tab.factory, sidebar: sidebar.factory})
       assert.equal(tab.mounted(), 1)
       assert.equal(sidebar.mounted(), 0)
       dispose()
@@ -494,7 +485,7 @@ describe('placement', () => {
       again.set('defaultPlacement', 'sidebar')
       const tab2 = mountSpy()
       const sidebar2 = mountSpy()
-      const dispose2 = watchPlacement(again, { tab: tab2.factory, sidebar: sidebar2.factory })
+      const dispose2 = watchPlacement(again, {tab: tab2.factory, sidebar: sidebar2.factory})
       assert.equal(tab2.mounted(), 0)
       assert.equal(sidebar2.mounted(), 1)
       dispose2()
@@ -504,7 +495,7 @@ describe('placement', () => {
       const settings = createContextSettings()
       const tab = mountSpy()
       const sidebar = mountSpy()
-      const dispose = watchPlacement(settings, { tab: tab.factory, sidebar: sidebar.factory })
+      const dispose = watchPlacement(settings, {tab: tab.factory, sidebar: sidebar.factory})
       dispose()
       assert.equal(tab.disposed(), 1)
       assert.equal(sidebar.disposed(), 1)
@@ -517,7 +508,7 @@ describe('placement', () => {
 
     test('a disposerless mount is tolerated and still counted as mounted — later publishes never register a second copy', () => {
       const settings = createContextSettings()
-      const dispose = watchPlacement(settings, { tab: () => {}, sidebar: () => {} })
+      const dispose = watchPlacement(settings, {tab: () => {}, sidebar: () => {}})
       assert.doesNotThrow(() => {
         settings.set('defaultPlacement', 'tab')
       })
@@ -653,7 +644,7 @@ describe('commandPages', () => {
   })
 
   function record(over: Record<string, unknown> = {}): Record<string, unknown> {
-    return { seq: 1, time: 10, tool: 'bash', cmd: 'ls', start: 9, status: 'completed', err: false, ...over }
+    return {seq: 1, time: 10, tool: 'bash', cmd: 'ls', start: 9, status: 'completed', err: false, ...over}
   }
 
   describe('commandPageOf', () => {
@@ -751,21 +742,21 @@ describe('commandPages', () => {
           }),
           null,
           42,
-          record({ cmd: undefined }),
-          record({ status: 'exploded' }),
-          record({ err: 'no' }),
-          record({ seq: '1' }),
-          record({ time: null }),
-          record({ start: 'x' }),
-          record({ tool: 7 }),
-          record({ seq: 2 }),
+          record({cmd: undefined}),
+          record({status: 'exploded'}),
+          record({err: 'no'}),
+          record({seq: '1'}),
+          record({time: null}),
+          record({start: 'x'}),
+          record({tool: 7}),
+          record({seq: 2}),
         ],
         atStart: true,
         total: 11,
       })
       assert.deepEqual(page?.commands, [
-        { seq: 1, time: 10, tool: 'bash', cmd: 'ls', start: 9, status: 'completed', err: false },
-        { seq: 2, time: 10, tool: 'bash', cmd: 'ls', start: 9, status: 'completed', err: false },
+        {seq: 1, time: 10, tool: 'bash', cmd: 'ls', start: 9, status: 'completed', err: false},
+        {seq: 2, time: 10, tool: 'bash', cmd: 'ls', start: 9, status: 'completed', err: false},
       ])
       assert.equal(page?.total, 11, 'the page total counts the log, not the readable entries')
     })
@@ -775,12 +766,12 @@ describe('commandPages', () => {
         null,
         42,
         {},
-        { atStart: true, commands: [] },
-        { atStart: 'yes', commands: [], total: 0 },
-        { atStart: true, commands: {}, total: 0 },
-        { atStart: true, commands: [], total: -1 },
-        { atStart: true, commands: [], total: Number.NaN },
-        { atStart: true, commands: [], total: '3' },
+        {atStart: true, commands: []},
+        {atStart: 'yes', commands: [], total: 0},
+        {atStart: true, commands: {}, total: 0},
+        {atStart: true, commands: [], total: -1},
+        {atStart: true, commands: [], total: Number.NaN},
+        {atStart: true, commands: [], total: '3'},
       ])
         assert.equal(commandPageOf(value), null, `rejected ${JSON.stringify(value)}`)
     })
@@ -792,7 +783,7 @@ describe('commandPages', () => {
     })
 
     test('posts the read and re-proves the reply', async () => {
-      const fetchMock = vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ ok: true, value: { commands: [record()], atStart: true, total: 1 } }) }))
+      const fetchMock = vi.fn(async () => ({ok: true, status: 200, json: async () => ({ok: true, value: {commands: [record()], atStart: true, total: 1}})}))
       vi.stubGlobal('fetch', fetchMock)
       const pager = makeCommandPager('s1', 7)
       assert.ok(pager !== undefined)
@@ -805,21 +796,21 @@ describe('commandPages', () => {
       const [route, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
       assert.equal(route, COMMANDS_ROUTE)
       assert.equal(init.method, 'POST')
-      assert.deepEqual(JSON.parse(init.body as string), { sessionId: 's1', beforeSeq: 12, limit: 7 })
+      assert.deepEqual(JSON.parse(init.body as string), {sessionId: 's1', beforeSeq: 12, limit: 7})
     })
 
     test('the page size stays a host policy unless one is given', async () => {
-      const fetchMock = vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ ok: true, value: { commands: [record()], atStart: true, total: 1 } }) }))
+      const fetchMock = vi.fn(async () => ({ok: true, status: 200, json: async () => ({ok: true, value: {commands: [record()], atStart: true, total: 1}})}))
       vi.stubGlobal('fetch', fetchMock)
       const pager = makeCommandPager('s1')
       assert.ok(pager !== undefined)
       await pager(3)
       const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
-      assert.deepEqual(JSON.parse(init.body as string), { sessionId: 's1', beforeSeq: 3 })
+      assert.deepEqual(JSON.parse(init.body as string), {sessionId: 's1', beforeSeq: 3})
     })
 
     test("the route's null answer stays null", async () => {
-      vi.stubGlobal('fetch', async () => ({ ok: true, status: 200, json: async () => ({ ok: true, value: null }) }))
+      vi.stubGlobal('fetch', async () => ({ok: true, status: 200, json: async () => ({ok: true, value: null})}))
       const pager = makeCommandPager('s1')
       assert.ok(pager !== undefined)
       assert.equal(await pager(0), null)
@@ -827,10 +818,10 @@ describe('commandPages', () => {
 
     test('every transport or shape failure rejects', async () => {
       const cases: unknown[] = [
-        { ok: false, status: 502, json: async () => ({ ok: true, value: null }) },
-        { ok: true, status: 200, json: async () => null },
-        { ok: true, status: 200, json: async () => ({ ok: false }) },
-        { ok: true, status: 200, json: async () => ({ ok: true, value: { atStart: true, commands: [], total: 'x' } }) },
+        {ok: false, status: 502, json: async () => ({ok: true, value: null})},
+        {ok: true, status: 200, json: async () => null},
+        {ok: true, status: 200, json: async () => ({ok: false})},
+        {ok: true, status: 200, json: async () => ({ok: true, value: {atStart: true, commands: [], total: 'x'}})},
       ]
       const pager = makeCommandPager('s1')
       assert.ok(pager !== undefined)

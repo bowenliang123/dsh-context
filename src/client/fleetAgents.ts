@@ -1,9 +1,9 @@
-import type { FleetMemberInfo } from '../shared/types'
-import { LEAD_HUE, familyHue, type AgentNode } from './agentTree'
-import { NEUTRAL_HUE, UNKNOWN_PARTY, avatarLabelsOf, avatarNameOf, nameOfParty, type CommsAgent, type CommsRole } from './commsModel'
-import type { CommsRow } from './fleetDetail'
-import type { FleetTeam } from './fleetTeam'
-import type { ViewKit } from './viewkit'
+import type {FleetMemberInfo} from '../shared/types'
+import {LEAD_HUE, familyHue, type AgentNode} from './agentTree'
+import {NEUTRAL_HUE, UNKNOWN_PARTY, avatarLabelsOf, avatarNameOf, nameOfParty, type CommsAgent, type CommsRole} from './commsModel'
+import type {CommsRow} from './fleetDetail'
+import type {FleetTeam} from './fleetTeam'
+import type {ViewKit} from './viewkit'
 
 export function attestedNamesOf(rows: readonly CommsRow[]): Map<string, string> {
   const names = new Map<string, string>()
@@ -23,7 +23,7 @@ export function commsAgentsOf(
   const map = new Map<string, CommsAgent>()
   const info = new Map((roster ?? []).map(entry => [entry.name, entry]))
   const members = team?.members ?? []
-  const memberAt = new Map(members.map((member, index) => [member.id, { member, index }]))
+  const memberAt = new Map(members.map((member, index) => [member.id, {member, index}]))
   for (const node of nodes) {
     const entry = memberAt.get(node.id)
     if (entry === undefined) {
@@ -36,7 +36,7 @@ export function commsAgentsOf(
         role,
         self: node.isCurrent,
         hue: role === 'lead' || node.isCurrent ? LEAD_HUE : familyHue(node.family),
-        ...(name !== undefined && node.label !== shown ? { description: node.label } : {}),
+        ...(name !== undefined && node.label !== shown ? {description: node.label} : {}),
       })
       continue
     }
@@ -49,7 +49,7 @@ export function commsAgentsOf(
       role,
       self: node.isCurrent,
       hue: role === 'lead' ? LEAD_HUE : familyHue(entry.index),
-      ...(description !== '' && description !== shown ? { description } : {}),
+      ...(description !== '' && description !== shown ? {description} : {}),
     })
   }
   for (const [index, member] of members.entries()) {
@@ -62,7 +62,7 @@ export function commsAgentsOf(
       role,
       self: false,
       hue: role === 'lead' ? LEAD_HUE : familyHue(index),
-      ...(description !== undefined && description !== '' ? { description } : {}),
+      ...(description !== undefined && description !== '' ? {description} : {}),
     })
   }
   const labels = avatarLabelsOf(map.values())
@@ -76,12 +76,12 @@ function shortIdOf(id: string): string {
 
 export function fallbackAgentOf(party: string, titles: ReadonlyMap<string, string>, attested: ReadonlyMap<string, string>, t: ViewKit['t']): CommsAgent {
   const named = nameOfParty(party)
-  if (named !== undefined) return { id: party, name: named, role: 'other', self: false, hue: NEUTRAL_HUE }
+  if (named !== undefined) return {id: party, name: named, role: 'other', self: false, hue: NEUTRAL_HUE}
   const known = attested.get(party)
-  if (known !== undefined) return { id: party, name: known, role: 'other', self: false, hue: NEUTRAL_HUE }
+  if (known !== undefined) return {id: party, name: known, role: 'other', self: false, hue: NEUTRAL_HUE}
   const title = titles.get(party)
-  if (title !== undefined) return { id: party, name: title, role: 'other', self: false, hue: NEUTRAL_HUE, description: party }
-  return { id: party, name: party === UNKNOWN_PARTY ? t('fleet.comms.unknown') : t('fleet.comms.agentId', { id: shortIdOf(party) }), role: 'other', self: false, hue: NEUTRAL_HUE }
+  if (title !== undefined) return {id: party, name: title, role: 'other', self: false, hue: NEUTRAL_HUE, description: party}
+  return {id: party, name: party === UNKNOWN_PARTY ? t('fleet.comms.unknown') : t('fleet.comms.agentId', {id: shortIdOf(party)}), role: 'other', self: false, hue: NEUTRAL_HUE}
 }
 
 export function agentResolverOf(agents: ReadonlyMap<string, CommsAgent>, titles: ReadonlyMap<string, string>, attested: ReadonlyMap<string, string>, t: ViewKit['t']): (party: string) => CommsAgent {

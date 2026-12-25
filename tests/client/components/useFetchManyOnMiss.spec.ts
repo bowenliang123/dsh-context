@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 import assert from 'node:assert/strict'
-import { act, createElement as h } from 'react'
-import { afterEach, describe, test, vi } from 'vitest'
-import type { FetchMissState } from '../../../src/client/components/fetchOnMiss'
-import { useFetchManyOnMiss } from '../../../src/client/components/useFetchManyOnMiss'
-import { click, mount, query, until } from '../helpers/kit'
+import {act, createElement as h} from 'react'
+import {afterEach, describe, test, vi} from 'vitest'
+import type {FetchMissState} from '../../../src/client/components/fetchOnMiss'
+import {useFetchManyOnMiss} from '../../../src/client/components/useFetchManyOnMiss'
+import {click, mount, query, until} from '../helpers/kit'
 
 interface Snapshot {
   values: Map<number, string>
@@ -22,7 +22,7 @@ interface HarnessProps {
 function Harness(props: HarnessProps) {
   const value = useFetchManyOnMiss(props.keys, props.fetcher, 'test fetch failed', props.scope)
   props.on(value)
-  return h('button', { type: 'button', onClick: value.retry }, 'retry')
+  return h('button', {type: 'button', onClick: value.retry}, 'retry')
 }
 
 function deferred<T>() {
@@ -32,7 +32,7 @@ function deferred<T>() {
     resolve = res
     reject = rej
   })
-  return { promise, resolve, reject }
+  return {promise, resolve, reject}
 }
 
 afterEach(() => {
@@ -51,7 +51,7 @@ describe('useFetchManyOnMiss', () => {
       .mockImplementationOnce(() => Promise.resolve(null))
       .mockImplementationOnce(() => Promise.resolve('two'))
       .mockImplementationOnce(() => Promise.resolve('one'))
-    const m = await mount(h(Harness, { keys: [1, 2], fetcher, on }))
+    const m = await mount(h(Harness, {keys: [1, 2], fetcher, on}))
     await until(() => current?.values.size === 1, 'successful value is stored')
     assert.equal(current?.state, 'absent')
     await click(query(m.container, 'button'))
@@ -73,7 +73,7 @@ describe('useFetchManyOnMiss', () => {
     }
     const second = vi.fn().mockRejectedValueOnce(new Error('missing')).mockRejectedValueOnce(new Error('missing again')).mockResolvedValue('two')
     const fetcher = vi.fn((key: number) => (key === 1 ? Promise.resolve('one') : (second() as Promise<string>)))
-    const m = await mount(h(Harness, { keys: [1, 2], fetcher, on }))
+    const m = await mount(h(Harness, {keys: [1, 2], fetcher, on}))
     await act(async () => {
       await vi.advanceTimersByTimeAsync(0)
     })
@@ -95,7 +95,7 @@ describe('useFetchManyOnMiss', () => {
       current = value
     }
     const fetcher = vi.fn(() => Promise.reject(new Error('offline')))
-    const m = await mount(h(Harness, { keys: [1], fetcher, on }))
+    const m = await mount(h(Harness, {keys: [1], fetcher, on}))
     await act(async () => {
       await vi.advanceTimersByTimeAsync(7000)
     })
@@ -116,8 +116,8 @@ describe('useFetchManyOnMiss', () => {
     }
     const first = deferred<string>()
     const second = deferred<string>()
-    const m = await mount(h(Harness, { keys: [1], fetcher: () => first.promise, scope: 'a', on }))
-    await m.update(h(Harness, { keys: [1], fetcher: () => second.promise, scope: 'b', on }))
+    const m = await mount(h(Harness, {keys: [1], fetcher: () => first.promise, scope: 'a', on}))
+    await m.update(h(Harness, {keys: [1], fetcher: () => second.promise, scope: 'b', on}))
     first.resolve('stale')
     await act(async () => {})
     assert.equal(current?.values.has(1), false)
@@ -132,18 +132,18 @@ describe('useFetchManyOnMiss', () => {
       current = value
     }
     const fetcher = vi.fn((key: number) => Promise.resolve(String(key)))
-    const m = await mount(h(Harness, { keys: [], on }))
+    const m = await mount(h(Harness, {keys: [], on}))
     assert.equal(current?.state, 'idle')
-    const keys = Array.from({ length: 33 }, (_, index) => index + 1)
-    await m.update(h(Harness, { keys, fetcher, on }))
+    const keys = Array.from({length: 33}, (_, index) => index + 1)
+    await m.update(h(Harness, {keys, fetcher, on}))
     await until(() => current?.values.size === 33, 'all required values are retained')
-    await m.update(h(Harness, { keys: [33, 34], fetcher, on }))
+    await m.update(h(Harness, {keys: [33, 34], fetcher, on}))
     await until(() => current?.values.has(34) === true, 'new key is loaded')
     assert.equal(current?.values.size, 32)
     assert.equal(current?.values.has(1), false)
     assert.equal(current?.values.has(33), true)
     assert.equal(current?.values.has(34), true)
-    await m.update(h(Harness, { keys: [], fetcher, on }))
+    await m.update(h(Harness, {keys: [], fetcher, on}))
     assert.equal(current?.values.size, 32)
     assert.equal(current?.state, 'idle')
     await m.unmount()
@@ -156,7 +156,7 @@ describe('useFetchManyOnMiss', () => {
       current = value
     }
     const fetcher = vi.fn((key: number) => Promise.resolve(String(key)))
-    const m = await mount(h(Harness, { keys: [1], fetcher, on }))
+    const m = await mount(h(Harness, {keys: [1], fetcher, on}))
     await act(async () => {
       await vi.advanceTimersByTimeAsync(0)
     })

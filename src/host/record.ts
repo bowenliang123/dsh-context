@@ -1,1 +1,1 @@
-export { asPlainObject as asRecord } from '../shared/decode'
+export {asPlainObject as asRecord} from '../shared/decode'

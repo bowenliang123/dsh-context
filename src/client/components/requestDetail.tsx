@@ -1,14 +1,14 @@
-import { memo, type ComponentType, type MouseEvent, type ReactElement, type ReactNode } from 'react'
-import type { StepBrief } from '../../shared/brief'
-import { plausibleTpsOf } from '../../shared/tps'
-import type { ContextEventRecord, RequestRecord, SurfaceNode } from '../../shared/types'
-import { blockSummaryOf, callNamesOf, callSummaryOf } from '../callSummary'
-import { partsOf, CATS } from '../categories'
-import { cacheHitPercent } from '../format'
-import { formLabelOf } from '../labels'
-import type { ConversationNodeLike } from '../services'
-import type { ViewKit } from '../viewkit'
-import type { StackedBarProps, LegendProps } from './stackedBar'
+import {memo, type ComponentType, type MouseEvent, type ReactElement, type ReactNode} from 'react'
+import type {StepBrief} from '../../shared/brief'
+import {plausibleTpsOf} from '../../shared/tps'
+import type {ContextEventRecord, RequestRecord, SurfaceNode} from '../../shared/types'
+import {blockSummaryOf, callNamesOf, callSummaryOf} from '../callSummary'
+import {partsOf, CATS} from '../categories'
+import {cacheHitPercent} from '../format'
+import {formLabelOf} from '../labels'
+import type {ConversationNodeLike} from '../services'
+import type {ViewKit} from '../viewkit'
+import type {StackedBarProps, LegendProps} from './stackedBar'
 
 export interface RequestDetailProps {
   request: RequestRecord | null
@@ -24,9 +24,9 @@ export interface RequestDetailProps {
 }
 
 export function makeRequestDetail(kit: ViewKit, StackedBar: (props: StackedBarProps) => ReactElement, Legend: (props: LegendProps) => ReactElement): ComponentType<RequestDetailProps> {
-  const { t, fmt, fmtDuration, fmtTime, eventLabel, eventAt } = kit
+  const {t, fmt, fmtDuration, fmtTime, eventLabel, eventAt} = kit
 
-  function BriefRow(props: { tag: string; tagTip: string; node?: SurfaceNode; isResponse: boolean; onLocate?: (node: SurfaceNode, isResponse: boolean) => void; children: ReactNode }): ReactElement {
+  function BriefRow(props: {tag: string; tagTip: string; node?: SurfaceNode; isResponse: boolean; onLocate?: (node: SurfaceNode, isResponse: boolean) => void; children: ReactNode}): ReactElement {
     const inner = (
       <>
         <span className="lc-brief-tag group/tip">
@@ -51,26 +51,26 @@ export function makeRequestDetail(kit: ViewKit, StackedBar: (props: StackedBarPr
     )
   }
 
-  function chipParts(n: SurfaceNode, conv: ConversationNodeLike | undefined, workspace?: string): { tag: string | null; text: string } {
+  function chipParts(n: SurfaceNode, conv: ConversationNodeLike | undefined, workspace?: string): {tag: string | null; text: string} {
     if (n.cat === 'tool') {
       const summary = callSummaryOf(conv, workspace)
-      if (n.tool !== undefined) return { tag: n.tool, text: summary ?? '' }
-      return { tag: null, text: summary ?? t('node.toolResult') }
+      if (n.tool !== undefined) return {tag: n.tool, text: summary ?? ''}
+      return {tag: null, text: summary ?? t('node.toolResult')}
     }
     if (n.cat === 'skill') {
-      return { tag: n.skill !== undefined ? t('node.skillTag', { name: n.skill }) : formLabelOf(t, n.form), text: n.text ?? callSummaryOf(conv, workspace) ?? '' }
+      return {tag: n.skill !== undefined ? t('node.skillTag', {name: n.skill}) : formLabelOf(t, n.form), text: n.text ?? callSummaryOf(conv, workspace) ?? ''}
     }
     if (n.cat === 'assistant') {
       const names = n.calls !== undefined && n.calls.length > 0 ? n.calls : callNamesOf(conv)
       const own = n.text !== undefined && n.text !== '' ? n.text : (blockSummaryOf(conv, workspace) ?? '')
-      return { tag: names.length > 0 ? names.join(' › ') : null, text: own !== '' ? own : names.length > 0 ? '' : t('node.empty') }
+      return {tag: names.length > 0 ? names.join(' › ') : null, text: own !== '' ? own : names.length > 0 ? '' : t('node.empty')}
     }
     if (n.cat === 'inject') {
       const text = n.text !== undefined && n.text !== '' ? (n.form === 'snapshot' ? t('node.snapshot') + n.text : n.text) : ''
-      return { tag: formLabelOf(t, n.form), text }
+      return {tag: formLabelOf(t, n.form), text}
     }
     const imgs = n.imgs ?? 0
-    return { tag: imgs > 0 ? t('attach.image') + (imgs > 1 ? ` ×${String(imgs)}` : '') : null, text: n.text ?? '' }
+    return {tag: imgs > 0 ? t('attach.image') + (imgs > 1 ? ` ×${String(imgs)}` : '') : null, text: n.text ?? ''}
   }
 
   function factTitle(tag: string | null, text: string): string {
@@ -83,7 +83,7 @@ export function makeRequestDetail(kit: ViewKit, StackedBar: (props: StackedBarPr
     onLocate?: (node: SurfaceNode, isResponse: boolean) => void
     workspace?: string
   }): ReactElement {
-    const { opener, inputs, response } = props.brief ?? { inputs: [] }
+    const {opener, inputs, response} = props.brief ?? {inputs: []}
     const convOf = props.convOf ?? (() => {})
     const hint = props.onLocate !== undefined ? ` — ${t('brief.locate')}` : ''
     const locateChip =
@@ -95,7 +95,7 @@ export function makeRequestDetail(kit: ViewKit, StackedBar: (props: StackedBarPr
           }
     const MAX_CHIPS = 3
     const nodeChip = (n: SurfaceNode, onClick?: (e?: MouseEvent) => void, grow = false): ReactElement => {
-      const { tag, text } = chipParts(n, convOf(n.seq), props.workspace)
+      const {tag, text} = chipParts(n, convOf(n.seq), props.workspace)
       return (
         <span
           key={n.seq}
@@ -126,7 +126,7 @@ export function makeRequestDetail(kit: ViewKit, StackedBar: (props: StackedBarPr
           {inputs.length > 0 ? (
             <>
               {inputs.slice(0, MAX_CHIPS).map(n => nodeChip(n, locateChip?.(n)))}
-              {inputs.length > MAX_CHIPS ? <span className="lc-brief-more">{t('brief.more', { n: inputs.length - MAX_CHIPS })}</span> : null}
+              {inputs.length > MAX_CHIPS ? <span className="lc-brief-more">{t('brief.more', {n: inputs.length - MAX_CHIPS})}</span> : null}
             </>
           ) : (
             <span className="lc-brief-empty">{t('brief.noInputs')}</span>
@@ -148,7 +148,7 @@ export function makeRequestDetail(kit: ViewKit, StackedBar: (props: StackedBarPr
     const tps = plausibleTpsOf(req.tps)
     const activeMs = req.activeMs
     const isTurn = req.stepCount !== undefined && req.stepCount > 1
-    const head = isTurn ? t('detail.turn', { t: req.turn ?? 0, n: req.stepCount ?? 0 }) : t('detail.step', { t: req.turn ?? 0, s: req.step ?? 0, n: props.stepsOf?.(req.turn) ?? 1 })
+    const head = isTurn ? t('detail.turn', {t: req.turn ?? 0, n: req.stepCount ?? 0}) : t('detail.step', {t: req.turn ?? 0, s: req.step ?? 0, n: props.stepsOf?.(req.turn) ?? 1})
     const marker = props.marker ?? null
     const markerAt = marker !== null ? eventAt(marker) : null
     const delta = props.prev !== undefined
@@ -156,8 +156,8 @@ export function makeRequestDetail(kit: ViewKit, StackedBar: (props: StackedBarPr
     const deltas = CATS.map(c => (delta ? (req[c.key] || 0) - (prev !== null ? prev[c.key] || 0 : 0) : 0))
     let net = 0
     if (delta) for (const d of deltas) net += d
-    const parts = delta ? CATS.map((c, i) => ({ key: c.key, color: c.color, value: Math.abs(deltas[i]) })) : partsOf(req)
-    const legendParts = delta ? parts.map((p, i) => ({ ...p, raw: deltas[i] })) : parts
+    const parts = delta ? CATS.map((c, i) => ({key: c.key, color: c.color, value: Math.abs(deltas[i])})) : partsOf(req)
+    const legendParts = delta ? parts.map((p, i) => ({...p, raw: deltas[i]})) : parts
     return (
       <div className="lc-detail">
         <div className="lc-detail-head">
@@ -168,21 +168,21 @@ export function makeRequestDetail(kit: ViewKit, StackedBar: (props: StackedBarPr
           <span className="lc-detail-time">{fmtTime(req.time)}</span>
           <span className="lc-detail-metrics">
             {delta ? (
-              <span className={`lc-detail-metric${net > 0 ? ' lc-detail-metric-up' : net < 0 ? ' lc-detail-metric-down' : ''}`}>{t('tip.delta', { n: (net > 0 ? '+' : '') + fmt(net) })}</span>
+              <span className={`lc-detail-metric${net > 0 ? ' lc-detail-metric-up' : net < 0 ? ' lc-detail-metric-down' : ''}`}>{t('tip.delta', {n: (net > 0 ? '+' : '') + fmt(net)})}</span>
             ) : null}
-            {!delta && req.prompt !== undefined ? <span className="lc-detail-metric">{t('detail.actual', { n: fmt(req.prompt) })}</span> : null}
-            {!delta && req.output !== undefined ? <span className="lc-detail-metric">{t('detail.output', { n: fmt(req.output) })}</span> : null}
+            {!delta && req.prompt !== undefined ? <span className="lc-detail-metric">{t('detail.actual', {n: fmt(req.prompt)})}</span> : null}
+            {!delta && req.output !== undefined ? <span className="lc-detail-metric">{t('detail.output', {n: fmt(req.output)})}</span> : null}
             {!delta && req.prompt !== undefined && req.cacheRead !== undefined ? (
-              <span className="lc-detail-metric">{t('detail.cache', { n: cacheHitPercent(req.cacheRead, req.prompt) ?? '—' })}</span>
+              <span className="lc-detail-metric">{t('detail.cache', {n: cacheHitPercent(req.cacheRead, req.prompt) ?? '—'})}</span>
             ) : null}
             {!delta && tps !== null ? (
               <span className="lc-detail-metric" title={t('detail.tpsTip')}>
-                {t('detail.tps', { n: tps.toFixed(1) })}
+                {t('detail.tps', {n: tps.toFixed(1)})}
               </span>
             ) : null}
             {!delta && !isTurn && activeMs !== undefined && activeMs > 0 ? (
               <span className="lc-detail-metric" title={t('detail.durationTip')}>
-                {t('tip.duration', { n: fmtDuration(activeMs) })}
+                {t('tip.duration', {n: fmtDuration(activeMs)})}
               </span>
             ) : null}
           </span>

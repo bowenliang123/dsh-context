@@ -1,9 +1,9 @@
-import type { Worker } from 'node:worker_threads'
-import type { SessionEvent } from '@deepseek-ai/dsh-session'
-import type { Config } from '../../../src/host/config'
-import { createFoldPool, startFoldWorkerChannel, type FoldedOverview, type FoldPool, type FoldPort } from '../../../src/host/foldWorker'
+import type {Worker} from 'node:worker_threads'
+import type {SessionEvent} from '@deepseek-ai/dsh-session'
+import type {Config} from '../../../src/host/config'
+import {createFoldPool, startFoldWorkerChannel, type FoldedOverview, type FoldPool, type FoldPort} from '../../../src/host/foldWorker'
 
-export type { FoldedOverview, FoldPool }
+export type {FoldedOverview, FoldPool}
 
 export interface FakeWorker {
   on(event: string, handler: (...args: unknown[]) => void): unknown
@@ -49,7 +49,7 @@ function foldPortPair(): [FoldPort, FoldPort, (message: unknown) => void, Map<st
   ]
 }
 
-export function inProcessPool(overrides: { terminate?: () => Promise<number> } = {}): FoldPool & { worker: FakeWorker; sendToWorker(message: unknown): void; dispose(): void } {
+export function inProcessPool(overrides: {terminate?: () => Promise<number>} = {}): FoldPool & {worker: FakeWorker; sendToWorker(message: unknown): void; dispose(): void} {
   const [client, workerSide, inject, clientEvents] = foldPortPair()
   startFoldWorkerChannel(workerSide)
   const fakeWorker = {
@@ -62,7 +62,7 @@ export function inProcessPool(overrides: { terminate?: () => Promise<number> } =
       for (const handler of clientEvents.get(event) ?? []) handler(args.length > 1 ? args : args[0])
     },
   }
-  const pool = createFoldPool(() => fakeWorker as unknown as Worker) as FoldPool & { worker: FakeWorker; sendToWorker(message: unknown): void; dispose(): void }
+  const pool = createFoldPool(() => fakeWorker as unknown as Worker) as FoldPool & {worker: FakeWorker; sendToWorker(message: unknown): void; dispose(): void}
   pool.worker = fakeWorker
   pool.sendToWorker = (message: unknown) => {
     inject(message)

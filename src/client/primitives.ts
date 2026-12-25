@@ -1,6 +1,6 @@
 import * as primitives from '@deepseek-ai/dsh-client-ui-primitives'
-import type { IconProps } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { ReactElement } from 'react'
+import type {IconProps} from '@deepseek-ai/dsh-client-ui-primitives'
+import type {ReactElement} from 'react'
 
 export type IconComponent = (props: IconProps) => ReactElement | null
 

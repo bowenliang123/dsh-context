@@ -1,6 +1,6 @@
-import { useEffect } from 'react'
-import { WATCH_ROUTE } from './apiRoutes'
-import { postRouteAction } from './route'
+import {useEffect} from 'react'
+import {WATCH_ROUTE} from './apiRoutes'
+import {postRouteAction} from './route'
 
 export type ShadowWatchKind = 'detail' | 'recent'
 
@@ -18,7 +18,7 @@ const watches = new Map<string, WatchState>()
 const noop = (): void => {}
 
 function beat(sessionId: string, state: WatchState): void {
-  void postRouteAction(WATCH_ROUTE, { sessionId, detail: state.detail > 0, recent: state.recent > 0 })
+  void postRouteAction(WATCH_ROUTE, {sessionId, detail: state.detail > 0, recent: state.recent > 0})
 }
 
 function startTimer(sessionId: string, state: WatchState): void {
@@ -46,7 +46,7 @@ function onVisibility(sessionId: string, state: WatchState): void {
 function watcherOf(sessionId: string): WatchState {
   const existing = watches.get(sessionId)
   if (existing !== undefined) return existing
-  const next: WatchState = { detail: 0, recent: 0, timer: null, onVisibility: noop }
+  const next: WatchState = {detail: 0, recent: 0, timer: null, onVisibility: noop}
   next.onVisibility = () => {
     onVisibility(sessionId, next)
   }

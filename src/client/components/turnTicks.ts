@@ -1,5 +1,5 @@
-import type { RequestRecord } from '../../shared/types'
-import { turnStepsOf } from './timelineModel'
+import type {RequestRecord} from '../../shared/types'
+import {turnStepsOf} from './timelineModel'
 
 export interface TurnTick {
   turn: number
@@ -21,7 +21,7 @@ export function turnTicksOf(ends: ReadonlyMap<number, number>, requests: readonl
     const [turn, at] = ordered[i]
     const leftPct = (at / total) * 100
     if (leftPct > lastPct && leftPct < 100) {
-      ticks.push({ turn, steps: stepsOf(turn), leftPct })
+      ticks.push({turn, steps: stepsOf(turn), leftPct})
       lastPct = leftPct
     }
   }

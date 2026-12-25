@@ -1,10 +1,10 @@
-import { type ReactElement } from 'react'
-import type { ViewKit } from '../viewkit'
-import { SkeletonBar } from './skeleton'
+import {type ReactElement} from 'react'
+import type {ViewKit} from '../viewkit'
+import {SkeletonBar} from './skeleton'
 
-export function makeDetailNote(kit: ViewKit): (props: { state: 'loading' | 'failed'; onRetry?: () => void; className?: string }) => ReactElement {
-  const { t } = kit
-  return function DetailNote(props: { state: 'loading' | 'failed'; onRetry?: () => void; className?: string }): ReactElement {
+export function makeDetailNote(kit: ViewKit): (props: {state: 'loading' | 'failed'; onRetry?: () => void; className?: string}) => ReactElement {
+  const {t} = kit
+  return function DetailNote(props: {state: 'loading' | 'failed'; onRetry?: () => void; className?: string}): ReactElement {
     const cls = props.className ?? 'lc-empty'
     if (props.state === 'loading') {
       return (

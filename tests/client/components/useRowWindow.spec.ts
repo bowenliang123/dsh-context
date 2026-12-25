@@ -1,37 +1,37 @@
 // @vitest-environment jsdom
 import assert from 'node:assert/strict'
-import { act, createElement as h, useRef, type ReactElement } from 'react'
-import { describe, test, vi } from 'vitest'
-import { assembleCached, cachedByData } from '../../../src/client/components/derivedCache'
-import { useConversationSurface, type ConversationSurfaceKind } from '../../../src/client/components/useConversationSurface'
-import { useElementSize, useScrollMetrics } from '../../../src/client/components/useElementMetrics'
-import { useLazyMount } from '../../../src/client/components/useLazyMount'
-import { remoteStateOf } from '../../../src/client/components/useRemoteState'
-import { ROW_WINDOW_OVERSCAN, rowWindowFor, type SurfaceWindow, type SurfaceWindowOptions } from '../../../src/client/components/useRowWindow'
-import { type ContextHeaders } from '../../../src/shared/types'
-import { assertElementAttribute, ControlledResizeObserver, assertElementCount, assertElementMissing, mount, query, queryAll, until } from '../helpers/kit'
-import { restoreLayout, stubClientSizes, stubListRect } from '../helpers/layout'
-import { timeline } from './contextViewHarness'
-import { estimateAt, numbers, pinBox, pinListAt, Probe, scrollBy, sizeOf } from './useRowWindowHarness'
+import {act, createElement as h, useRef, type ReactElement} from 'react'
+import {describe, test, vi} from 'vitest'
+import {assembleCached, cachedByData} from '../../../src/client/components/derivedCache'
+import {useConversationSurface, type ConversationSurfaceKind} from '../../../src/client/components/useConversationSurface'
+import {useElementSize, useScrollMetrics} from '../../../src/client/components/useElementMetrics'
+import {useLazyMount} from '../../../src/client/components/useLazyMount'
+import {remoteStateOf} from '../../../src/client/components/useRemoteState'
+import {ROW_WINDOW_OVERSCAN, rowWindowFor, type SurfaceWindow, type SurfaceWindowOptions} from '../../../src/client/components/useRowWindow'
+import {type ContextHeaders} from '../../../src/shared/types'
+import {assertElementAttribute, ControlledResizeObserver, assertElementCount, assertElementMissing, mount, query, queryAll, until} from '../helpers/kit'
+import {restoreLayout, stubClientSizes, stubListRect} from '../helpers/layout'
+import {timeline} from './contextViewHarness'
+import {estimateAt, numbers, pinBox, pinListAt, Probe, scrollBy, sizeOf} from './useRowWindowHarness'
 
 describe('useRowWindow', () => {
   describe('rowWindowFor', () => {
     test('covers the viewport with an overscan on both sides', () => {
-      assert.deepEqual(rowWindowFor(0, 100, 20, 50), { from: 0, to: 5 + ROW_WINDOW_OVERSCAN })
-      assert.deepEqual(rowWindowFor(200, 100, 20, 50), { from: 10 - ROW_WINDOW_OVERSCAN, to: 15 + ROW_WINDOW_OVERSCAN })
-      assert.deepEqual(rowWindowFor(10_000, 100, 20, 50), { from: 49, to: 49 })
+      assert.deepEqual(rowWindowFor(0, 100, 20, 50), {from: 0, to: 5 + ROW_WINDOW_OVERSCAN})
+      assert.deepEqual(rowWindowFor(200, 100, 20, 50), {from: 10 - ROW_WINDOW_OVERSCAN, to: 15 + ROW_WINDOW_OVERSCAN})
+      assert.deepEqual(rowWindowFor(10_000, 100, 20, 50), {from: 49, to: 49})
     })
 
     test('falls back to the whole list when unmeasured or empty', () => {
-      assert.deepEqual(rowWindowFor(0, 0, 20, 30), { from: 0, to: 29 })
-      assert.deepEqual(rowWindowFor(0, 100, 0, 30), { from: 0, to: 29 })
-      assert.deepEqual(rowWindowFor(0, 100, 20, 0), { from: 0, to: 0 })
+      assert.deepEqual(rowWindowFor(0, 0, 20, 30), {from: 0, to: 29})
+      assert.deepEqual(rowWindowFor(0, 100, 0, 30), {from: 0, to: 29})
+      assert.deepEqual(rowWindowFor(0, 100, 20, 0), {from: 0, to: 0})
     })
   })
 
   describe('useSurfaceWindow — estimated windows', () => {
     test('bounds a large list by the viewport plus overscan, with pads that close the scroll height', async () => {
-      const m = await mount(h(Probe, { count: 50, options: { estimateSize: estimateAt(20), overscan: 80, hysteresis: 0 } }))
+      const m = await mount(h(Probe, {count: 50, options: {estimateSize: estimateAt(20), overscan: 80, hysteresis: 0}}))
       try {
         const el = query(m.container, 'div')
         const seeded = numbers(el)
@@ -39,10 +39,10 @@ describe('useRowWindow', () => {
         sizeOf(el, 100)
         await scrollBy(el, 0)
         assert.equal(el.dataset.enabled, 'true')
-        assert.deepEqual(numbers(el), { from: 0, to: 9, top: 0, bottom: (50 - 10) * 20 })
+        assert.deepEqual(numbers(el), {from: 0, to: 9, top: 0, bottom: (50 - 10) * 20})
         assertElementCount(el, '[data-row]', 10)
         await scrollBy(el, 200)
-        assert.deepEqual(numbers(el), { from: 6, to: 19, top: 120, bottom: (50 - 20) * 20 })
+        assert.deepEqual(numbers(el), {from: 6, to: 19, top: 120, bottom: (50 - 20) * 20})
         await until(() => query(el, '[data-row="row-6"]') !== null, 'the window follows the scroll')
         await m.unmount()
       } finally {
@@ -51,7 +51,7 @@ describe('useRowWindow', () => {
     })
 
     test('defaults its options and keeps the seed window when the scroller has no height', async () => {
-      const m = await mount(h(Probe, { count: 80 }))
+      const m = await mount(h(Probe, {count: 80}))
       try {
         const el = query(m.container, 'div')
         const range = numbers(el)
@@ -67,14 +67,14 @@ describe('useRowWindow', () => {
     })
 
     test('renders every row only for caller-disabled or below-threshold lists', async () => {
-      const small = await mount(h(Probe, { count: 5, options: { estimateSize: estimateAt(20) } }))
+      const small = await mount(h(Probe, {count: 5, options: {estimateSize: estimateAt(20)}}))
       try {
         assert.equal(small.container.querySelectorAll('[data-row]').length, 5)
         assert.equal(query(small.container, 'div').dataset.enabled, 'false')
       } finally {
         await small.unmount()
       }
-      const off = await mount(h(Probe, { count: 40, options: { estimateSize: estimateAt(20), enabled: false } }))
+      const off = await mount(h(Probe, {count: 40, options: {estimateSize: estimateAt(20), enabled: false}}))
       try {
         const el = query(off.container, 'div')
         assert.equal(off.container.querySelectorAll('[data-row]').length, 40)
@@ -82,7 +82,7 @@ describe('useRowWindow', () => {
         assert.equal(numbers(el).top, 0)
         assert.equal(numbers(el).bottom, 0)
         await act(async () => {
-          query(off.container, '[data-row="row-0"] button').dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true, cancelable: true }))
+          query(off.container, '[data-row="row-0"] button').dispatchEvent(new KeyboardEvent('keydown', {key: 'End', bubbles: true, cancelable: true}))
         })
         assert.equal(queryAll(off.container, '[data-focus]')[0].tabIndex, 0, 'a disabled window keeps native tab stops')
       } finally {
@@ -96,7 +96,7 @@ describe('useRowWindow', () => {
         h(Probe, {
           count: 60,
           attachRef: false,
-          options: { estimateSize: estimateAt(20) },
+          options: {estimateSize: estimateAt(20)},
           onScope: next => {
             scope = next
           },
@@ -125,7 +125,7 @@ describe('useRowWindow', () => {
       const cancel = vi.fn()
       vi.stubGlobal('cancelAnimationFrame', cancel)
       try {
-        const m = await mount(h(Probe, { count: 60, options: { estimateSize: estimateAt(20), overscan: 80 } }))
+        const m = await mount(h(Probe, {count: 60, options: {estimateSize: estimateAt(20), overscan: 80}}))
         const el = query(m.container, 'div')
         sizeOf(el, 100)
         await scrollBy(el, 0, frames)
@@ -158,7 +158,7 @@ describe('useRowWindow', () => {
         return frames.length
       })
       try {
-        const m = await mount(h(Probe, { count: 60, options: { estimateSize: estimateAt(20), overscan: 80, hysteresis: 0, initial: 'end', anchorKey: 'row-55' } }))
+        const m = await mount(h(Probe, {count: 60, options: {estimateSize: estimateAt(20), overscan: 80, hysteresis: 0, initial: 'end', anchorKey: 'row-55'}}))
         const el = query(m.container, 'div')
         assert.equal(el.scrollTop, 0, 'a zero-height pane cannot anchor to the end yet')
         sizeOf(el, 100)
@@ -182,7 +182,7 @@ describe('useRowWindow', () => {
     })
 
     test('offsets a shared scroller through a static leading amount or a measured list element', async () => {
-      const m = await mount(h(Probe, { count: 50, options: { estimateSize: estimateAt(20), overscan: 80, hysteresis: 0, leading: 64 } }))
+      const m = await mount(h(Probe, {count: 50, options: {estimateSize: estimateAt(20), overscan: 80, hysteresis: 0, leading: 64}}))
       const el = query(m.container, 'div')
       try {
         sizeOf(el, 100)
@@ -192,7 +192,7 @@ describe('useRowWindow', () => {
         const list = document.createElement('div')
         list.dataset.row = ''
         pinListAt(list, el, 550)
-        await m.update(h(Probe, { count: 50, options: { estimateSize: estimateAt(20), overscan: 80, hysteresis: 0, leadingEl: list } }))
+        await m.update(h(Probe, {count: 50, options: {estimateSize: estimateAt(20), overscan: 80, hysteresis: 0, leadingEl: list}}))
         pinBox(el, 0, 100)
         await scrollBy(el, 500)
         assert.equal(numbers(el).from, 0, 'a below-viewport list start yields the head of the list')
@@ -211,18 +211,18 @@ describe('useRowWindow', () => {
     })
 
     test('enabling a window or measuring its leading element for the first time never scrolls the pane', async () => {
-      const m = await mount(h(Probe, { count: 50, options: { estimateSize: estimateAt(20), overscan: 80, hysteresis: 0, enabled: false } }))
+      const m = await mount(h(Probe, {count: 50, options: {estimateSize: estimateAt(20), overscan: 80, hysteresis: 0, enabled: false}}))
       const el = query(m.container, 'div')
       try {
         sizeOf(el, 100)
         pinBox(el, 0, 100)
         await scrollBy(el, 40)
-        await m.update(h(Probe, { count: 50, options: { estimateSize: estimateAt(20), overscan: 80, hysteresis: 0 } }))
+        await m.update(h(Probe, {count: 50, options: {estimateSize: estimateAt(20), overscan: 80, hysteresis: 0}}))
         assert.equal(el.scrollTop, 40, 'enabling the window keeps the scroll position')
         const list = document.createElement('div')
         list.dataset.row = ''
         pinListAt(list, el, 128)
-        await m.update(h(Probe, { count: 50, options: { estimateSize: estimateAt(20), overscan: 80, hysteresis: 0, leadingEl: list } }))
+        await m.update(h(Probe, {count: 50, options: {estimateSize: estimateAt(20), overscan: 80, hysteresis: 0, leadingEl: list}}))
         assert.equal(el.scrollTop, 40, 'the first measured leading is not a list shift')
         pinListAt(list, el, 198)
         await scrollBy(el, 40)
@@ -234,14 +234,14 @@ describe('useRowWindow', () => {
     })
 
     test('an unstable estimateSize identity keeps the window and never loops updates across re-renders', async () => {
-      const unstable = (): Partial<SurfaceWindowOptions> => ({ estimateSize: () => 20, overscan: 80, hysteresis: 0 })
-      const m = await mount(h(Probe, { count: 50, options: unstable() }))
+      const unstable = (): Partial<SurfaceWindowOptions> => ({estimateSize: () => 20, overscan: 80, hysteresis: 0})
+      const m = await mount(h(Probe, {count: 50, options: unstable()}))
       const el = query(m.container, 'div')
       try {
         sizeOf(el, 100)
         await scrollBy(el, 200)
         const stable = numbers(el)
-        for (let round = 0; round < 12; round++) await m.update(h(Probe, { count: 50, options: { ...unstable() } }))
+        for (let round = 0; round < 12; round++) await m.update(h(Probe, {count: 50, options: {...unstable()}}))
         assert.deepEqual(numbers(el), stable, 'the window survives identity churn unchanged')
         await m.unmount()
       } finally {
@@ -254,7 +254,7 @@ describe('useRowWindow', () => {
       const m = await mount(
         h(Probe, {
           count: 50,
-          options: { estimateSize: estimateAt(20), overscan: 80, hysteresis: 0 },
+          options: {estimateSize: estimateAt(20), overscan: 80, hysteresis: 0},
           onScope: next => {
             scope = next
           },
@@ -320,7 +320,7 @@ describe('useRowWindow', () => {
       const handled = vi.fn()
       const base = {
         count: 60,
-        options: { estimateSize: estimateAt(20), overscan: 80, hysteresis: 0 },
+        options: {estimateSize: estimateAt(20), overscan: 80, hysteresis: 0},
         onScope: (next: SurfaceWindow) => {
           scope = next
         },
@@ -330,27 +330,27 @@ describe('useRowWindow', () => {
       try {
         sizeOf(el, 100)
         await scrollBy(el, 0)
-        await m.update(h(Probe, { ...base, options: { ...base.options, focusKey: 'row-40', onFocusKeyHandled: handled } }))
+        await m.update(h(Probe, {...base, options: {...base.options, focusKey: 'row-40', onFocusKeyHandled: handled}}))
         await until(() => document.activeElement?.getAttribute('data-focus') === 'row-40', 'the requested row takes focus')
         assert.equal(handled.mock.calls.length, 1)
         assert.ok(el.scrollTop > 0)
-        await m.update(h(Probe, { ...base, options: { ...base.options, overscan: 100, focusKey: 'row-40', onFocusKeyHandled: handled } }))
+        await m.update(h(Probe, {...base, options: {...base.options, overscan: 100, focusKey: 'row-40', onFocusKeyHandled: handled}}))
         assert.equal(handled.mock.calls.length, 1, 'the same focus request is never replayed')
-        await m.update(h(Probe, { ...base, options: { ...base.options, focusKey: null, onFocusKeyHandled: handled } }))
-        await m.update(h(Probe, { ...base, options: { ...base.options, focusKey: 'row-40', onFocusKeyHandled: handled } }))
+        await m.update(h(Probe, {...base, options: {...base.options, focusKey: null, onFocusKeyHandled: handled}}))
+        await m.update(h(Probe, {...base, options: {...base.options, focusKey: 'row-40', onFocusKeyHandled: handled}}))
         await until(() => handled.mock.calls.length === 2, 'clearing and re-requesting the same row works')
         assert.equal((scope as unknown as SurfaceWindow).activeKey, 'row-40')
-        await m.update(h(Probe, { ...base, options: { ...base.options, focusKey: 'row-32' } }))
+        await m.update(h(Probe, {...base, options: {...base.options, focusKey: 'row-32'}}))
         await act(async () => {
           await Promise.resolve()
         })
         assert.equal(handled.mock.calls.length, 2, 'a request without a handler still moves the rows')
-        await m.update(h(Probe, { ...base, options: { ...base.options, focusKey: 'row-40', onFocusKeyHandled: handled } }))
+        await m.update(h(Probe, {...base, options: {...base.options, focusKey: 'row-40', onFocusKeyHandled: handled}}))
         await act(async () => {
           await Promise.resolve()
         })
         assert.equal(handled.mock.calls.length, 3)
-        await m.update(h(Probe, { ...base, options: { ...base.options, focusKey: 'ghost', onFocusKeyHandled: handled } }))
+        await m.update(h(Probe, {...base, options: {...base.options, focusKey: 'ghost', onFocusKeyHandled: handled}}))
         await act(async () => {
           await Promise.resolve()
         })
@@ -362,16 +362,16 @@ describe('useRowWindow', () => {
     })
 
     test('a detached scroller ignores keyboard events and a disabled window ignores focus requests', async () => {
-      const m = await mount(h(Probe, { count: 40, attachRef: false, options: { estimateSize: estimateAt(20), overscan: 80, hysteresis: 0 } }))
+      const m = await mount(h(Probe, {count: 40, attachRef: false, options: {estimateSize: estimateAt(20), overscan: 80, hysteresis: 0}}))
       try {
         const button = query(m.container, '[data-focus]')
         await act(async () => {
-          button.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true, cancelable: true }))
+          button.dispatchEvent(new KeyboardEvent('keydown', {key: 'End', bubbles: true, cancelable: true}))
         })
       } finally {
         await m.unmount()
       }
-      const disabled = await mount(h(Probe, { count: 5, options: { estimateSize: estimateAt(20), focusKey: 'row-1', onFocusKeyHandled: () => {} } }))
+      const disabled = await mount(h(Probe, {count: 5, options: {estimateSize: estimateAt(20), focusKey: 'row-1', onFocusKeyHandled: () => {}}}))
       await act(async () => {})
       await disabled.unmount()
       vi.unstubAllGlobals()
@@ -379,7 +379,7 @@ describe('useRowWindow', () => {
 
     test('a focus request on a detached scroller gives up after its bounded retries', async () => {
       const handled = vi.fn()
-      const m = await mount(h(Probe, { count: 60, attachRef: false, options: { estimateSize: estimateAt(20), focusKey: 'row-5', onFocusKeyHandled: handled } }))
+      const m = await mount(h(Probe, {count: 60, attachRef: false, options: {estimateSize: estimateAt(20), focusKey: 'row-5', onFocusKeyHandled: handled}}))
       await until(() => handled.mock.calls.length === 1, 'the request is consumed')
       await act(async () => {
         await new Promise(resolve => setTimeout(resolve, 80))
@@ -392,7 +392,7 @@ describe('useRowWindow', () => {
       const m = await mount(
         h(Probe, {
           count: 200,
-          options: { estimateSize: estimateAt(20), overscan: 80, hysteresis: 0 },
+          options: {estimateSize: estimateAt(20), overscan: 80, hysteresis: 0},
           onScope: next => {
             scope = next
           },
@@ -431,17 +431,17 @@ describe('useRowWindow', () => {
     })
 
     test('focusin keeps the roving key in sync and ignores events from outside the measured rows', async () => {
-      const m = await mount(h(Probe, { count: 60, options: { estimateSize: estimateAt(20), overscan: 80, hysteresis: 0 } }))
+      const m = await mount(h(Probe, {count: 60, options: {estimateSize: estimateAt(20), overscan: 80, hysteresis: 0}}))
       const el = query(m.container, 'div')
       try {
         sizeOf(el, 100)
         await scrollBy(el, 0)
         const target = query(el, '[data-focus="row-0"]')
         await act(async () => {
-          target.dispatchEvent(new FocusEvent('focusin', { bubbles: true }))
+          target.dispatchEvent(new FocusEvent('focusin', {bubbles: true}))
         })
         await act(async () => {
-          el.dispatchEvent(new FocusEvent('focusin', { bubbles: true }))
+          el.dispatchEvent(new FocusEvent('focusin', {bubbles: true}))
         })
         await act(async () => {})
         await m.unmount()
@@ -451,14 +451,14 @@ describe('useRowWindow', () => {
     })
 
     test('Arrow/Page/Home/End move the roving focus through the full list', async () => {
-      const m = await mount(h(Probe, { count: 120, options: { estimateSize: estimateAt(20), overscan: 80, hysteresis: 0 } }))
+      const m = await mount(h(Probe, {count: 120, options: {estimateSize: estimateAt(20), overscan: 80, hysteresis: 0}}))
       const el = query(m.container, 'div')
       try {
         sizeOf(el, 100)
         await scrollBy(el, 0)
         const press = async (key: string, target: HTMLElement = document.activeElement as HTMLElement): Promise<void> => {
           await act(async () => {
-            target.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
+            target.dispatchEvent(new KeyboardEvent('keydown', {key, bubbles: true, cancelable: true}))
           })
         }
         await act(async () => {
@@ -486,17 +486,17 @@ describe('useRowWindow', () => {
         await press('ArrowDown')
         await until(() => document.activeElement?.getAttribute('data-focus') === 'row-1', 'the roving focus resumes from the active row')
         const editable = query(el, '[data-guard="editable"]')
-        Object.defineProperty(editable, 'isContentEditable', { configurable: true, value: true })
+        Object.defineProperty(editable, 'isContentEditable', {configurable: true, value: true})
         await press('End', query(el, '[data-guard="input"]'))
         await press('End', editable)
-        const prevented = new KeyboardEvent('keydown', { key: 'End', bubbles: true, cancelable: true })
+        const prevented = new KeyboardEvent('keydown', {key: 'End', bubbles: true, cancelable: true})
         prevented.preventDefault()
         await act(async () => {
           document.activeElement?.dispatchEvent(prevented)
         })
         await act(async () => {
-          for (const init of [{ altKey: true }, { ctrlKey: true }, { metaKey: true }])
-            document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true, cancelable: true, ...init }))
+          for (const init of [{altKey: true}, {ctrlKey: true}, {metaKey: true}])
+            document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', {key: 'End', bubbles: true, cancelable: true, ...init}))
         })
         assert.equal(document.activeElement?.getAttribute('data-focus'), 'row-1', 'guarded keys leave the roving focus untouched')
         await m.unmount()
@@ -508,28 +508,28 @@ describe('useRowWindow', () => {
 })
 
 describe('useElementMetrics', () => {
-  function SizeProbe(props: { mode?: 'client' | 'content'; enabled?: boolean }): ReactElement {
+  function SizeProbe(props: {mode?: 'client' | 'content'; enabled?: boolean}): ReactElement {
     const ref = useRef<HTMLDivElement>(null)
     const size = useElementSize(ref, props.mode ?? 'client', props.enabled ?? true)
-    return h('div', { ref, className: 'size-probe', 'data-w': size.width, 'data-h': size.height })
+    return h('div', {ref, className: 'size-probe', 'data-w': size.width, 'data-h': size.height})
   }
 
-  function ScrollProbe(props: { enabled?: boolean }): ReactElement {
+  function ScrollProbe(props: {enabled?: boolean}): ReactElement {
     const ref = useRef<HTMLDivElement>(null)
     const metrics = useScrollMetrics(ref, props.enabled ?? true)
-    return h('div', { ref, className: 'scroll-probe', 'data-top': metrics.scrollTop, 'data-h': metrics.height, 'data-measured': String(metrics.measured) })
+    return h('div', {ref, className: 'scroll-probe', 'data-top': metrics.scrollTop, 'data-h': metrics.height, 'data-measured': String(metrics.measured)})
   }
 
   describe('useElementSize', () => {
     test('reports the client box, follows props, and resets while disabled', async () => {
-      stubClientSizes({ 'size-probe': { width: 120, height: 40 } })
+      stubClientSizes({'size-probe': {width: 120, height: 40}})
       try {
         const m = await mount(h(SizeProbe, {}))
         assertElementAttribute(m.container, '.size-probe', 'data-w', '120')
         assertElementAttribute(m.container, '.size-probe', 'data-h', '40')
-        await m.update(h(SizeProbe, { enabled: false }))
+        await m.update(h(SizeProbe, {enabled: false}))
         assertElementAttribute(m.container, '.size-probe', 'data-w', '0')
-        await m.update(h(SizeProbe, { enabled: true }))
+        await m.update(h(SizeProbe, {enabled: true}))
         assertElementAttribute(m.container, '.size-probe', 'data-w', '120')
         await m.unmount()
       } finally {
@@ -551,7 +551,7 @@ describe('useElementMetrics', () => {
         },
       )
       try {
-        const m = await mount(h(SizeProbe, { mode: 'content' }))
+        const m = await mount(h(SizeProbe, {mode: 'content'}))
         const el = query(m.container, '.size-probe')
         assert.equal(el.getAttribute('data-w'), '200')
         el.style.padding = '5px 10px'
@@ -570,7 +570,7 @@ describe('useElementMetrics', () => {
 
   describe('useScrollMetrics', () => {
     test('measures the box, follows coalesced scroll frames, and resets while disabled', async () => {
-      stubClientSizes({ 'scroll-probe': { width: 160, height: 200 } })
+      stubClientSizes({'scroll-probe': {width: 160, height: 200}})
       const frames: FrameRequestCallback[] = []
       vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
         frames.push(callback)
@@ -582,7 +582,7 @@ describe('useElementMetrics', () => {
         const el = query(m.container, '.scroll-probe')
         assert.equal(el.getAttribute('data-h'), '200')
         assert.equal(el.getAttribute('data-measured'), 'true')
-        Object.defineProperty(el, 'scrollTop', { configurable: true, value: 75 })
+        Object.defineProperty(el, 'scrollTop', {configurable: true, value: 75})
         await act(async () => {
           el.dispatchEvent(new Event('scroll'))
         })
@@ -590,7 +590,7 @@ describe('useElementMetrics', () => {
           for (const frame of frames.splice(0)) frame(0)
         })
         assert.equal(el.getAttribute('data-top'), '75')
-        await m.update(h(ScrollProbe, { enabled: false }))
+        await m.update(h(ScrollProbe, {enabled: false}))
         assertElementAttribute(m.container, '.scroll-probe', 'data-top', '0')
         await m.unmount()
       } finally {
@@ -600,7 +600,7 @@ describe('useElementMetrics', () => {
     })
 
     test('a resize observer callback re-reads the box, and unmount cancels a queued frame', async () => {
-      stubClientSizes({ 'scroll-probe': { width: 160, height: 200 } })
+      stubClientSizes({'scroll-probe': {width: 160, height: 200}})
       const observers: ResizeObserverCallback[] = []
       const disconnects: number[] = []
       vi.stubGlobal(
@@ -627,7 +627,7 @@ describe('useElementMetrics', () => {
       try {
         const m = await mount(h(ScrollProbe, {}))
         const el = query(m.container, '.scroll-probe')
-        Object.defineProperty(el, 'clientHeight', { configurable: true, value: 300 })
+        Object.defineProperty(el, 'clientHeight', {configurable: true, value: 300})
         await act(async () => {
           observers[0]([], {} as ResizeObserver)
         })
@@ -650,11 +650,11 @@ describe('useElementMetrics', () => {
 })
 
 describe('useLazyMount', () => {
-  function Probe(props: { attachRef?: boolean; wrap?: boolean; force?: boolean }) {
+  function Probe(props: {attachRef?: boolean; wrap?: boolean; force?: boolean}) {
     const [ref, mounted] = useLazyMount(props.force === true)
-    const body = mounted ? h('span', { 'data-mounted': 'yes' }) : h('span', { 'data-mounted': 'no' })
-    const inner = h('div', { ...(props.attachRef === false ? {} : { ref }), 'data-probe': '' }, body)
-    return props.wrap === true ? h('div', { 'data-conversation-scroll': '' }, inner) : inner
+    const body = mounted ? h('span', {'data-mounted': 'yes'}) : h('span', {'data-mounted': 'no'})
+    const inner = h('div', {...(props.attachRef === false ? {} : {ref}), 'data-probe': ''}, body)
+    return props.wrap === true ? h('div', {'data-conversation-scroll': ''}, inner) : inner
   }
 
   interface ObserverRecord {
@@ -662,12 +662,12 @@ describe('useLazyMount', () => {
     disconnected: number
   }
 
-  function stubObserver(): { records: ObserverRecord[]; restore: () => void } {
+  function stubObserver(): {records: ObserverRecord[]; restore: () => void} {
     const records: ObserverRecord[] = []
     class FakeObserver {
       private readonly record: ObserverRecord
       constructor(callback: IntersectionObserverCallback) {
-        this.record = { callback, disconnected: 0 }
+        this.record = {callback, disconnected: 0}
         records.push(this.record)
       }
       observe = (): void => {}
@@ -692,7 +692,7 @@ describe('useLazyMount', () => {
 
       const observer = stubObserver()
       try {
-        const forced = await mount(h(Probe, { force: true }))
+        const forced = await mount(h(Probe, {force: true}))
         assertElementAttribute(forced.container, '[data-mounted]', 'data-mounted', 'yes')
         await forced.unmount()
         assert.equal(observer.records.length, 0)
@@ -706,12 +706,12 @@ describe('useLazyMount', () => {
       const observer = stubObserver()
       vi.stubGlobal('requestIdleCallback', undefined)
       try {
-        const m = await mount(h(Probe, { attachRef: false }))
+        const m = await mount(h(Probe, {attachRef: false}))
         assert.equal(observer.records.length, 0)
-        await m.update(h(Probe, { attachRef: true }))
+        await m.update(h(Probe, {attachRef: true}))
         assert.equal(observer.records.length, 1, 'the first attach observes')
-        await m.update(h(Probe, { attachRef: false }))
-        await m.update(h(Probe, { attachRef: true }))
+        await m.update(h(Probe, {attachRef: false}))
+        await m.update(h(Probe, {attachRef: true}))
         assert.equal(observer.records.length, 2, 'a reattach observes again')
         await m.unmount()
       } finally {
@@ -733,13 +733,13 @@ describe('useLazyMount', () => {
         const m = await mount(h(Probe, {}))
         assertElementAttribute(m.container, '[data-mounted]', 'data-mounted', 'no')
         assert.equal(observer.records.length, 1)
-        const entry = { isIntersecting: false } as IntersectionObserverEntry
+        const entry = {isIntersecting: false} as IntersectionObserverEntry
         await act(async () => {
           observer.records[0].callback([entry], {} as IntersectionObserver)
         })
         assertElementAttribute(m.container, '[data-mounted]', 'data-mounted', 'no')
         await act(async () => {
-          observer.records[0].callback([{ isIntersecting: true } as IntersectionObserverEntry], {} as IntersectionObserver)
+          observer.records[0].callback([{isIntersecting: true} as IntersectionObserverEntry], {} as IntersectionObserver)
         })
         assert.equal(idle.length, 1)
         await act(async () => {
@@ -747,7 +747,7 @@ describe('useLazyMount', () => {
         })
         assertElementAttribute(m.container, '[data-mounted]', 'data-mounted', 'yes')
         await act(async () => {
-          observer.records[0].callback([{ isIntersecting: true } as IntersectionObserverEntry], {} as IntersectionObserver)
+          observer.records[0].callback([{isIntersecting: true} as IntersectionObserverEntry], {} as IntersectionObserver)
         })
         await m.unmount()
       } finally {
@@ -762,7 +762,7 @@ describe('useLazyMount', () => {
       try {
         const m = await mount(h(Probe, {}))
         await act(async () => {
-          observer.records[0].callback([{ isIntersecting: true } as IntersectionObserverEntry], {} as IntersectionObserver)
+          observer.records[0].callback([{isIntersecting: true} as IntersectionObserverEntry], {} as IntersectionObserver)
         })
         await m.unmount()
         assert.ok(observer.records[0].disconnected > 0)
@@ -775,10 +775,10 @@ describe('useLazyMount', () => {
     test('resolves a conversation scroll parent as the observer root and tolerates a missing ref', async () => {
       const observer = stubObserver()
       try {
-        const m = await mount(h(Probe, { wrap: true }))
+        const m = await mount(h(Probe, {wrap: true}))
         assert.equal(observer.records.length, 1)
         await m.unmount()
-        const missing = await mount(h(Probe, { attachRef: false }))
+        const missing = await mount(h(Probe, {attachRef: false}))
         assertElementAttribute(missing.container, '[data-mounted]', 'data-mounted', 'no')
         await missing.unmount()
       } finally {
@@ -793,12 +793,12 @@ describe('useRemoteState', () => {
   describe('remoteStateOf', () => {
     test('content wins, then a loading read, then a retryable failure, and an idle read falls back to empty', () => {
       const retry = (): void => {}
-      assert.deepEqual(remoteStateOf(2, 'failed', retry), { kind: 'idle' })
-      assert.deepEqual(remoteStateOf(0, 'loading', retry), { kind: 'loading' })
-      assert.deepEqual(remoteStateOf(0, 'failed', retry), { kind: 'failed', retry })
-      assert.deepEqual(remoteStateOf(0, 'failed'), { kind: 'empty' })
-      assert.deepEqual(remoteStateOf(0, 'ready'), { kind: 'empty' })
-      assert.deepEqual(remoteStateOf(0, undefined), { kind: 'empty' })
+      assert.deepEqual(remoteStateOf(2, 'failed', retry), {kind: 'idle'})
+      assert.deepEqual(remoteStateOf(0, 'loading', retry), {kind: 'loading'})
+      assert.deepEqual(remoteStateOf(0, 'failed', retry), {kind: 'failed', retry})
+      assert.deepEqual(remoteStateOf(0, 'failed'), {kind: 'empty'})
+      assert.deepEqual(remoteStateOf(0, 'ready'), {kind: 'empty'})
+      assert.deepEqual(remoteStateOf(0, undefined), {kind: 'empty'})
     })
   })
 })
@@ -807,14 +807,14 @@ describe('useConversationSurface', () => {
   const PANE_ATTR = 'data-lc-surface'
   const MODAL_ATTR = 'data-lc-modal'
 
-  function Probe(props: { kind?: ConversationSurfaceKind; attach?: boolean }) {
+  function Probe(props: {kind?: ConversationSurfaceKind; attach?: boolean}) {
     const ref = useRef<HTMLDivElement | null>(null)
     useConversationSurface(ref, props.kind)
-    return h('div', { ...(props.attach === false ? {} : { ref }), 'data-probe': '' })
+    return h('div', {...(props.attach === false ? {} : {ref}), 'data-probe': ''})
   }
 
-  function Scene(props: { kind?: ConversationSurfaceKind; attach?: boolean; second?: boolean }) {
-    return h('div', { 'data-conversation-scroll': '' }, h(Probe, { kind: props.kind, attach: props.attach }), props.second === true ? h(Probe, { kind: props.kind }) : null)
+  function Scene(props: {kind?: ConversationSurfaceKind; attach?: boolean; second?: boolean}) {
+    return h('div', {'data-conversation-scroll': ''}, h(Probe, {kind: props.kind, attach: props.attach}), props.second === true ? h(Probe, {kind: props.kind}) : null)
   }
 
   describe('useConversationSurface', () => {
@@ -825,7 +825,7 @@ describe('useConversationSurface', () => {
       await m.unmount()
       assert.equal(host.hasAttribute(PANE_ATTR), false)
 
-      const shared = await mount(h(Scene, { second: true }))
+      const shared = await mount(h(Scene, {second: true}))
       const sharedHost = query(shared.container, '[data-conversation-scroll]')
       assert.equal(sharedHost.hasAttribute(PANE_ATTR), true)
       await shared.update(h(Scene, {}))
@@ -835,14 +835,14 @@ describe('useConversationSurface', () => {
     })
 
     test('marks the modal separately, moves the mark on a kind change, and keeps the kinds independent', async () => {
-      const m = await mount(h(Scene, { kind: 'modal' }))
+      const m = await mount(h(Scene, {kind: 'modal'}))
       const host = query(m.container, '[data-conversation-scroll]')
       assert.equal(host.hasAttribute(MODAL_ATTR), true)
       assert.equal(host.hasAttribute(PANE_ATTR), false)
       await m.update(h(Scene, {}))
       assert.equal(host.hasAttribute(MODAL_ATTR), false, 'the modal released its width-handle mark')
       assert.equal(host.hasAttribute(PANE_ATTR), true)
-      await m.update(h(Scene, { kind: 'modal' }))
+      await m.update(h(Scene, {kind: 'modal'}))
       assert.equal(host.hasAttribute(PANE_ATTR), false)
       assert.equal(host.hasAttribute(MODAL_ATTR), true)
       await m.unmount()
@@ -850,7 +850,7 @@ describe('useConversationSurface', () => {
     })
 
     test('ignores an unattached ref and a host without the scroller', async () => {
-      const unattached = await mount(h(Scene, { attach: false }))
+      const unattached = await mount(h(Scene, {attach: false}))
       assert.equal(query(unattached.container, '[data-conversation-scroll]').hasAttribute(PANE_ATTR), false)
       await unattached.unmount()
 
@@ -862,7 +862,7 @@ describe('useConversationSurface', () => {
 })
 
 describe('derivedCache', () => {
-  const headers: ContextHeaders = { headers: [{ seq: 1, time: 1, systemTokens: 0, tools: [] }] }
+  const headers: ContextHeaders = {headers: [{seq: 1, time: 1, systemTokens: 0, tools: []}]}
 
   describe('derived cache', () => {
     test('cachedByData reuses a value per projection and key', () => {
@@ -870,7 +870,7 @@ describe('derivedCache', () => {
       let calls = 0
       const compute = () => {
         calls++
-        return { calls }
+        return {calls}
       }
       const first = cachedByData(data, 'k', compute)
       const again = cachedByData(data, 'k', compute)
@@ -891,7 +891,7 @@ describe('derivedCache', () => {
       const withHeaders = assembleCached(data, headers, null)
       assert.notEqual(withHeaders, live)
       assert.equal(assembleCached(data, headers, null), withHeaders)
-      const otherHeaders: ContextHeaders = { headers: [] }
+      const otherHeaders: ContextHeaders = {headers: []}
       assert.notEqual(assembleCached(data, otherHeaders, null), withHeaders)
     })
   })

@@ -1,6 +1,6 @@
-import type { ReactElement } from 'react'
-import { METRIC_TEXT, metricPercentLabel, type TimelineMetric } from '../timelineMetric'
-import type { ViewKit } from '../viewkit'
+import type {ReactElement} from 'react'
+import {METRIC_TEXT, metricPercentLabel, type TimelineMetric} from '../timelineMetric'
+import type {ViewKit} from '../viewkit'
 
 interface MetricAxisProps {
   metric: TimelineMetric | null
@@ -8,7 +8,7 @@ interface MetricAxisProps {
   kit: ViewKit
 }
 
-export function MetricAxis({ metric, max, kit }: MetricAxisProps): ReactElement | null {
+export function MetricAxis({metric, max, kit}: MetricAxisProps): ReactElement | null {
   if (metric === null) return null
   const label = (value: number): string => (metric === 'duration' ? kit.fmtDuration(value) : metric === 'cache' ? metricPercentLabel(value) : kit.fmt(value))
   const at = (value: number): string => (max === null ? '—' : label(value))

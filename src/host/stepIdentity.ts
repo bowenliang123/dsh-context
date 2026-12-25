@@ -1,5 +1,5 @@
-import { randomUUID } from 'node:crypto'
-import type { Context } from '@deepseek-ai/cordis'
+import {randomUUID} from 'node:crypto'
+import type {Context} from '@deepseek-ai/cordis'
 
 const MINTED_ID_PREFIX = 'dshctx-'
 
@@ -10,13 +10,13 @@ export interface PreStepDecision {
 
 declare module '@deepseek-ai/cordis' {
   interface Events {
-    'agent/pre-step'(this: Context, input: { agent: unknown; messages: unknown[]; signal: AbortSignal; step: number; turn: number }, next: () => Promise<PreStepDecision>): Promise<PreStepDecision>
+    'agent/pre-step'(this: Context, input: {agent: unknown; messages: unknown[]; signal: AbortSignal; step: number; turn: number}, next: () => Promise<PreStepDecision>): Promise<PreStepDecision>
   }
 }
 
 function lacksId(message: unknown): boolean {
   if (typeof message !== 'object' || message === null) return false
-  const id = (message as { id?: unknown }).id
+  const id = (message as {id?: unknown}).id
   return typeof id !== 'string' || id === ''
 }
 
@@ -28,7 +28,7 @@ export function identifiedMessages(messages: readonly unknown[]): unknown[] | un
       continue
     }
     copy ??= messages.slice(0, index)
-    copy.push({ ...(message as object), id: MINTED_ID_PREFIX + randomUUID() })
+    copy.push({...(message as object), id: MINTED_ID_PREFIX + randomUUID()})
   }
   return copy
 }
@@ -41,11 +41,11 @@ export function watchStepIdentity(ctx: Context): void {
       try {
         if (decision.kind !== 'enter' || !Array.isArray(decision.messages)) return decision
         const identified = identifiedMessages(decision.messages)
-        return identified === undefined ? decision : { ...decision, messages: identified }
+        return identified === undefined ? decision : {...decision, messages: identified}
       } catch {
         return decision
       }
     },
-    { prepend: true },
+    {prepend: true},
   )
 }

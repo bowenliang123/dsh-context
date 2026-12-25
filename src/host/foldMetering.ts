@@ -1,8 +1,8 @@
-import { isDeepSeekFamilyModel, isDeepSeekProvider } from '../shared/providers'
-import { plausibleTpsOf } from '../shared/tps'
-import type { CostBucketTotals, CostModelUsage, RequestRecord, SessionCostUsage, TimingSpan, TimingTotals, ToolTimingTotals } from '../shared/types'
-import type { TimelineState } from './foldState'
-import type { DecodeKind } from './logShapes'
+import {isDeepSeekFamilyModel, isDeepSeekProvider} from '../shared/providers'
+import {plausibleTpsOf} from '../shared/tps'
+import type {CostBucketTotals, CostModelUsage, RequestRecord, SessionCostUsage, TimingSpan, TimingTotals, ToolTimingTotals} from '../shared/types'
+import type {TimelineState} from './foldState'
+import type {DecodeKind} from './logShapes'
 
 export interface UsageLike {
   inputTokens?: unknown
@@ -37,11 +37,11 @@ export function addBilledUsage(prev: SessionCostUsage | undefined, provider: str
   const period = (isDeepSeekProvider(provider) || isDeepSeekFamilyModel(model)) && !isBeijingPeak(time) ? 'off' : 'peak'
   const models = prev?.[provider] ?? {}
   const periods = models[model] ?? {}
-  const b = periods[period] ?? { uncached: 0, cacheRead: 0, cacheWrite: 0, output: 0 }
-  const nextPeriods: CostModelUsage = { ...periods }
-  nextPeriods[period] = { uncached: b.uncached + usage.uncached, cacheRead: b.cacheRead + usage.cacheRead, cacheWrite: b.cacheWrite + usage.cacheWrite, output: b.output + usage.output }
-  const nextModels: Record<string, CostModelUsage> = { ...models, [model]: nextPeriods }
-  return { ...prev, [provider]: nextModels }
+  const b = periods[period] ?? {uncached: 0, cacheRead: 0, cacheWrite: 0, output: 0}
+  const nextPeriods: CostModelUsage = {...periods}
+  nextPeriods[period] = {uncached: b.uncached + usage.uncached, cacheRead: b.cacheRead + usage.cacheRead, cacheWrite: b.cacheWrite + usage.cacheWrite, output: b.output + usage.output}
+  const nextModels: Record<string, CostModelUsage> = {...models, [model]: nextPeriods}
+  return {...prev, [provider]: nextModels}
 }
 
 export function copyCostUsage(cost: SessionCostUsage): SessionCostUsage {
@@ -51,8 +51,8 @@ export function copyCostUsage(cost: SessionCostUsage): SessionCostUsage {
     for (const model in cost[provider]) {
       const periods = cost[provider][model]
       const modelCopy: CostModelUsage = {}
-      if (periods.peak !== undefined) modelCopy.peak = { ...periods.peak }
-      if (periods.off !== undefined) modelCopy.off = { ...periods.off }
+      if (periods.peak !== undefined) modelCopy.peak = {...periods.peak}
+      if (periods.off !== undefined) modelCopy.off = {...periods.off}
       models[model] = modelCopy
     }
     copy[provider] = models
@@ -74,7 +74,7 @@ export function durOf(from: number, to: number): number {
 }
 
 export function ensureTiming(st: TimelineState): TimingTotals {
-  st.timing ??= { wallMs: 0, ttftMs: 0, genMs: 0, calls: 0, toolsMs: 0, toolBusyMs: 0, toolCalls: 0, tools: {} }
+  st.timing ??= {wallMs: 0, ttftMs: 0, genMs: 0, calls: 0, toolsMs: 0, toolBusyMs: 0, toolCalls: 0, tools: {}}
   return st.timing
 }
 
@@ -86,10 +86,10 @@ export function addOutputSpeed(timing: Pick<TimingTotals, 'speedMs' | 'speedToke
   if (tps !== null) record.tps = tps
 }
 
-const DECODE_FIELDS: Record<DecodeKind, { ms: 'reasoningMs' | 'textMs' | 'toolArgMs'; n: 'reasoningBlocks' | 'textBlocks' | 'toolArgBlocks' }> = {
-  reasoning: { ms: 'reasoningMs', n: 'reasoningBlocks' },
-  text: { ms: 'textMs', n: 'textBlocks' },
-  toolarg: { ms: 'toolArgMs', n: 'toolArgBlocks' },
+const DECODE_FIELDS: Record<DecodeKind, {ms: 'reasoningMs' | 'textMs' | 'toolArgMs'; n: 'reasoningBlocks' | 'textBlocks' | 'toolArgBlocks'}> = {
+  reasoning: {ms: 'reasoningMs', n: 'reasoningBlocks'},
+  text: {ms: 'textMs', n: 'textBlocks'},
+  toolarg: {ms: 'toolArgMs', n: 'toolArgBlocks'},
 }
 
 export function addDecodeSpan(timing: Pick<TimingTotals, 'reasoningMs' | 'reasoningBlocks' | 'textMs' | 'textBlocks' | 'toolArgMs' | 'toolArgBlocks'>, kind: DecodeKind, ms: number): void {
@@ -114,11 +114,11 @@ export function bumpToolTotals(timing: TimingTotals, name: string, ms: number): 
       for (const k in timing.tools) if (k !== minKey) kept[k] = timing.tools[k]
       timing.tools = kept
     }
-    timing.tools[name] = { calls: 1, ms }
+    timing.tools[name] = {calls: 1, ms}
     return
   }
   const cur = timing.tools[name]
-  timing.tools[name] = { calls: cur.calls + 1, ms: cur.ms + ms }
+  timing.tools[name] = {calls: cur.calls + 1, ms: cur.ms + ms}
 }
 
 const IDLE_MIN_MS = 120_000
@@ -143,7 +143,7 @@ export function idleGapWindows(beats: readonly number[], from: number, to: numbe
 
 function pushIdleGap(windows: IdleWindow[], from: number, to: number, zoneStart: number): void {
   const idleFrom = Math.max(from, zoneStart)
-  if (Number.isFinite(idleFrom) && to - idleFrom >= IDLE_MIN_MS) windows.push({ start: idleFrom, end: to })
+  if (Number.isFinite(idleFrom) && to - idleFrom >= IDLE_MIN_MS) windows.push({start: idleFrom, end: to})
 }
 
 export function mergeWindows(list: readonly IdleWindow[]): IdleWindow[] {
@@ -155,7 +155,7 @@ export function mergeWindows(list: readonly IdleWindow[]): IdleWindow[] {
       if (window.end > last.end) last.end = window.end
       continue
     }
-    out.push({ ...window })
+    out.push({...window})
   }
   return out
 }
@@ -168,12 +168,12 @@ export function carveWindows(out: TimingSpan[], kind: TimingSpan['kind'], from: 
     if (window.end <= cursor) continue
     if (window.start >= to) break
     const a = Math.max(cursor, window.start)
-    if (a > cursor) out.push({ kind, start: cursor, end: a })
+    if (a > cursor) out.push({kind, start: cursor, end: a})
     const b = Math.min(to, window.end)
     carved += b - a
     cursor = Math.max(cursor, b)
     if (cursor >= to) break
   }
-  if (to > cursor) out.push({ kind, start: cursor, end: to })
+  if (to > cursor) out.push({kind, start: cursor, end: to})
   return carved
 }

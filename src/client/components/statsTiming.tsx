@@ -1,13 +1,13 @@
-import { type ReactElement } from 'react'
-import type { RequestRecord, TimingSpan, TimingTotals } from '../../shared/types'
-import { IconClock } from '../primitives'
-import { activeMsOf } from '../services'
-import type { ViewKit } from '../viewkit'
-import type { DonutProps, DonutSegment } from './donut'
-import { SliceList, type SliceRow } from './sliceList'
-import { useStatsCardHover } from './statsLink'
-import { StripReserve } from './statsStrip'
-import { makeTimingStrip, TIMING_COLOR } from './timingStrip'
+import {type ReactElement} from 'react'
+import type {RequestRecord, TimingSpan, TimingTotals} from '../../shared/types'
+import {IconClock} from '../primitives'
+import {activeMsOf} from '../services'
+import type {ViewKit} from '../viewkit'
+import type {DonutProps, DonutSegment} from './donut'
+import {SliceList, type SliceRow} from './sliceList'
+import {useStatsCardHover} from './statsLink'
+import {StripReserve} from './statsStrip'
+import {makeTimingStrip, TIMING_COLOR} from './timingStrip'
 
 interface Slice {
   key: string
@@ -25,7 +25,7 @@ interface TimingSlice {
 
 const COLOR = TIMING_COLOR
 
-const ZERO_TIMING: TimingTotals = { wallMs: 0, ttftMs: 0, genMs: 0, calls: 0, toolsMs: 0, toolCalls: 0, tools: {} }
+const ZERO_TIMING: TimingTotals = {wallMs: 0, ttftMs: 0, genMs: 0, calls: 0, toolsMs: 0, toolCalls: 0, tools: {}}
 
 function formatTokensPerSecond(tps: number): string {
   const clamped = Math.max(0, tps)
@@ -44,10 +44,10 @@ export interface StatsTimingProps {
 }
 
 export function makeStatsTiming(kit: ViewKit, Donut: (props: DonutProps) => ReactElement): (props: StatsTimingProps) => ReactElement {
-  const { t, fmt, fmtDuration, fmtShare } = kit
+  const {t, fmt, fmtDuration, fmtShare} = kit
   const TimingStrip = makeTimingStrip(kit)
   return function StatsTiming(props: StatsTimingProps): ReactElement {
-    const { activeKey, onHoverKey, onPointerHover } = useStatsCardHover(props.linkKey, props.onLink)
+    const {activeKey, onHoverKey, onPointerHover} = useStatsCardHover(props.linkKey, props.onLink)
     const hasTiming = props.timing !== null
     const pop = props.popHover !== false
     const linked = props.linkKey !== null && props.linkKey !== undefined
@@ -67,9 +67,9 @@ export function makeStatsTiming(kit: ViewKit, Donut: (props: DonutProps) => Reac
     let segments: DonutSegment[] = []
     // oxlint-disable-next-line eslint/no-useless-assignment -- dead seed; dropping it trips prefer-const
     let rows: SliceRow[] = []
-    const callTimes = t('timing.callTimes', { n: fmt(timing.calls) })
-    const modelSlices: Slice[] = [{ key: 'ttft', color: COLOR.ttft, label: t('timing.ttft'), ms: timing.ttftMs, times: callTimes }]
-    const blockTimes = (blocks?: number): string | undefined => (blocks !== undefined && blocks > 0 ? t('timing.blockTimes', { n: fmt(blocks) }) : undefined)
+    const callTimes = t('timing.callTimes', {n: fmt(timing.calls)})
+    const modelSlices: Slice[] = [{key: 'ttft', color: COLOR.ttft, label: t('timing.ttft'), ms: timing.ttftMs, times: callTimes}]
+    const blockTimes = (blocks?: number): string | undefined => (blocks !== undefined && blocks > 0 ? t('timing.blockTimes', {n: fmt(blocks)}) : undefined)
     const buckets: [key: string, color: string, label: string, ms: number, times?: string][] = [
       ['reasoning', COLOR.reasoning, t('timing.reasoning'), timing.reasoningMs ?? 0, blockTimes(timing.reasoningBlocks)],
       ['text', COLOR.text, t('timing.text'), timing.textMs ?? 0, blockTimes(timing.textBlocks)],
@@ -77,8 +77,8 @@ export function makeStatsTiming(kit: ViewKit, Donut: (props: DonutProps) => Reac
     ]
     const split = buckets.some(([, , , ms]) => ms > 0)
     if (split) {
-      for (const [key, color, label, ms, times] of buckets) modelSlices.push({ key, color, label, ms, ...(times !== undefined ? { times } : {}) })
-    } else modelSlices.push({ key: 'gen', color: COLOR.reasoning, label: t('timing.gen'), ms: timing.genMs })
+      for (const [key, color, label, ms, times] of buckets) modelSlices.push({key, color, label, ms, ...(times !== undefined ? {times} : {})})
+    } else modelSlices.push({key: 'gen', color: COLOR.reasoning, label: t('timing.gen'), ms: timing.genMs})
     const ttftRing = Math.min(timing.ttftMs, active)
     const genRing = Math.max(0, Math.min(timing.genMs, active - ttftRing))
     const modelRings: number[] = [ttftRing]
@@ -99,23 +99,23 @@ export function makeStatsTiming(kit: ViewKit, Donut: (props: DonutProps) => Reac
       return ms > 0 ? `${dur} · ${times}` : times
     }
     const toolDisplayMs = toolMs
-    const toolSlice: Slice = { key: 'tools', color: COLOR.tools, label: t('timing.tools'), ms: toolDisplayMs, times: t('timing.toolTimes', { n: fmt(timing.toolCalls) }) }
-    const toolTip = timing.toolsMs > toolDisplayMs ? t('timing.toolsBusyTip', { total: fmtDuration(timing.toolsMs) }) : undefined
-    const otherSlice: Slice = { key: 'other', color: COLOR.other, label: t('timing.other'), ms: other }
+    const toolSlice: Slice = {key: 'tools', color: COLOR.tools, label: t('timing.tools'), ms: toolDisplayMs, times: t('timing.toolTimes', {n: fmt(timing.toolCalls)})}
+    const toolTip = timing.toolsMs > toolDisplayMs ? t('timing.toolsBusyTip', {total: fmtDuration(timing.toolsMs)}) : undefined
+    const otherSlice: Slice = {key: 'other', color: COLOR.other, label: t('timing.other'), ms: other}
     const slices: TimingSlice[] = [
-      ...modelSlices.map((slice, index) => ({ slice, ring: modelRings[index] })),
-      { slice: toolSlice, ring: toolRing, ...(toolTip !== undefined ? { tip: toolTip } : {}) },
-      { slice: otherSlice, ring: other },
+      ...modelSlices.map((slice, index) => ({slice, ring: modelRings[index]})),
+      {slice: toolSlice, ring: toolRing, ...(toolTip !== undefined ? {tip: toolTip} : {})},
+      {slice: otherSlice, ring: other},
     ]
-    segments = slices.map(({ slice, ring }) => ({ key: slice.key, color: slice.color, value: share(ring) }))
-    rows = slices.map(({ slice, ring, tip }) => ({
+    segments = slices.map(({slice, ring}) => ({key: slice.key, color: slice.color, value: share(ring)}))
+    rows = slices.map(({slice, ring, tip}) => ({
       key: slice.key,
       color: slice.color,
       label: slice.label,
       dim: slice.ms === 0,
       pct: fmtShare(ring, active),
       count: hasTiming ? countOf(slice.ms, slice.times) : '—',
-      ...(tip !== undefined ? { tip } : {}),
+      ...(tip !== undefined ? {tip} : {}),
     }))
     return (
       <div className={`lc-card lc-col-donut lc-timing-card${pop ? ' lc-stat-pop' : ''} flex-1 min-w-[min(360px,100%)]`} data-link={pop && linked ? '1' : undefined}>
@@ -126,7 +126,7 @@ export function makeStatsTiming(kit: ViewKit, Donut: (props: DonutProps) => Reac
           </span>
           {tps !== null && (
             <span className="lc-card-rate" title={t('timing.tpsTip')}>
-              {t('timing.tps', { tps })}
+              {t('timing.tps', {tps})}
             </span>
           )}
         </div>

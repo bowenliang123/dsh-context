@@ -1,5 +1,5 @@
-import { PLUGIN_NAME } from './meta'
-import { asRecord } from './wire'
+import {PLUGIN_NAME} from './meta'
+import {asRecord} from './wire'
 
 export class RouteError extends Error {
   constructor(
@@ -25,7 +25,7 @@ export interface RouteEnvelope<T> {
 }
 
 function postJson(route: string, body: unknown, options: RouteOptions = {}): Promise<Response> {
-  return fetch(route, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), ...(options.signal === undefined ? {} : { signal: options.signal }) })
+  return fetch(route, {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(body), ...(options.signal === undefined ? {} : {signal: options.signal})})
 }
 
 async function readEnvelope(route: string, body: unknown, options: RouteOptions): Promise<Record<string, unknown>> {
@@ -51,11 +51,11 @@ function revisionOf(envelope: Record<string, unknown>): string | undefined {
 export async function postRouteEnvelope<T>(route: string, body: unknown, decode: RouteDecoder<T>, options: RouteOptions = {}): Promise<RouteEnvelope<T>> {
   const envelope = await readEnvelope(route, body, options)
   const revision = revisionOf(envelope)
-  if (envelope.unchanged === true) return { value: null, unchanged: true, ...(revision === undefined ? {} : { revision }) }
-  if (envelope.value === null) return { value: null, unchanged: false, ...(revision === undefined ? {} : { revision }) }
+  if (envelope.unchanged === true) return {value: null, unchanged: true, ...(revision === undefined ? {} : {revision})}
+  if (envelope.value === null) return {value: null, unchanged: false, ...(revision === undefined ? {} : {revision})}
   const value = decode(envelope.value)
   if (value === null) throw new RouteError(`${PLUGIN_NAME}: ${options.label ?? route} read malformed`)
-  return { value, unchanged: false, ...(revision === undefined ? {} : { revision }) }
+  return {value, unchanged: false, ...(revision === undefined ? {} : {revision})}
 }
 
 export async function postRoute<T>(route: string, body: unknown, decode: RouteDecoder<T>, options: RouteOptions = {}): Promise<T | null> {

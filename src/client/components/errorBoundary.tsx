@@ -1,9 +1,9 @@
-import { Component, useRef, type ComponentType, type ReactNode } from 'react'
-import type { Translate } from '../i18n'
-import { useConversationSurface } from './useConversationSurface'
+import {Component, useRef, type ComponentType, type ReactNode} from 'react'
+import type {Translate} from '../i18n'
+import {useConversationSurface} from './useConversationSurface'
 
-export function makeErrorBoundary(t: Translate): ComponentType<{ children?: ReactNode }> {
-  function ErrorCard(props: { error: Error; retry: () => void }): ReactNode {
+export function makeErrorBoundary(t: Translate): ComponentType<{children?: ReactNode}> {
+  function ErrorCard(props: {error: Error; retry: () => void}): ReactNode {
     const ref = useRef<HTMLDivElement | null>(null)
     useConversationSurface(ref)
     return (
@@ -19,14 +19,14 @@ export function makeErrorBoundary(t: Translate): ComponentType<{ children?: Reac
     )
   }
 
-  return class ErrorBoundary extends Component<{ children?: ReactNode }, { error: Error | null }> {
-    constructor(props: { children?: ReactNode }) {
+  return class ErrorBoundary extends Component<{children?: ReactNode}, {error: Error | null}> {
+    constructor(props: {children?: ReactNode}) {
       super(props)
-      this.state = { error: null }
+      this.state = {error: null}
     }
 
-    static getDerivedStateFromError(error: unknown): { error: Error | null } {
-      return { error: error instanceof Error ? error : new Error(String(error)) }
+    static getDerivedStateFromError(error: unknown): {error: Error | null} {
+      return {error: error instanceof Error ? error : new Error(String(error))}
     }
 
     render(): ReactNode {
@@ -36,7 +36,7 @@ export function makeErrorBoundary(t: Translate): ComponentType<{ children?: Reac
         <ErrorCard
           error={error}
           retry={() => {
-            this.setState({ error: null })
+            this.setState({error: null})
           }}
         />
       )

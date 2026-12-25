@@ -1,8 +1,8 @@
-import { skillInfoOfValue } from '../shared/skills'
-import type { SkillInfo } from '../shared/types'
-import { SKILLS_ROUTE } from './apiRoutes'
-import { postRouteQuietly } from './route'
-import { asRecord } from './services'
+import {skillInfoOfValue} from '../shared/skills'
+import type {SkillInfo} from '../shared/types'
+import {SKILLS_ROUTE} from './apiRoutes'
+import {postRouteQuietly} from './route'
+import {asRecord} from './services'
 
 export function skillInfoListOf(value: unknown): SkillInfo[] | null {
   const list = asRecord(value)?.skills
@@ -16,7 +16,7 @@ export function skillInfoListOf(value: unknown): SkillInfo[] | null {
 }
 
 export async function readSkillCatalog(cwd: string | undefined, sessionId: string | undefined): Promise<ReadonlyMap<string, SkillInfo> | null> {
-  return postRouteQuietly(SKILLS_ROUTE, { ...(cwd === undefined ? {} : { cwd }), ...(sessionId === undefined ? {} : { sessionId }) }, value => {
+  return postRouteQuietly(SKILLS_ROUTE, {...(cwd === undefined ? {} : {cwd}), ...(sessionId === undefined ? {} : {sessionId})}, value => {
     const list = skillInfoListOf(value)
     if (list === null || list.length === 0) return null
     return new Map(list.map(info => [info.name, info]))
@@ -26,7 +26,7 @@ export async function readSkillCatalog(cwd: string | undefined, sessionId: strin
 type TextCopier = (text: string) => Promise<void>
 
 const defaultCopier: TextCopier = async text => {
-  const clipboard = (globalThis.navigator as { clipboard?: { writeText?: unknown } } | undefined)?.clipboard
+  const clipboard = (globalThis.navigator as {clipboard?: {writeText?: unknown}} | undefined)?.clipboard
   if (typeof clipboard?.writeText !== 'function') throw new Error('clipboard unavailable')
   await (clipboard.writeText as (text: string) => Promise<void>).call(clipboard, text)
 }

@@ -1,13 +1,13 @@
-import { useEffect, useRef, useState } from 'react'
-import type { BriefNodeFacts, BriefRowFacts } from '../../shared/brief'
-import { callPreviewsOf, callSummaryOf } from '../callSummary'
-import { CAT_COLOR } from '../categories'
-import { answerTextOf, reasoningTextOf } from '../conversationText'
-import { formLabelOf } from '../labels'
-import { readPanelBriefs } from '../panelSeries'
-import type { ConversationNodeLike } from '../seats'
-import type { ViewKit } from '../viewkit'
-import type { TipBriefLine } from './tip'
+import {useEffect, useRef, useState} from 'react'
+import type {BriefNodeFacts, BriefRowFacts} from '../../shared/brief'
+import {callPreviewsOf, callSummaryOf} from '../callSummary'
+import {CAT_COLOR} from '../categories'
+import {answerTextOf, reasoningTextOf} from '../conversationText'
+import {formLabelOf} from '../labels'
+import {readPanelBriefs} from '../panelSeries'
+import type {ConversationNodeLike} from '../seats'
+import type {ViewKit} from '../viewkit'
+import type {TipBriefLine} from './tip'
 
 const RETRIES = 2
 
@@ -59,7 +59,7 @@ export function usePanelBrief(sessionId: string, headSeq: number | null, wantedS
         if (aborted(controller)) return
         if (rows !== null) {
           loadedKey.current = key
-          setState({ sessionId, rows })
+          setState({sessionId, rows})
           setLoading(false)
           return
         }
@@ -69,7 +69,7 @@ export function usePanelBrief(sessionId: string, headSeq: number | null, wantedS
           })
       }
       loadedKey.current = key
-      setState({ sessionId, rows: [] })
+      setState({sessionId, rows: []})
       setLoading(false)
     }
     void load()
@@ -78,7 +78,7 @@ export function usePanelBrief(sessionId: string, headSeq: number | null, wantedS
     }
   }, [active, sessionId, headSeq, state])
   const row = state?.sessionId === sessionId && wantedSeq !== null ? (state.rows.find(entry => entry.seq === wantedSeq) ?? null) : null
-  return { row, loading }
+  return {row, loading}
 }
 
 function briefInputLine(node: BriefNodeFacts, conv: ConversationNodeLike | undefined, t: ViewKit['t'], workspace?: string): TipBriefLine | null {
@@ -86,7 +86,7 @@ function briefInputLine(node: BriefNodeFacts, conv: ConversationNodeLike | undef
   const tag = node.tag ?? (node.form === undefined ? undefined : formLabelOf(t, node.form))
   const text = node.cat === 'tool' ? (summary ?? node.text ?? '') : (node.text ?? summary ?? '')
   if ((tag === undefined || tag === '') && text === '') return null
-  return { color: CAT_COLOR[node.cat], ...(tag === undefined || tag === '' ? {} : { tag }), text }
+  return {color: CAT_COLOR[node.cat], ...(tag === undefined || tag === '' ? {} : {tag}), text}
 }
 
 function clipPreview(text: string): string {
@@ -107,19 +107,19 @@ function callLineOf(conv: ConversationNodeLike | undefined, workspace?: string):
 export function briefTipRowsOf(row: BriefRowFacts, convOf: (seq: number) => ConversationNodeLike | undefined, t: ViewKit['t'], workspace?: string): TipBriefLine[] {
   const lines: TipBriefLine[] = []
   const opener = row.opener
-  if (opener !== undefined && opener.text !== undefined && opener.text !== '') lines.push({ color: CAT_COLOR.user, tag: t('brief.turn'), text: opener.text })
+  if (opener !== undefined && opener.text !== undefined && opener.text !== '') lines.push({color: CAT_COLOR.user, tag: t('brief.turn'), text: opener.text})
   const inputs = row.inputs.map(node => briefInputLine(node, convOf(node.seq), t, workspace)).filter((line): line is TipBriefLine => line !== null)
-  if (row.hiddenInputs !== undefined && inputs.length > 0) inputs[inputs.length - 1] = { ...inputs[inputs.length - 1], more: t('brief.more', { n: row.hiddenInputs }) }
+  if (row.hiddenInputs !== undefined && inputs.length > 0) inputs[inputs.length - 1] = {...inputs[inputs.length - 1], more: t('brief.more', {n: row.hiddenInputs})}
   lines.push(...inputs)
   const response = row.response
   if (response !== undefined) {
     const conv = convOf(response.seq)
     const thinking = clipPreview(reasoningTextOf(conv))
-    if (thinking !== '') lines.push({ color: CAT_COLOR.assistant, tag: t('brief.think'), text: thinking, wrap: true })
+    if (thinking !== '') lines.push({color: CAT_COLOR.assistant, tag: t('brief.think'), text: thinking, wrap: true})
     const reply = clipPreview(answerTextOf(conv)) || clipPreview(response.text ?? '')
-    if (reply !== '') lines.push({ color: CAT_COLOR.assistant, tag: t('brief.reply'), text: reply, wrap: true })
+    if (reply !== '') lines.push({color: CAT_COLOR.assistant, tag: t('brief.reply'), text: reply, wrap: true})
     const calls = clipPreview(callLineOf(conv, workspace)) || clipPreview(response.tag ?? '')
-    if (calls !== '') lines.push({ color: CAT_COLOR.assistant, tag: t('brief.call'), text: calls, wrap: true })
+    if (calls !== '') lines.push({color: CAT_COLOR.assistant, tag: t('brief.call'), text: calls, wrap: true})
   }
   return lines
 }

@@ -1,15 +1,15 @@
 import assert from 'node:assert/strict'
-import { vi } from 'vitest'
-import { rangeWindowOf, type OverviewRange, type TallyStat } from '../../src/client/overview'
-import { UNGROUPED_KEY } from '../../src/client/overviewModel'
-import { dayKeyOf } from '../../src/shared/days'
-import type { ContextActivity, OverviewCoverage, OverviewPick, OverviewScope, OverviewSort, OverviewTallyField } from '../../src/shared/types'
-import { queryAll, text } from './helpers/kit'
+import {vi} from 'vitest'
+import {rangeWindowOf, type OverviewRange, type TallyStat} from '../../src/client/overview'
+import {UNGROUPED_KEY} from '../../src/client/overviewModel'
+import {dayKeyOf} from '../../src/shared/days'
+import type {ContextActivity, OverviewCoverage, OverviewPick, OverviewScope, OverviewSort, OverviewTallyField} from '../../src/shared/types'
+import {queryAll, text} from './helpers/kit'
 
 export const win = (range: OverviewRange, now: number) => rangeWindowOf(range, now)
 
 export function statOf(name: string, n: number, last: number, sessions = 1): TallyStat {
-  return { name, n, sessions, last }
+  return {name, n, sessions, last}
 }
 
 export const NOW = Date.now()
@@ -17,7 +17,7 @@ export const TODAY = dayKeyOf(NOW) ?? ''
 export const YESTERDAY = dayKeyOf(NOW - 86_400_000) ?? ''
 export const MIDNIGHT = new Date(new Date(NOW).setHours(0, 0, 0, 0)).getTime()
 
-export const COMPLETE_COVERAGE = { complete: true, running: false, remaining: 0, failed: 0, total: 3, covered: 3, unsupported: 0, unreadable: 0 }
+export const COMPLETE_COVERAGE = {complete: true, running: false, remaining: 0, failed: 0, total: 3, covered: 3, unsupported: 0, unreadable: 0}
 
 export interface ServerRow {
   id: string
@@ -30,7 +30,7 @@ export interface ServerRow {
   tokens: number
   turns: number
   steps?: number
-  parts: { key: string; value: number }[]
+  parts: {key: string; value: number}[]
   total: number
   contextWindow?: number
   costUsd?: number | null
@@ -60,13 +60,13 @@ export function panelRows(): ServerRow[] {
       turns: 3,
       steps: 5,
       parts: [
-        { key: 'system', value: 100 },
-        { key: 'tools', value: 50 },
-        { key: 'user', value: 30 },
-        { key: 'inject', value: 10 },
-        { key: 'skill', value: 10 },
-        { key: 'assistant', value: 200 },
-        { key: 'tool', value: 100 },
+        {key: 'system', value: 100},
+        {key: 'tools', value: 50},
+        {key: 'user', value: 30},
+        {key: 'inject', value: 10},
+        {key: 'skill', value: 10},
+        {key: 'assistant', value: 200},
+        {key: 'tool', value: 100},
       ],
       total: 500,
       contextWindow: 1000,
@@ -74,8 +74,8 @@ export function panelRows(): ServerRow[] {
       createdDay: '2026-09-10',
       lastUser: 'fix the flaky spec',
       activeDays: [TODAY, YESTERDAY],
-      dayTokens: { [TODAY]: 1000, [YESTERDAY]: 800 },
-      tallies: { skills: ['tdd'], tools: ['read', 'bash'], cmds: ['git'] },
+      dayTokens: {[TODAY]: 1000, [YESTERDAY]: 800},
+      tallies: {skills: ['tdd'], tools: ['read', 'bash'], cmds: ['git']},
     },
     {
       id: 'b',
@@ -84,19 +84,19 @@ export function panelRows(): ServerRow[] {
       updatedAt: NOW - 10 * 86_400_000,
       tokens: 25,
       turns: 1,
-      parts: [{ key: 'user', value: 10 }],
+      parts: [{key: 'user', value: 10}],
       total: 10,
       costUsd: null,
       activeDays: [YESTERDAY],
-      dayTokens: { [YESTERDAY]: 25 },
-      tallies: { tools: ['grep'], cmds: ['node'] },
+      dayTokens: {[YESTERDAY]: 25},
+      tallies: {tools: ['grep'], cmds: ['node']},
     },
-    { id: 'c', title: 'gamma session', updatedAt: NOW - 40 * 86_400_000, tokens: 0, turns: 0, parts: [], total: 0, activeDays: [], dayTokens: {} },
+    {id: 'c', title: 'gamma session', updatedAt: NOW - 40 * 86_400_000, tokens: 0, turns: 0, parts: [], total: 0, activeDays: [], dayTokens: {}},
   ]
 }
 
 export function panelRowsWithArchivedBeta(): ServerRow[] {
-  return panelRows().map(row => (row.id === 'b' ? { ...row, archived: true } : row))
+  return panelRows().map(row => (row.id === 'b' ? {...row, archived: true} : row))
 }
 
 export function panelTallies(): ServerTallies {
@@ -108,16 +108,16 @@ export function panelTallies(): ServerTallies {
 }
 
 export function panelTalliesZero(): ServerTallies {
-  return { skills: [], tools: [], cmds: [] }
+  return {skills: [], tools: [], cmds: []}
 }
 
 export function panelSessionsSnapshot(over: Record<string, unknown> = {}): Record<string, unknown> {
-  return { ids: ['a', 'b'], byId: { a: { cwd: '/repo/alpha' }, b: { cwd: '/repo/beta' } }, ...over }
+  return {ids: ['a', 'b'], byId: {a: {cwd: '/repo/alpha'}, b: {cwd: '/repo/beta'}}, ...over}
 }
 
 export function pinCurrentSession(id: string | null): void {
   if (id === null) localStorage.removeItem('dsh.sessions.current')
-  else localStorage.setItem('dsh.sessions.current', JSON.stringify({ sessionId: id }))
+  else localStorage.setItem('dsh.sessions.current', JSON.stringify({sessionId: id}))
 }
 
 export const hookOf =
@@ -138,17 +138,17 @@ export function panelSummaryRaw(over: Record<string, unknown> = {}): Record<stri
     usageSessions: 1,
     cacheHit: '33.33',
     tokenParts: [
-      { key: 'system', value: 500 },
-      { key: 'tools', value: 300 },
-      { key: 'assistant', value: 600 },
-      { key: 'mystery', value: 400 },
-      { key: 'zero', value: 0 },
+      {key: 'system', value: 500},
+      {key: 'tools', value: 300},
+      {key: 'assistant', value: 600},
+      {key: 'mystery', value: 400},
+      {key: 'zero', value: 0},
     ],
-    timing: { wallMs: 180_000, ttftMs: 2_000, genMs: 60_000, calls: 8, toolsMs: 40_000, toolBusyMs: 30_000, toolCalls: 14, tools: {} },
-    windowTiming: { calls: 8, toolCalls: 14, toolsMs: 40_000, activeMs: 180_000 },
+    timing: {wallMs: 180_000, ttftMs: 2_000, genMs: 60_000, calls: 8, toolsMs: 40_000, toolBusyMs: 30_000, toolCalls: 14, tools: {}},
+    windowTiming: {calls: 8, toolCalls: 14, toolsMs: 40_000, activeMs: 180_000},
     series: [
-      { from: YESTERDAY, to: YESTERDAY, tokens: 800, costUsd: 0.6 },
-      { from: TODAY, to: TODAY, tokens: 1000, costUsd: 0.9 },
+      {from: YESTERDAY, to: YESTERDAY, tokens: 800, costUsd: 0.6},
+      {from: TODAY, to: TODAY, tokens: 1000, costUsd: 0.9},
     ],
     coverage: COMPLETE_COVERAGE,
     ...over,
@@ -160,7 +160,7 @@ export function scopeOf(body: Record<string, unknown>): OverviewScope {
   return scope !== null && typeof scope === 'object' ? scope : {}
 }
 
-function dayInWindow(key: string, window: { start?: number | null; end?: number | null }): boolean {
+function dayInWindow(key: string, window: {start?: number | null; end?: number | null}): boolean {
   const floor = window.start === null || window.start === undefined ? null : dayKeyOf(window.start)
   const ceiling = window.end === null || window.end === undefined ? null : dayKeyOf(window.end)
   return (floor === null || key >= floor) && (ceiling === null || key <= ceiling)
@@ -172,7 +172,7 @@ function inRangeOf(row: ServerRow, range: OverviewScope['range']): boolean {
   return row.activeDays.some(key => dayInWindow(key, window))
 }
 
-function rangeWindowOfScope(range: OverviewScope['range']): { start: number | null; end: number | null } {
+function rangeWindowOfScope(range: OverviewScope['range']): {start: number | null; end: number | null} {
   const effective = range ?? '30d'
   return typeof effective === 'object' ? effective : rangeWindowOf(effective, NOW)
 }
@@ -200,19 +200,19 @@ function matchesFilters(row: ServerRow, scope: OverviewScope, pick: OverviewPick
   return true
 }
 
-function groupCountsOf(rows: readonly ServerRow[], workspaces: readonly string[]): { key: string; count: number }[] {
+function groupCountsOf(rows: readonly ServerRow[], workspaces: readonly string[]): {key: string; count: number}[] {
   const counts = new Map<string, number>()
   let ungrouped = 0
   for (const row of rows) {
     if (row.group === undefined) ungrouped++
     else counts.set(row.group, (counts.get(row.group) ?? 0) + 1)
   }
-  const groups: { key: string; count: number }[] = []
+  const groups: {key: string; count: number}[] = []
   for (const title of workspaces) {
     const count = counts.get(title) ?? 0
-    if (count > 0) groups.push({ key: title, count })
+    if (count > 0) groups.push({key: title, count})
   }
-  if (ungrouped > 0) groups.push({ key: UNGROUPED_KEY, count: ungrouped })
+  if (ungrouped > 0) groups.push({key: UNGROUPED_KEY, count: ungrouped})
   return groups
 }
 
@@ -237,8 +237,8 @@ export function panelDaysValue(): Record<string, unknown> {
     pricingReady: true,
     today: TODAY,
     days: [
-      { key: TODAY, tokens: 100, sessions: 1, costUsd: 0.05 },
-      { key: YESTERDAY, tokens: 75, sessions: 2, costUsd: null },
+      {key: TODAY, tokens: 100, sessions: 1, costUsd: 0.05},
+      {key: YESTERDAY, tokens: 75, sessions: 2, costUsd: null},
     ],
   }
 }
@@ -247,7 +247,7 @@ export function panelPageValue(body: Record<string, unknown>, rows: readonly Ser
   const scope = scopeOf(body)
   const pick = (body.pick ?? null) as OverviewPick | null
   const filtered = rows.filter(row => matchesFilters(row, scope, pick))
-  const scoped = rows.filter(row => matchesFilters(row, { ...scope, group: null }, null))
+  const scoped = rows.filter(row => matchesFilters(row, {...scope, group: null}, null))
   const sort = (body.sort ?? 'recent') as OverviewSort
   const sorted = [...filtered]
   if (sort === 'tokens') sorted.sort((left, right) => right.tokens - left.tokens)
@@ -265,20 +265,20 @@ export function panelPageValue(body: Record<string, unknown>, rows: readonly Ser
         .map(row => ({
           id: row.id,
           title: row.title,
-          ...(row.cwd === undefined ? {} : { cwd: row.cwd }),
+          ...(row.cwd === undefined ? {} : {cwd: row.cwd}),
           updatedAt: row.updatedAt,
           running: row.running === true,
           archived: row.archived === true,
-          ...(row.group === undefined ? {} : { group: row.group }),
+          ...(row.group === undefined ? {} : {group: row.group}),
           tokens: row.tokens,
           turns: row.turns,
-          ...(row.steps === undefined ? {} : { steps: row.steps }),
+          ...(row.steps === undefined ? {} : {steps: row.steps}),
           parts: row.parts,
           total: row.total,
-          ...(row.contextWindow === undefined ? {} : { contextWindow: row.contextWindow }),
-          ...(row.costUsd === undefined ? { costUsd: null } : { costUsd: row.costUsd }),
-          ...(row.createdDay === undefined ? {} : { createdDay: row.createdDay }),
-          ...(row.lastUser === undefined ? {} : { lastUser: row.lastUser }),
+          ...(row.contextWindow === undefined ? {} : {contextWindow: row.contextWindow}),
+          ...(row.costUsd === undefined ? {costUsd: null} : {costUsd: row.costUsd}),
+          ...(row.createdDay === undefined ? {} : {createdDay: row.createdDay}),
+          ...(row.lastUser === undefined ? {} : {lastUser: row.lastUser}),
         })),
       index,
       count,
@@ -291,17 +291,17 @@ export function panelPageValue(body: Record<string, unknown>, rows: readonly Ser
 
 export function panelTallyValue(body: Record<string, unknown>, tallies: ServerTallies = panelTallies()): Record<string, unknown> {
   const field = (body.tally ?? 'skills') as OverviewTallyField
-  return { revision: 'rev-tally', pricingReady: true, tally: { field, stats: tallies[field] } }
+  return {revision: 'rev-tally', pricingReady: true, tally: {field, stats: tallies[field]}}
 }
 
 export function panelProjectsValue(_body: Record<string, unknown>, rows: readonly ServerRow[] = panelRows()): Record<string, unknown> {
-  const stats = new Map<string, { key: string; tokens: number; sessions: number }>()
+  const stats = new Map<string, {key: string; tokens: number; sessions: number}>()
   for (const row of rows) {
     let tokens = 0
     for (const value of Object.values(row.dayTokens ?? {})) tokens += value
     const key = row.group ?? UNGROUPED_KEY
     const prev = stats.get(key)
-    if (prev === undefined) stats.set(key, { key, tokens, sessions: 1 })
+    if (prev === undefined) stats.set(key, {key, tokens, sessions: 1})
     else {
       prev.tokens += tokens
       prev.sessions += 1
@@ -335,10 +335,10 @@ export interface PanelRoutes {
 export function stubPanelRoutes(routes: PanelRoutes = {}): RouteCall[] {
   const calls: RouteCall[] = []
   const rows = routes.rows ?? panelRows()
-  vi.stubGlobal('fetch', async (input: unknown, init?: { body?: string; method?: string }) => {
+  vi.stubGlobal('fetch', async (input: unknown, init?: {body?: string; method?: string}) => {
     const route = String(input)
     const body = init?.body === undefined ? {} : (JSON.parse(init.body) as Record<string, unknown>)
-    calls.push({ route, body, method: init?.method })
+    calls.push({route, body, method: init?.method})
     if (route.endsWith('/overview')) {
       const part = body.part
       const value =
@@ -351,13 +351,13 @@ export function stubPanelRoutes(routes: PanelRoutes = {}): RouteCall[] {
               : part === 'projects'
                 ? await (routes.projects ?? ((request: Record<string, unknown>) => panelProjectsValue(request, rows)))(body)
                 : await (routes.tally ?? ((request: Record<string, unknown>) => panelTallyValue(request, routes.tallies ?? panelTallies())))(body)
-      return { ok: true, json: async () => ({ ok: true, value }) }
+      return {ok: true, json: async () => ({ok: true, value})}
     }
     if (route.endsWith('/skills')) {
-      const value = await (routes.skills ?? (() => ({ skills: [] })))(body)
-      return { ok: true, json: async () => ({ ok: true, value }) }
+      const value = await (routes.skills ?? (() => ({skills: []})))(body)
+      return {ok: true, json: async () => ({ok: true, value})}
     }
-    return { ok: true, json: async () => ({ ok: true }) }
+    return {ok: true, json: async () => ({ok: true})}
   })
   return calls
 }
@@ -367,7 +367,7 @@ export function overviewBodies(calls: readonly RouteCall[], part: string): Recor
 }
 
 export function withoutRevision(body: Record<string, unknown>): Record<string, unknown> {
-  const { revision: _revision, ...rest } = body
+  const {revision: _revision, ...rest} = body
   return rest
 }
 
@@ -391,4 +391,4 @@ export function calendarDay(key: string): HTMLElement {
   return el
 }
 
-export type { ContextActivity }
+export type {ContextActivity}

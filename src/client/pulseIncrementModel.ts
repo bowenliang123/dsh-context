@@ -1,7 +1,7 @@
-import type { SessionCostUsage } from '../shared/types'
-import { billedTokensOf } from './cost'
-import type { CommsRow, FleetDelegationRow } from './fleetDetail'
-import type { FleetActiveSpan, IncrementRequest } from './fleetSeries'
+import type {SessionCostUsage} from '../shared/types'
+import {billedTokensOf} from './cost'
+import type {CommsRow, FleetDelegationRow} from './fleetDetail'
+import type {FleetActiveSpan, IncrementRequest} from './fleetSeries'
 
 export interface PulseIncrementAgent {
   id: string
@@ -24,11 +24,11 @@ export interface PulseIncrementWave {
 }
 
 export type PulseIncrementFlagEvent =
-  | { key: string; kind: 'delegation'; time: number; agentId: string; delegation: FleetDelegationRow }
-  | { key: string; kind: 'report'; time: number; agentId: string; row: CommsRow }
+  | {key: string; kind: 'delegation'; time: number; agentId: string; delegation: FleetDelegationRow}
+  | {key: string; kind: 'report'; time: number; agentId: string; row: CommsRow}
 
-export function flagEventPartiesOf(event: PulseIncrementFlagEvent): { fromId: string; toId: string } {
-  return event.kind === 'delegation' ? { fromId: event.delegation.from, toId: event.delegation.to } : { fromId: event.agentId, toId: event.row.to }
+export function flagEventPartiesOf(event: PulseIncrementFlagEvent): {fromId: string; toId: string} {
+  return event.kind === 'delegation' ? {fromId: event.delegation.from, toId: event.delegation.to} : {fromId: event.agentId, toId: event.row.to}
 }
 
 export interface PulseIncrementFlag {
@@ -126,18 +126,18 @@ interface ActiveSegment extends FleetActiveSpan {
 function activeSegmentsOf(spans: ReadonlyMap<string, readonly FleetActiveSpan[]>): ActiveSegment[] {
   const intervals: FleetActiveSpan[] = []
   for (const values of spans.values()) {
-    for (const span of values) if (span.end > span.start) intervals.push({ start: span.start, end: span.end })
+    for (const span of values) if (span.end > span.start) intervals.push({start: span.start, end: span.end})
   }
   intervals.sort((a, b) => a.start - b.start || a.end - b.end)
   const merged: FleetActiveSpan[] = []
   for (const interval of intervals) {
     const last = merged.at(-1)
     if (last !== undefined && interval.start <= last.end) last.end = Math.max(last.end, interval.end)
-    else merged.push({ start: interval.start, end: interval.end })
+    else merged.push({start: interval.start, end: interval.end})
   }
   let activeStart = 0
   return merged.map(interval => {
-    const segment = { ...interval, activeStart }
+    const segment = {...interval, activeStart}
     activeStart += interval.end - interval.start
     return segment
   })
@@ -176,7 +176,7 @@ function agentOf(id: string, requests: readonly IncrementRequest[], bucketOf: (t
     lastIdx = bucket
   }
   const peak = Math.max(...values, 0)
-  return { id, values, total, stepsCount, peak, firstIdx, lastIdx }
+  return {id, values, total, stepsCount, peak, firstIdx, lastIdx}
 }
 
 function wavesOf(
@@ -209,7 +209,7 @@ function wavesOf(
       const delegationBucket = key.startsWith('d:') ? Number(key.slice(2)) : null
       const startIdx = Math.min(...agents.map(agent => agent.firstIdx), delegationBucket ?? Number.POSITIVE_INFINITY)
       const endIdx = Math.max(...agents.map(agent => agent.lastIdx))
-      return { startIdx, endIdx, agentIds: agents.map(agent => agent.id) }
+      return {startIdx, endIdx, agentIds: agents.map(agent => agent.id)}
     })
     .sort((a, b) => a.startIdx - b.startIdx)
   return waves.map((wave, index) => ({
@@ -234,13 +234,13 @@ function flagsOf(ids: ReadonlySet<string>, delegations: readonly FleetDelegation
   }
   for (const delegation of delegations) {
     if (!ids.has(delegation.to)) continue
-    add({ key: delegation.key, kind: 'delegation', time: delegation.time, agentId: delegation.to, delegation })
+    add({key: delegation.key, kind: 'delegation', time: delegation.time, agentId: delegation.to, delegation})
   }
   for (const row of comms) {
     if (row.kind !== 'settled' || row.from === undefined || !ids.has(row.from)) continue
-    add({ key: row.key, kind: 'report', time: row.time, agentId: row.from, row })
+    add({key: row.key, kind: 'report', time: row.time, agentId: row.from, row})
   }
-  return [...byBucket.entries()].sort(([a], [b]) => a - b).map(([bucket, events]) => ({ bucket, events: events.sort((a, b) => a.time - b.time || a.key.localeCompare(b.key)) }))
+  return [...byBucket.entries()].sort(([a], [b]) => a - b).map(([bucket, events]) => ({bucket, events: events.sort((a, b) => a.time - b.time || a.key.localeCompare(b.key))}))
 }
 
 export function buildPulseIncrement(input: PulseIncrementInput): PulseIncrementModel | null {
@@ -283,11 +283,11 @@ export function buildPulseIncrement(input: PulseIncrementInput): PulseIncrementM
       return bucket < 0 || bucket >= bucketCount ? null : bucket
     }
   }
-  const bucketLabels = Array.from({ length: bucketCount }, (_, index) => elapsedLabel(index * bucketSize))
-  const bucketEndLabels = Array.from({ length: bucketCount }, (_, index) => elapsedLabel((index + 1) * bucketSize))
+  const bucketLabels = Array.from({length: bucketCount}, (_, index) => elapsedLabel(index * bucketSize))
+  const bucketEndLabels = Array.from({length: bucketCount}, (_, index) => elapsedLabel((index + 1) * bucketSize))
   const current = agentOf(input.currentId, currentRequests, requestBucketOf, bucketCount)
   const others = entries.filter(([id]) => id !== input.currentId).map(([id, requests]) => agentOf(id, requests, requestBucketOf, bucketCount))
-  const minuteTotals = Array.from({ length: bucketCount }, (_, index) => others.reduce((sum, agent) => sum + agent.values[index], 0))
+  const minuteTotals = Array.from({length: bucketCount}, (_, index) => others.reduce((sum, agent) => sum + agent.values[index], 0))
   const totalSteps = current.stepsCount + others.reduce((sum, agent) => sum + agent.stepsCount, 0)
   const otherTotal = others.reduce((sum, agent) => sum + agent.total, 0)
   return {

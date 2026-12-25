@@ -1,4 +1,4 @@
-import type { SystemPromptSection } from './types'
+import type {SystemPromptSection} from './types'
 
 export function systemSectionsOf(value: unknown): SystemPromptSection[] | undefined {
   if (!Array.isArray(value)) return undefined
@@ -16,10 +16,10 @@ export function systemSectionsOf(value: unknown): SystemPromptSection[] | undefi
     return [
       {
         name,
-        ...(typeof order === 'number' && Number.isFinite(order) ? { order } : {}),
+        ...(typeof order === 'number' && Number.isFinite(order) ? {order} : {}),
         state,
-        ...(typeof contentIndex === 'number' && Number.isInteger(contentIndex) && contentIndex >= 0 ? { contentIndex } : {}),
-        ...(Array.isArray(noticeIndex) ? { noticeIndex: noticeIndex.filter((index: unknown) => typeof index === 'number' && Number.isInteger(index) && index >= 0) } : {}),
+        ...(typeof contentIndex === 'number' && Number.isInteger(contentIndex) && contentIndex >= 0 ? {contentIndex} : {}),
+        ...(Array.isArray(noticeIndex) ? {noticeIndex: noticeIndex.filter((index: unknown) => typeof index === 'number' && Number.isInteger(index) && index >= 0)} : {}),
       },
     ]
   })

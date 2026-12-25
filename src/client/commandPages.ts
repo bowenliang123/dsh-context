@@ -1,7 +1,7 @@
-import type { CommandRecord, CommandStatus, CommandPage } from '../shared/types'
-import { COMMANDS_ROUTE } from './apiRoutes'
-import { postRoute } from './route'
-import { asRecord } from './services'
+import type {CommandRecord, CommandStatus, CommandPage} from '../shared/types'
+import {COMMANDS_ROUTE} from './apiRoutes'
+import {postRoute} from './route'
+import {asRecord} from './services'
 
 const STATUSES: ReadonlySet<unknown> = new Set<CommandStatus>(['running', 'completed', 'failed', 'killed'])
 const FLAG_KEYS = ['cmdTruncated', 'background', 'codeMode', 'exitInferred', 'timedOut', 'stopped', 'denied', 'outTruncated', 'stderr', 'derived'] as const
@@ -27,7 +27,7 @@ function commandOf(value: unknown): CommandRecord | null {
   const status = STATUSES.has(rec.status) ? (rec.status as CommandStatus) : undefined
   if (seq === undefined || time === undefined || start === undefined || tool === undefined || cmd === undefined || status === undefined) return null
   if (typeof rec.err !== 'boolean') return null
-  const out: CommandRecord = { seq, time, tool, cmd, start, status, err: rec.err }
+  const out: CommandRecord = {seq, time, tool, cmd, start, status, err: rec.err}
   for (const key of NUM_KEYS) {
     const num = finiteOf(rec[key])
     if (num !== undefined) out[key] = num
@@ -50,12 +50,12 @@ export function commandPageOf(value: unknown): CommandPage | null {
     const rec = commandOf(entry)
     if (rec !== null) commands.push(rec)
   }
-  return { commands, atStart: data.atStart, total }
+  return {commands, atStart: data.atStart, total}
 }
 
 export type CommandPageFetcher = (beforeSeq: number) => Promise<CommandPage | null>
 
 export function makeCommandPager(sessionId: string, limit?: number): CommandPageFetcher | undefined {
   if (sessionId === '') return undefined
-  return beforeSeq => postRoute(COMMANDS_ROUTE, { sessionId, beforeSeq, ...(limit === undefined ? {} : { limit }) }, commandPageOf, { label: 'command page' })
+  return beforeSeq => postRoute(COMMANDS_ROUTE, {sessionId, beforeSeq, ...(limit === undefined ? {} : {limit})}, commandPageOf, {label: 'command page'})
 }

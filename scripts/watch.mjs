@@ -1,9 +1,9 @@
-import { spawn } from 'node:child_process'
-import { existsSync } from 'node:fs'
+import {spawn} from 'node:child_process'
+import {existsSync} from 'node:fs'
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
-import { ancestorPids, findPids, supervise, terminatePids } from './proc.mjs'
-import { cleanStateOnSignal, removeState, stateHeader, writeState } from './tmpState.mjs'
+import {fileURLToPath} from 'node:url'
+import {ancestorPids, findPids, supervise, terminatePids} from './proc.mjs'
+import {cleanStateOnSignal, removeState, stateHeader, writeState} from './tmpState.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const buildEntry = path.join(root, 'scripts', 'build.ts')
@@ -35,7 +35,7 @@ await terminatePids(stale)
 removeState(stateName)
 
 const startedAt = new Date()
-const child = spawn(process.execPath, [buildEntry, '--watch'], { cwd: root, stdio: 'inherit' })
+const child = spawn(process.execPath, [buildEntry, '--watch'], {cwd: root, stdio: 'inherit'})
 const watcherPid = child.pid
 if (watcherPid !== undefined) writeState(stateName, stateHeader(watcherPid, startedAt))
 const cleanup = cleanStateOnSignal(stateName, watcherPid)

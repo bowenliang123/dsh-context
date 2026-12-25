@@ -1,10 +1,10 @@
-import { execFile as execFileCallback } from 'node:child_process'
-import { createHash } from 'node:crypto'
-import { cp, mkdir, rm, stat, writeFile } from 'node:fs/promises'
-import { join, relative, resolve } from 'node:path'
-import { promisify } from 'node:util'
-import { hashFile, hashTree } from './hashing.mjs'
-import { option } from './options.mjs'
+import {execFile as execFileCallback} from 'node:child_process'
+import {createHash} from 'node:crypto'
+import {cp, mkdir, rm, stat, writeFile} from 'node:fs/promises'
+import {join, relative, resolve} from 'node:path'
+import {promisify} from 'node:util'
+import {hashFile, hashTree} from './hashing.mjs'
+import {option} from './options.mjs'
 
 const execFile = promisify(execFileCallback)
 const root = resolve(option('root', '.tmp/memory-bench'))
@@ -20,16 +20,16 @@ const mainCorpus = join(corpusRoot, 'corpus-main')
 const smokeCorpus = join(corpusRoot, 'corpus-smoke')
 
 const run = async (command, args, cwd = process.cwd()) => {
-  const result = await execFile(command, args, { cwd, maxBuffer: 16 * 1024 * 1024, windowsHide: true })
+  const result = await execFile(command, args, {cwd, maxBuffer: 16 * 1024 * 1024, windowsHide: true})
   return result.stdout.trim()
 }
 
 const freeze = async (source, destination, label, metadata) => {
   if (source !== destination) {
-    await rm(destination, { recursive: true, force: true })
-    await mkdir(destination, { recursive: true })
+    await rm(destination, {recursive: true, force: true})
+    await mkdir(destination, {recursive: true})
     for (const entry of ['lib', 'package.json', 'cordis.patch.yml', 'locale']) {
-      await cp(join(source, entry), join(destination, entry), { recursive: true })
+      await cp(join(source, entry), join(destination, entry), {recursive: true})
     }
   }
   const hostSha256 = await hashFile(join(destination, 'lib/index.js'))
@@ -55,9 +55,9 @@ const freeze = async (source, destination, label, metadata) => {
 }
 
 await stat(worker)
-await rm(corpusRoot, { recursive: true, force: true })
-await mkdir(corpusRoot, { recursive: true })
-const anchors = await run(process.execPath, ['--expose-gc', worker, corpusRoot, 'anchors', ...Array.from({ length: 22 }, (_, index) => String(index))])
+await rm(corpusRoot, {recursive: true, force: true})
+await mkdir(corpusRoot, {recursive: true})
+const anchors = await run(process.execPath, ['--expose-gc', worker, corpusRoot, 'anchors', ...Array.from({length: 22}, (_, index) => String(index))])
 await writeFile(join(root, 'anchors.json'), `${anchors}\n`)
 const seedMain = await run(process.execPath, ['--expose-gc', worker, corpusRoot, 'seed', 'main', String(count)])
 const seedSmoke = await run(process.execPath, ['--expose-gc', worker, corpusRoot, 'seed', 'smoke', String(smokeCount)])
@@ -76,13 +76,13 @@ const metadata = {
   corpusMainSha256: mainHash.sha256,
   count,
   smokeCount,
-  config: { workerChunkEvents: 2000, workerMinEvents: 30000, cacheShards: 64, maxPendingRecords: 256, maxPendingBytes: 8 * 1024 * 1024, capacityWaitMs: 5000, idleMs: 22000 },
+  config: {workerChunkEvents: 2000, workerMinEvents: 30000, cacheShards: 64, maxPendingRecords: 256, maxPendingBytes: 8 * 1024 * 1024, capacityWaitMs: 5000, idleMs: 22000},
 }
 if (v2SourceDir !== join(root, 'baseline-src')) {
-  await rm(join(root, 'baseline-src'), { recursive: true, force: true })
-  await cp(v2SourceDir, join(root, 'baseline-src'), { recursive: true })
+  await rm(join(root, 'baseline-src'), {recursive: true, force: true})
+  await cp(v2SourceDir, join(root, 'baseline-src'), {recursive: true})
 }
 const baseline = await freeze(v2Source, join(root, 'baseline-plugin'), 'baseline', metadata)
 const candidate = await freeze(v3Source, join(root, 'candidate-plugin'), 'candidate', metadata)
-await writeFile(join(root, 'prepare-summary.json'), `${JSON.stringify({ baseline, candidate, ...metadata }, null, 2)}\n`)
-process.stdout.write(`${JSON.stringify({ baseline, candidate, ...metadata })}\n`)
+await writeFile(join(root, 'prepare-summary.json'), `${JSON.stringify({baseline, candidate, ...metadata}, null, 2)}\n`)
+process.stdout.write(`${JSON.stringify({baseline, candidate, ...metadata})}\n`)

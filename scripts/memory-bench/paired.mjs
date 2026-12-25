@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict'
-import { execFile as execFileCallback, spawn } from 'node:child_process'
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
-import { resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
-import { promisify } from 'node:util'
-import { hashFile, hashTree } from './hashing.mjs'
-import { option } from './options.mjs'
+import {execFile as execFileCallback, spawn} from 'node:child_process'
+import {mkdir, readFile, writeFile} from 'node:fs/promises'
+import {resolve} from 'node:path'
+import {fileURLToPath} from 'node:url'
+import {promisify} from 'node:util'
+import {hashFile, hashTree} from './hashing.mjs'
+import {option} from './options.mjs'
 
 const execFile = promisify(execFileCallback)
 const v2 = resolve(option('v2', '.tmp/memory-bench/baseline-plugin/lib/index.js'))
@@ -49,7 +49,7 @@ const runner = (plugin, label, pair) =>
         '--config',
         JSON.stringify(metadataByLabel[label].config),
       ],
-      { stdio: ['ignore', 'pipe', 'pipe'] },
+      {stdio: ['ignore', 'pipe', 'pipe']},
     )
     let stdout = ''
     let stderr = ''
@@ -87,18 +87,18 @@ const corpusSha256 = (await hashTree(corpus)).sha256
 assert.equal(baselineMeta.corpusSha256, corpusSha256)
 assert.equal(candidateMeta.corpusSha256, corpusSha256)
 assert.deepEqual(baselineMeta.config, candidateMeta.config)
-const metadataByLabel = { v2: baselineMeta, v3: candidateMeta }
+const metadataByLabel = {v2: baselineMeta, v3: candidateMeta}
 
-const samples = { v2: [], v3: [] }
+const samples = {v2: [], v3: []}
 const orders = []
-await mkdir(root, { recursive: true })
+await mkdir(root, {recursive: true})
 for (let pair = 0; pair < pairs; pair++) {
   const order = pair % 2 === 0 ? ['v2', 'v3'] : ['v3', 'v2']
   orders.push(order)
   for (const label of order) {
     const plugin = label === 'v2' ? v2 : v3
     const report = await runner(plugin, label, pair)
-    samples[label].push(...report.map(sample => ({ ...sample, pair })))
+    samples[label].push(...report.map(sample => ({...sample, pair})))
   }
 }
 
@@ -153,7 +153,7 @@ const median = values => {
   const middle = Math.floor(sorted.length / 2)
   return sorted.length % 2 === 0 ? (sorted[middle - 1] + sorted[middle]) / 2 : sorted[middle]
 }
-const summarize = values => ({ median: median(values), min: Math.min(...values), max: Math.max(...values), values })
+const summarize = values => ({median: median(values), min: Math.min(...values), max: Math.max(...values), values})
 const cacheIoPath = fileURLToPath(new URL('cache-io.ts', import.meta.url))
 const runCacheIo = async label => {
   const source = resolve(option(`${label}-source`, label === 'v2' ? '.tmp/memory-bench/baseline-src/host/overviewCache.ts' : 'src/host/overviewCache.ts'))
@@ -164,7 +164,7 @@ const runCacheIo = async label => {
   const child = spawn(
     command,
     [...(process.platform === 'win32' ? ['/d', '/s', '/c', 'pnpm'] : []), '--dir', dshRoot, 'exec', 'tsx', cacheIoPath, '--source', source, '--fixture', fixture, '--work', work, '--output', output],
-    { stdio: ['ignore', 'pipe', 'pipe'] },
+    {stdio: ['ignore', 'pipe', 'pipe']},
   )
   let stdout = ''
   let stderr = ''
@@ -177,23 +177,23 @@ const runCacheIo = async label => {
   const code = await new Promise(resolveExit => child.once('close', resolveExit))
   if (code !== 0) throw new Error(`${label} cache I/O failed\n${stdout}\n${stderr}`)
   const report = JSON.parse(await readFile(output, 'utf8'))
-  return { ...report, writeAmplification: { cold: report.cold.writeBytes / report.final.bytes, prune: report.prune.writeBytes / report.final.bytes } }
+  return {...report, writeAmplification: {cold: report.cold.writeBytes / report.final.bytes, prune: report.prune.writeBytes / report.final.bytes}}
 }
 
-const result = { pairs, corpus, count, idleMs: Number(idleMs), orders, dshCommit, corpusSha256, baselineMetadata: baselineMeta, candidateMetadata: candidateMeta, modes: {}, io: {} }
+const result = {pairs, corpus, count, idleMs: Number(idleMs), orders, dshCommit, corpusSha256, baselineMetadata: baselineMeta, candidateMetadata: candidateMeta, modes: {}, io: {}}
 result.io.v2 = await runCacheIo('v2')
 result.io.v3 = await runCacheIo('v3')
 for (const mode of ['cold', 'warm']) {
   const left = byMode('v2', mode)
   const right = byMode('v3', mode)
-  const modeResult = { v2: {}, v3: {}, pairedDifference: {} }
+  const modeResult = {v2: {}, v3: {}, pairedDifference: {}}
   for (const [name, metric] of Object.entries(metrics)) {
     const leftValues = left.map(metric)
     const rightValues = right.map(metric)
     const differences = rightValues.map((value, index) => value - leftValues[index])
     modeResult.v2[name] = summarize(leftValues)
     modeResult.v3[name] = summarize(rightValues)
-    modeResult.pairedDifference[name] = { ...summarize(differences), crossesZero: Math.min(...differences) <= 0 && Math.max(...differences) >= 0 }
+    modeResult.pairedDifference[name] = {...summarize(differences), crossesZero: Math.min(...differences) <= 0 && Math.max(...differences) >= 0}
   }
   result.modes[mode] = modeResult
 }

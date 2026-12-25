@@ -1,14 +1,14 @@
-import { attachmentsIn } from '../../shared/attachment'
-import type { Category, HeaderEpochContent, HeaderTool, SurfaceNode } from '../../shared/types'
-import { blockSummaryOf, callNamesOf, callSummaryOf } from '../callSummary'
-import { reasoningTextOf } from '../conversationText'
-import { formLabelOf } from '../labels'
-import type { ConversationNodeLike } from '../services'
-import type { DefaultToolSort } from '../settings'
-import { skillCallNameOf, skillRowMetaOf } from '../skillView'
-import type { ViewKit } from '../viewkit'
-import { ROW_KINDS, msgKindsOf, nodeNameOf, type RowKind } from './browserNodes'
-import { toolErrOf } from './browserToolCard'
+import {attachmentsIn} from '../../shared/attachment'
+import type {Category, HeaderEpochContent, HeaderTool, SurfaceNode} from '../../shared/types'
+import {blockSummaryOf, callNamesOf, callSummaryOf} from '../callSummary'
+import {reasoningTextOf} from '../conversationText'
+import {formLabelOf} from '../labels'
+import type {ConversationNodeLike} from '../services'
+import type {DefaultToolSort} from '../settings'
+import {skillCallNameOf, skillRowMetaOf} from '../skillView'
+import type {ViewKit} from '../viewkit'
+import {ROW_KINDS, msgKindsOf, nodeNameOf, type RowKind} from './browserNodes'
+import {toolErrOf} from './browserToolCard'
 
 export interface NodeRow {
   n: SurfaceNode
@@ -29,7 +29,7 @@ export function makeNodeRowOf(
   openElem: string | null,
   workspace?: string,
 ): (n: SurfaceNode) => NodeRow {
-  const { t } = kit
+  const {t} = kit
   return function nodeRowOf(n: SurfaceNode): NodeRow {
     const conv = bySeq.get(n.seq)
     const rowErr = (n.cat === 'tool' || n.cat === 'skill') && toolErrOf(n, conv).err
@@ -64,7 +64,7 @@ export function makeNodeRowOf(
       else if (n.text !== undefined && n.text !== '') preview = n.form === 'snapshot' ? t('node.snapshot') + n.text : n.text
       if (n.agent !== undefined) preview = `${preview} · ${n.agent}`
     }
-    return { n, conv, rowErr, tag, tagNames, preview, reasoning: n.cat === 'assistant' ? reasoningTextOf(conv) : '', searchText, kinds: msgKindsOf(n, conv) }
+    return {n, conv, rowErr, tag, tagNames, preview, reasoning: n.cat === 'assistant' ? reasoningTextOf(conv) : '', searchText, kinds: msgKindsOf(n, conv)}
   }
 }
 
@@ -77,19 +77,19 @@ export function flatNodesModelOf(
   query: string,
   seqs: ReadonlySet<number> | null,
   nodeRowOf: (n: SurfaceNode) => NodeRow,
-): { entries: { r: NodeRow; pos: number }[]; tokens: number } {
+): {entries: {r: NodeRow; pos: number}[]; tokens: number} {
   const q = query.trim().toLowerCase()
-  const entries: { r: NodeRow; pos: number }[] = []
+  const entries: {r: NodeRow; pos: number}[] = []
   let tokens = 0
   for (let i = nodes.length - 1; i >= 0; i--) {
     const n = nodes[i]
     if (seqs !== null && !seqs.has(n.seq)) continue
     const r = nodeRowOf(n)
     if (q !== '' && !rowMatches(r, q)) continue
-    entries.push({ r, pos: i + 1 })
+    entries.push({r, pos: i + 1})
     tokens += r.n.tokens
   }
-  return { entries, tokens }
+  return {entries, tokens}
 }
 
 export interface CatNodesModel {
@@ -97,7 +97,7 @@ export interface CatNodesModel {
   rows: NodeRow[]
   matched: NodeRow[]
   shown: NodeRow[]
-  kindCounts: readonly { k: RowKind; n: number }[] | null
+  kindCounts: readonly {k: RowKind; n: number}[] | null
   shownTokens: number
 }
 
@@ -105,10 +105,10 @@ export function catNodesModelOf(nodes: readonly SurfaceNode[], c: Category, quer
   const rows = nodes.slice().reverse().map(nodeRowOf)
   const q = query.trim().toLowerCase()
   const matched = q === '' ? rows : rows.filter(r => rowMatches(r, q))
-  const kindCounts = c === 'assistant' ? ROW_KINDS.map(k => ({ k, n: matched.reduce((acc, r) => acc + (r.kinds[k] ? 1 : 0), 0) })) : null
+  const kindCounts = c === 'assistant' ? ROW_KINDS.map(k => ({k, n: matched.reduce((acc, r) => acc + (r.kinds[k] ? 1 : 0), 0)})) : null
   const shown = rowKind === null ? matched : matched.filter(r => r.kinds[rowKind])
   const shownTokens = shown.length === rows.length ? fullTokens : shown.reduce((sum, r) => sum + r.n.tokens, 0)
-  return { c, rows, matched, shown, kindCounts, shownTokens }
+  return {c, rows, matched, shown, kindCounts, shownTokens}
 }
 
 export interface CatToolsModel {
@@ -141,5 +141,5 @@ export function catToolsModelOf(
   const allPrices = tools.reduce((sum, tool) => sum + tool.tokens, 0)
   const shownPrices = shown.reduce((sum, tool) => sum + tool.tokens, 0)
   const shownTokens = allPrices > 0 ? Math.round((fullTokens * shownPrices) / allPrices) : 0
-  return { shown, contentByName, shownTokens }
+  return {shown, contentByName, shownTokens}
 }

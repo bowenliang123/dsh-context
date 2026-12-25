@@ -1,16 +1,16 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, type ReactElement } from 'react'
-import type { ContextEventRecord } from '../../shared/types'
-import type { Translate } from '../i18n'
-import { formLabelOf, modeLabelOf } from '../labels'
-import { IconBranch, IconPlus } from '../primitives'
-import type { DetailState } from '../timelineSource'
-import type { ViewKit } from '../viewkit'
-import { makeDetailNote } from './detailNote'
-import { MilestoneIcon } from './milestoneIcons'
-import { LoadingLane } from './skeleton'
-import type { MilestoneKind } from './timelineMilestones'
-import { remoteStateOf } from './useRemoteState'
-import { useSurfaceWindow } from './useRowWindow'
+import {useCallback, useEffect, useLayoutEffect, useMemo, useRef, type ReactElement} from 'react'
+import type {ContextEventRecord} from '../../shared/types'
+import type {Translate} from '../i18n'
+import {formLabelOf, modeLabelOf} from '../labels'
+import {IconBranch, IconPlus} from '../primitives'
+import type {DetailState} from '../timelineSource'
+import type {ViewKit} from '../viewkit'
+import {makeDetailNote} from './detailNote'
+import {MilestoneIcon} from './milestoneIcons'
+import {LoadingLane} from './skeleton'
+import type {MilestoneKind} from './timelineMilestones'
+import {remoteStateOf} from './useRemoteState'
+import {useSurfaceWindow} from './useRowWindow'
 
 export const EVENT_KINDS = ['inject', 'compaction', 'prune', 'model'] as const
 
@@ -22,7 +22,7 @@ export function eventFilterLabelOf(t: Translate, filter: EventKindFilter): strin
   return t(filter === 'model' ? 'kind.modelSwitch' : `kind.${filter}`)
 }
 
-const EVENT_ICONS: Record<string, string> = { mode: '⇄' }
+const EVENT_ICONS: Record<string, string> = {mode: '⇄'}
 
 const EVENT_ROW_ESTIMATE = 25
 
@@ -76,26 +76,26 @@ export function makeEventText(t: Translate): {
   eventAt: (ev: ContextEventRecord) => string | null
 } {
   function labelParts(ev: ContextEventRecord): EventLabelParts {
-    if (ev.kind === 'compaction') return { lead: '', tail: t('ev.compaction', { n: ev.count || 0 }) }
-    if (ev.kind === 'prune') return { lead: '', tail: t('ev.prune') }
-    if (ev.kind === 'model') return { lead: '', tail: t('ev.model', { a: ev.from || '?', b: ev.to || '?' }) }
-    if (ev.kind === 'mode') return { lead: '', tail: modeLabelOf(t, ev.name) }
-    if (ev.kind === 'agent') return { lead: t('ev.agentSpawn'), tail: (ev.name ? ` · ${ev.name}` : '') + (ev.detail ? ` · ${ev.detail}` : '') }
+    if (ev.kind === 'compaction') return {lead: '', tail: t('ev.compaction', {n: ev.count || 0})}
+    if (ev.kind === 'prune') return {lead: '', tail: t('ev.prune')}
+    if (ev.kind === 'model') return {lead: '', tail: t('ev.model', {a: ev.from || '?', b: ev.to || '?'})}
+    if (ev.kind === 'mode') return {lead: '', tail: modeLabelOf(t, ev.name)}
+    if (ev.kind === 'agent') return {lead: t('ev.agentSpawn'), tail: (ev.name ? ` · ${ev.name}` : '') + (ev.detail ? ` · ${ev.detail}` : '')}
     if (ev.kind === 'goal-create' || ev.kind === 'goal-complete' || ev.kind === 'team-task-complete' || ev.kind === 'timeline-tree-create')
-      return { lead: t(`timeline.ms.${ev.kind}`), tail: ev.name ? ` · ${ev.name}` : '' }
+      return {lead: t(`timeline.ms.${ev.kind}`), tail: ev.name ? ` · ${ev.name}` : ''}
     if (ev.kind === 'todo-add') {
       const count = ev.count ?? 1
-      return { lead: t('timeline.ms.todo-add'), tail: count > 1 ? ` · ×${String(count)}` : '' }
+      return {lead: t('timeline.ms.todo-add'), tail: count > 1 ? ` · ×${String(count)}` : ''}
     }
-    if (ev.kind === 'team-task-create') return { lead: t('timeline.ms.team-task-create'), tail: '' }
-    if (ev.kind === 'cua') return { lead: t('timeline.ms.cua'), tail: '' }
+    if (ev.kind === 'team-task-create') return {lead: t('timeline.ms.team-task-create'), tail: ''}
+    if (ev.kind === 'cua') return {lead: t('timeline.ms.cua'), tail: ''}
     if (ev.kind === 'todo-done' || ev.kind === 'ask' || ev.kind === 'timeline-task-done' || ev.kind === 'timeline-task-add' || ev.kind === 'timeline-task-blocked') {
       const items = ev.items ?? []
       const count = ev.count ?? items.length
       const missing = Math.max(0, count - items.length)
-      return { lead: t(`timeline.ms.${ev.kind}`), tail: (count > 1 ? ` · ×${String(count)}` : '') + (items.length > 0 ? ` · ${items.join(', ')}` : '') + (missing > 0 ? ` +${String(missing)}` : '') }
+      return {lead: t(`timeline.ms.${ev.kind}`), tail: (count > 1 ? ` · ×${String(count)}` : '') + (items.length > 0 ? ` · ${items.join(', ')}` : '') + (missing > 0 ? ` +${String(missing)}` : '')}
     }
-    if (ev.sub === 'skill') return { lead: t('ev.skillLead'), tail: ` · ${ev.name || '?'}` }
+    if (ev.sub === 'skill') return {lead: t('ev.skillLead'), tail: ` · ${ev.name || '?'}`}
     const agent = agentOf(ev)
     return {
       lead: formLabelOf(t, ev.form),
@@ -104,7 +104,7 @@ export function makeEventText(t: Translate): {
   }
 
   function eventLabel(ev: ContextEventRecord): string {
-    const { lead, tail } = labelParts(ev)
+    const {lead, tail} = labelParts(ev)
     return lead + tail
   }
 
@@ -112,18 +112,18 @@ export function makeEventText(t: Translate): {
     if (ev.kind === 'compaction' || ev.kind === 'prune') {
       if (typeof ev.turn === 'number' && typeof ev.step === 'number') {
         if (typeof ev.fromTurn === 'number' && typeof ev.fromStep === 'number') {
-          if (ev.fromTurn === ev.turn) return t('events.range', { t: ev.turn, a: ev.fromStep, b: ev.step })
-          return t('events.rangeTo', { a: ev.fromTurn, as: ev.fromStep, b: ev.turn, bs: ev.step })
+          if (ev.fromTurn === ev.turn) return t('events.range', {t: ev.turn, a: ev.fromStep, b: ev.step})
+          return t('events.rangeTo', {a: ev.fromTurn, as: ev.fromStep, b: ev.turn, bs: ev.step})
         }
-        return t('events.at', { t: ev.turn, s: ev.step })
+        return t('events.at', {t: ev.turn, s: ev.step})
       }
       return null
     }
-    if (typeof ev.turn === 'number' && typeof ev.step === 'number') return t('events.at', { t: ev.turn, s: ev.step })
+    if (typeof ev.turn === 'number' && typeof ev.step === 'number') return t('events.at', {t: ev.turn, s: ev.step})
     return null
   }
 
-  return { eventLabel, eventLabelParts: labelParts, eventAt }
+  return {eventLabel, eventLabelParts: labelParts, eventAt}
 }
 
 function syncTitles(root: HTMLElement): void {
@@ -139,7 +139,7 @@ function syncTitles(root: HTMLElement): void {
 }
 
 export function makeEventList(kit: ViewKit): (props: EventListProps) => ReactElement {
-  const { t, fmt, fmtTime, eventLabelParts, eventAt } = kit
+  const {t, fmt, fmtTime, eventLabelParts, eventAt} = kit
   const DetailNote = makeDetailNote(kit)
   const labelClass = 'lc-event-label flex-1 @max-[380px]/lc-card:basis-[calc(100%-92px)]'
   return function EventList(props: EventListProps): ReactElement {
@@ -152,7 +152,7 @@ export function makeEventList(kit: ViewKit): (props: EventListProps) => ReactEle
       },
       [sorted],
     )
-    const scope = useSurfaceWindow(rootRef, { count: sorted.length, getKey, estimateSize: eventRowSize, overscan: 240, seed: 10 })
+    const scope = useSurfaceWindow(rootRef, {count: sorted.length, getKey, estimateSize: eventRowSize, overscan: 240, seed: 10})
     useLayoutEffect(() => {
       const root = rootRef.current
       if (!root) return
@@ -180,11 +180,11 @@ export function makeEventList(kit: ViewKit): (props: EventListProps) => ReactEle
     if (remote.kind === 'empty') return <div className="lc-empty lc-lane">{t('events.empty')}</div>
     return (
       <div className="lc-events" ref={rootRef} onKeyDown={scope.onKeyDown}>
-        {scope.topPad > 0 ? <div className="lc-row-pad" style={{ height: scope.topPad }} aria-hidden="true" /> : null}
+        {scope.topPad > 0 ? <div className="lc-row-pad" style={{height: scope.topPad}} aria-hidden="true" /> : null}
         {sorted.slice(scope.from, scope.to + 1).map((ev, offset) => {
           const index = scope.from + offset
           const key = getKey(index)
-          const { lead, tail } = eventLabelParts(ev)
+          const {lead, tail} = eventLabelParts(ev)
           const at = eventAt(ev)
           const workflowIcon = WORKFLOW_ICON_KINDS[ev.kind]
           const glyph =
@@ -241,7 +241,7 @@ export function makeEventList(kit: ViewKit): (props: EventListProps) => ReactEle
               {ev.tokens ? (
                 <span
                   className={`lc-event-tokens${ev.kind === 'inject' ? ' lc-up' : ' lc-down'}`}
-                  title={ev.grossTokens !== undefined && ev.grossTokens !== ev.tokens ? t('ev.compactionGross', { gross: fmt(ev.grossTokens), net: fmt(ev.tokens) }) : undefined}
+                  title={ev.grossTokens !== undefined && ev.grossTokens !== ev.tokens ? t('ev.compactionGross', {gross: fmt(ev.grossTokens), net: fmt(ev.tokens)}) : undefined}
                 >
                   {(ev.kind === 'inject' ? '+' : '−') + fmt(ev.tokens)}
                 </span>
@@ -250,7 +250,7 @@ export function makeEventList(kit: ViewKit): (props: EventListProps) => ReactEle
             </div>
           )
         })}
-        {scope.bottomPad > 0 ? <div className="lc-row-pad" style={{ height: scope.bottomPad }} aria-hidden="true" /> : null}
+        {scope.bottomPad > 0 ? <div className="lc-row-pad" style={{height: scope.bottomPad}} aria-hidden="true" /> : null}
       </div>
     )
   }

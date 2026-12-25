@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 import assert from 'node:assert/strict'
-import { describe, test } from 'vitest'
-import { type AgentNode } from '../../src/client/agentTree'
-import { type CommsAgent } from '../../src/client/commsModel'
-import { type CommsRow, type FleetDelegationRow } from '../../src/client/fleetDetail'
-import { type FleetTeam } from '../../src/client/fleetTeam'
+import {describe, test} from 'vitest'
+import {type AgentNode} from '../../src/client/agentTree'
+import {type CommsAgent} from '../../src/client/commsModel'
+import {type CommsRow, type FleetDelegationRow} from '../../src/client/fleetDetail'
+import {type FleetTeam} from '../../src/client/fleetTeam'
 import {
   layoutPulse,
   pulseDependencyChainOf,
@@ -23,15 +23,15 @@ import {
 
 describe('pulseModel', () => {
   function row(time: number, key = `event-${time}`, to = 'bee', from = 'lead'): CommsRow {
-    return { seq: time, time, kind: 'relay', from, text: key, key, to }
+    return {seq: time, time, kind: 'relay', from, text: key, key, to}
   }
 
   function delegation(time: number, key: string, to = 'bee', from = 'lead'): FleetDelegationRow {
-    return { key, time, seq: time, to, from, mode: 'continuable', label: `Initial ${key}` }
+    return {key, time, seq: time, to, from, mode: 'continuable', label: `Initial ${key}`}
   }
 
   function agent(id: string, name = id): CommsAgent {
-    return { id, name, role: 'subagent', self: false, hue: 'red' }
+    return {id, name, role: 'subagent', self: false, hue: 'red'}
   }
 
   function node(id: string, over: Partial<AgentNode> = {}): AgentNode {
@@ -86,7 +86,7 @@ describe('pulseModel', () => {
     })
 
     test('the event stream reverses the natural order and groups and matches per kind', () => {
-      const settledRow = { ...row(400, 'event-400'), kind: 'settled' as const, summary: 'it finished', report: 'all done' }
+      const settledRow = {...row(400, 'event-400'), kind: 'settled' as const, summary: 'it finished', report: 'all done'}
       const items = pulseEventItemsOf([settledRow, row(100), row(250)], [delegation(150, 'create-side', 'side'), delegation(300, 'create-bee')])
       assert.deepEqual(
         items.map(item => item.key),
@@ -133,12 +133,12 @@ describe('pulseModel', () => {
           ['c', 120, 102],
         ],
       )
-      assert.deepEqual(layoutPulse([], ['lead']), { width: 16, lanes: [{ id: 'lead', top: 0, height: 68, center: 34 }], points: [], height: 68 })
+      assert.deepEqual(layoutPulse([], ['lead']), {width: 16, lanes: [{id: 'lead', top: 0, height: 68, center: 34}], points: [], height: 68})
       assert.equal(layoutPulse(pulseTimelineItemsOf([row(1, 'hidden', 'outside')], []), ['bee']).points.length, 0)
     })
 
     test('keeps the complete sequence available for horizontal scrolling', () => {
-      const rows = Array.from({ length: 500 }, (_, index) => row(index, `event-${index}`))
+      const rows = Array.from({length: 500}, (_, index) => row(index, `event-${index}`))
       const layout = layoutPulse(pulseTimelineItemsOf(rows, []), ['bee'])
       assert.equal(layout.points.length, 500)
       assert.equal(layout.width, 16_016)
@@ -152,7 +152,7 @@ describe('pulseModel', () => {
   })
 
   describe('pulse lane visibility', () => {
-    const lanes = Array.from({ length: 10 }, (_, index) => ({ agent: agent(`a${index}`, `Agent ${index}`), active: index === 1 }))
+    const lanes = Array.from({length: 10}, (_, index) => ({agent: agent(`a${index}`, `Agent ${index}`), active: index === 1}))
 
     test('folds quiet lanes around active traffic', () => {
       const rows = [row(1, 'traffic', 'a2', 'a3')]
@@ -168,21 +168,21 @@ describe('pulseModel', () => {
     test('a selected agent keeps only itself and its directly linked lanes', () => {
       assert.deepEqual(pulseLaneVisibility(lanes, [], [], 'a4', '', false).visible, ['a4'])
       const links = [
-        { from: 'a4', to: 'a7' },
-        { from: 'a2', to: 'a4' },
-        { from: 'a0', to: 'a1' },
+        {from: 'a4', to: 'a7'},
+        {from: 'a2', to: 'a4'},
+        {from: 'a0', to: 'a1'},
       ]
       assert.deepEqual(pulseLaneVisibility(lanes, [], links, 'a4', '', false).visible, ['a2', 'a4', 'a7'])
       assert.deepEqual(pulseLaneVisibility(lanes.slice(0, 3), [], [], 'a1', '', false).visible, ['a1'])
     })
 
     test('a search keeps the matched lanes and the lanes linked to them', () => {
-      const described = lanes.map(lane => ({ ...lane, agent: { ...lane.agent } }))
+      const described = lanes.map(lane => ({...lane, agent: {...lane.agent}}))
       described[8].agent.description = 'special duty'
       const links = [
-        { from: 'a8', to: 'a6' },
-        { from: 'a3', to: 'a8' },
-        { from: 'a0', to: 'a1' },
+        {from: 'a8', to: 'a6'},
+        {from: 'a3', to: 'a8'},
+        {from: 'a0', to: 'a1'},
       ]
       const special = pulseLaneVisibility(described, [], links, null, 'special', false)
       assert.deepEqual(special.visible, ['a3', 'a6', 'a8'])
@@ -196,12 +196,12 @@ describe('pulseModel', () => {
     })
 
     test('a lane search stays inside the related lanes of a selected agent', () => {
-      const described = lanes.map(lane => ({ ...lane, agent: { ...lane.agent } }))
+      const described = lanes.map(lane => ({...lane, agent: {...lane.agent}}))
       described[8].agent.description = 'special duty'
       const links = [
-        { from: 'a8', to: 'a6' },
-        { from: 'a3', to: 'a8' },
-        { from: 'a0', to: 'a1' },
+        {from: 'a8', to: 'a6'},
+        {from: 'a3', to: 'a8'},
+        {from: 'a0', to: 'a1'},
       ]
       const focused = pulseLaneVisibility(described, [], links, 'a3', 'special', false)
       assert.deepEqual(focused.visible, ['a3', 'a8'])
@@ -219,12 +219,12 @@ describe('pulseModel', () => {
   describe('pulse task lanes', () => {
     const team: FleetTeam = {
       members: [
-        { id: 'lead', name: 'lead', role: 'lead', phase: 'active' },
-        { id: 'bee', name: 'worker-bee', role: 'teammate', phase: 'active' },
+        {id: 'lead', name: 'lead', role: 'lead', phase: 'active'},
+        {id: 'bee', name: 'worker-bee', role: 'teammate', phase: 'active'},
       ],
       tasks: [
-        { id: 'task-1', subject: 'Parse schema', description: '', status: 'in_progress', ownerName: 'worker-bee', blockedBy: [], writeScopes: [], ready: true, warnings: [] },
-        { id: 'task-2', subject: 'Scan docs', description: '', status: 'pending', ownerName: 'lead', blockedBy: [], writeScopes: [], ready: true, warnings: [] },
+        {id: 'task-1', subject: 'Parse schema', description: '', status: 'in_progress', ownerName: 'worker-bee', blockedBy: [], writeScopes: [], ready: true, warnings: []},
+        {id: 'task-2', subject: 'Scan docs', description: '', status: 'pending', ownerName: 'lead', blockedBy: [], writeScopes: [], ready: true, warnings: []},
       ],
     }
     const tasksByAgent = pulseTasksByAgent(team)
@@ -243,14 +243,12 @@ describe('pulseModel', () => {
     test('combines team tasks with only non-team delegations and resolves owner selection', () => {
       const team: FleetTeam = {
         members: [
-          { id: 'root', name: 'lead', role: 'lead', phase: 'active' },
-          { id: 'bee', name: 'worker-bee', role: 'teammate', phase: 'active' },
+          {id: 'root', name: 'lead', role: 'lead', phase: 'active'},
+          {id: 'bee', name: 'worker-bee', role: 'teammate', phase: 'active'},
         ],
-        tasks: [
-          { id: 'task-1', subject: 'Parse schema', description: 'All of it', status: 'in_progress', ownerName: 'worker-bee', blockedBy: ['task-0'], writeScopes: [], ready: false, warnings: [] },
-        ],
+        tasks: [{id: 'task-1', subject: 'Parse schema', description: 'All of it', status: 'in_progress', ownerName: 'worker-bee', blockedBy: ['task-0'], writeScopes: [], ready: false, warnings: []}],
       }
-      const forest = { solo: false, edges: [], nodes: [node('root', { isCurrent: true, subagent: false }), node('bee', { running: true }), node('side', { label: 'side-quest', completed: true })] }
+      const forest = {solo: false, edges: [], nodes: [node('root', {isCurrent: true, subagent: false}), node('bee', {running: true}), node('side', {label: 'side-quest', completed: true})]}
       assert.deepEqual(pulseWorkItemsOf(forest, team), [
         {
           key: 'team:task-1',
@@ -286,13 +284,13 @@ describe('pulseModel', () => {
 
     test('keeps unowned tasks and idle delegations distinct and handles an empty model', () => {
       const team: FleetTeam = {
-        members: [{ id: 'root', name: 'lead', role: 'lead', phase: 'active' }],
+        members: [{id: 'root', name: 'lead', role: 'lead', phase: 'active'}],
         tasks: [
-          { id: 'done', subject: 'Done', description: '', status: 'completed', ownerName: 'lead', blockedBy: [], writeScopes: [], ready: true, warnings: [] },
-          { id: 'open', subject: 'Open', description: '', status: 'pending', blockedBy: [], writeScopes: [], ready: true, warnings: [] },
+          {id: 'done', subject: 'Done', description: '', status: 'completed', ownerName: 'lead', blockedBy: [], writeScopes: [], ready: true, warnings: []},
+          {id: 'open', subject: 'Open', description: '', status: 'pending', blockedBy: [], writeScopes: [], ready: true, warnings: []},
         ],
       }
-      const forest = { solo: false, edges: [], nodes: [node('root', { isCurrent: true }), node('idle')] }
+      const forest = {solo: false, edges: [], nodes: [node('root', {isCurrent: true}), node('idle')]}
       const items = pulseWorkItemsOf(forest, team)
       assert.deepEqual(
         items.map(item => [item.key, item.status]),
@@ -310,15 +308,15 @@ describe('pulseModel', () => {
     test('modern ownerId tasks need no roster, keep one row per owner, and do not promote ordinary sessions to completed', () => {
       const team: FleetTeam = {
         members: [],
-        tasks: [{ id: 'task-7', subject: 'Modern owner', description: '', status: 'in_progress', ownerId: 'bee', blockedBy: [], writeScopes: [], ready: false, warnings: [] }],
+        tasks: [{id: 'task-7', subject: 'Modern owner', description: '', status: 'in_progress', ownerId: 'bee', blockedBy: [], writeScopes: [], ready: false, warnings: []}],
       }
       const forest = {
         solo: false,
         edges: [],
         nodes: [
-          node('root', { isCurrent: false, subagent: false, completed: true, label: 'root' }),
-          node('bee', { running: true, label: 'worker-bee', model: 'deepseek-flash', reasoningEffort: 'low' }),
-          node('idle', { label: 'idle-one' }),
+          node('root', {isCurrent: false, subagent: false, completed: true, label: 'root'}),
+          node('bee', {running: true, label: 'worker-bee', model: 'deepseek-flash', reasoningEffort: 'low'}),
+          node('idle', {label: 'idle-one'}),
         ],
       }
       const items = pulseWorkItemsOf(forest, team)
@@ -345,12 +343,12 @@ describe('pulseModel', () => {
       const team: FleetTeam = {
         members: [],
         tasks: [
-          { id: 'task-1', subject: 'A', description: '', status: 'pending', ownerId: 'a', blockedBy: ['task-2'], writeScopes: [], ready: false, warnings: [] },
-          { id: 'task-2', subject: 'B', description: '', status: 'completed', ownerId: 'b', blockedBy: ['task-3'], writeScopes: [], ready: false, warnings: [] },
-          { id: 'task-3', subject: 'C', description: '', status: 'completed', blockedBy: [], writeScopes: [], ready: false, warnings: [] },
+          {id: 'task-1', subject: 'A', description: '', status: 'pending', ownerId: 'a', blockedBy: ['task-2'], writeScopes: [], ready: false, warnings: []},
+          {id: 'task-2', subject: 'B', description: '', status: 'completed', ownerId: 'b', blockedBy: ['task-3'], writeScopes: [], ready: false, warnings: []},
+          {id: 'task-3', subject: 'C', description: '', status: 'completed', blockedBy: [], writeScopes: [], ready: false, warnings: []},
         ],
       }
-      const items = pulseWorkItemsOf({ solo: false, edges: [], nodes: [] }, team)
+      const items = pulseWorkItemsOf({solo: false, edges: [], nodes: []}, team)
       assert.deepEqual(
         pulseWorkGroupsOf(items).map(group => [group.key, group.items.length]),
         [
@@ -371,8 +369,8 @@ describe('pulseModel', () => {
       const team: FleetTeam = {
         members: [],
         tasks: [
-          { id: 'task-c', subject: 'C', description: '', status: 'pending', blockedBy: ['task-d'], writeScopes: [], ready: false, warnings: [] },
-          { id: 'task-d', subject: 'D', description: '', status: 'pending', blockedBy: ['task-c', 'ghost'], writeScopes: [], ready: false, warnings: [] },
+          {id: 'task-c', subject: 'C', description: '', status: 'pending', blockedBy: ['task-d'], writeScopes: [], ready: false, warnings: []},
+          {id: 'task-d', subject: 'D', description: '', status: 'pending', blockedBy: ['task-c', 'ghost'], writeScopes: [], ready: false, warnings: []},
         ],
       }
       const items = pulseWorkItemsOf(null, team)

@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
-import { Context, Service } from '@deepseek-ai/cordis'
-import { describe, test } from 'vitest'
-import { createToolAttribution, type ToolAttribution } from '../../src/host/attribution'
-import { UNKNOWN_TOOL_SOURCE } from '../../src/shared/types'
+import {Context, Service} from '@deepseek-ai/cordis'
+import {describe, test} from 'vitest'
+import {createToolAttribution, type ToolAttribution} from '../../src/host/attribution'
+import {UNKNOWN_TOOL_SOURCE} from '../../src/shared/types'
 
 interface Entry {
   name: string
@@ -11,7 +11,7 @@ interface Entry {
 class SourceRegistry {
   private readonly items = new Map<string, Entry>()
 
-  register(def: { name: string }): () => void {
+  register(def: {name: string}): () => void {
     this.items.set(def.name, def)
     return () => {
       this.items.delete(def.name)
@@ -32,14 +32,14 @@ interface ToolsFace {
   include(registry?: unknown, ...args: unknown[]): (() => void) | undefined
 }
 
-const toolsOf = (ctx: Context): ToolsFace => (ctx as unknown as { tools: ToolsFace }).tools
+const toolsOf = (ctx: Context): ToolsFace => (ctx as unknown as {tools: ToolsFace}).tools
 
 class IncludeTools extends Service {
-  readonly tables = { tools: new Map<string, unknown>(), includes: new Map<symbol, unknown>() }
+  readonly tables = {tools: new Map<string, unknown>(), includes: new Map<symbol, unknown>()}
   readonly seenIncludeArgs: unknown[][] = []
-  readonly layers = { global: this.tables }
+  readonly layers = {global: this.tables}
 
-  register(this: IncludeTools, definition?: { name?: unknown }): () => void {
+  register(this: IncludeTools, definition?: {name?: unknown}): () => void {
     const name = typeof definition?.name === 'string' ? definition.name : undefined
     const tables = this.tables
     if (name !== undefined) tables.tools.set(name, definition)
@@ -72,23 +72,23 @@ class IncludeTools extends Service {
 const trackedApp = () => {
   const app = new Context()
   const tools = new IncludeTools(app)
-  return { app, tools }
+  return {app, tools}
 }
 
 describe('include tool attribution', () => {
   test('attributes ctx.tools.include sources to the traced including plugin and forgets them on dispose', async () => {
-    const { app, tools } = trackedApp()
+    const {app, tools} = trackedApp()
     const attribution = createToolAttribution(app, '0.3.0-rc.4')
     const registry = new SourceRegistry()
-    registry.register({ name: 'commander_task_get' })
-    registry.register({ name: 'commander_task_steer' })
-    registry.register({ name: 'commander_task_update' })
+    registry.register({name: 'commander_task_get'})
+    registry.register({name: 'commander_task_steer'})
+    registry.register({name: 'commander_task_update'})
     let release: (() => void) | undefined
     await app.plugin({
       name: 'tool-skill',
       inject: ['tools'],
       apply(sub) {
-        toolsOf(sub).register({ name: 'skill' })
+        toolsOf(sub).register({name: 'skill'})
       },
     })
     await app.plugin({
@@ -113,10 +113,10 @@ describe('include tool attribution', () => {
   })
 
   test('forgets an inclusion when its plugin fiber unloads without a manual disposer call', async () => {
-    const { app, tools } = trackedApp()
+    const {app, tools} = trackedApp()
     const attribution = createToolAttribution(app)
     const registry = new SourceRegistry()
-    registry.register({ name: 'auto_unload_tool' })
+    registry.register({name: 'auto_unload_tool'})
     const owner = app.plugin({
       name: 'auto-owner',
       inject: ['tools'],
@@ -134,14 +134,14 @@ describe('include tool attribution', () => {
   })
 
   test('forgets direct registrations on manual disposer and plugin fiber unload', async () => {
-    const { app, tools } = trackedApp()
+    const {app, tools} = trackedApp()
     const attribution = createToolAttribution(app)
     let release: (() => void) | undefined
     await app.plugin({
       name: 'direct-manual',
       inject: ['tools'],
       apply(sub) {
-        release = toolsOf(sub).register({ name: 'manual_direct' })
+        release = toolsOf(sub).register({name: 'manual_direct'})
       },
     })
     assert.equal(attribution.ownerOf('manual_direct'), 'direct-manual')
@@ -153,7 +153,7 @@ describe('include tool attribution', () => {
       name: 'direct-auto',
       inject: ['tools'],
       apply(sub) {
-        toolsOf(sub).register({ name: 'auto_direct' })
+        toolsOf(sub).register({name: 'auto_direct'})
       },
     })
     await auto
@@ -164,7 +164,7 @@ describe('include tool attribution', () => {
   })
 
   test('reads active included sources live across later additions, removals, and throwing lookups', async () => {
-    const { app } = trackedApp()
+    const {app} = trackedApp()
     const attribution = createToolAttribution(app)
     const registry = new SourceRegistry()
     await app.plugin({
@@ -176,7 +176,7 @@ describe('include tool attribution', () => {
     })
 
     assert.equal(attribution.ownerOf('added_later'), undefined, 'not offered yet')
-    const remove = registry.register({ name: 'added_later' })
+    const remove = registry.register({name: 'added_later'})
     assert.equal(attribution.ownerOf('added_later'), 'live-provider', 'late source additions are visible')
     remove()
     assert.equal(attribution.ownerOf('added_later'), undefined, 'late source removals are visible')
@@ -186,7 +186,7 @@ describe('include tool attribution', () => {
         throw new Error('conflicting source')
       },
     }
-    const hostileGet = { get: 42 }
+    const hostileGet = {get: 42}
     const throwingGetAccessor = Object.defineProperty({}, 'get', {
       get() {
         throw new Error('get accessor trap')
@@ -205,18 +205,18 @@ describe('include tool attribution', () => {
   })
 
   test('tags live pre-existing global included tools unknown and drops the tag when their inclusion disposes', async () => {
-    const { app, tools } = trackedApp()
+    const {app, tools} = trackedApp()
     tools.tables.tools.set('boot_direct', {})
-    tools.tables.includes.set(Symbol(), { get: 1 })
+    tools.tables.includes.set(Symbol(), {get: 1})
     tools.tables.includes.set(Symbol(), {
       get() {
         throw new Error('broken get')
       },
     })
     const bootSource = new SourceRegistry()
-    for (const name of ['boot_inc', 'boot_claim', 'read', 'mcp__srv__t']) bootSource.register({ name })
+    for (const name of ['boot_inc', 'boot_claim', 'read', 'mcp__srv__t']) bootSource.register({name})
     const claimSource = new SourceRegistry()
-    claimSource.register({ name: 'boot_claim' })
+    claimSource.register({name: 'boot_claim'})
     const removePre = tools.include(bootSource)
     tools.include(claimSource)
     const attribution = createToolAttribution(app, '0.3.0-rc.4')
@@ -227,7 +227,7 @@ describe('include tool attribution', () => {
     assert.equal(attribution.ownerOf('mcp__srv__t'), 'mcp:srv', 'MCP namespace beats unknown sentinel')
     assert.equal(attribution.ownerOf('never_offered'), undefined)
 
-    const removeLate = bootSource.register({ name: 'pre_late' })
+    const removeLate = bootSource.register({name: 'pre_late'})
     assert.equal(attribution.ownerOf('pre_late'), UNKNOWN_TOOL_SOURCE, 'late addition to a pre-existing inclusion is seen live')
     removeLate()
     assert.equal(attribution.ownerOf('pre_late'), undefined)
@@ -236,7 +236,7 @@ describe('include tool attribution', () => {
       name: 'direct-owner',
       inject: ['tools'],
       apply(sub) {
-        toolsOf(sub).register({ name: 'boot_claim' })
+        toolsOf(sub).register({name: 'boot_claim'})
       },
     })
     assert.equal(attribution.ownerOf('boot_claim'), 'direct-owner', 'live direct registration beats pre-existing inclusion unknown')
@@ -247,8 +247,8 @@ describe('include tool attribution', () => {
     const sharedA = new SourceRegistry()
     const sharedB = new SourceRegistry()
     for (const name of ['shared_inc', 'read']) {
-      sharedA.register({ name })
-      sharedB.register({ name })
+      sharedA.register({name})
+      sharedB.register({name})
     }
     const mixApp = new Context()
     const mixTools = new IncludeTools(mixApp)
@@ -273,10 +273,10 @@ describe('include tool attribution', () => {
   })
 
   test('falls back to last reader and unknown sentinel for untraced includes', async () => {
-    const { app, tools } = trackedApp()
+    const {app, tools} = trackedApp()
     const attribution = createToolAttribution(app)
     const readerSource = new SourceRegistry()
-    readerSource.register({ name: 'reader_inc_tool' })
+    readerSource.register({name: 'reader_inc_tool'})
     await app.plugin({
       name: 'reader-plugin',
       inject: ['tools'],
@@ -288,10 +288,10 @@ describe('include tool attribution', () => {
     assert.equal(attribution.ownerOf('reader_inc_tool'), 'reader-plugin', 'raw include uses lastReader like raw register')
 
     const bare = new Context()
-    bare.provide('tools', { include: () => () => {} })
+    bare.provide('tools', {include: () => () => {}})
     const bareAttribution = createToolAttribution(bare)
     const bareSource = new SourceRegistry()
-    bareSource.register({ name: 'unowned_inc' })
+    bareSource.register({name: 'unowned_inc'})
     const rawBare = bare.get('tools', false) as ToolsFace
     const release = rawBare.include(bareSource)
     assert.equal(bareAttribution.ownerOf('unowned_inc'), UNKNOWN_TOOL_SOURCE)
@@ -321,8 +321,8 @@ describe('include tool attribution', () => {
     await fiber
 
     const registry = new SourceRegistry()
-    registry.register({ name: 'kept_without_disposer' })
-    const nonGet = { getAll: () => [{ name: 'not_via_get' }] }
+    registry.register({name: 'kept_without_disposer'})
+    const nonGet = {getAll: () => [{name: 'not_via_get'}]}
     await app.plugin({
       name: 'only-include',
       apply(sub) {
@@ -364,16 +364,16 @@ describe('include tool attribution', () => {
   })
 
   test('leaves foreign-marked include wrappers untouched and tolerates non-function include', async () => {
-    const foreignInclude = Object.assign(() => () => {}, { attributedOriginal: 42 })
+    const foreignInclude = Object.assign(() => () => {}, {attributedOriginal: 42})
     const app = new Context()
-    app.provide('tools', { register() {}, include: foreignInclude })
+    app.provide('tools', {register() {}, include: foreignInclude})
     const attribution = createToolAttribution(app)
     await app.plugin({
       name: 'caller',
       inject: ['tools'],
       apply(sub) {
         const source = new SourceRegistry()
-        source.register({ name: 'foreign_tool' })
+        source.register({name: 'foreign_tool'})
         toolsOf(sub).include(source)
       },
     })
@@ -381,7 +381,7 @@ describe('include tool attribution', () => {
     assert.equal(attribution.ownerOf('foreign_tool'), undefined)
 
     const nonFn = new Context()
-    nonFn.provide('tools', { include: 42 })
+    nonFn.provide('tools', {include: 42})
     const nonFnAttribution = createToolAttribution(nonFn)
     await nonFn.plugin({
       name: 'caller',
@@ -427,7 +427,7 @@ describe('include tool attribution', () => {
     await older.dispose()
     assert.notEqual(Reflect.get(fake, 'include'), originalInclude, 'older disposer leaves newer include wrapper installed')
     const source = new SourceRegistry()
-    source.register({ name: 'surviving_inc' })
+    source.register({name: 'surviving_inc'})
     await app.plugin({
       name: 'provider-inc',
       apply(sub) {
@@ -447,10 +447,10 @@ describe('include tool attribution', () => {
   test('tolerates missing or hostile global includes containers', () => {
     for (const layer of [
       {},
-      { includes: null },
-      { includes: 42 },
-      { includes: {} },
-      { includes: { values: 1 } },
+      {includes: null},
+      {includes: 42},
+      {includes: {}},
+      {includes: {values: 1}},
       {
         includes: {
           values() {
@@ -478,7 +478,7 @@ describe('include tool attribution', () => {
             0,
             'name',
             () => {},
-            { get: 1 },
+            {get: 1},
             {
               get() {
                 throw new Error('x')
@@ -489,7 +489,7 @@ describe('include tool attribution', () => {
       },
     ]) {
       const app = new Context()
-      app.provide('tools', { layers: { global: layer } })
+      app.provide('tools', {layers: {global: layer}})
       const attribution = createToolAttribution(app)
       assert.equal(attribution.ownerOf('name'), undefined)
     }

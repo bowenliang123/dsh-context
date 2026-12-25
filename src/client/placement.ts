@@ -1,13 +1,13 @@
-import type { DefaultPlacement } from '../shared/types'
-import type { ContextSettings } from './settings'
+import type {DefaultPlacement} from '../shared/types'
+import type {ContextSettings} from './settings'
 
 interface PlacementMounts {
   tab(): unknown
   sidebar(): unknown
 }
 
-export function placementSurfaces(placement: DefaultPlacement): { tab: boolean; sidebar: boolean } {
-  return { tab: placement === 'all' || placement === 'tab', sidebar: placement === 'all' || placement === 'sidebar' }
+export function placementSurfaces(placement: DefaultPlacement): {tab: boolean; sidebar: boolean} {
+  return {tab: placement === 'all' || placement === 'tab', sidebar: placement === 'all' || placement === 'sidebar'}
 }
 
 export function watchPlacement(settings: ContextSettings, mounts: PlacementMounts): () => void {
@@ -16,7 +16,7 @@ export function watchPlacement(settings: ContextSettings, mounts: PlacementMount
   let tabMounted = false
   let sidebarMounted = false
   const mount = (placement: DefaultPlacement): void => {
-    const { tab: wantTab, sidebar: wantSidebar } = placementSurfaces(placement)
+    const {tab: wantTab, sidebar: wantSidebar} = placementSurfaces(placement)
     if (wantTab && !tabMounted) {
       const result: unknown = mounts.tab()
       tab = typeof result === 'function' ? (result as () => void) : undefined

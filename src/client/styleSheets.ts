@@ -1,6 +1,6 @@
-import { asRecord } from '../shared/decode'
-import type { ClientCtx } from './dshFaces'
-import { PLUGIN_NAME } from './meta'
+import {asRecord} from '../shared/decode'
+import type {ClientCtx} from './dshFaces'
+import {PLUGIN_NAME} from './meta'
 
 const sheets = new Map<string, string>()
 

@@ -1,6 +1,6 @@
-import { CATS, RING_ORDER } from '../shared/categories'
-import { dayKeyOf, endOfDayKey, shiftDayKey, startOfDayKey, startOfRecentRange } from '../shared/days'
-import { mergeCostUsage } from '../shared/pricing'
+import {CATS, RING_ORDER} from '../shared/categories'
+import {dayKeyOf, endOfDayKey, shiftDayKey, startOfDayKey, startOfRecentRange} from '../shared/days'
+import {mergeCostUsage} from '../shared/pricing'
 import type {
   ActivityDay,
   BackfillCoverage,
@@ -21,10 +21,10 @@ import type {
   TokenPartTotals,
   TimingTotals,
 } from '../shared/types'
-import type { CostSource } from './cost'
-import { activityTotalsOf, type HostRow, type HostTimeline, type WorkspaceState } from './overviewCorpus'
-import { optionalNumOf } from './overviewDecode'
-import { addTimingTotals, addTokenDays, balanceTokenTotals, timingTotalsOf } from './requestLedger'
+import type {CostSource} from './cost'
+import {activityTotalsOf, type HostRow, type HostTimeline, type WorkspaceState} from './overviewCorpus'
+import {optionalNumOf} from './overviewDecode'
+import {addTimingTotals, addTokenDays, balanceTokenTotals, timingTotalsOf} from './requestLedger'
 
 const PAGE_SIZE = 12
 
@@ -52,22 +52,22 @@ export interface Filters {
   pick: OverviewPick | null
 }
 
-export function windowOf(range: OverviewRange, day: string | null, now: number, calendar?: { from: string; to: string }): Window {
+export function windowOf(range: OverviewRange, day: string | null, now: number, calendar?: {from: string; to: string}): Window {
   if (day !== null) {
     const start = startOfDayKey(day)
     const end = endOfDayKey(day)
-    if (start !== null && end !== null) return { start, end }
+    if (start !== null && end !== null) return {start, end}
   }
   if (calendar !== undefined) {
     const [from, to] = calendar.from <= calendar.to ? [calendar.from, calendar.to] : [calendar.to, calendar.from]
     const start = startOfDayKey(from)
     const end = endOfDayKey(to)
-    if (start !== null && end !== null) return { start, end }
+    if (start !== null && end !== null) return {start, end}
   }
   if (typeof range === 'object') {
-    return range.start > range.end ? { start: range.end, end: range.start } : { start: range.start, end: range.end }
+    return range.start > range.end ? {start: range.end, end: range.start} : {start: range.start, end: range.end}
   }
-  return { start: startOfRecentRange(range, now), end: null }
+  return {start: startOfRecentRange(range, now), end: null}
 }
 
 function dayInScope(key: string, scope: Window): boolean {
@@ -129,7 +129,7 @@ export function matches(row: HostRow, filters: Filters): boolean {
 }
 
 function usageTotalsOf(usage: SessionCostUsage): UsageTotals {
-  const totals: UsageTotals = { input: 0, cacheRead: 0, cacheWrite: 0, output: 0, total: 0 }
+  const totals: UsageTotals = {input: 0, cacheRead: 0, cacheWrite: 0, output: 0, total: 0}
   for (const models of Object.values(usage)) {
     for (const periods of Object.values(models)) {
       for (const period of ['peak', 'off'] as const) {
@@ -170,7 +170,7 @@ function tokenPartsOf(totals: TokenPartTotals): OverviewPartTotal[] | null {
   const parts: OverviewPartTotal[] = []
   for (const key of RING_ORDER) {
     const value = totals[key] ?? 0
-    if (value > 0) parts.push({ key, value })
+    if (value > 0) parts.push({key, value})
   }
   return parts.length > 0 ? parts : null
 }
@@ -215,7 +215,7 @@ export function seriesOf(
   for (let index = 0; index < count; index++) {
     const start = shiftDayKey(from, index * bucketDays) as string
     const end = shiftDayKey(from, Math.min(totalDays - 1, (index + 1) * bucketDays - 1)) as string
-    buckets.push({ from: start, to: end, tokens: tokensByBucket[index], costUsd: cost.usd(costsByBucket[index]) })
+    buckets.push({from: start, to: end, tokens: tokensByBucket[index], costUsd: cost.usd(costsByBucket[index])})
   }
   return buckets
 }
@@ -256,7 +256,7 @@ export function summaryOf(allRows: readonly HostRow[], rows: readonly HostRow[],
   }
   const usageTotals = usage === null ? null : usageTotalsOf(usage)
   const tokenParts = tokenPartsOf(balanceTokenTotals(tokenTotals, tokens))
-  const windowTiming = { calls: timing?.calls ?? 0, toolCalls: timing?.toolCalls ?? 0, toolsMs: toolMsOf(timing), activeMs: activeMsOf(timing) }
+  const windowTiming = {calls: timing?.calls ?? 0, toolCalls: timing?.toolCalls ?? 0, toolsMs: toolMsOf(timing), activeMs: activeMsOf(timing)}
   const end = filters.window.end ?? now
   return {
     sessions: rows.length,
@@ -273,20 +273,20 @@ export function summaryOf(allRows: readonly HostRow[], rows: readonly HostRow[],
     timing,
     windowTiming,
     series: seriesOf(dayKeyOf(filters.window.start), dayKeyOf(end), tokenByDay, costByDay, cost),
-    window: { start: filters.window.start, end: filters.window.end, from: dayKeyOf(filters.window.start), to: dayKeyOf(end) },
+    window: {start: filters.window.start, end: filters.window.end, from: dayKeyOf(filters.window.start), to: dayKeyOf(end)},
     coverage,
   }
 }
 
 export function daysOf(allRows: readonly HostRow[], cost: CostSource): OverviewDay[] {
-  const totals = new Map<string, { tokens: number; sessions: number; requests: number; cost: SessionCostUsage | null }>()
+  const totals = new Map<string, {tokens: number; sessions: number; requests: number; cost: SessionCostUsage | null}>()
   for (const row of allRows) {
     const days = row.activity?.days
     if (days === undefined) continue
     for (const key of Object.keys(days)) {
       const entry = days[key]
       if (entry.tokens <= 0 && entry.requests <= 0) continue
-      const day = totals.get(key) ?? { tokens: 0, sessions: 0, requests: 0, cost: null }
+      const day = totals.get(key) ?? {tokens: 0, sessions: 0, requests: 0, cost: null}
       day.tokens += entry.tokens
       day.requests += entry.requests
       day.sessions += 1
@@ -294,7 +294,7 @@ export function daysOf(allRows: readonly HostRow[], cost: CostSource): OverviewD
       totals.set(key, day)
     }
   }
-  return [...totals].sort(([left], [right]) => (left < right ? -1 : 1)).map(([key, day]) => ({ key, tokens: day.tokens, sessions: day.sessions, costUsd: cost.usd(day.cost) }))
+  return [...totals].sort(([left], [right]) => (left < right ? -1 : 1)).map(([key, day]) => ({key, tokens: day.tokens, sessions: day.sessions, costUsd: cost.usd(day.cost)}))
 }
 
 export function sortOf(rows: readonly HostRow[], sort: OverviewSort): HostRow[] {
@@ -305,10 +305,10 @@ export function sortOf(rows: readonly HostRow[], sort: OverviewSort): HostRow[] 
   return copy
 }
 
-export function pageOf<T>(items: readonly T[], page: number): { items: T[]; index: number; count: number } {
+export function pageOf<T>(items: readonly T[], page: number): {items: T[]; index: number; count: number} {
   const count = Math.max(1, Math.ceil(items.length / PAGE_SIZE))
   const index = Math.min(Math.max(0, page), count - 1)
-  return { items: items.slice(index * PAGE_SIZE, (index + 1) * PAGE_SIZE), index, count }
+  return {items: items.slice(index * PAGE_SIZE, (index + 1) * PAGE_SIZE), index, count}
 }
 
 function compositionPartsOf(timeline: HostTimeline | null): OverviewPartTotal[] {
@@ -317,7 +317,7 @@ function compositionPartsOf(timeline: HostTimeline | null): OverviewPartTotal[] 
   const parts: OverviewPartTotal[] = []
   for (const category of CATS) {
     const value = optionalNumOf(current[category.key])
-    if (value !== undefined && value > 0) parts.push({ key: category.key, value })
+    if (value !== undefined && value > 0) parts.push({key: category.key, value})
   }
   return parts
 }
@@ -358,9 +358,9 @@ export function groupCountsOf(rows: readonly HostRow[], workspace: WorkspaceStat
   const groups: OverviewGroupCount[] = []
   for (const title of workspace.titles) {
     const count = counts.get(title) ?? 0
-    if (count > 0) groups.push({ key: title, count })
+    if (count > 0) groups.push({key: title, count})
   }
-  if (ungrouped > 0) groups.push({ key: UNGROUPED_KEY, count: ungrouped })
+  if (ungrouped > 0) groups.push({key: UNGROUPED_KEY, count: ungrouped})
   return groups
 }
 
@@ -374,7 +374,7 @@ export function projectStatsOf(rows: readonly HostRow[]): OverviewProjectStat[] 
       for (const day of Object.keys(days)) tokens += days[day].tokens
     }
     const prev = stats.get(key)
-    if (prev === undefined) stats.set(key, { key, tokens, sessions: 1 })
+    if (prev === undefined) stats.set(key, {key, tokens, sessions: 1})
     else {
       prev.tokens += tokens
       prev.sessions += 1
@@ -395,7 +395,7 @@ export function tallyStatsOf(rows: readonly HostRow[], field: OverviewTallyField
       for (const name of Object.keys(table)) {
         const tally = table[name]
         const prev = stats.get(name)
-        if (prev === undefined) stats.set(name, { name, n: tally.n, sessions: 1, last: tally.last })
+        if (prev === undefined) stats.set(name, {name, n: tally.n, sessions: 1, last: tally.last})
         else {
           prev.n += tally.n
           prev.last = Math.max(prev.last, tally.last)

@@ -1,17 +1,17 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type { CommandPageFetcher } from '../commandPages'
-import type { Command } from '../commands'
+import {useCallback, useEffect, useMemo, useRef, useState} from 'react'
+import type {CommandPageFetcher} from '../commandPages'
+import type {Command} from '../commands'
 
 const PAGE_PAUSE_MS = 30
 
 export const FILL_PAGE_BUDGET = 12
 
 type FillState =
-  | { status: 'idle' }
-  | { status: 'done' }
-  | { status: 'loading'; cursor: number; total?: number; budget: number }
-  | { status: 'paused'; cursor: number; total?: number }
-  | { status: 'failed'; cursor: number }
+  | {status: 'idle'}
+  | {status: 'done'}
+  | {status: 'loading'; cursor: number; total?: number; budget: number}
+  | {status: 'paused'; cursor: number; total?: number}
+  | {status: 'failed'; cursor: number}
 
 export interface CommandLog {
   records: Command[]
@@ -21,7 +21,7 @@ export interface CommandLog {
   resume: () => void
 }
 
-export type CommandFill = Pick<CommandLog, 'status' | 'total'> & { retry?: () => void; resume?: () => void }
+export type CommandFill = Pick<CommandLog, 'status' | 'total'> & {retry?: () => void; resume?: () => void}
 
 interface LogStore {
   scope: string
@@ -52,16 +52,16 @@ function knownWithPage(prev: ReadonlyMap<number, Command>, incoming: readonly Co
 
 export function useCommandLog(served: readonly Command[], floor: number | undefined, fetchOlder: CommandPageFetcher | undefined, scope?: string): CommandLog {
   const scopeKey = scope ?? ''
-  const [store, setStore] = useState<LogStore>(() => ({ scope: scopeKey, fetcher: fetchOlder, known: new Map(), fill: { status: 'idle' } }))
+  const [store, setStore] = useState<LogStore>(() => ({scope: scopeKey, fetcher: fetchOlder, known: new Map(), fill: {status: 'idle'}}))
   const sourceChanged = store.fetcher !== undefined && fetchOlder !== undefined && store.fetcher !== fetchOlder
-  if (store.scope !== scopeKey || sourceChanged) setStore({ scope: scopeKey, fetcher: fetchOlder, known: new Map(), fill: { status: 'idle' } })
-  else if (store.fetcher !== fetchOlder) setStore({ ...store, fetcher: fetchOlder })
+  if (store.scope !== scopeKey || sourceChanged) setStore({scope: scopeKey, fetcher: fetchOlder, known: new Map(), fill: {status: 'idle'}})
+  else if (store.fetcher !== fetchOlder) setStore({...store, fetcher: fetchOlder})
   const cursorTarget = useRef(0)
   useEffect(() => {
     if (served.length === 0 || floor === undefined) return
     setStore(prev => {
       const known = knownWithServed(prev.known, served)
-      return known === prev.known ? prev : { ...prev, known }
+      return known === prev.known ? prev : {...prev, known}
     })
   }, [served, floor, scopeKey, fetchOlder])
   const records = useMemo<Command[]>(() => {
@@ -74,7 +74,7 @@ export function useCommandLog(served: readonly Command[], floor: number | undefi
     if (store.fill.status !== 'idle' || floor === undefined || served.length === 0 || fetchOlder === undefined) return
     const cursor = floor + 1
     cursorTarget.current = cursor
-    setStore(prev => ({ ...prev, fill: { status: 'loading', cursor, budget: FILL_PAGE_BUDGET } }))
+    setStore(prev => ({...prev, fill: {status: 'loading', cursor, budget: FILL_PAGE_BUDGET}}))
   }, [store.fill.status, floor, served.length, fetchOlder, scopeKey])
   useEffect(() => {
     if (store.fill.status !== 'loading' || fetchOlder === undefined) return
@@ -86,21 +86,21 @@ export function useCommandLog(served: readonly Command[], floor: number | undefi
         result => {
           if (!live) return
           setStore(prev => {
-            if (result === null) return { ...prev, fill: { status: 'failed', cursor } }
+            if (result === null) return {...prev, fill: {status: 'failed', cursor}}
             const known = result.commands.length > 0 ? knownWithPage(prev.known, result.commands) : prev.known
             let oldest = cursor
             for (const rec of result.commands) if (rec.seq < oldest) oldest = rec.seq
-            if (result.atStart) return { ...prev, known, fill: { status: 'done' } }
-            if (oldest >= cursor) return { ...prev, known, fill: { status: 'failed', cursor } }
+            if (result.atStart) return {...prev, known, fill: {status: 'done'}}
+            if (oldest >= cursor) return {...prev, known, fill: {status: 'failed', cursor}}
             cursorTarget.current = oldest
             const budget = budgetAtStart - 1
             return budget > 0
-              ? { ...prev, known, fill: { status: 'loading', cursor: oldest, total: result.total, budget } }
-              : { ...prev, known, fill: { status: 'paused', cursor: oldest, total: result.total } }
+              ? {...prev, known, fill: {status: 'loading', cursor: oldest, total: result.total, budget}}
+              : {...prev, known, fill: {status: 'paused', cursor: oldest, total: result.total}}
           })
         },
         () => {
-          if (live) setStore(prev => ({ ...prev, fill: { status: 'failed', cursor } }))
+          if (live) setStore(prev => ({...prev, fill: {status: 'failed', cursor}}))
         },
       )
     }, PAGE_PAUSE_MS)
@@ -112,20 +112,20 @@ export function useCommandLog(served: readonly Command[], floor: number | undefi
   useEffect(() => {
     if (store.fill.status !== 'loading' || fetchOlder !== undefined) return
     const cursor = store.fill.cursor
-    setStore(prev => ({ ...prev, fill: { status: 'failed', cursor } }))
+    setStore(prev => ({...prev, fill: {status: 'failed', cursor}}))
   }, [store.fill, fetchOlder, scopeKey])
   const retry = useCallback(() => {
     setStore(prev => {
       if (prev.fill.status !== 'failed') return prev
       cursorTarget.current = prev.fill.cursor
-      return { ...prev, fill: { status: 'loading', cursor: prev.fill.cursor, budget: FILL_PAGE_BUDGET } }
+      return {...prev, fill: {status: 'loading', cursor: prev.fill.cursor, budget: FILL_PAGE_BUDGET}}
     })
   }, [])
   const resume = useCallback(() => {
     setStore(prev => {
       if (prev.fill.status !== 'paused' || fetchOlder === undefined) return prev
       cursorTarget.current = prev.fill.cursor
-      return { ...prev, fill: { status: 'loading', cursor: prev.fill.cursor, total: prev.fill.total, budget: FILL_PAGE_BUDGET } }
+      return {...prev, fill: {status: 'loading', cursor: prev.fill.cursor, total: prev.fill.total, budget: FILL_PAGE_BUDGET}}
     })
   }, [fetchOlder])
   useEffect(() => {
@@ -136,5 +136,5 @@ export function useCommandLog(served: readonly Command[], floor: number | undefi
     }
   }, [store.fill, fetchOlder, resume])
   const fill = store.fill
-  return { records, status: fill.status, ...(fill.status === 'loading' && fill.total !== undefined ? { total: fill.total } : {}), retry, resume }
+  return {records, status: fill.status, ...(fill.status === 'loading' && fill.total !== undefined ? {total: fill.total} : {}), retry, resume}
 }

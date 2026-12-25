@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
 import assert from 'node:assert/strict'
-import { createElement as h, act } from 'react'
-import { describe, test, vi } from 'vitest'
-import { CATS } from '../../../src/client/categories'
-import { makeContextBrowser, stepStampOf } from '../../../src/client/components/browser'
-import { makeStackedBar } from '../../../src/client/components/stackedBar'
-import { type ConversationNodeLike } from '../../../src/client/services'
-import { createContextSettings } from '../../../src/client/settings'
-import { type ContextHeaders, type RequestRecord, type SurfaceNode } from '../../../src/shared/types'
+import {createElement as h, act} from 'react'
+import {describe, test, vi} from 'vitest'
+import {CATS} from '../../../src/client/categories'
+import {makeContextBrowser, stepStampOf} from '../../../src/client/components/browser'
+import {makeStackedBar} from '../../../src/client/components/stackedBar'
+import {type ConversationNodeLike} from '../../../src/client/services'
+import {createContextSettings} from '../../../src/client/settings'
+import {type ContextHeaders, type RequestRecord, type SurfaceNode} from '../../../src/shared/types'
 import {
   assertElementCount,
   assertElementExists,
@@ -27,7 +27,7 @@ import {
   unhover,
   type Mounted,
 } from '../helpers/kit'
-import { Browser, ROW, catRow, elemRows, kit, pickStep, pickValue, pickLabels, props, req, tl, withEpochContent, silenceFetchWarn } from './browserHarness'
+import {Browser, ROW, catRow, elemRows, kit, pickStep, pickValue, pickLabels, props, req, tl, withEpochContent, silenceFetchWarn} from './browserHarness'
 
 describe('browserLiveSurface', () => {
   async function clickDeltaBase(m: Mounted, label: 'prev step' | 'prev turn'): Promise<void> {
@@ -41,7 +41,7 @@ describe('browserLiveSurface', () => {
       const prefs = createContextSettings()
       prefs.set('defaultDeltaBase', 'turn')
       const PrefBrowser = makeContextBrowser(kit, makeStackedBar(kit), prefs)
-      const m = await mount(h(PrefBrowser, props({ data: tl({}) })))
+      const m = await mount(h(PrefBrowser, props({data: tl({})})))
       const baseBtns = queryAll(m.container, '.lc-card-title .lc-gran-btn')
       const turnBtn = baseBtns.find(b => text(b) === 'prev turn')
       assert.ok(turnBtn?.className.includes('lc-gran-on'), 'the persisted baseline is active at mount')
@@ -52,11 +52,11 @@ describe('browserLiveSurface', () => {
 
     test('title, picker, live meta, category rows; empty categories stay shut', async () => {
       const data = tl({
-        current: { system: 100, tools: 200, user: 50, inject: 0, skill: 0, assistant: 0, tool: 0, total: 350 },
-        requests: [req({ seq: 10, turn: 1, step: 0 }), req({ seq: 20, turn: 1, step: 1, prompt: 800 }), req({ seq: 7, time: 500, turn: undefined, step: undefined })],
-        nodes: [surfaceNode({ seq: 1, tokens: 50, text: 'hello' })],
+        current: {system: 100, tools: 200, user: 50, inject: 0, skill: 0, assistant: 0, tool: 0, total: 350},
+        requests: [req({seq: 10, turn: 1, step: 0}), req({seq: 20, turn: 1, step: 1, prompt: 800}), req({seq: 7, time: 500, turn: undefined, step: undefined})],
+        nodes: [surfaceNode({seq: 1, tokens: 50, text: 'hello'})],
       })
-      const m = await mount(h(Browser, props({ data })))
+      const m = await mount(h(Browser, props({data})))
       assert.ok(textOfElement(m.container, '.lc-card-title-text').includes('Context Browser'))
       const baseBtns = queryAll(m.container, '.lc-card-title .lc-gran-btn')
       const stepBtn = baseBtns.find(b => text(b) === 'prev step')
@@ -96,7 +96,7 @@ describe('browserLiveSurface', () => {
       assert.ok(queryAll(m.container, '.lc-br-pct').some(el => text(el).endsWith('%')))
       await m.unmount()
 
-      const zero = await mount(h(Browser, props({ data: tl({}) })))
+      const zero = await mount(h(Browser, props({data: tl({})})))
       assert.ok(queryAll(zero.container, '.lc-br-pct').every(el => text(el) === ''))
       assertElementCount(zero.container, '.lc-br-delta', 0)
       assertElementCount(zero.container, '.lc-br-tdelta', 0)
@@ -111,14 +111,14 @@ describe('browserLiveSurface', () => {
 
     test('dropped live nodes raise the missing-window note, live and on later steps only', async () => {
       const data = tl({
-        current: { system: 0, tools: 0, user: 10, inject: 0, skill: 0, assistant: 0, tool: 0, total: 10 },
-        requests: [req({ seq: 3, turn: 1, step: 0 }), req({ seq: 10, turn: 1, step: 1 })],
-        nodes: [surfaceNode({ seq: 6, text: 'served' })],
+        current: {system: 0, tools: 0, user: 10, inject: 0, skill: 0, assistant: 0, tool: 0, total: 10},
+        requests: [req({seq: 3, turn: 1, step: 0}), req({seq: 10, turn: 1, step: 1})],
+        nodes: [surfaceNode({seq: 6, text: 'served'})],
         droppedNodes: 2,
         surfaceFloor: 5,
         archiveFloor: 8,
       })
-      const m = await mount(h(Browser, props({ data })))
+      const m = await mount(h(Browser, props({data})))
       assert.ok(text(m.container).includes('2 earlier messages are also part of the context'), 'live flags the dropped tail')
       await pickStep(m, '3')
       assert.ok(!text(m.container).includes('earlier messages are also part'))
@@ -131,12 +131,12 @@ describe('browserLiveSurface', () => {
 
     test('step picking switches the assembled view; back-to-live restores the surface', async () => {
       const data = tl({
-        current: { system: 0, tools: 0, user: 30, inject: 0, skill: 0, assistant: 10, tool: 0, total: 40 },
-        requests: [req({ seq: 10, turn: 1, step: 0, user: 25 }), req({ seq: 20, turn: 1, step: 1, user: 30, assistant: 10, prompt: 800 })],
-        nodes: [surfaceNode({ seq: 1, text: 'first question' }), surfaceNode({ seq: 11, cat: 'assistant', tokens: 10, text: 'first answer' })],
-        archive: [surfaceNode({ seq: 0, tokens: 5, text: 'archived hello', gone: 15 })],
+        current: {system: 0, tools: 0, user: 30, inject: 0, skill: 0, assistant: 10, tool: 0, total: 40},
+        requests: [req({seq: 10, turn: 1, step: 0, user: 25}), req({seq: 20, turn: 1, step: 1, user: 30, assistant: 10, prompt: 800})],
+        nodes: [surfaceNode({seq: 1, text: 'first question'}), surfaceNode({seq: 11, cat: 'assistant', tokens: 10, text: 'first answer'})],
+        archive: [surfaceNode({seq: 0, tokens: 5, text: 'archived hello', gone: 15})],
       })
-      const m = await mount(h(Browser, props({ data })))
+      const m = await mount(h(Browser, props({data})))
       await pickStep(m, '10')
       const meta = textOfElement(m.container, '.lc-br-meta')
       assert.ok(meta.includes('Turn 1 · Step 0'))
@@ -157,19 +157,19 @@ describe('browserLiveSurface', () => {
 
     test('delta pills follow the picked baseline; a predecessor-less step diffs against zero', async () => {
       const data = tl({
-        current: { system: 1, tools: 2, user: 60, inject: 0, skill: 0, assistant: 0, tool: 0, total: 63 },
+        current: {system: 1, tools: 2, user: 60, inject: 0, skill: 0, assistant: 0, tool: 0, total: 63},
         requests: [
-          req({ seq: 1, turn: 1, step: 0, system: 1, tools: 2, user: 10, total: 13 }),
-          req({ seq: 2, turn: 1, step: 1, system: 1, tools: 2, user: 20, total: 23 }),
-          req({ seq: 3, turn: 2, step: 0, system: 1, tools: 2, user: 30, total: 33 }),
-          req({ seq: 4, turn: 2, step: 1, system: 1, tools: 2, user: 40, total: 43 }),
-          req({ seq: 5, turn: 3, step: 0, system: 1, tools: 2, user: 50, total: 53 }),
+          req({seq: 1, turn: 1, step: 0, system: 1, tools: 2, user: 10, total: 13}),
+          req({seq: 2, turn: 1, step: 1, system: 1, tools: 2, user: 20, total: 23}),
+          req({seq: 3, turn: 2, step: 0, system: 1, tools: 2, user: 30, total: 33}),
+          req({seq: 4, turn: 2, step: 1, system: 1, tools: 2, user: 40, total: 43}),
+          req({seq: 5, turn: 3, step: 0, system: 1, tools: 2, user: 50, total: 53}),
         ],
-        nodes: [0, 1, 2, 3, 4, 5].map(seq => surfaceNode({ seq, tokens: 10 })),
-        systems: [{ seq: 0, time: 1, tokens: 1 }],
+        nodes: [0, 1, 2, 3, 4, 5].map(seq => surfaceNode({seq, tokens: 10})),
+        systems: [{seq: 0, time: 1, tokens: 1}],
       })
-      const headers: ContextHeaders = { headers: [{ seq: 0, time: 1, systemTokens: 1, tools: [{ name: 'bash', tokens: 2 }] }] }
-      const m = await mount(h(Browser, props({ data, headers })))
+      const headers: ContextHeaders = {headers: [{seq: 0, time: 1, systemTokens: 1, tools: [{name: 'bash', tokens: 2}]}]}
+      const m = await mount(h(Browser, props({data, headers})))
       const userRow = (): HTMLElement => queryAll(m.container, '.lc-br-cat')[ROW.user]
       await pickStep(m, '4')
       const countPills = queryAll(userRow(), '.lc-br-delta')
@@ -206,12 +206,12 @@ describe('browserLiveSurface', () => {
 
     test('shrinking categories render downward pills', async () => {
       const data = tl({
-        current: { system: 0, tools: 0, user: 10, inject: 0, skill: 0, assistant: 0, tool: 0, total: 10 },
-        requests: [req({ seq: 2, turn: 1, step: 1, user: 25, total: 25 }), req({ seq: 3, turn: 2, step: 0, user: 10, total: 10 })],
-        nodes: [surfaceNode({ seq: 1, tokens: 10, text: 'kept' })],
-        archive: [surfaceNode({ seq: 0, tokens: 15, text: 'pruned away', gone: 3 })],
+        current: {system: 0, tools: 0, user: 10, inject: 0, skill: 0, assistant: 0, tool: 0, total: 10},
+        requests: [req({seq: 2, turn: 1, step: 1, user: 25, total: 25}), req({seq: 3, turn: 2, step: 0, user: 10, total: 10})],
+        nodes: [surfaceNode({seq: 1, tokens: 10, text: 'kept'})],
+        archive: [surfaceNode({seq: 0, tokens: 15, text: 'pruned away', gone: 3})],
       })
-      const m = await mount(h(Browser, props({ data })))
+      const m = await mount(h(Browser, props({data})))
       await pickStep(m, '3')
       const countPill = query(m.container, '.lc-br-delta')
       assert.equal(text(countPill), '-1', 'the archived node left the step’s surface')
@@ -224,9 +224,9 @@ describe('browserLiveSurface', () => {
 
     test('hover linkage: category rows report hovers and mirror the shared key while live', async () => {
       const data = tl({
-        current: { system: 0, tools: 0, user: 10, inject: 0, skill: 0, assistant: 0, tool: 0, total: 10 },
-        requests: [req({ seq: 10, turn: 1, step: 0, user: 10, total: 10 })],
-        nodes: [surfaceNode({ seq: 1, text: 'hi' })],
+        current: {system: 0, tools: 0, user: 10, inject: 0, skill: 0, assistant: 0, tool: 0, total: 10},
+        requests: [req({seq: 10, turn: 1, step: 0, user: 10, total: 10})],
+        nodes: [surfaceNode({seq: 1, text: 'hi'})],
       })
       const hovers: (string | null)[] = []
       const el = h(
@@ -276,24 +276,24 @@ describe('browserLiveSurface', () => {
       assert.ok(!catRow(m, 'user').className.includes('lc-br-cat-on'))
       await m.unmount()
 
-      const m2 = await mount(h(Browser, props({ data })))
+      const m2 = await mount(h(Browser, props({data})))
       await hover(catRow(m2, 'user'))
       await m2.unmount()
     })
 
     test('previewSeq transiently shows a step; unknown preview/pin seqs fall back to live', async () => {
       const data = tl({
-        current: { system: 0, tools: 0, user: 10, inject: 0, skill: 0, assistant: 0, tool: 0, total: 10 },
-        requests: [req({ seq: 10, turn: 1, step: 0, user: 10, total: 10, prompt: 700 })],
-        nodes: [surfaceNode({ seq: 1, text: 'hi' })],
+        current: {system: 0, tools: 0, user: 10, inject: 0, skill: 0, assistant: 0, tool: 0, total: 10},
+        requests: [req({seq: 10, turn: 1, step: 0, user: 10, total: 10, prompt: 700})],
+        nodes: [surfaceNode({seq: 1, text: 'hi'})],
       })
-      const m = await mount(h(Browser, props({ data, previewSeq: 10 })))
+      const m = await mount(h(Browser, props({data, previewSeq: 10})))
       const meta = textOfElement(m.container, '.lc-br-meta')
       assertTextIncludesAll(meta, ['Turn 1 · Step 0', 'Actual 700'])
-      await m.update(h(Browser, props({ data, previewSeq: 999 })))
+      await m.update(h(Browser, props({data, previewSeq: 999})))
       const liveMeta = textOfElement(m.container, '.lc-br-meta')
       assertTextIncludesAll(liveMeta, ['Live · Next Request', 'Actual 700'])
-      await m.update(h(Browser, props({ data, previewSeq: null, pinSeq: 999 })))
+      await m.update(h(Browser, props({data, previewSeq: null, pinSeq: 999})))
       assert.ok(textOfElement(m.container, '.lc-br-meta').includes('Live · Next Request'))
       assert.equal(pickValue(m), 'live')
       await m.unmount()
@@ -301,20 +301,20 @@ describe('browserLiveSurface', () => {
 
     test('element rows carry the introducing step stamp merged with the time (T{t} S{s} · clock); the live tail carries none', async () => {
       const data = tl({
-        current: { system: 10, tools: 10, user: 10, inject: 10, skill: 10, assistant: 10, tool: 10, total: 70 },
-        requests: [req({ seq: 20, turn: 1, step: 1 }), req({ seq: 30, turn: 1, step: 2 }), req({ seq: 40, turn: 2, step: 1 })],
-        systems: [{ seq: 22, time: 100, tokens: 10 }],
+        current: {system: 10, tools: 10, user: 10, inject: 10, skill: 10, assistant: 10, tool: 10, total: 70},
+        requests: [req({seq: 20, turn: 1, step: 1}), req({seq: 30, turn: 1, step: 2}), req({seq: 40, turn: 2, step: 1})],
+        systems: [{seq: 22, time: 100, tokens: 10}],
         nodes: [
-          surfaceNode({ seq: 5, cat: 'user', tokens: 1 }),
-          surfaceNode({ seq: 25, cat: 'inject', tokens: 1, form: 'snapshot', text: 'state', time: 60_000 }),
-          surfaceNode({ seq: 35, cat: 'assistant', tokens: 1 }),
-          surfaceNode({ seq: 36, cat: 'skill', tokens: 1, skill: 's' }),
-          surfaceNode({ seq: 45, cat: 'tool', tokens: 1, tool: 'bash' }),
+          surfaceNode({seq: 5, cat: 'user', tokens: 1}),
+          surfaceNode({seq: 25, cat: 'inject', tokens: 1, form: 'snapshot', text: 'state', time: 60_000}),
+          surfaceNode({seq: 35, cat: 'assistant', tokens: 1}),
+          surfaceNode({seq: 36, cat: 'skill', tokens: 1, skill: 's'}),
+          surfaceNode({seq: 45, cat: 'tool', tokens: 1, tool: 'bash'}),
         ],
       })
-      const headers: ContextHeaders = { headers: [{ seq: 22, time: 100, systemTokens: 10, tools: [{ name: 't1', tokens: 5 }] }] }
-      const epoch = withEpochContent(headers, { 22: { system: 'SYS', tools: [{ name: 't1', schema: {} }] } })
-      const m = await mount(h(Browser, props({ data, headers: epoch.headers, fetchHeader: epoch.fetchHeader })))
+      const headers: ContextHeaders = {headers: [{seq: 22, time: 100, systemTokens: 10, tools: [{name: 't1', tokens: 5}]}]}
+      const epoch = withEpochContent(headers, {22: {system: 'SYS', tools: [{name: 't1', schema: {}}]}})
+      const m = await mount(h(Browser, props({data, headers: epoch.headers, fetchHeader: epoch.fetchHeader})))
       const stampOfCat = async (cat: keyof typeof ROW): Promise<string[]> => {
         await click(catRow(m, cat))
         await flush()
@@ -343,11 +343,11 @@ describe('browserLiveSurface', () => {
 
     test('pending tail stamps: a waiting user message opens the next turn, a final reply ends it, pending calls continue it', async () => {
       const waiting = tl({
-        current: { system: 0, tools: 0, user: 10, inject: 0, skill: 0, assistant: 0, tool: 10, total: 20 },
-        requests: [req({ seq: 20, turn: 1, step: 1 })],
-        nodes: [surfaceNode({ seq: 5, cat: 'user', tokens: 1 }), surfaceNode({ seq: 25, cat: 'tool', tokens: 1, tool: 'bash' }), surfaceNode({ seq: 30, cat: 'user', tokens: 1 })],
+        current: {system: 0, tools: 0, user: 10, inject: 0, skill: 0, assistant: 0, tool: 10, total: 20},
+        requests: [req({seq: 20, turn: 1, step: 1})],
+        nodes: [surfaceNode({seq: 5, cat: 'user', tokens: 1}), surfaceNode({seq: 25, cat: 'tool', tokens: 1, tool: 'bash'}), surfaceNode({seq: 30, cat: 'user', tokens: 1})],
       })
-      const m = await mount(h(Browser, props({ data: waiting })))
+      const m = await mount(h(Browser, props({data: waiting})))
       await click(catRow(m, 'tool'))
       await flush()
       const toolBody = query(queryAll(m.container, '.lc-br-cat')[ROW.tool], '.lc-br-body')
@@ -355,21 +355,21 @@ describe('browserLiveSurface', () => {
       await m.unmount()
 
       const ended = tl({
-        current: { system: 0, tools: 0, user: 10, inject: 0, skill: 0, assistant: 10, tool: 0, total: 20 },
-        requests: [req({ seq: 20, turn: 1, step: 1 })],
-        nodes: [surfaceNode({ seq: 5, cat: 'user', tokens: 1 }), surfaceNode({ seq: 25, cat: 'assistant', tokens: 1, text: 'final answer' })],
+        current: {system: 0, tools: 0, user: 10, inject: 0, skill: 0, assistant: 10, tool: 0, total: 20},
+        requests: [req({seq: 20, turn: 1, step: 1})],
+        nodes: [surfaceNode({seq: 5, cat: 'user', tokens: 1}), surfaceNode({seq: 25, cat: 'assistant', tokens: 1, text: 'final answer'})],
       })
-      const m1 = await mount(h(Browser, props({ data: ended })))
+      const m1 = await mount(h(Browser, props({data: ended})))
       await click(catRow(m1, 'assistant'))
       await flush()
       assertElementText(query(queryAll(m1.container, '.lc-br-cat')[ROW.assistant], '.lc-br-body'), '.lc-br-time', 'T2 S1')
       await m1.unmount()
       const continuing = tl({
-        current: { system: 0, tools: 0, user: 10, inject: 0, skill: 0, assistant: 10, tool: 0, total: 20 },
-        requests: [req({ seq: 20, turn: 1, step: 1 })],
-        nodes: [surfaceNode({ seq: 5, cat: 'user', tokens: 1 }), surfaceNode({ seq: 25, cat: 'assistant', tokens: 1, calls: ['bash'] })],
+        current: {system: 0, tools: 0, user: 10, inject: 0, skill: 0, assistant: 10, tool: 0, total: 20},
+        requests: [req({seq: 20, turn: 1, step: 1})],
+        nodes: [surfaceNode({seq: 5, cat: 'user', tokens: 1}), surfaceNode({seq: 25, cat: 'assistant', tokens: 1, calls: ['bash']})],
       })
-      const m2 = await mount(h(Browser, props({ data: continuing })))
+      const m2 = await mount(h(Browser, props({data: continuing})))
       await click(catRow(m2, 'assistant'))
       await flush()
       assertElementText(query(queryAll(m2.container, '.lc-br-cat')[ROW.assistant], '.lc-br-body'), '.lc-br-time', 'T1 S2')
@@ -378,19 +378,19 @@ describe('browserLiveSurface', () => {
   })
 
   describe('stepStampOf', () => {
-    const r = (seq: number, turn?: number, step?: number): RequestRecord => req({ seq, turn, step })
+    const r = (seq: number, turn?: number, step?: number): RequestRecord => req({seq, turn, step})
 
     test('an item stamps to the FIRST request logged after it, whatever the wire order; the live tail and turn-less introducers stamp null', () => {
       const input = [r(30, 2, 1), r(10, 1, 1), r(20, 1, 2)]
       const stamp = stepStampOf(input)
-      assert.deepEqual(stamp(5), { turn: 1, step: 1 })
-      assert.deepEqual(stamp(10), { turn: 1, step: 2 }, 'an item AT a request seq is carried by the NEXT request')
-      assert.deepEqual(stamp(25), { turn: 2, step: 1 })
+      assert.deepEqual(stamp(5), {turn: 1, step: 1})
+      assert.deepEqual(stamp(10), {turn: 1, step: 2}, 'an item AT a request seq is carried by the NEXT request')
+      assert.deepEqual(stamp(25), {turn: 2, step: 1})
       assert.equal(input[0].seq, 30, 'the caller array is not reordered')
 
       const tail = stepStampOf([r(10, undefined, undefined), r(20, 1, 1)])
       assert.equal(tail(5), null, 'the introducing request carries no turn/step numbers')
-      assert.deepEqual(tail(15), { turn: 1, step: 1 })
+      assert.deepEqual(tail(15), {turn: 1, step: 1})
       assert.equal(tail(25), null, 'no request follows the item yet')
     })
   })
@@ -398,46 +398,46 @@ describe('browserLiveSurface', () => {
 
 describe('browserContentFetch', () => {
   describe('ContextBrowser tool results', () => {
-    const cases: { seq: number; tail: string; err: boolean; label: string }[] = [
-      { seq: 80, tail: 'boom\n[exit code: 3]', err: true, label: 'Failed · exit 3' },
-      { seq: 81, tail: '[killed by signal: SIGKILL]', err: true, label: 'Failed' },
-      { seq: 82, tail: '[shell killed by signal: SIGTERM]', err: true, label: 'Failed' },
-      { seq: 83, tail: '[shell exited: code 2]', err: true, label: 'Failed · exit 2' },
-      { seq: 84, tail: '[shell exited: code 0]', err: false, label: 'OK' },
-      { seq: 85, tail: '[shell exited]', err: false, label: 'OK' },
-      { seq: 86, tail: 'oops [exit code: 7]\n[shell killed by signal: SIGTERM]', err: true, label: 'Failed · exit 7' },
-      { seq: 87, tail: '[status: killed]', err: true, label: 'Failed' },
-      { seq: 88, tail: '[status: failed, boom]', err: true, label: 'Failed' },
-      { seq: 89, tail: 'all good', err: false, label: 'OK' },
-      { seq: 90, tail: 'a quoted [exit code: 9] marker mid-text\nmore output', err: false, label: 'OK' },
+    const cases: {seq: number; tail: string; err: boolean; label: string}[] = [
+      {seq: 80, tail: 'boom\n[exit code: 3]', err: true, label: 'Failed · exit 3'},
+      {seq: 81, tail: '[killed by signal: SIGKILL]', err: true, label: 'Failed'},
+      {seq: 82, tail: '[shell killed by signal: SIGTERM]', err: true, label: 'Failed'},
+      {seq: 83, tail: '[shell exited: code 2]', err: true, label: 'Failed · exit 2'},
+      {seq: 84, tail: '[shell exited: code 0]', err: false, label: 'OK'},
+      {seq: 85, tail: '[shell exited]', err: false, label: 'OK'},
+      {seq: 86, tail: 'oops [exit code: 7]\n[shell killed by signal: SIGTERM]', err: true, label: 'Failed · exit 7'},
+      {seq: 87, tail: '[status: killed]', err: true, label: 'Failed'},
+      {seq: 88, tail: '[status: failed, boom]', err: true, label: 'Failed'},
+      {seq: 89, tail: 'all good', err: false, label: 'OK'},
+      {seq: 90, tail: 'a quoted [exit code: 9] marker mid-text\nmore output', err: false, label: 'OK'},
     ]
     const convNodes: ConversationNodeLike[] = cases.map(c => ({
       kind: 'tool-result',
       seq: c.seq,
-      call: { name: 'bash', argsRaw: '{"description":"run it"}' },
-      content: [{ type: 'image', attachment: { attachmentId: `x${String(c.seq)}` } }, null, { type: 'text', text: c.tail }],
+      call: {name: 'bash', argsRaw: '{"description":"run it"}'},
+      content: [{type: 'image', attachment: {attachmentId: `x${String(c.seq)}`}}, null, {type: 'text', text: c.tail}],
     }))
     convNodes.push(
-      { kind: 'tool-result', seq: 91, call: { name: 'read', argsRaw: '{}' }, content: [{ type: 'text', text: 'denied' }], isError: true },
-      { kind: 'tool-result', seq: 92, call: null, content: [{ type: 'text', text: 'orphan' }] },
-      { kind: 'tool-result', seq: 93, call: { name: 'bash', argsRaw: '' }, content: 'raw-text' as never },
+      {kind: 'tool-result', seq: 91, call: {name: 'read', argsRaw: '{}'}, content: [{type: 'text', text: 'denied'}], isError: true},
+      {kind: 'tool-result', seq: 92, call: null, content: [{type: 'text', text: 'orphan'}]},
+      {kind: 'tool-result', seq: 93, call: {name: 'bash', argsRaw: ''}, content: 'raw-text' as never},
     )
     const nodes: SurfaceNode[] = [
-      ...cases.map(c => surfaceNode({ seq: c.seq, cat: 'tool', tokens: 9, tool: 'bash' })),
-      surfaceNode({ seq: 91, cat: 'tool', tokens: 9, tool: 'read' }),
-      surfaceNode({ seq: 92, cat: 'tool', tokens: 9, tool: 'bash' }),
-      surfaceNode({ seq: 93, cat: 'tool', tokens: 9, tool: 'bash' }),
-      surfaceNode({ seq: 94, cat: 'tool', tokens: 9, tool: 'write', err: true }),
-      surfaceNode({ seq: 95, cat: 'tool', tokens: 9, tool: 'bash' }),
-      surfaceNode({ seq: 96, cat: 'tool', tokens: 9 }),
-      surfaceNode({ seq: 97, cat: 'tool', tokens: 9, tool: 'bash' }),
+      ...cases.map(c => surfaceNode({seq: c.seq, cat: 'tool', tokens: 9, tool: 'bash'})),
+      surfaceNode({seq: 91, cat: 'tool', tokens: 9, tool: 'read'}),
+      surfaceNode({seq: 92, cat: 'tool', tokens: 9, tool: 'bash'}),
+      surfaceNode({seq: 93, cat: 'tool', tokens: 9, tool: 'bash'}),
+      surfaceNode({seq: 94, cat: 'tool', tokens: 9, tool: 'write', err: true}),
+      surfaceNode({seq: 95, cat: 'tool', tokens: 9, tool: 'bash'}),
+      surfaceNode({seq: 96, cat: 'tool', tokens: 9}),
+      surfaceNode({seq: 97, cat: 'tool', tokens: 9, tool: 'bash'}),
     ]
-    convNodes.push({ kind: 'tool-result', seq: 97, call: { name: 'bash', argsRaw: '{}' }, content: [{ type: 'text', text: 'skill body' }] })
+    convNodes.push({kind: 'tool-result', seq: 97, call: {name: 'bash', argsRaw: '{}'}, content: [{type: 'text', text: 'skill body'}]})
 
-    const data = tl({ current: { system: 0, tools: 0, user: 0, inject: 0, skill: 0, assistant: 0, tool: 162, total: 162 }, nodes })
+    const data = tl({current: {system: 0, tools: 0, user: 0, inject: 0, skill: 0, assistant: 0, tool: 162, total: 162}, nodes})
 
     test('tail-status matrix drives the error dot; tags and previews render on collapsed rows', async () => {
-      const m = await mount(h(Browser, props({ data, convNodes })))
+      const m = await mount(h(Browser, props({data, convNodes})))
       await click(catRow(m, 'tool'))
       const rows = elemRows(m)
       assert.equal(rows.length, nodes.length)
@@ -462,7 +462,7 @@ describe('browserContentFetch', () => {
     })
 
     test('clean results render the OK state; orphan results render no call card', async () => {
-      const m = await mount(h(Browser, props({ data, convNodes })))
+      const m = await mount(h(Browser, props({data, convNodes})))
       await click(catRow(m, 'tool'))
       const rows = elemRows(m)
       const byIdx = Object.fromEntries([97, 96, 95, 94, 93, 92, 91, 90, 89, 88, 87, 86, 85, 84, 83, 82, 81, 80].map((s, i) => [s, i]))
@@ -497,8 +497,8 @@ describe('browserContentFetch', () => {
 
   describe('ContextBrowser targeted content fetch', () => {
     const data = tl({
-      current: { system: 0, tools: 0, user: 10, inject: 0, skill: 0, assistant: 0, tool: 0, total: 10 },
-      nodes: [surfaceNode({ seq: 5, tokens: 5, text: 'pageable' }), surfaceNode({ seq: 6, tokens: 5, text: 'also pageable' })],
+      current: {system: 0, tools: 0, user: 10, inject: 0, skill: 0, assistant: 0, tool: 0, total: 10},
+      nodes: [surfaceNode({seq: 5, tokens: 5, text: 'pageable'}), surfaceNode({seq: 6, tokens: 5, text: 'also pageable'})],
     })
 
     const openFirstRow = async (m: Mounted) => {
@@ -513,9 +513,9 @@ describe('browserContentFetch', () => {
         calls += 1
         return new Promise<void>(resolve => {
           release = resolve
-        }).then(() => ({ kind: 'user', seq, content: [{ type: 'text', text: 'FULL BODY' }] }))
+        }).then(() => ({kind: 'user', seq, content: [{type: 'text', text: 'FULL BODY'}]}))
       }
-      const m = await mount(h(Browser, props({ data, convNodes: [], fetchContent })))
+      const m = await mount(h(Browser, props({data, convNodes: [], fetchContent})))
       await openFirstRow(m)
       assert.equal(calls, 1, 'one targeted read')
       assert.ok(textOfElement(m.container, '.lc-br-content').includes('Loading full content from older session history'), 'in-flight note')
@@ -533,15 +533,15 @@ describe('browserContentFetch', () => {
 
     test('a compaction checkpoint with no legacy summary fetches its full injected content', async () => {
       const injectData = tl({
-        current: { system: 0, tools: 0, user: 0, inject: 10, skill: 0, assistant: 0, tool: 0, total: 10 },
-        nodes: [surfaceNode({ seq: 7, cat: 'inject', tokens: 10, name: 'compact-checkpoint', text: 'This is an automatically generated checkpoint' })],
+        current: {system: 0, tools: 0, user: 0, inject: 10, skill: 0, assistant: 0, tool: 0, total: 10},
+        nodes: [surfaceNode({seq: 7, cat: 'inject', tokens: 10, name: 'compact-checkpoint', text: 'This is an automatically generated checkpoint'})],
       })
       let calls = 0
       const fetchContent = async (seq: number): Promise<ConversationNodeLike> => {
         calls += 1
-        return { kind: 'user', seq, content: [{ type: 'text', text: 'FULL CHECKPOINT BODY\n\n## Summary' }] }
+        return {kind: 'user', seq, content: [{type: 'text', text: 'FULL CHECKPOINT BODY\n\n## Summary'}]}
       }
-      const m = await mount(h(Browser, props({ data: injectData, convNodes: [{ kind: 'compaction', seq: 7, summary: null }], fetchContent })))
+      const m = await mount(h(Browser, props({data: injectData, convNodes: [{kind: 'compaction', seq: 7, summary: null}], fetchContent})))
       await click(catRow(m, 'inject'))
       await flush()
       assert.equal(calls, 1, 'the missing checkpoint summary triggers one targeted read')
@@ -551,15 +551,15 @@ describe('browserContentFetch', () => {
 
     test('a checkpoint read reports loading and absence instead of a blank body', async () => {
       const injectData = tl({
-        current: { system: 0, tools: 0, user: 0, inject: 10, skill: 0, assistant: 0, tool: 0, total: 10 },
-        nodes: [surfaceNode({ seq: 8, cat: 'inject', tokens: 10, name: 'compact-checkpoint', text: 'checkpoint preview' })],
+        current: {system: 0, tools: 0, user: 0, inject: 10, skill: 0, assistant: 0, tool: 0, total: 10},
+        nodes: [surfaceNode({seq: 8, cat: 'inject', tokens: 10, name: 'compact-checkpoint', text: 'checkpoint preview'})],
       })
       let release: ((value: ConversationNodeLike | null) => void) | undefined
       const fetchContent = () =>
         new Promise<ConversationNodeLike | null>(resolve => {
           release = resolve
         })
-      const m = await mount(h(Browser, props({ data: injectData, convNodes: [{ kind: 'compaction', seq: 8, summary: null }], fetchContent })))
+      const m = await mount(h(Browser, props({data: injectData, convNodes: [{kind: 'compaction', seq: 8, summary: null}], fetchContent})))
       await click(catRow(m, 'inject'))
       await flush()
       assert.ok(textOfElement(m.container, '.lc-br-content').includes(kit.t('browser.loading')))
@@ -573,11 +573,11 @@ describe('browserContentFetch', () => {
 
     test('a checkpoint read that still yields no content keeps its fallback note', async () => {
       const injectData = tl({
-        current: { system: 0, tools: 0, user: 0, inject: 10, skill: 0, assistant: 0, tool: 0, total: 10 },
-        nodes: [surfaceNode({ seq: 9, cat: 'inject', tokens: 10, name: 'compact-checkpoint', text: 'checkpoint preview' })],
+        current: {system: 0, tools: 0, user: 0, inject: 10, skill: 0, assistant: 0, tool: 0, total: 10},
+        nodes: [surfaceNode({seq: 9, cat: 'inject', tokens: 10, name: 'compact-checkpoint', text: 'checkpoint preview'})],
       })
-      const fetchContent = async (seq: number): Promise<ConversationNodeLike> => ({ kind: 'user', seq, content: [] })
-      const m = await mount(h(Browser, props({ data: injectData, convNodes: [{ kind: 'compaction', seq: 9, summary: null }], fetchContent })))
+      const fetchContent = async (seq: number): Promise<ConversationNodeLike> => ({kind: 'user', seq, content: []})
+      const m = await mount(h(Browser, props({data: injectData, convNodes: [{kind: 'compaction', seq: 9, summary: null}], fetchContent})))
       await click(catRow(m, 'inject'))
       await flush()
       assert.ok(textOfElement(m.container, '.lc-br-content').includes(kit.t('browser.noContent')))
@@ -589,15 +589,15 @@ describe('browserContentFetch', () => {
       vi.useFakeTimers()
       try {
         const injectData = tl({
-          current: { system: 0, tools: 0, user: 0, inject: 10, skill: 0, assistant: 0, tool: 0, total: 10 },
-          nodes: [surfaceNode({ seq: 10, cat: 'inject', tokens: 10, name: 'compact-checkpoint', text: 'checkpoint preview' })],
+          current: {system: 0, tools: 0, user: 0, inject: 10, skill: 0, assistant: 0, tool: 0, total: 10},
+          nodes: [surfaceNode({seq: 10, cat: 'inject', tokens: 10, name: 'compact-checkpoint', text: 'checkpoint preview'})],
         })
         let failing = true
         const fetchContent = async (seq: number): Promise<ConversationNodeLike> => {
           if (failing) throw new Error('transport down')
-          return { kind: 'user', seq, content: [{ type: 'text', text: 'RETRY CHECKPOINT' }] }
+          return {kind: 'user', seq, content: [{type: 'text', text: 'RETRY CHECKPOINT'}]}
         }
-        const m = await mount(h(Browser, props({ data: injectData, convNodes: [{ kind: 'compaction', seq: 10, summary: null }], fetchContent })))
+        const m = await mount(h(Browser, props({data: injectData, convNodes: [{kind: 'compaction', seq: 10, summary: null}], fetchContent})))
         await click(catRow(m, 'inject'))
         await act(async () => {
           await vi.advanceTimersByTimeAsync(10_000)
@@ -622,7 +622,7 @@ describe('browserContentFetch', () => {
         calls += 1
         return null
       }
-      const m = await mount(h(Browser, props({ data, convNodes: [], fetchContent })))
+      const m = await mount(h(Browser, props({data, convNodes: [], fetchContent})))
       await openFirstRow(m)
       await flush()
       assert.equal(calls, 1)
@@ -639,9 +639,9 @@ describe('browserContentFetch', () => {
         const fetchContent = async (seq: number) => {
           calls += 1
           if (failing) throw new Error('transport down')
-          return { kind: 'user', seq, content: [{ type: 'text', text: 'RETRY BODY' }] } as ConversationNodeLike
+          return {kind: 'user', seq, content: [{type: 'text', text: 'RETRY BODY'}]} as ConversationNodeLike
         }
-        const m = await mount(h(Browser, props({ data, convNodes: [], fetchContent })))
+        const m = await mount(h(Browser, props({data, convNodes: [], fetchContent})))
         await openFirstRow(m)
         await act(async () => {
           await vi.advanceTimersByTimeAsync(10_000)
@@ -667,9 +667,9 @@ describe('browserContentFetch', () => {
       let session = 'A'
       const fetchContent = async (seq: number) => {
         fetched.push(`${session}:${String(seq)}`)
-        return { kind: 'user', seq, content: [{ type: 'text', text: `${session} BODY` }] } as ConversationNodeLike
+        return {kind: 'user', seq, content: [{type: 'text', text: `${session} BODY`}]} as ConversationNodeLike
       }
-      const mountWith = (value: string) => props({ data, convNodes: [], fetchContent, session: value })
+      const mountWith = (value: string) => props({data, convNodes: [], fetchContent, session: value})
       const m = await mount(h(Browser, mountWith('A')))
       await openFirstRow(m)
       await flush()
@@ -684,18 +684,18 @@ describe('browserContentFetch', () => {
 
     test('a late fetch for an abandoned row never lands; the next row fetches its own seq', async () => {
       silenceFetchWarn()
-      const deferreds: { resolve: (node: ConversationNodeLike | null) => void; reject: (reason: Error) => void }[] = []
+      const deferreds: {resolve: (node: ConversationNodeLike | null) => void; reject: (reason: Error) => void}[] = []
       const fetchedFor: number[] = []
       const fetchContent = (seq: number): Promise<ConversationNodeLike | null> => {
         fetchedFor.push(seq)
         if (seq === 5)
           return new Promise((resolve, reject) => {
-            deferreds.push({ resolve, reject })
+            deferreds.push({resolve, reject})
           })
-        return Promise.resolve({ kind: 'user', seq, content: [{ type: 'text', text: `BODY ${String(seq)}` }] } as ConversationNodeLike)
+        return Promise.resolve({kind: 'user', seq, content: [{type: 'text', text: `BODY ${String(seq)}`}]} as ConversationNodeLike)
       }
-      let snap: { nodes?: readonly ConversationNodeLike[] } = { nodes: [] }
-      const el = () => h(Browser, props({ data, convNodes: snap.nodes, fetchContent }))
+      let snap: {nodes?: readonly ConversationNodeLike[]} = {nodes: []}
+      const el = () => h(Browser, props({data, convNodes: snap.nodes, fetchContent}))
       const m = await mount(el())
       await openFirstRow(m)
       assert.equal(deferreds.length, 1)
@@ -703,7 +703,7 @@ describe('browserContentFetch', () => {
       await flush()
       assert.ok(textOfElement(m.container, '.lc-br-content').includes('BODY 6'))
       await act(async () => {
-        deferreds[0]?.resolve({ kind: 'user', seq: 5, content: [{ type: 'text', text: 'STALE BODY' }] })
+        deferreds[0]?.resolve({kind: 'user', seq: 5, content: [{type: 'text', text: 'STALE BODY'}]})
       })
       assert.ok(!text(m.container).includes('STALE BODY'), 'stale result ignored')
       await click(elemRows(m)[1])
@@ -716,12 +716,12 @@ describe('browserContentFetch', () => {
       assert.ok(textOfElement(m.container, '.lc-br-content').includes('BODY 6'), 'stale rejection ignored')
       await click(elemRows(m)[1])
       await act(async () => {
-        deferreds[2]?.resolve({ kind: 'user', seq: 5, content: [{ type: 'text', text: 'BODY 5' }] })
+        deferreds[2]?.resolve({kind: 'user', seq: 5, content: [{type: 'text', text: 'BODY 5'}]})
       })
       await flush()
       assert.ok(textOfElement(m.container, '.lc-br-content').includes('BODY 5'))
       assert.deepEqual(fetchedFor, [5, 6, 5, 5], 'one call per miss (seq 6 stays cached)')
-      snap = { nodes: [{ kind: 'user', seq: 5, content: [{ type: 'text', text: 'WINDOW BODY' }] }] }
+      snap = {nodes: [{kind: 'user', seq: 5, content: [{type: 'text', text: 'WINDOW BODY'}]}]}
       await m.update(el())
       assert.ok(textOfElement(m.container, '.lc-br-content').includes('WINDOW BODY'))
       assert.ok(!text(m.container).includes('BODY 5'), 'the join takes precedence over the fetch cache')

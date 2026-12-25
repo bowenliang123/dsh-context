@@ -1,9 +1,9 @@
-import { asRecord } from '../shared/decode'
-import { parseCallArgs } from '../shared/fileOps'
-import type { SkillCatalogEntry, SkillInfo, SurfaceNode } from '../shared/types'
-import type { Translate } from './i18n'
-import { formLabelOf } from './labels'
-import type { ConversationNodeLike } from './seats'
+import {asRecord} from '../shared/decode'
+import {parseCallArgs} from '../shared/fileOps'
+import type {SkillCatalogEntry, SkillInfo, SurfaceNode} from '../shared/types'
+import type {Translate} from './i18n'
+import {formLabelOf} from './labels'
+import type {ConversationNodeLike} from './seats'
 
 export interface SkillResourceInfo {
   kind: 'dir' | 'url' | 'text' | 'provider'
@@ -17,7 +17,7 @@ export interface ParsedSkillBlock {
   instructions: string
 }
 
-export type CatalogDescriptionIndex = ReadonlyMap<string, readonly { seq: number; description: string }[]>
+export type CatalogDescriptionIndex = ReadonlyMap<string, readonly {seq: number; description: string}[]>
 
 export interface SkillRowMeta {
   tag: string | null
@@ -64,24 +64,24 @@ function resourceOf(raw: string): SkillResourceInfo {
     if (line.startsWith(DIR_PREFIX)) {
       const rest = decodeEntities(line.slice(DIR_PREFIX.length))
       const hostMatch = /^(.*) on host ("(?:[^"\\]|\\.)*")$/.exec(rest)
-      if (hostMatch === null) return { kind: 'dir', value: rest }
+      if (hostMatch === null) return {kind: 'dir', value: rest}
       const path = hostMatch.at(1) ?? ''
       let host = ''
       try {
         const parsed: unknown = JSON.parse(hostMatch.at(2) ?? '')
         if (typeof parsed === 'string') host = parsed
       } catch {}
-      return { kind: 'dir', value: path, ...(host !== '' ? { host } : {}) }
+      return {kind: 'dir', value: path, ...(host !== '' ? {host} : {})}
     }
-    if (line.startsWith(URL_PREFIX)) return { kind: 'url', value: decodeEntities(line.slice(URL_PREFIX.length)) }
-    if (line.startsWith(TEXT_PREFIX)) return { kind: 'text', value: decodeEntities(line.slice(TEXT_PREFIX.length)) }
+    if (line.startsWith(URL_PREFIX)) return {kind: 'url', value: decodeEntities(line.slice(URL_PREFIX.length))}
+    if (line.startsWith(TEXT_PREFIX)) return {kind: 'text', value: decodeEntities(line.slice(TEXT_PREFIX.length))}
     if (line.startsWith(PROVIDER_PREFIX)) {
       const tail = decodeEntities(line.slice(PROVIDER_PREFIX.length)).trim().replace(/\.$/, '')
       const quoted = tail.length >= 2 && tail.startsWith('"') && tail.endsWith('"') ? tail.slice(1, -1) : tail
-      return { kind: 'provider', value: quoted }
+      return {kind: 'provider', value: quoted}
     }
   }
-  return { kind: 'text', value: raw.trim().replace(/\s*\n\s*/g, ' ') }
+  return {kind: 'text', value: raw.trim().replace(/\s*\n\s*/g, ' ')}
 }
 
 export function parseSkillBlock(text: string): ParsedSkillBlock | null {
@@ -103,7 +103,7 @@ export function parseSkillBlock(text: string): ParsedSkillBlock | null {
   const insStart = inner.indexOf(INS_OPEN)
   const insEnd = inner.lastIndexOf(INS_CLOSE)
   const instructions = insStart !== -1 && insEnd >= insStart + INS_OPEN.length ? stripOuterNewlines(inner.slice(insStart + INS_OPEN.length, insEnd)) : inner.trim()
-  return { name: decodeEntities(rawName ?? '', true).trim(), ...(resource !== undefined ? { resource } : {}), instructions }
+  return {name: decodeEntities(rawName ?? '', true).trim(), ...(resource !== undefined ? {resource} : {}), instructions}
 }
 
 function textFromBlocks(blocks: unknown): string {
@@ -133,15 +133,15 @@ export function isSkillCatalogNode(n: SurfaceNode): boolean {
 }
 
 export function skillCatalogIndexOf(nodes: readonly SurfaceNode[]): CatalogDescriptionIndex {
-  const catalogs: { seq: number; entries: readonly SkillCatalogEntry[] }[] = []
+  const catalogs: {seq: number; entries: readonly SkillCatalogEntry[]}[] = []
   for (const n of nodes) {
     const entries = n.catalog
     if (!isSkillCatalogNode(n) || entries === undefined) continue
     let at = catalogs.length
     while (at > 0 && catalogs[at - 1].seq > n.seq) at -= 1
-    catalogs.splice(at, 0, { seq: n.seq, entries })
+    catalogs.splice(at, 0, {seq: n.seq, entries})
   }
-  const out = new Map<string, { seq: number; description: string }[]>()
+  const out = new Map<string, {seq: number; description: string}[]>()
   for (const catalog of catalogs) {
     const seen = new Set<string>()
     for (const entry of catalog.entries) {
@@ -149,7 +149,7 @@ export function skillCatalogIndexOf(nodes: readonly SurfaceNode[]): CatalogDescr
       seen.add(entry.name)
       const list = out.get(entry.name) ?? []
       if (list.length === 0) out.set(entry.name, list)
-      list.push({ seq: catalog.seq, description: entry.description })
+      list.push({seq: catalog.seq, description: entry.description})
     }
   }
   return out
@@ -185,15 +185,15 @@ function sameDirectory(file: string, dir: string): boolean {
 }
 
 function pathRowOf(t: Translate, value: string, copy: string, openPath?: string): SkillMetaRow {
-  return { label: t('ov.skills.k.path'), value, mono: true, copy, ...(openPath !== undefined ? { openPath } : {}) }
+  return {label: t('ov.skills.k.path'), value, mono: true, copy, ...(openPath !== undefined ? {openPath} : {})}
 }
 
-export function skillMetaRowsOf(t: Translate, input: { info: SkillInfo | undefined; description: string; resource: SkillResourceInfo | undefined }): SkillMetaRow[] {
-  const { info, description, resource } = input
+export function skillMetaRowsOf(t: Translate, input: {info: SkillInfo | undefined; description: string; resource: SkillResourceInfo | undefined}): SkillMetaRow[] {
+  const {info, description, resource} = input
   const rows: SkillMetaRow[] = []
-  if (description !== '') rows.push({ label: t('tool.desc'), value: description, mono: false })
+  if (description !== '') rows.push({label: t('tool.desc'), value: description, mono: false})
   const whenToUse = info?.whenToUse
-  if (whenToUse !== undefined && whenToUse !== '' && whenToUse !== description) rows.push({ label: t('skill.whenToUse'), value: whenToUse, mono: false })
+  if (whenToUse !== undefined && whenToUse !== '' && whenToUse !== description) rows.push({label: t('skill.whenToUse'), value: whenToUse, mono: false})
   let filePath = ''
   let dirPath = ''
   if (resource?.kind === 'dir') {
@@ -209,11 +209,11 @@ export function skillMetaRowsOf(t: Translate, input: { info: SkillInfo | undefin
       if (filePath !== '') rows.push(pathRowOf(t, filePath, filePath, filePath))
       else rows.push(pathRowOf(t, resource.host !== undefined ? `${dirPath} · ${resource.host}` : dirPath, dirPath))
     } else if (resource.kind === 'url') {
-      rows.push({ label: t('skill.resourceUrl'), value: resource.value, mono: true, copy: resource.value })
+      rows.push({label: t('skill.resourceUrl'), value: resource.value, mono: true, copy: resource.value})
     } else if (resource.kind === 'text') {
-      rows.push({ label: t('skill.resources'), value: resource.value, mono: false })
+      rows.push({label: t('skill.resources'), value: resource.value, mono: false})
     } else {
-      rows.push({ label: t('skill.resources'), value: t('skill.providerRes', { provider: resource.value }), mono: false })
+      rows.push({label: t('skill.resources'), value: t('skill.providerRes', {provider: resource.value}), mono: false})
     }
   }
   if (resource?.kind !== 'dir' && filePath !== '') rows.push(pathRowOf(t, filePath, filePath, filePath))
@@ -228,11 +228,11 @@ export function skillRowMetaOf(t: Translate, n: SurfaceNode): SkillRowMeta {
     const id = typeof n.name === 'string' && n.name !== '' ? n.name : 'skill-catalog'
     const names: string[] = []
     if (entries !== undefined) for (const entry of entries) names.push(entry.name)
-    return { tag, preview: entries !== undefined ? t('skill.catalogCount', { n: entries.length }) : id, searchText: names.join(' ') }
+    return {tag, preview: entries !== undefined ? t('skill.catalogCount', {n: entries.length}) : id, searchText: names.join(' ')}
   }
   if (n.skill !== undefined) {
-    return { tag: n.tool === undefined ? t('skill.userInvoke') : t('skill.loadTag'), preview: n.skill, searchText: '' }
+    return {tag: n.tool === undefined ? t('skill.userInvoke') : t('skill.loadTag'), preview: n.skill, searchText: ''}
   }
   const tag = formLabelOf(t, n.form)
-  return { tag, preview: nodeText !== '' && !nodeText.trimStart().startsWith('<') ? nodeText : tag, searchText: nodeText }
+  return {tag, preview: nodeText !== '' && !nodeText.trimStart().startsWith('<') ? nodeText : tag, searchText: nodeText}
 }

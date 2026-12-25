@@ -18,7 +18,7 @@ function resolveBehavior(behavior: ScrollBehavior): ScrollBehavior {
 export function scrollToPos(el: Element, pos: ScrollPos, behavior: ScrollBehavior = 'smooth'): void {
   const resolved = resolveBehavior(behavior)
   if (typeof el.scrollTo === 'function') {
-    el.scrollTo({ top: pos.top, left: pos.left, behavior: resolved })
+    el.scrollTo({top: pos.top, left: pos.left, behavior: resolved})
     return
   }
   if (pos.top !== undefined) el.scrollTop = pos.top
@@ -43,9 +43,9 @@ export function settleReveal(el: HTMLElement, align: () => boolean, budget = 90)
     el.removeEventListener('pointerdown', stop)
     el.removeEventListener('keydown', stop)
   }
-  el.addEventListener('wheel', stop, { passive: true })
-  el.addEventListener('touchstart', stop, { passive: true })
-  el.addEventListener('pointerdown', stop, { passive: true })
+  el.addEventListener('wheel', stop, {passive: true})
+  el.addEventListener('touchstart', stop, {passive: true})
+  el.addEventListener('pointerdown', stop, {passive: true})
   el.addEventListener('keydown', stop)
   const step = (): void => {
     if (!active || settleRuns.get(el) !== run) {
@@ -73,7 +73,7 @@ export function settleReveal(el: HTMLElement, align: () => boolean, budget = 90)
 export function scrollIntoViewIfPossible(el: Element | null | undefined, options?: ScrollIntoViewOptions): void {
   if (el === null || el === undefined || typeof el.scrollIntoView !== 'function') return
   if (options?.behavior === 'smooth' && reducedMotion()) {
-    el.scrollIntoView({ ...options, behavior: 'instant' })
+    el.scrollIntoView({...options, behavior: 'instant'})
     return
   }
   el.scrollIntoView(options)
@@ -84,7 +84,7 @@ export function revealInScrollParent(anchor: Element, behavior: ScrollBehavior =
     for (let el = anchor.parentElement; el !== null && el !== document.body; el = el.parentElement) {
       const oy = window.getComputedStyle(el).overflowY
       if ((oy === 'auto' || oy === 'scroll') && el.scrollHeight > el.clientHeight) {
-        scrollToPos(el, { top: el.scrollTop + anchor.getBoundingClientRect().top - el.getBoundingClientRect().top }, behavior)
+        scrollToPos(el, {top: el.scrollTop + anchor.getBoundingClientRect().top - el.getBoundingClientRect().top}, behavior)
         return true
       }
     }
@@ -106,6 +106,6 @@ export function revealRowInCard(card: Element | null, row: Element | null, behav
   const sb = scroller.getBoundingClientRect()
   const visTop = Math.max(sb.top, 0)
   const visBottom = Math.min(sb.bottom, window.innerHeight)
-  if (rb.top < visTop) scrollToPos(scroller, { top: scroller.scrollTop - (visTop - rb.top) }, behavior)
-  else if (rb.bottom > visBottom) scrollToPos(scroller, { top: scroller.scrollTop + rb.bottom - visBottom }, behavior)
+  if (rb.top < visTop) scrollToPos(scroller, {top: scroller.scrollTop - (visTop - rb.top)}, behavior)
+  else if (rb.bottom > visBottom) scrollToPos(scroller, {top: scroller.scrollTop + rb.bottom - visBottom}, behavior)
 }

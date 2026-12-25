@@ -1,7 +1,7 @@
-import { billedParts } from '../shared/categories'
-import { TIMING_OPTIONAL_KEYS, TOKEN_PART_KEYS, type Snapshot, type TimingDay, type TimingTotals, type TokenPartKey, type TokenPartTotals } from '../shared/types'
-import { addDecodeSpan, addOutputSpeed } from './foldMetering'
-import type { DecodeKind } from './logShapes'
+import {billedParts} from '../shared/categories'
+import {TIMING_OPTIONAL_KEYS, TOKEN_PART_KEYS, type Snapshot, type TimingDay, type TimingTotals, type TokenPartKey, type TokenPartTotals} from '../shared/types'
+import {addDecodeSpan, addOutputSpeed} from './foldMetering'
+import type {DecodeKind} from './logShapes'
 
 export const LEDGER_DAYS_MAX = 400
 
@@ -24,11 +24,11 @@ export interface RequestGeneratedTokens {
 }
 
 export function emptyTimingDay(): TimingDay {
-  return { wallMs: 0, ttftMs: 0, genMs: 0, calls: 0, toolsMs: 0, toolBusyMs: 0, toolCalls: 0 }
+  return {wallMs: 0, ttftMs: 0, genMs: 0, calls: 0, toolsMs: 0, toolBusyMs: 0, toolCalls: 0}
 }
 
 function putDay<T>(days: Record<string, T> | undefined, key: string, value: T): Record<string, T> {
-  const next: Record<string, T> = { ...days, [key]: value }
+  const next: Record<string, T> = {...days, [key]: value}
   const keys = Object.keys(next)
   if (keys.length <= LEDGER_DAYS_MAX) return next
   keys.sort()
@@ -38,13 +38,13 @@ function putDay<T>(days: Record<string, T> | undefined, key: string, value: T): 
 }
 
 export function updateTimingDay(days: Record<string, TimingDay> | undefined, key: string, update: (day: TimingDay) => void): Record<string, TimingDay> {
-  const next: TimingDay = { ...emptyTimingDay(), ...days?.[key] }
+  const next: TimingDay = {...emptyTimingDay(), ...days?.[key]}
   update(next)
   return putDay(days, key, next)
 }
 
 export function addTokenParts(days: Record<string, TokenPartTotals> | undefined, key: string, parts: TokenPartTotals): Record<string, TokenPartTotals> {
-  const next: TokenPartTotals = { ...days?.[key] }
+  const next: TokenPartTotals = {...days?.[key]}
   let any = false
   for (const part of TOKEN_PART_KEYS) {
     const value = parts[part]
@@ -109,7 +109,7 @@ export function addTokenTotals(target: TokenPartTotals, source: TokenPartTotals)
 
 export function timingTotalsOf(days: Record<string, TimingDay> | undefined, admit?: (key: string) => boolean): TimingTotals | null {
   if (days === undefined) return null
-  const total: TimingTotals = { ...emptyTimingDay(), tools: {} }
+  const total: TimingTotals = {...emptyTimingDay(), tools: {}}
   let any = false
   for (const key of Object.keys(days)) {
     if (admit !== undefined && !admit(key)) continue
@@ -157,7 +157,7 @@ export function addToolRunTimingDay(days: Record<string, TimingDay> | undefined,
   })
 }
 
-export function addStepTimingDay(days: Record<string, TimingDay> | undefined, day: string, values: { wallMs: number; toolBusyMs: number; idleMs: number }): Record<string, TimingDay> {
+export function addStepTimingDay(days: Record<string, TimingDay> | undefined, day: string, values: {wallMs: number; toolBusyMs: number; idleMs: number}): Record<string, TimingDay> {
   return updateTimingDay(days, day, daily => {
     daily.wallMs += values.wallMs
     daily.toolBusyMs += values.toolBusyMs
@@ -174,7 +174,7 @@ export function addCallTimingDay(days: Record<string, TimingDay> | undefined, da
 export function addDecodeTimingDay(
   days: Record<string, TimingDay> | undefined,
   day: string,
-  values: { ttftMs: number; genMs: number; outputTokens: number | null; spans: readonly { kind: DecodeKind; ms: number }[] },
+  values: {ttftMs: number; genMs: number; outputTokens: number | null; spans: readonly {kind: DecodeKind; ms: number}[]},
 ): Record<string, TimingDay> {
   return updateTimingDay(days, day, daily => {
     daily.ttftMs += values.ttftMs
@@ -194,8 +194,8 @@ export function addRequestTokens(
   const parts = billedParts(
     current,
     null,
-    { uncachedInputTokens: usage.uncached, cacheReadTokens: usage.cacheRead, cacheWriteTokens: usage.cacheWrite, outputTokens: usage.output },
-    { reasoning: generated.reasoning, answers: generated.answers, calls: generated.calls },
+    {uncachedInputTokens: usage.uncached, cacheReadTokens: usage.cacheRead, cacheWriteTokens: usage.cacheWrite, outputTokens: usage.output},
+    {reasoning: generated.reasoning, answers: generated.answers, calls: generated.calls},
   )
   const total = usage.uncached + usage.cacheRead + usage.cacheWrite + usage.output
   return addTokenParts(days, day, balanceTokenTotals(tokenTotalsOf(parts), total))

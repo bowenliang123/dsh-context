@@ -1,4 +1,4 @@
-import { lowerModelId } from './priceIdentity'
+import {lowerModelId} from './priceIdentity'
 
 const MODELS_DEV_PROVIDER_IDS: Record<string, string> = {
   'deepseek-official': 'deepseek',

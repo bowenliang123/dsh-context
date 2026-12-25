@@ -1,5 +1,5 @@
-import { makeRetentionCache, registerRetentionCleanup, trimRetentionMap } from './retention'
-import type { TokenSpan } from './services'
+import {makeRetentionCache, registerRetentionCleanup, trimRetentionMap} from './retention'
+import type {TokenSpan} from './services'
 
 export interface ModalStore {
   subscribe(listener: () => void): () => void
@@ -32,7 +32,7 @@ export function modalStoreOf(sessionId: string): ModalStore {
   return store
 }
 
-export type ConsumeGuard = { kind: 'span'; span: TokenSpan } | { kind: 'bare-token'; token: string }
+export type ConsumeGuard = {kind: 'span'; span: TokenSpan} | {kind: 'bare-token'; token: string}
 
 const pendingConsume = new Map<string, ConsumeGuard>()
 

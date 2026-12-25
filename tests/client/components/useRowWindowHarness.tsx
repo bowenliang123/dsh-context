@@ -1,10 +1,10 @@
-import { act, createElement as h, useCallback, useMemo, useRef } from 'react'
-import { useSurfaceWindow, type SurfaceWindow, type SurfaceWindowOptions } from '../../../src/client/components/useRowWindow'
+import {act, createElement as h, useCallback, useMemo, useRef} from 'react'
+import {useSurfaceWindow, type SurfaceWindow, type SurfaceWindowOptions} from '../../../src/client/components/useRowWindow'
 
 export const estimateAt = (size: number) => (): number => size
 
 export function keysOf(count: number): string[] {
-  return Array.from({ length: count }, (_, index) => `row-${index}`)
+  return Array.from({length: count}, (_, index) => `row-${index}`)
 }
 
 interface ProbeProps {
@@ -20,14 +20,14 @@ export function Probe(props: ProbeProps) {
   const ref = useRef<HTMLDivElement | null>(null)
   const keys = useMemo(() => props.keys ?? keysOf(props.count), [props.keys, props.count])
   const getKey = useCallback((index: number): string => keys[index] ?? '', [keys])
-  const options: SurfaceWindowOptions = { ...props.options, count: props.count, getKey }
+  const options: SurfaceWindowOptions = {...props.options, count: props.count, getKey}
   const scope = useSurfaceWindow(ref, options)
   props.onScope?.(scope)
-  const rows = props.rows === undefined ? keys.map((key, index) => ({ key, index })) : null
+  const rows = props.rows === undefined ? keys.map((key, index) => ({key, index})) : null
   return h(
     'div',
     {
-      ...(props.attachRef === false ? {} : { ref }),
+      ...(props.attachRef === false ? {} : {ref}),
       onKeyDown: scope.onKeyDown,
       'data-from': scope.from,
       'data-to': scope.to,
@@ -39,21 +39,21 @@ export function Probe(props: ProbeProps) {
       ? props.rows?.(keys, scope)
       : rows
           .slice(scope.from, scope.to + 1)
-          .map(({ key, index }) => h('div', { key, 'data-row': key, ref: scope.measure(key) }, h('button', { 'data-focus': key, tabIndex: scope.tabIndexFor(key) }, `${key}:${String(index)}`))),
-    h('input', { key: 'guard-input', 'data-guard': 'input' }),
-    h('div', { key: 'guard-editable', 'data-guard': 'editable', contentEditable: true }),
+          .map(({key, index}) => h('div', {key, 'data-row': key, ref: scope.measure(key)}, h('button', {'data-focus': key, tabIndex: scope.tabIndexFor(key)}, `${key}:${String(index)}`))),
+    h('input', {key: 'guard-input', 'data-guard': 'input'}),
+    h('div', {key: 'guard-editable', 'data-guard': 'editable', contentEditable: true}),
   )
 }
 
 export function sizeOf(el: HTMLElement, height: number, width = 300): void {
-  Object.defineProperty(el, 'clientHeight', { configurable: true, value: height })
-  Object.defineProperty(el, 'clientWidth', { configurable: true, value: width })
+  Object.defineProperty(el, 'clientHeight', {configurable: true, value: height})
+  Object.defineProperty(el, 'clientWidth', {configurable: true, value: width})
 }
 
 export function pinBox(el: Element, top: number, height: number, left = 0, width = 300): void {
   Object.defineProperty(el, 'getBoundingClientRect', {
     configurable: true,
-    value: () => ({ top, left, height, width, bottom: top + height, right: left + width, x: left, y: top, toJSON: () => ({}) }) as DOMRect,
+    value: () => ({top, left, height, width, bottom: top + height, right: left + width, x: left, y: top, toJSON: () => ({})}) as DOMRect,
   })
 }
 
@@ -89,11 +89,11 @@ export function pinListAt(list: Element, scroller: HTMLElement, contentTop: numb
     configurable: true,
     value: () => {
       const top = contentTop - scroller.scrollTop
-      return { top, y: top, bottom: top + 20, left: 0, x: 0, right: 300, width: 300, height: 20, toJSON: () => ({}) } as DOMRect
+      return {top, y: top, bottom: top + 20, left: 0, x: 0, right: 300, width: 300, height: 20, toJSON: () => ({})} as DOMRect
     },
   })
 }
 
-export function numbers(el: HTMLElement): { from: number; to: number; top: number; bottom: number } {
-  return { from: Number(el.dataset.from), to: Number(el.dataset.to), top: Number(el.dataset.top), bottom: Number(el.dataset.bottom) }
+export function numbers(el: HTMLElement): {from: number; to: number; top: number; bottom: number} {
+  return {from: Number(el.dataset.from), to: Number(el.dataset.to), top: Number(el.dataset.top), bottom: Number(el.dataset.bottom)}
 }

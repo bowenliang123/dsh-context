@@ -34,7 +34,7 @@ export function cacheHitPercent(reads: number, billed: number): string | null {
   return rate === null ? null : cachePercentText(rate)
 }
 
-const TIME_FMT = new Intl.DateTimeFormat('en-GB', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' })
+const TIME_FMT = new Intl.DateTimeFormat('en-GB', {hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit'})
 
 export function fmtTime(t: number): string {
   const d = new Date(t)
@@ -42,7 +42,7 @@ export function fmtTime(t: number): string {
   return TIME_FMT.format(d)
 }
 
-const DATE_TIME_FMT = new Intl.DateTimeFormat('en-GB', { year: 'numeric', month: '2-digit', day: '2-digit', hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' })
+const DATE_TIME_FMT = new Intl.DateTimeFormat('en-GB', {year: 'numeric', month: '2-digit', day: '2-digit', hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit'})
 
 export function fmtDateTime(t: number): string {
   const d = new Date(t)
@@ -72,8 +72,8 @@ export function relativeTime(t: (key: string, params?: Record<string, string | n
   const diff = now - updatedAt
   if (!Number.isFinite(diff) || diff < 60_000) return t('ov.time.now')
   const minutes = Math.floor(diff / 60_000)
-  if (minutes < 60) return t('ov.time.m', { n: minutes })
+  if (minutes < 60) return t('ov.time.m', {n: minutes})
   const hours = Math.floor(minutes / 60)
-  if (hours < 24) return t('ov.time.h', { n: hours })
-  return t('ov.time.d', { n: Math.floor(hours / 24) })
+  if (hours < 24) return t('ov.time.h', {n: hours})
+  return t('ov.time.d', {n: Math.floor(hours / 24)})
 }

@@ -17,7 +17,7 @@ export function parseVersion(version: string): ParsedVersion | null {
   const match = /^v?(\d+)\.(\d+)\.(\d+)(?:-(alpha|beta|rc)(?:\.(\d+))?)?(?:\+[0-9a-z.-]+)?$/i.exec(version.trim())
   if (match === null) return null
   const channel = match[4]?.toLowerCase() as 'alpha' | 'beta' | 'rc' | undefined
-  return { major: Number(match[1]), minor: Number(match[2]), patch: Number(match[3]), rank: channel === undefined ? RELEASE_RANK : channelRank(channel), serial: match[5] ? Number(match[5]) : 0 }
+  return {major: Number(match[1]), minor: Number(match[2]), patch: Number(match[3]), rank: channel === undefined ? RELEASE_RANK : channelRank(channel), serial: match[5] ? Number(match[5]) : 0}
 }
 
 function compareParsed(a: ParsedVersion, b: ParsedVersion): number {

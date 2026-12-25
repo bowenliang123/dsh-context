@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactElement } from 'react'
-import { createPortal } from 'react-dom'
-import { IconCheck, IconChevronDown } from '../primitives'
-import { HIDDEN_PANEL, useAnchoredPanel } from './anchoredPanel'
-import type { StepPickOption } from './browserHelpers'
-import { ClearableInput } from './clearableInput'
-import { useEscapeClose } from './escapeClose'
+import {useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactElement} from 'react'
+import {createPortal} from 'react-dom'
+import {IconCheck, IconChevronDown} from '../primitives'
+import {HIDDEN_PANEL, useAnchoredPanel} from './anchoredPanel'
+import type {StepPickOption} from './browserHelpers'
+import {ClearableInput} from './clearableInput'
+import {useEscapeClose} from './escapeClose'
 
 export interface StepPickProps {
   value: string
@@ -63,16 +63,16 @@ export function StepPick(props: StepPickProps): ReactElement {
   useEffect(() => {
     if (!open) return
     if (!searchable) {
-      listRef.current?.focus({ preventScroll: true })
+      listRef.current?.focus({preventScroll: true})
       return
     }
-    searchRef.current?.focus({ preventScroll: true })
+    searchRef.current?.focus({preventScroll: true})
   }, [open, searchable])
 
   useEffect(() => {
     if (!open) return
     const row = listRef.current?.children[activeOf] as HTMLElement | undefined
-    row?.scrollIntoView({ block: 'nearest' })
+    row?.scrollIntoView({block: 'nearest'})
   }, [open, activeOf, rows.length])
 
   const pick = (value: string): void => {
@@ -149,7 +149,7 @@ export function StepPick(props: StepPickProps): ReactElement {
                   }}
                   onKeyDown={onListKeyDown}
                   inputRef={searchRef}
-                  combobox={{ controls: listId, active: activeOf >= 0 ? optionId(activeOf) : undefined }}
+                  combobox={{controls: listId, active: activeOf >= 0 ? optionId(activeOf) : undefined}}
                 />
               ) : null}
               <span

@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import assert from 'node:assert/strict'
-import { act, createElement as h } from 'react'
-import { afterEach, describe, test, vi } from 'vitest'
-import { type Command } from '../../../src/client/commands'
-import { type ConversationNodeLike } from '../../../src/client/services'
+import {act, createElement as h} from 'react'
+import {afterEach, describe, test, vi} from 'vitest'
+import {type Command} from '../../../src/client/commands'
+import {type ConversationNodeLike} from '../../../src/client/services'
 import {
   mount,
   query,
@@ -21,7 +21,7 @@ import {
   assertTextIncludesAll,
   assertElementHasClasses,
 } from '../helpers/kit'
-import { boxValue, Panel, T0, chipCounts, cmd, rowTexts, typeSearch, typeInto } from './commandPanelHarness'
+import {boxValue, Panel, T0, chipCounts, cmd, rowTexts, typeSearch, typeInto} from './commandPanelHarness'
 
 describe('commandPanel', () => {
   afterEach(() => {
@@ -30,7 +30,7 @@ describe('commandPanel', () => {
 
   function richCommands(): Command[] {
     return [
-      cmd(1, { cmd: 'git status --short', description: 'check the tree', resultSeq: 51, cwd: '/repo' }),
+      cmd(1, {cmd: 'git status --short', description: 'check the tree', resultSeq: 51, cwd: '/repo'}),
       cmd(2, {
         cmd: 'pnpm exec vitest run tests/client',
         description: 'run the affected tests',
@@ -42,14 +42,14 @@ describe('commandPanel', () => {
         stderr: true,
         outChars: 6200,
       }),
-      cmd(3, { cmd: 'node .tmp/serve.mjs', status: 'running', background: true, end: undefined, resultSeq: 53 }),
-      cmd(4, { cmd: "cd /repo && python3 - <<'PY'\nprint('hi')\nPY", description: 'inline script', start: T0 + 4000, end: T0 + 4400, derived: true, resultSeq: 54 }),
+      cmd(3, {cmd: 'node .tmp/serve.mjs', status: 'running', background: true, end: undefined, resultSeq: 53}),
+      cmd(4, {cmd: "cd /repo && python3 - <<'PY'\nprint('hi')\nPY", description: 'inline script', start: T0 + 4000, end: T0 + 4400, derived: true, resultSeq: 54}),
     ]
   }
 
   describe('CommandPanel — rendering', () => {
     test('rows render time-first with status, duration, badges, the step stamp, and whole-log tallies', async () => {
-      const m = await mount(h(Panel, { commands: richCommands(), workspace: '/repo', stampOf: seq => ({ turn: 1, step: seq - 50 }) }))
+      const m = await mount(h(Panel, {commands: richCommands(), workspace: '/repo', stampOf: seq => ({turn: 1, step: seq - 50})}))
       const rows = rowTexts(m.container)
       assert.equal(rows.length, 4)
       assert.ok(rows[0].includes("python3 - <<'PY'"), 'the workspace cd prefix is hidden')
@@ -62,13 +62,13 @@ describe('commandPanel', () => {
       const kpis = textsOfElements(m.container, '.lc-cmd-kpi b')
       assert.deepEqual(kpis, ['3', '20.5s', '1', '1'])
       await m.unmount()
-      const withStats = await mount(h(Panel, { commands: richCommands(), stats: { runs: 128, failed: 9, ms: 42700, bg: 2 } }))
+      const withStats = await mount(h(Panel, {commands: richCommands(), stats: {runs: 128, failed: 9, ms: 42700, bg: 2}}))
       assertElementTexts(withStats.container, '.lc-cmd-kpi b', ['128', '42.7s', '9', '2'], 'whole-log stats win')
       await withStats.unmount()
-      const withFloor = await mount(h(Panel, { commands: richCommands(), floor: 10 }))
+      const withFloor = await mount(h(Panel, {commands: richCommands(), floor: 10}))
       assert.ok(text(withFloor.container).includes('Covering the latest 4 runs'))
       await withFloor.unmount()
-      const without = await mount(h(Panel, { commands: richCommands() }))
+      const without = await mount(h(Panel, {commands: richCommands()}))
       assert.ok(!text(without.container).includes('Covering'))
       await without.unmount()
     })
@@ -76,7 +76,7 @@ describe('commandPanel', () => {
 
   describe('CommandPanel — command coloring', () => {
     test('the collapsed row and the expanded command carry the harness token runs — while uncolored tools and over-long lines render plain', async () => {
-      const single = await mount(h(Panel, { commands: [cmd(1, { cmd: 'git status --short', resultSeq: 51 })] }))
+      const single = await mount(h(Panel, {commands: [cmd(1, {cmd: 'git status --short', resultSeq: 51})]}))
       try {
         const preview = query(single.container, '.lc-cmd-cmd')
         const runs = queryAll(preview, 'span')
@@ -92,13 +92,13 @@ describe('commandPanel', () => {
         await single.unmount()
       }
 
-      const blank = await mount(h(Panel, { commands: [cmd(1, { cmd: undefined, resultSeq: 51 })] }))
+      const blank = await mount(h(Panel, {commands: [cmd(1, {cmd: undefined, resultSeq: 51})]}))
       await click(query(blank.container, '.lc-cmd-row'))
       assertElementText(blank.container, '.lc-cmd-full', '', 'a cmd-less record renders an empty command body')
       await blank.unmount()
 
       const source = "cd /repo && python3 - <<'PY'\nprint('hi')\nPY"
-      const m = await mount(h(Panel, { commands: [cmd(1, { cmd: source, resultSeq: 51 })] }))
+      const m = await mount(h(Panel, {commands: [cmd(1, {cmd: source, resultSeq: 51})]}))
       await click(query(m.container, '.lc-cmd-row'))
       const full = query(m.container, '.lc-cmd-full')
       assert.equal(text(full), source, 'the runs carry the command text verbatim, newlines included')
@@ -106,7 +106,7 @@ describe('commandPanel', () => {
       await m.unmount()
 
       const long = 'x'.repeat(1001)
-      const plain = await mount(h(Panel, { commands: [cmd(1, { tool: 'run_code', cmd: 'return 1 + 1' }), cmd(2, { cmd: long }), cmd(3, { tool: 'pwsh', cmd: 'Get-ChildItem -Recurse' })] }))
+      const plain = await mount(h(Panel, {commands: [cmd(1, {tool: 'run_code', cmd: 'return 1 + 1'}), cmd(2, {cmd: long}), cmd(3, {tool: 'pwsh', cmd: 'Get-ChildItem -Recurse'})]}))
       const rows = queryAll(plain.container, '.lc-cmd-cmd')
       assert.ok(text(rows[0]).endsWith('Get-ChildItem -Recurse'), 'the pwsh preview renders')
       assertElementCount(rows[1], 'span', 0)
@@ -148,15 +148,15 @@ describe('commandPanel', () => {
       assert.ok(rowTexts(m.container)[0].includes('python3'))
       assert.equal(boxValue(m.container), 'python3')
       assert.deepEqual(handled, ['pnpm', 'python3'])
-      await m.update(h(Panel, { commands: richCommands() }))
+      await m.update(h(Panel, {commands: richCommands()}))
       assert.equal(rowTexts(m.container).length, 1, 'the seeded lens persists')
       assert.equal(boxValue(m.container), 'python3')
       await m.unmount()
     })
 
     test('a picked program filters by its own identity, not by the box text', async () => {
-      const commands: Command[] = [cmd(1, { cmd: 'git status && my\\ cmd --x' }), cmd(2, { cmd: 'git diff' })]
-      const m = await mount(h(Panel, { commands }))
+      const commands: Command[] = [cmd(1, {cmd: 'git status && my\\ cmd --x'}), cmd(2, {cmd: 'git diff'})]
+      const m = await mount(h(Panel, {commands}))
       const row = queryAll(m.container, '.lc-cmd-prog').find(b => text(b).startsWith('my cmd'))
       assert.ok(row !== undefined)
       assert.ok(text(row).includes('· 1 run'), 'one record contains the program')
@@ -167,7 +167,7 @@ describe('commandPanel', () => {
     })
 
     test('the chips filter the list and toggle back off', async () => {
-      const m = await mount(h(Panel, { commands: richCommands() }))
+      const m = await mount(h(Panel, {commands: richCommands()}))
       const chip = (label: string) => {
         const hit = queryAll(m.container, '.lc-cmd-chips .lc-gran-btn').find(b => text(b).startsWith(label))
         if (hit === undefined) throw new Error(`chip not found: ${label}`)
@@ -203,13 +203,13 @@ describe('commandPanel', () => {
 
     test('the chips count the filtered rows; the rail stays session-wide and every pick writes the box', async () => {
       const commands: Command[] = [
-        cmd(1, { cmd: 'cat README.md' }),
-        cmd(2, { cmd: 'echo hi && cat package.json' }),
-        cmd(3, { cmd: 'cat missing.txt', status: 'failed', exit: 1, start: T0 + 3000, end: T0 + 15000 }),
-        cmd(4, { cmd: 'sleep 20', status: 'running', background: true, end: undefined }),
-        cmd(5, { cmd: 'ls -la' }),
+        cmd(1, {cmd: 'cat README.md'}),
+        cmd(2, {cmd: 'echo hi && cat package.json'}),
+        cmd(3, {cmd: 'cat missing.txt', status: 'failed', exit: 1, start: T0 + 3000, end: T0 + 15000}),
+        cmd(4, {cmd: 'sleep 20', status: 'running', background: true, end: undefined}),
+        cmd(5, {cmd: 'ls -la'}),
       ]
-      const m = await mount(h(Panel, { commands }))
+      const m = await mount(h(Panel, {commands}))
       const progs = () => textsOfElements(m.container, '.lc-cmd-prog')
       const attention = () => textsOfElements(m.container, '.lc-cmd-attn-row')
       const ranking = progs()
@@ -279,13 +279,13 @@ describe('commandPanel', () => {
       assert.ok(allChip !== undefined)
       await click(allChip)
       assert.equal(rowTexts(m.container).length, 3)
-      await m.update(h(Panel, { commands: [cmd(2, { cmd: 'echo hi' }), cmd(4, { cmd: 'sleep 20', status: 'running', background: true, end: undefined }), cmd(5, { cmd: 'ls -la' })] }))
+      await m.update(h(Panel, {commands: [cmd(2, {cmd: 'echo hi'}), cmd(4, {cmd: 'sleep 20', status: 'running', background: true, end: undefined}), cmd(5, {cmd: 'ls -la'})]}))
       assertElementCount(m.container, '.lc-cmd-prog-on', 0, 'the vanished pick clears')
       assert.equal(rowTexts(m.container).length, 0, 'no retained command matches the old search')
       assertElementCount(m.container, '.lc-cmd-prog', 3, 'the new retained log re-ranks')
       await m.unmount()
 
-      const outside = await mount(h(Panel, { commands: richCommands(), workspace: '/repo' }))
+      const outside = await mount(h(Panel, {commands: richCommands(), workspace: '/repo'}))
       const outsideProgs = () => textsOfElements(outside.container, '.lc-cmd-prog')
       const outsideRanking = outsideProgs()
       await typeSearch(outside.container, 'affected')
@@ -302,13 +302,13 @@ describe('commandPanel', () => {
 
     test('the summary cells are lens buttons: each applies its filter and clears the box and pick', async () => {
       const commands: Command[] = [
-        cmd(1, { cmd: 'cat README.md' }),
-        cmd(2, { cmd: 'echo hi && cat package.json' }),
-        cmd(3, { cmd: 'cat missing.txt', status: 'failed', exit: 1, start: T0 + 3000, end: T0 + 15000 }),
-        cmd(4, { cmd: 'sleep 20', status: 'running', background: true, end: undefined }),
-        cmd(5, { cmd: 'ls -la' }),
+        cmd(1, {cmd: 'cat README.md'}),
+        cmd(2, {cmd: 'echo hi && cat package.json'}),
+        cmd(3, {cmd: 'cat missing.txt', status: 'failed', exit: 1, start: T0 + 3000, end: T0 + 15000}),
+        cmd(4, {cmd: 'sleep 20', status: 'running', background: true, end: undefined}),
+        cmd(5, {cmd: 'ls -la'}),
       ]
-      const m = await mount(h(Panel, { commands }))
+      const m = await mount(h(Panel, {commands}))
       const kpi = (label: string) => {
         const hit = queryAll(m.container, '.lc-cmd-kpi').find(b => text(b).includes(label))
         if (hit === undefined) throw new Error(`summary cell not found: ${label}`)
@@ -357,7 +357,7 @@ describe('commandPanel', () => {
         h(Panel, {
           commands: richCommands(),
           workspace: '/repo',
-          stampOf: seq => ({ turn: 1, step: seq - 50 }),
+          stampOf: seq => ({turn: 1, step: seq - 50}),
           onLocate: rec => {
             located.push(rec)
           },
@@ -375,8 +375,8 @@ describe('commandPanel', () => {
       const nestedPicks: Command[] = []
       const nested = await mount(
         h(Panel, {
-          commands: [cmd(7, { codeMode: true, parent: 99, cmd: 'git diff', resultSeq: undefined })],
-          stampOf: () => ({ turn: 2, step: 3 }),
+          commands: [cmd(7, {codeMode: true, parent: 99, cmd: 'git diff', resultSeq: undefined})],
+          stampOf: () => ({turn: 2, step: 3}),
           onLocate: rec => {
             nestedPicks.push(rec)
           },
@@ -390,7 +390,7 @@ describe('commandPanel', () => {
     })
 
     test('the description rides the collapsed row and the command card head instead of the command body', async () => {
-      const m = await mount(h(Panel, { commands: [cmd(1, { cmd: 'git status', description: 'check the tree' })] }))
+      const m = await mount(h(Panel, {commands: [cmd(1, {cmd: 'git status', description: 'check the tree'})]}))
       const description = query(m.container, '.lc-cmd-toggle-desc .lc-cmd-desc')
       assert.equal(text(description), 'check the tree')
       assert.equal(description.getAttribute('title'), 'check the tree')
@@ -407,10 +407,10 @@ describe('commandPanel', () => {
   })
 
   describe('CommandPanel — the result block', () => {
-    const RESULT: ConversationNodeLike = { kind: 'tool', seq: 52, content: [{ type: 'text', text: 'progress 21:40\nVERDICT: PASS' }] }
+    const RESULT: ConversationNodeLike = {kind: 'tool', seq: 52, content: [{type: 'text', text: 'progress 21:40\nVERDICT: PASS'}]}
 
     test('the result block reads the target node through fetchContent; a cached re-expand skips the loading note', async () => {
-      const m = await mount(h(Panel, { commands: richCommands(), fetchContent: async seq => (seq === 52 ? RESULT : null) }))
+      const m = await mount(h(Panel, {commands: richCommands(), fetchContent: async seq => (seq === 52 ? RESULT : null)}))
       await click(queryAll(m.container, '.lc-cmd-row')[2])
       const cards = queryAll(m.container, '.lc-cmd-detail .lc-ts-card')
       assert.equal(cards.length, 2, 'one card for the command, one for the result')
@@ -423,7 +423,7 @@ describe('commandPanel', () => {
       assert.ok(textOfElement(m.container, '.lc-cmd-detail').includes('VERDICT: PASS'), 'the ready text survives the re-expand')
       await m.unmount()
 
-      const bare = await mount(h(Panel, { commands: richCommands() }))
+      const bare = await mount(h(Panel, {commands: richCommands()}))
       await click(queryAll(bare.container, '.lc-cmd-row')[2])
       const bareCards = queryAll(bare.container, '.lc-cmd-detail .lc-ts-card')
       assert.equal(bareCards.length, 1, 'no fetcher — no result card')
@@ -432,7 +432,7 @@ describe('commandPanel', () => {
     })
 
     test('keeps only the most recent expanded results so a long session cannot retain every output', async () => {
-      const commands = Array.from({ length: 12 }, (_, index) => cmd(index + 1, { cmd: `echo out-${index}`, resultSeq: 100 + index }))
+      const commands = Array.from({length: 12}, (_, index) => cmd(index + 1, {cmd: `echo out-${index}`, resultSeq: 100 + index}))
       const calls: number[] = []
       const outputs = new Map<number, string>()
       for (let seq = 100; seq < 112; seq++) outputs.set(seq, `output-${seq}`)
@@ -442,7 +442,7 @@ describe('commandPanel', () => {
           fetchContent: async seq => {
             calls.push(seq)
             const text = outputs.get(seq)
-            return { kind: 'tool', seq, content: [{ type: 'text', text: text ?? '' }] }
+            return {kind: 'tool', seq, content: [{type: 'text', text: text ?? ''}]}
           },
         }),
       )
@@ -475,7 +475,7 @@ describe('commandPanel', () => {
         },
         configurable: true,
       })
-      const m = await mount(h(Panel, { commands: richCommands(), fetchContent: async seq => (seq === 52 ? RESULT : null) }))
+      const m = await mount(h(Panel, {commands: richCommands(), fetchContent: async seq => (seq === 52 ? RESULT : null)}))
       await click(queryAll(m.container, '.lc-cmd-row')[2])
       const cards = queryAll(m.container, '.lc-cmd-detail .lc-ts-card')
       assert.equal(cards.length, 2)
@@ -489,11 +489,11 @@ describe('commandPanel', () => {
     })
 
     test('the find lens opens in a detail card and marks matches inside its own body', async () => {
-      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+      vi.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']})
       const m = await mount(
         h(Panel, {
-          commands: [cmd(1, { cmd: 'git status --short', description: 'check the tree', resultSeq: 2 })],
-          fetchContent: async () => ({ kind: 'tool', seq: 2, content: [{ type: 'text', text: 'nothing here' }] }),
+          commands: [cmd(1, {cmd: 'git status --short', description: 'check the tree', resultSeq: 2})],
+          fetchContent: async () => ({kind: 'tool', seq: 2, content: [{type: 'text', text: 'nothing here'}]}),
         }),
       )
       await click(query(m.container, '.lc-cmd-row'))
@@ -523,7 +523,7 @@ describe('commandPanel', () => {
       const deferred = new Promise(resolve => {
         release = resolve
       })
-      const m = await mount(h(Panel, { commands: [cmd(1, { resultSeq: 2 })], fetchContent: () => deferred as Promise<null> }))
+      const m = await mount(h(Panel, {commands: [cmd(1, {resultSeq: 2})], fetchContent: () => deferred as Promise<null>}))
       await click(query(m.container, '.lc-cmd-row'))
       assertElementExists(m.container, '.lc-cmd-result-note .lc-skel-note', 'a pending read paints the loading bar')
       assert.ok(!textOfElement(m.container, '.lc-cmd-result-note').includes('Loading history'))
@@ -534,12 +534,12 @@ describe('commandPanel', () => {
       })
       assert.ok(textOfElement(m.container, '.lc-cmd-result-note').includes('outside the loaded message window'), 'a null read misses')
       await m.unmount()
-      const rejected = await mount(h(Panel, { commands: [cmd(1, { resultSeq: 2 })], fetchContent: () => Promise.reject(new Error('down')) }))
+      const rejected = await mount(h(Panel, {commands: [cmd(1, {resultSeq: 2})], fetchContent: () => Promise.reject(new Error('down'))}))
       await click(query(rejected.container, '.lc-cmd-row'))
       await act(async () => {})
       assert.ok(textOfElement(rejected.container, '.lc-cmd-result-note').includes('Result failed to load'), 'a rejection states the failure')
       await rejected.unmount()
-      const textless = await mount(h(Panel, { commands: [cmd(1, { resultSeq: 2 })], fetchContent: async () => ({ kind: 'tool', seq: 2, content: [{ type: 'image' }] }) }))
+      const textless = await mount(h(Panel, {commands: [cmd(1, {resultSeq: 2})], fetchContent: async () => ({kind: 'tool', seq: 2, content: [{type: 'image'}]})}))
       await click(query(textless.container, '.lc-cmd-row'))
       await act(async () => {})
       assert.ok(textOfElement(textless.container, '.lc-cmd-result-note').includes('No text output'), 'no text blocks — the empty note serves')
@@ -559,7 +559,7 @@ describe('commandPanel', () => {
         [RESULT, false],
         [null, true],
       ] as const) {
-        const m = await mount(h(Panel, { commands: [cmd(1, { resultSeq: 2 })], fetchContent: fetcher }))
+        const m = await mount(h(Panel, {commands: [cmd(1, {resultSeq: 2})], fetchContent: fetcher}))
         await click(query(m.container, '.lc-cmd-row'))
         await m.unmount()
         await act(async () => {
@@ -571,25 +571,25 @@ describe('commandPanel', () => {
 
   describe('CommandPanel — empty and channel states', () => {
     test('an empty log, a loading channel, and a failed channel each render their note', async () => {
-      const empty = await mount(h(Panel, { commands: [] }))
+      const empty = await mount(h(Panel, {commands: []}))
       assert.ok(text(empty.container).includes('No commands executed in this session'))
       await empty.unmount()
-      const loading = await mount(h(Panel, { commands: [], state: 'loading' }))
+      const loading = await mount(h(Panel, {commands: [], state: 'loading'}))
       assertElementCount(loading.container, '.lc-lane.lc-loading-lane.lc-cmd-lane', 1, 'the loading lane reserves the log body')
       assertElementCount(loading.container, '.lc-cmd-rail', 0, 'a pending channel owns the full width')
       await loading.unmount()
-      const failed = await mount(h(Panel, { commands: [], state: 'failed', onRetry: () => {} }))
+      const failed = await mount(h(Panel, {commands: [], state: 'failed', onRetry: () => {}}))
       assertElementCount(failed.container, '.lc-br-retry', 1, 'the retry note carries a button')
       assertElementCount(failed.container, '.lc-cmd-rail', 0, 'a failed channel owns the full width')
       await failed.unmount()
-      const failedNoRetry = await mount(h(Panel, { commands: [], state: 'failed' }))
+      const failedNoRetry = await mount(h(Panel, {commands: [], state: 'failed'}))
       assert.ok(text(failedNoRetry.container).includes('History failed to load'), 'no retry still reads as a failure')
       assertElementCount(failedNoRetry.container, '.lc-cmd-rail', 0)
       await failedNoRetry.unmount()
     })
 
     test('killed and stopped runs carry their own glyphs; a pwsh run shows its tool tag', async () => {
-      const m = await mount(h(Panel, { commands: [cmd(1, { status: 'killed', signal: 'SIGTERM' }), cmd(2, { status: 'killed', stopped: true }), cmd(3, { tool: 'pwsh', cmd: 'Get-ChildItem' })] }))
+      const m = await mount(h(Panel, {commands: [cmd(1, {status: 'killed', signal: 'SIGTERM'}), cmd(2, {status: 'killed', stopped: true}), cmd(3, {tool: 'pwsh', cmd: 'Get-ChildItem'})]}))
       assertElementCount(m.container, '.lc-cmd-st-kill', 2)
       assert.ok(
         queryAll(m.container, '.lc-cmd-st-kill').every(el => text(el) === '🛑'),
@@ -622,7 +622,7 @@ describe('commandPanel', () => {
       const m = await mount(
         h(Panel, {
           commands: [full],
-          stampOf: () => ({ turn: 3, step: 2 }),
+          stampOf: () => ({turn: 3, step: 2}),
           onLocate: rec => {
             located.push(rec)
           },
@@ -644,7 +644,7 @@ describe('commandPanel', () => {
     })
 
     test('the detail hides the exit badge for run_code and shows the inferred ≈', async () => {
-      const m = await mount(h(Panel, { commands: [cmd(1, { tool: 'run_code', cmd: 'await x()', exit: 0, exitInferred: true }), cmd(2, { exit: 0, exitInferred: true, resultSeq: 55 })] }))
+      const m = await mount(h(Panel, {commands: [cmd(1, {tool: 'run_code', cmd: 'await x()', exit: 0, exitInferred: true}), cmd(2, {exit: 0, exitInferred: true, resultSeq: 55})]}))
       const rows = queryAll(m.container, '.lc-cmd-row')
       await click(rows[0])
       assert.ok(textOfElement(m.container, '.lc-cmd-detail-facts').includes('exit 0 ≈'), 'the inferred exit is marked')
@@ -655,14 +655,14 @@ describe('commandPanel', () => {
     })
 
     test('the copy action needs a clipboard, survives a rejection, and keeps a newer flash through an older timer', async () => {
-      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
-      const m = await mount(h(Panel, { commands: [cmd(1, { resultSeq: 2 }), cmd(2, { cmd: 'git diff', resultSeq: 3 })] }))
+      vi.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']})
+      const m = await mount(h(Panel, {commands: [cmd(1, {resultSeq: 2}), cmd(2, {cmd: 'git diff', resultSeq: 3})]}))
       await click(query(m.container, '.lc-cmd-row'))
       const copyBtn = query(m.container, '.lc-cmd-detail .lc-rich-copy')
-      Object.defineProperty(globalThis.navigator, 'clipboard', { value: undefined, configurable: true })
+      Object.defineProperty(globalThis.navigator, 'clipboard', {value: undefined, configurable: true})
       await click(copyBtn)
       assert.equal(copyBtn.getAttribute('title'), 'Copy Raw Text')
-      Object.defineProperty(globalThis.navigator, 'clipboard', { value: { writeText: () => Promise.reject(new Error('denied')) }, configurable: true })
+      Object.defineProperty(globalThis.navigator, 'clipboard', {value: {writeText: () => Promise.reject(new Error('denied'))}, configurable: true})
       await click(copyBtn)
       await act(async () => {})
       assert.equal(copyBtn.getAttribute('title'), 'Copy Raw Text')
@@ -702,9 +702,9 @@ describe('commandPanel', () => {
       const m = await mount(
         h(Panel, {
           commands: [
-            cmd(1, { status: 'running', end: undefined, cmd: 'npm run watch' }),
-            cmd(2, { cmd: 'x'.repeat(30), cmdTruncated: true, derived: true, resultSeq: 60 }),
-            cmd(3, { cmd: 'node -e "console.log(1)"', resultSeq: 61 }),
+            cmd(1, {status: 'running', end: undefined, cmd: 'npm run watch'}),
+            cmd(2, {cmd: 'x'.repeat(30), cmdTruncated: true, derived: true, resultSeq: 60}),
+            cmd(3, {cmd: 'node -e "console.log(1)"', resultSeq: 61}),
           ],
           onLocate: () => {},
         }),
@@ -732,29 +732,22 @@ describe('commandPanel.rail', () => {
   describe('CommandPanel — the summary rail', () => {
     function railCommands(): Command[] {
       return [
-        cmd(1, { cmd: 'cd /repo && git status', resultSeq: 51 }),
-        cmd(2, { cmd: 'cd /repo && git diff', resultSeq: 52 }),
-        cmd(3, { cmd: 'cd /repo && git status', resultSeq: 53 }),
-        cmd(4, {
-          cmd: 'cd /repo && pnpm exec vitest run tests/client/components/commandPanel.spec.ts --reporter=verbose',
-          status: 'failed',
-          exit: 1,
-          start: T0 + 4000,
-          end: T0 + 94000,
-          resultSeq: 54,
-        }),
-        cmd(5, { cmd: 'pnpm dev', status: 'running', background: true, end: undefined }),
+        cmd(1, {cmd: 'cd /repo && git status', resultSeq: 51}),
+        cmd(2, {cmd: 'cd /repo && git diff', resultSeq: 52}),
+        cmd(3, {cmd: 'cd /repo && git status', resultSeq: 53}),
+        cmd(4, {cmd: 'cd /repo && pnpm exec vitest run tests/client/components/commandPanel.spec.ts --reporter=verbose', status: 'failed', exit: 1, start: T0 + 4000, end: T0 + 94000, resultSeq: 54}),
+        cmd(5, {cmd: 'pnpm dev', status: 'running', background: true, end: undefined}),
       ]
     }
 
     test('with two failing programs, the Most failures row lands on exactly its own program’s failures', async () => {
       const commands: Command[] = [
-        cmd(1, { cmd: 'vitest run a', status: 'failed', exit: 1 }),
-        cmd(2, { cmd: 'vitest run b', status: 'failed', exit: 1 }),
-        cmd(3, { cmd: 'eslint src', status: 'failed', exit: 2 }),
-        cmd(4, { cmd: 'git status' }),
+        cmd(1, {cmd: 'vitest run a', status: 'failed', exit: 1}),
+        cmd(2, {cmd: 'vitest run b', status: 'failed', exit: 1}),
+        cmd(3, {cmd: 'eslint src', status: 'failed', exit: 2}),
+        cmd(4, {cmd: 'git status'}),
       ]
-      const m = await mount(h(Panel, { commands }))
+      const m = await mount(h(Panel, {commands}))
       const failing = queryAll(m.container, '.lc-cmd-attn-row').find(b => text(b).includes('Most failures'))
       assert.ok(failing !== undefined)
       assert.ok(text(failing).includes('vitest'))
@@ -767,7 +760,7 @@ describe('commandPanel.rail', () => {
     })
 
     test('the rail stays session-wide while its lenses drive the list and the filter box', async () => {
-      const m = await mount(h(Panel, { commands: railCommands(), workspace: '/repo' }))
+      const m = await mount(h(Panel, {commands: railCommands(), workspace: '/repo'}))
       const rail = textOfElement(m.container, '.lc-cmd-rail')
       assert.ok(rail.includes('Summary'))
       assertElementText(m.container, '.lc-cmd-kpi span', 'runs')
@@ -852,7 +845,7 @@ describe('commandPanel.rail', () => {
     })
 
     test('an empty log shows a zero summary and a blank list; a quiet log keeps the real rail', async () => {
-      const empty = await mount(h(Panel, { commands: [] }))
+      const empty = await mount(h(Panel, {commands: []}))
       assertElementExists(empty.container, '.lc-cmd-rail', 'the summary renders with real zeroes')
       assertElementTexts(empty.container, '.lc-cmd-kpi b', ['0', '0', '0', '0'])
       assertElementCount(empty.container, '.lc-cmd-progs', 0, 'no empty program ranking')
@@ -860,7 +853,7 @@ describe('commandPanel.rail', () => {
       assertElementCount(empty.container, '.lc-cmd-item', 0, 'the list stays blank')
       assert.ok(text(empty.container).includes('No commands executed in this session'))
       await empty.unmount()
-      const quiet = await mount(h(Panel, { commands: [cmd(1, { start: 0, end: 50 })] }))
+      const quiet = await mount(h(Panel, {commands: [cmd(1, {start: 0, end: 50})]}))
       assertElementExists(quiet.container, '.lc-cmd-rail', 'the summary still renders')
       assertElementCount(quiet.container, '.lc-cmd-attn', 0, 'no attention section without notable items')
       assertElementExists(quiet.container, '.lc-cmd-progs', 'a non-empty log still ranks programs')
@@ -868,15 +861,15 @@ describe('commandPanel.rail', () => {
     })
 
     test('a long program ranking gets its own search; the duration column heats with wall time', async () => {
-      const commands: Command[] = ['grep', 'git', 'pnpm', 'node', 'python3', 'cat', 'sed'].flatMap((prog, i) => Array.from({ length: i + 1 }, (_, j) => cmd(i * 10 + j, { cmd: `${prog} task-${j}` })))
+      const commands: Command[] = ['grep', 'git', 'pnpm', 'node', 'python3', 'cat', 'sed'].flatMap((prog, i) => Array.from({length: i + 1}, (_, j) => cmd(i * 10 + j, {cmd: `${prog} task-${j}`})))
       const m = await mount(
         h(Panel, {
           commands: [
             ...commands,
-            cmd(100, { cmd: 'grep fast', start: 0, end: 500 }),
-            cmd(101, { cmd: 'grep one-sec', start: 0, end: 1500 }),
-            cmd(102, { cmd: 'grep slow-ish', start: 0, end: 15_000 }),
-            cmd(103, { cmd: 'grep very-slow', start: 0, end: 90_000 }),
+            cmd(100, {cmd: 'grep fast', start: 0, end: 500}),
+            cmd(101, {cmd: 'grep one-sec', start: 0, end: 1500}),
+            cmd(102, {cmd: 'grep slow-ish', start: 0, end: 15_000}),
+            cmd(103, {cmd: 'grep very-slow', start: 0, end: 90_000}),
           ],
         }),
       )
@@ -922,7 +915,7 @@ describe('commandPanel.rail', () => {
       assert.ok(durClass('very-slow').includes('lc-cmd-dur-3'))
       await typeInto(m.container, 'input.lc-cmd-prog-search', 'git')
       assertElementCount(m.container, '.lc-cmd-prog', 1)
-      await m.update(h(Panel, { commands: [cmd(10, { cmd: 'git status' }), cmd(11, { cmd: 'pnpm build' }), cmd(12, { cmd: 'node app.js' })] }))
+      await m.update(h(Panel, {commands: [cmd(10, {cmd: 'git status'}), cmd(11, {cmd: 'pnpm build'}), cmd(12, {cmd: 'node app.js'})]}))
       assertElementExists(m.container, '.lc-cmd-prog-search', 'the typed query keeps its input visible')
       assertElementCount(m.container, '.lc-cmd-prog', 1, 'the query still applies')
       assert.ok(text(queryAll(m.container, '.lc-cmd-prog')[0]).startsWith('git'))

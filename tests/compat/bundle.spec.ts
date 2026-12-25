@@ -1,15 +1,15 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
-import { runInThisContext } from 'node:vm'
-import { JSDOM } from 'jsdom'
+import {readFileSync} from 'node:fs'
+import {join} from 'node:path'
+import {runInThisContext} from 'node:vm'
+import {JSDOM} from 'jsdom'
 import React from 'react'
 import ReactDOM from 'react-dom'
 import * as jsxRuntime from 'react/jsx-runtime'
 import semver from 'semver'
-import { beforeAll, describe, test } from 'vitest'
-import { BASELINE_DSH_VERSION, meetsBaseline } from '../../src/shared/version'
-import { BASELINES } from '../baselines'
+import {beforeAll, describe, test} from 'vitest'
+import {BASELINE_DSH_VERSION, meetsBaseline} from '../../src/shared/version'
+import {BASELINES} from '../baselines'
 import * as staging from './staging'
 
 describe('bundle', () => {
@@ -19,23 +19,23 @@ describe('bundle', () => {
     assert.deepEqual(staging.moduleRequiresOf('require("react")'), ['react'])
   })
 
-  type MetaStylesheets = Record<string, { text(context: { asset(reference: string): string }): string }>
+  type MetaStylesheets = Record<string, {text(context: {asset(reference: string): string}): string}>
   interface StyleMeta {
     stylesheets?: MetaStylesheets
   }
 
   describe.skipIf(staging.artifactsMissing())('bundle smoke — the built lib/client.js', () => {
-    const dom = new JSDOM('<!doctype html><html><head></head><body></body></html>', { pretendToBeVisual: true })
-    const globals = globalThis as { window?: unknown; document?: unknown }
+    const dom = new JSDOM('<!doctype html><html><head></head><body></body></html>', {pretendToBeVisual: true})
+    const globals = globalThis as {window?: unknown; document?: unknown}
 
-    let handoff: { id: string; factory: (require: (spec: string) => unknown) => unknown; meta?: () => StyleMeta } | null = null
+    let handoff: {id: string; factory: (require: (spec: string) => unknown) => unknown; meta?: () => StyleMeta} | null = null
     const state: {
-      plugin?: { name: string; inject: string[]; apply(ctx: unknown): void }
+      plugin?: {name: string; inject: string[]; apply(ctx: unknown): void}
       dicts: Map<string, Record<string, Record<string, string>>>
-      slots: [string, { name?: string; order?: number; id?: string; label?: () => string; key?: string; inject?: (sessionId?: string) => unknown }][]
-      sources: { trigger: string }[]
+      slots: [string, {name?: string; order?: number; id?: string; label?: () => string; key?: string; inject?: (sessionId?: string) => unknown}][]
+      sources: {trigger: string}[]
       disposers: (() => void)[]
-    } = { dicts: new Map(), slots: [], sources: [], disposers: [] }
+    } = {dicts: new Map(), slots: [], sources: [], disposers: []}
 
     const styleTags = (): HTMLElement[] => [...dom.window.document.head.querySelectorAll<HTMLElement>('style[data-plugin="dsh-context"]')]
 
@@ -45,18 +45,18 @@ describe('bundle', () => {
 
       const inert = (name: string) => {
         const C = (): null => null
-        ;(C as { displayName?: string }).displayName = name
+        ;(C as {displayName?: string}).displayName = name
         return C
       }
       const moduleTable = (spec: string): unknown => {
         if (spec === 'react') return React
         if (spec === 'react/jsx-runtime') return jsxRuntime
         if (spec === 'react-dom') return ReactDOM
-        if (spec === '@deepseek-ai/dsh-client-ui-primitives') return new Proxy({}, { get: (_t, key) => (typeof key === 'string' ? inert(key) : undefined) })
+        if (spec === '@deepseek-ai/dsh-client-ui-primitives') return new Proxy({}, {get: (_t, key) => (typeof key === 'string' ? inert(key) : undefined)})
         throw new Error(`bundle required a non-platform module: ${spec}`)
       }
 
-      ;(dom.window as unknown as { __ModuleLoader__: unknown }).__ModuleLoader__ = {
+      ;(dom.window as unknown as {__ModuleLoader__: unknown}).__ModuleLoader__ = {
         load: (h: typeof handoff) => {
           handoff = h
         },
@@ -75,12 +75,12 @@ describe('bundle', () => {
         get(name: string) {
           if (name === 'inputTriggers')
             return {
-              registerSource: (s: { trigger: string }) => {
+              registerSource: (s: {trigger: string}) => {
                 state.sources.push(s)
                 return removeFrom(state.sources)(s)
               },
             }
-          if (name === 'sessions') return { scope: () => {} }
+          if (name === 'sessions') return {scope: () => {}}
         },
         on: () => () => {},
         inject(_deps: string[], cb: (c: unknown) => void) {
@@ -177,7 +177,7 @@ describe('bundle', () => {
         assert.ok(path.startsWith('src/client/styles/') && path.endsWith('.css'), `package-relative stylesheet path: ${path}`)
         const ownTag = styleTags().find(el => el.dataset.pluginCss === `dsh-context/${path}`)
         assert.ok(ownTag !== undefined, `fallback tag for ${path}`)
-        assert.equal(descriptor.text({ asset: reference => reference }), ownTag.textContent, `meta CSS matches tag CSS for ${path}`)
+        assert.equal(descriptor.text({asset: reference => reference}), ownTag.textContent, `meta CSS matches tag CSS for ${path}`)
       }
       assert.ok('src/client/styles/tailwind.css' in stylesheets, 'tailwind entry sheet is published')
     })
@@ -200,7 +200,7 @@ describe('bundle', () => {
       assert.equal(state.slots[3]?.[1].label?.(), '上下文', 'section title localized')
       assert.equal(state.slots[4]?.[0], 'conversation.input.overlay')
       const overlayInject = state.slots[4]?.[1].inject
-      const overlayHooks = overlayInject?.('s1') as { hooks: { contextModal: { getSnapshot: unknown } } } | undefined
+      const overlayHooks = overlayInject?.('s1') as {hooks: {contextModal: {getSnapshot: unknown}}} | undefined
       assert.equal(typeof overlayHooks?.hooks.contextModal.getSnapshot, 'function', 'overlay hooks carry the modal store')
       assert.equal(state.slots[5]?.[0], 'main', "the insight page rides the layout's keyed main seat")
       assert.equal(state.slots[5]?.[1].key, 'dsh-context', 'the page panel key is the plugin id')
@@ -221,17 +221,17 @@ describe('bundle', () => {
 
   describe.skipIf(staging.artifactsMissing())('bundle CSS ownership across host generations', () => {
     function runHost(modulesFace: unknown, check: (dom: JSDOM, apply: () => void, metaStylesheets: MetaStylesheets) => void): void {
-      const dom = new JSDOM('<!doctype html><html><head></head><body></body></html>', { pretendToBeVisual: true })
-      const globals = globalThis as { window?: unknown; document?: unknown }
+      const dom = new JSDOM('<!doctype html><html><head></head><body></body></html>', {pretendToBeVisual: true})
+      const globals = globalThis as {window?: unknown; document?: unknown}
       const prevWindow = globals.window
       const prevDocument = globals.document
       const disposers: (() => void)[] = []
       try {
         globals.window = dom.window
         globals.document = dom.window.document
-        type Registration = { factory: (require: (spec: string) => unknown) => { apply(ctx: unknown): void }; meta?: () => StyleMeta }
-        const box: { handoff: Registration | null } = { handoff: null }
-        ;(dom.window as unknown as { __ModuleLoader__: unknown }).__ModuleLoader__ = {
+        type Registration = {factory: (require: (spec: string) => unknown) => {apply(ctx: unknown): void}; meta?: () => StyleMeta}
+        const box: {handoff: Registration | null} = {handoff: null}
+        ;(dom.window as unknown as {__ModuleLoader__: unknown}).__ModuleLoader__ = {
           load: (h: Registration) => {
             box.handoff = h
           },
@@ -243,15 +243,15 @@ describe('bundle', () => {
           if (spec === 'react') return React
           if (spec === 'react/jsx-runtime') return jsxRuntime
           if (spec === 'react-dom') return ReactDOM
-          if (spec === '@deepseek-ai/dsh-client-ui-primitives') return new Proxy({}, { get: () => () => null })
+          if (spec === '@deepseek-ai/dsh-client-ui-primitives') return new Proxy({}, {get: () => () => null})
           throw new Error(`unexpected require: ${spec}`)
         }
         const plugin = loaded.factory(moduleTable)
         const ctx: Record<string, unknown> = {
           get(name: string) {
             if (name === 'modules') return modulesFace
-            if (name === 'inputTriggers') return { registerSource: () => () => {} }
-            if (name === 'sessions') return { scope: () => {} }
+            if (name === 'inputTriggers') return {registerSource: () => () => {}}
+            if (name === 'sessions') return {scope: () => {}}
             return null
           },
           on: () => () => {},
@@ -263,8 +263,8 @@ describe('bundle', () => {
             if (typeof d === 'function') disposers.push(d)
             return d
           },
-          locale: { register: () => () => {}, bind: () => (key: string) => key },
-          slots: { inject: (_name: string, fn: () => unknown) => fn(), entries: () => [], register: () => () => {} },
+          locale: {register: () => () => {}, bind: () => (key: string) => key},
+          slots: {inject: (_name: string, fn: () => unknown) => fn(), entries: () => [], register: () => () => {}},
         }
         plugin.apply(ctx)
         const metaStylesheets = loaded.meta?.().stylesheets ?? {}
@@ -283,12 +283,12 @@ describe('bundle', () => {
     }
 
     test('native DocumentStyles host: apply injects no style tags and defers every sheet to meta', () => {
-      runHost({ subscribeModules: () => () => {}, activeRecords: () => [] }, (dom, _apply, metaStylesheets) => {
+      runHost({subscribeModules: () => () => {}, activeRecords: () => []}, (dom, _apply, metaStylesheets) => {
         assert.equal(dom.window.document.head.querySelectorAll('style').length, 0, 'no factory/apply-owned style tags on a DocumentStyles host')
         const sheets = Object.entries(metaStylesheets)
         assert.ok(sheets.length > 20, `expected all plugin stylesheets in meta, got ${sheets.length}`)
         for (const [path, descriptor] of sheets) {
-          const text = descriptor.text({ asset: reference => reference })
+          const text = descriptor.text({asset: reference => reference})
           assert.ok(text.length > 0 && path.startsWith('src/client/styles/'), `non-empty CSS for ${path}`)
         }
       })
@@ -317,7 +317,7 @@ describe('manifest', () => {
   const read = (path: string): string => readFileSync(new URL(path, REPO), 'utf8')
 
   interface Manifest {
-    engines: { dsh: string }
+    engines: {dsh: string}
     peerDependencies: Record<string, string>
     devDependencies: Record<string, string>
   }
@@ -329,7 +329,7 @@ describe('manifest', () => {
     return match[1]
   }
   const floorsOf = (range: string): string[] => range.split('||').map(floorOf)
-  const satisfies = (version: string, range: string): boolean => semver.satisfies(version, range, { includePrerelease: true })
+  const satisfies = (version: string, range: string): boolean => semver.satisfies(version, range, {includePrerelease: true})
 
   describe('supported-set lockstep', () => {
     test('baselines and the CI tag fetches name the same staged releases', () => {

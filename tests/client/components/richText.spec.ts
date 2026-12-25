@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
 import assert from 'node:assert/strict'
-import { act, createElement as h } from 'react'
-import { afterEach, describe, test, vi } from 'vitest'
-import { jsonOf, makeRichText, markMatches, type RichMode } from '../../../src/client/components/richText'
-import { assertElementCount, assertElementExists, assertElementText, assertElementTexts, textsOfElements, click, hover, makeKit, mount, query, queryAll, typeText, until } from '../helpers/kit'
+import {act, createElement as h} from 'react'
+import {afterEach, describe, test, vi} from 'vitest'
+import {jsonOf, makeRichText, markMatches, type RichMode} from '../../../src/client/components/richText'
+import {assertElementCount, assertElementExists, assertElementText, assertElementTexts, textsOfElements, click, hover, makeKit, mount, query, queryAll, typeText, until} from '../helpers/kit'
 
 describe('richText', () => {
   const kit = makeKit()
-  const { RichText, RichSwitch, useRichMode } = makeRichText(kit)
+  const {RichText, RichSwitch, useRichMode} = makeRichText(kit)
 
   const SAMPLE = '# Title\n\nsome **bold** text'
   const JSON_SAMPLE = '{"name": "dsh", "meta": {"tags": ["a", "b"], "ver": 2}}'
@@ -16,14 +16,14 @@ describe('richText', () => {
     return textsOfElements(container, '.lc-ts-line').join('\n')
   }
 
-  function Harness(props: { text: string }) {
+  function Harness(props: {text: string}) {
     const [mode, setMode, json] = useRichMode(props.text)
-    return h('div', {}, h(RichSwitch, { mode, json, onPick: setMode }), h(RichText, { text: props.text, mode }))
+    return h('div', {}, h(RichSwitch, {mode, json, onPick: setMode}), h(RichText, {text: props.text, mode}))
   }
 
   describe('RichText', () => {
     test('md mode renders real markdown through the shared MarkdownText', async () => {
-      const m = await mount(h(RichText, { text: SAMPLE, mode: 'md' }))
+      const m = await mount(h(RichText, {text: SAMPLE, mode: 'md'}))
       const box = query(m.container, '.lc-ts-desc-md')
       assertElementText(box, 'h1', 'Title')
       assertElementText(box, 'strong', 'bold')
@@ -31,17 +31,17 @@ describe('richText', () => {
     })
 
     test('raw mode renders one numbered line span per source line, dropping only a trailing newline row', async () => {
-      const m = await mount(h(RichText, { text: SAMPLE, mode: 'raw' }))
+      const m = await mount(h(RichText, {text: SAMPLE, mode: 'raw'}))
       assert.equal(rawText(m.container), SAMPLE)
       assertElementCount(m.container, '.lc-ts-line', 3)
       assertElementCount(m.container, 'h1', 0)
       await m.unmount()
 
-      const trailing = await mount(h(RichText, { text: 'a\n\nb\n', mode: 'raw' }))
+      const trailing = await mount(h(RichText, {text: 'a\n\nb\n', mode: 'raw'}))
       assertElementTexts(trailing.container, '.lc-ts-line', ['a', '', 'b'])
       await trailing.unmount()
 
-      const empty = await mount(h(RichText, { text: '', mode: 'raw' }))
+      const empty = await mount(h(RichText, {text: '', mode: 'raw'}))
       assertElementTexts(empty.container, '.lc-ts-line', [''])
       await empty.unmount()
     })
@@ -50,7 +50,7 @@ describe('richText', () => {
       const outside = document.createElement('button')
       document.body.appendChild(outside)
       outside.focus()
-      const m = await mount(h(RichText, { text: JSON_SAMPLE, mode: 'json' }))
+      const m = await mount(h(RichText, {text: JSON_SAMPLE, mode: 'json'}))
       const tree = query(m.container, '.lc-ts-desc-json [role=tree]')
       assert.equal(tree.getAttribute('aria-label'), 'JSON Content')
       const rows = queryAll(m.container, '[role=treeitem]')
@@ -65,17 +65,17 @@ describe('richText', () => {
     })
 
     test('json mode caps the second-level auto-open at 100 nodes', async () => {
-      const wide = JSON.stringify(Object.fromEntries(Array.from({ length: 101 }, (_, i) => [`k${i}`, { v: i }])))
-      const m = await mount(h(RichText, { text: wide, mode: 'json' }))
+      const wide = JSON.stringify(Object.fromEntries(Array.from({length: 101}, (_, i) => [`k${i}`, {v: i}])))
+      const m = await mount(h(RichText, {text: wide, mode: 'json'}))
       const open = queryAll(m.container, '[data-json-expander][aria-expanded=true]')
       assert.equal(open.length, 100)
       await m.unmount()
     })
 
     test('a data swap keeps a still-keyed node expanded without re-toggling it', async () => {
-      const m = await mount(h(RichText, { text: '{"a": {"x": 1}}', mode: 'json' }))
+      const m = await mount(h(RichText, {text: '{"a": {"x": 1}}', mode: 'json'}))
       assertElementCount(m.container, '[role=treeitem]', 2)
-      await m.update(h(RichText, { text: '{"a": {"y": 2}}', mode: 'json' }))
+      await m.update(h(RichText, {text: '{"a": {"y": 2}}', mode: 'json'}))
       const rows = queryAll(m.container, '[role=treeitem]')
       assert.equal(rows.length, 2, 'the swap did not collapse or double-toggle the keyed node')
       assert.match(rows[1].textContent ?? '', /y/)
@@ -83,7 +83,7 @@ describe('richText', () => {
     })
 
     test('json mode on a text that no longer parses degrades to markdown', async () => {
-      const m = await mount(h(RichText, { text: '{not json', mode: 'json' }))
+      const m = await mount(h(RichText, {text: '{not json', mode: 'json'}))
       assertElementExists(m.container, '.lc-ts-desc-md')
       assertElementCount(m.container, '[role=tree]', 0)
       await m.unmount()
@@ -92,7 +92,7 @@ describe('richText', () => {
 
   describe('jsonOf', () => {
     test('parses whole-text objects and arrays; rejects non-bracket leads, broken payloads, and trailing garbage', () => {
-      assert.deepEqual(jsonOf('{"a": 1}'), { a: 1 })
+      assert.deepEqual(jsonOf('{"a": 1}'), {a: 1})
       assert.deepEqual(jsonOf('  [1, "x"]\n'), [1, 'x'])
       assert.deepEqual(jsonOf('{}'), {})
       assert.equal(jsonOf('plain text'), null)
@@ -105,7 +105,7 @@ describe('richText', () => {
   describe('RichSwitch', () => {
     test('two segments with titles; the active mode carries the on class; clicks report the pick', async () => {
       const picks: RichMode[] = []
-      const m = await mount(h(RichSwitch, { mode: 'md', onPick: m2 => picks.push(m2) }))
+      const m = await mount(h(RichSwitch, {mode: 'md', onPick: m2 => picks.push(m2)}))
       const buttons = queryAll(m.container, '.lc-gran-btn')
       assert.equal(buttons.length, 2)
       assert.equal(buttons[0].textContent, 'Raw')
@@ -119,7 +119,7 @@ describe('richText', () => {
       assert.deepEqual(picks, ['raw', 'md'])
       await m.unmount()
 
-      const json = await mount(h(RichSwitch, { mode: 'json', json: true, onPick: () => {} }))
+      const json = await mount(h(RichSwitch, {mode: 'json', json: true, onPick: () => {}}))
       const jsonButtons = queryAll(json.container, '.lc-gran-btn')
       assert.deepEqual(
         jsonButtons.map(b => b.textContent),
@@ -133,7 +133,7 @@ describe('richText', () => {
 
   describe('useRichMode', () => {
     test('defaults to markdown and flips to raw via the switch', async () => {
-      const m = await mount(h(Harness, { text: SAMPLE }))
+      const m = await mount(h(Harness, {text: SAMPLE}))
       assertElementExists(m.container, '.lc-ts-desc-md')
       const buttons = queryAll(m.container, '.lc-gran-btn')
       await click(buttons[0])
@@ -144,7 +144,7 @@ describe('richText', () => {
     })
 
     test('a JSON body opens on the tree, markdown unoffered; raw stays one click away', async () => {
-      const m = await mount(h(Harness, { text: JSON_SAMPLE }))
+      const m = await mount(h(Harness, {text: JSON_SAMPLE}))
       assertElementExists(m.container, '.lc-ts-desc-json [role=tree]')
       const buttons = queryAll(m.container, '.lc-gran-btn')
       assert.deepEqual(
@@ -159,9 +159,9 @@ describe('richText', () => {
     })
 
     test('a stale json pick falls back to markdown when the body stops parsing', async () => {
-      const m = await mount(h(Harness, { text: JSON_SAMPLE }))
+      const m = await mount(h(Harness, {text: JSON_SAMPLE}))
       assertElementExists(m.container, '.lc-ts-desc-json')
-      await m.update(h(Harness, { text: SAMPLE }))
+      await m.update(h(Harness, {text: SAMPLE}))
       assertElementExists(m.container, '.lc-ts-desc-md', 'the explicit json pick did not survive a non-JSON body')
       assertElementTexts(m.container, '.lc-gran-btn', ['Raw', 'Markdown'])
       await m.unmount()
@@ -169,10 +169,10 @@ describe('richText', () => {
   })
 
   describe('RichCopy', () => {
-    const { RichCopy } = makeRichText(kit)
+    const {RichCopy} = makeRichText(kit)
 
     function stubClipboard(writeText: (text: string) => Promise<void>): void {
-      Object.defineProperty(window.navigator, 'clipboard', { configurable: true, value: { writeText } })
+      Object.defineProperty(window.navigator, 'clipboard', {configurable: true, value: {writeText}})
     }
 
     afterEach(() => {
@@ -186,7 +186,7 @@ describe('richText', () => {
       stubClipboard(async text => {
         writes.push(text)
       })
-      const m = await mount(h(RichCopy, { text: SAMPLE }))
+      const m = await mount(h(RichCopy, {text: SAMPLE}))
       const button = query(m.container, '.lc-rich-copy')
       assert.ok(!button.className.includes('lc-rich-copy-on'))
       assert.equal(button.getAttribute('title'), 'Copy Raw Text')
@@ -205,7 +205,7 @@ describe('richText', () => {
     })
 
     test('a rejected host write claims no success (no clipboard in jsdom)', async () => {
-      const m = await mount(h(RichCopy, { text: SAMPLE }))
+      const m = await mount(h(RichCopy, {text: SAMPLE}))
       const button = query(m.container, '.lc-rich-copy')
       await click(button)
       assert.ok(!button.className.includes('lc-rich-copy-on'))
@@ -222,7 +222,7 @@ describe('richText', () => {
             resolveWrite = resolve
           }),
       )
-      const m = await mount(h(RichCopy, { text: SAMPLE }))
+      const m = await mount(h(RichCopy, {text: SAMPLE}))
       await click(query(m.container, '.lc-rich-copy'))
       await m.unmount()
       await act(async () => {
@@ -309,15 +309,15 @@ describe('richText', () => {
   })
 
   describe('useRichFind', () => {
-    const { useRichFind } = makeRichText(kit)
+    const {useRichFind} = makeRichText(kit)
 
     afterEach(() => {
       vi.useRealTimers()
     })
 
-    function FindHarness(props: { text: string; mode?: RichMode }) {
+    function FindHarness(props: {text: string; mode?: RichMode}) {
       const find = useRichFind(props.text, props.mode ?? 'raw')
-      return h('div', {}, find.button, find.bar, h('div', { key: find.bodyKey, ref: find.bodyRef }, h(RichText, { text: props.text, mode: props.mode ?? 'raw' })))
+      return h('div', {}, find.button, find.bar, h('div', {key: find.bodyKey, ref: find.bodyRef}, h(RichText, {text: props.text, mode: props.mode ?? 'raw'})))
     }
 
     async function openFind(container: HTMLElement): Promise<HTMLInputElement> {
@@ -336,7 +336,7 @@ describe('richText', () => {
     }
 
     test('the toggle opens the bar with the input focused; the close button folds it back', async () => {
-      const m = await mount(h(FindHarness, { text: SAMPLE }))
+      const m = await mount(h(FindHarness, {text: SAMPLE}))
       const toggle = query(m.container, '.lc-find-btn')
       assert.equal(toggle.getAttribute('title'), 'Find in Text')
       assertElementCount(m.container, '.lc-find', 0)
@@ -355,7 +355,7 @@ describe('richText', () => {
 
     test('a settled query highlights case-insensitive matches and counts the active one', async () => {
       vi.useFakeTimers()
-      const m = await mount(h(FindHarness, { text: 'Alpha beta ALPHA other' }))
+      const m = await mount(h(FindHarness, {text: 'Alpha beta ALPHA other'}))
       const input = await openFind(m.container)
       await typeText(input, 'alpha')
       assertElementCount(m.container, '.lc-find-mark', 0, 'no scan before the debounce settles')
@@ -370,7 +370,7 @@ describe('richText', () => {
       assertElementCount(m.container, '.lc-find-mark-on', 1)
       await m.unmount()
 
-      const rapid = await mount(h(FindHarness, { text: 'alpha alphabet beta' }))
+      const rapid = await mount(h(FindHarness, {text: 'alpha alphabet beta'}))
       const rapidInput = await openFind(rapid.container)
       await typeText(rapidInput, 'a')
       await act(async () => {
@@ -389,14 +389,14 @@ describe('richText', () => {
 
     test('Enter and Shift+Enter cycle the active match with wraparound; the chevrons do the same', async () => {
       vi.useFakeTimers()
-      const m = await mount(h(FindHarness, { text: 'one two one two one' }))
+      const m = await mount(h(FindHarness, {text: 'one two one two one'}))
       const input = await openFind(m.container)
       await typeText(input, 'one')
       await settle()
       assertElementText(m.container, '.lc-find-count', '1/3')
       const enter = (shift: boolean) =>
         act(async () => {
-          input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', shiftKey: shift, bubbles: true, cancelable: true }))
+          input.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', shiftKey: shift, bubbles: true, cancelable: true}))
         })
       await enter(false)
       assertElementText(m.container, '.lc-find-count', '2/3')
@@ -419,25 +419,25 @@ describe('richText', () => {
     test('Escape clears the query and marks first, then folds the bar; the body text is byte-identical afterwards', async () => {
       vi.useFakeTimers()
       const source = 'Alpha beta ALPHA other'
-      const m = await mount(h(FindHarness, { text: source }))
+      const m = await mount(h(FindHarness, {text: source}))
       const input = await openFind(m.container)
       await typeText(input, 'alpha')
       await settle()
       assertElementCount(m.container, '.lc-find-mark', 2)
       assert.equal(rawText(m.container), source, 'marks never alter the copyable source text')
       await act(async () => {
-        input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', shiftKey: true, bubbles: true, cancelable: true }))
+        input.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', shiftKey: true, bubbles: true, cancelable: true}))
       })
       assert.equal(input.value, 'alpha', 'a modified Escape does not clear')
       assertElementCount(m.container, '.lc-find', 1, 'nor does it fold the bar')
       await act(async () => {
-        input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+        input.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true, cancelable: true}))
       })
       assert.equal(input.value, '', 'the typed query is cleared first')
       assertElementCount(m.container, '.lc-find', 1, 'the bar stays open for a fresh query')
       assertElementCount(m.container, '.lc-find-mark', 0)
       await act(async () => {
-        input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+        input.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true, cancelable: true}))
       })
       assertElementCount(m.container, '.lc-find', 0, 'an empty field folds the bar')
       assert.equal(rawText(m.container), source, 'the restore rebuilt the exact original text nodes')
@@ -446,10 +446,10 @@ describe('richText', () => {
 
     test('a match spanning two text nodes is marked across both, and the restore rebuilds them', async () => {
       vi.useFakeTimers()
-      const Body = () => h('div', {}, h('span', { style: { color: 'red' } }, 'alpha '), h('span', {}, 'beta gamma'))
+      const Body = () => h('div', {}, h('span', {style: {color: 'red'}}, 'alpha '), h('span', {}, 'beta gamma'))
       function SplitHarness() {
         const find = useRichFind('alpha beta gamma', 'raw')
-        return h('div', {}, find.button, find.bar, h('div', { key: find.bodyKey, ref: find.bodyRef, className: 'split-body' }, h(Body, {})))
+        return h('div', {}, find.button, find.bar, h('div', {key: find.bodyKey, ref: find.bodyRef, className: 'split-body'}, h(Body, {})))
       }
       const m = await mount(h(SplitHarness, {}))
       const input = await openFind(m.container)
@@ -475,7 +475,7 @@ describe('richText', () => {
 
     test('deleting the whole query clears the marks at once, without the debounce', async () => {
       vi.useFakeTimers()
-      const m = await mount(h(FindHarness, { text: 'alpha beta' }))
+      const m = await mount(h(FindHarness, {text: 'alpha beta'}))
       const input = await openFind(m.container)
       await typeText(input, 'alpha')
       await settle()
@@ -488,7 +488,7 @@ describe('richText', () => {
 
     test('zero matches shows 0/0 and disables the chevrons; stray keys and Enter are harmless', async () => {
       vi.useFakeTimers()
-      const m = await mount(h(FindHarness, { text: 'alpha beta' }))
+      const m = await mount(h(FindHarness, {text: 'alpha beta'}))
       const input = await openFind(m.container)
       await typeText(input, 'zzz')
       await settle()
@@ -497,8 +497,8 @@ describe('richText', () => {
       assert.ok((prev as HTMLButtonElement).disabled)
       assert.ok((next as HTMLButtonElement).disabled)
       await act(async () => {
-        input.dispatchEvent(new KeyboardEvent('keydown', { key: 'x', bubbles: true, cancelable: true }))
-        input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
+        input.dispatchEvent(new KeyboardEvent('keydown', {key: 'x', bubbles: true, cancelable: true}))
+        input.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', bubbles: true, cancelable: true}))
       })
       assertElementText(m.container, '.lc-find-count', '0/0')
       await m.unmount()
@@ -506,7 +506,7 @@ describe('richText', () => {
 
     test('a body swap under a live lens clamps the active index onto the shorter match list', async () => {
       vi.useFakeTimers()
-      const m = await mount(h(FindHarness, { text: 'one one one' }))
+      const m = await mount(h(FindHarness, {text: 'one one one'}))
       const input = await openFind(m.container)
       await typeText(input, 'one')
       await settle()
@@ -514,7 +514,7 @@ describe('richText', () => {
       await click(next)
       await click(next)
       assertElementText(m.container, '.lc-find-count', '3/3')
-      await m.update(h(FindHarness, { text: 'one two' }))
+      await m.update(h(FindHarness, {text: 'one two'}))
       assertElementText(m.container, '.lc-find-count', '1/1', 'the active match fell back onto the last survivor')
       assertElementCount(m.container, '.lc-find-mark-on', 1)
       assert.equal(rawText(m.container), 'one two', 'the new body renders its exact source')
@@ -523,7 +523,7 @@ describe('richText', () => {
 
     test('matches beyond the cap stop at 500 rendered marks and the counter admits it', async () => {
       vi.useFakeTimers()
-      const m = await mount(h(FindHarness, { text: Array(600).fill('x').join(' ') }))
+      const m = await mount(h(FindHarness, {text: Array(600).fill('x').join(' ')}))
       const input = await openFind(m.container)
       await typeText(input, 'x')
       await settle()
@@ -534,7 +534,7 @@ describe('richText', () => {
 
     test('markdown mode marks the rendered body too', async () => {
       vi.useFakeTimers()
-      const m = await mount(h(FindHarness, { text: SAMPLE, mode: 'md' }))
+      const m = await mount(h(FindHarness, {text: SAMPLE, mode: 'md'}))
       const input = await openFind(m.container)
       await typeText(input, 'bold')
       await settle()
@@ -549,7 +549,7 @@ describe('richText', () => {
 
     test('markdown search skips code block chrome and hidden labels', async () => {
       vi.useFakeTimers()
-      const m = await mount(h(FindHarness, { text: 'Copy this\n\n```txt\nCopy code\n```', mode: 'md' }))
+      const m = await mount(h(FindHarness, {text: 'Copy this\n\n```txt\nCopy code\n```', mode: 'md'}))
       const input = await openFind(m.container)
       await typeText(input, 'Copy')
       await settle()

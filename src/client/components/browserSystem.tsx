@@ -1,4 +1,4 @@
-import { MarkdownText, writeClipboard } from '@deepseek-ai/dsh-client-ui-primitives'
+import {MarkdownText, writeClipboard} from '@deepseek-ai/dsh-client-ui-primitives'
 import {
   createElement,
   useEffect,
@@ -12,14 +12,14 @@ import {
   type ReactNode,
   type SetStateAction,
 } from 'react'
-import { changedPromptOf, effectivePromptOf, effectiveTextOf, type EffectiveSection, type PromptChange } from '../../shared/effectivePrompt'
-import { estimateSystemContent } from '../../shared/estimate'
-import { charParts, textDiff, type DiffOp } from '../../shared/promptDiff'
-import type { HeaderEpochContent, SystemPromptNode } from '../../shared/types'
-import type { Translate } from '../i18n'
-import { IconCheck, IconChevronDown, IconChevronUp, IconCopy } from '../primitives'
-import { TextSection, RowToolbar } from './browserToolCard'
-import { MARKDOWN_SEARCH_SKIP, clampActive, stepMatch, useMarkSession, type RichKit } from './richText'
+import {changedPromptOf, effectivePromptOf, effectiveTextOf, type EffectiveSection, type PromptChange} from '../../shared/effectivePrompt'
+import {estimateSystemContent} from '../../shared/estimate'
+import {charParts, textDiff, type DiffOp} from '../../shared/promptDiff'
+import type {HeaderEpochContent, SystemPromptNode} from '../../shared/types'
+import type {Translate} from '../i18n'
+import {IconCheck, IconChevronDown, IconChevronUp, IconCopy} from '../primitives'
+import {TextSection, RowToolbar} from './browserToolCard'
+import {MARKDOWN_SEARCH_SKIP, clampActive, stepMatch, useMarkSession, type RichKit} from './richText'
 
 interface SystemStamp {
   turn: number
@@ -37,18 +37,18 @@ type SystemElemRow = (
   err?: boolean,
   trailing?: ReactNode,
   stamp?: SystemStamp | null,
-  opts?: { open?: boolean; onHover?: (over: boolean) => void; tabIndex?: number; rowRef?: (el: HTMLElement | null) => void },
+  opts?: {open?: boolean; onHover?: (over: boolean) => void; tabIndex?: number; rowRef?: (el: HTMLElement | null) => void},
 ) => ReactElement
 
-export function makeSystemText(kit: { t: Translate; catLabel: (key: string) => string; rich: RichKit; lines: (n: number) => string }): {
+export function makeSystemText(kit: {t: Translate; catLabel: (key: string) => string; rich: RichKit; lines: (n: number) => string}): {
   previewOf: (content: ReadonlyMap<number, HeaderEpochContent>, sys: SystemPromptNode, index: number) => string
   bodyOf: (content: ReadonlyMap<number, HeaderEpochContent>, note: ReactNode, sys: SystemPromptNode) => ReactNode
 } {
-  const { t, catLabel, rich, lines } = kit
+  const {t, catLabel, rich, lines} = kit
   return {
     previewOf(content, sys, index) {
       const text = content.get(sys.seq)?.system?.replace(/\s+/g, ' ').trim().slice(0, 80) ?? ''
-      const label = t('browser.systemVersion', { n: index + 1 })
+      const label = t('browser.systemVersion', {n: index + 1})
       return text === '' ? label : `${label} · ${text}`
     },
     bodyOf(content, note, sys) {
@@ -72,7 +72,7 @@ function systemMessageRowsElement(props: {
   bodyOf: (sys: SystemPromptNode) => ReactNode
   t: Translate
 }): ReactElement {
-  const { rows, currentSeq, note, chip, elemRow, keyOf, stampOf, previewOf, bodyOf, t } = props
+  const {rows, currentSeq, note, chip, elemRow, keyOf, stampOf, previewOf, bodyOf, t} = props
   return (
     <div>
       {note}
@@ -97,7 +97,7 @@ function systemMessageRowsElement(props: {
 }
 
 function promptTokens(texts: readonly string[]): number {
-  return estimateSystemContent(texts.map(text => ({ type: 'text', text })))
+  return estimateSystemContent(texts.map(text => ({type: 'text', text})))
 }
 
 function segmentText(segment: BlameSegment): string {
@@ -133,11 +133,11 @@ function changeLabel(t: Translate, block: EffectiveSection): string {
   return t(CHANGE_LABELS[block.change])
 }
 
-function diffStats(ops: readonly DiffOp[]): { added: number; deleted: number } {
-  return { added: ops.filter(op => op.type === 'ins').length, deleted: ops.filter(op => op.type === 'del').length }
+function diffStats(ops: readonly DiffOp[]): {added: number; deleted: number} {
+  return {added: ops.filter(op => op.type === 'ins').length, deleted: ops.filter(op => op.type === 'del').length}
 }
 
-function SectionTitle({ block, ops, t }: { block: EffectiveSection; ops: readonly DiffOp[] | undefined; t: Translate }): ReactElement {
+function SectionTitle({block, ops, t}: {block: EffectiveSection; ops: readonly DiffOp[] | undefined; t: Translate}): ReactElement {
   const stats = ops === undefined ? undefined : diffStats(ops)
   return (
     <footer className="lc-sys-block-head">
@@ -153,7 +153,7 @@ function SectionTitle({ block, ops, t }: { block: EffectiveSection; ops: readonl
   )
 }
 
-function ResetBanner({ block, t }: { block: { seq: number; complete?: boolean; rebuilt?: boolean } | undefined; t: Translate }): ReactElement | null {
+function ResetBanner({block, t}: {block: {seq: number; complete?: boolean; rebuilt?: boolean} | undefined; t: Translate}): ReactElement | null {
   if (block === undefined) return null
   const kind = block.rebuilt === true ? t('browser.systemRebuild') : t('browser.systemReset')
   return (
@@ -199,13 +199,13 @@ function markedRichText(before: string, after: string, side: 'old' | 'new'): Rea
   )
 }
 
-function markdownLabels(t: Translate): { code: { copyLabel: string; copiedLabel: string }; footnotes: string } {
-  return { code: { copyLabel: t('rich.md.copy'), copiedLabel: t('rich.md.copied') }, footnotes: t('rich.md.footnotes') }
+function markdownLabels(t: Translate): {code: {copyLabel: string; copiedLabel: string}; footnotes: string} {
+  return {code: {copyLabel: t('rich.md.copy'), copiedLabel: t('rich.md.copied')}, footnotes: t('rich.md.footnotes')}
 }
 
 type MarkdownLabels = ReturnType<typeof markdownLabels>
 
-function BlameLineText({ op, other, format, labels }: { op: DiffOp; other: DiffOp | undefined; format: 'raw' | 'md'; labels: MarkdownLabels }): ReactNode {
+function BlameLineText({op, other, format, labels}: {op: DiffOp; other: DiffOp | undefined; format: 'raw' | 'md'; labels: MarkdownLabels}): ReactNode {
   if (op.text === '') return <span className="lc-sys-blank" aria-hidden="true" />
   const paired = other !== undefined && ((op.type === 'del' && other.type === 'ins') || (op.type === 'ins' && other.type === 'del'))
   if (format === 'raw') return paired ? markedText(op.type === 'del' ? op.text : other.text, op.type === 'ins' ? op.text : other.text, op.type === 'del' ? 'old' : 'new') : op.text
@@ -222,14 +222,14 @@ function BlameLineText({ op, other, format, labels }: { op: DiffOp; other: DiffO
   return markedRichText(before, after, side)
 }
 
-type BlameRow = { op: DiffOp; other?: DiffOp }
+type BlameRow = {op: DiffOp; other?: DiffOp}
 
 function blameRows(ops: readonly DiffOp[]): BlameRow[] {
   const rows: BlameRow[] = []
   let index = 0
   while (index < ops.length) {
     if (ops[index].type === 'same') {
-      rows.push({ op: ops[index] })
+      rows.push({op: ops[index]})
       index += 1
       continue
     }
@@ -240,7 +240,7 @@ function blameRows(ops: readonly DiffOp[]): BlameRow[] {
       index += 1
     }
     if (type === 'ins') {
-      rows.push(...run.map(op => ({ op })))
+      rows.push(...run.map(op => ({op})))
       continue
     }
     const inserted: DiffOp[] = []
@@ -250,14 +250,14 @@ function blameRows(ops: readonly DiffOp[]): BlameRow[] {
     }
     const count = Math.max(run.length, inserted.length)
     for (let offset = 0; offset < count; offset += 1) {
-      if (offset < run.length) rows.push({ op: run[offset], other: inserted[offset] })
-      if (offset < inserted.length) rows.push({ op: inserted[offset], other: run[offset] })
+      if (offset < run.length) rows.push({op: run[offset], other: inserted[offset]})
+      if (offset < inserted.length) rows.push({op: inserted[offset], other: run[offset]})
     }
   }
   return rows
 }
 
-type BlameSegment = { kind: 'ops'; ops: BlameRow[] } | { kind: 'markdown'; oldText: string; newText: string }
+type BlameSegment = {kind: 'ops'; ops: BlameRow[]} | {kind: 'markdown'; oldText: string; newText: string}
 
 function markdownGroupEnd(rows: readonly BlameRow[], start: number): number {
   const text = rows[start].op.text.trimStart()
@@ -287,7 +287,7 @@ function blameSegments(rows: readonly BlameRow[]): BlameSegment[] {
   const segments: BlameSegment[] = []
   let ordinary: BlameRow[] = []
   const flush = (): void => {
-    if (ordinary.length > 0) segments.push({ kind: 'ops', ops: ordinary })
+    if (ordinary.length > 0) segments.push({kind: 'ops', ops: ordinary})
     ordinary = []
   }
   let index = 0
@@ -325,7 +325,7 @@ function lineLabel(type: 'same' | 'del' | 'ins', t: Translate): string {
   return t(type === 'del' ? 'browser.diff.deleted' : type === 'ins' ? 'browser.diff.added' : 'browser.diff.unchanged')
 }
 
-function BlameRowView({ type, children, t }: { type: 'same' | 'del' | 'ins'; children: ReactNode; t: Translate }): ReactElement {
+function BlameRowView({type, children, t}: {type: 'same' | 'del' | 'ins'; children: ReactNode; t: Translate}): ReactElement {
   return (
     <div className={`lc-sys-line lc-sys-${type}`}>
       <span className="lc-sys-sr-only">{lineLabel(type, t)}: </span>
@@ -337,7 +337,7 @@ function BlameRowView({ type, children, t }: { type: 'same' | 'del' | 'ins'; chi
   )
 }
 
-function BlameMarkdown({ oldText, newText, t, labels }: { oldText: string; newText: string; t: Translate; labels: ReturnType<typeof markdownLabels> }): ReactElement {
+function BlameMarkdown({oldText, newText, t, labels}: {oldText: string; newText: string; t: Translate; labels: ReturnType<typeof markdownLabels>}): ReactElement {
   const side = (type: 'same' | 'del' | 'ins', text: string): ReactElement => (
     <BlameRowView type={type} t={t}>
       <MarkdownText text={text} labels={labels} />
@@ -352,15 +352,15 @@ function BlameMarkdown({ oldText, newText, t, labels }: { oldText: string; newTe
   )
 }
 
-function BlameDiff({ ops, format, t, labels }: { ops: readonly DiffOp[]; format: 'raw' | 'md'; t: Translate; labels: MarkdownLabels }): ReactElement {
+function BlameDiff({ops, format, t, labels}: {ops: readonly DiffOp[]; format: 'raw' | 'md'; t: Translate; labels: MarkdownLabels}): ReactElement {
   const blame = useMemo(() => {
     const rows = blameRows(ops)
-    return { rows, segments: blameSegments(rows) }
+    return {rows, segments: blameSegments(rows)}
   }, [ops])
   if (format === 'raw') {
     return (
       <div className="lc-sys-diff">
-        {blame.rows.map(({ op, other }, index) => (
+        {blame.rows.map(({op, other}, index) => (
           <BlameRowView key={index} type={op.type} t={t}>
             <BlameLineText op={op} other={other} format={format} labels={labels} />
           </BlameRowView>
@@ -374,7 +374,7 @@ function BlameDiff({ ops, format, t, labels }: { ops: readonly DiffOp[]; format:
         segment.kind === 'markdown' ? (
           <BlameMarkdown key={index} oldText={segment.oldText} newText={segment.newText} t={t} labels={labels} />
         ) : (
-          segment.ops.map(({ op, other }, rowIndex) => (
+          segment.ops.map(({op, other}, rowIndex) => (
             <BlameRowView key={`${index}:${rowIndex}`} type={op.type} t={t}>
               <BlameLineText op={op} other={other} format={format} labels={labels} />
             </BlameRowView>
@@ -407,7 +407,7 @@ function accentOf(block: EffectiveSection): string {
   return accents[block.name] ?? 'var(--dsw-alias-label-secondary)'
 }
 
-function BlockBody({ block, ops, format, t, labels }: { block: EffectiveSection; ops: readonly DiffOp[] | undefined; format: 'raw' | 'md'; t: Translate; labels: MarkdownLabels }): ReactElement {
+function BlockBody({block, ops, format, t, labels}: {block: EffectiveSection; ops: readonly DiffOp[] | undefined; format: 'raw' | 'md'; t: Translate; labels: MarkdownLabels}): ReactElement {
   if (ops !== undefined) return <BlameDiff ops={ops} format={format} t={t} labels={labels} />
   if (format === 'md') {
     return (
@@ -437,7 +437,7 @@ function DocumentBlock({
   index?: number
 }): ReactElement {
   const ops = useMemo(() => (block.previous !== undefined && block.previous.text !== block.text ? textDiff(block.previous.text, block.text) : undefined), [block.previous, block.text])
-  const style = { '--lc-sys-accent': accentOf(block) } as CSSProperties
+  const style = {'--lc-sys-accent': accentOf(block)} as CSSProperties
   return (
     <section
       className={`lc-sys-block${flat ? ' lc-sys-flat' : ''}${ops === undefined ? '' : ' lc-sys-changed'}${removed ? ' lc-sys-removed' : ''}`}
@@ -472,7 +472,7 @@ function SystemDocument(props: {
   setActive: Dispatch<SetStateAction<number>>
   resetSystem?: SystemPromptNode
 }): ReactElement {
-  const { prompt, deltaPrompt, flatText, delta, t, query, setQuery, format, setFormat, layout, setLayout, active, setActive, resetSystem } = props
+  const {prompt, deltaPrompt, flatText, delta, t, query, setQuery, format, setFormat, layout, setLayout, active, setActive, resetSystem} = props
   const blockPrompt = delta ? deltaPrompt : prompt
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle')
   const [matchCount, setMatchCount] = useState(0)
@@ -510,7 +510,7 @@ function SystemDocument(props: {
     [blockPrompt.blocks, q],
   )
   const removed = useMemo(() => blockPrompt.removed.filter(block => (block.previous?.text ?? '').toLowerCase().includes(q) || (block.notice ?? '').toLowerCase().includes(q)), [blockPrompt.removed, q])
-  const flatBlock = useMemo<EffectiveSection>(() => ({ name: 'system', order: 0, text: flatText, seq: prompt.blocks.at(-1)?.seq ?? 0, change: 'unchanged' }), [flatText, prompt.blocks])
+  const flatBlock = useMemo<EffectiveSection>(() => ({name: 'system', order: 0, text: flatText, seq: prompt.blocks.at(-1)?.seq ?? 0, change: 'unchanged'}), [flatText, prompt.blocks])
   const ordinals = useMemo(
     () =>
       new Map([
@@ -614,7 +614,7 @@ function SystemDocument(props: {
       <div className="lc-sys-document-head">
         <div>
           <strong>{delta && layout === 'blocks' ? t('browser.systemDelta') : t('browser.systemContinuous')}</strong>
-          <span className="lc-sys-document-count">{delta && layout === 'blocks' ? t('browser.systemDeltaCount', { n: changedCount }) : t('browser.systemActiveCount', { n: prompt.total })}</span>
+          <span className="lc-sys-document-count">{delta && layout === 'blocks' ? t('browser.systemDeltaCount', {n: changedCount}) : t('browser.systemActiveCount', {n: prompt.total})}</span>
         </div>
         <RowToolbar
           value={query}
@@ -715,7 +715,7 @@ interface SystemRowsProps {
 }
 
 function SystemRows(props: SystemRowsProps): ReactElement {
-  const { rows, promptRows = rows, currentSeq, removedSystems = NO_SYSTEMS, delta = false, contents, note, chip, elemRow, keyOf, stampOf, previewOf, bodyOf, t } = props
+  const {rows, promptRows = rows, currentSeq, removedSystems = NO_SYSTEMS, delta = false, contents, note, chip, elemRow, keyOf, stampOf, previewOf, bodyOf, t} = props
   const [query, setQuery] = useState('')
   const [format, setFormat] = useState<'raw' | 'md'>('md')
   const [layout, setLayout] = useState<'blocks' | 'flat'>('blocks')
@@ -726,7 +726,7 @@ function SystemRows(props: SystemRowsProps): ReactElement {
     if (![...promptRows, ...removedSystems].every(system => contents.has(system.seq))) return null
     const prompt = effectivePromptOf(promptRows, contents, removedSystems)
     if (prompt === null) return null
-    return { prompt, deltaPrompt: changedPromptOf(prompt, rows, removedSystems), flatText: effectiveTextOf(prompt) }
+    return {prompt, deltaPrompt: changedPromptOf(prompt, rows, removedSystems), flatText: effectiveTextOf(prompt)}
   }, [contents, promptRows, removedSystems, rows])
   if (doc !== null) {
     return (
@@ -749,7 +749,7 @@ function SystemRows(props: SystemRowsProps): ReactElement {
     )
   }
   if (rows.length === 0) return <div className="lc-br-note">{note}</div>
-  return systemMessageRowsElement({ rows, currentSeq, note, chip, elemRow, keyOf, stampOf, previewOf, bodyOf, t })
+  return systemMessageRowsElement({rows, currentSeq, note, chip, elemRow, keyOf, stampOf, previewOf, bodyOf, t})
 }
 
 export function systemRowsElement(props: SystemRowsProps): ReactElement {

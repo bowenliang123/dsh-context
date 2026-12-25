@@ -1,8 +1,8 @@
-import { relativizeToCwd } from '@deepseek-ai/dsh-util-workspace-path'
-import { parseCallArgs } from '../shared/fileOps'
-import type { ConversationNodeLike } from './services'
+import {relativizeToCwd} from '@deepseek-ai/dsh-util-workspace-path'
+import {parseCallArgs} from '../shared/fileOps'
+import type {ConversationNodeLike} from './services'
 
-export { parseCallArgs }
+export {parseCallArgs}
 
 const SUMMARY_KEYS = ['description', 'file_path', 'path', 'filePath'] as const
 
@@ -29,7 +29,7 @@ function toolCallBlocksOf(conv: ConversationNodeLike | undefined): ToolCallBlock
   if (conv === undefined || !Array.isArray(conv.blocks)) return []
   const out: ToolCallBlock[] = []
   for (const b of conv.blocks) {
-    const blk = b !== null && typeof b === 'object' ? (b as { kind?: unknown; name?: unknown; argsRaw?: unknown }) : null
+    const blk = b !== null && typeof b === 'object' ? (b as {kind?: unknown; name?: unknown; argsRaw?: unknown}) : null
     if (blk?.kind === 'tool-call') out.push(blk)
   }
   return out
@@ -47,6 +47,6 @@ export function callNamesOf(conv: ConversationNodeLike | undefined): string[] {
   return toolCallBlocksOf(conv).flatMap(blk => (typeof blk.name === 'string' ? [blk.name] : []))
 }
 
-export function callPreviewsOf(conv: ConversationNodeLike | undefined, workspace?: string): { name: string; summary: string | null }[] {
-  return toolCallBlocksOf(conv).flatMap(blk => (typeof blk.name === 'string' ? [{ name: blk.name, summary: summaryInArgs(parseCallArgs(blk.argsRaw), workspace) }] : []))
+export function callPreviewsOf(conv: ConversationNodeLike | undefined, workspace?: string): {name: string; summary: string | null}[] {
+  return toolCallBlocksOf(conv).flatMap(blk => (typeof blk.name === 'string' ? [{name: blk.name, summary: summaryInArgs(parseCallArgs(blk.argsRaw), workspace)}] : []))
 }

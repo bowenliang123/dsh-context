@@ -1,14 +1,14 @@
-import type { Context } from '@deepseek-ai/cordis'
-import type { Config } from './config'
+import type {Context} from '@deepseek-ai/cordis'
+import type {Config} from './config'
 
 export interface SystemPromptFace {
-  section(section: { name: string; order: number; text: string | ((context: unknown) => string); interpolate?: boolean }): () => void
+  section(section: {name: string; order: number; text: string | ((context: unknown) => string); interpolate?: boolean}): () => void
   getSectionOrder(name: string): number
 }
 
 function liveText(value: unknown): () => string {
-  if (value !== null && typeof value === 'object' && typeof (value as { get?: unknown }).get === 'function') {
-    const get = (value as { get: () => unknown }).get
+  if (value !== null && typeof value === 'object' && typeof (value as {get?: unknown}).get === 'function') {
+    const get = (value as {get: () => unknown}).get
     return () => {
       const text = get()
       return typeof text === 'string' ? text : ''
@@ -29,7 +29,7 @@ const ORDER_CLEARANCE = 1000
 
 export function watchPromptInjection(ctx: Context, config: Config): void {
   ctx.inject(['systemPrompt'] as never, (inner: Context) => {
-    const systemPrompt = (inner as { systemPrompt?: SystemPromptFace | null }).systemPrompt
+    const systemPrompt = (inner as {systemPrompt?: SystemPromptFace | null}).systemPrompt
     if (systemPrompt === null || systemPrompt === undefined || typeof systemPrompt.section !== 'function' || typeof systemPrompt.getSectionOrder !== 'function') return
     systemPrompt.section({
       name: 'dsh-context:prompt-prefix',

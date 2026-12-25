@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 import assert from 'node:assert/strict'
-import { createElement as h } from 'react'
-import { describe, test } from 'vitest'
-import { type ContextHeaders, UNKNOWN_TOOL_SOURCE, type HeaderEpochContent } from '../../../src/shared/types'
-import { click, flush, mount, query, queryAll, surfaceNode, text, type Mounted, assertElementCount, assertElementText, textOfElement } from '../helpers/kit'
-import { Browser, catRow, elemRows, filterStat, pickStep, props, req, settings, tl, typeToolSearch } from './browserHarness'
+import {createElement as h} from 'react'
+import {describe, test} from 'vitest'
+import {type ContextHeaders, UNKNOWN_TOOL_SOURCE, type HeaderEpochContent} from '../../../src/shared/types'
+import {click, flush, mount, query, queryAll, surfaceNode, text, type Mounted, assertElementCount, assertElementText, textOfElement} from '../helpers/kit'
+import {Browser, catRow, elemRows, filterStat, pickStep, props, req, settings, tl, typeToolSearch} from './browserHarness'
 
 describe('browserToolSchemas', () => {
   describe('ContextBrowser tool schemas', () => {
@@ -15,15 +15,15 @@ describe('browserToolSchemas', () => {
           time: 1,
           systemTokens: 3,
           tools: [
-            { name: 'omega', tokens: 5, plugin: 'mcp:github' },
-            { name: 'rho', tokens: 6 },
-            { name: 'theta', tokens: 8 },
-            { name: 'zeta', tokens: 10 },
-            { name: 'epsilon', tokens: 20 },
-            { name: 'delta', tokens: 30 },
-            { name: 'gamma', tokens: 40 },
-            { name: 'beta', tokens: 50 },
-            { name: 'mega', tokens: 100 },
+            {name: 'omega', tokens: 5, plugin: 'mcp:github'},
+            {name: 'rho', tokens: 6},
+            {name: 'theta', tokens: 8},
+            {name: 'zeta', tokens: 10},
+            {name: 'epsilon', tokens: 20},
+            {name: 'delta', tokens: 30},
+            {name: 'gamma', tokens: 40},
+            {name: 'beta', tokens: 50},
+            {name: 'mega', tokens: 100},
           ],
         },
       ],
@@ -31,14 +31,14 @@ describe('browserToolSchemas', () => {
     const content: HeaderEpochContent = {
       system: 'SYS',
       tools: [
-        { name: 'omega', schema: {} },
-        { name: 'rho', schema: 'nope' },
-        { name: 'theta', schema: { type: 'object', properties: null } },
-        { name: 'zeta', schema: { type: 'object' } },
-        { name: 'epsilon', schema: { type: 'object', properties: { z: { type: 'integer' } } } },
-        { name: 'delta', schema: { parameters: 'junk', input_schema: { properties: { y: { type: 'integer' } } } } },
-        { name: 'gamma', schema: { inputSchema: { properties: 'nope' } } },
-        { name: 'beta', schema: { input_schema: { properties: { x: { type: 'string' } } } } },
+        {name: 'omega', schema: {}},
+        {name: 'rho', schema: 'nope'},
+        {name: 'theta', schema: {type: 'object', properties: null}},
+        {name: 'zeta', schema: {type: 'object'}},
+        {name: 'epsilon', schema: {type: 'object', properties: {z: {type: 'integer'}}}},
+        {name: 'delta', schema: {parameters: 'junk', input_schema: {properties: {y: {type: 'integer'}}}}},
+        {name: 'gamma', schema: {inputSchema: {properties: 'nope'}}},
+        {name: 'beta', schema: {input_schema: {properties: {x: {type: 'string'}}}}},
         {
           name: 'mega',
           description: 'does everything',
@@ -47,25 +47,25 @@ describe('browserToolSchemas', () => {
             parameters: {
               type: 'object',
               properties: {
-                a: { type: 'string', description: 'the a param' },
-                b: { type: 'object', properties: { x: {}, y: {} } },
-                c: { type: 'array', items: { type: 'number' } },
-                d: { type: 'array' },
-                d2: { type: 'array', items: null },
-                e: { type: 'string', enum: ['x', 'y'] },
-                e2: { type: 'string', enum: [] },
-                f: { enum: [1, 2] },
-                g: { anyOf: [{ type: 'string' }, { type: 'number' }] },
-                h: { oneOf: [{ type: 'boolean' }] },
-                i: { anyOf: [null, { type: 'string' }] },
-                j: { anyOf: [] },
-                k: { anyOf: [42, null] },
-                l: { type: 'object', properties: {} },
-                m: { type: 'object', properties: null },
-                n: { type: 'object', properties: 42 },
+                a: {type: 'string', description: 'the a param'},
+                b: {type: 'object', properties: {x: {}, y: {}}},
+                c: {type: 'array', items: {type: 'number'}},
+                d: {type: 'array'},
+                d2: {type: 'array', items: null},
+                e: {type: 'string', enum: ['x', 'y']},
+                e2: {type: 'string', enum: []},
+                f: {enum: [1, 2]},
+                g: {anyOf: [{type: 'string'}, {type: 'number'}]},
+                h: {oneOf: [{type: 'boolean'}]},
+                i: {anyOf: [null, {type: 'string'}]},
+                j: {anyOf: []},
+                k: {anyOf: [42, null]},
+                l: {type: 'object', properties: {}},
+                m: {type: 'object', properties: null},
+                n: {type: 'object', properties: 42},
                 o: 'not-an-object',
-                p: { description: 42 },
-                q: { description: '' },
+                p: {description: 42},
+                q: {description: ''},
               },
               required: ['a', 42],
             },
@@ -73,8 +73,8 @@ describe('browserToolSchemas', () => {
         },
       ],
     }
-    const data = tl({ current: { system: 10, tools: 248, user: 0, inject: 0, skill: 0, assistant: 0, tool: 0, total: 258 } })
-    const lazyProps = () => props({ data, headers, fetchHeader: () => Promise.resolve(content) })
+    const data = tl({current: {system: 10, tools: 248, user: 0, inject: 0, skill: 0, assistant: 0, tool: 0, total: 258}})
+    const lazyProps = () => props({data, headers, fetchHeader: () => Promise.resolve(content)})
 
     test('rows rank by token price; the schema narrowing matrix renders', async () => {
       settings.set('defaultToolSort', 'size')
@@ -232,27 +232,27 @@ describe('browserToolSchemas', () => {
             time: 1,
             systemTokens: 3,
             tools: [
-              { name: 'alpha', tokens: 100 },
-              { name: 'beta', tokens: 10 },
-              { name: 'gamma', tokens: 30 },
-              { name: 'delta', tokens: 20 },
+              {name: 'alpha', tokens: 100},
+              {name: 'beta', tokens: 10},
+              {name: 'gamma', tokens: 30},
+              {name: 'delta', tokens: 20},
             ],
           },
         ],
       }
       const data = tl({
-        current: { system: 10, tools: 160, user: 0, inject: 0, skill: 0, assistant: 10, tool: 80, total: 260 },
-        requests: [req({ seq: 4, turn: 1, step: 0 })],
+        current: {system: 10, tools: 160, user: 0, inject: 0, skill: 0, assistant: 10, tool: 80, total: 260},
+        requests: [req({seq: 4, turn: 1, step: 0})],
         nodes: [
-          surfaceNode({ seq: 2, cat: 'assistant', tokens: 10 }),
-          surfaceNode({ seq: 3, cat: 'tool', tool: 'beta', tokens: 20 }),
-          surfaceNode({ seq: 5, cat: 'tool', tool: 'beta', tokens: 20 }),
-          surfaceNode({ seq: 6, cat: 'tool', tool: 'gamma', tokens: 20 }),
-          surfaceNode({ seq: 7, cat: 'tool', tool: 'delta', tokens: 20 }),
-          surfaceNode({ seq: 8, cat: 'tool', tokens: 20 }),
+          surfaceNode({seq: 2, cat: 'assistant', tokens: 10}),
+          surfaceNode({seq: 3, cat: 'tool', tool: 'beta', tokens: 20}),
+          surfaceNode({seq: 5, cat: 'tool', tool: 'beta', tokens: 20}),
+          surfaceNode({seq: 6, cat: 'tool', tool: 'gamma', tokens: 20}),
+          surfaceNode({seq: 7, cat: 'tool', tool: 'delta', tokens: 20}),
+          surfaceNode({seq: 8, cat: 'tool', tokens: 20}),
         ],
       })
-      const m = await mount(h(Browser, props({ data, headers: hitHeaders, fetchHeader: () => Promise.resolve({ tools: [] }) })))
+      const m = await mount(h(Browser, props({data, headers: hitHeaders, fetchHeader: () => Promise.resolve({tools: []})})))
       await click(catRow(m, 'tools'))
       await flush()
       const names = () => elemRows(m).map(r => textOfElement(r, '.lc-br-preview'))
@@ -281,18 +281,18 @@ describe('browserToolSchemas', () => {
             time: 1,
             systemTokens: 3,
             tools: [
-              { name: 'zzz', tokens: 1 },
-              { name: 'aaa', tokens: 100 },
+              {name: 'zzz', tokens: 1},
+              {name: 'aaa', tokens: 100},
             ],
           },
         ],
       }
-      const data = tl({ current: { system: 10, tools: 101, user: 0, inject: 0, skill: 0, assistant: 0, tool: 10, total: 121 }, nodes: [surfaceNode({ seq: 2, cat: 'tool', tool: 'zzz', tokens: 10 })] })
+      const data = tl({current: {system: 10, tools: 101, user: 0, inject: 0, skill: 0, assistant: 0, tool: 10, total: 121}, nodes: [surfaceNode({seq: 2, cat: 'tool', tool: 'zzz', tokens: 10})]})
       const names = (m: Mounted) => elemRows(m).map(r => textOfElement(r, '.lc-br-preview'))
       const sortBtns = (container: ParentNode) => queryAll(container, '.lc-br-toolctl .lc-gran-btn')
       const mountWith = async (sort: string) => {
         settings.set('defaultToolSort', sort)
-        const m = await mount(h(Browser, props({ data, headers: pair, fetchHeader: () => Promise.resolve({ tools: [] }) })))
+        const m = await mount(h(Browser, props({data, headers: pair, fetchHeader: () => Promise.resolve({tools: []})})))
         await click(catRow(m, 'tools'))
         return m
       }
@@ -316,7 +316,7 @@ describe('browserToolSchemas', () => {
     })
 
     test('before the epoch content loads, the filter scans names and plugins only', async () => {
-      const m = await mount(h(Browser, props({ data, headers, fetchHeader: () => new Promise(() => {}) })))
+      const m = await mount(h(Browser, props({data, headers, fetchHeader: () => new Promise(() => {})})))
       await click(catRow(m, 'tools'))
       const names = () => elemRows(m).map(r => textOfElement(r, '.lc-br-preview'))
       await typeToolSearch(m, 'github')
@@ -326,7 +326,7 @@ describe('browserToolSchemas', () => {
       assert.ok(text(m.container).includes('No tools match the current filter'))
       await m.unmount()
 
-      const cyclic: Record<string, unknown> = { type: 'object' }
+      const cyclic: Record<string, unknown> = {type: 'object'}
       cyclic['self'] = cyclic
       const hostile: ContextHeaders = {
         headers: [
@@ -335,9 +335,9 @@ describe('browserToolSchemas', () => {
             time: 1,
             systemTokens: 3,
             tools: [
-              { name: 'loop', tokens: 3 },
-              { name: 'nully', tokens: 1 },
-              { name: 'plain', tokens: 2 },
+              {name: 'loop', tokens: 3},
+              {name: 'nully', tokens: 1},
+              {name: 'plain', tokens: 2},
             ],
           },
         ],
@@ -345,12 +345,12 @@ describe('browserToolSchemas', () => {
       const hostileContent: HeaderEpochContent = {
         system: 'SYS',
         tools: [
-          { name: 'loop', schema: cyclic },
-          { name: 'nully', schema: null },
-          { name: 'plain', schema: {} },
+          {name: 'loop', schema: cyclic},
+          {name: 'nully', schema: null},
+          {name: 'plain', schema: {}},
         ],
       }
-      const hostileMount = await mount(h(Browser, props({ data, headers: hostile, fetchHeader: () => Promise.resolve(hostileContent) })))
+      const hostileMount = await mount(h(Browser, props({data, headers: hostile, fetchHeader: () => Promise.resolve(hostileContent)})))
       await click(catRow(hostileMount, 'tools'))
       await flush()
       assert.equal(elemRows(hostileMount).length, 3)
@@ -364,8 +364,8 @@ describe('browserToolSchemas', () => {
       assert.ok(text(hostileMount.container).includes('No tools match the current filter'))
       await hostileMount.unmount()
 
-      const partial: HeaderEpochContent = { system: 'SYS', tools: [{ name: 'other', schema: {} }] }
-      const missing = await mount(h(Browser, props({ data, headers, fetchHeader: () => Promise.resolve(partial) })))
+      const partial: HeaderEpochContent = {system: 'SYS', tools: [{name: 'other', schema: {}}]}
+      const missing = await mount(h(Browser, props({data, headers, fetchHeader: () => Promise.resolve(partial)})))
       await click(catRow(missing, 'tools'))
       await flush()
       await click(elemRows(missing).find(r => textOfElement(r, '.lc-br-preview') === 'mega') as HTMLElement)
@@ -382,16 +382,16 @@ describe('browserToolSchemas', () => {
             time: 1,
             systemTokens: 3,
             tools: [
-              { name: 'write', tokens: 5, plugin: '@deepseek-ai/dsh-tool-fs' },
-              { name: 'mcp__github__get_issue', tokens: 3, plugin: 'mcp:github' },
-              { name: 'agent_teams_add_member', tokens: 2 },
-              { name: 'claim_files', tokens: 2, plugin: UNKNOWN_TOOL_SOURCE },
+              {name: 'write', tokens: 5, plugin: '@deepseek-ai/dsh-tool-fs'},
+              {name: 'mcp__github__get_issue', tokens: 3, plugin: 'mcp:github'},
+              {name: 'agent_teams_add_member', tokens: 2},
+              {name: 'claim_files', tokens: 2, plugin: UNKNOWN_TOOL_SOURCE},
             ],
           },
         ],
       }
-      const data = tl({ current: { system: 0, tools: 10, user: 0, inject: 0, skill: 0, assistant: 0, tool: 0, total: 10 } })
-      const m = await mount(h(Browser, props({ data, headers: attributed })))
+      const data = tl({current: {system: 0, tools: 10, user: 0, inject: 0, skill: 0, assistant: 0, tool: 0, total: 10}})
+      const m = await mount(h(Browser, props({data, headers: attributed})))
       await click(catRow(m, 'tools'))
       const rows = elemRows(m)
       assert.equal(rows.length, 4)
@@ -413,10 +413,10 @@ describe('browserToolSchemas', () => {
     })
 
     test('a single-tool category opens its schema row with the category; multi stays collapsed', async () => {
-      const lone: ContextHeaders = { headers: [{ seq: 1, time: 1, systemTokens: 3, tools: [{ name: 'only', tokens: 5 }] }] }
-      const loneContent: HeaderEpochContent = { system: 'SYS', tools: [{ name: 'only', schema: { type: 'object', properties: { x: { type: 'string' } } } }] }
-      const data = tl({ current: { system: 10, tools: 5, user: 0, inject: 0, skill: 0, assistant: 0, tool: 0, total: 15 } })
-      const m = await mount(h(Browser, props({ data, headers: lone, fetchHeader: () => Promise.resolve(loneContent) })))
+      const lone: ContextHeaders = {headers: [{seq: 1, time: 1, systemTokens: 3, tools: [{name: 'only', tokens: 5}]}]}
+      const loneContent: HeaderEpochContent = {system: 'SYS', tools: [{name: 'only', schema: {type: 'object', properties: {x: {type: 'string'}}}}]}
+      const data = tl({current: {system: 10, tools: 5, user: 0, inject: 0, skill: 0, assistant: 0, tool: 0, total: 15}})
+      const m = await mount(h(Browser, props({data, headers: lone, fetchHeader: () => Promise.resolve(loneContent)})))
       await click(catRow(m, 'tools'))
       await flush()
       assert.equal(elemRows(m).length, 1)
@@ -434,13 +434,13 @@ describe('browserToolSchemas', () => {
             time: 1,
             systemTokens: 3,
             tools: [
-              { name: 'a', tokens: 2 },
-              { name: 'b', tokens: 1 },
+              {name: 'a', tokens: 2},
+              {name: 'b', tokens: 1},
             ],
           },
         ],
       }
-      const m2 = await mount(h(Browser, props({ data, headers: pair })))
+      const m2 = await mount(h(Browser, props({data, headers: pair})))
       await click(catRow(m2, 'tools'))
       assert.equal(elemRows(m2).length, 2)
       assertElementCount(m2.container, '.lc-br-content', 0, 'multi-tool categories open collapsed')

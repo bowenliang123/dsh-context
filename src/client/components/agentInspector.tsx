@@ -1,19 +1,19 @@
-import { StateDot } from '@deepseek-ai/dsh-client-ui-primitives'
-import { useEffect, useRef, useState, type ReactElement } from 'react'
-import type { FleetDetail, FleetMemberInfo } from '../../shared/types'
-import { fmtDurationCompact, modelLabelOf, type AgentNode } from '../agentTree'
-import { type CommsRow } from '../fleetDetail'
-import { tasksOfOwnerId, teamMemberOf, type FleetTeam } from '../fleetTeam'
-import { fmtTime } from '../format'
-import type { ViewKit } from '../viewkit'
-import { CommsParties, commsTextOf } from './commsRow'
-import { SkeletonRows } from './skeleton'
+import {StateDot} from '@deepseek-ai/dsh-client-ui-primitives'
+import {useEffect, useRef, useState, type ReactElement} from 'react'
+import type {FleetDetail, FleetMemberInfo} from '../../shared/types'
+import {fmtDurationCompact, modelLabelOf, type AgentNode} from '../agentTree'
+import {type CommsRow} from '../fleetDetail'
+import {tasksOfOwnerId, teamMemberOf, type FleetTeam} from '../fleetTeam'
+import {fmtTime} from '../format'
+import type {ViewKit} from '../viewkit'
+import {CommsParties, commsTextOf} from './commsRow'
+import {SkeletonRows} from './skeleton'
 
 export interface AgentInspectorProps {
   node: AgentNode
   pinned: boolean
   team: FleetTeam | null
-  detail: { detail: FleetDetail | null } | undefined
+  detail: {detail: FleetDetail | null} | undefined
   roster: readonly FleetMemberInfo[]
   comms: CommsRow[]
   labelOf: (id: string) => string
@@ -26,7 +26,7 @@ export interface AgentInspectorProps {
 }
 
 export function AgentInspector(props: AgentInspectorProps): ReactElement {
-  const { node, team, t, fmt, catLabel } = props
+  const {node, team, t, fmt, catLabel} = props
   const [promptOpen, setPromptOpen] = useState(false)
   const promptRef = useRef<HTMLDivElement | null>(null)
   const [promptClamped, setPromptClamped] = useState(false)
@@ -48,8 +48,8 @@ export function AgentInspector(props: AgentInspectorProps): ReactElement {
     const pct = head.pct !== null ? ` · ${head.pct}%` : ''
     bits.push(`${fmt(head.tokens)}${window}${pct}`)
   }
-  if (node.requests > 0) bits.push(t('agents.steps', { n: node.requests }))
-  if (node.billed !== null && node.billed > 0) bits.push(t('agents.billed', { n: fmt(node.billed) }))
+  if (node.requests > 0) bits.push(t('agents.steps', {n: node.requests}))
+  if (node.billed !== null && node.billed > 0) bits.push(t('agents.billed', {n: fmt(node.billed)}))
   if (node.durationMs !== null) bits.push(fmtDurationCompact(node.durationMs))
   const parts = node.head !== null ? node.head.parts.filter(p => (p.raw ?? p.value) > 0) : []
   let rawTotal = 0
@@ -108,7 +108,7 @@ export function AgentInspector(props: AgentInspectorProps): ReactElement {
             const count = p.raw ?? p.value
             return (
               <span key={p.key} className="lc-agents-part">
-                <i style={{ background: p.color }} />
+                <i style={{background: p.color}} />
                 {catLabel(p.key)}
                 <em>{`≈${fmt(count)} (${Math.round((count / rawTotal) * 100)}%)`}</em>
               </span>

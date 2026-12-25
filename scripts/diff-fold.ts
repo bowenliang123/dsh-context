@@ -8,16 +8,16 @@
  * session surface helpers come from the installed `@deepseek-ai/dsh-session`. Usage: bun scripts/diff-fold.ts
  * <session.jsonl> [...]; exit 0 = all match.
  */
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { homedir } from 'node:os'
-import { join } from 'node:path'
-import { fileURLToPath, pathToFileURL } from 'node:url'
-import { deriveEventMessage, isSurfaceEvent } from '@deepseek-ai/dsh-session'
+import {mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs'
+import {homedir} from 'node:os'
+import {join} from 'node:path'
+import {fileURLToPath, pathToFileURL} from 'node:url'
+import {deriveEventMessage, isSurfaceEvent} from '@deepseek-ai/dsh-session'
 // Source, not the built bundle: the check must track the working tree.
-import { type TimelineEvent } from '../src/host/foldState'
-import { replaceRangeOf } from '../src/host/logShapes'
-import { createContextTimelineDefinition } from '../src/host/timeline'
-import { estimateImageTokens } from '../src/shared/imageTokens'
+import {type TimelineEvent} from '../src/host/foldState'
+import {replaceRangeOf} from '../src/host/logShapes'
+import {createContextTimelineDefinition} from '../src/host/timeline'
+import {estimateImageTokens} from '../src/shared/imageTokens'
 
 interface BreakdownView {
   systemTokens: number
@@ -28,21 +28,21 @@ interface BreakdownView {
 interface BreakdownDefinition {
   init: () => unknown
   apply: (state: unknown, event: TimelineEvent) => unknown
-  wire: { view: (state: unknown) => BreakdownView }
+  wire: {view: (state: unknown) => BreakdownView}
 }
 
 const DSH_REPO = process.env.DSH_REPO || join(homedir(), 'dev', 'deepseek-harness')
 const TMP = join(fileURLToPath(new URL('..', import.meta.url)), '.tmp')
-mkdirSync(TMP, { recursive: true })
+mkdirSync(TMP, {recursive: true})
 const dir = mkdtempSync(join(TMP, 'dsh-diff-fold-'))
 process.on('exit', () => {
-  rmSync(dir, { recursive: true, force: true })
+  rmSync(dir, {recursive: true, force: true})
 })
 const TM = join(DSH_REPO, 'packages/llm/token-meter/src')
 for (const file of ['breakdown-projection.ts', 'estimate.ts', 'projection.ts', 'surface-fold.ts']) {
   writeFileSync(join(dir, file), readFileSync(join(TM, file)))
 }
-const { contextBreakdownProjectionDefinition } = (await import(pathToFileURL(join(dir, 'breakdown-projection.ts')).href)) as { contextBreakdownProjectionDefinition: BreakdownDefinition }
+const {contextBreakdownProjectionDefinition} = (await import(pathToFileURL(join(dir, 'breakdown-projection.ts')).href)) as {contextBreakdownProjectionDefinition: BreakdownDefinition}
 
 /** The image-pricing divergence: per image block with known dims, the official calculator price minus the meter's JSON price of the whole
  * block; unknown dims price identically. */
@@ -51,10 +51,10 @@ function imageDeltaOf(blocks: unknown): number {
   if (!Array.isArray(blocks)) return 0
   for (const block of blocks) {
     if (block === null || typeof block !== 'object') continue
-    const { type, attachment, content } = block as { type?: unknown; attachment?: unknown; content?: unknown }
+    const {type, attachment, content} = block as {type?: unknown; attachment?: unknown; content?: unknown}
     if (type === 'image') {
       if (attachment === null || typeof attachment !== 'object') continue
-      const { width, height } = attachment as { width?: unknown; height?: unknown }
+      const {width, height} = attachment as {width?: unknown; height?: unknown}
       if (typeof width !== 'number' || typeof height !== 'number') continue
       const corrected = estimateImageTokens(width, height)
       if (corrected !== null) delta += corrected - Math.ceil(JSON.stringify(block).length / 4)
@@ -84,7 +84,7 @@ for (const file of files) {
     } catch {
       continue
     }
-    if (ev !== null && typeof ev === 'object' && typeof (ev as { seq?: unknown }).seq === 'number') events.push(ev as TimelineEvent)
+    if (ev !== null && typeof ev === 'object' && typeof (ev as {seq?: unknown}).seq === 'number') events.push(ev as TimelineEvent)
   }
   if (events.length === 0) {
     console.error(`NO EVENTS ${file}`)
@@ -105,7 +105,7 @@ for (const file of files) {
   const surfaceTotal = view.current.total - view.current.system - view.current.tools
 
   // Parallel image-delta surface: replay the same surface ops, tracking the per-node image divergence.
-  let live: { seq: number; delta: number }[] = []
+  let live: {seq: number; delta: number}[] = []
   let shadowedSeqs: number[] | null = null
   for (const ev of events) {
     if (ev.type === 'compaction/summary' || ev.type === 'compaction/prune') {
@@ -129,7 +129,7 @@ for (const file of files) {
       }
     }
     shadowedSeqs = null
-    live.push({ seq: ev.seq, delta })
+    live.push({seq: ev.seq, delta})
   }
   const imageDelta = live.reduce((sum, n) => sum + n.delta, 0)
 

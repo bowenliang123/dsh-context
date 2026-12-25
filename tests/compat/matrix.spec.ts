@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
-import { beforeAll, describe, test } from 'vitest'
-import { BASELINES } from '../baselines'
+import {beforeAll, describe, test} from 'vitest'
+import {BASELINES} from '../baselines'
 import * as staging from './staging'
 
 const reasons = staging.skipReasons()
@@ -65,7 +65,7 @@ describe.skipIf(reasons.length > 0)('compat matrix — real dsh sources per base
 
     test('admission: the tag gate admits this manifest and refuses the dropped 0.1.7 line', async () => {
       const admission = await staging.evaluateAdmission(baseline)
-      assert.deepEqual(admission.baseline, { admitted: true, requirements: null }, 'a supported release needs no exemption')
+      assert.deepEqual(admission.baseline, {admitted: true, requirements: null}, 'a supported release needs no exemption')
       assert.equal(admission.dropped.admitted, false, 'the dropped 0.1.7 line is refused')
       assert.ok(Object.keys(admission.dropped.requirements ?? {}).length > 0, 'the refusal names its unmet requirement')
     })
@@ -264,8 +264,8 @@ describe.skipIf(reasons.length > 0)('compat matrix — real dsh sources per base
     })
 
     test("client: the command panel's coloring seam", async () => {
-      const hits = await Promise.all(baseline.client.codeHighlight.map(({ file, needle }) => staging.dshHasString(baseline.tag, needle, file)))
-      for (const [index, { needle, what }] of baseline.client.codeHighlight.entries()) assert.equal(hits[index], true, `${what} (${needle})`)
+      const hits = await Promise.all(baseline.client.codeHighlight.map(({file, needle}) => staging.dshHasString(baseline.tag, needle, file)))
+      for (const [index, {needle, what}] of baseline.client.codeHighlight.entries()) assert.equal(hits[index], true, `${what} (${needle})`)
     })
 
     test('client: the icon seams resolve on this generation (primitives.ts)', async () => {

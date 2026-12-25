@@ -1,13 +1,13 @@
-import { createElement as h, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement } from 'react'
-import { createPortal } from 'react-dom'
-import { providerModelLabelOf } from '../agentTree'
-import { makeAttachmentOpener } from '../attachmentSource'
-import { COLD_TIMELINE } from '../coldTimeline'
-import { measureDock } from '../dockMeasure'
-import { headlineOf } from '../headline'
-import { makeContentFetcher, makeHeaderFetcher, useHistoryFace } from '../historyPage'
-import { modalStoreOf, takePendingConsume } from '../modalStore'
-import { useSessionDetailWarm } from '../prefetch'
+import {createElement as h, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement} from 'react'
+import {createPortal} from 'react-dom'
+import {providerModelLabelOf} from '../agentTree'
+import {makeAttachmentOpener} from '../attachmentSource'
+import {COLD_TIMELINE} from '../coldTimeline'
+import {measureDock} from '../dockMeasure'
+import {headlineOf} from '../headline'
+import {makeContentFetcher, makeHeaderFetcher, useHistoryFace} from '../historyPage'
+import {modalStoreOf, takePendingConsume} from '../modalStore'
+import {useSessionDetailWarm} from '../prefetch'
 import {
   contextBreakdownOf,
   contextPressureOf,
@@ -23,18 +23,18 @@ import {
   type SessionStandardProps,
   type SessionsFace,
 } from '../services'
-import type { ContextSettings } from '../settings'
-import { readSkillCatalog } from '../skills'
-import { makeDeltaFetcher, useTimelineSource } from '../timelineSource'
-import { useFileOpener, usePathPreview } from '../useFileOpener'
-import type { ViewKit } from '../viewkit'
-import { makeContextBrowser } from './browser'
-import { makeCurrentComposition } from './currentComposition'
-import { makeDetailNote } from './detailNote'
-import { makeErrorBoundary } from './errorBoundary'
-import { useEscapeClose } from './escapeClose'
-import { makeLegend, makeStackedBar } from './stackedBar'
-import { useConversationSurface } from './useConversationSurface'
+import type {ContextSettings} from '../settings'
+import {readSkillCatalog} from '../skills'
+import {makeDeltaFetcher, useTimelineSource} from '../timelineSource'
+import {useFileOpener, usePathPreview} from '../useFileOpener'
+import type {ViewKit} from '../viewkit'
+import {makeContextBrowser} from './browser'
+import {makeCurrentComposition} from './currentComposition'
+import {makeDetailNote} from './detailNote'
+import {makeErrorBoundary} from './errorBoundary'
+import {useEscapeClose} from './escapeClose'
+import {makeLegend, makeStackedBar} from './stackedBar'
+import {useConversationSurface} from './useConversationSurface'
 
 export interface ContextModalProps extends SessionStandardProps {
   useContextModal?: (sel: (open: boolean) => boolean) => boolean
@@ -46,7 +46,7 @@ type ModalSeat = NonNullable<ContextModalProps['useContextModal']>
 const NO_MODAL: ModalSeat = () => false
 
 export function makeContextModal(ctx: ClientCtx, kit: ViewKit, settings: ContextSettings): (props: ContextModalProps) => ReactElement | null {
-  const { t } = kit
+  const {t} = kit
   const StackedBar = makeStackedBar(kit)
   const Legend = makeLegend(kit)
   const CurrentComposition = makeCurrentComposition(kit, StackedBar, Legend)
@@ -76,7 +76,7 @@ export function makeContextModal(ctx: ClientCtx, kit: ViewKit, settings: Context
     const headers = projectionOf(props, 'contextHeaders', headersOf)
     const convNodes = conversationNodesOf(props)
     const [hoverCat, setHoverCat] = useState<string | null>(null)
-    const [dock, setDock] = useState({ left: 0, right: 0 })
+    const [dock, setDock] = useState({left: 0, right: 0})
     const backdropRef = useRef<HTMLDivElement | null>(null)
     const surfaceRef = useRef<HTMLSpanElement | null>(null)
     useConversationSurface(surfaceRef, 'modal')
@@ -98,7 +98,7 @@ export function makeContextModal(ctx: ClientCtx, kit: ViewKit, settings: Context
       const sessions = ctx.get('sessions') as SessionsFace | undefined
       if (guard === undefined || sessions === undefined) return
       const scope = sessions.scope(sessionId)
-      if (scope !== undefined) scope.bail(scope, 'slash/input-consume-token', { guard })
+      if (scope !== undefined) scope.bail(scope, 'slash/input-consume-token', {guard})
     }, [ctx, sessionId])
 
     useEffect(() => {
@@ -109,13 +109,13 @@ export function makeContextModal(ctx: ClientCtx, kit: ViewKit, settings: Context
 
     useLayoutEffect(() => {
       const dock = measureDock(surfaceRef.current)
-      setDock({ left: dock.left, right: dock.right })
+      setDock({left: dock.left, right: dock.right})
       if (dock.frame === null) return
       const observer = new MutationObserver(() => {
         const next = measureDock(surfaceRef.current)
-        setDock({ left: next.left, right: next.right })
+        setDock({left: next.left, right: next.right})
       })
-      observer.observe(dock.frame, { attributes: true, attributeFilter: ['style'] })
+      observer.observe(dock.frame, {attributes: true, attributeFilter: ['style']})
       return () => {
         observer.disconnect()
       }
@@ -128,7 +128,7 @@ export function makeContextModal(ctx: ClientCtx, kit: ViewKit, settings: Context
       <>
         <span ref={surfaceRef} hidden />
         {createPortal(
-          <div ref={backdropRef} className="lc-modal-backdrop" style={{ left: dock.left, right: dock.right }} onClick={close}>
+          <div ref={backdropRef} className="lc-modal-backdrop" style={{left: dock.left, right: dock.right}} onClick={close}>
             <div
               className="lc-modal-card lc-modal-fill"
               onClick={ev => {
@@ -179,6 +179,6 @@ export function makeContextModal(ctx: ClientCtx, kit: ViewKit, settings: Context
 
   return function ContextModal(props: ContextModalProps): ReactElement | null {
     const key = `${props.warm === true ? 'warm' : 'cold'}:${seatKeyOf(props)}`
-    return h(ErrorBoundary, null, h(ContextModalGate, { ...props, key }))
+    return h(ErrorBoundary, null, h(ContextModalGate, {...props, key}))
   }
 }

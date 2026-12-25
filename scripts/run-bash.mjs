@@ -1,8 +1,8 @@
-import { execFileSync, spawn } from 'node:child_process'
-import { existsSync } from 'node:fs'
+import {execFileSync, spawn} from 'node:child_process'
+import {existsSync} from 'node:fs'
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
-import { supervise } from './proc.mjs'
+import {fileURLToPath} from 'node:url'
+import {supervise} from './proc.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const [script, ...args] = process.argv.slice(2)
@@ -15,7 +15,7 @@ if (!script) {
 function gitRoots() {
   const roots = []
   try {
-    const execPath = execFileSync('git', ['--exec-path'], { encoding: 'utf8' }).trim()
+    const execPath = execFileSync('git', ['--exec-path'], {encoding: 'utf8'}).trim()
     roots.push(path.resolve(execPath, '..', '..', '..'), path.resolve(execPath, '..', '..'))
   } catch {}
   for (const base of [process.env.ProgramFiles, process.env.ProgramW6432, process.env['ProgramFiles(x86)']]) {
@@ -43,5 +43,5 @@ if (!bash) {
 }
 
 const target = path.resolve(root, script).split(path.sep).join('/')
-const child = spawn(bash, [target, ...args], { cwd: root, stdio: 'inherit', env: process.env })
+const child = spawn(bash, [target, ...args], {cwd: root, stdio: 'inherit', env: process.env})
 supervise(child)

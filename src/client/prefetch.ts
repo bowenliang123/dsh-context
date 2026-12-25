@@ -1,7 +1,7 @@
-import { useEffect } from 'react'
-import { retentionOf } from './retention'
-import { asRecord, seatOf } from './services'
-import { detailStoreOf } from './timelineSource'
+import {useEffect} from 'react'
+import {retentionOf} from './retention'
+import {asRecord, seatOf} from './services'
+import {detailStoreOf} from './timelineSource'
 
 const WARM_DELAY_MS = 900
 
@@ -27,7 +27,7 @@ export function scheduleSessionWarm(sessionId: unknown, rev: number | null): voi
     const store = detailStoreOf(sessionId)
     if (!store.active) store.warm(target.rev)
   }, WARM_DELAY_MS)
-  pending.set(sessionId, { timer, rev })
+  pending.set(sessionId, {timer, rev})
   while (pending.size > MAX_PENDING) {
     const oldest = pending.keys().next().value as string
     const entry = pending.get(oldest) as PendingWarm

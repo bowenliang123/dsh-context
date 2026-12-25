@@ -1,13 +1,13 @@
-import { StateDot, IconPanelLeftOutlineRegular, IconRightUpOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives'
-import { type ReactElement, type ReactNode } from 'react'
-import type { FleetMessage } from '../../shared/types'
-import { fromPartyOf, previewOf, settledToneOf, type CommsAgent } from '../commsModel'
-import { settledVariantOf, type CommsRow, type FleetDelegationRow } from '../fleetDetail'
-import { fmtDateTime, fmtTime } from '../format'
-import { IconChevronDown, IconChevronUp, IconClose } from '../primitives'
-import type { ViewKit } from '../viewkit'
-import { AgentAvatar, channelStyle, roleTextOf } from './commsAgent'
-import { jsonOf, type RichKit } from './richText'
+import {StateDot, IconPanelLeftOutlineRegular, IconRightUpOutlineRegular} from '@deepseek-ai/dsh-client-ui-primitives'
+import {type ReactElement, type ReactNode} from 'react'
+import type {FleetMessage} from '../../shared/types'
+import {fromPartyOf, previewOf, settledToneOf, type CommsAgent} from '../commsModel'
+import {settledVariantOf, type CommsRow, type FleetDelegationRow} from '../fleetDetail'
+import {fmtDateTime, fmtTime} from '../format'
+import {IconChevronDown, IconChevronUp, IconClose} from '../primitives'
+import type {ViewKit} from '../viewkit'
+import {AgentAvatar, channelStyle, roleTextOf} from './commsAgent'
+import {jsonOf, type RichKit} from './richText'
 
 export interface CommsEventProps {
   row: CommsRow
@@ -40,7 +40,7 @@ interface CommsEventFrameProps {
 }
 
 function CommsEventFrame(props: CommsEventFrameProps): ReactElement {
-  const { from, to, t } = props
+  const {from, to, t} = props
   const fromRole = roleTextOf(from, t)
   const toRole = roleTextOf(to, t)
   return (
@@ -80,7 +80,7 @@ function CommsEventFrame(props: CommsEventFrameProps): ReactElement {
 }
 
 export function CommsEvent(props: CommsEventProps): ReactElement {
-  const { row, t } = props
+  const {row, t} = props
   const from = props.agentOf(fromPartyOf(row))
   const to = props.agentOf(row.to)
   const summary = row.kind === 'settled' ? (row.summary ?? row.text) : undefined
@@ -130,7 +130,7 @@ export interface DelegationEventProps {
 }
 
 export function DelegationEvent(props: DelegationEventProps): ReactElement {
-  const { delegation, t } = props
+  const {delegation, t} = props
   return (
     <CommsEventFrame
       from={props.agentOf(delegation.from)}
@@ -166,7 +166,7 @@ export interface CommsEventDetailProps {
 }
 
 export function CommsEventDetail(props: CommsEventDetailProps): ReactElement {
-  const { row, t } = props
+  const {row, t} = props
   const from = props.agentOf(fromPartyOf(row))
   const to = props.agentOf(row.to)
   const resolvedSummary = props.full?.summary ?? row.summary
@@ -190,9 +190,9 @@ export function CommsEventDetail(props: CommsEventDetailProps): ReactElement {
         <span className="lc-agents-badge">{t(`fleet.kind.${row.kind}`)}</span>
         <span className="lc-comms-detail-time">{fmtDateTime(row.time)}</span>
         <span className="lc-comms-detail-log" title={t('fleet.comms.detail.originTip')}>
-          {t('fleet.comms.detail.log', { name: to.name })}
+          {t('fleet.comms.detail.log', {name: to.name})}
         </span>
-        <span className="lc-comms-detail-seq">{t('fleet.comms.detail.seq', { n: row.seq })}</span>
+        <span className="lc-comms-detail-seq">{t('fleet.comms.detail.seq', {n: row.seq})}</span>
         <span className="lc-comms-detail-actions">
           {body === '' ? <props.rich.RichCopy text={copyText} /> : null}
           <button type="button" className="lc-inspector-btn lc-comms-detail-close" title={t('fleet.collapse')} aria-label={t('fleet.collapse')} onClick={props.onClose}>

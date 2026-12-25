@@ -1,4 +1,4 @@
-import type { HeaderEpochContent, SystemPromptNode, SystemPromptSection } from './types'
+import type {HeaderEpochContent, SystemPromptNode, SystemPromptSection} from './types'
 
 export type PromptChange = 'added' | 'updated' | 'cleared' | 'reordered' | 'removed' | 'unchanged'
 
@@ -13,7 +13,7 @@ export interface EffectiveSection {
   complete?: boolean
   rebuilt?: boolean
   opaque?: boolean
-  previous?: { seq: number; text: string; notice?: string; order: number }
+  previous?: {seq: number; text: string; notice?: string; order: number}
 }
 
 export interface PromptNotice {
@@ -56,7 +56,7 @@ function sectionText(content: HeaderEpochContent, section: SystemPromptSection):
   return textAt(content, section.contentIndex)?.trim()
 }
 
-function unassignedNotices(sections: readonly SystemPromptSection[], seq: number, blocks: readonly { text: string }[]): PromptNotice[] {
+function unassignedNotices(sections: readonly SystemPromptSection[], seq: number, blocks: readonly {text: string}[]): PromptNotice[] {
   const attributed = new Set<number>()
   for (const section of sections) {
     if (section.contentIndex !== undefined) attributed.add(section.contentIndex)
@@ -64,12 +64,12 @@ function unassignedNotices(sections: readonly SystemPromptSection[], seq: number
   }
   return blocks.flatMap((block, index) => {
     const text = block.text.trim()
-    return !attributed.has(index) && text !== '' ? [{ seq, text }] : []
+    return !attributed.has(index) && text !== '' ? [{seq, text}] : []
   })
 }
 
 function lifecycleOf(system: SystemPromptNode): Pick<EffectiveSection, 'reset' | 'complete' | 'rebuilt'> {
-  return { ...(system.reset === true ? { reset: true } : {}), ...(system.complete === true ? { complete: true } : {}), ...(system.rebuilt === true ? { rebuilt: true } : {}) }
+  return {...(system.reset === true ? {reset: true} : {}), ...(system.complete === true ? {complete: true} : {}), ...(system.rebuilt === true ? {rebuilt: true} : {})}
 }
 
 function applySystem(system: SystemPromptNode, content: HeaderEpochContent | undefined, active: Map<string, EffectiveSection>, removed: EffectiveSection[], notices?: PromptNotice[]): boolean {
@@ -82,7 +82,7 @@ function applySystem(system: SystemPromptNode, content: HeaderEpochContent | und
   if (system.sections === undefined) {
     if (content?.system === undefined) return false
     const name = `system:${system.seq}`
-    active.set(name, { name, order: Number.MAX_SAFE_INTEGER, text: content.system, seq: system.seq, change: 'added', opaque: true, ...lifecycleOf(system) })
+    active.set(name, {name, order: Number.MAX_SAFE_INTEGER, text: content.system, seq: system.seq, change: 'added', opaque: true, ...lifecycleOf(system)})
     return true
   }
   if (content?.systemBlocks === undefined) return false
@@ -110,9 +110,9 @@ function applySystem(system: SystemPromptNode, content: HeaderEpochContent | und
               : previous.order !== order
                 ? 'reordered'
                 : 'unchanged',
-      ...(notice === undefined ? {} : { notice }),
+      ...(notice === undefined ? {} : {notice}),
       ...lifecycleOf(system),
-      ...(previous === undefined ? {} : { previous: { seq: previous.seq, text: previous.text, order: previous.order, ...(previous.notice === undefined ? {} : { notice: previous.notice }) } }),
+      ...(previous === undefined ? {} : {previous: {seq: previous.seq, text: previous.text, order: previous.order, ...(previous.notice === undefined ? {} : {notice: previous.notice})}}),
     }
     if (section.state === 'retired') {
       active.delete(section.name)
@@ -141,7 +141,7 @@ export function effectivePromptOf(systems: readonly SystemPromptNode[], contents
         seq: system.seq,
         change: 'removed',
         opaque: true,
-        previous: { seq: system.seq, text: content.system as string, order: Number.MAX_SAFE_INTEGER },
+        previous: {seq: system.seq, text: content.system as string, order: Number.MAX_SAFE_INTEGER},
       })
       continue
     }
@@ -158,12 +158,12 @@ export function effectivePromptOf(systems: readonly SystemPromptNode[], contents
         text: '',
         seq: system.seq,
         change: 'removed',
-        previous: { seq: system.seq, text, order: section.order ?? Number.MAX_SAFE_INTEGER },
+        previous: {seq: system.seq, text, order: section.order ?? Number.MAX_SAFE_INTEGER},
       })
     }
   }
   const blocks = [...active.values()].sort(compareSections)
-  return { blocks, removed, notices, total: blocks.length }
+  return {blocks, removed, notices, total: blocks.length}
 }
 
 export function changedPromptOf(prompt: EffectivePrompt, rows: readonly SystemPromptNode[], removedSystems: readonly SystemPromptNode[] = []): EffectivePrompt {

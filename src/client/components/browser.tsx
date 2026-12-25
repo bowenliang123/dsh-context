@@ -1,14 +1,14 @@
-import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactElement, type ReactNode } from 'react'
-import { UNKNOWN_TOOL_SOURCE, type Category, type HeaderRecord, type HeaderTool, type RequestRecord, type SkillInfo, type SurfaceNode, type SystemPromptNode } from '../../shared/types'
-import { CATS, CAT_COLOR, partsOf } from '../categories'
-import { dnaBaseLabel, dnaOf, type DnaItem } from '../dna'
-import { IconBrowse } from '../primitives'
-import { revealRowInCard } from '../revealScroll'
-import { conversationBySeqOf } from '../services'
-import type { ContextSettings, DefaultDeltaBase, DefaultToolSort } from '../settings'
-import { isSkillCatalogNode, skillCatalogIndexOf, type CatalogDescriptionIndex } from '../skillView'
-import type { ViewKit } from '../viewkit'
-import { makeAttachmentSection } from './attachments'
+import {useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactElement, type ReactNode} from 'react'
+import {UNKNOWN_TOOL_SOURCE, type Category, type HeaderRecord, type HeaderTool, type RequestRecord, type SkillInfo, type SurfaceNode, type SystemPromptNode} from '../../shared/types'
+import {CATS, CAT_COLOR, partsOf} from '../categories'
+import {dnaBaseLabel, dnaOf, type DnaItem} from '../dna'
+import {IconBrowse} from '../primitives'
+import {revealRowInCard} from '../revealScroll'
+import {conversationBySeqOf} from '../services'
+import type {ContextSettings, DefaultDeltaBase, DefaultToolSort} from '../settings'
+import {isSkillCatalogNode, skillCatalogIndexOf, type CatalogDescriptionIndex} from '../skillView'
+import type {ViewKit} from '../viewkit'
+import {makeAttachmentSection} from './attachments'
 import {
   DNA_MIN_BAND,
   baseRequestOf,
@@ -23,47 +23,47 @@ import {
   systemRowsOf,
   type StepPickOption,
 } from './browserHelpers'
-import { NodeContent, byCatOf, conversationLacksDetail, conversationMergeOf, msgKindsOf, type RowKind } from './browserNodes'
-import { catNodesModelOf, catToolsModelOf, flatNodesModelOf, makeNodeRowOf, type NodeRow } from './browserRows'
-import { rowsBlock } from './browserRowsBlock'
-import { makeSkillDetails } from './browserSkill'
-import { makeSystemText, systemRowsElement } from './browserSystem'
-import { schemaTextOf, RowToolbar, ToolSchema, type DetailLabels } from './browserToolCard'
-import { assembleCached } from './derivedCache'
-import { makeDetailNote } from './detailNote'
-import { fetchMissNote, useFetchOnMiss } from './fetchOnMiss'
-import { makeNodeText } from './nodes'
-import { makeRichText } from './richText'
-import type { StackedBarProps } from './stackedBar'
-import { turnStepsOf } from './timelineModel'
-import { useFetchManyOnMiss } from './useFetchManyOnMiss'
-import { useSurfaceWindow, type SurfaceWindow } from './useRowWindow'
-export type { CatFocus } from './browserHelpers'
-export { stepStampOf } from './browserHelpers'
-import { incrementHas, incrementOf, type IncrementCat } from '../../shared/increment'
-import type { MapBlock } from '../treemap'
-import { StepPick } from './browserPick'
-import type { ContextBrowserProps } from './browserProps'
-import { MapIcon, makeBrowserTreemap } from './browserTreemap'
-import { useBrowserDelta } from './useBrowserDelta'
-import { useLinkedToggle } from './useLinkedToggle'
-export type { ContextBrowserProps } from './browserProps'
+import {NodeContent, byCatOf, conversationLacksDetail, conversationMergeOf, msgKindsOf, type RowKind} from './browserNodes'
+import {catNodesModelOf, catToolsModelOf, flatNodesModelOf, makeNodeRowOf, type NodeRow} from './browserRows'
+import {rowsBlock} from './browserRowsBlock'
+import {makeSkillDetails} from './browserSkill'
+import {makeSystemText, systemRowsElement} from './browserSystem'
+import {schemaTextOf, RowToolbar, ToolSchema, type DetailLabels} from './browserToolCard'
+import {assembleCached} from './derivedCache'
+import {makeDetailNote} from './detailNote'
+import {fetchMissNote, useFetchOnMiss} from './fetchOnMiss'
+import {makeNodeText} from './nodes'
+import {makeRichText} from './richText'
+import type {StackedBarProps} from './stackedBar'
+import {turnStepsOf} from './timelineModel'
+import {useFetchManyOnMiss} from './useFetchManyOnMiss'
+import {useSurfaceWindow, type SurfaceWindow} from './useRowWindow'
+export type {CatFocus} from './browserHelpers'
+export {stepStampOf} from './browserHelpers'
+import {incrementHas, incrementOf, type IncrementCat} from '../../shared/increment'
+import type {MapBlock} from '../treemap'
+import {StepPick} from './browserPick'
+import type {ContextBrowserProps} from './browserProps'
+import {MapIcon, makeBrowserTreemap} from './browserTreemap'
+import {useBrowserDelta} from './useBrowserDelta'
+import {useLinkedToggle} from './useLinkedToggle'
+export type {ContextBrowserProps} from './browserProps'
 
 const NO_CATALOG_INDEX: CatalogDescriptionIndex = new Map()
 
 export function makeContextBrowser(kit: ViewKit, StackedBar: (props: StackedBarProps) => ReactElement, settings: ContextSettings): (props: ContextBrowserProps) => ReactElement {
-  const { t, fmt, fmtTime, catLabel } = kit
+  const {t, fmt, fmtTime, catLabel} = kit
   const DetailNote = makeDetailNote(kit)
   const BrowserTreemap = makeBrowserTreemap(kit)
   const nodeText = makeNodeText(kit)
   const rich = makeRichText(kit)
-  const { SkillBody, SkillCatalogBody } = makeSkillDetails(kit, rich)
+  const {SkillBody, SkillCatalogBody} = makeSkillDetails(kit, rich)
   const AttachmentSection = makeAttachmentSection(kit)
-  const lineLabel = (n: number): string => t(n === 1 ? 'block.line' : 'block.lines', { n })
-  const systemText = makeSystemText({ t, catLabel, rich, lines: lineLabel })
+  const lineLabel = (n: number): string => t(n === 1 ? 'block.line' : 'block.lines', {n})
+  const systemText = makeSystemText({t, catLabel, rich, lines: lineLabel})
 
   return function ContextBrowser(props: ContextBrowserProps): ReactElement {
-    const { data, headers } = props
+    const {data, headers} = props
     const [sel, setSel] = useState<'live' | number>('live')
     const [openCat, setOpenCat] = useState<string | null>(null)
     const [openElem, setOpenElem] = useState<string | null>(null)
@@ -200,20 +200,20 @@ export function makeContextBrowser(kit: ViewKit, StackedBar: (props: StackedBarP
           newestSeq = n.seq
         }
       if (newest === null) return null
-      const nextTurn = { turn: lastTurn + 1, step: 1 }
+      const nextTurn = {turn: lastTurn + 1, step: 1}
       if (newest.cat === 'user') return nextTurn
       if (!hasReq) return null
       if (newest.cat === 'assistant' && !msgKindsOf(newest, bySeq.get(newest.seq)).tool) return nextTurn
-      return { turn: lastTurn, step: lastStep + 1 }
+      return {turn: lastTurn, step: lastStep + 1}
     }, [requests, data.nodes, bySeq])
     const hoverReq = props.previewSeq !== null && props.previewSeq !== undefined ? (requests.find(r => r.seq === props.previewSeq) ?? null) : null
     const req = hoverReq ?? (sel === 'live' ? null : (requests.find(r => r.seq === sel) ?? null))
     const actual = req ?? requests.reduce<RequestRecord | null>((a, r) => (a === null || r.seq > a.seq ? r : a), null)
     const seq = req !== null ? req.seq : null
     const pickOption = useMemo(() => {
-      const live: StepPickOption = { value: 'live', label: t('browser.live') }
-      const optionOf = (r: RequestRecord): StepPickOption => ({ value: String(r.seq), label: t('browser.pickStep', { t: r.turn ?? 0, s: r.step ?? 0 }) })
-      return { live, optionOf }
+      const live: StepPickOption = {value: 'live', label: t('browser.live')}
+      const optionOf = (r: RequestRecord): StepPickOption => ({value: String(r.seq), label: t('browser.pickStep', {t: r.turn ?? 0, s: r.step ?? 0})})
+      return {live, optionOf}
     }, [t, props.locale])
     const pickOptions = useMemo(() => stepPickOptionsOf(requests, sel, seq, pickOption.live, pickOption.optionOf), [requests, pickOption, sel, seq])
     const pickSearch = useMemo(() => (query: string) => stepPickMatchesOf(requests, query, pickOption.live, pickOption.optionOf), [requests, pickOption])
@@ -226,7 +226,7 @@ export function makeContextBrowser(kit: ViewKit, StackedBar: (props: StackedBarP
     const localView = useMemo(() => assembleCached(data, headers, seq), [data, headers, seq])
     const prevView = useMemo(() => (refReq !== null ? assembleCached(data, headers, refReq.seq) : null), [data, headers, refReq])
     const localDiff = useMemo(() => incrementOf(localView, prevView), [localView, prevView])
-    const deltaRead = useBrowserDelta({ fetchDelta, seq, baseSeq, session: props.session, revision: data.detailRev ?? 0, localView, prevView, localDiff })
+    const deltaRead = useBrowserDelta({fetchDelta, seq, baseSeq, session: props.session, revision: data.detailRev ?? 0, localView, prevView, localDiff})
     const view = deltaRead.view ?? localView
     const byCat = useMemo(() => byCatOf(view), [view])
     const diff = deltaRead.diff
@@ -234,7 +234,7 @@ export function makeContextBrowser(kit: ViewKit, StackedBar: (props: StackedBarP
     const badges = hasBase ? diff : null
     const approximate = deltaRead.approximate
     const deltaPending = deltaRead.pending
-    const shownView = inc !== null ? { ...view, system: inc.system, systems: inc.systems, header: inc.header, nodes: inc.nodes } : view
+    const shownView = inc !== null ? {...view, system: inc.system, systems: inc.systems, header: inc.header, nodes: inc.nodes} : view
     const shownByCat = inc !== null ? inc.byCat : byCat
 
     const toolsElemOpen = (): boolean => openElem === 'tools' || (openElem?.startsWith('tool:') ?? false)
@@ -280,7 +280,7 @@ export function makeContextBrowser(kit: ViewKit, StackedBar: (props: StackedBarP
       return names
     }, [view.nodes])
     const nodeRowOf = useMemo(() => makeNodeRowOf(kit, nodeText, bySeq, openElem, workspace), [kit, nodeText, bySeq, openElem, workspace])
-    const flatModel = useMemo(() => (dna ? flatNodesModelOf(view.nodes, rowQuery, inc !== null ? inc.seqs : null, nodeRowOf) : { entries: [], tokens: 0 }), [dna, inc, nodeRowOf, rowQuery, view])
+    const flatModel = useMemo(() => (dna ? flatNodesModelOf(view.nodes, rowQuery, inc !== null ? inc.seqs : null, nodeRowOf) : {entries: [], tokens: 0}), [dna, inc, nodeRowOf, rowQuery, view])
     const flatKeyOf = useCallback((index: number): string => `n${String(flatModel.entries[index].r.n.seq)}`, [flatModel])
     const flatScope = useSurfaceWindow(scrollRef, {
       count: flatModel.entries.length,
@@ -314,13 +314,13 @@ export function makeContextBrowser(kit: ViewKit, StackedBar: (props: StackedBarP
         const header = shownView.header
         const content = header === null ? undefined : headerContent.get(header.seq)
         const tokens = inc !== null ? inc.tokens.tools : breakdown.tools
-        return { kind: 'tools' as const, tools: catToolsModelOf(header?.tools ?? [], content, rowQuery, toolSort, toolHitsOf, tokens, schemaTextOf) }
+        return {kind: 'tools' as const, tools: catToolsModelOf(header?.tools ?? [], content, rowQuery, toolSort, toolHitsOf, tokens, schemaTextOf)}
       }
       if (dna) return null
       const c = openCat as Category
       const nodes = shownByCat[c] ?? []
       const tokens = inc !== null ? inc.tokens[c] : breakdown[c] || 0
-      return { kind: 'nodes' as const, nodes: catNodesModelOf(nodes, c, rowQuery, rowKind, nodeRowOf, tokens) }
+      return {kind: 'nodes' as const, nodes: catNodesModelOf(nodes, c, rowQuery, rowKind, nodeRowOf, tokens)}
     }, [breakdown, byCat, dna, headerContent, inc, nodeRowOf, openCat, rowKind, rowQuery, toolSort, view])
     const catKeyOf = useCallback(
       (index: number): string => {
@@ -352,7 +352,7 @@ export function makeContextBrowser(kit: ViewKit, StackedBar: (props: StackedBarP
     }
     const dnaItems = dna ? dnaOf(view).filter(it => inc === null || incrementHas(inc, it.key)) : null
     const dnaByKey = new Map(dnaItems?.map(it => [it.key, it] as const) ?? [])
-    const dnaParts = dnaItems?.map(it => ({ key: it.key, color: CAT_COLOR[it.cat], value: it.tokens, label: dnaLabel(it), group: it.cat })) ?? null
+    const dnaParts = dnaItems?.map(it => ({key: it.key, color: CAT_COLOR[it.cat], value: it.tokens, label: dnaLabel(it), group: it.cat})) ?? null
     const liveDnaKey = dnaKey !== null && dnaByKey.has(dnaKey) ? dnaKey : null
     const rowDnaLive =
       dna && rowDnaKey !== null && (rowDnaKey === 'tools' ? shownView.header !== null : rowDnaKey === 'system' ? shownView.system !== null : dnaByKey.has(rowDnaKey)) ? rowDnaKey : null
@@ -444,8 +444,8 @@ export function makeContextBrowser(kit: ViewKit, StackedBar: (props: StackedBarP
       body: ReactNode,
       err = false,
       trailing: ReactNode = null,
-      stamp: { turn: number; step: number; pending: boolean } | null = null,
-      opts?: { open?: boolean; onHover?: (over: boolean) => void; tabIndex?: number; rowRef?: (el: HTMLElement | null) => void },
+      stamp: {turn: number; step: number; pending: boolean} | null = null,
+      opts?: {open?: boolean; onHover?: (over: boolean) => void; tabIndex?: number; rowRef?: (el: HTMLElement | null) => void},
     ) => {
       const open = opts?.open ?? openElem === key
       const hover = opts?.onHover
@@ -458,7 +458,7 @@ export function makeContextBrowser(kit: ViewKit, StackedBar: (props: StackedBarP
             className="lc-br-elem-row hover:bg-(--dsw-alias-interactive-bg-hover)"
             tabIndex={opts?.tabIndex}
             aria-expanded={open}
-            {...(open ? { 'aria-controls': bodyId } : {})}
+            {...(open ? {'aria-controls': bodyId} : {})}
             onMouseEnter={
               hover !== undefined
                 ? () => {
@@ -487,9 +487,9 @@ export function makeContextBrowser(kit: ViewKit, StackedBar: (props: StackedBarP
             {stamp !== null || time !== undefined ? (
               <span
                 className={`lc-br-time${stamp !== null && stamp.pending ? ' lc-br-time-pending' : ''}`}
-                title={stamp !== null ? t(stamp.pending ? 'browser.stepPendingTip' : 'browser.stepAtTip', { t: stamp.turn, s: stamp.step }) : undefined}
+                title={stamp !== null ? t(stamp.pending ? 'browser.stepPendingTip' : 'browser.stepAtTip', {t: stamp.turn, s: stamp.step}) : undefined}
               >
-                {stamp !== null ? t('browser.stepAt', { t: stamp.turn, s: stamp.step }) : ''}
+                {stamp !== null ? t('browser.stepAt', {t: stamp.turn, s: stamp.step}) : ''}
                 {stamp !== null && time !== undefined ? ' · ' : ''}
                 {time !== undefined ? fmtTime(time) : ''}
               </span>
@@ -505,11 +505,11 @@ export function makeContextBrowser(kit: ViewKit, StackedBar: (props: StackedBarP
       )
     }
 
-    const stampFor = (itemSeq: number): { turn: number; step: number; pending: boolean } | null => {
+    const stampFor = (itemSeq: number): {turn: number; step: number; pending: boolean} | null => {
       const confirmed = stampOf(itemSeq)
-      if (confirmed !== null) return { ...confirmed, pending: false }
+      if (confirmed !== null) return {...confirmed, pending: false}
       if (!view.live || pendingStamp === null) return null
-      return { ...pendingStamp, pending: true }
+      return {...pendingStamp, pending: true}
     }
 
     const rowTagNode = (tag: string | null, names: readonly string[] | null): ReactNode => {
@@ -535,18 +535,18 @@ export function makeContextBrowser(kit: ViewKit, StackedBar: (props: StackedBarP
       callState: (err: boolean, exit: number | null) => (
         <span className={`lc-ts-call-state ${err ? 'lc-ts-call-err' : 'lc-ts-call-ok'}`}>
           <i />
-          {err ? t('call.fail') + (exit !== null ? ` · ${t('call.exit', { n: exit })}` : '') : t('call.ok')}
+          {err ? t('call.fail') + (exit !== null ? ` · ${t('call.exit', {n: exit})}` : '') : t('call.ok')}
         </span>
       ),
     }
 
-    const messageRow = (r: NodeRow, tag: ReactNode, onHover?: (over: boolean) => void, opts?: { tabIndex?: number; rowRef?: (el: HTMLElement | null) => void }): ReactElement => {
+    const messageRow = (r: NodeRow, tag: ReactNode, onHover?: (over: boolean) => void, opts?: {tabIndex?: number; rowRef?: (el: HTMLElement | null) => void}): ReactElement => {
       const hint = r.conv === undefined || (conversationLacksDetail(r.conv) && !miss.values.has(r.n.seq)) ? missNote : t('browser.noContent')
       const skillName = r.n.skill
       const skillInfo = skillName === undefined ? undefined : skillCatalog?.get(skillName)
       const body =
         r.n.cat !== 'skill' ? (
-          <NodeContent node={r.n} conv={r.conv} rich={rich} att={{ Section: AttachmentSection, load: props.loadImage, open: props.openAttachment }} labels={detailLabels} hint={hint} />
+          <NodeContent node={r.n} conv={r.conv} rich={rich} att={{Section: AttachmentSection, load: props.loadImage, open: props.openAttachment}} labels={detailLabels} hint={hint} />
         ) : isSkillCatalogNode(r.n) ? (
           <SkillCatalogBody node={r.n} conv={r.conv} loaded={loadedSkillNames} hint={hint} />
         ) : (
@@ -561,7 +561,7 @@ export function makeContextBrowser(kit: ViewKit, StackedBar: (props: StackedBarP
             hint={hint}
           />
         )
-      return elemRow(`n${r.n.seq}`, tag, r.preview, r.n.tokens, r.n.time, body, r.rowErr, null, stampFor(r.n.seq), { onHover, tabIndex: opts?.tabIndex, rowRef: opts?.rowRef })
+      return elemRow(`n${r.n.seq}`, tag, r.preview, r.n.tokens, r.n.time, body, r.rowErr, null, stampFor(r.n.seq), {onHover, tabIndex: opts?.tabIndex, rowRef: opts?.rowRef})
     }
 
     const catBody = (c: string): ReactNode => {
@@ -578,7 +578,7 @@ export function makeContextBrowser(kit: ViewKit, StackedBar: (props: StackedBarP
             systemRows.length === 0 && inc !== null ? (
               headerNote
             ) : inc === null && systemRows.length > 1 ? (
-              <div className="lc-br-note">{t('browser.systemVersionsNote', { n: systemRows.length })}</div>
+              <div className="lc-br-note">{t('browser.systemVersionsNote', {n: systemRows.length})}</div>
             ) : null,
           chip: catChip('system'),
           elemRow,
@@ -592,7 +592,7 @@ export function makeContextBrowser(kit: ViewKit, StackedBar: (props: StackedBarP
       if (c === 'tools') {
         const header = shownView.header
         if (header === null) return <div className="lc-br-note">{t(headers === null ? 'browser.noHeader' : 'browser.noEpoch')}</div>
-        const labels = { desc: t('tool.desc'), title: t('tool.params'), empty: t('tool.paramsEmpty'), show: t('tool.jsonToggle'), hide: t('tool.jsonHide') }
+        const labels = {desc: t('tool.desc'), title: t('tool.params'), empty: t('tool.paramsEmpty'), show: t('tool.jsonToggle'), hide: t('tool.jsonHide')}
         const content = headerContent.get(header.seq)
         const epochStamp = stampFor(header.seq)
         const model = catModel?.kind === 'tools' ? catModel.tools : null
@@ -649,7 +649,7 @@ export function makeContextBrowser(kit: ViewKit, StackedBar: (props: StackedBarP
                   <span className="lc-br-hits" title={t('tool.hitsTip')}>{`×${fmt(toolHitsOf(tool))}`}</span>
                 </>
               )
-              return elemRow(key, null, tool.name, tool.tokens, undefined, toolBody(tool), false, trailing, epochStamp, { tabIndex: catScope.tabIndexFor(key), rowRef: catScope.measure(key) })
+              return elemRow(key, null, tool.name, tool.tokens, undefined, toolBody(tool), false, trailing, epochStamp, {tabIndex: catScope.tabIndexFor(key), rowRef: catScope.measure(key)})
             })}
           </div>
         )
@@ -663,7 +663,7 @@ export function makeContextBrowser(kit: ViewKit, StackedBar: (props: StackedBarP
         ) : (
           <RowToolbar value={rowQuery} placeholder={t(`browser.search.${c}`)} clearLabel={t('field.clear')} count={shown.length} tokens={model.shownTokens} onChange={setRowQuery}>
             <span className="lc-gran" role="group" title={t('browser.kindTip')}>
-              {model.kindCounts.map(({ k, n }) => (
+              {model.kindCounts.map(({k, n}) => (
                 <button
                   key={k}
                   type="button"
@@ -693,21 +693,21 @@ export function makeContextBrowser(kit: ViewKit, StackedBar: (props: StackedBarP
           {rowctl}
           {rowsBlock(keys, catScope.onKeyDown, setCatRowsEl, catScope, (key, index) => {
             const row = shown[index]
-            return messageRow(row, rowTagNode(row.tag, row.tagNames), undefined, { tabIndex: catScope.tabIndexFor(key), rowRef: catScope.measure(key) })
+            return messageRow(row, rowTagNode(row.tag, row.tagNames), undefined, {tabIndex: catScope.tabIndexFor(key), rowRef: catScope.measure(key)})
           })}
         </div>
       )
     }
 
     const catChip = (cat: Category | 'system' | 'tools'): ReactElement => (
-      <span className="lc-br-tag" style={{ background: `color-mix(in srgb, ${CAT_COLOR[cat]} 14%, transparent)`, borderColor: `color-mix(in srgb, ${CAT_COLOR[cat]} 45%, transparent)` }}>
+      <span className="lc-br-tag" style={{background: `color-mix(in srgb, ${CAT_COLOR[cat]} 14%, transparent)`, borderColor: `color-mix(in srgb, ${CAT_COLOR[cat]} 45%, transparent)`}}>
         {catLabel(cat)}
       </span>
     )
 
     const toolsGroupRow = (header: HeaderRecord): ReactElement => {
       const open = toolsElemOpen()
-      return elemRow('tools', catChip('tools'), t('browser.items', { n: header.tools.length }), catTokensOf('tools'), undefined, catBody('tools'), false, null, stampFor(header.seq), {
+      return elemRow('tools', catChip('tools'), t('browser.items', {n: header.tools.length}), catTokensOf('tools'), undefined, catBody('tools'), false, null, stampFor(header.seq), {
         open,
         onHover: over => {
           setRowDnaKey(over ? 'tools' : null)
@@ -757,7 +757,7 @@ export function makeContextBrowser(kit: ViewKit, StackedBar: (props: StackedBarP
       <RowToolbar value={rowQuery} placeholder={t('browser.search.flat')} clearLabel={t('field.clear')} count={flatCount} tokens={flatTokens} onChange={setRowQuery} />
     )
     const pctBase = inc !== null ? inc.total : total
-    const pickSearchConfig = { filter: pickSearch, placeholder: t('browser.pick.search'), emptyLabel: t('browser.pick.empty'), clearLabel: t('field.clear') }
+    const pickSearchConfig = {filter: pickSearch, placeholder: t('browser.pick.search'), emptyLabel: t('browser.pick.empty'), clearLabel: t('field.clear')}
 
     return (
       <div className="lc-card lc-br" ref={rootRef}>
@@ -831,10 +831,10 @@ export function makeContextBrowser(kit: ViewKit, StackedBar: (props: StackedBarP
           <div className={`lc-br-bar${dna ? ' lc-br-bar-dna' : ''}`}>
             <div className="lc-br-bar-main">
               <div className="lc-br-meta">
-                <b>{req !== null ? t('detail.step', { t: req.turn ?? 0, s: req.step ?? 0, n: stepsOf(req.turn) }) : t('browser.liveNow')}</b>
+                <b>{req !== null ? t('detail.step', {t: req.turn ?? 0, s: req.step ?? 0, n: stepsOf(req.turn)}) : t('browser.liveNow')}</b>
                 {req !== null ? <span>{fmtTime(req.time)}</span> : null}
-                <span className="lc-est">{inc !== null ? t('browser.addedOfTotal', { a: fmt(inc.total), n: fmt(total) }) : t('detail.estTotal', { n: fmt(total) })}</span>
-                {actual !== null && actual.prompt !== undefined ? <span>{t('detail.actual', { n: fmt(actual.prompt) })}</span> : null}
+                <span className="lc-est">{inc !== null ? t('browser.addedOfTotal', {a: fmt(inc.total), n: fmt(total)}) : t('detail.estTotal', {n: fmt(total)})}</span>
+                {actual !== null && actual.prompt !== undefined ? <span>{t('detail.actual', {n: fmt(actual.prompt)})}</span> : null}
                 <span className="lc-br-pending" role="status" aria-label={deltaPending ? t('browser.deltaPending') : undefined} title={deltaPending ? t('browser.deltaPending') : undefined}>
                   {deltaPending ? '…' : ''}
                 </span>
@@ -864,7 +864,7 @@ export function makeContextBrowser(kit: ViewKit, StackedBar: (props: StackedBarP
             </button>
           </div>
 
-          {view.missingLive > 0 ? <div className="lc-br-note">{t('browser.missingLive', { n: view.missingLive })}</div> : null}
+          {view.missingLive > 0 ? <div className="lc-br-note">{t('browser.missingLive', {n: view.missingLive})}</div> : null}
           {approximate ? <div className="lc-br-note">{t('browser.approx')}</div> : null}
           {props.detailState === 'loading' ? <DetailNote state="loading" className="lc-br-note" /> : null}
           {props.detailState === 'failed' && props.onDetailRetry !== undefined ? <DetailNote state="failed" onRetry={props.onDetailRetry} className="lc-br-note" /> : null}
@@ -888,8 +888,8 @@ export function makeContextBrowser(kit: ViewKit, StackedBar: (props: StackedBarP
         <div className="lc-br-scroll" ref={scrollRef} aria-busy={deltaPending || undefined}>
           {dna ? (
             <div className="lc-br-flat" onKeyDown={flatScope.onKeyDown}>
-              {flatScope.topPad > 0 ? <div className="lc-row-pad" style={{ height: flatScope.topPad }} aria-hidden="true" /> : null}
-              {flatModel.entries.slice(flatScope.from, flatScope.to + 1).map(({ r, pos }) => {
+              {flatScope.topPad > 0 ? <div className="lc-row-pad" style={{height: flatScope.topPad}} aria-hidden="true" /> : null}
+              {flatModel.entries.slice(flatScope.from, flatScope.to + 1).map(({r, pos}) => {
                 const key = `n${String(r.n.seq)}`
                 return messageRow(
                   r,
@@ -901,10 +901,10 @@ export function makeContextBrowser(kit: ViewKit, StackedBar: (props: StackedBarP
                   over => {
                     setRowDnaKey(over ? `n${String(r.n.seq)}` : null)
                   },
-                  { tabIndex: flatScope.tabIndexFor(key), rowRef: flatScope.measure(key) },
+                  {tabIndex: flatScope.tabIndexFor(key), rowRef: flatScope.measure(key)},
                 )
               })}
-              {flatScope.bottomPad > 0 ? <div className="lc-row-pad" style={{ height: flatScope.bottomPad }} aria-hidden="true" /> : null}
+              {flatScope.bottomPad > 0 ? <div className="lc-row-pad" style={{height: flatScope.bottomPad}} aria-hidden="true" /> : null}
               {flatTail}
               {flatCount === 0 ? <div className="lc-br-note">{inc !== null && flatQ === '' && inc.items === 0 ? t('browser.noAdded') : t('browser.rowNoMatch')}</div> : null}
             </div>
@@ -920,7 +920,7 @@ export function makeContextBrowser(kit: ViewKit, StackedBar: (props: StackedBarP
                 const openable = count > 0 || headerlessOpenable(c.key)
                 const open = openCat === c.key && openable
                 return (
-                  <div key={c.key} className={`lc-br-cat${openable ? '' : ' lc-br-cat-empty'}`} style={{ '--lc-cat-hue': c.color } as CSSProperties}>
+                  <div key={c.key} className={`lc-br-cat${openable ? '' : ' lc-br-cat-empty'}`} style={{'--lc-cat-hue': c.color} as CSSProperties}>
                     <button
                       type="button"
                       className={`lc-br-cat-row hover:bg-(--dsw-alias-interactive-bg-hover)${open ? ' lc-br-cat-open' : ''}${
@@ -941,16 +941,16 @@ export function makeContextBrowser(kit: ViewKit, StackedBar: (props: StackedBarP
                           : undefined
                       }
                       aria-expanded={open}
-                      {...(open ? { 'aria-controls': catBodyIdOf(c.key) } : {})}
+                      {...(open ? {'aria-controls': catBodyIdOf(c.key)} : {})}
                       onClick={() => {
                         toggleCat(c.key)
                       }}
                     >
                       <span className={`lc-br-chev${open ? ' lc-br-chev-on' : ''}`} />
-                      <i style={{ background: c.color }} />
+                      <i style={{background: c.color}} />
                       <span className="lc-br-cat-label">{catLabel(c.key)}</span>
                       <span className="lc-br-count-grp">
-                        <span className="lc-br-cat-count">{t('browser.items', { n: count })}</span>
+                        <span className="lc-br-cat-count">{t('browser.items', {n: count})}</span>
                         {countUp > 0 ? <span className="lc-br-delta lc-br-delta-up">{`+${countUp}`}</span> : null}
                         {countDown > 0 ? <span className="lc-br-delta lc-br-delta-down">{`-${countDown}`}</span> : null}
                       </span>

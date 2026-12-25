@@ -1,18 +1,15 @@
-import { useState, type ReactElement } from 'react'
-import type { TokenPartTotal } from '../overview'
-import { IconDatabase } from '../primitives'
-import type { ViewKit } from '../viewkit'
-import type { DonutProps } from './donut'
-import { SkeletonRows } from './skeleton'
-import { SliceList } from './sliceList'
-import { tokenRowsOf } from './tokenRows'
+import {useState, type ReactElement} from 'react'
+import type {TokenPartTotal} from '../overview'
+import {IconDatabase} from '../primitives'
+import type {ViewKit} from '../viewkit'
+import type {DonutProps} from './donut'
+import {SkeletonRows} from './skeleton'
+import {SliceList} from './sliceList'
+import {tokenRowsOf} from './tokenRows'
 
-export function makeOverviewTokens(
-  kit: ViewKit,
-  Donut: (props: DonutProps) => ReactElement,
-): (props: { tokens: { parts: TokenPartTotal[]; total: number } | null; pending?: boolean }) => ReactElement {
-  const { t, fmt } = kit
-  return function OverviewTokens(props: { tokens: { parts: TokenPartTotal[]; total: number } | null; pending?: boolean }): ReactElement {
+export function makeOverviewTokens(kit: ViewKit, Donut: (props: DonutProps) => ReactElement): (props: {tokens: {parts: TokenPartTotal[]; total: number} | null; pending?: boolean}) => ReactElement {
+  const {t, fmt} = kit
+  return function OverviewTokens(props: {tokens: {parts: TokenPartTotal[]; total: number} | null; pending?: boolean}): ReactElement {
     const [hoverKey, setHoverKey] = useState<string | null>(null)
     const tokens = props.tokens
     const total = tokens?.total ?? 0
@@ -38,7 +35,7 @@ export function makeOverviewTokens(
         ) : (
           <div className="lc-donut-row flex items-center justify-start gap-3 min-w-0 @max-[320px]/lc-card:gap-2 @max-[240px]/lc-card:flex-wrap">
             <Donut
-              segments={shown.map(p => ({ key: p.key, color: p.color, value: p.value }))}
+              segments={shown.map(p => ({key: p.key, color: p.color, value: p.value}))}
               size={96}
               centerTop={fmt(total)}
               centerSub={t('tokens.total')}

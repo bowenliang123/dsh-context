@@ -1,8 +1,8 @@
-import type { Dispatch, ReactElement, SetStateAction } from 'react'
-import type { Translate } from '../i18n'
-import { METRIC_TEXT, TIMELINE_METRICS, metricOfChoice, type TimelineMetric } from '../timelineMetric'
-import { StepPick } from './browserPick'
-import { TimelineIcon } from './timelineIcon'
+import type {Dispatch, ReactElement, SetStateAction} from 'react'
+import type {Translate} from '../i18n'
+import {METRIC_TEXT, TIMELINE_METRICS, metricOfChoice, type TimelineMetric} from '../timelineMetric'
+import {StepPick} from './browserPick'
+import {TimelineIcon} from './timelineIcon'
 
 export interface TimelineHeaderProps {
   t: Translate
@@ -21,7 +21,7 @@ export interface TimelineHeaderProps {
 }
 
 export function TimelineHeader(props: TimelineHeaderProps): ReactElement {
-  const { t, dna, adaptive, overview, granularity, timelineMode, metric, setDna, setAdaptive, setOverview, setGranularity, switchTimelineMode, setMetric } = props
+  const {t, dna, adaptive, overview, granularity, timelineMode, metric, setDna, setAdaptive, setOverview, setGranularity, switchTimelineMode, setMetric} = props
   return (
     <div className="lc-card-title">
       <span className="lc-card-title-text">
@@ -76,8 +76,8 @@ export function TimelineHeader(props: TimelineHeaderProps): ReactElement {
         <StepPick
           value={metric ?? 'none'}
           options={[
-            ...TIMELINE_METRICS.map(id => ({ value: id, label: t(METRIC_TEXT[id].label), title: t(METRIC_TEXT[id].tip) })),
-            { value: 'none', label: t('timeline.none'), title: t('timeline.noneTip'), ariaLabel: t('timeline.noneAria') },
+            ...TIMELINE_METRICS.map(id => ({value: id, label: t(METRIC_TEXT[id].label), title: t(METRIC_TEXT[id].tip)})),
+            {value: 'none', label: t('timeline.none'), title: t('timeline.noneTip'), ariaLabel: t('timeline.noneAria')},
           ]}
           ariaLabel={t('timeline.metric')}
           onChange={next => {

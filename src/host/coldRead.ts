@@ -1,4 +1,4 @@
-import { getHeapStatistics } from 'node:v8'
+import {getHeapStatistics} from 'node:v8'
 
 export interface HeapReading {
   used: number
@@ -12,7 +12,7 @@ export interface ColdRunOptions {
   runTimeoutMs?: number
 }
 
-export type ColdRunResult<T> = { kind: 'value'; value: T } | { kind: 'busy'; reason: 'queue' | 'heap' | 'timeout'; stage?: 'wait' | 'run' } | { kind: 'aborted' } | { kind: 'error'; error: unknown }
+export type ColdRunResult<T> = {kind: 'value'; value: T} | {kind: 'busy'; reason: 'queue' | 'heap' | 'timeout'; stage?: 'wait' | 'run'} | {kind: 'aborted'} | {kind: 'error'; error: unknown}
 
 export interface ColdReadOptions {
   priority?: 'foreground' | 'background'
@@ -64,12 +64,12 @@ const HIGH_WATER = 2 / 3
 
 export function v8HeapReading(): HeapReading {
   const stats = getHeapStatistics()
-  return { used: stats.used_heap_size, limit: stats.heap_size_limit }
+  return {used: stats.used_heap_size, limit: stats.heap_size_limit}
 }
 
 export function heapHasHeadroom(reading: () => HeapReading): boolean {
   try {
-    const { used, limit } = reading()
+    const {used, limit} = reading()
     if (!Number.isFinite(used) || !Number.isFinite(limit) || limit <= 0) return true
     return used < limit * HIGH_WATER
   } catch {
@@ -156,14 +156,14 @@ export function makeColdReadGate(reading: () => HeapReading = v8HeapReading, opt
     try {
       const value = await job.read(job.controller.signal)
       if (job.mode === 'legacy') resolveCaller(job, value)
-      else if (job.externalAborted) resolveCaller(job, { kind: 'aborted' })
-      else if (job.timedOut) resolveCaller(job, { kind: 'busy', reason: 'timeout' })
-      else resolveCaller(job, { kind: 'value', value })
+      else if (job.externalAborted) resolveCaller(job, {kind: 'aborted'})
+      else if (job.timedOut) resolveCaller(job, {kind: 'busy', reason: 'timeout'})
+      else resolveCaller(job, {kind: 'value', value})
     } catch (error) {
       if (job.mode === 'legacy') rejectCaller(job, error)
-      else if (job.externalAborted) resolveCaller(job, { kind: 'aborted' })
-      else if (job.timedOut) resolveCaller(job, { kind: 'busy', reason: 'timeout' })
-      else resolveCaller(job, { kind: 'error', error })
+      else if (job.externalAborted) resolveCaller(job, {kind: 'aborted'})
+      else if (job.timedOut) resolveCaller(job, {kind: 'busy', reason: 'timeout'})
+      else resolveCaller(job, {kind: 'error', error})
     } finally {
       if (job.phase === 'running') job.phase = 'done'
       cleanupCaller(job)
@@ -203,7 +203,7 @@ export function makeColdReadGate(reading: () => HeapReading = v8HeapReading, opt
       leaveQueue(job, 'running')
       if (!heapHasHeadroom(reading)) {
         job.phase = 'done'
-        resolveCaller(job, job.mode === 'legacy' ? undefined : { kind: 'busy', reason: 'heap' })
+        resolveCaller(job, job.mode === 'legacy' ? undefined : {kind: 'busy', reason: 'heap'})
         continue
       }
       if (job.callerSettled) {
@@ -224,9 +224,9 @@ export function makeColdReadGate(reading: () => HeapReading = v8HeapReading, opt
           if (job.callerSettled) return
           job.timedOut = true
           job.controller.abort()
-          resolveCaller(job, { kind: 'busy', reason: 'timeout', stage: 'run' })
+          resolveCaller(job, {kind: 'busy', reason: 'timeout', stage: 'run'})
         }, runMs)
-        ;(job.runTimer as { unref?: () => void }).unref?.()
+        ;(job.runTimer as {unref?: () => void}).unref?.()
       }
       void executeJob(job)
     }
@@ -261,11 +261,11 @@ export function makeColdReadGate(reading: () => HeapReading = v8HeapReading, opt
     run<T>(read: (signal: AbortSignal) => Promise<T>, options: ColdRunOptions = {}): Promise<ColdRunResult<T>> {
       const priority = options.priority ?? 'foreground'
       const externalSignal = options.signal
-      if (externalSignal?.aborted === true) return Promise.resolve({ kind: 'aborted' })
-      if (queue.length >= maxTotalWaiting) return Promise.resolve({ kind: 'busy', reason: 'queue' })
+      if (externalSignal?.aborted === true) return Promise.resolve({kind: 'aborted'})
+      if (queue.length >= maxTotalWaiting) return Promise.resolve({kind: 'busy', reason: 'queue'})
       if (priority === 'foreground') {
-        if (runFgWaiting >= maxForegroundWaiting) return Promise.resolve({ kind: 'busy', reason: 'queue' })
-      } else if (runBgWaiting >= maxBackgroundWaiting) return Promise.resolve({ kind: 'busy', reason: 'queue' })
+        if (runFgWaiting >= maxForegroundWaiting) return Promise.resolve({kind: 'busy', reason: 'queue'})
+      } else if (runBgWaiting >= maxBackgroundWaiting) return Promise.resolve({kind: 'busy', reason: 'queue'})
 
       return new Promise<ColdRunResult<T>>(resolve => {
         const runTimeoutMs = timeoutMsOrUndefined(options.runTimeoutMs)
@@ -280,7 +280,7 @@ export function makeColdReadGate(reading: () => HeapReading = v8HeapReading, opt
           externalAborted: false,
           timedOut: false,
           runTimeoutMs,
-          ...(externalSignal === undefined ? {} : { externalSignal }),
+          ...(externalSignal === undefined ? {} : {externalSignal}),
           resolve: value => {
             resolve(value as ColdRunResult<T>)
           },
@@ -290,20 +290,20 @@ export function makeColdReadGate(reading: () => HeapReading = v8HeapReading, opt
         else runBgWaiting += 1
         const onAbort = (): void => {
           if (job.phase === 'queued') {
-            if (leaveQueue(job, 'done')) resolveCaller(job, { kind: 'aborted' })
+            if (leaveQueue(job, 'done')) resolveCaller(job, {kind: 'aborted'})
           } else if (job.phase === 'running') {
             job.externalAborted = true
             job.controller.abort()
-            resolveCaller(job, { kind: 'aborted' })
+            resolveCaller(job, {kind: 'aborted'})
           }
         }
         job.onAbort = onAbort
-        if (externalSignal !== undefined) externalSignal.addEventListener('abort', onAbort, { once: true })
+        if (externalSignal !== undefined) externalSignal.addEventListener('abort', onAbort, {once: true})
         if (waitTimeoutMs !== undefined) {
           job.waitTimer = setTimeout(() => {
-            if (leaveQueue(job, 'done')) resolveCaller(job, { kind: 'busy', reason: 'timeout', stage: 'wait' })
+            if (leaveQueue(job, 'done')) resolveCaller(job, {kind: 'busy', reason: 'timeout', stage: 'wait'})
           }, waitTimeoutMs)
-          ;(job.waitTimer as { unref?: () => void }).unref?.()
+          ;(job.waitTimer as {unref?: () => void}).unref?.()
         }
         pump()
       })

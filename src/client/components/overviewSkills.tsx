@@ -1,15 +1,15 @@
-import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactElement } from 'react'
-import { createPortal } from 'react-dom'
-import { dayKeyOf } from '../../shared/days'
-import type { SkillInfo } from '../../shared/types'
-import { skillOriginLabel } from '../labels'
-import { nameColorOf } from '../nameColor'
-import type { TallyStat } from '../overview'
-import { IconCheck, IconCopy, IconSkill } from '../primitives'
-import { copySkillPath } from '../skills'
-import type { ViewKit } from '../viewkit'
-import { TallyCard, TallyRow, shareOf } from './overviewTally'
-import { SkeletonRows } from './skeleton'
+import {Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactElement} from 'react'
+import {createPortal} from 'react-dom'
+import {dayKeyOf} from '../../shared/days'
+import type {SkillInfo} from '../../shared/types'
+import {skillOriginLabel} from '../labels'
+import {nameColorOf} from '../nameColor'
+import type {TallyStat} from '../overview'
+import {IconCheck, IconCopy, IconSkill} from '../primitives'
+import {copySkillPath} from '../skills'
+import type {ViewKit} from '../viewkit'
+import {TallyCard, TallyRow, shareOf} from './overviewTally'
+import {SkeletonRows} from './skeleton'
 
 const MAX_ROWS = 20
 
@@ -30,7 +30,7 @@ function descriptionOf(info: SkillInfo): string {
 }
 
 function usageLineOf(kit: ViewKit, s: TallyStat): string {
-  return `${kit.t('ov.skills.loads', { n: kit.fmt(s.n) })} · ${kit.t('ov.skills.sessions', { n: kit.fmt(s.sessions) })}`
+  return `${kit.t('ov.skills.loads', {n: kit.fmt(s.n)})} · ${kit.t('ov.skills.sessions', {n: kit.fmt(s.sessions)})}`
 }
 
 function lastLineOf(kit: ViewKit, s: TallyStat): string {
@@ -41,10 +41,10 @@ function statsLineOf(kit: ViewKit, s: TallyStat): string {
   return `${usageLineOf(kit, s)} · ${lastLineOf(kit, s)}`
 }
 
-function DetailHead(props: { name: string; origin: string }): ReactElement {
+function DetailHead(props: {name: string; origin: string}): ReactElement {
   return (
     <div className="lc-skilld-head">
-      <i className="lc-ov-tally-dot" style={{ background: skillColorOf(props.name) }} />
+      <i className="lc-ov-tally-dot" style={{background: skillColorOf(props.name)}} />
       <span className="lc-skilld-name">{props.name}</span>
       {props.origin !== '' && <span className="lc-skilld-chip">{props.origin}</span>}
     </div>
@@ -53,7 +53,7 @@ function DetailHead(props: { name: string; origin: string }): ReactElement {
 
 interface HoverRow {
   name: string
-  rect: { left: number; top: number; width: number; bottom: number }
+  rect: {left: number; top: number; width: number; bottom: number}
 }
 
 export interface OverviewSkillsProps {
@@ -66,14 +66,14 @@ export interface OverviewSkillsProps {
 }
 
 export function makeOverviewSkills(kit: ViewKit): (props: OverviewSkillsProps) => ReactElement {
-  const { t, fmt } = kit
+  const {t, fmt} = kit
   return function OverviewSkills(props: OverviewSkillsProps): ReactElement {
-    const { stats } = props
+    const {stats} = props
     const max = stats.reduce((top, s) => Math.max(top, s.n), 0)
     const total = stats.reduce((sum, s) => sum + s.n, 0)
 
     const [hoverRow, setHoverRow] = useState<HoverRow | null>(null)
-    const [spot, setSpot] = useState<{ forRow: HoverRow; left: number; top: number } | null>(null)
+    const [spot, setSpot] = useState<{forRow: HoverRow; left: number; top: number} | null>(null)
     const bubbleRef = useRef<HTMLDivElement | null>(null)
     const hoverStat = hoverRow === null ? undefined : stats.find(s => s.name === hoverRow.name)
 
@@ -96,10 +96,10 @@ export function makeOverviewSkills(kit: ViewKit): (props: OverviewSkillsProps) =
       if (el === null) return
       const w = el.offsetWidth
       const h = el.offsetHeight
-      const { rect } = hoverRow
+      const {rect} = hoverRow
       const left = Math.max(TIP_MARGIN, Math.min(rect.left + rect.width / 2 - w / 2, window.innerWidth - w - TIP_MARGIN))
       const top = rect.top - h - TIP_GAP < TIP_MARGIN ? rect.bottom + TIP_GAP : rect.top - h - TIP_GAP
-      setSpot({ forRow: hoverRow, left, top })
+      setSpot({forRow: hoverRow, left, top})
     }, [hoverRow])
 
     const [copied, setCopied] = useState(false)
@@ -192,7 +192,7 @@ export function makeOverviewSkills(kit: ViewKit): (props: OverviewSkillsProps) =
                 id={TIP_ID}
                 role="tooltip"
                 className="lc-tip lc-skilltip"
-                style={shown === null ? { left: 0, top: 0, visibility: 'hidden' } : { left: shown.left, top: shown.top, opacity: 1 }}
+                style={shown === null ? {left: 0, top: 0, visibility: 'hidden'} : {left: shown.left, top: shown.top, opacity: 1}}
               >
                 <DetailHead name={hoverStat.name} origin={origin} />
                 {description !== '' && <p className="lc-skilld-desc">{description}</p>}
@@ -207,7 +207,7 @@ export function makeOverviewSkills(kit: ViewKit): (props: OverviewSkillsProps) =
           })()
 
     return (
-      <TallyCard icon={<IconSkill size={14} />} title={t('stats.skills')} scope={props.scope} summary={t('ov.skills.summary', { skills: fmt(stats.length), loads: fmt(total) })}>
+      <TallyCard icon={<IconSkill size={14} />} title={t('stats.skills')} scope={props.scope} summary={t('ov.skills.summary', {skills: fmt(stats.length), loads: fmt(total)})}>
         {!pinnedRowVisible && detailBlock}
         {stats.length === 0 ? (
           props.pending === true ? (
@@ -233,7 +233,7 @@ export function makeOverviewSkills(kit: ViewKit): (props: OverviewSkillsProps) =
                   }}
                   onAnchor={el => {
                     const r = el.getBoundingClientRect()
-                    setHoverRow({ name: s.name, rect: { left: r.left, top: r.top, width: r.width, bottom: r.bottom } })
+                    setHoverRow({name: s.name, rect: {left: r.left, top: r.top, width: r.width, bottom: r.bottom}})
                   }}
                   onRelease={() => {
                     setHoverRow(null)
@@ -249,7 +249,7 @@ export function makeOverviewSkills(kit: ViewKit): (props: OverviewSkillsProps) =
                 <Fragment key={s.name}>{rowButton}</Fragment>
               )
             })}
-            {stats.length > MAX_ROWS && <div className="lc-ov-tally-more">{t('ov.skills.more', { n: stats.length - MAX_ROWS })}</div>}
+            {stats.length > MAX_ROWS && <div className="lc-ov-tally-more">{t('ov.skills.more', {n: stats.length - MAX_ROWS})}</div>}
           </div>
         )}
         {hoverTip}

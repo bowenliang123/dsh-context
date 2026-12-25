@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 import assert from 'node:assert/strict'
-import { act, createElement as h } from 'react'
-import { afterEach, describe, test, vi } from 'vitest'
-import { PLATFORM_BALANCES_STORAGE_KEY, resetPlatformBalances } from '../../../src/client/balance'
-import { makeBalanceCapsule } from '../../../src/client/components/balanceCapsule'
-import { createContextSettings, type ContextSettings } from '../../../src/client/settings'
-import type { BalanceSource } from '../../../src/shared/types'
+import {act, createElement as h} from 'react'
+import {afterEach, describe, test, vi} from 'vitest'
+import {PLATFORM_BALANCES_STORAGE_KEY, resetPlatformBalances} from '../../../src/client/balance'
+import {makeBalanceCapsule} from '../../../src/client/components/balanceCapsule'
+import {createContextSettings, type ContextSettings} from '../../../src/client/settings'
+import type {BalanceSource} from '../../../src/shared/types'
 import {
   assertElementCount,
   assertElementExists,
@@ -26,37 +26,37 @@ import {
 const ACCOUNT = {
   isAvailable: true,
   balances: [
-    { currency: 'USD', total: 12.5, granted: 2.5, toppedUp: 10 },
-    { currency: 'CNY', total: 110, granted: 10, toppedUp: 100 },
+    {currency: 'USD', total: 12.5, granted: 2.5, toppedUp: 10},
+    {currency: 'CNY', total: 110, granted: 10, toppedUp: 100},
   ],
 }
 
 const API = {
   isAvailable: true,
   balances: [
-    { currency: 'CNY', total: 90, granted: 20, toppedUp: 70 },
-    { currency: 'USD', total: 20, granted: 5, toppedUp: 15 },
+    {currency: 'CNY', total: 90, granted: 20, toppedUp: 70},
+    {currency: 'USD', total: 20, granted: 5, toppedUp: 15},
   ],
 }
 
-const REPORT = { account: ACCOUNT, api: API }
+const REPORT = {account: ACCOUNT, api: API}
 
 function stubRoute(value: unknown, ok = true): void {
-  vi.stubGlobal('fetch', async () => ({ ok, json: async () => ({ ok: true, value }) }))
+  vi.stubGlobal('fetch', async () => ({ok, json: async () => ({ok: true, value})}))
 }
 
-function settingsWith(source: BalanceSource = 'account', over: { writable?: boolean; status?: string } = {}): { settings: ContextSettings; sets: { field: string; value: unknown }[] } {
+function settingsWith(source: BalanceSource = 'account', over: {writable?: boolean; status?: string} = {}): {settings: ContextSettings; sets: {field: string; value: unknown}[]} {
   const settings = createContextSettings()
-  const sets: { field: string; value: unknown }[] = []
+  const sets: {field: string; value: unknown}[] = []
   settings.attach({
-    getSnapshot: () => ({ status: over.status ?? 'ready', value: { balanceSource: source }, writable: over.writable ?? true }),
+    getSnapshot: () => ({status: over.status ?? 'ready', value: {balanceSource: source}, writable: over.writable ?? true}),
     subscribe: () => () => {},
     set: (field, value) => {
-      sets.push({ field, value })
+      sets.push({field, value})
       return Promise.resolve()
     },
   })
-  return { settings, sets }
+  return {settings, sets}
 }
 
 interface OpenOptions {
@@ -68,14 +68,14 @@ interface OpenOptions {
   status?: string
 }
 
-async function open(options: OpenOptions = {}): Promise<{ m: Mounted; sets: { field: string; value: unknown }[] }> {
+async function open(options: OpenOptions = {}): Promise<{m: Mounted; sets: {field: string; value: unknown}[]}> {
   stubRoute('value' in options ? options.value : REPORT, options.ok ?? true)
-  const { settings, sets } = settingsWith(options.source ?? 'account', options)
+  const {settings, sets} = settingsWith(options.source ?? 'account', options)
   const locale = options.locale ?? 'en'
   const Capsule = makeBalanceCapsule(makeKit(locale), settings)
   const m = await mount(h(Capsule, {}))
   await flush()
-  return { m, sets }
+  return {m, sets}
 }
 
 function pill(m: Mounted): HTMLElement {
@@ -116,7 +116,7 @@ describe('availability and labels', () => {
     })
     vi.stubGlobal('fetch', async () => {
       await gate
-      return { ok: true, json: async () => ({ ok: true, value: REPORT }) }
+      return {ok: true, json: async () => ({ok: true, value: REPORT})}
     })
     const pending = makeBalanceCapsule(makeKit(), settingsWith().settings)
     const m = await mount(h(pending, {}))
@@ -131,17 +131,17 @@ describe('availability and labels', () => {
     for (const [label, value, ok] of [
       ['route absent', undefined, false],
       ['no report', null, true],
-      ['no arms', { account: null, api: null }, true],
+      ['no arms', {account: null, api: null}, true],
     ] as [string, unknown, boolean][]) {
       resetPlatformBalances()
-      const { m: mounted } = await open({ value, ok })
+      const {m: mounted} = await open({value, ok})
       assert.equal(text(mounted.container), '', label)
       await mounted.unmount()
     }
   })
 
   test('the account arm labels the pill by default; the api setting labels the other arm', async () => {
-    const { m } = await open()
+    const {m} = await open()
     const button = pill(m)
     assert.equal(button.tagName, 'BUTTON')
     assert.equal(button.getAttribute('type'), 'button')
@@ -153,25 +153,25 @@ describe('availability and labels', () => {
     assert.ok(!(query(m.container, '.lc-ov-balance-caret').getAttribute('class') ?? '').includes('lc-ov-balance-caret-open'))
     await m.unmount()
 
-    const api = await open({ source: 'api' })
+    const api = await open({source: 'api'})
     assertElementText(api.m.container, '.lc-ov-balance-label', 'DeepSeek API balance')
     assertElementText(api.m.container, '.lc-ov-balance-value', '¥90.00 + $20.00')
     await api.m.unmount()
   })
 
   test('an unavailable configured arm falls back to the available one', async () => {
-    const accountOff = await open({ value: { account: null, api: API } })
+    const accountOff = await open({value: {account: null, api: API}})
     assertElementText(accountOff.m.container, '.lc-ov-balance-label', 'DeepSeek API balance')
     await accountOff.m.unmount()
 
     resetPlatformBalances()
-    const apiOff = await open({ source: 'api', value: { account: ACCOUNT, api: null } })
+    const apiOff = await open({source: 'api', value: {account: ACCOUNT, api: null}})
     assertElementText(apiOff.m.container, '.lc-ov-balance-label', 'DeepSeek account balance')
     await apiOff.m.unmount()
   })
 
   test('the zh locale keeps localized labels; figures stay per-currency regardless of locale', async () => {
-    const { m } = await open({ locale: 'zh' })
+    const {m} = await open({locale: 'zh'})
     assertElementText(m.container, '.lc-ov-balance-label', 'DeepSeek账号余额')
     assertElementText(m.container, '.lc-ov-balance-value', '¥110.00 + $12.50')
     const shown = await openPanel(m)
@@ -182,13 +182,13 @@ describe('availability and labels', () => {
   })
 
   test('an arm with an unknown currency shows the code-prefixed figure', async () => {
-    const { m } = await open({ value: { account: { isAvailable: true, balances: [{ currency: 'EUR', total: 5, granted: 0, toppedUp: 5 }] }, api: null } })
+    const {m} = await open({value: {account: {isAvailable: true, balances: [{currency: 'EUR', total: 5, granted: 0, toppedUp: 5}]}, api: null}})
     assertElementText(m.container, '.lc-ov-balance-value', 'EUR 5.00')
     await m.unmount()
   })
 
   test('sub-cent balances are cut to cents like Platform and the total equals the shown parts', async () => {
-    const { m } = await open({ value: { account: { isAvailable: true, balances: [{ currency: 'CNY', total: 2235.28220736, granted: 2215.46223948, toppedUp: 19.81996788 }] }, api: null } })
+    const {m} = await open({value: {account: {isAvailable: true, balances: [{currency: 'CNY', total: 2235.28220736, granted: 2215.46223948, toppedUp: 19.81996788}]}, api: null}})
     assertElementText(m.container, '.lc-ov-balance-value', '¥2235.27')
     await openPanel(m)
     assert.deepEqual(rowValues(options()[0]), ['¥2235.27', '¥19.81', '¥2215.46'])
@@ -196,14 +196,14 @@ describe('availability and labels', () => {
   })
 
   test('exact-cent amounts are not cut down by binary floating point', async () => {
-    const { m } = await open({ value: { account: { isAvailable: true, balances: [{ currency: 'CNY', total: 20.1, granted: 0.29, toppedUp: 19.81 }] }, api: null } })
+    const {m} = await open({value: {account: {isAvailable: true, balances: [{currency: 'CNY', total: 20.1, granted: 0.29, toppedUp: 19.81}]}, api: null}})
     await openPanel(m)
     assert.deepEqual(rowValues(options()[0]), ['¥20.10', '¥19.81', '¥0.29'])
     await m.unmount()
   })
 
   test('a large exact-cent balance is not cut down by fractional-number multiplication', async () => {
-    const { m } = await open({ value: { account: { isAvailable: true, balances: [{ currency: 'CNY', total: 262144.04, granted: 262144.04, toppedUp: 0 }] }, api: null } })
+    const {m} = await open({value: {account: {isAvailable: true, balances: [{currency: 'CNY', total: 262144.04, granted: 262144.04, toppedUp: 0}]}, api: null}})
     assertElementText(m.container, '.lc-ov-balance-value', '¥262144.04')
     await openPanel(m)
     assert.deepEqual(rowValues(options()[0]), ['¥262144.04', '¥0.00', '¥262144.04'])
@@ -212,10 +212,10 @@ describe('availability and labels', () => {
 
   test('positive sub-cent wallets are shown below a cent for both the account and API arms', async () => {
     const balances = [
-      { currency: 'CNY', total: 0.009999999999, granted: 0.009999999999, toppedUp: 0 },
-      { currency: 'USD', total: 1e-8, granted: 0, toppedUp: 1e-8 },
+      {currency: 'CNY', total: 0.009999999999, granted: 0.009999999999, toppedUp: 0},
+      {currency: 'USD', total: 1e-8, granted: 0, toppedUp: 1e-8},
     ]
-    const { m } = await open({ value: { account: { isAvailable: true, balances }, api: { isAvailable: true, balances } } })
+    const {m} = await open({value: {account: {isAvailable: true, balances}, api: {isAvailable: true, balances}}})
     assertElementText(m.container, '.lc-ov-balance-value', '<¥0.01 + <$0.01')
     await openPanel(m)
     const rows = ['<¥0.01 + <$0.01', '¥0.00 + <$0.01', '<¥0.01 + $0.00']
@@ -227,10 +227,10 @@ describe('availability and labels', () => {
 
   test('two sub-cent wallets only show a full cent when their decimal values reach one for both arms', async () => {
     const balances = [
-      { currency: 'CNY', total: 0.009 + 0.001, granted: 0.009, toppedUp: 0.001 },
-      { currency: 'USD', total: 0.009999999999, granted: 0.006, toppedUp: 0.003999999999 },
+      {currency: 'CNY', total: 0.009 + 0.001, granted: 0.009, toppedUp: 0.001},
+      {currency: 'USD', total: 0.009999999999, granted: 0.006, toppedUp: 0.003999999999},
     ]
-    const { m } = await open({ value: { account: { isAvailable: true, balances }, api: { isAvailable: true, balances } } })
+    const {m} = await open({value: {account: {isAvailable: true, balances}, api: {isAvailable: true, balances}}})
     assertElementText(m.container, '.lc-ov-balance-value', '¥0.01 + <$0.01')
     await openPanel(m)
     const rows = ['¥0.01 + <$0.01', '<¥0.01 + <$0.01', '<¥0.01 + <$0.01']
@@ -241,7 +241,7 @@ describe('availability and labels', () => {
 
 describe('the dropdown', () => {
   test('lists each available arm with its total, topped-up, and granted figures; only the shown arm is pressed', async () => {
-    const { m } = await open()
+    const {m} = await open()
     const shown = await openPanel(m)
     assert.equal(pill(m).getAttribute('aria-expanded'), 'true')
     assert.equal(pill(m).getAttribute('aria-controls'), 'lc-bal-panel')
@@ -272,10 +272,10 @@ describe('the dropdown', () => {
   })
 
   test('selecting the other arm switches the pill, persists the setting, closes the panel, and returns focus', async () => {
-    const { m, sets } = await open()
+    const {m, sets} = await open()
     await openPanel(m)
     await click(options()[1])
-    assert.deepEqual(sets, [{ field: 'balanceSource', value: 'api' }])
+    assert.deepEqual(sets, [{field: 'balanceSource', value: 'api'}])
     assertElementText(m.container, '.lc-ov-balance-label', 'DeepSeek API balance')
     assertElementText(m.container, '.lc-ov-balance-value', '¥90.00 + $20.00')
     assert.equal(panel(), null, 'the pick closes the panel')
@@ -286,11 +286,11 @@ describe('the dropdown', () => {
 
   test('a read-only or still-loading settings face switches the pill for the session without writing', async () => {
     for (const [label, over] of [
-      ['read-only', { writable: false }],
-      ['loading', { status: 'pending' }],
-    ] as [string, { writable?: boolean; status?: string }][]) {
+      ['read-only', {writable: false}],
+      ['loading', {status: 'pending'}],
+    ] as [string, {writable?: boolean; status?: string}][]) {
       resetPlatformBalances()
-      const { m, sets } = await open(over)
+      const {m, sets} = await open(over)
       await openPanel(m)
       await click(options()[1])
       assertElementText(m.container, '.lc-ov-balance-label', 'DeepSeek API balance', label)
@@ -301,7 +301,7 @@ describe('the dropdown', () => {
   })
 
   test('a single available arm still opens its own breakdown', async () => {
-    const { m } = await open({ source: 'account', value: { account: null, api: API } })
+    const {m} = await open({source: 'account', value: {account: null, api: API}})
     assertElementMissing(m.container, '.lc-ov-balance-caret', 'one source needs no switching caret')
     const shown = await openPanel(m)
     const cards = options()
@@ -313,7 +313,7 @@ describe('the dropdown', () => {
   })
 
   test('a second press on the trigger closes the panel', async () => {
-    const { m } = await open()
+    const {m} = await open()
     await openPanel(m)
     await click(pill(m))
     assert.equal(panel(), null)
@@ -322,14 +322,14 @@ describe('the dropdown', () => {
   })
 
   test('Escape, an outside press, a scroll, and a resize close it; a press inside the panel or a targetless event does not', async () => {
-    const { m } = await open()
+    const {m} = await open()
     await openPanel(m)
     await keydown('Escape', document.body)
     assert.equal(panel(), null, 'Escape closes the panel')
 
     await openPanel(m)
     await act(async () => {
-      panel()!.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }))
+      panel()!.dispatchEvent(new MouseEvent('pointerdown', {bubbles: true}))
     })
     assert.ok(panel() !== null, 'a press inside the portaled panel keeps it open')
 
@@ -339,7 +339,7 @@ describe('the dropdown', () => {
     assert.ok(panel() !== null, 'an event with no node target is ignored')
 
     await act(async () => {
-      document.body.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }))
+      document.body.dispatchEvent(new MouseEvent('pointerdown', {bubbles: true}))
     })
     assert.equal(panel(), null, 'a press outside closes it')
 
@@ -365,12 +365,12 @@ describe('the dropdown', () => {
       if (was === undefined) Reflect.deleteProperty(HTMLElement.prototype, name)
       else Object.defineProperty(HTMLElement.prototype, name, was)
     }
-    Object.defineProperty(HTMLElement.prototype, 'offsetWidth', { configurable: true, get: () => 240 })
-    Object.defineProperty(HTMLElement.prototype, 'offsetHeight', { configurable: true, get: () => 160 })
+    Object.defineProperty(HTMLElement.prototype, 'offsetWidth', {configurable: true, get: () => 240})
+    Object.defineProperty(HTMLElement.prototype, 'offsetHeight', {configurable: true, get: () => 160})
     try {
-      const { m } = await open()
-      const rect = { left: 800, right: 900, top: 680, bottom: 700 }
-      pill(m).getBoundingClientRect = () => ({ ...rect, x: rect.left, y: rect.top, width: 100, height: 20, toJSON: () => '' })
+      const {m} = await open()
+      const rect = {left: 800, right: 900, top: 680, bottom: 700}
+      pill(m).getBoundingClientRect = () => ({...rect, x: rect.left, y: rect.top, width: 100, height: 20, toJSON: () => ''})
 
       const shown = await openPanel(m)
       assert.notEqual(shown.style.visibility, 'hidden', 'measured before paint, so no hidden stage is left')
@@ -394,15 +394,15 @@ describe('the dropdown', () => {
 
 describe('data freshness', () => {
   test('a stored report paints before the live read lands, and a live read replaces it', async () => {
-    globalThis.localStorage.setItem(PLATFORM_BALANCES_STORAGE_KEY, JSON.stringify({ at: Date.now(), balances: REPORT }))
-    const fresh = { account: null, api: { isAvailable: true, balances: [{ currency: 'USD', total: 9.99, granted: 0.99, toppedUp: 9 }] } }
+    globalThis.localStorage.setItem(PLATFORM_BALANCES_STORAGE_KEY, JSON.stringify({at: Date.now(), balances: REPORT}))
+    const fresh = {account: null, api: {isAvailable: true, balances: [{currency: 'USD', total: 9.99, granted: 0.99, toppedUp: 9}]}}
     let release!: () => void
     const gate = new Promise<void>(resolve => {
       release = resolve
     })
     vi.stubGlobal('fetch', async () => {
       await gate
-      return { ok: true, json: async () => ({ ok: true, value: fresh }) }
+      return {ok: true, json: async () => ({ok: true, value: fresh})}
     })
     const Capsule = makeBalanceCapsule(makeKit(), settingsWith().settings)
     const m = await mount(h(Capsule, {}))
@@ -421,7 +421,7 @@ describe('data freshness', () => {
     })
     vi.stubGlobal('fetch', async () => {
       await gate
-      return { ok: true, json: async () => ({ ok: true, value: REPORT }) }
+      return {ok: true, json: async () => ({ok: true, value: REPORT})}
     })
     const first = makeBalanceCapsule(makeKit(), settingsWith().settings)
     const m1 = await mount(h(first, {}))
@@ -437,14 +437,14 @@ describe('data freshness', () => {
   })
 
   test('the report emptying while the panel is open hides the pill on the next landing', async () => {
-    globalThis.localStorage.setItem(PLATFORM_BALANCES_STORAGE_KEY, JSON.stringify({ at: Date.now(), balances: REPORT }))
+    globalThis.localStorage.setItem(PLATFORM_BALANCES_STORAGE_KEY, JSON.stringify({at: Date.now(), balances: REPORT}))
     let release!: () => void
     const gate = new Promise<void>(resolve => {
       release = resolve
     })
     vi.stubGlobal('fetch', async () => {
       await gate
-      return { ok: true, json: async () => ({ ok: true, value: { account: null, api: null } }) }
+      return {ok: true, json: async () => ({ok: true, value: {account: null, api: null}})}
     })
     const Capsule = makeBalanceCapsule(makeKit(), settingsWith().settings)
     const m = await mount(h(Capsule, {}))

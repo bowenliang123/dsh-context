@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
-import { act } from 'react'
-import { afterAll, beforeAll } from 'vitest'
-import { makeTimelineChart, type TimelineChartProps } from '../../../src/client/components/timelineChart'
-import type { RequestRecord } from '../../../src/shared/types'
-import { flush, makeKit, queryAll } from '../helpers/kit'
+import {act} from 'react'
+import {afterAll, beforeAll} from 'vitest'
+import {makeTimelineChart, type TimelineChartProps} from '../../../src/client/components/timelineChart'
+import type {RequestRecord} from '../../../src/shared/types'
+import {flush, makeKit, queryAll} from '../helpers/kit'
 
 const kit = makeKit()
 const TimelineChart = makeTimelineChart(kit)
@@ -11,9 +11,9 @@ const TimelineChart = makeTimelineChart(kit)
 const CHART_H = 112
 const BAR_CELL = 16
 
-const viewport = { clientW: 400 }
+const viewport = {clientW: 400}
 
-type LayoutEl = HTMLElement & { __clientW?: number; __scrollL?: number; __scrollW?: number }
+type LayoutEl = HTMLElement & {__clientW?: number; __scrollL?: number; __scrollW?: number}
 
 let saved: [string, PropertyDescriptor | undefined][] = []
 
@@ -58,7 +58,7 @@ afterAll(() => {
 })
 
 function req(seq: number, over: Partial<RequestRecord> = {}): RequestRecord {
-  return { time: 1700000000000 + seq * 60000, seq, turn: 1, step: seq - 1, system: 100, tools: 50, user: 30, inject: 20, assistant: 40, tool: 60, total: 300, ...over }
+  return {time: 1700000000000 + seq * 60000, seq, turn: 1, step: seq - 1, system: 100, tools: 50, user: 30, inject: 20, assistant: 40, tool: 60, total: 300, ...over}
 }
 
 interface Spies {
@@ -70,8 +70,8 @@ interface Spies {
   seqFocusHandled: number
 }
 
-function makeSpies(): { spies: Spies; handlers: Pick<TimelineChartProps, 'onSelect' | 'onHover' | 'onHoverTurn' | 'onPickTurn' | 'onFocusTurnHandled' | 'onFocusSeqHandled'> } {
-  const spies: Spies = { select: [], hover: [], hoverTurn: [], pickTurn: [], focusHandled: 0, seqFocusHandled: 0 }
+function makeSpies(): {spies: Spies; handlers: Pick<TimelineChartProps, 'onSelect' | 'onHover' | 'onHoverTurn' | 'onPickTurn' | 'onFocusTurnHandled' | 'onFocusSeqHandled'>} {
+  const spies: Spies = {select: [], hover: [], hoverTurn: [], pickTurn: [], focusHandled: 0, seqFocusHandled: 0}
   return {
     spies,
     handlers: {
@@ -98,7 +98,7 @@ function makeSpies(): { spies: Spies; handlers: Pick<TimelineChartProps, 'onSele
 }
 
 function propsOf(requests: RequestRecord[], over: Partial<TimelineChartProps> = {}): TimelineChartProps {
-  const { handlers } = makeSpies()
+  const {handlers} = makeSpies()
   return {
     requests,
     events: [],
@@ -140,5 +140,5 @@ async function scrollEvent(el: Element): Promise<void> {
   await flush()
 }
 
-export { BAR_CELL, CHART_H, TimelineChart, assertColor, bars, kit, makeSpies, propsOf, req, scrollEvent, scrollTo, viewport }
-export type { LayoutEl }
+export {BAR_CELL, CHART_H, TimelineChart, assertColor, bars, kit, makeSpies, propsOf, req, scrollEvent, scrollTo, viewport}
+export type {LayoutEl}

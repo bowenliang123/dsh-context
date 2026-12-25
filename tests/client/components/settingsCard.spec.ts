@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
 import assert from 'node:assert/strict'
-import { act, createElement as h, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactElement } from 'react'
-import { describe, test, afterEach } from 'vitest'
-import { ClearableInput } from '../../../src/client/components/clearableInput'
-import { makeDateRange, monthLabelOf, type DateRangeProps } from '../../../src/client/components/dateRange'
-import { makePluginConfigCard } from '../../../src/client/components/settingsCard'
-import { DICT_EN } from '../../../src/client/i18n'
-import { type DayRange } from '../../../src/client/overview'
-import { type SettingsState } from '../../../src/client/settings'
+import {act, createElement as h, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactElement} from 'react'
+import {describe, test, afterEach} from 'vitest'
+import {ClearableInput} from '../../../src/client/components/clearableInput'
+import {makeDateRange, monthLabelOf, type DateRangeProps} from '../../../src/client/components/dateRange'
+import {makePluginConfigCard} from '../../../src/client/components/settingsCard'
+import {DICT_EN} from '../../../src/client/i18n'
+import {type DayRange} from '../../../src/client/overview'
+import {type SettingsState} from '../../../src/client/settings'
 import {
   assertElementAttribute,
   assertElementCount,
@@ -75,7 +75,7 @@ describe('settingsCard', () => {
       assert.equal(m1.container.childElementCount, 0)
       await m1.unmount()
 
-      const m2 = await mount(h(PluginConfigCard, { useContextSettings: hookFor(stateOf({ status: 'unavailable' })) }))
+      const m2 = await mount(h(PluginConfigCard, {useContextSettings: hookFor(stateOf({status: 'unavailable'}))}))
       assert.equal(m2.container.childElementCount, 0)
       await m2.unmount()
     })
@@ -87,10 +87,10 @@ describe('settingsCard', () => {
       }
       const m = await mount(h(PluginConfigCard, {}))
       assert.equal(m.container.childElementCount, 0)
-      await m.update(h(PluginConfigCard, { useContextSettings: useSettings }))
+      await m.update(h(PluginConfigCard, {useContextSettings: useSettings}))
       assertElementExists(m.container, '.lc-settings-prefs')
       const before = m.container.firstElementChild
-      await m.update(h(PluginConfigCard, { useContextSettings: hookFor(stateOf()), set: () => {} }))
+      await m.update(h(PluginConfigCard, {useContextSettings: hookFor(stateOf()), set: () => {}}))
       assert.equal(m.container.firstElementChild, before, 'a stable seat presence keeps the mounted card')
       await m.update(h(PluginConfigCard, {}))
       assert.equal(m.container.childElementCount, 0)
@@ -98,7 +98,7 @@ describe('settingsCard', () => {
     })
 
     test('renders the thirteen selects and the two prompt text rows across three titled groups — no card chrome', async () => {
-      const m = await mount(h(PluginConfigCard, { useContextSettings: hookFor(stateOf({ status: 'loading', writable: false })) }))
+      const m = await mount(h(PluginConfigCard, {useContextSettings: hookFor(stateOf({status: 'loading', writable: false}))}))
       assertElementExists(m.container, '.lc-settings-prefs')
       const groups = queryAll(m.container, '.lc-settings-group')
       assert.equal(groups.length, 3)
@@ -304,9 +304,9 @@ describe('settingsCard', () => {
     })
 
     test('a trigger with no room below its scrollport opens the menu above', async () => {
-      const m = await mount(h(PluginConfigCard, { useContextSettings: hookFor(stateOf()) }))
+      const m = await mount(h(PluginConfigCard, {useContextSettings: hookFor(stateOf())}))
       const trigger = query<HTMLButtonElement>(m.container, '.lc-settings-select')
-      trigger.getBoundingClientRect = () => ({ top: 600, bottom: 700, left: 0, right: 100, width: 100, height: 100, x: 0, y: 600, toJSON: () => ({}) })
+      trigger.getBoundingClientRect = () => ({top: 600, bottom: 700, left: 0, right: 100, width: 100, height: 100, x: 0, y: 600, toJSON: () => ({})})
       document.body.style.overflowY = 'auto'
       try {
         await click(trigger)
@@ -318,7 +318,7 @@ describe('settingsCard', () => {
     })
 
     test('ready+readonly: disabled selects and the read-only note', async () => {
-      const m = await mount(h(PluginConfigCard, { useContextSettings: hookFor(stateOf({ writable: false, promptPrefix: 'served' })) }))
+      const m = await mount(h(PluginConfigCard, {useContextSettings: hookFor(stateOf({writable: false, promptPrefix: 'served'}))}))
       const note = query(m.container, '.lc-settings-note')
       assert.equal(note.getAttribute('role'), 'status')
       assert.equal(text(note), DICT_EN['settings.readOnly'])
@@ -332,7 +332,7 @@ describe('settingsCard', () => {
       const calls: [string, string][] = []
       const m = await mount(
         h(PluginConfigCard, {
-          useContextSettings: hookFor(stateOf({ promptPrefix: 'served' })),
+          useContextSettings: hookFor(stateOf({promptPrefix: 'served'})),
           set: (field, value) => {
             calls.push([field, value])
           },
@@ -343,7 +343,7 @@ describe('settingsCard', () => {
       assert.equal(textareas[0].getAttribute('data-lc-clearable'), '')
       assert.equal(clear.getAttribute('aria-label'), DICT_EN['field.clear'])
       assert.equal(clear.title, DICT_EN['field.clear'])
-      const down = new MouseEvent('mousedown', { bubbles: true, cancelable: true })
+      const down = new MouseEvent('mousedown', {bubbles: true, cancelable: true})
       await act(async () => {
         clear.dispatchEvent(down)
       })
@@ -359,7 +359,7 @@ describe('settingsCard', () => {
       const escCalls: [string, string][] = []
       const escMount = await mount(
         h(PluginConfigCard, {
-          useContextSettings: hookFor(stateOf({ promptSuffix: 'served' })),
+          useContextSettings: hookFor(stateOf({promptSuffix: 'served'})),
           set: (field, value) => {
             escCalls.push([field, value])
           },
@@ -369,16 +369,16 @@ describe('settingsCard', () => {
       await focus(area)
       await typeText(area, 'Sign as Atlas.')
       assert.ok(clearOf(area), 'typing keeps the control present')
-      const composing = await press(area, { key: 'Escape', isComposing: true })
+      const composing = await press(area, {key: 'Escape', isComposing: true})
       assert.equal(area.value, 'Sign as Atlas.', 'Escape during IME composition stays with the IME')
       assert.equal(composing.ev.defaultPrevented, false)
       assert.equal(composing.reachedDocument, true)
-      const esc = await press(area, { key: 'Escape' })
+      const esc = await press(area, {key: 'Escape'})
       assert.equal(area.value, '')
       assert.equal(esc.ev.defaultPrevented, true)
       assert.equal(esc.reachedDocument, false, 'the settings dialog must not also close')
       assert.equal(clearOf(area), null)
-      const emptyEsc = await press(area, { key: 'Escape' })
+      const emptyEsc = await press(area, {key: 'Escape'})
       assert.equal(emptyEsc.ev.defaultPrevented, false, 'an empty field lets Escape close the dialog')
       assert.equal(emptyEsc.reachedDocument, true)
       await blur(area)
@@ -428,7 +428,7 @@ describe('settingsCard', () => {
       const calls: [string, string][] = []
       const m = await mount(
         h(PluginConfigCard, {
-          useContextSettings: hookFor(stateOf({ promptPrefix: 'served' })),
+          useContextSettings: hookFor(stateOf({promptPrefix: 'served'})),
           set: (field, value) => {
             calls.push([field, value])
           },
@@ -441,7 +441,7 @@ describe('settingsCard', () => {
       await typeText(prefix, 'served!')
       await m.update(
         h(PluginConfigCard, {
-          useContextSettings: hookFor(stateOf({ promptPrefix: 'pushed' })),
+          useContextSettings: hookFor(stateOf({promptPrefix: 'pushed'})),
           set: (field, value) => {
             calls.push([field, value])
           },
@@ -453,7 +453,7 @@ describe('settingsCard', () => {
 
       await m.update(
         h(PluginConfigCard, {
-          useContextSettings: hookFor(stateOf({ promptPrefix: 'pushed' })),
+          useContextSettings: hookFor(stateOf({promptPrefix: 'pushed'})),
           set: (field, value) => {
             calls.push([field, value])
           },
@@ -465,7 +465,7 @@ describe('settingsCard', () => {
     })
 
     test('a value matching no option falls back to the raw id; a missing set never throws', async () => {
-      const m = await mount(h(PluginConfigCard, { useContextSettings: hookFor(stateOf({ placement: 'weird' as never })) }))
+      const m = await mount(h(PluginConfigCard, {useContextSettings: hookFor(stateOf({placement: 'weird' as never}))}))
       const selects = queryAll(m.container, '.lc-settings-select')
       assert.ok(text(selects[0]).includes('weird'))
       await click(selects[0])
@@ -527,7 +527,7 @@ describe('dateRange', () => {
       m,
       changes,
       async set(next) {
-        props = { ...props, ...next }
+        props = {...props, ...next}
         await m.update(h(DateRange, props))
       },
     }
@@ -551,7 +551,7 @@ describe('dateRange', () => {
 
   describe('the trigger', () => {
     test('carries the scope’s two ends, or the two placeholders', async () => {
-      const { m, set } = await open()
+      const {m, set} = await open()
       const halves = () => textsOfElements(m.container, '.lc-dp-half')
       assert.deepEqual(halves(), ['Start date', 'End date'], 'an unbounded scope has no span to print')
       assert.match(query(m.container, '.lc-dp-trigger').getAttribute('aria-label') ?? '', /custom date range/)
@@ -560,12 +560,12 @@ describe('dateRange', () => {
       assert.equal(trigger(m).getAttribute('aria-expanded'), 'true')
       assert.ok(panel() !== null, 'the panel is portaled to the body')
 
-      await set({ value: { from: '2026-09-10', to: '2026-10-09' } })
+      await set({value: {from: '2026-09-10', to: '2026-10-09'}})
       assert.deepEqual(halves(), ['2026-09-10', '2026-10-09'])
       assert.ok(!trigger(m).className.includes('lc-dp-trigger-on'))
       assertElementCount(panel()!, '.lc-dp-clear', 0, 'nothing to clear while a preset is in charge')
 
-      await set({ picked: true })
+      await set({picked: true})
       assert.match(trigger(m).className, /lc-dp-trigger-on/)
       assertElementCount(panel()!, '.lc-dp-clear', 1, 'a pick grows the way back')
 
@@ -576,7 +576,7 @@ describe('dateRange', () => {
 
   describe('picking a range', () => {
     test('a hover previews nothing before the anchor and the end after it; the second click commits the sorted pair', async () => {
-      const { m, changes } = await open()
+      const {m, changes} = await open()
       await toggle(m)
       assert.match(textOfElement(panel()!, '.lc-dp-hint'), /start date/)
       const untouched = cell(m, '2026-10-07').className
@@ -596,7 +596,7 @@ describe('dateRange', () => {
       assert.match(cell(m, '2026-10-02').className, /lc-dp-in/, 'hovering back past the anchor previews the swapped band')
       assert.match(cell(m, '2026-10-01').className, /lc-dp-edge/, 'the swap moves the previewed end to the near side')
       await click(cell(m, '2026-10-09'))
-      assert.deepEqual(changes, [{ from: '2026-10-03', to: '2026-10-09' }])
+      assert.deepEqual(changes, [{from: '2026-10-03', to: '2026-10-09'}])
       assert.ok(panel() === null, 'the pick answers the page immediately')
     })
 
@@ -605,17 +605,17 @@ describe('dateRange', () => {
       await toggle(reversed.m)
       await click(cell(reversed.m, '2026-10-09'))
       await click(cell(reversed.m, '2026-10-03'))
-      assert.deepEqual(reversed.changes, [{ from: '2026-10-03', to: '2026-10-09' }])
+      assert.deepEqual(reversed.changes, [{from: '2026-10-03', to: '2026-10-09'}])
 
       const same = await open()
       await toggle(same.m)
       await click(cell(same.m, '2026-10-05'))
       await click(cell(same.m, '2026-10-05'))
-      assert.deepEqual(same.changes, [{ from: '2026-10-05', to: '2026-10-05' }])
+      assert.deepEqual(same.changes, [{from: '2026-10-05', to: '2026-10-05'}])
     })
 
     test('the live scope opens highlighted; a future day and a blank pad are inert', async () => {
-      const live = await open({ value: { from: '2026-10-03', to: '2026-10-06' }, picked: true })
+      const live = await open({value: {from: '2026-10-03', to: '2026-10-06'}, picked: true})
       await toggle(live.m)
       assert.match(cell(live.m, '2026-10-04').className, /lc-dp-in/)
       assert.match(cell(live.m, '2026-10-03').className, /lc-dp-edge/)
@@ -641,7 +641,7 @@ describe('dateRange', () => {
     })
 
     test('the clear button hands the scope back to the presets', async () => {
-      const { m, changes } = await open({ value: { from: '2026-10-03', to: '2026-10-06' }, picked: true })
+      const {m, changes} = await open({value: {from: '2026-10-03', to: '2026-10-06'}, picked: true})
       await toggle(m)
       await click(query(panel()!, '.lc-dp-clear'))
       assert.deepEqual(changes, [null])
@@ -650,7 +650,7 @@ describe('dateRange', () => {
 
   describe('the month nav', () => {
     test('steps a month at a time, stops at this month, and reopens on this month rather than the browsed one', async () => {
-      const { m } = await open()
+      const {m} = await open()
       await toggle(m)
       assert.match(query(panel()!, '.lc-dp-month').textContent ?? '', /2026/)
       assert.equal(queryAll(panel()!, '.lc-dp-navbtn')[1].hasAttribute('disabled'), true, 'the panel opens on this month, so next is spent')
@@ -668,14 +668,14 @@ describe('dateRange', () => {
       assert.notEqual(query(panel()!, '.lc-dp-month').textContent, away, 'the panel came back on today, not the browsed month')
       await m.unmount()
 
-      const early = await open({ today: '1970-01-05' })
+      const early = await open({today: '1970-01-05'})
       await toggle(early.m)
       await click(queryAll(panel()!, '.lc-dp-navbtn')[0])
       assert.match(query(panel()!, '.lc-dp-month').textContent ?? '', /1970/)
     })
 
     test('a malformed today opens no panel and claims no expansion', async () => {
-      const { m } = await open({ today: 'garbage' })
+      const {m} = await open({today: 'garbage'})
       await toggle(m)
       assert.ok(panel() === null)
       assert.equal(trigger(m).getAttribute('aria-expanded'), 'false', 'nothing rendered, so nothing reported as open')
@@ -684,7 +684,7 @@ describe('dateRange', () => {
 
   describe('the keyboard cursor', () => {
     test('arrows walk the shown month and Enter picks the day under them', async () => {
-      const { m, changes } = await open()
+      const {m, changes} = await open()
       await toggle(m)
       const grid = query(panel()!, '.lc-dp-grid')
       assert.equal(grid.getAttribute('aria-activedescendant'), 'lc-dp-day')
@@ -701,11 +701,11 @@ describe('dateRange', () => {
 
       await keydown('Enter', grid)
       await keydown(' ', grid)
-      assert.deepEqual(changes, [{ from: '2026-10-01', to: '2026-10-01' }], 'Enter anchors, Space closes the pair')
+      assert.deepEqual(changes, [{from: '2026-10-01', to: '2026-10-01'}], 'Enter anchors, Space closes the pair')
     })
 
     test('the cursor never leaves the shown month or enters the future', async () => {
-      const { m } = await open()
+      const {m} = await open()
       await toggle(m)
       const grid = () => query(panel()!, '.lc-dp-grid')
       await keydown('ArrowUp', grid())
@@ -729,7 +729,7 @@ describe('dateRange', () => {
 
   describe('the panel seat', () => {
     test('sits under its trigger, inside the viewport, and flips when it would fall off', async () => {
-      const size = { w: 240, h: 300 }
+      const size = {w: 240, h: 300}
       const own = (name: string): PropertyDescriptor | undefined => Object.getOwnPropertyDescriptor(HTMLElement.prototype, name)
       const width = own('offsetWidth')
       const height = own('offsetHeight')
@@ -737,12 +737,12 @@ describe('dateRange', () => {
         if (was === undefined) Reflect.deleteProperty(HTMLElement.prototype, name)
         else Object.defineProperty(HTMLElement.prototype, name, was)
       }
-      Object.defineProperty(HTMLElement.prototype, 'offsetWidth', { configurable: true, get: () => size.w })
-      Object.defineProperty(HTMLElement.prototype, 'offsetHeight', { configurable: true, get: () => size.h })
+      Object.defineProperty(HTMLElement.prototype, 'offsetWidth', {configurable: true, get: () => size.w})
+      Object.defineProperty(HTMLElement.prototype, 'offsetHeight', {configurable: true, get: () => size.h})
       try {
-        const { m } = await open()
-        const rect = { left: 800, right: 900, top: 680, bottom: 700 }
-        query(m.container, '.lc-dp').getBoundingClientRect = () => ({ ...rect, x: rect.left, y: rect.top, width: 100, height: 20, toJSON: () => '' })
+        const {m} = await open()
+        const rect = {left: 800, right: 900, top: 680, bottom: 700}
+        query(m.container, '.lc-dp').getBoundingClientRect = () => ({...rect, x: rect.left, y: rect.top, width: 100, height: 20, toJSON: () => ''})
 
         await toggle(m)
         const seated = panel()!
@@ -767,7 +767,7 @@ describe('dateRange', () => {
 
   describe('leaving the panel', () => {
     test('Escape closes it and puts focus back on the trigger', async () => {
-      const { m } = await open()
+      const {m} = await open()
       await toggle(m)
       trigger(m).focus()
       await keydown('Escape')
@@ -776,17 +776,17 @@ describe('dateRange', () => {
     })
 
     test('a press outside closes it; presses inside the trigger tree or the panel, and a targetless event, do not', async () => {
-      const { m } = await open()
+      const {m} = await open()
       await toggle(m)
       await act(async () => {
-        query(m.container, '.lc-dp').dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }))
+        query(m.container, '.lc-dp').dispatchEvent(new MouseEvent('pointerdown', {bubbles: true}))
       })
       assert.ok(panel() !== null, 'the tree the panel was opened from stays open')
       await m.unmount()
       const inside = await open()
       await toggle(inside.m)
       await act(async () => {
-        cell(inside.m, '2026-10-03').dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }))
+        cell(inside.m, '2026-10-03').dispatchEvent(new MouseEvent('pointerdown', {bubbles: true}))
       })
       assert.ok(panel() !== null, 'a press inside the portaled panel is not an outside press')
       await inside.m.unmount()
@@ -795,14 +795,14 @@ describe('dateRange', () => {
       await fireWindow(new MouseEvent('pointerdown'))
       assert.ok(panel() !== null, 'an event with no node target is ignored')
       await act(async () => {
-        document.body.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }))
+        document.body.dispatchEvent(new MouseEvent('pointerdown', {bubbles: true}))
       })
       assert.ok(panel() === null)
       await targetless.m.unmount()
     })
 
     test('a scroll or a resize retracts it rather than floating off the anchor', async () => {
-      const { m } = await open()
+      const {m} = await open()
       await toggle(m)
       await fireWindow(new Event('scroll'))
       assert.ok(panel() === null)
@@ -815,7 +815,7 @@ describe('dateRange', () => {
 })
 
 describe('clearableInput', () => {
-  function Field(props: { initial?: string; type?: 'search' | 'text'; onKeyDown?: (ev: ReactKeyboardEvent<HTMLInputElement>) => void }): ReactElement {
+  function Field(props: {initial?: string; type?: 'search' | 'text'; onKeyDown?: (ev: ReactKeyboardEvent<HTMLInputElement>) => void}): ReactElement {
     const [value, setValue] = useState(props.initial ?? '')
     return h(ClearableInput, {
       value,
@@ -823,8 +823,8 @@ describe('clearableInput', () => {
       className: 'lc-fa-search',
       placeholder: 'Filter…',
       clearLabel: 'Clear input',
-      ...(props.type !== undefined ? { type: props.type } : {}),
-      ...(props.onKeyDown !== undefined ? { onKeyDown: props.onKeyDown } : {}),
+      ...(props.type !== undefined ? {type: props.type} : {}),
+      ...(props.onKeyDown !== undefined ? {onKeyDown: props.onKeyDown} : {}),
     })
   }
 
@@ -846,7 +846,7 @@ describe('clearableInput', () => {
       await m.unmount()
 
       const seen: string[] = []
-      const ref = { current: null as HTMLInputElement | null }
+      const ref = {current: null as HTMLInputElement | null}
       function Bound(): ReactElement {
         return h(ClearableInput, {
           value: 'x',
@@ -871,12 +871,12 @@ describe('clearableInput', () => {
     })
 
     test('the clear control empties the field and keeps focus in the input', async () => {
-      const m = await mount(h(Field, { initial: 'worker' }))
+      const m = await mount(h(Field, {initial: 'worker'}))
       const input = query<HTMLInputElement>(m.container, 'input')
       const clear = query<HTMLButtonElement>(m.container, '.lc-searchbox-x')
       assert.equal(clear.type, 'button')
       assert.equal(clear.title, 'Clear input')
-      const down = new MouseEvent('mousedown', { bubbles: true, cancelable: true })
+      const down = new MouseEvent('mousedown', {bubbles: true, cancelable: true})
       await act(async () => {
         clear.dispatchEvent(down)
       })
@@ -889,9 +889,9 @@ describe('clearableInput', () => {
     })
 
     test('Escape clears typed content and stays away from the host overlay', async () => {
-      const m = await mount(h(Field, { initial: 'worker' }))
+      const m = await mount(h(Field, {initial: 'worker'}))
       const input = query<HTMLInputElement>(m.container, 'input')
-      const { ev, reachedDocument } = await press(input, { key: 'Escape' })
+      const {ev, reachedDocument} = await press(input, {key: 'Escape'})
       assert.equal(input.value, '')
       assert.equal(ev.defaultPrevented, true)
       assert.equal(reachedDocument, false, 'the overlay must not also close')
@@ -901,20 +901,20 @@ describe('clearableInput', () => {
     test('Escape leaves an empty, composing, or modifier-held field to the host', async () => {
       const empty = await mount(h(Field, {}))
       const emptyInput = query<HTMLInputElement>(empty.container, 'input')
-      const emptyEsc = await press(emptyInput, { key: 'Escape' })
+      const emptyEsc = await press(emptyInput, {key: 'Escape'})
       assert.equal(emptyEsc.ev.defaultPrevented, false)
       assert.equal(emptyEsc.reachedDocument, true)
       await empty.unmount()
 
-      const filled = await mount(h(Field, { initial: 'x' }))
+      const filled = await mount(h(Field, {initial: 'x'}))
       const input = query<HTMLInputElement>(filled.container, 'input')
-      const composing = await press(input, { key: 'Escape', isComposing: true })
+      const composing = await press(input, {key: 'Escape', isComposing: true})
       assert.equal(input.value, 'x', 'Escape during IME composition stays with the IME')
       assert.equal(composing.ev.defaultPrevented, false)
       assert.equal(composing.reachedDocument, true)
-      const modifiers: KeyboardEventInit[] = [{ shiftKey: true }, { ctrlKey: true }, { altKey: true }, { metaKey: true }]
+      const modifiers: KeyboardEventInit[] = [{shiftKey: true}, {ctrlKey: true}, {altKey: true}, {metaKey: true}]
       for (const init of modifiers) {
-        const { ev, reachedDocument } = await press(input, { key: 'Escape', ...init })
+        const {ev, reachedDocument} = await press(input, {key: 'Escape', ...init})
         assert.equal(input.value, 'x')
         assert.equal(ev.defaultPrevented, false)
         assert.equal(reachedDocument, true)
@@ -932,7 +932,7 @@ describe('clearableInput', () => {
         }),
       )
       const input = query<HTMLInputElement>(m.container, 'input')
-      const { ev, reachedDocument } = await press(input, { key: 'Escape' })
+      const {ev, reachedDocument} = await press(input, {key: 'Escape'})
       assert.equal(input.value, 'x')
       assert.equal(ev.defaultPrevented, true)
       assert.equal(reachedDocument, true, 'the caller only prevented the default action')

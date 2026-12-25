@@ -1,12 +1,12 @@
 // @vitest-environment node
 
 import assert from 'node:assert/strict'
-import { afterEach, describe, test, vi } from 'vitest'
-import { RouteError } from '../../src/client/route'
-import type { HistoryFetcher } from '../../src/client/timelineSource'
-import { type ContextTimelineDetail, type HistoryPage, type HistoryPart, type RequestRecord } from '../../src/shared/types'
-import { core, head, legacyStoreOf, series, storeOf } from './helpers/factsFixtures'
-import { until } from './helpers/kit'
+import {afterEach, describe, test, vi} from 'vitest'
+import {RouteError} from '../../src/client/route'
+import type {HistoryFetcher} from '../../src/client/timelineSource'
+import {type ContextTimelineDetail, type HistoryPage, type HistoryPart, type RequestRecord} from '../../src/shared/types'
+import {core, head, legacyStoreOf, series, storeOf} from './helpers/factsFixtures'
+import {until} from './helpers/kit'
 
 describe('DetailStore facts recovery', () => {
   afterEach(() => {
@@ -18,9 +18,9 @@ describe('DetailStore facts recovery', () => {
     const legacyDetail: ContextTimelineDetail = {
       rev: 1,
       requests: [
-        { seq: 1, time: 1, total: 1 },
-        { seq: 2, time: 2, total: 2 },
-        { seq: 3, time: 3, total: 3 },
+        {seq: 1, time: 1, total: 1},
+        {seq: 2, time: 2, total: 2},
+        {seq: 3, time: 3, total: 3},
       ] as never,
       events: [],
       nodes: [],
@@ -32,8 +32,8 @@ describe('DetailStore facts recovery', () => {
     const store = legacyStoreOf(
       async () => {
         coreCalls++
-        if (coreCalls === 1) return { rev: 1, live: true, parts: { head: head(1) as never }, missing: ['series'] }
-        return { rev: 2, live: true, parts: { head: head(2) as never, series: series(2) as never } }
+        if (coreCalls === 1) return {rev: 1, live: true, parts: {head: head(1) as never}, missing: ['series']}
+        return {rev: 2, live: true, parts: {head: head(2) as never, series: series(2) as never}}
       },
       async () => {
         legacyReads++
@@ -61,7 +61,7 @@ describe('DetailStore facts recovery', () => {
       const store = legacyStoreOf(
         async () => {
           coreCalls++
-          return { rev: 1, live: true, parts: {}, missing: ['series'] }
+          return {rev: 1, live: true, parts: {}, missing: ['series']}
         },
         async () => {
           legacyReads++
@@ -85,7 +85,7 @@ describe('DetailStore facts recovery', () => {
       async () => {
         coreCalls++
         if (coreCalls === 1) return core(1)
-        return { rev: 2, live: true, parts: {}, missing: ['series'] }
+        return {rev: 2, live: true, parts: {}, missing: ['series']}
       },
       async () => null,
     )
@@ -137,7 +137,7 @@ describe('DetailStore facts recovery', () => {
       },
       async () => {
         partCalls++
-        return { rev: 99, parts: {}, missing: ['commands'] }
+        return {rev: 99, parts: {}, missing: ['commands']}
       },
     )
     store.subscribe(() => {})
@@ -168,32 +168,32 @@ describe('DetailStore facts recovery', () => {
       total: rows.length,
       atStart: start === 0,
       atEnd: end === rows.length,
-      ...(start > 0 ? { beforeSeq: rows[start].seq } : {}),
+      ...(start > 0 ? {beforeSeq: rows[start].seq} : {}),
     }
   }
 
   function reqRows(count: number): RequestRecord[] {
-    return Array.from({ length: count }, (_, i) => ({ seq: i + 1, time: i, total: 10, turn: 1, step: i + 1, system: 1, tools: 1, user: 1, inject: 0, assistant: 1, tool: 1 }))
+    return Array.from({length: count}, (_, i) => ({seq: i + 1, time: i, total: 10, turn: 1, step: i + 1, system: 1, tools: 1, user: 1, inject: 0, assistant: 1, tool: 1}))
   }
 
   test('a same-revision fallback never overwrites loaded full requests and events with capped legacy windows', async () => {
     const allRequests = reqRows(50)
-    const allEvents = Array.from({ length: 40 }, (_, i) => ({ seq: i + 1, ord: 0, kind: 'inject' })) as never[]
+    const allEvents = Array.from({length: 40}, (_, i) => ({seq: i + 1, ord: 0, kind: 'inject'})) as never[]
     let coreCalls = 0
     const history: HistoryFetcher = async (part, cursor) => {
       if (part === 'requests') return seqPage('requests', allRequests, 5, cursor?.beforeSeq, 1_000)
       const rows = allEvents as unknown as RequestRecord[]
-      return { ...seqPage('events', rows, 5, cursor?.beforeSeq, 1_000), part: 'events' }
+      return {...seqPage('events', rows, 5, cursor?.beforeSeq, 1_000), part: 'events'}
     }
     const store = storeOf(
       async () => {
         coreCalls++
-        if (coreCalls === 1) return { rev: 5, live: true, parts: { head: head(5) as never, series: allRequests.slice(-10) as never } }
-        return { rev: 5, live: true, parts: {}, missing: ['series'] }
+        if (coreCalls === 1) return {rev: 5, live: true, parts: {head: head(5) as never, series: allRequests.slice(-10) as never}}
+        return {rev: 5, live: true, parts: {}, missing: ['series']}
       },
-      async () => ({ rev: 5, parts: {} }),
+      async () => ({rev: 5, parts: {}}),
       history,
-      async () => ({ rev: 5, requests: allRequests.slice(-3), events: allEvents.slice(-2), nodes: [], droppedNodes: 0, archive: [] }),
+      async () => ({rev: 5, requests: allRequests.slice(-3), events: allEvents.slice(-2), nodes: [], droppedNodes: 0, archive: []}),
     )
     store.subscribe(() => {
       store.ensureHistory()
@@ -222,12 +222,12 @@ describe('DetailStore facts recovery', () => {
     const store = storeOf(
       async () => {
         coreCalls++
-        if (coreCalls === 1) return { rev: 5, live: true, parts: { head: head(5) as never, series: allRequests.slice(-50) as never } }
-        return { rev: 6, live: true, parts: {}, missing: ['series'] }
+        if (coreCalls === 1) return {rev: 5, live: true, parts: {head: head(5) as never, series: allRequests.slice(-50) as never}}
+        return {rev: 6, live: true, parts: {}, missing: ['series']}
       },
-      async () => ({ rev: readRev, parts: {} }),
+      async () => ({rev: readRev, parts: {}}),
       history,
-      async () => ({ rev: 6, requests: allRequests.slice(-1_000), events: [], nodes: [], droppedNodes: 0, archive: [] }),
+      async () => ({rev: 6, requests: allRequests.slice(-1_000), events: [], nodes: [], droppedNodes: 0, archive: []}),
     )
     store.subscribe(() => {
       store.ensureHistory()

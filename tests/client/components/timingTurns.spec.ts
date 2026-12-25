@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 import assert from 'node:assert/strict'
-import { describe, test } from 'vitest'
-import { timingTurnTicksOf } from '../../../src/client/components/timingTurns'
-import type { RequestRecord, TimingSpan } from '../../../src/shared/types'
+import {describe, test} from 'vitest'
+import {timingTurnTicksOf} from '../../../src/client/components/timingTurns'
+import type {RequestRecord, TimingSpan} from '../../../src/shared/types'
 
-const span = (start: number, end: number): TimingSpan => ({ kind: 'tools', start, end })
-const req = (turn: number | undefined, time: number, seq = 0): RequestRecord => ({ seq, time, turn, total: 0, system: 0, tools: 0, user: 0, inject: 0, assistant: 0, tool: 0 })
+const span = (start: number, end: number): TimingSpan => ({kind: 'tools', start, end})
+const req = (turn: number | undefined, time: number, seq = 0): RequestRecord => ({seq, time, turn, total: 0, system: 0, tools: 0, user: 0, inject: 0, assistant: 0, tool: 0})
 const near = (actual: number, expected: number): void => {
   assert.ok(Math.abs(actual - expected) < 1e-9, `${actual} != ${expected}`)
 }
@@ -47,7 +47,7 @@ describe('timingTurnTicksOf', () => {
       [req(1, 1_000), req(1, 2_000)],
       [req(1, 1_000), req(undefined, 2_000)],
       [req(1, 1_000), req(Number.NaN, 2_000)],
-      [req(1, 1_000), { ...req(2, 2_000), time: Number.NaN }],
+      [req(1, 1_000), {...req(2, 2_000), time: Number.NaN}],
     ] as (RequestRecord[] | undefined)[])
       assert.deepEqual(timingTurnTicksOf(spans, requests, 2_000), [])
     assert.deepEqual(timingTurnTicksOf([], [req(1, 1_000), req(2, 2_000)], 2_000), [])

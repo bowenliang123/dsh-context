@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react'
-import { registerRetentionCleanup, trimRetentionMap } from './retention'
-import { asRecord, type ClientCtx } from './services'
-import { SIDEBAR_CONTEXT_KIND } from './sidebar'
+import {useEffect, useState} from 'react'
+import {registerRetentionCleanup, trimRetentionMap} from './retention'
+import {asRecord, type ClientCtx} from './services'
+import {SIDEBAR_CONTEXT_KIND} from './sidebar'
 
 export type ContextFocusMode = 'step' | 'turn'
 
@@ -22,7 +22,7 @@ const pendingFocus = new Map<string, ContextFocusRequest>()
 const focusListeners = new Set<() => void>()
 
 export function requestContextFocus(sessionId: string, seq: number, mode: ContextFocusMode = 'turn', options: ContextFocusOptions = {}): void {
-  pendingFocus.set(sessionId, { seq, mode, ...options })
+  pendingFocus.set(sessionId, {seq, mode, ...options})
   trimRetentionMap(pendingFocus, 'pendingFocus')
   for (const listener of focusListeners) listener()
 }
@@ -45,7 +45,7 @@ export function takeContextFocus(sessionId: string): number | null {
   return takeContextFocusRequest(sessionId)?.seq ?? null
 }
 
-export type ContextViewTarget = 'current' | 'timeline' | 'tools' | 'commands' | 'skills' | { cat: string }
+export type ContextViewTarget = 'current' | 'timeline' | 'tools' | 'commands' | 'skills' | {cat: string}
 
 const pendingView = new Map<string, ContextViewTarget>()
 

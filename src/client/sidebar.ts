@@ -1,6 +1,6 @@
-import type { Translate } from './i18n'
-import { ContextIcon, makeContextTabTitle } from './icon'
-import type { ClientCtx, ContextViewProps, ShortcutsFace, SidebarCommandFace, SidebarTabsFace } from './services'
+import type {Translate} from './i18n'
+import {ContextIcon, makeContextTabTitle} from './icon'
+import type {ClientCtx, ContextViewProps, ShortcutsFace, SidebarCommandFace, SidebarTabsFace} from './services'
 
 export const SIDEBAR_CONTEXT_ID = 'dsh-context'
 
@@ -13,7 +13,7 @@ const GUIDE_ORDER = 20
 function watchContextShortcut(ctx: ClientCtx, t: Translate): () => void {
   const fiber = ctx.inject(['shortcuts', 'sidebarRight'], raw => {
     try {
-      const injected = raw as unknown as ClientCtx & { shortcuts?: ShortcutsFace | null; sidebarRight?: SidebarCommandFace | null }
+      const injected = raw as unknown as ClientCtx & {shortcuts?: ShortcutsFace | null; sidebarRight?: SidebarCommandFace | null}
       const shortcuts = injected.shortcuts
       const sidebar = injected.sidebarRight
       if (shortcuts === undefined || shortcuts === null || typeof shortcuts.register !== 'function') return
@@ -23,21 +23,21 @@ function watchContextShortcut(ctx: ClientCtx, t: Translate): () => void {
         label: () => t('shortcut.open'),
         aliases: ['context', 'open context', 'dsh-context'],
         defaults: {
-          'desktop:windows': { code: 'KeyX', modifiers: ['primary', 'alt'] },
-          'web:windows': { code: 'KeyX', modifiers: ['primary', 'alt'] },
-          'desktop:macos': { code: 'KeyX', modifiers: ['primary', 'alt'] },
-          'web:macos': { code: 'KeyX', modifiers: ['primary', 'alt'] },
+          'desktop:windows': {code: 'KeyX', modifiers: ['primary', 'alt']},
+          'web:windows': {code: 'KeyX', modifiers: ['primary', 'alt']},
+          'desktop:macos': {code: 'KeyX', modifiers: ['primary', 'alt']},
+          'web:macos': {code: 'KeyX', modifiers: ['primary', 'alt']},
         },
         regions: ['page', 'editable', 'terminal'],
         modals: [],
-        resolve: ({ target: element }) => {
+        resolve: ({target: element}) => {
           let target: unknown
           try {
             target = sidebar.commandTarget(element)
           } catch {
-            return { status: 'pass' }
+            return {status: 'pass'}
           }
-          if (target === undefined || target === null) return { status: 'pass' }
+          if (target === undefined || target === null) return {status: 'pass'}
           return {
             status: 'handled',
             run: () => {
@@ -54,7 +54,7 @@ function watchContextShortcut(ctx: ClientCtx, t: Translate): () => void {
       }
     } catch {}
   })
-  const handle = fiber as { dispose?: () => unknown } | undefined
+  const handle = fiber as {dispose?: () => unknown} | undefined
   return () => {
     void handle?.dispose?.()
   }
@@ -62,7 +62,7 @@ function watchContextShortcut(ctx: ClientCtx, t: Translate): () => void {
 
 export function watchSidebarContextTab(ctx: ClientCtx, view: (props: ContextViewProps) => unknown, t: Translate, ns: string): () => void {
   const fiber = ctx.inject(['sidebarRightTabs'], raw => {
-    const injected = raw as unknown as ClientCtx & { sidebarRightTabs?: SidebarTabsFace }
+    const injected = raw as unknown as ClientCtx & {sidebarRightTabs?: SidebarTabsFace}
     const disposers: (() => void)[] = []
     const own = (result: unknown): void => {
       if (typeof result === 'function') disposers.push(result as () => void)
@@ -75,17 +75,15 @@ export function watchSidebarContextTab(ctx: ClientCtx, view: (props: ContextView
           id: SIDEBAR_CONTEXT_ID,
           kind: SIDEBAR_CONTEXT_KIND,
           title: () => t('tab.context'),
-          guide: [{ id: SIDEBAR_CONTEXT_ID, order: GUIDE_ORDER, title: () => t('tab.context'), description: () => t('sidebar.guideDescription'), icon: ContextIcon, commandId: CONTEXT_SHORTCUT_ID }],
+          guide: [{id: SIDEBAR_CONTEXT_ID, order: GUIDE_ORDER, title: () => t('tab.context'), description: () => t('sidebar.guideDescription'), icon: ContextIcon, commandId: CONTEXT_SHORTCUT_ID}],
         }),
       )
       own(
         injected.slots.inject('sidebar.right.pane.tab', () =>
-          injected.slots.register({ name: 'sidebar.right.pane.tab', key: SIDEBAR_CONTEXT_ID, locale: ns }, (props: { sessionId?: string } & Record<string, unknown>) =>
-            view({ ...props, host: 'sidebar' }),
-          ),
+          injected.slots.register({name: 'sidebar.right.pane.tab', key: SIDEBAR_CONTEXT_ID, locale: ns}, (props: {sessionId?: string} & Record<string, unknown>) => view({...props, host: 'sidebar'})),
         ),
       )
-      own(injected.slots.inject('sidebar.right.pane.tab.title', () => injected.slots.register({ name: 'sidebar.right.pane.tab.title', key: SIDEBAR_CONTEXT_ID }, makeContextTabTitle(t))))
+      own(injected.slots.inject('sidebar.right.pane.tab.title', () => injected.slots.register({name: 'sidebar.right.pane.tab.title', key: SIDEBAR_CONTEXT_ID}, makeContextTabTitle(t))))
       own(watchContextShortcut(ctx, t))
     } catch {
       for (const dispose of disposers) dispose()
@@ -95,7 +93,7 @@ export function watchSidebarContextTab(ctx: ClientCtx, view: (props: ContextView
       for (const dispose of disposers) dispose()
     }
   })
-  const handle = fiber as { dispose?: () => unknown } | undefined
+  const handle = fiber as {dispose?: () => unknown} | undefined
   return () => {
     void handle?.dispose?.()
   }

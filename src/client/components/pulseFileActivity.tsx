@@ -1,15 +1,15 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactElement } from 'react'
-import { createPortal } from 'react-dom'
-import type { FileActivity, FileEntry } from '../fileActivity'
-import { IconChevronDown, IconClose } from '../primitives'
-import type { LocaleService } from '../services'
-import { createContextSettings, type ContextSettings } from '../settings'
-import type { DetailState } from '../timelineSource'
-import { makeViewKit, type ViewKit } from '../viewkit'
-import { HIDDEN_PANEL, useAnchoredPanel } from './anchoredPanel'
-import { ClearableInput } from './clearableInput'
-import { useEscapeClose } from './escapeClose'
-import { makeFileCard, type FileAgentIdentity } from './fileCard'
+import {useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactElement} from 'react'
+import {createPortal} from 'react-dom'
+import type {FileActivity, FileEntry} from '../fileActivity'
+import {IconChevronDown, IconClose} from '../primitives'
+import type {LocaleService} from '../services'
+import {createContextSettings, type ContextSettings} from '../settings'
+import type {DetailState} from '../timelineSource'
+import {makeViewKit, type ViewKit} from '../viewkit'
+import {HIDDEN_PANEL, useAnchoredPanel} from './anchoredPanel'
+import {ClearableInput} from './clearableInput'
+import {useEscapeClose} from './escapeClose'
+import {makeFileCard, type FileAgentIdentity} from './fileCard'
 
 export type PulseFileScopeOption = FileAgentIdentity
 
@@ -51,7 +51,7 @@ function externalHueOf(scope: PulseFileExternalScope, agents: readonly PulseFile
 }
 
 function hueStyleOf(hue: string | undefined): CSSProperties | undefined {
-  return hue === undefined ? undefined : ({ '--lc-pf-hue': hue } as CSSProperties)
+  return hue === undefined ? undefined : ({'--lc-pf-hue': hue} as CSSProperties)
 }
 
 function scopeLabelOf(selectedAgents: readonly string[] | null, agents: readonly PulseFileScopeOption[], t: ViewKit['t']): string {
@@ -61,7 +61,7 @@ function scopeLabelOf(selectedAgents: readonly string[] | null, agents: readonly
     const id = selectedAgents[0]
     return agents.find(agent => agent.id === id)?.name ?? id
   }
-  return t('fleet.files.scope.count', { n: selectedAgents.length })
+  return t('fleet.files.scope.count', {n: selectedAgents.length})
 }
 
 interface FileScopePickerProps {
@@ -72,7 +72,7 @@ interface FileScopePickerProps {
 }
 
 function FileScopePicker(props: FileScopePickerProps): ReactElement {
-  const { t, agents, selectedAgents } = props
+  const {t, agents, selectedAgents} = props
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
   const triggerRef = useRef<HTMLButtonElement | null>(null)
@@ -105,11 +105,11 @@ function FileScopePicker(props: FileScopePickerProps): ReactElement {
   useEffect(() => {
     if (!open) return
     if (searchable) {
-      searchRef.current?.focus({ preventScroll: true })
+      searchRef.current?.focus({preventScroll: true})
       return
     }
     const first = firstBoxRef.current ?? panelRef.current
-    first?.focus({ preventScroll: true })
+    first?.focus({preventScroll: true})
   }, [open, searchable])
 
   const needle = query.trim().toLowerCase()
@@ -185,7 +185,7 @@ function FileScopePicker(props: FileScopePickerProps): ReactElement {
                           toggle(agent.id, ev.target.checked)
                         }}
                       />
-                      {agent.hue !== undefined ? <span className="lc-pf-hue" style={{ background: agent.hue }} aria-hidden="true" /> : null}
+                      {agent.hue !== undefined ? <span className="lc-pf-hue" style={{background: agent.hue}} aria-hidden="true" /> : null}
                       <span className="lc-pf-opt-name">{agent.name}</span>
                     </label>
                   )
@@ -201,7 +201,7 @@ function FileScopePicker(props: FileScopePickerProps): ReactElement {
 }
 
 export function PulseFileActivity(props: PulseFileActivityProps): ReactElement {
-  const { t, agents, selectedAgents, activity, externalScope } = props
+  const {t, agents, selectedAgents, activity, externalScope} = props
   const settings = props.settings ?? fileSettings
   const emptySelection = selectedAgents?.length === 0
   const emptyRef = useRef(emptySelection)
@@ -245,11 +245,11 @@ export function PulseFileActivity(props: PulseFileActivityProps): ReactElement {
       </div>
       {hasStatus ? (
         <div className="lc-pf-status">
-          {total > 0 ? <span className="lc-pf-meta">{t('fleet.files.meta.loaded', { loaded, total })}</span> : null}
+          {total > 0 ? <span className="lc-pf-meta">{t('fleet.files.meta.loaded', {loaded, total})}</span> : null}
           {loading ? <span className="lc-pf-meta lc-pf-loading">{t('fleet.files.meta.loading')}</span> : null}
           {failed > 0 ? (
             <span className="lc-pf-failed" title={t('fleet.files.meta.failedTip')}>
-              <span>{t('fleet.files.meta.failed', { n: failed })}</span>
+              <span>{t('fleet.files.meta.failed', {n: failed})}</span>
               {props.onRetry !== undefined ? (
                 <button type="button" className="lc-pf-retry" onClick={props.onRetry}>
                   {t('error.retry')}

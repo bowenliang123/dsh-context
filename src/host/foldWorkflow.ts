@@ -1,6 +1,6 @@
-import { commandArgsRecordOf } from '../shared/commands'
-import { asPlainObject } from '../shared/decode'
-import type { ContextEventRecord } from '../shared/types'
+import {commandArgsRecordOf} from '../shared/commands'
+import {asPlainObject} from '../shared/decode'
+import type {ContextEventRecord} from '../shared/types'
 import {
   pushEvent,
   TALLY_NAME_CHARS_MAX,
@@ -36,8 +36,8 @@ function textOf(value: unknown): string | undefined {
 }
 
 function withEvents(state: TimelineState, records: ContextEventRecord[], next: Partial<TimelineState> = {}): TimelineState {
-  if (records.length === 0) return { ...state, ...next }
-  const st: TimelineState = { ...state, ...next, events: [...state.events] }
+  if (records.length === 0) return {...state, ...next}
+  const st: TimelineState = {...state, ...next, events: [...state.events]}
   for (const record of records) pushEvent(st, record)
   st.detailRev = (st.detailRev ?? 0) + 1
   return st
@@ -57,7 +57,7 @@ export function applyGoalChange(state: TimelineState, seq: number, time: number,
   const goal = asPlainObject(data?.goal)
   const objective = textOf(goal?.objective)
   if (objective === undefined) return undefined
-  const record: ContextEventRecord = { seq, time, kind: operation === 'create' ? 'goal-create' : 'goal-complete', name: objective, count: 1 }
+  const record: ContextEventRecord = {seq, time, kind: operation === 'create' ? 'goal-create' : 'goal-complete', name: objective, count: 1}
   return withEvents(state, [record])
 }
 
@@ -88,13 +88,13 @@ export function applyTodoWrite(state: TimelineState, seq: number, time: number, 
   const changed = entries.length > 0 || Object.keys(previous).length > 0
   if (!changed) return undefined
   const records: ContextEventRecord[] = []
-  if (added.length > 0) records.push({ seq, time, kind: 'todo-add', count: added.length })
+  if (added.length > 0) records.push({seq, time, kind: 'todo-add', count: added.length})
   if (done.length > 0) {
     const items = done.slice(0, ITEMS_MAX)
-    records.push({ seq, time, kind: 'todo-done', count: done.length, items, name: items[0] })
+    records.push({seq, time, kind: 'todo-done', count: done.length, items, name: items[0]})
   }
   if (records.length === 0 && sameStatuses(previous, current)) return undefined
-  return withEvents(state, records, { todoItems: current })
+  return withEvents(state, records, {todoItems: current})
 }
 
 export function applyTeamTask(state: TimelineState, seq: number, time: number, data: Record<string, unknown> | undefined): TimelineState | undefined {
@@ -106,8 +106,8 @@ export function applyTeamTask(state: TimelineState, seq: number, time: number, d
   const previous = state.teamTasks ?? {}
   const prev = Object.hasOwn(previous, id) ? previous[id] : undefined
   const records: ContextEventRecord[] = []
-  if (prev === undefined && status !== 'deleted') records.push({ seq, time, kind: 'team-task-create', count: 1 })
-  if (prev !== undefined && prev !== 'completed' && status === 'completed') records.push({ seq, time, kind: 'team-task-complete', name: subject, count: 1 })
+  if (prev === undefined && status !== 'deleted') records.push({seq, time, kind: 'team-task-create', count: 1})
+  if (prev !== undefined && prev !== 'completed' && status === 'completed') records.push({seq, time, kind: 'team-task-complete', name: subject, count: 1})
   let current: Record<string, WorkflowTeamTaskStatus> = {}
   for (const [key, value] of Object.entries(previous)) if (key !== id) current[key] = value
   if (status !== 'deleted') current[id] = status
@@ -115,7 +115,7 @@ export function applyTeamTask(state: TimelineState, seq: number, time: number, d
   if (keys.length > TEAM_TASKS_MAX) current = Object.fromEntries(keys.slice(keys.length - TEAM_TASKS_MAX).map(key => [key, current[key]]))
   const nextStatus = status === 'deleted' ? undefined : status
   if (records.length === 0 && nextStatus === prev) return undefined
-  return withEvents(state, records, { teamTasks: current })
+  return withEvents(state, records, {teamTasks: current})
 }
 
 const TIMELINE_TASK_STATUSES: ReadonlySet<string> = new Set<TimelineTaskStatus>(['pending', 'active', 'paused', 'blocked', 'done', 'retired'])
@@ -160,13 +160,7 @@ function parseTimelineTasks(raw: unknown[]): TimelineTaskItem[] {
     if (id === undefined || typeof status !== 'string' || !TIMELINE_TASK_STATUSES.has(status) || seen.has(id)) continue
     seen.add(id)
     const parent = rec?.parent
-    items.push({
-      id,
-      title: textOf(rec?.title) ?? id,
-      status: status as TimelineTaskStatus,
-      parent: typeof parent === 'string' && parent.trim() !== '' ? parent.trim() : null,
-      note: noteOf(rec?.note),
-    })
+    items.push({id, title: textOf(rec?.title) ?? id, status: status as TimelineTaskStatus, parent: typeof parent === 'string' && parent.trim() !== '' ? parent.trim() : null, note: noteOf(rec?.note)})
   }
   return items
 }
@@ -189,7 +183,7 @@ function insertTreeBounded(
   entry: Record<string, TimelineTaskStatus> | null,
 ): Record<string, Record<string, TimelineTaskStatus> | null> {
   const keys = Object.keys(trees)
-  if (keys.length < TIMELINE_TREES_MAP_MAX) return { ...trees, [treeId]: entry }
+  if (keys.length < TIMELINE_TREES_MAP_MAX) return {...trees, [treeId]: entry}
   const dropCount = keys.length - TIMELINE_TREES_MAP_MAX + 1
   const drop = new Set(keys.filter(key => trees[key] === null).slice(0, dropCount))
   const next: Record<string, Record<string, TimelineTaskStatus> | null> = {}
@@ -208,15 +202,15 @@ function sameTaskMap(a: Record<string, TimelineTaskStatus> | null, b: Record<str
 
 function taskBatchRecord(seq: number, time: number, kind: 'timeline-task-add' | 'timeline-task-done' | 'timeline-task-blocked', titles: readonly string[]): ContextEventRecord {
   const items = titles.slice(0, ITEMS_MAX)
-  return { seq, time, kind, count: titles.length, items, name: items[0] }
+  return {seq, time, kind, count: titles.length, items, name: items[0]}
 }
 
-function validProgress(data: Record<string, unknown> | undefined): { progressFrom: number; progressTo: number } | undefined {
+function validProgress(data: Record<string, unknown> | undefined): {progressFrom: number; progressTo: number} | undefined {
   const receipt = asPlainObject(data?.receipt)
   const from = receipt?.before
   const to = receipt?.after
   if (typeof from !== 'number' || !Number.isFinite(from) || from < 0 || from > 1 || typeof to !== 'number' || !Number.isFinite(to) || to < 0 || to > 1) return undefined
-  return { progressFrom: from, progressTo: to }
+  return {progressFrom: from, progressTo: to}
 }
 
 function treeDiffRecords(
@@ -253,12 +247,12 @@ function treeDiffRecords(
         'timeline-task-blocked',
         blocked.map(item => item.title),
       ),
-      ...(note !== undefined ? { detail: note } : {}),
+      ...(note !== undefined ? {detail: note} : {}),
     })
   }
   if (done.length > 0) {
     const progress = validProgress(data)
-    records.push({ ...taskBatchRecord(seq, time, 'timeline-task-done', done), ...progress })
+    records.push({...taskBatchRecord(seq, time, 'timeline-task-done', done), ...progress})
   }
   return records
 }
@@ -273,9 +267,9 @@ function applyTimelineTree(state: TimelineState, seq: number, time: number, data
   const items = track ? parseTimelineTasks(rawTasks) : []
   if (!Object.hasOwn(trees, treeId)) {
     const title = textOf(tree?.title)
-    const records: ContextEventRecord[] = [{ seq, time, kind: 'timeline-tree-create', count: 1, ...(title !== undefined ? { name: title } : {}) }]
+    const records: ContextEventRecord[] = [{seq, time, kind: 'timeline-tree-create', count: 1, ...(title !== undefined ? {name: title} : {})}]
     const admit = track && countActiveTrees(trees) < TIMELINE_TREES_MAX
-    return withEvents(state, records, { timelineTrees: insertTreeBounded(trees, treeId, admit ? statusMapOf(items) : null) })
+    return withEvents(state, records, {timelineTrees: insertTreeBounded(trees, treeId, admit ? statusMapOf(items) : null)})
   }
   const prevEntry = trees[treeId]
   const records: ContextEventRecord[] = []
@@ -285,7 +279,7 @@ function applyTimelineTree(state: TimelineState, seq: number, time: number, data
     nextEntry = statusMapOf(items)
   }
   if (records.length === 0 && sameTaskMap(prevEntry, nextEntry)) return undefined
-  return withEvents(state, records, { timelineTrees: { ...trees, [treeId]: nextEntry } })
+  return withEvents(state, records, {timelineTrees: {...trees, [treeId]: nextEntry}})
 }
 
 function publishImportTree(base: TimelineState, seq: number, time: number, pending: PendingImport): TimelineState {
@@ -296,10 +290,10 @@ function publishImportTree(base: TimelineState, seq: number, time: number, pendi
   const nextEntry = admit ? pending.tasks : null
   const records: ContextEventRecord[] = []
   if (!seen) {
-    records.push({ seq, time, kind: 'timeline-tree-create', count: 1, ...(pending.name !== undefined ? { name: pending.name } : {}) })
+    records.push({seq, time, kind: 'timeline-tree-create', count: 1, ...(pending.name !== undefined ? {name: pending.name} : {})})
   }
-  const nextTrees = seen ? { ...trees, [pending.treeId]: nextEntry } : insertTreeBounded(trees, pending.treeId, nextEntry)
-  return withEvents(base, records, { timelineTrees: nextTrees })
+  const nextTrees = seen ? {...trees, [pending.treeId]: nextEntry} : insertTreeBounded(trees, pending.treeId, nextEntry)
+  return withEvents(base, records, {timelineTrees: nextTrees})
 }
 
 function applyTimelineImport(state: TimelineState, seq: number, time: number, data: Record<string, unknown> | undefined): TimelineState | undefined {
@@ -311,15 +305,15 @@ function applyTimelineImport(state: TimelineState, seq: number, time: number, da
   const track = rawTasks.length <= TIMELINE_TREE_TASKS_MAX
   const tasks = track ? statusMapOf(parseTimelineTasks(rawTasks)) : null
   const name = textOf(tree?.title)
-  const pending: PendingImport = { callId, treeId, ...(name !== undefined ? { name } : {}), tasks }
-  if (data?.prepared === true) return { ...state, timelineImport: pending }
+  const pending: PendingImport = {callId, treeId, ...(name !== undefined ? {name} : {}), tasks}
+  if (data?.prepared === true) return {...state, timelineImport: pending}
   return publishImportTree(state, seq, time, pending)
 }
 
 function applyTimelineImportReady(state: TimelineState, seq: number, time: number, data: Record<string, unknown> | undefined): TimelineState | undefined {
   const pending = state.timelineImport
   if (pending === undefined || data?.callId !== pending.callId) return undefined
-  const { timelineImport: _consumed, ...rest } = state
+  const {timelineImport: _consumed, ...rest} = state
   return publishImportTree(rest, seq, time, pending)
 }
 
@@ -327,7 +321,7 @@ function applyTimelineRemove(state: TimelineState, data: Record<string, unknown>
   const treeId = treeItemId(data?.treeId)
   const trees = state.timelineTrees ?? {}
   if (treeId === undefined || !Object.hasOwn(trees, treeId) || trees[treeId] === null) return undefined
-  return { ...state, timelineTrees: { ...trees, [treeId]: null } }
+  return {...state, timelineTrees: {...trees, [treeId]: null}}
 }
 
 export function applyWorkflowEvent(state: TimelineState, event: TimelineEvent): TimelineState | undefined {
@@ -354,5 +348,5 @@ export function askRecordOf(seq: number, time: number, data: Record<string, unkn
     if (items.length < ITEMS_MAX) items.push(text)
   }
   if (count === 0) return undefined
-  return { seq, time, kind: 'ask', count, items, name: items[0] }
+  return {seq, time, kind: 'ask', count, items, name: items[0]}
 }

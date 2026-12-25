@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type RefObject } from 'react'
+import {useLayoutEffect, useRef, useState, type RefObject} from 'react'
 
 export interface ElementSize {
   width: number
@@ -11,8 +11,8 @@ export interface ScrollMetrics extends ElementSize {
   measured: boolean
 }
 
-const EMPTY_SIZE: ElementSize = { width: 0, height: 0 }
-const EMPTY_METRICS: ScrollMetrics = { width: 0, height: 0, scrollTop: 0, scrollLeft: 0, measured: false }
+const EMPTY_SIZE: ElementSize = {width: 0, height: 0}
+const EMPTY_METRICS: ScrollMetrics = {width: 0, height: 0, scrollTop: 0, scrollLeft: 0, measured: false}
 
 export type SizeMode = 'client' | 'content'
 
@@ -25,7 +25,7 @@ function contentSizeOf(el: HTMLElement): ElementSize {
   const style = getComputedStyle(el)
   const padX = pxOf(style.paddingLeft) + pxOf(style.paddingRight)
   const padY = pxOf(style.paddingTop) + pxOf(style.paddingBottom)
-  return { width: Math.round(rect.width - padX), height: Math.round(rect.height - padY) }
+  return {width: Math.round(rect.width - padX), height: Math.round(rect.height - padY)}
 }
 
 export function useElementSize(ref: RefObject<HTMLElement | null>, mode: SizeMode = 'client', enabled = true): ElementSize {
@@ -38,7 +38,7 @@ export function useElementSize(ref: RefObject<HTMLElement | null>, mode: SizeMod
     const el = ref.current
     if (el === null) return
     const sync = (): void => {
-      const next = mode === 'content' ? contentSizeOf(el) : { width: el.clientWidth, height: el.clientHeight }
+      const next = mode === 'content' ? contentSizeOf(el) : {width: el.clientWidth, height: el.clientHeight}
       setSize(prev => (prev.width === next.width && prev.height === next.height ? prev : next))
     }
     sync()
@@ -67,13 +67,13 @@ export function useScrollMetrics(ref: RefObject<HTMLElement | null>, enabled = t
       setMetrics(prev =>
         prev.measured && prev.width === el.clientWidth && prev.height === el.clientHeight && prev.scrollTop === el.scrollTop && prev.scrollLeft === el.scrollLeft
           ? prev
-          : { width: el.clientWidth, height: el.clientHeight, scrollTop: el.scrollTop, scrollLeft: el.scrollLeft, measured: true },
+          : {width: el.clientWidth, height: el.clientHeight, scrollTop: el.scrollTop, scrollLeft: el.scrollLeft, measured: true},
       )
     }
     const schedule = (): void => {
       if (frame.current === 0) frame.current = requestAnimationFrame(sync)
     }
-    el.addEventListener('scroll', schedule, { passive: true })
+    el.addEventListener('scroll', schedule, {passive: true})
     sync()
     const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(schedule) : null
     observer?.observe(el)

@@ -1,5 +1,5 @@
-import type { CostCurrency } from '../shared/pricing'
-import type { LocaleService } from './services'
+import type {CostCurrency} from '../shared/pricing'
+import type {LocaleService} from './services'
 
 export * from '../shared/pricing'
 

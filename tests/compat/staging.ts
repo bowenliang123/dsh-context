@@ -1,10 +1,10 @@
-import { execFile, spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { homedir } from 'node:os'
-import { dirname, join, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
-import { promisify } from 'node:util'
-import type { Baseline } from '../baselines'
+import {execFile, spawnSync} from 'node:child_process'
+import {existsSync, mkdirSync, readFileSync, writeFileSync} from 'node:fs'
+import {homedir} from 'node:os'
+import {dirname, join, resolve} from 'node:path'
+import {fileURLToPath} from 'node:url'
+import {promisify} from 'node:util'
+import type {Baseline} from '../baselines'
 
 export const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 export const DSH_REPO = process.env.DSH_REPO || join(homedir(), 'dev', 'deepseek-harness')
@@ -30,7 +30,7 @@ const execFileP = promisify(execFile)
 const GIT_MAX_BUFFER = 16 * 1024 * 1024
 
 export function dshShow(tag: string, path: string): string {
-  const run = spawnSync('git', ['-C', DSH_REPO, 'show', `${tag}:${path}`], { encoding: 'utf8', maxBuffer: GIT_MAX_BUFFER })
+  const run = spawnSync('git', ['-C', DSH_REPO, 'show', `${tag}:${path}`], {encoding: 'utf8', maxBuffer: GIT_MAX_BUFFER})
   if (run.status !== 0) throw new Error(`git show ${tag}:${path} failed: ${(run.stderr ?? '').trim().slice(0, 300)}`)
   return run.stdout
 }
@@ -41,7 +41,7 @@ export function dshHasString(tag: string, pattern: string, pathspec: string): Pr
   const key = `${tag}\u0000${pattern}\u0000${pathspec}`
   let cached = hasStringCache.get(key)
   if (cached === undefined) {
-    cached = execFileP('git', ['-C', DSH_REPO, 'grep', '-l', pattern, tag, '--', pathspec], { maxBuffer: GIT_MAX_BUFFER }).then(
+    cached = execFileP('git', ['-C', DSH_REPO, 'grep', '-l', pattern, tag, '--', pathspec], {maxBuffer: GIT_MAX_BUFFER}).then(
       run => run.stdout.trim() !== '',
       () => false,
     )
@@ -56,7 +56,7 @@ export function stageFile(baseline: Baseline, tagPath: string, localName: string
 
 function stageSource(baseline: Baseline, localName: string, source: string): string {
   const dir = join(STAGE, baseline.id, dirname(localName))
-  mkdirSync(dir, { recursive: true })
+  mkdirSync(dir, {recursive: true})
   const file = join(STAGE, baseline.id, localName)
   writeFileSync(file, source)
   return file
@@ -96,30 +96,30 @@ function inlineConstEnum(source: string, name: string, members: ReadonlyMap<stri
 }
 
 function stageFileIfPresent(baseline: Baseline, tagPath: string, localName: string): boolean {
-  const run = spawnSync('git', ['-C', DSH_REPO, 'cat-file', '-e', `${baseline.tag}:${tagPath}`], { encoding: 'utf8' })
+  const run = spawnSync('git', ['-C', DSH_REPO, 'cat-file', '-e', `${baseline.tag}:${tagPath}`], {encoding: 'utf8'})
   if (run.status !== 0) return false
   stageFile(baseline, tagPath, localName)
   return true
 }
 
 function hostDepsOf(baseline: Baseline): Record<string, string> {
-  return { '@deepseek-ai/cordis': baseline.cordis, '@deepseek-ai/dsh-session': baseline.session, semver: '^7.8.5', ...baseline.driverDeps }
+  return {'@deepseek-ai/cordis': baseline.cordis, '@deepseek-ai/dsh-session': baseline.session, semver: '^7.8.5', ...baseline.driverDeps}
 }
 
 export function ensureHostDeps(baseline: Baseline): void {
   const dir = join(STAGE, baseline.id)
   const deps = hostDepsOf(baseline)
-  mkdirSync(dir, { recursive: true })
-  writeFileSync(join(dir, 'package.json'), JSON.stringify({ name: `dsh-context-compat-${baseline.id}`, private: true, type: 'module', dependencies: deps }, null, 2))
+  mkdirSync(dir, {recursive: true})
+  writeFileSync(join(dir, 'package.json'), JSON.stringify({name: `dsh-context-compat-${baseline.id}`, private: true, type: 'module', dependencies: deps}, null, 2))
   const missing = Object.keys(deps).filter(name => !existsSync(join(dir, 'node_modules', ...name.split('/'))))
   if (missing.length === 0) return
-  const run = spawnSync('npm', ['install', '--no-audit', '--no-fund', '--loglevel=error'], { cwd: dir, encoding: 'utf8', shell: process.platform === 'win32' })
+  const run = spawnSync('npm', ['install', '--no-audit', '--no-fund', '--loglevel=error'], {cwd: dir, encoding: 'utf8', shell: process.platform === 'win32'})
   if (run.status !== 0) throw new Error(`npm install ${JSON.stringify(deps)} failed: ${(run.stderr ?? '').trim().slice(0, 300)}`)
 }
 
 export interface AdmissionReport {
-  baseline: { admitted: boolean; requirements: Record<string, string> | null }
-  dropped: { admitted: boolean; requirements: Record<string, string> | null }
+  baseline: {admitted: boolean; requirements: Record<string, string> | null}
+  dropped: {admitted: boolean; requirements: Record<string, string> | null}
 }
 
 function admissionSource(manifestUrl: string, supportedRuntime: string, droppedRuntime: string): string {
@@ -158,10 +158,10 @@ export function evaluateAdmission(baseline: Baseline): Promise<AdmissionReport> 
 
 async function runNode(script: string, what: string): Promise<string> {
   try {
-    const run = await execFileP(process.execPath, [script], { cwd: STAGE, timeout: 60_000, maxBuffer: GIT_MAX_BUFFER })
+    const run = await execFileP(process.execPath, [script], {cwd: STAGE, timeout: 60_000, maxBuffer: GIT_MAX_BUFFER})
     return run.stdout
   } catch (err) {
-    const run = err as { stderr?: string; stdout?: string }
+    const run = err as {stderr?: string; stdout?: string}
     throw new Error(`${what}: ${(run.stderr ?? run.stdout ?? '').trim().slice(0, 400)}`)
   }
 }
@@ -601,12 +601,12 @@ export function foldEventTypesFromSource(): readonly string[] {
 
 export async function knownEventTypesOf(baseline: Baseline): Promise<ReadonlySet<string>> {
   const file = stageFile(baseline, 'packages/core/session/src/known-event-types.ts', join('dsh', 'known-event-types.ts'))
-  const mod = (await import(file)) as { KNOWN_SESSION_EVENT_TYPES: ReadonlySet<string> }
+  const mod = (await import(file)) as {KNOWN_SESSION_EVENT_TYPES: ReadonlySet<string>}
   return mod.KNOWN_SESSION_EVENT_TYPES
 }
 
 export async function platformModulesOf(baseline: Baseline): Promise<readonly string[]> {
   const file = stageFile(baseline, 'packages/client/web/src/platform.ts', join('dsh', 'platform.ts'))
-  const mod = (await import(file)) as { PLATFORM_MODULES: readonly string[] }
+  const mod = (await import(file)) as {PLATFORM_MODULES: readonly string[]}
   return mod.PLATFORM_MODULES
 }

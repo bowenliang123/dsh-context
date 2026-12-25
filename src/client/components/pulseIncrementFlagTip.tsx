@@ -1,17 +1,17 @@
-import { StateDot } from '@deepseek-ai/dsh-client-ui-primitives'
-import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactElement } from 'react'
-import { createPortal } from 'react-dom'
-import { previewOf, settledToneOf, type CommsAgent } from '../commsModel'
-import { settledVariantOf, type CommsRow, type SettledVariant } from '../fleetDetail'
-import { fmtTime } from '../format'
-import type { Translate } from '../i18n'
-import { flagEventPartiesOf, type PulseIncrementFlag, type PulseIncrementFlagEvent } from '../pulseIncrementModel'
-import { AgentAvatar } from './commsAgent'
-import type { TipBox, TipRect } from './tip'
+import {StateDot} from '@deepseek-ai/dsh-client-ui-primitives'
+import {useLayoutEffect, useRef, useState, type CSSProperties, type ReactElement} from 'react'
+import {createPortal} from 'react-dom'
+import {previewOf, settledToneOf, type CommsAgent} from '../commsModel'
+import {settledVariantOf, type CommsRow, type SettledVariant} from '../fleetDetail'
+import {fmtTime} from '../format'
+import type {Translate} from '../i18n'
+import {flagEventPartiesOf, type PulseIncrementFlag, type PulseIncrementFlagEvent} from '../pulseIncrementModel'
+import {AgentAvatar} from './commsAgent'
+import type {TipBox, TipRect} from './tip'
 
 export const MAX_FLAG_TIP_EVENTS = 3
 
-export const FLAG_TIP_KIND_LABELS = { delegation: 'fleet.pulse.delegationShort', report: 'fleet.increment.reportKind' } as const
+export const FLAG_TIP_KIND_LABELS = {delegation: 'fleet.pulse.delegationShort', report: 'fleet.increment.reportKind'} as const
 
 export type FlagReportTone = ReturnType<typeof settledToneOf>
 
@@ -33,7 +33,7 @@ const REPORT_TONE_COLORS: Record<FlagReportTone, string> = {
   idle: 'var(--dsw-alias-state-idle-primary, var(--dsw-alias-label-tertiary, #8b8b8b))',
 }
 
-const TONE_RANK: Record<FlagReportTone, number> = { done: 0, idle: 1, warning: 2, error: 3 }
+const TONE_RANK: Record<FlagReportTone, number> = {done: 0, idle: 1, warning: 2, error: 3}
 
 const TEAL_COLOR = 'var(--color-teal-500, var(--dsw-alias-brand-primary))'
 
@@ -76,7 +76,7 @@ export function flagEventShortLabel(event: PulseIncrementFlagEvent, t: Translate
   return variant !== null ? `${t(FLAG_TIP_KIND_LABELS.report)} · ${t(`fleet.settledShort.${variant}`)}` : t(FLAG_TIP_KIND_LABELS.report)
 }
 
-export function flagTipPlacement(anchor: TipRect, box: TipBox, viewport: TipBox): { left: number; top: number } {
+export function flagTipPlacement(anchor: TipRect, box: TipBox, viewport: TipBox): {left: number; top: number} {
   const maxLeft = Math.max(TIP_MARGIN, viewport.width - box.width - TIP_MARGIN)
   const left = Math.round(Math.min(Math.max(anchor.left + anchor.width / 2 - box.width / 2, TIP_MARGIN), maxLeft))
   const below = anchor.bottom + TIP_GAP
@@ -86,21 +86,21 @@ export function flagTipPlacement(anchor: TipRect, box: TipBox, viewport: TipBox)
     const maxTop = Math.max(TIP_MARGIN, viewport.height - box.height - TIP_MARGIN)
     top = above >= TIP_MARGIN ? above : Math.round(Math.min(Math.max(below, TIP_MARGIN), maxTop))
   }
-  return { left, top }
+  return {left, top}
 }
 
-function FlagTipEventRow(props: { event: PulseIncrementFlagEvent; agentOf: (id: string) => CommsAgent; t: Translate; selected: boolean }): ReactElement {
-  const { event, t } = props
-  const { fromId, toId } = flagEventPartiesOf(event)
+function FlagTipEventRow(props: {event: PulseIncrementFlagEvent; agentOf: (id: string) => CommsAgent; t: Translate; selected: boolean}): ReactElement {
+  const {event, t} = props
+  const {fromId, toId} = flagEventPartiesOf(event)
   let arrow: string
   let mark: ReactElement
-  let outcome: { text: string; color: string } | null = null
+  let outcome: {text: string; color: string} | null = null
   let summary: string
 
   if (event.kind === 'delegation') {
     arrow = '→'
     mark = (
-      <span className="lc-flagtip-mark" style={{ color: TEAL_COLOR }} aria-hidden="true">
+      <span className="lc-flagtip-mark" style={{color: TEAL_COLOR}} aria-hidden="true">
         +
       </span>
     )
@@ -116,13 +116,13 @@ function FlagTipEventRow(props: { event: PulseIncrementFlagEvent; agentOf: (id: 
           <StateDot state={tone} size={8} />
         </span>
       )
-      outcome = { text: `· ${t(`fleet.settledShort.${variant}`)}`, color: reportToneColorOf(tone) }
+      outcome = {text: `· ${t(`fleet.settledShort.${variant}`)}`, color: reportToneColorOf(tone)}
       const reportText = summaryExcerptOf(event.row.report ?? '')
       const structuredText = summaryExcerptOf(event.row.structured ?? '')
       summary = reportText !== '' ? reportText : structuredText !== '' ? structuredText : t('fleet.comms.detail.noReport')
     } else {
       mark = (
-        <span className="lc-flagtip-mark" style={{ color: 'var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary))' }} aria-hidden="true">
+        <span className="lc-flagtip-mark" style={{color: 'var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary))'}} aria-hidden="true">
           •
         </span>
       )
@@ -139,7 +139,7 @@ function FlagTipEventRow(props: { event: PulseIncrementFlagEvent; agentOf: (id: 
         {mark}
         <b className="lc-flagtip-kind">{t(FLAG_TIP_KIND_LABELS[event.kind])}</b>
         {outcome !== null ? (
-          <span className="lc-flagtip-outcome" style={{ color: outcome.color }}>
+          <span className="lc-flagtip-outcome" style={{color: outcome.color}}>
             {outcome.text}
           </span>
         ) : null}
@@ -164,18 +164,18 @@ function FlagTipEventRow(props: { event: PulseIncrementFlagEvent; agentOf: (id: 
 }
 
 export function PulseIncrementFlagTip(props: PulseIncrementFlagTipProps): ReactElement {
-  const { flag } = props
+  const {flag} = props
   const tipRef = useRef<HTMLDivElement | null>(null)
-  const [pos, setPos] = useState<{ left: number; top: number } | null>(null)
+  const [pos, setPos] = useState<{left: number; top: number} | null>(null)
   useLayoutEffect(() => {
     const update = (): void => {
       const el = tipRef.current
       if (el !== null) {
         const r = props.anchor.getBoundingClientRect()
         const next = flagTipPlacement(
-          { left: r.left, top: r.top, width: r.width, height: r.height, bottom: r.bottom },
-          { width: el.offsetWidth, height: el.offsetHeight },
-          { width: window.innerWidth, height: window.innerHeight },
+          {left: r.left, top: r.top, width: r.width, height: r.height, bottom: r.bottom},
+          {width: el.offsetWidth, height: el.offsetHeight},
+          {width: window.innerWidth, height: window.innerHeight},
         )
         setPos(current => (current !== null && current.left === next.left && current.top === next.top ? current : next))
       }
@@ -196,7 +196,7 @@ export function PulseIncrementFlagTip(props: PulseIncrementFlagTipProps): ReactE
 
   const shownEvents = flag.events.slice(0, MAX_FLAG_TIP_EVENTS)
   const hiddenCount = flag.events.length - shownEvents.length
-  const style: CSSProperties = pos === null ? { left: 0, top: 0, visibility: 'hidden' } : { left: pos.left, top: pos.top, visibility: 'visible' }
+  const style: CSSProperties = pos === null ? {left: 0, top: 0, visibility: 'hidden'} : {left: pos.left, top: pos.top, visibility: 'visible'}
 
   return createPortal(
     <div ref={tipRef} id={props.id} role="tooltip" className="lc-flagtip" style={style}>

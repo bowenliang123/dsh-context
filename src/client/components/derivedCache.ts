@@ -1,7 +1,7 @@
-import { assemble, type Assembled } from '../../shared/assemble'
-import type { ContextHeaders, ContextTimeline } from '../../shared/types'
-import { lruTouch } from '../boundedCache'
-import { trimRetentionMap } from '../retention'
+import {assemble, type Assembled} from '../../shared/assemble'
+import type {ContextHeaders, ContextTimeline} from '../../shared/types'
+import {lruTouch} from '../boundedCache'
+import {trimRetentionMap} from '../retention'
 
 const derived = new WeakMap<object, Map<string, unknown>>()
 

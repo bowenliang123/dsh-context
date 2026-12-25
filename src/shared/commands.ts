@@ -1,6 +1,6 @@
-import { asPlainObject, stringOf } from './decode'
-import { parseCallArgs } from './fileOps'
-import type { CommandRecord } from './types'
+import {asPlainObject, stringOf} from './decode'
+import {parseCallArgs} from './fileOps'
+import type {CommandRecord} from './types'
 
 export type CommandTool = 'bash' | 'pwsh' | 'run_code'
 
@@ -23,11 +23,11 @@ export function commandArgsRecordOf(value: unknown): Record<string, unknown> | n
   return asPlainObject(value)
 }
 
-export function commandArgsOf(tool: string, raw: unknown, maxChars: number): (CommandArgs & { truncated?: true }) | null {
+export function commandArgsOf(tool: string, raw: unknown, maxChars: number): (CommandArgs & {truncated?: true}) | null {
   const args = commandArgsRecordOf(raw)
   const cmd = tool === 'run_code' ? stringOf(args?.code) : stringOf(args?.command)
   if (cmd === undefined) return null
-  const out: CommandArgs & { truncated?: true } = { cmd: cmd.length > maxChars ? cmd.slice(0, maxChars) : cmd, ...(cmd.length > maxChars ? { truncated: true as const } : {}) }
+  const out: CommandArgs & {truncated?: true} = {cmd: cmd.length > maxChars ? cmd.slice(0, maxChars) : cmd, ...(cmd.length > maxChars ? {truncated: true as const} : {})}
   const description = stringOf(args?.description)
   if (description !== undefined) out.description = description
   const workdir = stringOf(args?.workdir)
@@ -89,10 +89,10 @@ export function signalOfJobDetail(detail: unknown): string | undefined {
 }
 
 export function outcomeOfMarkers(markers: CommandMarkers, isError: boolean): Pick<CommandRecord, 'status' | 'exit' | 'exitInferred'> {
-  if (markers.signal !== undefined || markers.stopped === true) return { status: 'killed' }
-  if (markers.exit !== undefined) return markers.exit === 0 ? { status: 'completed', exit: 0 } : { status: 'failed', exit: markers.exit }
-  if (markers.denied === true || markers.timedOut === true || isError) return { status: 'failed' }
-  return { status: 'completed', exit: 0, exitInferred: true }
+  if (markers.signal !== undefined || markers.stopped === true) return {status: 'killed'}
+  if (markers.exit !== undefined) return markers.exit === 0 ? {status: 'completed', exit: 0} : {status: 'failed', exit: markers.exit}
+  if (markers.denied === true || markers.timedOut === true || isError) return {status: 'failed'}
+  return {status: 'completed', exit: 0, exitInferred: true}
 }
 
 export function firstLineOf(cmd: string): string {
@@ -202,7 +202,7 @@ function readWord(text: string): Word | null {
     word += c
     i++
   }
-  return word === '' ? null : { word, end: i }
+  return word === '' ? null : {word, end: i}
 }
 
 function scanParens(text: string, open: number): number {
@@ -221,7 +221,7 @@ function scanParens(text: string, open: number): number {
   return text.length
 }
 
-function readAssignment(text: string): { name: string; value: string | null; end: number } | null {
+function readAssignment(text: string): {name: string; value: string | null; end: number} | null {
   const head = /^([A-Za-z_][A-Za-z0-9_]*)\+?=/.exec(text)
   if (head === null) return null
   const compound = head[0].includes('+')
@@ -272,7 +272,7 @@ function readAssignment(text: string): { name: string; value: string | null; end
     i = tail
     value = null
   }
-  return { name: head[1], value: compound ? null : value, end: i }
+  return {name: head[1], value: compound ? null : value, end: i}
 }
 
 function readDeclaration(text: string, vars: Map<string, string | null>): string | null {
@@ -459,7 +459,7 @@ const PWSH_ASSIGNMENT = new RegExp(
   '^\\s*(?:\\[[^\\]]+\\]\\s*)?\\$([A-Za-z_][A-Za-z0-9_]*(?:(?::[A-Za-z_][A-Za-z0-9_-]*)|(?:\\[[^\\]]*\\])|(?:\\.[A-Za-z_][A-Za-z0-9_]*))*)\\s*(?:\\+|-|\\*|\\/|%|\\?\\?)?=\\s*',
 )
 
-function readPwshAssignment(text: string): { name: string; value: string | null; end: number } | null {
+function readPwshAssignment(text: string): {name: string; value: string | null; end: number} | null {
   const head = PWSH_ASSIGNMENT.exec(text)
   if (head === null) return null
   const compound = /[-+*/%]=|\?\?=/.test(head[0])
@@ -488,7 +488,7 @@ function readPwshAssignment(text: string): { name: string; value: string | null;
       value = null
     }
   } else end = skipPwshStatement(text, i)
-  return { name: head[1], value: compound ? null : value, end }
+  return {name: head[1], value: compound ? null : value, end}
 }
 
 function resolvePwshWord(word: string, vars: ReadonlyMap<string, string | null>): string | null {
@@ -558,7 +558,7 @@ function commandSegments(cmd: string, dialect: CommandDialect): CommandSegment[]
   let curly = 0
   const push = (end: number, separator: string, next: number): void => {
     const text = cmd.slice(start, end)
-    if (text.trim() !== '') out.push({ text, separator })
+    if (text.trim() !== '') out.push({text, separator})
     start = next
   }
   while (i < cmd.length) {
@@ -618,7 +618,7 @@ function commandSegments(cmd: string, dialect: CommandDialect): CommandSegment[]
       while (cmd[at] === ' ' || cmd[at] === '\t') at++
       const delimiter = readWord(cmd.slice(at))
       if (delimiter !== null) {
-        heredocs.push({ delimiter: delimiter.word, stripTabs })
+        heredocs.push({delimiter: delimiter.word, stripTabs})
         i = at + delimiter.end
         continue
       }
@@ -854,5 +854,5 @@ export interface CommandShape {
 export function shapeOfCmd(cmd: string): CommandShape {
   let lines = 1
   for (let i = 0; i < cmd.length; i++) if (cmd[i] === '\n') lines++
-  return { lines, heredoc: /<<-?\s*['"]?\w/.test(cmd), inline: /(?:^|[|;&]\s*)(?:node|deno|bun|python3?|ruby|perl|php)\s+(?:[^\n|;&]*\s)?-[ec]\s/.test(cmd) }
+  return {lines, heredoc: /<<-?\s*['"]?\w/.test(cmd), inline: /(?:^|[|;&]\s*)(?:node|deno|bun|python3?|ruby|perl|php)\s+(?:[^\n|;&]*\s)?-[ec]\s/.test(cmd)}
 }

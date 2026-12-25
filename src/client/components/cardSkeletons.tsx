@@ -1,8 +1,8 @@
-import type { ReactElement } from 'react'
-import { IconApi, IconBrowse, IconFlatList, IconWorkspaceTree } from '../primitives'
-import type { ViewKit } from '../viewkit'
-import { EVENT_FILTERS, eventFilterLabelOf } from './events'
-import { LoadingLane, SkeletonRows } from './skeleton'
+import type {ReactElement} from 'react'
+import {IconApi, IconBrowse, IconFlatList, IconWorkspaceTree} from '../primitives'
+import type {ViewKit} from '../viewkit'
+import {EVENT_FILTERS, eventFilterLabelOf} from './events'
+import {LoadingLane, SkeletonRows} from './skeleton'
 
 export interface CardSkeletons {
   Browser: () => ReactElement
@@ -18,7 +18,7 @@ const FILE_SORTS = ['count', 'lines', 'latest', 'path', 'name'] as const
 const COMMAND_FILTERS = ['all', 'failed', 'slow', 'background'] as const
 
 export function makeCardSkeletons(kit: ViewKit): CardSkeletons {
-  const { t } = kit
+  const {t} = kit
   function Browser(): ReactElement {
     return (
       <div className="lc-card lc-br" aria-hidden="true">
@@ -66,7 +66,7 @@ export function makeCardSkeletons(kit: ViewKit): CardSkeletons {
             {t('files.title')}
           </span>
           <span className="lc-fa-meta">
-            <span>{t('files.files', { n: 0 })}</span>
+            <span>{t('files.files', {n: 0})}</span>
           </span>
           <div className="lc-gran lc-fa-chips @max-[380px]/lc-card:flex-wrap">
             {FILE_KINDS.map(k => (
@@ -116,5 +116,5 @@ export function makeCardSkeletons(kit: ViewKit): CardSkeletons {
       </div>
     )
   }
-  return { Browser, Events, Files, Commands }
+  return {Browser, Events, Files, Commands}
 }

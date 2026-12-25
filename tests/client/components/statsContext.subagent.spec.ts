@@ -1,20 +1,20 @@
 // @vitest-environment jsdom
 import assert from 'node:assert/strict'
-import { act, createElement as h } from 'react'
-import { afterEach, describe, test, vi } from 'vitest'
-import { makeAgentHeads } from '../../../src/client/agentHeads'
-import { makeStatsContext, makeSubagentCost, type SubagentStats } from '../../../src/client/components/statsContext'
-import { invalidate, resetInvalidations } from '../../../src/client/invalidation'
-import type { ContextTimeline, SessionCostRead, SessionCostUsage } from '../../../src/shared/types'
-import { TestClientCtx, asClientCtx } from '../helpers/harness'
-import { assertElementCount, assertTextIncludesAll, textsOfElements, flush, mount, query, text } from '../helpers/kit'
-import { chipsOf, COST, costCellsOf, costTipOf, FACE_FLASH, FACE_GLM, kit, NO_COUNTS, NO_FILES, OWN_READ, StatsContext, stubLane, SUB_READ } from './statsContextHarness'
+import {act, createElement as h} from 'react'
+import {afterEach, describe, test, vi} from 'vitest'
+import {makeAgentHeads} from '../../../src/client/agentHeads'
+import {makeStatsContext, makeSubagentCost, type SubagentStats} from '../../../src/client/components/statsContext'
+import {invalidate, resetInvalidations} from '../../../src/client/invalidation'
+import type {ContextTimeline, SessionCostRead, SessionCostUsage} from '../../../src/shared/types'
+import {TestClientCtx, asClientCtx} from '../helpers/harness'
+import {assertElementCount, assertTextIncludesAll, textsOfElements, flush, mount, query, text} from '../helpers/kit'
+import {chipsOf, COST, costCellsOf, costTipOf, FACE_FLASH, FACE_GLM, kit, NO_COUNTS, NO_FILES, OWN_READ, StatsContext, stubLane, SUB_READ} from './statsContextHarness'
 
 class FakeSessions {
   private listeners = new Set<() => void>()
   state: unknown
   constructor(byId: Record<string, unknown>) {
-    this.state = { byId }
+    this.state = {byId}
   }
   readonly list = {
     getSnapshot: (): unknown => this.state,
@@ -26,18 +26,18 @@ class FakeSessions {
     },
   }
   setState(byId: Record<string, unknown>): void {
-    this.state = { byId }
+    this.state = {byId}
     for (const fn of this.listeners) fn()
   }
 }
 
 describe('StatsContext — the subagent split (injected seat)', () => {
-  const SUB: SessionCostUsage = { 'zai-coding-cn': { 'glm-5.3-flash': { peak: { uncached: 2_000_000, cacheRead: 0, cacheWrite: 0, output: 0 } } } }
+  const SUB: SessionCostUsage = {'zai-coding-cn': {'glm-5.3-flash': {peak: {uncached: 2_000_000, cacheRead: 0, cacheWrite: 0, output: 0}}}}
 
   test('the family figure merges the subagent usage in; the split cells price each share alone', async () => {
     for (const own of [OWN_READ, undefined] as const) {
-      const Stats = makeStatsContext(kit, () => ({ usage: SUB, count: 2, costRead: SUB_READ }))
-      const m = await mount(h(Stats, { counts: NO_COUNTS, files: NO_FILES, tools: [], ...(own !== undefined ? { cost: COST, costRead: own } : {}), locale: 'en' }))
+      const Stats = makeStatsContext(kit, () => ({usage: SUB, count: 2, costRead: SUB_READ}))
+      const m = await mount(h(Stats, {counts: NO_COUNTS, files: NO_FILES, tools: [], ...(own !== undefined ? {cost: COST, costRead: own} : {}), locale: 'en'}))
       await flush()
       assert.deepEqual(
         costCellsOf(m.container),
@@ -57,9 +57,9 @@ describe('StatsContext — the subagent split (injected seat)', () => {
   })
 
   test('dedupes repeated faces and misses across the own and sub reads', async () => {
-    const MISS = { provider: 'future', model: 'mystery', reason: 'model-unknown' as const }
-    const Stats = makeStatsContext(kit, () => ({ usage: SUB, count: 1, costRead: { usd: 0.1, ready: true, faces: [FACE_FLASH, FACE_GLM], misses: [MISS] } }))
-    const m = await mount(h(Stats, { counts: NO_COUNTS, files: NO_FILES, tools: [], cost: COST, costRead: { usd: 0.3, ready: true, faces: [FACE_FLASH], misses: [MISS] }, locale: 'en' }))
+    const MISS = {provider: 'future', model: 'mystery', reason: 'model-unknown' as const}
+    const Stats = makeStatsContext(kit, () => ({usage: SUB, count: 1, costRead: {usd: 0.1, ready: true, faces: [FACE_FLASH, FACE_GLM], misses: [MISS]}}))
+    const m = await mount(h(Stats, {counts: NO_COUNTS, files: NO_FILES, tools: [], cost: COST, costRead: {usd: 0.3, ready: true, faces: [FACE_FLASH], misses: [MISS]}, locale: 'en'}))
     await flush()
     const teamTip = costTipOf(m.container, 'team')
     assert.equal(teamTip.split('for deepseek · deepseek-v4-flash.').length - 1, 1, 'the shared face appears once')
@@ -69,8 +69,8 @@ describe('StatsContext — the subagent split (injected seat)', () => {
   })
 
   test('a non-ready sub read dashes the family figure and notes the outage under both tips', async () => {
-    const Stats = makeStatsContext(kit, () => ({ usage: SUB, count: 2, costRead: { usd: 0.15, ready: false } }))
-    const m = await mount(h(Stats, { counts: NO_COUNTS, files: NO_FILES, tools: [], cost: COST, costRead: OWN_READ, locale: 'en' }))
+    const Stats = makeStatsContext(kit, () => ({usage: SUB, count: 2, costRead: {usd: 0.15, ready: false}}))
+    const m = await mount(h(Stats, {counts: NO_COUNTS, files: NO_FILES, tools: [], cost: COST, costRead: OWN_READ, locale: 'en'}))
     await flush()
     assert.deepEqual(costCellsOf(m.container), ['Fleet?3.0M/—', 'Current Agent?1.0M/$0.30', 'Subagents × 2?2.0M/—'])
     assert.ok(costTipOf(m.container, 'team').includes('unavailable'))
@@ -79,9 +79,9 @@ describe('StatsContext — the subagent split (injected seat)', () => {
   })
 
   test('a DeepSeek-billing subagent surfaces the peak/off-peak note under both tips', async () => {
-    const deepseekSub: SessionCostUsage = { 'deepseek-official': { 'deepseek-v4-flash': { off: { uncached: 1_000_000, cacheRead: 0, cacheWrite: 0, output: 0 } } } }
-    const Stats = makeStatsContext(kit, () => ({ usage: deepseekSub, count: 1, costRead: { usd: 0.15, ready: true, faces: [FACE_FLASH] } }))
-    const m = await mount(h(Stats, { counts: NO_COUNTS, files: NO_FILES, tools: [], locale: 'en' }))
+    const deepseekSub: SessionCostUsage = {'deepseek-official': {'deepseek-v4-flash': {off: {uncached: 1_000_000, cacheRead: 0, cacheWrite: 0, output: 0}}}}
+    const Stats = makeStatsContext(kit, () => ({usage: deepseekSub, count: 1, costRead: {usd: 0.15, ready: true, faces: [FACE_FLASH]}}))
+    const m = await mount(h(Stats, {counts: NO_COUNTS, files: NO_FILES, tools: [], locale: 'en'}))
     await flush()
     assert.deepEqual(costCellsOf(m.container)[0], 'Fleet?1.0M/$0.15')
     assert.ok(costTipOf(m.container, 'team').includes('peak windows'))
@@ -91,11 +91,11 @@ describe('StatsContext — the subagent split (injected seat)', () => {
 
   test('a sub read the host cannot price dashes the sub cell and names the miss in its tip', async () => {
     const Stats = makeStatsContext(kit, () => ({
-      usage: { future: { 'mystery-model': { peak: { uncached: 1, cacheRead: 0, cacheWrite: 0, output: 0 } } } },
+      usage: {future: {'mystery-model': {peak: {uncached: 1, cacheRead: 0, cacheWrite: 0, output: 0}}}},
       count: 1,
-      costRead: { usd: null, ready: true, misses: [{ provider: 'future', model: 'mystery-model', reason: 'model-unknown' }] },
+      costRead: {usd: null, ready: true, misses: [{provider: 'future', model: 'mystery-model', reason: 'model-unknown'}]},
     }))
-    const m = await mount(h(Stats, { counts: NO_COUNTS, files: NO_FILES, tools: [], cost: COST, costRead: OWN_READ, locale: 'en' }))
+    const m = await mount(h(Stats, {counts: NO_COUNTS, files: NO_FILES, tools: [], cost: COST, costRead: OWN_READ, locale: 'en'}))
     await flush()
     assert.deepEqual(costCellsOf(m.container), ['Fleet?1.0M/$0.30', 'Current Agent?1.0M/$0.30', 'Subagents × 1?1/—'])
     assert.ok(costTipOf(m.container, 'sub').includes('Not priced: future / mystery-model'))
@@ -108,21 +108,21 @@ describe('StatsContext — the real subagent-cost seat (makeSubagentCost)', () =
     return {
       ok: true,
       contextWindow: 1000,
-      current: { system: 10, tools: 10, user: 80, inject: 0, skill: 0, assistant: 0, tool: 0, total: 100 },
+      current: {system: 10, tools: 10, user: 80, inject: 0, skill: 0, assistant: 0, tool: 0, total: 100},
       requests: [],
       events: [],
       nodes: [],
       droppedNodes: 0,
       archive: [],
-      ...(cost !== undefined ? { cost } : {}),
-      ...(costRead !== undefined ? { costRead } : {}),
+      ...(cost !== undefined ? {cost} : {}),
+      ...(costRead !== undefined ? {costRead} : {}),
     }
   }
 
-  function makeSeat(byId: Record<string, unknown>): { seat: (sessionId: string | undefined) => SubagentStats; face: FakeSessions } {
+  function makeSeat(byId: Record<string, unknown>): {seat: (sessionId: string | undefined) => SubagentStats; face: FakeSessions} {
     const face = new FakeSessions(byId)
-    const ctx = new TestClientCtx({ services: { sessions: face } })
-    return { seat: makeSubagentCost(asClientCtx(ctx), makeAgentHeads()), face }
+    const ctx = new TestClientCtx({services: {sessions: face}})
+    return {seat: makeSubagentCost(asClientCtx(ctx), makeAgentHeads()), face}
   }
 
   afterEach(() => {
@@ -132,29 +132,29 @@ describe('StatsContext — the real subagent-cost seat (makeSubagentCost)', () =
   test('warm rows fold live; cold rows fetch once and land; snapshot ticks never refetch', async () => {
     const calls: string[] = []
     let release: ((value: unknown) => void) | undefined
-    vi.stubGlobal('fetch', async (_url: unknown, init: { body: string }) => {
-      calls.push(String((JSON.parse(init?.body) as { sessionId?: unknown }).sessionId))
+    vi.stubGlobal('fetch', async (_url: unknown, init: {body: string}) => {
+      calls.push(String((JSON.parse(init?.body) as {sessionId?: unknown}).sessionId))
       return await new Promise(resolve => {
         release = resolve
       })
     })
-    const SUB_WARM: SessionCostUsage = { 'zai-coding-cn': { 'glm-5.3-flash': { peak: { uncached: 2_000_000, cacheRead: 0, cacheWrite: 0, output: 0 } } } }
-    const WARM_READ: SessionCostRead = { usd: 0.15, ready: true }
-    const { seat, face } = makeSeat({
-      root: { running: false, updatedAt: 1 },
-      warm: { parentId: 'root', origin: 'subagent', updatedAt: 2, projectionValues: { contextTimeline: head(SUB_WARM, WARM_READ) } },
-      cold: { parentId: 'root', origin: 'subagent', updatedAt: 3 },
+    const SUB_WARM: SessionCostUsage = {'zai-coding-cn': {'glm-5.3-flash': {peak: {uncached: 2_000_000, cacheRead: 0, cacheWrite: 0, output: 0}}}}
+    const WARM_READ: SessionCostRead = {usd: 0.15, ready: true}
+    const {seat, face} = makeSeat({
+      root: {running: false, updatedAt: 1},
+      warm: {parentId: 'root', origin: 'subagent', updatedAt: 2, projectionValues: {contextTimeline: head(SUB_WARM, WARM_READ)}},
+      cold: {parentId: 'root', origin: 'subagent', updatedAt: 3},
     })
     const Stats = makeStatsContext(kit, seat)
-    const m = await mount(h(Stats, { counts: NO_COUNTS, files: NO_FILES, tools: [], locale: 'en', sessionId: 'root' }))
+    const m = await mount(h(Stats, {counts: NO_COUNTS, files: NO_FILES, tools: [], locale: 'en', sessionId: 'root'}))
     await flush()
     assert.deepEqual(costCellsOf(m.container), ['Fleet?2.0M/—', 'Current Agent?0/—', 'Subagents × 2?2.0M/—'], 'a missing member read dashes the family figure')
     assert.deepEqual(calls, ['cold'], 'only the timeline-less relative fetched')
     await act(async () => {
       face.setState({
-        root: { running: false, updatedAt: 1 },
-        warm: { parentId: 'root', origin: 'subagent', updatedAt: 2, projectionValues: { contextTimeline: head(SUB_WARM, WARM_READ) } },
-        cold: { parentId: 'root', origin: 'subagent', updatedAt: 3 },
+        root: {running: false, updatedAt: 1},
+        warm: {parentId: 'root', origin: 'subagent', updatedAt: 2, projectionValues: {contextTimeline: head(SUB_WARM, WARM_READ)}},
+        cold: {parentId: 'root', origin: 'subagent', updatedAt: 3},
       })
     })
     await flush()
@@ -166,7 +166,7 @@ describe('StatsContext — the real subagent-cost seat (makeSubagentCost)', () =
           ok: true,
           value: {
             rev: 1,
-            head: head({ 'zai-coding-cn': { 'glm-5.3-flash': { peak: { uncached: 2_000_000, cacheRead: 0, cacheWrite: 0, output: 0 } } } }, { usd: 0.15, ready: true }),
+            head: head({'zai-coding-cn': {'glm-5.3-flash': {peak: {uncached: 2_000_000, cacheRead: 0, cacheWrite: 0, output: 0}}}}, {usd: 0.15, ready: true}),
             requests: [],
             events: [],
             nodes: [],
@@ -184,19 +184,19 @@ describe('StatsContext — the real subagent-cost seat (makeSubagentCost)', () =
   test('a pricing invalidation re-reads landed child heads that still lack a price', async () => {
     let round = 0
     const calls: unknown[] = []
-    vi.stubGlobal('fetch', async (_url: unknown, init: { body: string }) => {
+    vi.stubGlobal('fetch', async (_url: unknown, init: {body: string}) => {
       calls.push(JSON.parse(init.body))
       round++
-      const read = round === 1 ? { usd: null, ready: false } : { usd: 0.2, ready: true }
+      const read = round === 1 ? {usd: null, ready: false} : {usd: 0.2, ready: true}
       const value = {
-        a: { head: head({ 'zai-coding-cn': { 'glm-5.3-flash': { peak: { uncached: 2_000_000, cacheRead: 0, cacheWrite: 0, output: 0 } } } }, read) },
-        b: { head: head({ 'zai-coding-cn': { 'glm-5.3-flash': { peak: { uncached: 2_000_000, cacheRead: 0, cacheWrite: 0, output: 0 } } } }, read) },
+        a: {head: head({'zai-coding-cn': {'glm-5.3-flash': {peak: {uncached: 2_000_000, cacheRead: 0, cacheWrite: 0, output: 0}}}}, read)},
+        b: {head: head({'zai-coding-cn': {'glm-5.3-flash': {peak: {uncached: 2_000_000, cacheRead: 0, cacheWrite: 0, output: 0}}}}, read)},
       }
-      return { ok: true, status: 200, json: async () => ({ ok: true, value }) }
+      return {ok: true, status: 200, json: async () => ({ok: true, value})}
     })
-    const { seat, face } = makeSeat({ root: { running: false, updatedAt: 1 }, a: { parentId: 'root', origin: 'subagent', updatedAt: 2 }, b: { parentId: 'root', origin: 'subagent', updatedAt: 3 } })
+    const {seat, face} = makeSeat({root: {running: false, updatedAt: 1}, a: {parentId: 'root', origin: 'subagent', updatedAt: 2}, b: {parentId: 'root', origin: 'subagent', updatedAt: 3}})
     const Stats = makeStatsContext(kit, seat)
-    const m = await mount(h(Stats, { counts: NO_COUNTS, files: NO_FILES, tools: [], locale: 'en', sessionId: 'root' }))
+    const m = await mount(h(Stats, {counts: NO_COUNTS, files: NO_FILES, tools: [], locale: 'en', sessionId: 'root'}))
     await flush()
     await flush()
     assert.deepEqual(costCellsOf(m.container), ['Fleet?4.0M/—', 'Current Agent?0/—', 'Subagents × 2?4.0M/—'])
@@ -219,7 +219,7 @@ describe('StatsContext — the real subagent-cost seat (makeSubagentCost)', () =
     await flush()
     assert.equal(calls.length, 2, 'priced heads stay landed')
     await act(async () => {
-      face.setState({ root: { running: false, updatedAt: 1 }, a: { parentId: 'root', origin: 'subagent', updatedAt: 2 }, b: { parentId: 'root', origin: 'subagent', updatedAt: 3 } })
+      face.setState({root: {running: false, updatedAt: 1}, a: {parentId: 'root', origin: 'subagent', updatedAt: 2}, b: {parentId: 'root', origin: 'subagent', updatedAt: 3}})
     })
     await flush()
     await m.unmount()
@@ -228,18 +228,18 @@ describe('StatsContext — the real subagent-cost seat (makeSubagentCost)', () =
 
   test('a failing cold fetch degrades the card without crashing or retrying', async () => {
     const calls: string[] = []
-    vi.stubGlobal('fetch', async (_url: unknown, init: { body: string }) => {
-      calls.push(String((JSON.parse(init?.body) as { sessionId?: unknown }).sessionId))
+    vi.stubGlobal('fetch', async (_url: unknown, init: {body: string}) => {
+      calls.push(String((JSON.parse(init?.body) as {sessionId?: unknown}).sessionId))
       throw new Error('transport down')
     })
-    const { seat, face } = makeSeat({ root: { running: false, updatedAt: 1 }, cold: { parentId: 'root', origin: 'subagent', updatedAt: 2 } })
+    const {seat, face} = makeSeat({root: {running: false, updatedAt: 1}, cold: {parentId: 'root', origin: 'subagent', updatedAt: 2}})
     const Stats = makeStatsContext(kit, seat)
-    const m = await mount(h(Stats, { counts: NO_COUNTS, files: NO_FILES, tools: [], locale: 'en', sessionId: 'root' }))
+    const m = await mount(h(Stats, {counts: NO_COUNTS, files: NO_FILES, tools: [], locale: 'en', sessionId: 'root'}))
     await flush()
     assert.deepEqual(calls, ['cold'])
     assert.deepEqual(costCellsOf(m.container), ['Fleet?0/—', 'Current Agent?0/—', 'Subagents × 1?0/—'])
     await act(async () => {
-      face.setState({ root: { running: false, updatedAt: 1 }, cold: { parentId: 'root', origin: 'subagent', updatedAt: 2 } })
+      face.setState({root: {running: false, updatedAt: 1}, cold: {parentId: 'root', origin: 'subagent', updatedAt: 2}})
     })
     await flush()
     assert.deepEqual(calls, ['cold'])
@@ -248,23 +248,19 @@ describe('StatsContext — the real subagent-cost seat (makeSubagentCost)', () =
 
   test('a headless detail answer (or a null value) lands nothing and never retries', async () => {
     const calls: unknown[] = []
-    vi.stubGlobal('fetch', async (_url: unknown, init: { body: string }) => {
+    vi.stubGlobal('fetch', async (_url: unknown, init: {body: string}) => {
       calls.push(JSON.parse(init?.body))
-      const headless = { rev: 1, requests: [], events: [], nodes: [], droppedNodes: 0, archive: [] }
-      return { ok: true, status: 200, json: async () => ({ ok: true, value: { headless: { head: headless } } }) }
+      const headless = {rev: 1, requests: [], events: [], nodes: [], droppedNodes: 0, archive: []}
+      return {ok: true, status: 200, json: async () => ({ok: true, value: {headless: {head: headless}}})}
     })
-    const { seat, face } = makeSeat({
-      root: { running: false, updatedAt: 1 },
-      headless: { parentId: 'root', origin: 'subagent', updatedAt: 2 },
-      absent: { parentId: 'root', origin: 'subagent', updatedAt: 3 },
-    })
+    const {seat, face} = makeSeat({root: {running: false, updatedAt: 1}, headless: {parentId: 'root', origin: 'subagent', updatedAt: 2}, absent: {parentId: 'root', origin: 'subagent', updatedAt: 3}})
     const Stats = makeStatsContext(kit, seat)
-    const m = await mount(h(Stats, { counts: NO_COUNTS, files: NO_FILES, tools: [], locale: 'en', sessionId: 'root' }))
+    const m = await mount(h(Stats, {counts: NO_COUNTS, files: NO_FILES, tools: [], locale: 'en', sessionId: 'root'}))
     await flush()
-    assert.deepEqual(calls, [{ ids: ['headless', 'absent'] }, { sessionId: 'absent', head: true }], 'both cold children ride one batch; the missing head falls back to one detail read')
+    assert.deepEqual(calls, [{ids: ['headless', 'absent']}, {sessionId: 'absent', head: true}], 'both cold children ride one batch; the missing head falls back to one detail read')
     assert.deepEqual(costCellsOf(m.container), ['Fleet?0/—', 'Current Agent?0/—', 'Subagents × 2?0/—'])
     await act(async () => {
-      face.setState({ root: { running: false, updatedAt: 1 }, headless: { parentId: 'root', origin: 'subagent', updatedAt: 2 }, absent: { parentId: 'root', origin: 'subagent', updatedAt: 3 } })
+      face.setState({root: {running: false, updatedAt: 1}, headless: {parentId: 'root', origin: 'subagent', updatedAt: 2}, absent: {parentId: 'root', origin: 'subagent', updatedAt: 3}})
     })
     await flush()
     assert.equal(calls.length, 2, 'a landed null head never retries past the one detail fallback')
@@ -272,14 +268,14 @@ describe('StatsContext — the real subagent-cost seat (makeSubagentCost)', () =
   })
 
   test('the Subagents row counts the DESCENDANT subtree only', async () => {
-    const { seat } = makeSeat({
-      root: { running: false, updatedAt: 1, projectionValues: { contextTimeline: head() } },
-      kid: { parentId: 'root', origin: 'subagent', updatedAt: 2, projectionValues: { contextTimeline: head(), subagent: { mode: 'one-shot', label: 'kid-label' } } },
-      sib: { parentId: 'root', origin: 'subagent', updatedAt: 3, projectionValues: { contextTimeline: head(), subagent: { mode: 'one-shot', label: 'sibling-label' } } },
-      grand: { parentId: 'kid', origin: 'subagent', updatedAt: 4, projectionValues: { contextTimeline: head(), subagent: { mode: 'one-shot', label: 'grand-label' } } },
+    const {seat} = makeSeat({
+      root: {running: false, updatedAt: 1, projectionValues: {contextTimeline: head()}},
+      kid: {parentId: 'root', origin: 'subagent', updatedAt: 2, projectionValues: {contextTimeline: head(), subagent: {mode: 'one-shot', label: 'kid-label'}}},
+      sib: {parentId: 'root', origin: 'subagent', updatedAt: 3, projectionValues: {contextTimeline: head(), subagent: {mode: 'one-shot', label: 'sibling-label'}}},
+      grand: {parentId: 'kid', origin: 'subagent', updatedAt: 4, projectionValues: {contextTimeline: head(), subagent: {mode: 'one-shot', label: 'grand-label'}}},
     })
     const Stats = makeStatsContext(kit, seat)
-    const m = await mount(h(Stats, { counts: NO_COUNTS, files: NO_FILES, tools: [], locale: 'en', sessionId: 'kid' }))
+    const m = await mount(h(Stats, {counts: NO_COUNTS, files: NO_FILES, tools: [], locale: 'en', sessionId: 'kid'}))
     await flush()
     assert.deepEqual(
       textsOfElements(m.container, '.lc-ledger-team .lc-strip-cell')[2].startsWith('Subagents × 1'),
@@ -291,17 +287,17 @@ describe('StatsContext — the real subagent-cost seat (makeSubagentCost)', () =
 
   test('without a sessions face or a session id the seat prices nothing and fetches nothing', async () => {
     const calls: string[] = []
-    vi.stubGlobal('fetch', async (_url: unknown, init: { body: string }) => {
-      calls.push(String((JSON.parse(init?.body) as { sessionId?: unknown }).sessionId))
+    vi.stubGlobal('fetch', async (_url: unknown, init: {body: string}) => {
+      calls.push(String((JSON.parse(init?.body) as {sessionId?: unknown}).sessionId))
       throw new Error('must not fetch')
     })
-    const face = new FakeSessions({ root: { running: false, updatedAt: 1 }, kid: { parentId: 'root', origin: 'subagent', updatedAt: 2 } })
+    const face = new FakeSessions({root: {running: false, updatedAt: 1}, kid: {parentId: 'root', origin: 'subagent', updatedAt: 2}})
     for (const [ctx, sessionId] of [
       [new TestClientCtx(), 'root'],
-      [new TestClientCtx({ services: { sessions: face } }), undefined],
+      [new TestClientCtx({services: {sessions: face}}), undefined],
     ] as const) {
       const Stats = makeStatsContext(kit, makeSubagentCost(asClientCtx(ctx), makeAgentHeads()))
-      const m = await mount(h(Stats, { counts: NO_COUNTS, files: NO_FILES, tools: [], locale: 'en', ...(sessionId !== undefined ? { sessionId } : {}) }))
+      const m = await mount(h(Stats, {counts: NO_COUNTS, files: NO_FILES, tools: [], locale: 'en', ...(sessionId !== undefined ? {sessionId} : {})}))
       await flush()
       assert.deepEqual(calls, [])
       assert.deepEqual(costCellsOf(m.container), ['Fleet?0/—', 'Current Agent?0/—', 'Subagents × 0?—/—'])
@@ -316,12 +312,12 @@ describe('makeSubagentCost — batch head channel', () => {
   })
 
   function coldChild(id: string): unknown {
-    return { parentId: 'root', origin: 'subagent', updatedAt: 2, id }
+    return {parentId: 'root', origin: 'subagent', updatedAt: 2, id}
   }
 
   test('batches the cold relative heads in one read and survives a failed batch', async () => {
-    const face = new FakeSessions({ root: { running: true, updatedAt: 1 }, a: coldChild('a'), b: coldChild('b') })
-    const ctx = new TestClientCtx({ services: { sessions: face } })
+    const face = new FakeSessions({root: {running: true, updatedAt: 1}, a: coldChild('a'), b: coldChild('b')})
+    const ctx = new TestClientCtx({services: {sessions: face}})
     const calls: string[][] = []
     const heads = {
       headOf: () => Promise.resolve(null),
@@ -331,7 +327,7 @@ describe('makeSubagentCost — batch head channel', () => {
       },
     }
     const Stats = makeStatsContext(kit, makeSubagentCost(asClientCtx(ctx), heads))
-    const m = await mount(h(Stats, { counts: NO_COUNTS, files: NO_FILES, tools: [], locale: 'en', sessionId: 'root' }))
+    const m = await mount(h(Stats, {counts: NO_COUNTS, files: NO_FILES, tools: [], locale: 'en', sessionId: 'root'}))
     await flush()
     assert.deepEqual(calls[0]?.slice().sort(), ['a', 'b'], 'both cold children ride one batch')
     assert.ok(text(m.container).length > 0)
@@ -341,7 +337,7 @@ describe('makeSubagentCost — batch head channel', () => {
 
 describe('StatsContext chip width cache', () => {
   class PipeRO {
-    static all: { el: HTMLElement; fire: () => void }[] = []
+    static all: {el: HTMLElement; fire: () => void}[] = []
     private readonly cb: ResizeObserverCallback
     constructor(cb: ResizeObserverCallback) {
       this.cb = cb
@@ -378,7 +374,7 @@ describe('StatsContext chip width cache', () => {
       const row = query(m.container, '.lc-ledger-out-chips')
       const entry = PipeRO.all.find(e => e.el === row)
       assert.ok(entry !== undefined, 'the row width observer never attached')
-      Object.defineProperty(row, 'clientWidth', { value: 260, configurable: true })
+      Object.defineProperty(row, 'clientWidth', {value: 260, configurable: true})
       await act(async () => {
         entry.fire()
       })
@@ -389,7 +385,7 @@ describe('StatsContext chip width cache', () => {
       assert.deepEqual(chipsOf(row), ['read8', 'bash3', '+1 more'], 'an unchanged width keeps the fitted row')
       restore()
       const wider = stubLane(100, 40, 320)
-      Object.defineProperty(row, 'clientWidth', { value: 320, configurable: true })
+      Object.defineProperty(row, 'clientWidth', {value: 320, configurable: true})
       try {
         await act(async () => {
           entry.fire()
@@ -399,7 +395,7 @@ describe('StatsContext chip width cache', () => {
         wider()
       }
       const shifted = stubLane(170, 40, 320)
-      Object.defineProperty(row, 'clientWidth', { value: 321, configurable: true })
+      Object.defineProperty(row, 'clientWidth', {value: 321, configurable: true})
       try {
         await act(async () => {
           entry.fire()
@@ -412,7 +408,7 @@ describe('StatsContext chip width cache', () => {
       const refold = stubLane(100, 40, 260, name => {
         reads.push(name)
       })
-      Object.defineProperty(row, 'clientWidth', { value: 260, configurable: true })
+      Object.defineProperty(row, 'clientWidth', {value: 260, configurable: true})
       try {
         await m.update(
           h(StatsContext, {

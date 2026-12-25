@@ -1,9 +1,9 @@
-import { readFileSync } from 'node:fs'
-import { homedir } from 'node:os'
-import { fileURLToPath } from 'node:url'
-import { priceSourceOf, pricesBookOf, type ModelBook } from '../shared/pricing'
-import { asRecord } from './record'
-import { NODE_FILE_IO, storagePathOf, type FileIo } from './storage'
+import {readFileSync} from 'node:fs'
+import {homedir} from 'node:os'
+import {fileURLToPath} from 'node:url'
+import {priceSourceOf, pricesBookOf, type ModelBook} from '../shared/pricing'
+import {asRecord} from './record'
+import {NODE_FILE_IO, storagePathOf, type FileIo} from './storage'
 
 export const CATALOG_TTL_MS = 60 * 60 * 1000
 
@@ -63,7 +63,7 @@ export interface CatalogService {
 }
 
 function slotOf<T>(): Slot<T> {
-  return { value: null, at: 0, failed: false, inflight: null }
+  return {value: null, at: 0, failed: false, inflight: null}
 }
 
 function readVersion(body: unknown): string | null {
@@ -80,7 +80,7 @@ export function createCatalogService(options: CatalogOptions = {}): CatalogServi
   const cacheIo = options.cacheIo ?? NODE_FILE_IO
   const version = slotOf<string>()
   const prices = slotOf<void>()
-  const books = { book: null as ModelBook | null, failed: false, version: 0 }
+  const books = {book: null as ModelBook | null, failed: false, version: 0}
   let disposed = false
   let cacheSettled = false
   let cacheReads = 0
@@ -88,7 +88,7 @@ export function createCatalogService(options: CatalogOptions = {}): CatalogServi
   const fresh = (at: number): boolean => at !== 0 && now() - at < ttlMs
 
   const readJson = async (url: string): Promise<unknown> => {
-    const response = await fetcher(url, { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) })
+    const response = await fetcher(url, {headers: {accept: 'application/json'}, signal: AbortSignal.timeout(FETCH_TIMEOUT_MS)})
     if (!response.ok) throw new Error(`catalog fetch ${response.status}`)
     return response.json()
   }
@@ -147,7 +147,7 @@ export function createCatalogService(options: CatalogOptions = {}): CatalogServi
   const saveBook = async (source: Record<string, unknown>, fetchedAt: number): Promise<void> => {
     if (cachePath === null || Object.keys(source).length === 0) return
     try {
-      await cacheIo.write(cachePath, JSON.stringify({ format: PRICE_BOOK_FORMAT, fetchedAt, source }))
+      await cacheIo.write(cachePath, JSON.stringify({format: PRICE_BOOK_FORMAT, fetchedAt, source}))
     } catch {}
   }
 
@@ -192,12 +192,12 @@ export function createCatalogService(options: CatalogOptions = {}): CatalogServi
     async version(): Promise<CatalogEntry<string>> {
       ensureVersion()
       if (version.inflight !== null) await version.inflight
-      return { value: version.value, ready: version.value !== null, failed: version.failed, checkedAt: version.at }
+      return {value: version.value, ready: version.value !== null, failed: version.failed, checkedAt: version.at}
     },
     async prices(): Promise<CatalogEntry<void>> {
       ensurePrices()
       if (prices.inflight !== null) await prices.inflight
-      return { value: null, ready: books.book !== null, failed: books.failed, checkedAt: prices.at }
+      return {value: null, ready: books.book !== null, failed: books.failed, checkedAt: prices.at}
     },
     currentVersion(): string | undefined {
       return current

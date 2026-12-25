@@ -1,5 +1,5 @@
-import { useRef, type KeyboardEvent, type ReactElement, type ReactNode, type RefObject } from 'react'
-import { IconClose } from '../primitives'
+import {useRef, type KeyboardEvent, type ReactElement, type ReactNode, type RefObject} from 'react'
+import {IconClose} from '../primitives'
 
 export interface ClearableInputProps {
   value: string
@@ -12,7 +12,7 @@ export interface ClearableInputProps {
   onKeyDown?: (ev: KeyboardEvent<HTMLInputElement>) => void
   inputRef?: RefObject<HTMLInputElement>
   trailing?: ReactNode
-  combobox?: { controls: string; active?: string }
+  combobox?: {controls: string; active?: string}
 }
 
 export function isClearableField(target: EventTarget | null): target is HTMLInputElement | HTMLTextAreaElement {
@@ -34,7 +34,7 @@ export function clearOnEscape(ev: KeyboardEvent<HTMLInputElement | HTMLTextAreaE
   clear()
 }
 
-export function ClearButton(props: { label: string; onClick: () => void; className?: string }): ReactElement {
+export function ClearButton(props: {label: string; onClick: () => void; className?: string}): ReactElement {
   return (
     <button
       type="button"

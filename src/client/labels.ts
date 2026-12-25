@@ -1,4 +1,4 @@
-import type { Translate } from './i18n'
+import type {Translate} from './i18n'
 
 const FORM_KEYS: ReadonlySet<string> = new Set(['instructions', 'catalog', 'snapshot', 'notice', 'relay', 'recall', 'context'])
 

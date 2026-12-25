@@ -1,17 +1,17 @@
 import assert from 'node:assert/strict'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
-import { createRequire } from 'node:module'
-import { tmpdir } from 'node:os'
-import { dirname, join } from 'node:path'
-import { fileURLToPath, pathToFileURL } from 'node:url'
-import { Context } from '@deepseek-ai/cordis'
-import { describe, test, afterAll, beforeAll } from 'vitest'
-import { identifiedMessages, watchStepIdentity, type PreStepDecision } from '../../src/host/stepIdentity'
-import { detectHarnessVersion, ownPackageRoot } from '../../src/host/version'
+import {mkdirSync, mkdtempSync, rmSync, writeFileSync} from 'node:fs'
+import {createRequire} from 'node:module'
+import {tmpdir} from 'node:os'
+import {dirname, join} from 'node:path'
+import {fileURLToPath, pathToFileURL} from 'node:url'
+import {Context} from '@deepseek-ai/cordis'
+import {describe, test, afterAll, beforeAll} from 'vitest'
+import {identifiedMessages, watchStepIdentity, type PreStepDecision} from '../../src/host/stepIdentity'
+import {detectHarnessVersion, ownPackageRoot} from '../../src/host/version'
 
 describe('stepIdentity', () => {
   function identified(id = 'm-1'): Record<string, unknown> {
-    return { id, role: 'user', source: { kind: 'user' }, content: [{ type: 'text', text: 'hi' }] }
+    return {id, role: 'user', source: {kind: 'user'}, content: [{type: 'text', text: 'hi'}]}
   }
 
   describe('identifiedMessages', () => {
@@ -21,25 +21,25 @@ describe('stepIdentity', () => {
     })
 
     test('a missing, empty, null, or non-string id is minted; untouched entries keep their references', () => {
-      const broken = [{ role: 'user', source: { kind: 'user' }, content: [] }, { id: '', role: 'user' }, { id: null }, { id: 42 }]
+      const broken = [{role: 'user', source: {kind: 'user'}, content: []}, {id: '', role: 'user'}, {id: null}, {id: 42}]
       const fixed = identifiedMessages(broken)!
       assert.equal(fixed.length, broken.length)
-      for (const [index, message] of fixed.entries()) assert.match((message as { id: string }).id, /^dshctx-[0-9a-f-]{36}$/, `entry ${index} minted`)
+      for (const [index, message] of fixed.entries()) assert.match((message as {id: string}).id, /^dshctx-[0-9a-f-]{36}$/, `entry ${index} minted`)
       assert.deepEqual(
-        fixed.map(message => ({ ...(message as object), id: undefined })),
-        broken.map(message => ({ ...(message as object), id: undefined })),
+        fixed.map(message => ({...(message as object), id: undefined})),
+        broken.map(message => ({...(message as object), id: undefined})),
         'every non-id field passes through',
       )
       const good = identified('keep')
       const mixed = identifiedMessages([good, {}, good])!
       assert.equal(mixed[0], good)
       assert.equal(mixed[2], good)
-      assert.notEqual((mixed[1] as { id: string }).id, (mixed[0] as { id: string }).id)
+      assert.notEqual((mixed[1] as {id: string}).id, (mixed[0] as {id: string}).id)
       const tailGood = identified('head')
-      const fixedTail = identifiedMessages([tailGood, tailGood, { role: 'user' }])!
+      const fixedTail = identifiedMessages([tailGood, tailGood, {role: 'user'}])!
       assert.equal(fixedTail[0], tailGood)
       assert.equal(fixedTail[1], tailGood)
-      assert.match((fixedTail[2] as { id: string }).id, /^dshctx-/)
+      assert.match((fixedTail[2] as {id: string}).id, /^dshctx-/)
     })
 
     test('non-object entries stay verbatim (unfixable without inventing a container)', () => {
@@ -52,23 +52,23 @@ describe('stepIdentity', () => {
     async function drive(inner: () => Promise<PreStepDecision>): Promise<PreStepDecision> {
       const ctx = new Context()
       watchStepIdentity(ctx)
-      return ctx.waterfall('agent/pre-step', { agent: {}, messages: [], signal: new AbortController().signal, step: 1, turn: 1 }, inner)
+      return ctx.waterfall('agent/pre-step', {agent: {}, messages: [], signal: new AbortController().signal, step: 1, turn: 1}, inner)
     }
 
     test('an enter decision with an unidentified message comes back minted', async () => {
-      const decision: PreStepDecision = { kind: 'enter', messages: [{ role: 'user', content: [] }] }
+      const decision: PreStepDecision = {kind: 'enter', messages: [{role: 'user', content: []}]}
       const result = await drive(() => Promise.resolve(decision))
       assert.equal(result.kind, 'enter')
-      assert.match((result.messages![0] as { id: string }).id, /^dshctx-/)
-      assert.equal((result.messages![0] as { role: string }).role, 'user', 'the rest of the message survives')
+      assert.match((result.messages![0] as {id: string}).id, /^dshctx-/)
+      assert.equal((result.messages![0] as {role: string}).role, 'user', 'the rest of the message survives')
     })
 
     test('a decision the guard cannot improve passes through by reference', async () => {
-      const identifiedDecision = { kind: 'enter', messages: [identified('m-9')] }
+      const identifiedDecision = {kind: 'enter', messages: [identified('m-9')]}
       assert.equal(await drive(() => Promise.resolve(identifiedDecision)), identifiedDecision)
-      const reject = { kind: 'reject' }
+      const reject = {kind: 'reject'}
       assert.equal(await drive(() => Promise.resolve(reject)), reject)
-      const enter = { kind: 'enter' }
+      const enter = {kind: 'enter'}
       assert.equal(await drive(() => Promise.resolve(enter)), enter)
     })
 
@@ -98,11 +98,11 @@ describe('stepIdentity', () => {
         order.push('inner-post')
         return decision
       })
-      const result = await ctx.waterfall('agent/pre-step', { agent: {}, messages: [], signal: new AbortController().signal, step: 1, turn: 1 }, () =>
-        Promise.resolve({ kind: 'enter', messages: [{ role: 'user' }] } as PreStepDecision),
+      const result = await ctx.waterfall('agent/pre-step', {agent: {}, messages: [], signal: new AbortController().signal, step: 1, turn: 1}, () =>
+        Promise.resolve({kind: 'enter', messages: [{role: 'user'}]} as PreStepDecision),
       )
       assert.deepEqual(order, ['inner-pre', 'inner-post'])
-      assert.match(((result.messages as unknown[])[0]! as { id: string }).id, /^dshctx-/, 'the message the loop would append is identified')
+      assert.match(((result.messages as unknown[])[0]! as {id: string}).id, /^dshctx-/, 'the message the loop would append is identified')
     })
   })
 })
@@ -137,13 +137,13 @@ describe('version', () => {
 
   let scratch = ''
 
-  function writeScratchHome(home: string, packageName: string, manifest: string, entry?: { path: string; decoyManifest?: string }): string {
+  function writeScratchHome(home: string, packageName: string, manifest: string, entry?: {path: string; decoyManifest?: string}): string {
     const dir = join(scratch, home, 'profiles', 'node_modules', packageName)
-    mkdirSync(dir, { recursive: true })
+    mkdirSync(dir, {recursive: true})
     writeFileSync(join(dir, 'package.json'), manifest)
     if (entry !== undefined) {
       const entryPath = join(dir, entry.path)
-      mkdirSync(dirname(entryPath), { recursive: true })
+      mkdirSync(dirname(entryPath), {recursive: true})
       writeFileSync(entryPath, '')
       if (entry.decoyManifest !== undefined) writeFileSync(join(dirname(entryPath), 'package.json'), entry.decoyManifest)
     }
@@ -153,59 +153,54 @@ describe('version', () => {
   const scratchResolver = (home: string): ((...segments: string[]) => string) => resolverIn(join(scratch, home))
 
   function shadow(home: string, packageName: string): void {
-    writeScratchHome(home, packageName, JSON.stringify({ name: packageName, exports: { '.': './lib/index.js' } }), { path: 'lib/index.js' })
+    writeScratchHome(home, packageName, JSON.stringify({name: packageName, exports: {'.': './lib/index.js'}}), {path: 'lib/index.js'})
   }
 
   beforeAll(() => {
     scratch = mkdtempSync(join(tmpdir(), 'dsh-context-version-'))
     shadow('library-only', '@deepseek-ai/dsh')
-    writeScratchHome('library-only', '@deepseek-ai/dsh-session-projection', JSON.stringify({ name: '@deepseek-ai/dsh-session-projection', version: '0.1.1-rc.2' }))
-    writeScratchHome('manifest-export', '@deepseek-ai/dsh', JSON.stringify({ name: '@deepseek-ai/dsh', version: '0.2.0-rc.2', exports: { './package.json': './package.json' } }))
-    writeScratchHome('entry-only', '@deepseek-ai/dsh', JSON.stringify({ name: '@deepseek-ai/dsh', version: '0.1.1-rc.1', exports: { '.': './lib/index.js' } }), { path: 'lib/index.js' })
-    writeScratchHome('entry-nested', '@deepseek-ai/dsh', JSON.stringify({ name: '@deepseek-ai/dsh', version: '0.1.1-rc.4', exports: { '.': './a/b/index.js' } }), {
+    writeScratchHome('library-only', '@deepseek-ai/dsh-session-projection', JSON.stringify({name: '@deepseek-ai/dsh-session-projection', version: '0.1.1-rc.2'}))
+    writeScratchHome('manifest-export', '@deepseek-ai/dsh', JSON.stringify({name: '@deepseek-ai/dsh', version: '0.2.0-rc.2', exports: {'./package.json': './package.json'}}))
+    writeScratchHome('entry-only', '@deepseek-ai/dsh', JSON.stringify({name: '@deepseek-ai/dsh', version: '0.1.1-rc.1', exports: {'.': './lib/index.js'}}), {path: 'lib/index.js'})
+    writeScratchHome('entry-nested', '@deepseek-ai/dsh', JSON.stringify({name: '@deepseek-ai/dsh', version: '0.1.1-rc.4', exports: {'.': './a/b/index.js'}}), {
       path: 'a/b/index.js',
-      decoyManifest: JSON.stringify({ name: '@deepseek-ai/dsh-decoy', version: '9.9.9' }),
+      decoyManifest: JSON.stringify({name: '@deepseek-ai/dsh-decoy', version: '9.9.9'}),
     })
-    writeScratchHome('entry-badjson', '@deepseek-ai/dsh', JSON.stringify({ name: '@deepseek-ai/dsh', version: '0.1.1-rc.5', exports: { '.': './a/index.js' } }), {
+    writeScratchHome('entry-badjson', '@deepseek-ai/dsh', JSON.stringify({name: '@deepseek-ai/dsh', version: '0.1.1-rc.5', exports: {'.': './a/index.js'}}), {
       path: 'a/index.js',
       decoyManifest: 'not json{',
     })
-    writeScratchHome('entry-null', '@deepseek-ai/dsh', JSON.stringify({ name: '@deepseek-ai/dsh', version: '0.1.1-rc.6', exports: { '.': './a/index.js' } }), {
-      path: 'a/index.js',
-      decoyManifest: 'null',
-    })
-    writeScratchHome('entry-primitive', '@deepseek-ai/dsh', JSON.stringify({ name: '@deepseek-ai/dsh', version: '0.1.1-rc.7', exports: { '.': './a/index.js' } }), {
+    writeScratchHome('entry-null', '@deepseek-ai/dsh', JSON.stringify({name: '@deepseek-ai/dsh', version: '0.1.1-rc.6', exports: {'.': './a/index.js'}}), {path: 'a/index.js', decoyManifest: 'null'})
+    writeScratchHome('entry-primitive', '@deepseek-ai/dsh', JSON.stringify({name: '@deepseek-ai/dsh', version: '0.1.1-rc.7', exports: {'.': './a/index.js'}}), {
       path: 'a/index.js',
       decoyManifest: '"oops"',
     })
-    writeScratchHome('entry-gone', '@deepseek-ai/dsh', JSON.stringify({ name: '@deepseek-ai/dsh', version: '0.1.1-rc.8', exports: { '.': './lib/gone.js' } }))
+    writeScratchHome('entry-gone', '@deepseek-ai/dsh', JSON.stringify({name: '@deepseek-ai/dsh', version: '0.1.1-rc.8', exports: {'.': './lib/gone.js'}}))
     shadow('entry-gone', '@deepseek-ai/dsh-session-projection')
     shadow('entry-gone', '@deepseek-ai/dsh-session')
-    writeScratchHome('entry-orphan', '@deepseek-ai/dsh-session', JSON.stringify({ name: '@deepseek-ai/dsh-orphan', version: '1.0.0', exports: { '.': './lib/index.js' } }), { path: 'lib/index.js' })
+    writeScratchHome('entry-orphan', '@deepseek-ai/dsh-session', JSON.stringify({name: '@deepseek-ai/dsh-orphan', version: '1.0.0', exports: {'.': './lib/index.js'}}), {path: 'lib/index.js'})
     shadow('entry-orphan', '@deepseek-ai/dsh')
     shadow('entry-orphan', '@deepseek-ai/dsh-session-projection')
-    writeScratchHome('nonstring-version', '@deepseek-ai/dsh', JSON.stringify({ name: '@deepseek-ai/dsh', version: 42, exports: { '.': './lib/index.js' } }), { path: 'lib/index.js' })
+    writeScratchHome('nonstring-version', '@deepseek-ai/dsh', JSON.stringify({name: '@deepseek-ai/dsh', version: 42, exports: {'.': './lib/index.js'}}), {path: 'lib/index.js'})
     shadow('nonstring-version', '@deepseek-ai/dsh-session-projection')
     shadow('nonstring-version', '@deepseek-ai/dsh-session')
-    writeScratchHome('empty-version', '@deepseek-ai/dsh', JSON.stringify({ name: '@deepseek-ai/dsh', version: '', exports: { '.': './lib/index.js' } }), { path: 'lib/index.js' })
+    writeScratchHome('empty-version', '@deepseek-ai/dsh', JSON.stringify({name: '@deepseek-ai/dsh', version: '', exports: {'.': './lib/index.js'}}), {path: 'lib/index.js'})
     shadow('empty-version', '@deepseek-ai/dsh-session-projection')
     shadow('empty-version', '@deepseek-ai/dsh-session')
-    mkdirSync(join(scratch, 'empty', 'profiles'), { recursive: true })
+    mkdirSync(join(scratch, 'empty', 'profiles'), {recursive: true})
     shadow('empty', '@deepseek-ai/dsh')
     shadow('empty', '@deepseek-ai/dsh-session-projection')
     shadow('empty', '@deepseek-ai/dsh-session')
-    writeScratchHome('running-supported', '@deepseek-ai/dsh-session', JSON.stringify({ name: '@deepseek-ai/dsh-session', version: '0.2.0-rc.2', exports: { '.': './lib/index.js' } }), {
+    writeScratchHome('running-supported', '@deepseek-ai/dsh-session', JSON.stringify({name: '@deepseek-ai/dsh-session', version: '0.2.0-rc.2', exports: {'.': './lib/index.js'}}), {
       path: 'lib/index.js',
     })
-    writeScratchHome('running-old', '@deepseek-ai/dsh-session', JSON.stringify({ name: '@deepseek-ai/dsh-session', version: '0.1.7-rc.2', exports: { '.': './lib/index.js' } }), {
-      path: 'lib/index.js',
-    })
-    writeScratchHome('running-decoy', '@deepseek-ai/dsh-session', JSON.stringify({ name: '@deepseek-ai/dsh-decoy', version: '9.9.9', exports: { '.': './lib/index.js' } }), { path: 'lib/index.js' })
+    writeScratchHome('running-old', '@deepseek-ai/dsh-session', JSON.stringify({name: '@deepseek-ai/dsh-session', version: '0.1.7-rc.2', exports: {'.': './lib/index.js'}}), {path: 'lib/index.js'})
+    writeScratchHome('running-decoy', '@deepseek-ai/dsh-session', JSON.stringify({name: '@deepseek-ai/dsh-decoy', version: '9.9.9', exports: {'.': './lib/index.js'}}), {path: 'lib/index.js'})
     shadow('running-decoy', '@deepseek-ai/dsh-session-projection')
   })
 
   afterAll(() => {
-    rmSync(scratch, { recursive: true, force: true })
+    rmSync(scratch, {recursive: true, force: true})
   })
 
   describe('detectHarnessVersion — running anchor', () => {

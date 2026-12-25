@@ -1,9 +1,9 @@
-import type { ReactElement } from 'react'
-import type { OverviewSeriesBucket } from '../../shared/types'
-import { formatCost, toCurrency, type CostCurrency } from '../cost'
-import { IconData } from '../primitives'
-import type { ViewKit } from '../viewkit'
-import { SkeletonPlot } from './skeleton'
+import type {ReactElement} from 'react'
+import type {OverviewSeriesBucket} from '../../shared/types'
+import {formatCost, toCurrency, type CostCurrency} from '../cost'
+import {IconData} from '../primitives'
+import type {ViewKit} from '../viewkit'
+import {SkeletonPlot} from './skeleton'
 
 export interface OverviewUsageProps {
   series: readonly OverviewSeriesBucket[] | null
@@ -14,9 +14,9 @@ export interface OverviewUsageProps {
 const TICKS: readonly number[] = [0, 25, 50, 75, 100]
 
 export function makeOverviewUsage(kit: ViewKit): (props: OverviewUsageProps) => ReactElement {
-  const { t, fmt } = kit
+  const {t, fmt} = kit
   return function OverviewUsage(props: OverviewUsageProps): ReactElement {
-    const items = (props.series ?? []).map(bucket => ({ ...bucket, cost: bucket.costUsd === null ? null : toCurrency(bucket.costUsd, props.currency) }))
+    const items = (props.series ?? []).map(bucket => ({...bucket, cost: bucket.costUsd === null ? null : toCurrency(bucket.costUsd, props.currency)}))
     const empty = items.length === 0 || items.every(item => item.tokens <= 0 && item.cost === null)
     let maxTokens = 0
     let maxCost = 0
@@ -55,7 +55,7 @@ export function makeOverviewUsage(kit: ViewKit): (props: OverviewUsageProps) => 
             <div className="lc-ov-usage-plot" role="group" aria-label={title}>
               <div className="lc-ov-usage-rail lc-ov-usage-rail-l" aria-hidden="true">
                 {TICKS.map(p => (
-                  <span key={p} className="lc-ov-usage-tick" style={{ top: `${100 - p}%` }}>
+                  <span key={p} className="lc-ov-usage-tick" style={{top: `${100 - p}%`}}>
                     {tickOf(p)}
                   </span>
                 ))}
@@ -63,7 +63,7 @@ export function makeOverviewUsage(kit: ViewKit): (props: OverviewUsageProps) => 
               <div className="lc-ov-usage-grid">
                 <div className="lc-ov-usage-cols">
                   {TICKS.map(p => (
-                    <span key={p} className={`lc-ov-usage-line${p === 0 ? ' lc-ov-usage-line-0' : ''}`} style={{ bottom: `${p}%` }} aria-hidden="true" />
+                    <span key={p} className={`lc-ov-usage-line${p === 0 ? ' lc-ov-usage-line-0' : ''}`} style={{bottom: `${p}%`}} aria-hidden="true" />
                   ))}
                   {items.map(item => {
                     const span = item.from === item.to ? item.from : `${item.from} – ${item.to}`
@@ -72,10 +72,10 @@ export function makeOverviewUsage(kit: ViewKit): (props: OverviewUsageProps) => 
                     return (
                       <div key={item.from} className="lc-ov-usage-col" data-lc-tip={label}>
                         <div className="lc-ov-usage-bars">
-                          <span className="lc-ov-usage-bar lc-ov-usage-tokens" style={{ height: heightOf(item.tokens, maxTokens) }}>
+                          <span className="lc-ov-usage-bar lc-ov-usage-tokens" style={{height: heightOf(item.tokens, maxTokens)}}>
                             {item.tokens > 0 && items.length <= 7 && <span className="lc-ov-usage-value">{fmt(item.tokens)}</span>}
                           </span>
-                          <span className="lc-ov-usage-bar lc-ov-usage-cost" style={{ height: cost === null ? '0%' : heightOf(cost, maxCost) }} />
+                          <span className="lc-ov-usage-bar lc-ov-usage-cost" style={{height: cost === null ? '0%' : heightOf(cost, maxCost)}} />
                         </div>
                       </div>
                     )
@@ -84,7 +84,7 @@ export function makeOverviewUsage(kit: ViewKit): (props: OverviewUsageProps) => 
               </div>
               <div className="lc-ov-usage-rail lc-ov-usage-rail-r" aria-hidden="true">
                 {TICKS.map(p => (
-                  <span key={p} className="lc-ov-usage-tick" style={{ top: `${100 - p}%` }}>
+                  <span key={p} className="lc-ov-usage-tick" style={{top: `${100 - p}%`}}>
                     {costTickOf(p)}
                   </span>
                 ))}

@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import assert from 'node:assert/strict'
-import { act, createElement as h } from 'react'
-import { describe, test } from 'vitest'
-import { disposeRetention } from '../../src/client/retention'
+import {act, createElement as h} from 'react'
+import {describe, test} from 'vitest'
+import {disposeRetention} from '../../src/client/retention'
 import {
   activateViewTab,
   currentFleetMemberFocus,
@@ -16,8 +16,8 @@ import {
   takeContextViewRequest,
   useFleetMemberFocus,
 } from '../../src/client/viewFocus'
-import { TestClientCtx, asClientCtx } from './helpers/harness'
-import { mount } from './helpers/kit'
+import {TestClientCtx, asClientCtx} from './helpers/harness'
+import {mount} from './helpers/kit'
 
 describe('viewFocus', () => {
   describe('context focus relay', () => {
@@ -85,9 +85,9 @@ describe('viewFocus', () => {
       assert.deepEqual(opened, ['dsh-context'])
 
       assert.equal(openContextSidebar(asClientCtx(new TestClientCtx())), false)
-      assert.equal(openContextSidebar(asClientCtx(new TestClientCtx({ services: { sidebarRight: {} } }))), false)
-      assert.equal(openContextSidebar(asClientCtx(new TestClientCtx({ services: { sidebarRight: null } }))), false)
-      assert.equal(openContextSidebar(asClientCtx(new TestClientCtx({ services: { sidebarRight: 'x' } }))), false)
+      assert.equal(openContextSidebar(asClientCtx(new TestClientCtx({services: {sidebarRight: {}}}))), false)
+      assert.equal(openContextSidebar(asClientCtx(new TestClientCtx({services: {sidebarRight: null}}))), false)
+      assert.equal(openContextSidebar(asClientCtx(new TestClientCtx({services: {sidebarRight: 'x'}}))), false)
     })
 
     test('a hostile face — throwing read or openTab — reports false, never throws', () => {
@@ -112,7 +112,7 @@ describe('viewFocus', () => {
 
   describe('activateViewTab', () => {
     test('clicks the inactive tab matching the label, skips the active one, and reports misses', () => {
-      type Counted = HTMLElement & { __clicks: () => number }
+      type Counted = HTMLElement & {__clicks: () => number}
       const bar = document.createElement('div')
       const mk = (label: string, selected: boolean): Counted => {
         const b = document.createElement('button')
@@ -123,7 +123,7 @@ describe('viewFocus', () => {
         b.addEventListener('click', () => {
           clicks++
         })
-        const counted = Object.assign(b, { __clicks: () => clicks })
+        const counted = Object.assign(b, {__clicks: () => clicks})
         bar.appendChild(counted)
         return counted
       }
@@ -203,19 +203,19 @@ describe('viewFocus', () => {
 
   describe('useFleetMemberFocus', () => {
     test('follows the recorded member and detaches on a session change', async () => {
-      const box: { current: string | null } = { current: null }
-      function Probe(props: { sessionId?: string }): null {
+      const box: {current: string | null} = {current: null}
+      function Probe(props: {sessionId?: string}): null {
         box.current = useFleetMemberFocus(props.sessionId)
         return null
       }
-      const m = await mount(h(Probe, { sessionId: 'member-session' }))
+      const m = await mount(h(Probe, {sessionId: 'member-session'}))
       try {
         assert.equal(box.current, null, 'no focus recorded yet')
         await act(async () => {
           requestFleetMemberFocus('member-session', 'm1')
         })
         assert.equal(box.current, 'm1')
-        await m.update(h(Probe, { sessionId: '' }))
+        await m.update(h(Probe, {sessionId: ''}))
         await act(async () => {
           requestFleetMemberFocus('member-session', 'm2')
         })

@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import assert from 'node:assert/strict'
-import { createElement as h } from 'react'
-import { describe, test } from 'vitest'
-import { timingKeyOfToken, tokenKeyOfTiming, useStatsCardHover, useStatsCardLink } from '../../../src/client/components/statsLink'
-import { click, mount, query } from '../helpers/kit'
+import {createElement as h} from 'react'
+import {describe, test} from 'vitest'
+import {timingKeyOfToken, tokenKeyOfTiming, useStatsCardHover, useStatsCardLink} from '../../../src/client/components/statsLink'
+import {click, mount, query} from '../helpers/kit'
 
 describe('stats link mapping', () => {
   test('maps the three strong pairs in each direction and nothing else', () => {
@@ -25,8 +25,8 @@ describe('stats link mapping', () => {
 function Probe() {
   const link = useStatsCardLink()
   const nodes = [
-    h('span', { 'data-k': 'token' }, link.tokenLink ?? '-'),
-    h('span', { 'data-k': 'timing' }, link.timingLink ?? '-'),
+    h('span', {'data-k': 'token'}, link.tokenLink ?? '-'),
+    h('span', {'data-k': 'timing'}, link.timingLink ?? '-'),
     h(
       'button',
       {
@@ -131,7 +131,7 @@ interface HoverProbeProps {
 function HoverProbe(props: HoverProbeProps) {
   const hover = useStatsCardHover(props.linkKey, props.onLink)
   const nodes = [
-    h('span', { 'data-k': 'active' }, hover.activeKey ?? '-'),
+    h('span', {'data-k': 'active'}, hover.activeKey ?? '-'),
     h(
       'button',
       {
@@ -182,13 +182,13 @@ describe('useStatsCardHover', () => {
     const onLink = (key: string | null): void => {
       calls.push(key)
     }
-    const m = await mount(h(HoverProbe, { linkKey: 'reasoning', onLink }))
+    const m = await mount(h(HoverProbe, {linkKey: 'reasoning', onLink}))
     const active = (): string => query(m.container, '[data-k="active"]').textContent ?? ''
     assert.equal(active(), 'reasoning')
     await click(query(m.container, '[data-k="local-on"]'))
     assert.equal(active(), 'reasoning')
     assert.deepEqual(calls, [])
-    await m.update(h(HoverProbe, { linkKey: null, onLink }))
+    await m.update(h(HoverProbe, {linkKey: null, onLink}))
     assert.equal(active(), 'thinking')
     await click(query(m.container, '[data-k="pointer-on"]'))
     assert.equal(active(), 'answers')

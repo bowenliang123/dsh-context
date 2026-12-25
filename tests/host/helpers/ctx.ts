@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
-import type { Context } from '@deepseek-ai/cordis'
-import type { ColdReadGate } from '../../../src/host/coldRead'
+import type {Context} from '@deepseek-ai/cordis'
+import type {ColdReadGate} from '../../../src/host/coldRead'
 
 export type RouteFetch = (request: Request) => Promise<Response>
 
@@ -36,7 +36,7 @@ export interface FakeCtx {
 }
 
 interface ConnectionLike {
-  fetch?: { register?: unknown }
+  fetch?: {register?: unknown}
 }
 
 const noop = (): void => {}
@@ -45,8 +45,8 @@ export function connectionOf(
   register: (route: FakeRoute) => unknown = () => {
     noop()
   },
-): { fetch: { register: (route: FakeRoute) => unknown } } {
-  return { fetch: { register } }
+): {fetch: {register: (route: FakeRoute) => unknown}} {
+  return {fetch: {register}}
 }
 
 export function fakeCtx(services: object, options: FakeCtxOptions = {}): FakeCtx {
@@ -79,7 +79,7 @@ export function fakeCtx(services: object, options: FakeCtxOptions = {}): FakeCtx
     }
   }
 
-  const logger: LoggerFace = { error: noop, warn: noop, info: noop, debug: noop, ...options.logger }
+  const logger: LoggerFace = {error: noop, warn: noop, info: noop, debug: noop, ...options.logger}
   const ctx = {
     get: (name: string) => {
       const getter = options.serviceGetters?.[name]
@@ -95,7 +95,7 @@ export function fakeCtx(services: object, options: FakeCtxOptions = {}): FakeCtx
       for (const listener of listeners.get(event) ?? []) listener(...args)
     },
     logger,
-    sessionProjections: options.sessionProjections ?? { stateOf: () => {} },
+    sessionProjections: options.sessionProjections ?? {stateOf: () => {}},
     effect(fn: () => unknown, _label?: string) {
       const dispose = fn()
       if (typeof dispose === 'function') disposers.push(dispose as () => void)
@@ -121,11 +121,11 @@ export function fakeCtx(services: object, options: FakeCtxOptions = {}): FakeCtx
   }
 }
 
-export const NO_RUN: ColdReadGate['run'] = () => Promise.resolve({ kind: 'busy' as const, reason: 'queue' as const })
+export const NO_RUN: ColdReadGate['run'] = () => Promise.resolve({kind: 'busy' as const, reason: 'queue' as const})
 
-export const OPEN_GATE: ColdReadGate = { admit: read => read(), run: NO_RUN }
+export const OPEN_GATE: ColdReadGate = {admit: read => read(), run: NO_RUN}
 
-export const SKIP_GATE: ColdReadGate = { admit: () => Promise.resolve(undefined), run: NO_RUN }
+export const SKIP_GATE: ColdReadGate = {admit: () => Promise.resolve(undefined), run: NO_RUN}
 
 export interface Observing {
   observeSession(id: string, options?: unknown): Promise<unknown>
@@ -150,23 +150,23 @@ export function observing(events: unknown, over: Record<string, unknown> = {}): 
 }
 
 export function observationOf(events: readonly unknown[], over: Record<string, unknown> = {}): Record<string, unknown> {
-  return { source: 'live', cursor: events.length === 0 ? -1 : ((events[events.length - 1] as { seq?: number } | undefined)?.seq ?? -1), events, [Symbol.dispose]: noop, ...over }
+  return {source: 'live', cursor: events.length === 0 ? -1 : ((events[events.length - 1] as {seq?: number} | undefined)?.seq ?? -1), events, [Symbol.dispose]: noop, ...over}
 }
 
 function postRequest(path: string, body?: unknown): Request {
   return new Request(`http://dsh.test${path}`, {
     method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    ...(body === undefined ? {} : { body: typeof body === 'string' ? body : JSON.stringify(body) }),
+    headers: {'content-type': 'application/json'},
+    ...(body === undefined ? {} : {body: typeof body === 'string' ? body : JSON.stringify(body)}),
   })
 }
 
-export async function postJson(captured: { fetch?: RouteFetch }, path: string, body?: unknown): Promise<Record<string, unknown>> {
+export async function postJson(captured: {fetch?: RouteFetch}, path: string, body?: unknown): Promise<Record<string, unknown>> {
   const response = await captured.fetch!(postRequest(path, body))
   return (await response.json()) as Record<string, unknown>
 }
 
-export async function responseJson(captured: { fetch?: RouteFetch }): Promise<Record<string, unknown>> {
+export async function responseJson(captured: {fetch?: RouteFetch}): Promise<Record<string, unknown>> {
   const response = await captured.fetch!(postRequest('/'))
   return (await response.json()) as Record<string, unknown>
 }
@@ -180,7 +180,7 @@ interface ConnectionProbe {
 
 export function connectionProbe(services: object = {}): ConnectionProbe {
   let lookups = 0
-  const fetch: { register?: unknown } = {}
+  const fetch: {register?: unknown} = {}
   Object.defineProperty(fetch, 'register', {
     get: () => {
       lookups++
@@ -188,14 +188,14 @@ export function connectionProbe(services: object = {}): ConnectionProbe {
   })
   const fake = fakeCtx(
     {
-      sessionQuery: { listSessions: async () => [] },
-      sessions: { get: () => {} },
-      sessionProjectionCache: { cachedSnapshot: () => {} },
-      sessionProjections: { snapshot: () => {} },
+      sessionQuery: {listSessions: async () => []},
+      sessions: {get: () => {}},
+      sessionProjectionCache: {cachedSnapshot: () => {}},
+      sessionProjections: {snapshot: () => {}},
       ...services,
-      connection: { fetch },
+      connection: {fetch},
     },
-    { captureRoutes: false },
+    {captureRoutes: false},
   )
   return {
     ctx: fake.ctx,

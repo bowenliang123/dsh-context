@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
 import assert from 'node:assert/strict'
-import { act, createElement as h, createRef, useRef, useState, type ReactElement } from 'react'
-import { describe, test, vi } from 'vitest'
-import { makeDetailNote } from '../../../src/client/components/detailNote'
-import { Donut, type DonutSegment } from '../../../src/client/components/donut'
-import { makeNodeText } from '../../../src/client/components/nodes'
-import { SliceList, type SliceRow } from '../../../src/client/components/sliceList'
-import { clampTipLeft, TipBubble, tipShiftOf, tipShiftStyle, tipShiftTransform, useTipShift } from '../../../src/client/components/tip'
-import { DICT_EN } from '../../../src/client/i18n'
+import {act, createElement as h, createRef, useRef, useState, type ReactElement} from 'react'
+import {describe, test, vi} from 'vitest'
+import {makeDetailNote} from '../../../src/client/components/detailNote'
+import {Donut, type DonutSegment} from '../../../src/client/components/donut'
+import {makeNodeText} from '../../../src/client/components/nodes'
+import {SliceList, type SliceRow} from '../../../src/client/components/sliceList'
+import {clampTipLeft, TipBubble, tipShiftOf, tipShiftStyle, tipShiftTransform, useTipShift} from '../../../src/client/components/tip'
+import {DICT_EN} from '../../../src/client/i18n'
 import {
   assertElementAttribute,
   assertElementHasClasses,
@@ -31,9 +31,9 @@ import {
 } from '../helpers/kit'
 
 describe('donut', () => {
-  function HoverHarness(props: { segments: DonutSegment[] }) {
+  function HoverHarness(props: {segments: DonutSegment[]}) {
     const [hoverKey, setHoverKey] = useState<string | null>(null)
-    return h(Donut, { segments: props.segments, centerTop: 'x', hoverKey, onHoverKey: setHoverKey })
+    return h(Donut, {segments: props.segments, centerTop: 'x', hoverKey, onHoverKey: setHoverKey})
   }
 
   describe('Donut', () => {
@@ -41,8 +41,8 @@ describe('donut', () => {
       const m = await mount(
         h(Donut, {
           segments: [
-            { key: 'a', color: '#ff0000', value: 30 },
-            { key: 'b', color: '#00ff00', value: 70 },
+            {key: 'a', color: '#ff0000', value: 30},
+            {key: 'b', color: '#00ff00', value: 70},
           ],
           centerTop: '2h 14m',
           centerSub: 'active time',
@@ -65,10 +65,10 @@ describe('donut', () => {
       const m = await mount(
         h(Donut, {
           segments: [
-            { key: 'a', color: '#ff0000', value: 0 },
-            { key: 'b', color: '#00ff00', value: -5 },
-            { key: 'c', color: '#0000ff', value: Number.NaN },
-            { key: 'd', color: '#ffffff', value: 100 },
+            {key: 'a', color: '#ff0000', value: 0},
+            {key: 'b', color: '#00ff00', value: -5},
+            {key: 'c', color: '#0000ff', value: Number.NaN},
+            {key: 'd', color: '#ffffff', value: 100},
           ],
           centerTop: 'x',
         }),
@@ -84,15 +84,15 @@ describe('donut', () => {
     const lenOf = (el: Element): number => Number((el.getAttribute('stroke-dasharray') ?? '').split(' ')[0])
 
     test('a lone slice keeps a full ring, and a sliver is cut a quarter per end', async () => {
-      const lone = await mount(h(Donut, { segments: [{ key: 'a', color: '#ff0000', value: 42 }], centerTop: 'x' }))
+      const lone = await mount(h(Donut, {segments: [{key: 'a', color: '#ff0000', value: 42}], centerTop: 'x'}))
       assert.equal(lenOf(query(lone.container, '.lc-donut-seg')), 100)
       await lone.unmount()
 
       const sliver = await mount(
         h(Donut, {
           segments: [
-            { key: 'tiny', color: '#ff0000', value: 0.2 },
-            { key: 'rest', color: '#00ff00', value: 99.8 },
+            {key: 'tiny', color: '#ff0000', value: 0.2},
+            {key: 'rest', color: '#00ff00', value: 99.8},
           ],
           centerTop: 'x',
         }),
@@ -109,8 +109,8 @@ describe('donut', () => {
       const m = await mount(
         h(Donut, {
           segments: [
-            { key: 'a', color: '#ff0000', value: 30 },
-            { key: 'b', color: '#00ff00', value: 70 },
+            {key: 'a', color: '#ff0000', value: 30},
+            {key: 'b', color: '#00ff00', value: 70},
           ],
           centerTop: 'x',
         }),
@@ -127,9 +127,9 @@ describe('donut', () => {
       const m = await mount(
         h(Donut, {
           segments: [
-            { key: 'a', color: '#ff0000', value: 25 },
-            { key: 'b', color: '#00ff00', value: 25 },
-            { key: 'c', color: '#0000ff', value: 50 },
+            {key: 'a', color: '#ff0000', value: 25},
+            {key: 'b', color: '#00ff00', value: 25},
+            {key: 'c', color: '#0000ff', value: 50},
           ],
           centerTop: 'x',
         }),
@@ -146,12 +146,12 @@ describe('donut', () => {
 
   describe('Donut hover link', () => {
     const SEGS: DonutSegment[] = [
-      { key: 'a', color: '#ff0000', value: 30 },
-      { key: 'b', color: '#00ff00', value: 70 },
+      {key: 'a', color: '#ff0000', value: 30},
+      {key: 'b', color: '#00ff00', value: 70},
     ]
 
     test('hovering an arc dims the ring and lights it; a ghost key or a relay-less ring stays at rest', async () => {
-      const m = await mount(h(HoverHarness, { segments: SEGS }))
+      const m = await mount(h(HoverHarness, {segments: SEGS}))
       const arcs = queryAll(m.container, '.lc-donut-seg')
       const cls = (el: Element): string => el.getAttribute('class') ?? ''
       await hover(arcs[0])
@@ -163,11 +163,11 @@ describe('donut', () => {
       assert.ok(!cls(arcs[0]).includes('lc-donut-seg-on'))
       await m.unmount()
 
-      const ghost = await mount(h(Donut, { segments: SEGS, centerTop: 'x', hoverKey: 'ghost' }))
+      const ghost = await mount(h(Donut, {segments: SEGS, centerTop: 'x', hoverKey: 'ghost'}))
       assert.ok(!query(ghost.container, '.lc-donut').className.includes('lc-donut-dim'))
       await ghost.unmount()
 
-      const inert = await mount(h(Donut, { segments: SEGS, centerTop: 'x' }))
+      const inert = await mount(h(Donut, {segments: SEGS, centerTop: 'x'}))
       await hover(query(inert.container, '.lc-donut-seg'))
       await unhover(query(inert.container, '.lc-donut'))
       assert.ok(!query(inert.container, '.lc-donut').className.includes('lc-donut-dim'))
@@ -201,25 +201,25 @@ describe('tip', () => {
       assert.equal(tipShiftTransform(6), 'translateX(calc(-50% + 6px))')
       assert.equal(tipShiftTransform(-6), 'translateX(calc(-50% - 6px))')
       assert.equal(tipShiftStyle(0), undefined)
-      assert.deepEqual(tipShiftStyle(-6), { transform: 'translateX(calc(-50% - 6px))' })
+      assert.deepEqual(tipShiftStyle(-6), {transform: 'translateX(calc(-50% - 6px))'})
     })
   })
 
-  function ShiftProbe(props: { anchor: number | null }): ReactElement {
+  function ShiftProbe(props: {anchor: number | null}): ReactElement {
     const wrapRef = useRef<HTMLDivElement>(null)
     const tipRef = useRef<HTMLDivElement>(null)
-    const shift = useTipShift(wrapRef, tipRef, props.anchor === null ? null : { unit: 'px', value: props.anchor })
-    return h('div', { ref: wrapRef, className: 'probe-wrap' }, h('div', { ref: tipRef, className: 'probe-tip' }), h('span', { className: 'probe-shift' }, String(shift)))
+    const shift = useTipShift(wrapRef, tipRef, props.anchor === null ? null : {unit: 'px', value: props.anchor})
+    return h('div', {ref: wrapRef, className: 'probe-wrap'}, h('div', {ref: tipRef, className: 'probe-tip'}), h('span', {className: 'probe-shift'}, String(shift)))
   }
 
   describe('useTipShift', () => {
     test('measures the frame and tip, shifts an edge anchor inside, and resets when the anchor clears', async () => {
-      const m = await mount(h(ShiftProbe, { anchor: null }))
+      const m = await mount(h(ShiftProbe, {anchor: null}))
       pinRect(query(m.container, '.probe-wrap'), 300)
       pinRect(query(m.container, '.probe-tip'), 80)
-      await m.update(h(ShiftProbe, { anchor: 10 }))
+      await m.update(h(ShiftProbe, {anchor: 10}))
       assertElementText(m.container, '.probe-shift', '30')
-      await m.update(h(ShiftProbe, { anchor: null }))
+      await m.update(h(ShiftProbe, {anchor: null}))
       assertElementText(m.container, '.probe-shift', '0')
       await m.unmount()
     })
@@ -228,7 +228,7 @@ describe('tip', () => {
       vi.stubGlobal('ResizeObserver', ControlledResizeObserver)
       ControlledResizeObserver.reset()
       try {
-        const m = await mount(h(ShiftProbe, { anchor: 290 }))
+        const m = await mount(h(ShiftProbe, {anchor: 290}))
         pinRect(query(m.container, '.probe-wrap'), 300)
         pinRect(query(m.container, '.probe-tip'), 80)
         await act(async () => {
@@ -236,7 +236,7 @@ describe('tip', () => {
         })
         assertElementText(m.container, '.probe-shift', '-30')
         pinRect(query(m.container, '.probe-wrap'), 600)
-        await m.update(h(ShiftProbe, { anchor: 290 }))
+        await m.update(h(ShiftProbe, {anchor: 290}))
         assertElementText(m.container, '.probe-shift', '-30', 'a same-anchor render keeps the measured shift')
         await act(async () => {
           for (const observer of ControlledResizeObserver.all) observer.callback([], {} as ResizeObserver)
@@ -249,18 +249,18 @@ describe('tip', () => {
     })
 
     test('percent anchors resolve against the frame width', async () => {
-      function PctProbe(props: { leftPct: number }): ReactElement {
+      function PctProbe(props: {leftPct: number}): ReactElement {
         const wrapRef = useRef<HTMLDivElement>(null)
         const tipRef = useRef<HTMLDivElement>(null)
-        const shift = useTipShift(wrapRef, tipRef, { unit: 'pct', value: props.leftPct })
-        return h('div', { ref: wrapRef, className: 'probe-wrap' }, h('div', { ref: tipRef, className: 'probe-tip' }), h('span', { className: 'probe-shift' }, String(shift)))
+        const shift = useTipShift(wrapRef, tipRef, {unit: 'pct', value: props.leftPct})
+        return h('div', {ref: wrapRef, className: 'probe-wrap'}, h('div', {ref: tipRef, className: 'probe-tip'}), h('span', {className: 'probe-shift'}, String(shift)))
       }
-      const m = await mount(h(PctProbe, { leftPct: 50 }))
+      const m = await mount(h(PctProbe, {leftPct: 50}))
       pinRect(query(m.container, '.probe-wrap'), 300)
       pinRect(query(m.container, '.probe-tip'), 80)
-      await m.update(h(PctProbe, { leftPct: 10 }))
+      await m.update(h(PctProbe, {leftPct: 10}))
       assertElementText(m.container, '.probe-shift', '10')
-      await m.update(h(PctProbe, { leftPct: 50 }))
+      await m.update(h(PctProbe, {leftPct: 50}))
       assertElementText(m.container, '.probe-shift', '0')
       await m.unmount()
     })
@@ -269,15 +269,15 @@ describe('tip', () => {
       vi.stubGlobal('ResizeObserver', ControlledResizeObserver)
       ControlledResizeObserver.reset()
       try {
-        function LateProbe(props: { mounted: boolean; anchor: number | null }): ReactElement {
+        function LateProbe(props: {mounted: boolean; anchor: number | null}): ReactElement {
           const wrapRef = useRef<HTMLDivElement>(null)
           const tipRef = useRef<HTMLDivElement>(null)
-          const shift = useTipShift(wrapRef, tipRef, props.anchor === null ? null : { unit: 'px', value: props.anchor })
-          const frame = props.mounted ? h('div', { ref: wrapRef, className: 'late-wrap' }, h('div', { ref: tipRef, className: 'late-tip' })) : null
-          return h('div', null, frame, h('span', { className: 'probe-shift' }, String(shift)))
+          const shift = useTipShift(wrapRef, tipRef, props.anchor === null ? null : {unit: 'px', value: props.anchor})
+          const frame = props.mounted ? h('div', {ref: wrapRef, className: 'late-wrap'}, h('div', {ref: tipRef, className: 'late-tip'})) : null
+          return h('div', null, frame, h('span', {className: 'probe-shift'}, String(shift)))
         }
-        const m = await mount(h(LateProbe, { mounted: false, anchor: null }))
-        await m.update(h(LateProbe, { mounted: true, anchor: 290 }))
+        const m = await mount(h(LateProbe, {mounted: false, anchor: null}))
+        await m.update(h(LateProbe, {mounted: true, anchor: 290}))
         pinRect(query(m.container, '.late-wrap'), 300)
         pinRect(query(m.container, '.late-tip'), 80)
         await act(async () => {
@@ -294,16 +294,14 @@ describe('tip', () => {
   describe('TipBubble', () => {
     test('renders the head, figure and note as a tooltip only while shown', async () => {
       const tipRef = createRef<HTMLDivElement>()
-      const m = await mount(
-        h(TipBubble, { tipRef, className: 'lc-tip lc-bar-tip', onClass: 'lc-bar-tip-on', shown: true, style: { left: '25%' }, content: { head: 'Head', figure: '42', note: 'Note' } }),
-      )
+      const m = await mount(h(TipBubble, {tipRef, className: 'lc-tip lc-bar-tip', onClass: 'lc-bar-tip-on', shown: true, style: {left: '25%'}, content: {head: 'Head', figure: '42', note: 'Note'}}))
       const bubble = query(m.container, '.lc-bar-tip')
       assert.equal(bubble.getAttribute('role'), 'tooltip')
       assert.equal(bubble.className, 'lc-tip lc-bar-tip lc-bar-tip-on')
       assertElementText(bubble, '.lc-bar-tip-head', 'Head')
       assertElementText(bubble, '.lc-bar-tip-fig', '42')
       assertElementText(bubble, '.lc-bar-tip-note', 'Note')
-      await m.update(h(TipBubble, { tipRef, className: 'lc-tip lc-bar-tip', onClass: 'lc-bar-tip-on', shown: false, style: { left: '25%' }, content: { head: 'Head', figure: '42' } }))
+      await m.update(h(TipBubble, {tipRef, className: 'lc-tip lc-bar-tip', onClass: 'lc-bar-tip-on', shown: false, style: {left: '25%'}, content: {head: 'Head', figure: '42'}}))
       assert.equal(bubble.getAttribute('role'), null)
       assert.equal(bubble.className, 'lc-tip lc-bar-tip')
       assert.equal(bubble.childElementCount, 0)
@@ -312,37 +310,37 @@ describe('tip', () => {
 
     test('renders the delta, stat and plain layouts and tolerates missing fields', async () => {
       const tipRef = createRef<HTMLDivElement>()
-      const base = { tipRef, className: 'lc-tip lc-bar-tip', onClass: 'lc-bar-tip-on', shown: true, style: {} }
-      const m = await mount(h(TipBubble, { ...base, content: { layout: 'delta', head: 'T1 S1', figure: 'Δ 0' } }))
+      const base = {tipRef, className: 'lc-tip lc-bar-tip', onClass: 'lc-bar-tip-on', shown: true, style: {}}
+      const m = await mount(h(TipBubble, {...base, content: {layout: 'delta', head: 'T1 S1', figure: 'Δ 0'}}))
       const bubble = query(m.container, '.lc-bar-tip')
       assertElementCount(bubble, '.lc-bar-tip-row', 0)
       assertElementCount(bubble, '.lc-bar-tip-divider', 0)
       assertElementAttribute(bubble, '.lc-bar-tip-fig', 'class', 'lc-bar-tip-fig')
-      await m.update(h(TipBubble, { ...base, content: { layout: 'stat', head: 'Used' } }))
+      await m.update(h(TipBubble, {...base, content: {layout: 'stat', head: 'Used'}}))
       assertElementText(bubble, '.lc-bar-tip-head', 'Used')
       assertElementCount(bubble, '.lc-bar-tip-stat-fig', 0)
       assertElementCount(bubble, '.lc-bar-tip-stat-sub', 0)
-      await m.update(h(TipBubble, { ...base, content: { layout: 'stat', head: 'Used', headColor: '#123456', metric: '1.2k', meta: '5%' } }))
+      await m.update(h(TipBubble, {...base, content: {layout: 'stat', head: 'Used', headColor: '#123456', metric: '1.2k', meta: '5%'}}))
       assertElementCount(bubble, '.lc-bar-tip-dot', 1)
       assertElementText(bubble, '.lc-bar-tip-stat-head', 'Used1.2k')
       assertElementText(bubble, '.lc-bar-tip-stat-fig', '1.2k')
       assertElementText(bubble, '.lc-bar-tip-stat-sub', '5%')
-      await m.update(h(TipBubble, { ...base, content: { layout: 'delta', head: 'T1 S1', figure: 'Δ +1', tone: 'up', rows: [] } }))
+      await m.update(h(TipBubble, {...base, content: {layout: 'delta', head: 'T1 S1', figure: 'Δ +1', tone: 'up', rows: []}}))
       assertElementHasClasses(bubble, '.lc-bar-tip-fig', ['lc-bar-tip-fig-up'])
       assertElementCount(bubble, '.lc-bar-tip-row', 0)
-      await m.update(h(TipBubble, { ...base, content: { head: 'Plain', figure: 'v' } }))
+      await m.update(h(TipBubble, {...base, content: {head: 'Plain', figure: 'v'}}))
       assertElementCount(bubble, '.lc-bar-tip-note', 0)
       await m.unmount()
     })
 
     test('renders the brief skeleton and the step content lines', async () => {
       const tipRef = createRef<HTMLDivElement>()
-      const base = { tipRef, className: 'lc-tip lc-bar-tip', onClass: 'lc-bar-tip-on', shown: true, style: {} }
-      const m = await mount(h(TipBubble, { ...base, content: { layout: 'delta', head: 'T1', figure: 'Δ +1', briefLoading: true } }))
+      const base = {tipRef, className: 'lc-tip lc-bar-tip', onClass: 'lc-bar-tip-on', shown: true, style: {}}
+      const m = await mount(h(TipBubble, {...base, content: {layout: 'delta', head: 'T1', figure: 'Δ +1', briefLoading: true}}))
       const bubble = query(m.container, '.lc-bar-tip')
       assertElementCount(bubble, '.lc-bar-tip-brief-skeleton', 1)
       assertElementCount(bubble, '.lc-bar-tip-brief-line', 0)
-      await m.update(h(TipBubble, { ...base, content: { layout: 'delta', head: 'T1', figure: 'Δ +1', briefLoading: true, brief: [] } }))
+      await m.update(h(TipBubble, {...base, content: {layout: 'delta', head: 'T1', figure: 'Δ +1', briefLoading: true, brief: []}}))
       assertElementCount(bubble, '.lc-bar-tip-brief-skeleton', 1)
       await m.update(
         h(TipBubble, {
@@ -352,9 +350,9 @@ describe('tip', () => {
             head: 'T1',
             figure: 'Δ +1',
             brief: [
-              { color: '#112233', tag: 'User', text: 'Open' },
-              { color: '#223344', text: 'a.ts', more: '+2' },
-              { color: '#334455', tag: 'Response', text: 'Done' },
+              {color: '#112233', tag: 'User', text: 'Open'},
+              {color: '#223344', text: 'a.ts', more: '+2'},
+              {color: '#334455', tag: 'Response', text: 'Done'},
             ],
           },
         }),
@@ -370,9 +368,9 @@ describe('tip', () => {
 })
 
 describe('sliceList', () => {
-  function HoverHarness(props: { rows: SliceRow[] }) {
+  function HoverHarness(props: {rows: SliceRow[]}) {
     const [hoverKey, setHoverKey] = useState<string | null>(null)
-    return h(SliceList, { rows: props.rows, hoverKey, onHoverKey: setHoverKey })
+    return h(SliceList, {rows: props.rows, hoverKey, onHoverKey: setHoverKey})
   }
 
   describe('SliceList', () => {
@@ -380,8 +378,8 @@ describe('sliceList', () => {
       const m = await mount(
         h(SliceList, {
           rows: [
-            { key: 'a', color: '#ff0000', label: 'Alpha', pct: '84%', count: '204.9k' },
-            { key: 'b', color: '#00ff00', label: 'Beta', pct: '<1%', count: '3m 20s · 9 runs' },
+            {key: 'a', color: '#ff0000', label: 'Alpha', pct: '84%', count: '204.9k'},
+            {key: 'b', color: '#00ff00', label: 'Beta', pct: '<1%', count: '3m 20s · 9 runs'},
           ],
         }),
       )
@@ -403,8 +401,8 @@ describe('sliceList', () => {
       const m = await mount(
         h(SliceList, {
           rows: [
-            { key: 'a', color: '#ff0000', label: 'Alpha', pct: '1%', count: '1', tip },
-            { key: 'b', color: '#00ff00', label: 'Beta', pct: '1%', count: '1' },
+            {key: 'a', color: '#ff0000', label: 'Alpha', pct: '1%', count: '1', tip},
+            {key: 'b', color: '#00ff00', label: 'Beta', pct: '1%', count: '1'},
           ],
         }),
       )
@@ -420,8 +418,8 @@ describe('sliceList', () => {
       const m = await mount(
         h(SliceList, {
           rows: [
-            { key: 'a', color: '#ff0000', label: 'Alpha', pct: '0%', count: '—', dim: true },
-            { key: 'b', color: '#00ff00', label: 'Beta', pct: '—', count: '' },
+            {key: 'a', color: '#ff0000', label: 'Alpha', pct: '0%', count: '—', dim: true},
+            {key: 'b', color: '#00ff00', label: 'Beta', pct: '—', count: ''},
           ],
         }),
       )
@@ -435,10 +433,10 @@ describe('sliceList', () => {
 
     test('hovering a row lights it; leaving the list clears it; without a relay hovers stay inert', async () => {
       const rowsIn: SliceRow[] = [
-        { key: 'a', color: '#ff0000', label: 'Alpha', pct: '84%', count: '204.9k' },
-        { key: 'b', color: '#00ff00', label: 'Beta', pct: '<1%', count: '3m 20s · 9 runs' },
+        {key: 'a', color: '#ff0000', label: 'Alpha', pct: '84%', count: '204.9k'},
+        {key: 'b', color: '#00ff00', label: 'Beta', pct: '<1%', count: '3m 20s · 9 runs'},
       ]
-      const m = await mount(h(HoverHarness, { rows: rowsIn }))
+      const m = await mount(h(HoverHarness, {rows: rowsIn}))
       const rows = queryAll(m.container, '.lc-sl-row')
       await hover(rows[1])
       assert.ok(rows[1].className.includes('lc-sl-row-on'))
@@ -447,7 +445,7 @@ describe('sliceList', () => {
       assert.ok(!rows[1].className.includes('lc-sl-row-on'))
       await m.unmount()
 
-      const inert = await mount(h(SliceList, { rows: [{ key: 'a', color: '#ff0000', label: 'Alpha', pct: '1%', count: '1' }] }))
+      const inert = await mount(h(SliceList, {rows: [{key: 'a', color: '#ff0000', label: 'Alpha', pct: '1%', count: '1'}]}))
       await hover(query(inert.container, '.lc-sl-row'))
       await unhover(query(inert.container, '.lc-sl'))
       assertElementCount(inert.container, '.lc-sl-row-on', 0)
@@ -456,10 +454,10 @@ describe('sliceList', () => {
 
     test('focusing a row lights it like hover; blur clears it; rows tab only when a relay is wired', async () => {
       const rowsIn: SliceRow[] = [
-        { key: 'a', color: '#ff0000', label: 'Alpha', pct: '84%', count: '204.9k' },
-        { key: 'b', color: '#00ff00', label: 'Beta', pct: '<1%', count: '3m 20s · 9 runs' },
+        {key: 'a', color: '#ff0000', label: 'Alpha', pct: '84%', count: '204.9k'},
+        {key: 'b', color: '#00ff00', label: 'Beta', pct: '<1%', count: '3m 20s · 9 runs'},
       ]
-      const m = await mount(h(HoverHarness, { rows: rowsIn }))
+      const m = await mount(h(HoverHarness, {rows: rowsIn}))
       const rows = queryAll(m.container, '.lc-sl-row')
       assert.equal(rows[0].getAttribute('tabindex'), '0')
       await focus(rows[0])
@@ -471,7 +469,7 @@ describe('sliceList', () => {
       assert.ok(!rows[1].className.includes('lc-sl-row-on'))
       await m.unmount()
 
-      const inert = await mount(h(SliceList, { rows: [{ key: 'a', color: '#ff0000', label: 'Alpha', pct: '1%', count: '1' }] }))
+      const inert = await mount(h(SliceList, {rows: [{key: 'a', color: '#ff0000', label: 'Alpha', pct: '1%', count: '1'}]}))
       assertElementAttribute(inert.container, '.lc-sl-row', 'tabindex', null)
       await inert.unmount()
     })
@@ -484,28 +482,28 @@ describe('nodes', () => {
 
   describe('makeNodeText', () => {
     test('tool results name the tool; failures carry the warning glyph; a skill tag leads only off the tool arm', () => {
-      assert.equal(nodeText({ seq: 1, cat: 'tool', tokens: 1, tool: 'bash' }), 'Tool Result ← bash')
-      assert.equal(nodeText({ seq: 1, cat: 'tool', tokens: 1 }), 'Tool Result')
-      assert.equal(nodeText({ seq: 1, cat: 'tool', tokens: 1, tool: 'bash', err: true }), 'Tool Result ← bash ⚠')
-      assert.equal(nodeText({ seq: 1, cat: 'tool', tokens: 1, skill: 'code-review' }), 'Tool Result')
-      assert.equal(nodeText({ seq: 1, cat: 'inject', tokens: 1, skill: 'code-review' }), 'Skill: code-review')
+      assert.equal(nodeText({seq: 1, cat: 'tool', tokens: 1, tool: 'bash'}), 'Tool Result ← bash')
+      assert.equal(nodeText({seq: 1, cat: 'tool', tokens: 1}), 'Tool Result')
+      assert.equal(nodeText({seq: 1, cat: 'tool', tokens: 1, tool: 'bash', err: true}), 'Tool Result ← bash ⚠')
+      assert.equal(nodeText({seq: 1, cat: 'tool', tokens: 1, skill: 'code-review'}), 'Tool Result')
+      assert.equal(nodeText({seq: 1, cat: 'inject', tokens: 1, skill: 'code-review'}), 'Skill: code-review')
     })
 
     test('assistant replies show text, a calls breadcrumb, or the empty marker', () => {
-      assert.equal(nodeText({ seq: 1, cat: 'assistant', tokens: 1, text: 'hi' }), 'hi')
-      assert.equal(nodeText({ seq: 1, cat: 'assistant', tokens: 1, calls: ['bash', 'read'] }), 'Calls bash, read')
-      assert.equal(nodeText({ seq: 1, cat: 'assistant', tokens: 1 }), '(empty reply)')
+      assert.equal(nodeText({seq: 1, cat: 'assistant', tokens: 1, text: 'hi'}), 'hi')
+      assert.equal(nodeText({seq: 1, cat: 'assistant', tokens: 1, calls: ['bash', 'read']}), 'Calls bash, read')
+      assert.equal(nodeText({seq: 1, cat: 'assistant', tokens: 1}), '(empty reply)')
     })
 
     test('snapshot-form text gets the snapshot prefix; plain text shows as-is', () => {
-      assert.equal(nodeText({ seq: 1, cat: 'inject', tokens: 1, form: 'snapshot', text: 'a, b' }), 'Snapshot: a, b')
-      assert.equal(nodeText({ seq: 1, cat: 'user', tokens: 1, text: 'plain' }), 'plain')
+      assert.equal(nodeText({seq: 1, cat: 'inject', tokens: 1, form: 'snapshot', text: 'a, b'}), 'Snapshot: a, b')
+      assert.equal(nodeText({seq: 1, cat: 'user', tokens: 1, text: 'plain'}), 'plain')
     })
 
     test('textless injects label their form; anything else is a non-text message', () => {
-      assert.equal(nodeText({ seq: 1, cat: 'inject', tokens: 1, form: 'notice' }), 'Notice')
-      assert.equal(nodeText({ seq: 1, cat: 'inject', tokens: 1 }), 'Context Injection')
-      assert.equal(nodeText({ seq: 1, cat: 'user', tokens: 1 }), '(non-text message)')
+      assert.equal(nodeText({seq: 1, cat: 'inject', tokens: 1, form: 'notice'}), 'Notice')
+      assert.equal(nodeText({seq: 1, cat: 'inject', tokens: 1}), 'Context Injection')
+      assert.equal(nodeText({seq: 1, cat: 'user', tokens: 1}), '(non-text message)')
     })
   })
 })
@@ -515,7 +513,7 @@ describe('detailNote', () => {
 
   describe('DetailNote', () => {
     test('the loading strip paints the pending bar in the default well', async () => {
-      const m = await mount(h(DetailNote, { state: 'loading' as const }))
+      const m = await mount(h(DetailNote, {state: 'loading' as const}))
       const note = query(m.container, 'div')
       assert.equal(note.className, 'lc-empty', 'the default well class')
       assert.equal(note.getAttribute('aria-busy'), 'true')
@@ -541,7 +539,7 @@ describe('detailNote', () => {
     })
 
     test('a failed note without a retry callback renders the inert text', async () => {
-      const m = await mount(h(DetailNote, { state: 'failed' as const }))
+      const m = await mount(h(DetailNote, {state: 'failed' as const}))
       assert.equal(text(m.container), DICT_EN['detail.loadFailed'])
       assertElementMissing(m.container, 'button')
       await m.unmount()

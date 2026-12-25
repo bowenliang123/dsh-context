@@ -1,54 +1,42 @@
 // @vitest-environment node
 
 import assert from 'node:assert/strict'
-import { describe, test } from 'vitest'
-import { CAT_COLOR } from '../../src/client/categories'
-import {
-  fromPartyOf,
-  includesAgent,
-  initialsOf,
-  avatarLabelsOf,
-  avatarLabelOf,
-  kindGroupOf,
-  nameOfParty,
-  NAME_PARTY_PREFIX,
-  previewOf,
-  settledToneOf,
-  UNKNOWN_PARTY,
-} from '../../src/client/commsModel'
-import { deltaBandsOf, deltaTotalsOf, dnaBaseLabel, dnaDeltaMaximaOf, dnaOf, timelineBandsOf, type TimelineBand } from '../../src/client/dna'
-import { type CommsRow } from '../../src/client/fleetDetail'
-import { createContextSettings, overviewThresholdOf, type SettingsField, type SettingsScopeLike } from '../../src/client/settings'
-import { assemble } from '../../src/shared/assemble'
-import { type ContextHeaders, type ContextTimeline, type HeaderRecord, type HeaderTool, type RequestRecord, type SurfaceNode, type SystemPromptNode } from '../../src/shared/types'
-import { assembled, makeKit, surfaceNode } from './helpers/kit'
+import {describe, test} from 'vitest'
+import {CAT_COLOR} from '../../src/client/categories'
+import {fromPartyOf, includesAgent, initialsOf, avatarLabelsOf, avatarLabelOf, kindGroupOf, nameOfParty, NAME_PARTY_PREFIX, previewOf, settledToneOf, UNKNOWN_PARTY} from '../../src/client/commsModel'
+import {deltaBandsOf, deltaTotalsOf, dnaBaseLabel, dnaDeltaMaximaOf, dnaOf, timelineBandsOf, type TimelineBand} from '../../src/client/dna'
+import {type CommsRow} from '../../src/client/fleetDetail'
+import {createContextSettings, overviewThresholdOf, type SettingsField, type SettingsScopeLike} from '../../src/client/settings'
+import {assemble} from '../../src/shared/assemble'
+import {type ContextHeaders, type ContextTimeline, type HeaderRecord, type HeaderTool, type RequestRecord, type SurfaceNode, type SystemPromptNode} from '../../src/shared/types'
+import {assembled, makeKit, surfaceNode} from './helpers/kit'
 
 describe('dna', () => {
   const asm = assembled
 
   function header(over: Partial<HeaderRecord>): HeaderRecord {
-    return { seq: 10, time: 9000, tools: [], ...over }
+    return {seq: 10, time: 9000, tools: [], ...over}
   }
 
   function system(over: Partial<SystemPromptNode> = {}): SystemPromptNode {
-    return { seq: 3, time: 9000, tokens: 100, ...over }
+    return {seq: 3, time: 9000, tokens: 100, ...over}
   }
 
   function tool(name: string, tokens: number): HeaderTool {
-    return { name, tokens }
+    return {name, tokens}
   }
 
   describe('dnaOf', () => {
     test('empty context yields no bands; an epoch without a system prompt yields tool bands only', () => {
       assert.deepEqual(dnaOf(asm({})), [])
       assert.deepEqual(
-        dnaOf(asm({ header: header({ tools: [tool('bash', 30)] }) })).map(i => i.key),
+        dnaOf(asm({header: header({tools: [tool('bash', 30)]})})).map(i => i.key),
         ['tool:bash'],
       )
     })
 
     test("the system prompt leads, then the header epoch's tool schemas in producer order", () => {
-      const items = dnaOf(asm({ system: system(), header: header({ tools: [tool('bash', 30), tool('write', 20)] }), nodes: [surfaceNode({ seq: 1 })] }))
+      const items = dnaOf(asm({system: system(), header: header({tools: [tool('bash', 30), tool('write', 20)]}), nodes: [surfaceNode({seq: 1})]}))
       assert.deepEqual(
         items.map(i => i.key),
         ['sys', 'tool:bash', 'tool:write', 'n1'],
@@ -67,9 +55,9 @@ describe('dna', () => {
     })
 
     test('message bands follow node seqs with their node and logged time; zero-token bands stay; header bands stay at the front on a refresh', () => {
-      const a = surfaceNode({ seq: 3, tokens: 7, time: 3000 })
-      const b = surfaceNode({ seq: 8, cat: 'tool', tokens: 9 })
-      const items = dnaOf(asm({ nodes: [a, b] }))
+      const a = surfaceNode({seq: 3, tokens: 7, time: 3000})
+      const b = surfaceNode({seq: 8, cat: 'tool', tokens: 9})
+      const items = dnaOf(asm({nodes: [a, b]}))
       assert.deepEqual(
         items.map(i => i.key),
         ['n3', 'n8'],
@@ -80,13 +68,13 @@ describe('dna', () => {
       )
       assert.equal(items[0].time, 3000)
       assert.equal('time' in items[1], false)
-      assert.equal((items[0] as { node?: SurfaceNode }).node, a)
-      assert.equal((items[1] as { node?: SurfaceNode }).node, b)
+      assert.equal((items[0] as {node?: SurfaceNode}).node, a)
+      assert.equal((items[1] as {node?: SurfaceNode}).node, b)
       const refreshed = dnaOf(
         asm({
-          system: system({ seq: 50 }),
-          header: header({ seq: 50, tools: [tool('bash', 30)] }),
-          nodes: [surfaceNode({ seq: 3 }), surfaceNode({ seq: 20, cat: 'tool' }), surfaceNode({ seq: 60, cat: 'assistant' })],
+          system: system({seq: 50}),
+          header: header({seq: 50, tools: [tool('bash', 30)]}),
+          nodes: [surfaceNode({seq: 3}), surfaceNode({seq: 20, cat: 'tool'}), surfaceNode({seq: 60, cat: 'assistant'})],
         }),
       )
       assert.deepEqual(
@@ -94,7 +82,7 @@ describe('dna', () => {
         ['sys', 'tool:bash', 'n3', 'n20', 'n60'],
       )
       assert.deepEqual(
-        dnaOf(asm({ nodes: [surfaceNode({ seq: 1, tokens: 0 }), surfaceNode({ seq: 2 })] })).map(i => i.key),
+        dnaOf(asm({nodes: [surfaceNode({seq: 1, tokens: 0}), surfaceNode({seq: 2})]})).map(i => i.key),
         ['n1', 'n2'],
         'zero-token items keep their band',
       )
@@ -103,7 +91,7 @@ describe('dna', () => {
 
   describe('timelineBandsOf', () => {
     test('read-order bands carry the category colors and cumulative offsets from the floor; zero-token bands keep their slot', () => {
-      const bands = timelineBandsOf(asm({ system: system(), header: header({ tools: [tool('bash', 30)] }), nodes: [surfaceNode({ seq: 1 }), surfaceNode({ seq: 2, cat: 'assistant', tokens: 20 })] }))
+      const bands = timelineBandsOf(asm({system: system(), header: header({tools: [tool('bash', 30)]}), nodes: [surfaceNode({seq: 1}), surfaceNode({seq: 2, cat: 'assistant', tokens: 20})]}))
       assert.deepEqual(
         bands.map(b => b.key),
         ['sys', 'tool:bash', 'n1', 'n2'],
@@ -122,8 +110,8 @@ describe('dna', () => {
       )
       for (const b of bands) assert.equal(b.color, CAT_COLOR[b.cat])
       assert.ok(!('node' in bands[0]), 'header bands carry no node')
-      assert.equal((bands[2] as { node: SurfaceNode }).node.cat, 'user', 'message bands hand the node through')
-      const zero = timelineBandsOf(asm({ nodes: [surfaceNode({ seq: 1, tokens: 0 }), surfaceNode({ seq: 2, tokens: 7 })] }))
+      assert.equal((bands[2] as {node: SurfaceNode}).node.cat, 'user', 'message bands hand the node through')
+      const zero = timelineBandsOf(asm({nodes: [surfaceNode({seq: 1, tokens: 0}), surfaceNode({seq: 2, tokens: 7})]}))
       assert.deepEqual(
         zero.map(b => b.off),
         [0, 0],
@@ -137,14 +125,14 @@ describe('dna', () => {
     const bands = timelineBandsOf(
       asm({
         system: system(),
-        header: header({ tools: [tool('bash', 30)] }),
+        header: header({tools: [tool('bash', 30)]}),
         nodes: [
-          surfaceNode({ seq: 1, cat: 'assistant' }),
-          surfaceNode({ seq: 2, cat: 'tool', tool: 'write' }),
-          surfaceNode({ seq: 3, cat: 'tool' }),
-          surfaceNode({ seq: 4, cat: 'inject', form: 'notice' }),
-          surfaceNode({ seq: 5, cat: 'inject' }),
-          surfaceNode({ seq: 6, cat: 'user', skill: 'sync' }),
+          surfaceNode({seq: 1, cat: 'assistant'}),
+          surfaceNode({seq: 2, cat: 'tool', tool: 'write'}),
+          surfaceNode({seq: 3, cat: 'tool'}),
+          surfaceNode({seq: 4, cat: 'inject', form: 'notice'}),
+          surfaceNode({seq: 5, cat: 'inject'}),
+          surfaceNode({seq: 6, cat: 'user', skill: 'sync'}),
         ],
       }),
     )
@@ -162,7 +150,7 @@ describe('dna', () => {
       assert.equal(label('n3'), '?')
       assert.equal(label('n4'), kit.t('form.notice'))
       assert.equal(label('n5'), kit.t('form.context'))
-      assert.equal(label('n6'), kit.t('node.skillTag', { name: 'sync' }))
+      assert.equal(label('n6'), kit.t('node.skillTag', {name: 'sync'}))
     })
   })
 
@@ -172,7 +160,7 @@ describe('dna', () => {
         let off = 0
         const out: TimelineBand[] = list.map(([key, cat, tokens]) => {
           const color = CAT_COLOR[cat as keyof typeof CAT_COLOR]
-          const band = (key.startsWith('n') ? { key, cat, tokens, off, color, node: { seq: Number(key.slice(1)), cat, tokens } as SurfaceNode } : { key, cat, tokens, off, color }) as TimelineBand
+          const band = (key.startsWith('n') ? {key, cat, tokens, off, color, node: {seq: Number(key.slice(1)), cat, tokens} as SurfaceNode} : {key, cat, tokens, off, color}) as TimelineBand
           off += tokens
           return band
         })
@@ -187,7 +175,7 @@ describe('dna', () => {
           ['n1', 'user', 200],
         ],
       ])
-      assert.deepEqual(deltaBandsOf(b1, null), { up: [], down: [] })
+      assert.deepEqual(deltaBandsOf(b1, null), {up: [], down: []})
       const [prev, same] = barsOf([
         [
           ['sys', 'system', 100],
@@ -198,7 +186,7 @@ describe('dna', () => {
           ['n1', 'user', 200],
         ],
       ])
-      assert.deepEqual(deltaBandsOf(same, prev), { up: [], down: [] })
+      assert.deepEqual(deltaBandsOf(same, prev), {up: [], down: []})
       const [before, after] = barsOf([
         [
           ['sys', 'system', 100],
@@ -235,7 +223,7 @@ describe('dna', () => {
       assert.equal(n4.node.seq, 4, 'message delta bands hand the node through for labels')
 
       const kit = makeKit()
-      const removed = deltaBandsOf(timelineBandsOf(asm({})), timelineBandsOf(asm({ nodes: [surfaceNode({ seq: 9, cat: 'tool', tool: 'write', tokens: 50 })] })))
+      const removed = deltaBandsOf(timelineBandsOf(asm({})), timelineBandsOf(asm({nodes: [surfaceNode({seq: 9, cat: 'tool', tool: 'write', tokens: 50})]})))
       assert.equal(removed.down.length, 1)
       assert.equal(removed.down[0].tokens, -50)
       assert.equal(dnaBaseLabel(removed.down[0], kit.t, kit.catLabel), 'write', "a removed item's node still reaches the label builder")
@@ -243,26 +231,26 @@ describe('dna', () => {
   })
 
   describe('deltaTotalsOf', () => {
-    const band = (key: string, tokens: number): TimelineBand => ({ key, cat: 'assistant', tokens, off: 0, color: CAT_COLOR.assistant, node: { seq: 1, cat: 'assistant', tokens } })
+    const band = (key: string, tokens: number): TimelineBand => ({key, cat: 'assistant', tokens, off: 0, color: CAT_COLOR.assistant, node: {seq: 1, cat: 'assistant', tokens}})
 
     test('sums the churn; no predecessor changes nothing; negative tokens land on the right arm', () => {
       const prev = [band('a', 10), band('b', 5), band('c', 7)]
       const next = [band('a', 13), band('b', 2), band('d', 4)]
-      assert.deepEqual(deltaTotalsOf(next, prev), { up: 7, down: 10 }, 'a and d rose (+3, +4); b shrank (−3) and c dropped (−7)')
-      assert.deepEqual(deltaTotalsOf([band('a', 5)], null), { up: 0, down: 0 })
-      assert.deepEqual(deltaTotalsOf([band('a', 5)], [band('a', 5)]), { up: 0, down: 0 }, 'an unchanged item is no churn')
-      assert.deepEqual(deltaTotalsOf([band('a', -4)], [band('a', 0)]), { up: 0, down: 4 })
-      assert.deepEqual(deltaTotalsOf([], [band('a', -4)]), { up: 4, down: 0 })
-      assert.deepEqual(deltaTotalsOf([], [band('a', 0)]), { up: 0, down: 0 })
+      assert.deepEqual(deltaTotalsOf(next, prev), {up: 7, down: 10}, 'a and d rose (+3, +4); b shrank (−3) and c dropped (−7)')
+      assert.deepEqual(deltaTotalsOf([band('a', 5)], null), {up: 0, down: 0})
+      assert.deepEqual(deltaTotalsOf([band('a', 5)], [band('a', 5)]), {up: 0, down: 0}, 'an unchanged item is no churn')
+      assert.deepEqual(deltaTotalsOf([band('a', -4)], [band('a', 0)]), {up: 0, down: 4})
+      assert.deepEqual(deltaTotalsOf([], [band('a', -4)]), {up: 4, down: 0})
+      assert.deepEqual(deltaTotalsOf([], [band('a', 0)]), {up: 0, down: 0})
     })
   })
 
   describe('dnaDeltaMaximaOf', () => {
-    const nodeOf = (seq: number, tokens: number, cat: SurfaceNode['cat'] = 'assistant'): SurfaceNode => surfaceNode({ seq, tokens, cat })
-    const current = { system: 0, tools: 0, user: 0, inject: 0, skill: 0, assistant: 0, tool: 0, total: 0 }
-    const timeline = (over: Partial<ContextTimeline> = {}): ContextTimeline => ({ ok: true, current, requests: [], events: [], nodes: [], droppedNodes: 0, archive: [], ...over })
-    const reqAt = (seq: number): RequestRecord => ({ time: seq, seq, total: 100, system: 10, tools: 5, user: 20, inject: 5, skill: 0, assistant: 40, tool: 20 })
-    const reference = (data: ContextTimeline, headers: ContextHeaders | null, requests: RequestRecord[]): { up: number; down: number } => {
+    const nodeOf = (seq: number, tokens: number, cat: SurfaceNode['cat'] = 'assistant'): SurfaceNode => surfaceNode({seq, tokens, cat})
+    const current = {system: 0, tools: 0, user: 0, inject: 0, skill: 0, assistant: 0, tool: 0, total: 0}
+    const timeline = (over: Partial<ContextTimeline> = {}): ContextTimeline => ({ok: true, current, requests: [], events: [], nodes: [], droppedNodes: 0, archive: [], ...over})
+    const reqAt = (seq: number): RequestRecord => ({time: seq, seq, total: 100, system: 10, tools: 5, user: 20, inject: 5, skill: 0, assistant: 40, tool: 20})
+    const reference = (data: ContextTimeline, headers: ContextHeaders | null, requests: RequestRecord[]): {up: number; down: number} => {
       let up = 0
       let down = 0
       let prev: TimelineBand[] | null = null
@@ -272,76 +260,76 @@ describe('dna', () => {
         if (totals.down > down) down = totals.down
         prev = timelineBandsOf(assemble(data, headers, req.seq))
       }
-      return { up, down }
+      return {up, down}
     }
 
     test('empty requests stay at zero', () => {
-      assert.deepEqual(dnaDeltaMaximaOf(timeline(), null, []), { up: 0, down: 0 })
+      assert.deepEqual(dnaDeltaMaximaOf(timeline(), null, []), {up: 0, down: 0})
     })
 
     test('matches the band fold on plain, refreshed, header-epoch, and fallback surfaces', () => {
       const scenarios: [string, ContextTimeline, ContextHeaders | null, RequestRecord[]][] = [
-        ['plain growing surface', timeline({ nodes: [nodeOf(1, 50), nodeOf(2, 70), nodeOf(3, 20, 'tool'), nodeOf(4, 90)] }), null, [reqAt(1), reqAt(2), reqAt(3), reqAt(4), reqAt(4)]],
+        ['plain growing surface', timeline({nodes: [nodeOf(1, 50), nodeOf(2, 70), nodeOf(3, 20, 'tool'), nodeOf(4, 90)]}), null, [reqAt(1), reqAt(2), reqAt(3), reqAt(4), reqAt(4)]],
         [
           'system prompt refreshes',
-          timeline({ nodes: [nodeOf(1, 50), nodeOf(2, 30), nodeOf(3, 80)], systems: [system({ seq: 1, tokens: 100 }), system({ seq: 3, tokens: 0 }), system({ seq: 5, tokens: 140 })] }),
+          timeline({nodes: [nodeOf(1, 50), nodeOf(2, 30), nodeOf(3, 80)], systems: [system({seq: 1, tokens: 100}), system({seq: 3, tokens: 0}), system({seq: 5, tokens: 140})]}),
           null,
           [reqAt(1), reqAt(3), reqAt(5), reqAt(6), reqAt(9)],
         ],
-        ['refunded system prompt', timeline({ nodes: [nodeOf(1, 50)], systems: [system({ seq: 1, tokens: 100 }), system({ seq: 3, tokens: -40 })] }), null, [reqAt(2), reqAt(4)]],
+        ['refunded system prompt', timeline({nodes: [nodeOf(1, 50)], systems: [system({seq: 1, tokens: 100}), system({seq: 3, tokens: -40})]}), null, [reqAt(2), reqAt(4)]],
         [
           'header epochs with changing tools',
-          timeline({ nodes: [nodeOf(2, 40), nodeOf(4, 60, 'user'), nodeOf(6, 25, 'tool')] }),
-          { headers: [header({ seq: 1, tools: [tool('bash', 30), tool('read', 12)] }), header({ seq: 5, tools: [tool('bash', 44)] })] },
+          timeline({nodes: [nodeOf(2, 40), nodeOf(4, 60, 'user'), nodeOf(6, 25, 'tool')]}),
+          {headers: [header({seq: 1, tools: [tool('bash', 30), tool('read', 12)]}), header({seq: 5, tools: [tool('bash', 44)]})]},
           [reqAt(1), reqAt(2), reqAt(5), reqAt(6), reqAt(7)],
         ],
-        ['archive fallback', timeline({ nodes: [nodeOf(5, 40)], archive: [{ ...nodeOf(1, 70), gone: 4 }] }), null, [reqAt(1), reqAt(2), reqAt(5)]],
-        ['unsorted nodes fallback', timeline({ nodes: [nodeOf(3, 20), nodeOf(1, 50), nodeOf(2, 70)] }), null, [reqAt(1), reqAt(2), reqAt(5)]],
-        ['non-monotonic requests fallback', timeline({ nodes: [nodeOf(1, 50), nodeOf(2, 70)] }), null, [reqAt(3), reqAt(2), reqAt(1)]],
+        ['archive fallback', timeline({nodes: [nodeOf(5, 40)], archive: [{...nodeOf(1, 70), gone: 4}]}), null, [reqAt(1), reqAt(2), reqAt(5)]],
+        ['unsorted nodes fallback', timeline({nodes: [nodeOf(3, 20), nodeOf(1, 50), nodeOf(2, 70)]}), null, [reqAt(1), reqAt(2), reqAt(5)]],
+        ['non-monotonic requests fallback', timeline({nodes: [nodeOf(1, 50), nodeOf(2, 70)]}), null, [reqAt(3), reqAt(2), reqAt(1)]],
       ]
       for (const [label, data, headers, requests] of scenarios) assert.deepEqual(dnaDeltaMaximaOf(data, headers, requests), reference(data, headers, requests), label)
     })
 
     test('a negative node token falls back to the exact band fold instead of the surface fast path', () => {
-      const data = timeline({ nodes: [nodeOf(1, 50), nodeOf(2, -30), nodeOf(3, 70)] })
+      const data = timeline({nodes: [nodeOf(1, 50), nodeOf(2, -30), nodeOf(3, 70)]})
       const requests = [reqAt(1), reqAt(2), reqAt(3)]
       assert.deepEqual(dnaDeltaMaximaOf(data, null, requests), reference(data, null, requests))
     })
 
     test('a removed negative-token tool lands its refund on the up arm like the band fold', () => {
-      const data = timeline({ nodes: [] })
-      const headers: ContextHeaders = { headers: [header({ seq: 1, tools: [tool('bash', -30)] }), header({ seq: 4, tools: [] })] }
+      const data = timeline({nodes: []})
+      const headers: ContextHeaders = {headers: [header({seq: 1, tools: [tool('bash', -30)]}), header({seq: 4, tools: []})]}
       const requests = [reqAt(2), reqAt(4), reqAt(5)]
       assert.deepEqual(dnaDeltaMaximaOf(data, headers, requests), reference(data, headers, requests))
     })
 
     test('a removed zero-token tool evaluates the leftover arms with no effect', () => {
-      const data = timeline({ nodes: [] })
-      const headers: ContextHeaders = { headers: [header({ seq: 1, tools: [tool('bash', 0)] }), header({ seq: 4, tools: [] })] }
+      const data = timeline({nodes: []})
+      const headers: ContextHeaders = {headers: [header({seq: 1, tools: [tool('bash', 0)]}), header({seq: 4, tools: []})]}
       const requests = [reqAt(2), reqAt(4), reqAt(5)]
-      assert.deepEqual(dnaDeltaMaximaOf(data, headers, requests), { up: 0, down: 0 })
+      assert.deepEqual(dnaDeltaMaximaOf(data, headers, requests), {up: 0, down: 0})
       assert.deepEqual(dnaDeltaMaximaOf(data, headers, requests), reference(data, headers, requests))
     })
 
     test('a tool whose tokens shrink between header epochs lands the drop on the down arm', () => {
-      const data = timeline({ nodes: [] })
-      const headers: ContextHeaders = { headers: [header({ seq: 1, tools: [tool('bash', 40)] }), header({ seq: 4, tools: [tool('bash', 10)] })] }
+      const data = timeline({nodes: []})
+      const headers: ContextHeaders = {headers: [header({seq: 1, tools: [tool('bash', 40)]}), header({seq: 4, tools: [tool('bash', 10)]})]}
       const requests = [reqAt(2), reqAt(4), reqAt(5)]
-      assert.deepEqual(dnaDeltaMaximaOf(data, headers, requests), { up: 0, down: 30 })
+      assert.deepEqual(dnaDeltaMaximaOf(data, headers, requests), {up: 0, down: 30})
       assert.deepEqual(dnaDeltaMaximaOf(data, headers, requests), reference(data, headers, requests))
     })
 
     test('negative token deltas and header removals land on the down arm like the band fold', () => {
-      const data = timeline({ nodes: [nodeOf(1, 50, 'tool'), nodeOf(3, 20)] })
-      const headers: ContextHeaders = { headers: [header({ seq: 1, tools: [tool('bash', 40)] }), header({ seq: 4, tools: [] })] }
+      const data = timeline({nodes: [nodeOf(1, 50, 'tool'), nodeOf(3, 20)]})
+      const headers: ContextHeaders = {headers: [header({seq: 1, tools: [tool('bash', 40)]}), header({seq: 4, tools: []})]}
       const requests = [reqAt(2), reqAt(4), reqAt(5)]
       assert.deepEqual(dnaDeltaMaximaOf(data, headers, requests), reference(data, headers, requests))
     })
   })
 
   describe('dnaDeltaMaximaOf randomized parity', () => {
-    const current = { system: 0, tools: 0, user: 0, inject: 0, skill: 0, assistant: 0, tool: 0, total: 0 }
-    const reqAt = (seq: number): RequestRecord => ({ time: seq, seq, total: 100, system: 10, tools: 5, user: 20, inject: 5, skill: 0, assistant: 40, tool: 20 })
+    const current = {system: 0, tools: 0, user: 0, inject: 0, skill: 0, assistant: 0, tool: 0, total: 0}
+    const reqAt = (seq: number): RequestRecord => ({time: seq, seq, total: 100, system: 10, tools: 5, user: 20, inject: 5, skill: 0, assistant: 40, tool: 20})
     const CATS_POOL: SurfaceNode['cat'][] = ['user', 'assistant', 'tool', 'inject', 'skill']
 
     test('the fast path and the fallback agree across 300 randomized scenarios', () => {
@@ -352,18 +340,18 @@ describe('dna', () => {
       }
       for (let scenario = 0; scenario < 300; scenario++) {
         const nodeCount = rand(12)
-        const nodes: SurfaceNode[] = Array.from({ length: nodeCount }, (_, i) => ({ seq: i + 1, cat: CATS_POOL[rand(CATS_POOL.length)], tokens: rand(120) }))
+        const nodes: SurfaceNode[] = Array.from({length: nodeCount}, (_, i) => ({seq: i + 1, cat: CATS_POOL[rand(CATS_POOL.length)], tokens: rand(120)}))
         if (rand(4) === 0) nodes.reverse()
         const archive: SurfaceNode[] = []
-        if (rand(3) === 0 && nodes.length > 1) archive.push({ ...nodes[0], gone: nodes[nodes.length - 1].seq })
+        if (rand(3) === 0 && nodes.length > 1) archive.push({...nodes[0], gone: nodes[nodes.length - 1].seq})
         const systems: SystemPromptNode[] = []
-        if (rand(2) === 0) for (let i = 0; i < 1 + rand(3); i++) systems.push({ seq: 1 + rand(10), time: i, tokens: rand(4) === 0 ? 0 : 20 + rand(200) })
-        const headers: ContextHeaders = { headers: [] }
+        if (rand(2) === 0) for (let i = 0; i < 1 + rand(3); i++) systems.push({seq: 1 + rand(10), time: i, tokens: rand(4) === 0 ? 0 : 20 + rand(200)})
+        const headers: ContextHeaders = {headers: []}
         if (rand(3) !== 0) {
           for (let i = 0; i < 1 + rand(3); i++) {
             const tools: HeaderTool[] = []
-            for (let k = 0; k < rand(4); k++) tools.push({ name: `t${k + rand(3)}`, tokens: rand(80) })
-            headers.headers.push({ seq: 1 + rand(10), time: i, tools })
+            for (let k = 0; k < rand(4); k++) tools.push({name: `t${k + rand(3)}`, tokens: rand(80)})
+            headers.headers.push({seq: 1 + rand(10), time: i, tools})
           }
         }
         const requestCount = rand(10)
@@ -374,7 +362,7 @@ describe('dna', () => {
           seq += rand(4) === 0 ? 0 : 1 + rand(3)
           if (rand(10) === 0) seq = Math.max(1, seq - 2)
         }
-        const data: ContextTimeline = { ok: true, current, requests: [], events: [], nodes, droppedNodes: archive.length > 0 ? 1 : 0, archive, ...(systems.length > 0 ? { systems } : {}) }
+        const data: ContextTimeline = {ok: true, current, requests: [], events: [], nodes, droppedNodes: archive.length > 0 ? 1 : 0, archive, ...(systems.length > 0 ? {systems} : {})}
         let up = 0
         let down = 0
         let prev: TimelineBand[] | null = null
@@ -387,7 +375,7 @@ describe('dna', () => {
         }
         assert.deepEqual(
           dnaDeltaMaximaOf(data, headers, requests),
-          { up, down },
+          {up, down},
           `scenario ${scenario}: nodes=${JSON.stringify(nodes)} archive=${JSON.stringify(archive)} systems=${JSON.stringify(systems)} headers=${JSON.stringify(headers.headers)} requests=${JSON.stringify(requests.map(r => r.seq))}`,
         )
       }
@@ -397,15 +385,15 @@ describe('dna', () => {
 
 describe('settings', () => {
   class TestSettingsScope implements SettingsScopeLike {
-    private snapshot: { status: string; value: unknown; writable: boolean }
+    private snapshot: {status: string; value: unknown; writable: boolean}
     private readonly listeners = new Set<() => void>()
-    readonly sets: { field: string; value: unknown }[] = []
+    readonly sets: {field: string; value: unknown}[] = []
 
-    constructor(snapshot: { status: string; value: unknown; writable: boolean }) {
+    constructor(snapshot: {status: string; value: unknown; writable: boolean}) {
       this.snapshot = snapshot
     }
 
-    getSnapshot(): { status: string; value: unknown; writable: boolean } {
+    getSnapshot(): {status: string; value: unknown; writable: boolean} {
       return this.snapshot
     }
 
@@ -419,11 +407,11 @@ describe('settings', () => {
     failSet = false
 
     set(field: string, value: unknown): Promise<void> {
-      this.sets.push({ field, value })
+      this.sets.push({field, value})
       return this.failSet ? Promise.reject(new Error('write failed')) : Promise.resolve()
     }
 
-    emit(snapshot: { status: string; value: unknown; writable: boolean }): void {
+    emit(snapshot: {status: string; value: unknown; writable: boolean}): void {
       this.snapshot = snapshot
       for (const listener of this.listeners) listener()
     }
@@ -496,7 +484,7 @@ describe('settings', () => {
       assert.equal(s.defaultOverviewRange(), 'today')
       s.set('defaultTimelineMetric', 'none')
       assert.equal(s.defaultTimelineMetric(), 'none')
-      s.attach(new TestSettingsScope({ status: 'ready', value: { defaultPlacement: 'hide' }, writable: true }))
+      s.attach(new TestSettingsScope({status: 'ready', value: {defaultPlacement: 'hide'}, writable: true}))
       assert.equal(s.defaultPlacement(), 'hide')
       s.set('defaultPlacement', 'all')
       assert.equal(s.defaultPlacement(), 'all')
@@ -517,16 +505,16 @@ describe('settings', () => {
 
     test('with attach it echoes locally and writes through the scope', () => {
       const s = createContextSettings()
-      const scope = new TestSettingsScope({ status: 'ready', value: {}, writable: true })
+      const scope = new TestSettingsScope({status: 'ready', value: {}, writable: true})
       s.attach(scope)
       s.set('defaultTimelineMode', 'delta')
       assert.equal(s.defaultTimelineMode(), 'delta')
-      assert.deepEqual(scope.sets, [{ field: 'defaultTimelineMode', value: 'delta' }])
+      assert.deepEqual(scope.sets, [{field: 'defaultTimelineMode', value: 'delta'}])
     })
 
     test('a rejected scope write settles handled and rolls the echo back to the scope truth', async () => {
       const s = createContextSettings()
-      const scope = new TestSettingsScope({ status: 'ready', value: { defaultTimelineMode: 'total' }, writable: true })
+      const scope = new TestSettingsScope({status: 'ready', value: {defaultTimelineMode: 'total'}, writable: true})
       s.attach(scope)
       scope.failSet = true
       s.set('defaultTimelineMode', 'delta')
@@ -548,7 +536,7 @@ describe('settings', () => {
       ]
       for (const [field, picked, truth, expected, read] of cases) {
         const s = createContextSettings()
-        const scope = new TestSettingsScope({ status: 'ready', value: truth === undefined ? {} : { [field]: truth }, writable: true })
+        const scope = new TestSettingsScope({status: 'ready', value: truth === undefined ? {} : {[field]: truth}, writable: true})
         s.attach(scope)
         scope.failSet = true
         s.set(field, picked)
@@ -560,7 +548,7 @@ describe('settings', () => {
 
     test('a rejected non-gate write keeps a preference the scope does not carry, or rolls back to its truth', async () => {
       const kept = createContextSettings()
-      const emptyScope = new TestSettingsScope({ status: 'ready', value: {}, writable: true })
+      const emptyScope = new TestSettingsScope({status: 'ready', value: {}, writable: true})
       kept.attach(emptyScope)
       emptyScope.failSet = true
       kept.set('defaultFileSort', 'path')
@@ -568,7 +556,7 @@ describe('settings', () => {
       assert.equal(kept.defaultFileSort(), 'path', 'the in-session choice survives')
 
       const rolled = createContextSettings()
-      const promptScope = new TestSettingsScope({ status: 'ready', value: { promptPrefix: 'kept' }, writable: true })
+      const promptScope = new TestSettingsScope({status: 'ready', value: {promptPrefix: 'kept'}, writable: true})
       rolled.attach(promptScope)
       promptScope.failSet = true
       rolled.set('promptPrefix', 'draft')
@@ -658,17 +646,17 @@ describe('settings', () => {
 
     test('an unavailable snapshot keeps parsed preferences; any other status reads as loading', () => {
       const unavailable = createContextSettings()
-      unavailable.attach(new TestSettingsScope({ status: 'unavailable', value: {}, writable: false }))
+      unavailable.attach(new TestSettingsScope({status: 'unavailable', value: {}, writable: false}))
       assert.equal(unavailable.store.getSnapshot().status, 'unavailable')
       const pending = createContextSettings()
-      pending.attach(new TestSettingsScope({ status: 'pending', value: {}, writable: false }))
+      pending.attach(new TestSettingsScope({status: 'pending', value: {}, writable: false}))
       assert.equal(pending.store.getSnapshot().status, 'loading')
     })
 
     test('null/non-object section values keep the defaults', () => {
       for (const value of [null, 42]) {
         const s = createContextSettings()
-        s.attach(new TestSettingsScope({ status: 'ready', value, writable: false }))
+        s.attach(new TestSettingsScope({status: 'ready', value, writable: false}))
         assert.deepEqual(s.store.getSnapshot(), {
           status: 'ready',
           placement: 'all',
@@ -747,7 +735,7 @@ describe('settings', () => {
         s = createContextSettings()
         s.set(field, prior)
         assert.notEqual(read(), expected, field)
-        s.attach(new TestSettingsScope({ status: 'ready', value: { [field]: invalid }, writable: false }))
+        s.attach(new TestSettingsScope({status: 'ready', value: {[field]: invalid}, writable: false}))
         assert.equal(read(), expected, field)
       }
     })
@@ -763,7 +751,7 @@ describe('settings', () => {
       s.set('defaultOverviewRange', 'today')
       s.set('balanceSource', 'api')
       s.set('promptPrefix', 'drafted')
-      s.attach(new TestSettingsScope({ status: 'ready', value: { defaultFileSort: 'latest' }, writable: false }))
+      s.attach(new TestSettingsScope({status: 'ready', value: {defaultFileSort: 'latest'}, writable: false}))
       assert.equal(s.defaultPlacement(), 'tab', 'the in-session choice survives a section without the field')
       assert.equal(s.defaultGranularity(), 'step')
       assert.equal(s.defaultTimelineMode(), 'total')
@@ -780,61 +768,61 @@ describe('settings', () => {
 
     test('scope updates republish to subscribers', () => {
       const s = createContextSettings()
-      const scope = new TestSettingsScope({ status: 'ready', value: {}, writable: true })
+      const scope = new TestSettingsScope({status: 'ready', value: {}, writable: true})
       s.attach(scope)
       let calls = 0
       s.store.subscribe(() => {
         calls++
       })
-      scope.emit({ status: 'ready', value: { defaultGranularity: 'turn' }, writable: true })
+      scope.emit({status: 'ready', value: {defaultGranularity: 'turn'}, writable: true})
       assert.equal(calls, 1)
       assert.equal(s.defaultGranularity(), 'turn')
-      scope.emit({ status: 'ready', value: { defaultGranularity: 'turn', defaultTimelineMode: 'delta' }, writable: true })
+      scope.emit({status: 'ready', value: {defaultGranularity: 'turn', defaultTimelineMode: 'delta'}, writable: true})
       assert.equal(calls, 2)
       assert.equal(s.defaultTimelineMode(), 'delta')
-      scope.emit({ status: 'ready', value: { defaultFileSort: 'path' }, writable: false })
+      scope.emit({status: 'ready', value: {defaultFileSort: 'path'}, writable: false})
       assert.equal(calls, 3)
       assert.equal(s.store.getSnapshot().writable, false)
-      scope.emit({ status: 'ready', value: { defaultFileSort: 'name' }, writable: false })
+      scope.emit({status: 'ready', value: {defaultFileSort: 'name'}, writable: false})
       assert.equal(calls, 4)
       assert.equal(s.defaultFileSort(), 'name')
     })
 
     test('an identical scope snapshot does not notify listeners', () => {
       const s = createContextSettings()
-      const scope = new TestSettingsScope({ status: 'ready', value: { defaultGranularity: 'turn', defaultFileSort: 'latest' }, writable: true })
+      const scope = new TestSettingsScope({status: 'ready', value: {defaultGranularity: 'turn', defaultFileSort: 'latest'}, writable: true})
       s.attach(scope)
       let calls = 0
       s.store.subscribe(() => {
         calls++
       })
-      scope.emit({ status: 'ready', value: { defaultGranularity: 'turn', defaultFileSort: 'latest' }, writable: true })
+      scope.emit({status: 'ready', value: {defaultGranularity: 'turn', defaultFileSort: 'latest'}, writable: true})
       assert.equal(calls, 0)
     })
 
     test('the disposer detaches its scope subscription; a later set never reaches the dead scope; a superseded attach keeps the newer scope', () => {
       const s = createContextSettings()
-      const scope = new TestSettingsScope({ status: 'ready', value: {}, writable: true })
+      const scope = new TestSettingsScope({status: 'ready', value: {}, writable: true})
       const detach = s.attach(scope)
       detach()
       let calls = 0
       s.store.subscribe(() => {
         calls++
       })
-      scope.emit({ status: 'ready', value: { defaultGranularity: 'turn' }, writable: true })
+      scope.emit({status: 'ready', value: {defaultGranularity: 'turn'}, writable: true})
       assert.equal(calls, 0)
       assert.equal(s.defaultGranularity(), 'step')
       s.set('defaultTimelineMode', 'delta')
       assert.deepEqual(scope.sets, [])
 
-      const first = new TestSettingsScope({ status: 'ready', value: {}, writable: true })
-      const second = new TestSettingsScope({ status: 'ready', value: {}, writable: true })
+      const first = new TestSettingsScope({status: 'ready', value: {}, writable: true})
+      const second = new TestSettingsScope({status: 'ready', value: {}, writable: true})
       const detachFirst = s.attach(first)
       s.attach(second)
       detachFirst()
       s.set('defaultFileSort', 'path')
       assert.deepEqual(first.sets, [])
-      assert.deepEqual(second.sets, [{ field: 'defaultFileSort', value: 'path' }])
+      assert.deepEqual(second.sets, [{field: 'defaultFileSort', value: 'path'}])
     })
 
     test('a snapshot value that throws on property access keeps the current state', () => {
@@ -847,7 +835,7 @@ describe('settings', () => {
           },
         },
       )
-      s.attach(new TestSettingsScope({ status: 'ready', value: hostile, writable: true }))
+      s.attach(new TestSettingsScope({status: 'ready', value: hostile, writable: true}))
       assert.deepEqual(s.store.getSnapshot(), {
         status: 'ready',
         placement: 'all',
@@ -872,18 +860,18 @@ describe('settings', () => {
 })
 
 describe('commsModel', () => {
-  function row(over: Partial<CommsRow> & { seq: number; to: string; time: number; text: string }): CommsRow {
-    return { key: `${over.to}:${over.seq}:${over.time}:relay`, kind: 'relay', ...over }
+  function row(over: Partial<CommsRow> & {seq: number; to: string; time: number; text: string}): CommsRow {
+    return {key: `${over.to}:${over.seq}:${over.time}:relay`, kind: 'relay', ...over}
   }
 
   describe('party keys', () => {
     test('an id outranks a name; name-only parties key by name; the bare arrow is unknown; channels are unordered and agent scope matches either side', () => {
-      assert.equal(fromPartyOf(row({ seq: 1, to: 'a', time: 1, text: 'x', from: 'b', fromName: 'Bee' })), 'b')
-      assert.equal(fromPartyOf(row({ seq: 1, to: 'a', time: 1, text: 'x', fromName: 'Bee' })), `${NAME_PARTY_PREFIX}Bee`)
-      assert.equal(fromPartyOf(row({ seq: 1, to: 'a', time: 1, text: 'x' })), UNKNOWN_PARTY)
+      assert.equal(fromPartyOf(row({seq: 1, to: 'a', time: 1, text: 'x', from: 'b', fromName: 'Bee'})), 'b')
+      assert.equal(fromPartyOf(row({seq: 1, to: 'a', time: 1, text: 'x', fromName: 'Bee'})), `${NAME_PARTY_PREFIX}Bee`)
+      assert.equal(fromPartyOf(row({seq: 1, to: 'a', time: 1, text: 'x'})), UNKNOWN_PARTY)
       assert.equal(nameOfParty(`${NAME_PARTY_PREFIX}Bee`), 'Bee')
       assert.equal(nameOfParty('session-a'), undefined)
-      const forward = row({ seq: 1, to: 'b', time: 1, text: 'x', from: 'a' })
+      const forward = row({seq: 1, to: 'b', time: 1, text: 'x', from: 'a'})
       assert.equal(includesAgent(forward, 'a'), true)
       assert.equal(includesAgent(forward, 'b'), true)
       assert.equal(includesAgent(forward, 'c'), false)
@@ -898,8 +886,8 @@ describe('commsModel', () => {
       assert.equal(settledToneOf('stopped'), 'warning')
       assert.equal(settledToneOf('declined'), 'warning')
       assert.equal(settledToneOf(null), 'idle')
-      assert.equal(kindGroupOf(row({ seq: 1, to: 'a', time: 1, text: '' })), 'message')
-      assert.equal(kindGroupOf({ key: 'a', seq: 1, to: 'a', time: 1, kind: 'settled', text: '' }), 'report')
+      assert.equal(kindGroupOf(row({seq: 1, to: 'a', time: 1, text: ''})), 'message')
+      assert.equal(kindGroupOf({key: 'a', seq: 1, to: 'a', time: 1, kind: 'settled', text: ''}), 'report')
 
       assert.equal(previewOf('# Title\n\n| a | b |\n|---|---|\n| 1 | 2 |'), 'Title a b 1 2')
       assert.equal(previewOf('```js\nconst x = 1\n```'), '```js const x = 1 ```')
@@ -921,22 +909,22 @@ describe('commsModel', () => {
     })
 
     test('avatar labels stay on one line up to three glyphs, then fold onto two', () => {
-      assert.deepEqual(avatarLabelOf('CB'), { lines: ['CB'], condensed: false })
-      assert.deepEqual(avatarLabelOf('主控'), { lines: ['主控'], condensed: false })
-      assert.deepEqual(avatarLabelOf('DS1'), { lines: ['DS1'], condensed: true })
-      assert.deepEqual(avatarLabelOf('修复1'), { lines: ['修复1'], condensed: true })
-      assert.deepEqual(avatarLabelOf('DS45'), { lines: ['DS', '45'], condensed: false })
-      assert.deepEqual(avatarLabelOf('DS108'), { lines: ['DS', '108'], condensed: false })
-      assert.deepEqual(avatarLabelOf('ABCD'), { lines: ['AB', 'CD'], condensed: false })
+      assert.deepEqual(avatarLabelOf('CB'), {lines: ['CB'], condensed: false})
+      assert.deepEqual(avatarLabelOf('主控'), {lines: ['主控'], condensed: false})
+      assert.deepEqual(avatarLabelOf('DS1'), {lines: ['DS1'], condensed: true})
+      assert.deepEqual(avatarLabelOf('修复1'), {lines: ['修复1'], condensed: true})
+      assert.deepEqual(avatarLabelOf('DS45'), {lines: ['DS', '45'], condensed: false})
+      assert.deepEqual(avatarLabelOf('DS108'), {lines: ['DS', '108'], condensed: false})
+      assert.deepEqual(avatarLabelOf('ABCD'), {lines: ['AB', 'CD'], condensed: false})
     })
 
     test('avatar labels keep the plain initials until two agents collide, then digits split them', () => {
       const labels = avatarLabelsOf([
-        { id: 'a', name: 'Spec review of timing fix' },
-        { id: 'b', name: 'Standards review of diff' },
-        { id: 'c', name: '修复会话耗时占比统计' },
-        { id: 'd', name: 'worker-bee' },
-        { id: 'a', name: 'Spec review of timing fix' },
+        {id: 'a', name: 'Spec review of timing fix'},
+        {id: 'b', name: 'Standards review of diff'},
+        {id: 'c', name: '修复会话耗时占比统计'},
+        {id: 'd', name: 'worker-bee'},
+        {id: 'a', name: 'Spec review of timing fix'},
       ])
       assert.deepEqual(
         [...labels.entries()],
@@ -948,7 +936,7 @@ describe('commsModel', () => {
         ],
       )
       assert.deepEqual([...avatarLabelsOf([]).entries()], [])
-      const solo = avatarLabelsOf([{ id: 'a', name: 'Spec review of timing fix' }])
+      const solo = avatarLabelsOf([{id: 'a', name: 'Spec review of timing fix'}])
       assert.deepEqual([...solo.entries()], [['a', 'SR']])
     })
   })

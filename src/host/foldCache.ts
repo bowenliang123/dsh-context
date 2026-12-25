@@ -1,6 +1,6 @@
-import type { Context } from '@deepseek-ai/cordis'
+import type {Context} from '@deepseek-ai/cordis'
 
-export type FoldCacheOptions<V> = { maxEntries: number; idleMs?: number; onSweep?: () => void } & ({ maxBytes?: undefined; bytesOf?: undefined } | { maxBytes: number; bytesOf: (value: V) => number })
+export type FoldCacheOptions<V> = {maxEntries: number; idleMs?: number; onSweep?: () => void} & ({maxBytes?: undefined; bytesOf?: undefined} | {maxBytes: number; bytesOf: (value: V) => number})
 
 export interface FoldCache<V> {
   get(key: string, accept: (value: V) => boolean): V | undefined
@@ -24,7 +24,7 @@ export function makeFoldCache<V>(ctx: Context, options: FoldCacheOptions<V>): Fo
       timer = null
       sweep()
     }, options.idleMs ?? DEFAULT_IDLE_MS)
-    ;(timer as { unref?: () => void }).unref?.()
+    ;(timer as {unref?: () => void}).unref?.()
   }
   const trim = (keep: string): void => {
     let bytes = 0

@@ -1,15 +1,15 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from 'react'
-import { attachmentExtension, type AttachmentRef } from '../../shared/attachment'
-import { estimateFileTokens } from '../../shared/fileTokens'
-import { MAX_IMAGE_TOKENS, estimateImageTokens } from '../../shared/imageTokens'
-import { fmtBytes } from '../format'
-import { FileTypeGlyph } from '../primitives'
-import type { AttachmentOpener, ImageLoader, ImageRefLike } from '../services'
-import type { ViewKit } from '../viewkit'
-import { Section } from './section'
+import {useCallback, useEffect, useMemo, useRef, useState, type ReactElement} from 'react'
+import {attachmentExtension, type AttachmentRef} from '../../shared/attachment'
+import {estimateFileTokens} from '../../shared/fileTokens'
+import {MAX_IMAGE_TOKENS, estimateImageTokens} from '../../shared/imageTokens'
+import {fmtBytes} from '../format'
+import {FileTypeGlyph} from '../primitives'
+import type {AttachmentOpener, ImageLoader, ImageRefLike} from '../services'
+import type {ViewKit} from '../viewkit'
+import {Section} from './section'
 
 export interface AttachmentKit {
-  Section: (props: { attachments: readonly AttachmentRef[]; load?: ImageLoader; open?: AttachmentOpener }) => ReactElement
+  Section: (props: {attachments: readonly AttachmentRef[]; load?: ImageLoader; open?: AttachmentOpener}) => ReactElement
   load?: ImageLoader
   open?: AttachmentOpener
 }
@@ -17,11 +17,11 @@ export interface AttachmentKit {
 function imageRefOf(ref: AttachmentRef): ImageRefLike {
   return {
     attachmentId: ref.attachmentId,
-    ...(ref.name !== undefined ? { name: ref.name } : {}),
-    ...(ref.bytes !== undefined ? { bytes: ref.bytes } : {}),
-    ...(ref.width !== undefined ? { width: ref.width } : {}),
-    ...(ref.height !== undefined ? { height: ref.height } : {}),
-    ...(ref.originalDimensions !== undefined ? { originalDimensions: ref.originalDimensions } : {}),
+    ...(ref.name !== undefined ? {name: ref.name} : {}),
+    ...(ref.bytes !== undefined ? {bytes: ref.bytes} : {}),
+    ...(ref.width !== undefined ? {width: ref.width} : {}),
+    ...(ref.height !== undefined ? {height: ref.height} : {}),
+    ...(ref.originalDimensions !== undefined ? {originalDimensions: ref.originalDimensions} : {}),
   }
 }
 
@@ -41,24 +41,24 @@ function typeOf(ref: AttachmentRef, t: ViewKit['t']): string {
   return ref.kind === 'image' ? t('attach.image') : t('attach.file')
 }
 
-function useImageSrc(attachment: AttachmentRef, load: ImageLoader | undefined): { src: string | null; failed: boolean } {
-  const [state, setState] = useState<{ src: string | null; failed: boolean }>({ src: null, failed: false })
+function useImageSrc(attachment: AttachmentRef, load: ImageLoader | undefined): {src: string | null; failed: boolean} {
+  const [state, setState] = useState<{src: string | null; failed: boolean}>({src: null, failed: false})
   const latest = useRef(attachment)
   latest.current = attachment
   const id = attachment.attachmentId
   useEffect(() => {
     if (load === undefined) {
-      setState({ src: null, failed: false })
+      setState({src: null, failed: false})
       return
     }
     let live = true
-    setState({ src: null, failed: false })
+    setState({src: null, failed: false})
     void load(imageRefOf(latest.current)).then(
       url => {
-        if (live) setState({ src: url, failed: false })
+        if (live) setState({src: url, failed: false})
       },
       () => {
-        if (live) setState({ src: null, failed: true })
+        if (live) setState({src: null, failed: true})
       },
     )
     return () => {
@@ -72,23 +72,23 @@ function factsOf(ref: AttachmentRef, t: ViewKit['t'], fmt: ViewKit['fmt']): Fact
   const dimsOf = (w: number | undefined, h: number | undefined): string | null => (w !== undefined && h !== undefined ? `${w}×${h}` : null)
   if (ref.kind !== 'image') {
     const rows: Fact[] = []
-    if (ref.bytes !== undefined) rows.push({ label: t('attach.size'), value: fmtBytes(ref.bytes) })
+    if (ref.bytes !== undefined) rows.push({label: t('attach.size'), value: fmtBytes(ref.bytes)})
     const tokens = estimateFileTokens(ref)
-    if (tokens !== null) rows.push({ label: t('attach.token'), value: `≈${fmt(tokens)}`, tip: t('attach.fileTokensTip') })
+    if (tokens !== null) rows.push({label: t('attach.token'), value: `≈${fmt(tokens)}`, tip: t('attach.fileTokensTip')})
     return rows
   }
   const rows: Fact[] = []
   const rawDims = ref.originalDimensions !== undefined ? dimsOf(ref.originalDimensions.width, ref.originalDimensions.height) : null
-  if (rawDims !== null) rows.push({ label: t('attach.raw'), value: rawDims })
+  if (rawDims !== null) rows.push({label: t('attach.raw'), value: rawDims})
   const sent = dimsOf(ref.width, ref.height)
-  if (sent !== null) rows.push({ label: t('attach.sent'), value: ref.bytes !== undefined ? `${sent} · ${fmtBytes(ref.bytes)}` : sent })
+  if (sent !== null) rows.push({label: t('attach.sent'), value: ref.bytes !== undefined ? `${sent} · ${fmtBytes(ref.bytes)}` : sent})
   const tokens = ref.width !== undefined && ref.height !== undefined ? estimateImageTokens(ref.width, ref.height) : null
-  if (tokens !== null) rows.push({ label: t('attach.token'), value: `≈${fmt(tokens)}`, tip: t('attach.imageTokensTip', { cap: MAX_IMAGE_TOKENS }) })
+  if (tokens !== null) rows.push({label: t('attach.token'), value: `≈${fmt(tokens)}`, tip: t('attach.imageTokensTip', {cap: MAX_IMAGE_TOKENS})})
   return rows
 }
 
-function AttachmentCard(props: { attachment: AttachmentRef; load?: ImageLoader; state: 'idle' | 'opening' | 'failed'; onOpen: () => void; t: ViewKit['t']; fmt: ViewKit['fmt'] }): ReactElement {
-  const { attachment, load, state, t, fmt } = props
+function AttachmentCard(props: {attachment: AttachmentRef; load?: ImageLoader; state: 'idle' | 'opening' | 'failed'; onOpen: () => void; t: ViewKit['t']; fmt: ViewKit['fmt']}): ReactElement {
+  const {attachment, load, state, t, fmt} = props
   const name = nameOf(attachment, t)
   const image = attachment.kind === 'image'
   const thumb = useImageSrc(attachment, image ? load : undefined)
@@ -142,9 +142,9 @@ function AttachmentCard(props: { attachment: AttachmentRef; load?: ImageLoader; 
 }
 
 export function makeAttachmentSection(kit: ViewKit): AttachmentKit['Section'] {
-  const { t, fmt } = kit
-  return function AttachmentSection(props: { attachments: readonly AttachmentRef[]; load?: ImageLoader; open?: AttachmentOpener }): ReactElement {
-    const { attachments, load, open } = props
+  const {t, fmt} = kit
+  return function AttachmentSection(props: {attachments: readonly AttachmentRef[]; load?: ImageLoader; open?: AttachmentOpener}): ReactElement {
+    const {attachments, load, open} = props
     const [pending, setPending] = useState<string | null>(null)
     const [failed, setFailed] = useState<string | null>(null)
     const key = useMemo(() => attachments.map(a => a.attachmentId).join('\u0000'), [attachments])

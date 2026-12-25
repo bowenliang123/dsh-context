@@ -1,5 +1,5 @@
-import { performance } from 'node:perf_hooks'
-import type { ScanEntry } from './overviewCorpus'
+import {performance} from 'node:perf_hooks'
+import type {ScanEntry} from './overviewCorpus'
 
 export interface ScanResult {
   entries: ScanEntry[]

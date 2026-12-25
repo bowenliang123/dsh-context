@@ -1,13 +1,13 @@
-import type { ReactElement, ReactNode } from 'react'
-import type { Assembled } from '../../shared/assemble'
-import type { Category, SurfaceNode } from '../../shared/types'
-import type { ConversationNodeLike } from '../services'
-import type { AttachmentKit } from './attachments'
-import { TextSection, BlocksBody, toolErrOf, ToolCallCard, type DetailLabels } from './browserToolCard'
-import type { RichKit } from './richText'
+import type {ReactElement, ReactNode} from 'react'
+import type {Assembled} from '../../shared/assemble'
+import type {Category, SurfaceNode} from '../../shared/types'
+import type {ConversationNodeLike} from '../services'
+import type {AttachmentKit} from './attachments'
+import {TextSection, BlocksBody, toolErrOf, ToolCallCard, type DetailLabels} from './browserToolCard'
+import type {RichKit} from './richText'
 
-export function NodeContent(props: { node: SurfaceNode; conv: ConversationNodeLike | undefined; hint: ReactNode; rich: RichKit; att: AttachmentKit; labels: DetailLabels }): ReactElement {
-  const { node, conv, rich, att, labels } = props
+export function NodeContent(props: {node: SurfaceNode; conv: ConversationNodeLike | undefined; hint: ReactNode; rich: RichKit; att: AttachmentKit; labels: DetailLabels}): ReactElement {
+  const {node, conv, rich, att, labels} = props
   if (conv === undefined) {
     if (node.text === undefined || node.text === '') return <div className="lc-br-note">{props.hint}</div>
     return (
@@ -19,7 +19,7 @@ export function NodeContent(props: { node: SurfaceNode; conv: ConversationNodeLi
   }
   if (conv.kind === 'assistant' && Array.isArray(conv.blocks)) return <BlocksBody blocks={conv.blocks} textLabel={labels.answer} rich={rich} att={att} labels={labels} />
   if (conv.kind === 'tool-result') {
-    const { err, exit } = toolErrOf(node, conv)
+    const {err, exit} = toolErrOf(node, conv)
     return (
       <>
         {conv.call != null ? <ToolCallCard arrow="←" name={conv.call.name} argsRaw={conv.call.argsRaw} status={labels.callState(err, exit)} /> : null}
@@ -65,19 +65,19 @@ export function nodeNameOf(n: SurfaceNode): string {
   return typeof n.name === 'string' ? n.name : ''
 }
 
-export function msgKindsOf(n: SurfaceNode, conv: ConversationNodeLike | undefined): { think: boolean; tool: boolean; answer: boolean } {
+export function msgKindsOf(n: SurfaceNode, conv: ConversationNodeLike | undefined): {think: boolean; tool: boolean; answer: boolean} {
   let think = false
   let tool = false
   for (const blocks of [conv?.blocks, conv?.content]) {
     if (!Array.isArray(blocks)) continue
     for (const b of blocks) {
-      const blk = b !== null && typeof b === 'object' ? (b as { type?: unknown; kind?: unknown }) : null
+      const blk = b !== null && typeof b === 'object' ? (b as {type?: unknown; kind?: unknown}) : null
       const k = blk !== null ? (typeof blk.kind === 'string' ? blk.kind : typeof blk.type === 'string' ? blk.type : '') : ''
       if (k === 'reasoning') think = true
       else if (k === 'tool-call') tool = true
     }
   }
-  return { think, tool: tool || (Array.isArray(n.calls) && n.calls.length > 0), answer: typeof n.text === 'string' && n.text !== '' }
+  return {think, tool: tool || (Array.isArray(n.calls) && n.calls.length > 0), answer: typeof n.text === 'string' && n.text !== ''}
 }
 
 export const ROW_KINDS = ['think', 'tool', 'answer'] as const

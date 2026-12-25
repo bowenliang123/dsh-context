@@ -1,12 +1,12 @@
-import { useEffect, useRef, useState, useSyncExternalStore, type ReactElement } from 'react'
-import { createPortal } from 'react-dom'
-import type { BalanceSource, PlatformBalanceEntry, PlatformBalances } from '../../shared/types'
-import { balanceEntriesOf, readPlatformBalances } from '../balance'
-import { IconCheck, IconChevronDown } from '../primitives'
-import type { ContextSettings } from '../settings'
-import type { ViewKit } from '../viewkit'
-import { HIDDEN_PANEL, useAnchoredPanel } from './anchoredPanel'
-import { useEscapeClose } from './escapeClose'
+import {useEffect, useRef, useState, useSyncExternalStore, type ReactElement} from 'react'
+import {createPortal} from 'react-dom'
+import type {BalanceSource, PlatformBalanceEntry, PlatformBalances} from '../../shared/types'
+import {balanceEntriesOf, readPlatformBalances} from '../balance'
+import {IconCheck, IconChevronDown} from '../primitives'
+import type {ContextSettings} from '../settings'
+import type {ViewKit} from '../viewkit'
+import {HIDDEN_PANEL, useAnchoredPanel} from './anchoredPanel'
+import {useEscapeClose} from './escapeClose'
 
 const USAGE_URL = 'https://platform.deepseek.com/usage'
 
@@ -14,7 +14,7 @@ const PANEL_ID = 'lc-bal-panel'
 
 const SOURCES: readonly BalanceSource[] = ['account', 'api']
 
-const LABELS: Record<BalanceSource, string> = { account: 'balance.account', api: 'balance.api' }
+const LABELS: Record<BalanceSource, string> = {account: 'balance.account', api: 'balance.api'}
 
 const ROWS = [
   ['balance.total', 'total'],
@@ -31,7 +31,7 @@ function symbolOf(currency: string): string {
 }
 
 function floorFormat(fractionDigits: number): Intl.NumberFormat {
-  return new Intl.NumberFormat('en-US', { useGrouping: false, minimumFractionDigits: fractionDigits, maximumFractionDigits: fractionDigits, roundingMode: 'floor' })
+  return new Intl.NumberFormat('en-US', {useGrouping: false, minimumFractionDigits: fractionDigits, maximumFractionDigits: fractionDigits, roundingMode: 'floor'})
 }
 
 const CENTS_FORMAT = floorFormat(2)
@@ -68,7 +68,7 @@ interface SourceRow {
 }
 
 export function makeBalanceCapsule(kit: ViewKit, settings: ContextSettings): () => ReactElement | null {
-  const { t } = kit
+  const {t} = kit
   const subscribeSettings = settings.store.subscribe.bind(settings.store)
   return function BalanceCapsule(): ReactElement | null {
     const [balances, setBalances] = useState<PlatformBalances | null>(() =>
@@ -95,7 +95,7 @@ export function makeBalanceCapsule(kit: ViewKit, settings: ContextSettings): () 
     const rows: SourceRow[] = []
     for (const source of SOURCES) {
       const entries = balanceEntriesOf(balances?.[source] ?? null)
-      if (entries.length > 0) rows.push({ source, entries })
+      if (entries.length > 0) rows.push({source, entries})
     }
 
     if (rows.length === 0) return null
@@ -128,7 +128,7 @@ export function makeBalanceCapsule(kit: ViewKit, settings: ContextSettings): () 
         {open
           ? createPortal(
               <div ref={panelRef} id={PANEL_ID} tabIndex={-1} className="lc-tip lc-bal-panel" role="dialog" aria-label={t('balance.title')} style={spot ?? HIDDEN_PANEL}>
-                {rows.map(({ source, entries }) => (
+                {rows.map(({source, entries}) => (
                   <button
                     key={source}
                     type="button"

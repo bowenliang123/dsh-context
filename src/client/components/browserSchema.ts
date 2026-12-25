@@ -31,7 +31,7 @@ export function typeOf(p: ParamSchema): string {
   }
   if (typeof t === 'string') {
     if (t === 'object') {
-      const props = (p as { properties?: unknown }).properties
+      const props = (p as {properties?: unknown}).properties
       if (props !== null && typeof props === 'object' && Object.keys(props).length > 0) return `object{${Object.keys(props).length}}`
     }
     if (Array.isArray(p.enum) && p.enum.length > 0) return `${t} (enum)`

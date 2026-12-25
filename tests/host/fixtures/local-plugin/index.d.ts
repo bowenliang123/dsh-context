@@ -1,1 +1,1 @@
-export function registerTool(tools: { register(def?: unknown): () => void }): void
+export function registerTool(tools: {register(def?: unknown): () => void}): void

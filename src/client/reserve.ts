@@ -14,5 +14,5 @@ export function reserveGeometry(window: number | undefined, maxOutputTokens: num
   const pressureBudget = window - output - COMPACT_HEADROOM_TOKENS
   if (pressureBudget <= 0) return undefined
   const threshold = Math.min(Math.floor(window * COMPACT_THRESHOLD_RATIO), pressureBudget)
-  return { threshold, headroom: COMPACT_HEADROOM_TOKENS, output }
+  return {threshold, headroom: COMPACT_HEADROOM_TOKENS, output}
 }

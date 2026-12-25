@@ -1,4 +1,4 @@
-import { parseVersion } from '../shared/version'
+import {parseVersion} from '../shared/version'
 
 export const MCP_PREFIX = 'mcp__'
 

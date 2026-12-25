@@ -1,12 +1,12 @@
-import { useId, useRef, type MutableRefObject, type PointerEvent, type ReactElement } from 'react'
-import type { SubagentListRow } from '../agentTree'
-import { relativeTime } from '../format'
-import { nameColorOf } from '../nameColor'
-import { IconSkill } from '../primitives'
-import { tallyEntriesOf } from '../tallySort'
-import type { ViewKit } from '../viewkit'
-import { shareOf } from './overviewTally'
-import { PanelTip } from './tip'
+import {useId, useRef, type MutableRefObject, type PointerEvent, type ReactElement} from 'react'
+import type {SubagentListRow} from '../agentTree'
+import {relativeTime} from '../format'
+import {nameColorOf} from '../nameColor'
+import {IconSkill} from '../primitives'
+import {tallyEntriesOf} from '../tallySort'
+import type {ViewKit} from '../viewkit'
+import {shareOf} from './overviewTally'
+import {PanelTip} from './tip'
 
 export interface PanelTallyRow {
   name: string
@@ -21,7 +21,7 @@ export interface PanelTally {
 
 export function panelTallyOf(tally: Record<string, number> | undefined): PanelTally {
   const sorted = tallyEntriesOf(tally)
-  return { rows: sorted.slice(0, 5).map(([name, n]) => ({ name, n })), rest: Math.max(0, sorted.length - 5), total: sorted.reduce((sum, [, n]) => sum + n, 0) }
+  return {rows: sorted.slice(0, 5).map(([name, n]) => ({name, n})), rest: Math.max(0, sorted.length - 5), total: sorted.reduce((sum, [, n]) => sum + n, 0)}
 }
 
 interface TipBase {
@@ -32,9 +32,9 @@ interface TipBase {
 
 export type PanelStatTip = TipBase &
   (
-    | { kind: 'tally'; items: string; rows: PanelTallyRow[]; rest: number; calls?: boolean; program?: string; warning?: string }
-    | { kind: 'skills'; names: string[] }
-    | { kind: 'agents'; agents: SubagentListRow[] }
+    | {kind: 'tally'; items: string; rows: PanelTallyRow[]; rest: number; calls?: boolean; program?: string; warning?: string}
+    | {kind: 'skills'; names: string[]}
+    | {kind: 'agents'; agents: SubagentListRow[]}
   )
 
 export interface ContextPanelStatProps {
@@ -58,9 +58,9 @@ function containPointer(event: PointerEvent<HTMLDivElement>): void {
 }
 
 export function makeContextPanelStat(kit: ViewKit): (props: ContextPanelStatProps) => ReactElement {
-  const { t, fmt } = kit
-  function TipBody(props: { tip: PanelStatTip }): ReactElement {
-    const { tip } = props
+  const {t, fmt} = kit
+  function TipBody(props: {tip: PanelStatTip}): ReactElement {
+    const {tip} = props
     const names = tip.kind === 'skills' ? tip.names.slice(-LIST_ROWS).reverse() : []
     const agents = tip.kind === 'agents' ? tip.agents.slice(0, LIST_ROWS) : []
     const rows = tip.kind === 'tally' ? tip.rows : []
@@ -100,13 +100,13 @@ export function makeContextPanelStat(kit: ViewKit): (props: ContextPanelStatProp
                 <div className="lc-psec-rank" key={row.name}>
                   <div className="lc-psec-rank-meta">
                     <span className="lc-psec-rank-name">
-                      <i style={{ background: color }} />
+                      <i style={{background: color}} />
                       {row.name}
                     </span>
                     <b>×{fmt(row.n)}</b>
                   </div>
                   <span className="lc-psec-rank-track" aria-hidden="true">
-                    <i style={{ width: `${shareOf(row.n, max)}%`, background: color }} />
+                    <i style={{width: `${shareOf(row.n, max)}%`, background: color}} />
                   </span>
                 </div>
               )
@@ -137,7 +137,7 @@ export function makeContextPanelStat(kit: ViewKit): (props: ContextPanelStatProp
           </div>
         ) : null}
         <div className="lc-psec-stat-tip-foot">
-          <span>{hidden > 0 ? t('stats.toolsMore', { n: fmt(hidden) }) : ''}</span>
+          <span>{hidden > 0 ? t('stats.toolsMore', {n: fmt(hidden)}) : ''}</span>
           <span>{t('panel.tip.open')}</span>
         </div>
       </>

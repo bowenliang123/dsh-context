@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
-import { execFile as execFileCallback, spawn } from 'node:child_process'
+import {execFile as execFileCallback, spawn} from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
-import { fileURLToPath, pathToFileURL } from 'node:url'
-import { promisify } from 'node:util'
-import { option } from './options.mjs'
+import {fileURLToPath, pathToFileURL} from 'node:url'
+import {promisify} from 'node:util'
+import {option} from './options.mjs'
 
 const execFile = promisify(execFileCallback)
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms))
@@ -39,13 +39,13 @@ const repoRoot = fileURLToPath(new URL('../..', import.meta.url))
 const offlineHref = pathToFileURL(path.join(repoRoot, 'scripts/memory-bench/offline.mjs')).href
 
 const copyPlugin = (src, dst) => {
-  fs.mkdirSync(dst, { recursive: true })
+  fs.mkdirSync(dst, {recursive: true})
   for (const entry of ['package.json', 'cordis.patch.yml', 'icon.svg', 'lib', 'locale']) {
     const from = path.join(src, entry)
-    if (fs.existsSync(from)) fs.cpSync(from, path.join(dst, entry), { recursive: true })
+    if (fs.existsSync(from)) fs.cpSync(from, path.join(dst, entry), {recursive: true})
   }
   const pluginNm = path.join(dst, 'node_modules')
-  fs.mkdirSync(path.join(pluginNm, '@deepseek-ai'), { recursive: true })
+  fs.mkdirSync(path.join(pluginNm, '@deepseek-ai'), {recursive: true})
   for (const dep of ['zod', '@deepseek-ai/schemastery', '@deepseek-ai/dsh-session']) {
     const from = path.join(repoRoot, 'node_modules', dep)
     const to = path.join(pluginNm, dep)
@@ -55,7 +55,7 @@ const copyPlugin = (src, dst) => {
 
 async function readRssMiB(pid) {
   try {
-    const { stdout } = await execFile('ps', ['-o', 'rss=', '-p', String(pid)])
+    const {stdout} = await execFile('ps', ['-o', 'rss=', '-p', String(pid)])
     const kb = Number(String(stdout).trim())
     return Number.isFinite(kb) && kb > 0 ? kb / 1024 : 0
   } catch {
@@ -76,7 +76,7 @@ function startRssSampler(pid) {
       if (Number.isFinite(kb) && kb / 1024 > peak) peak = kb / 1024
     })
   }, 25)
-  return { stop: () => clearInterval(timer), peak: () => peak }
+  return {stop: () => clearInterval(timer), peak: () => peak}
 }
 
 function startProbe(post) {
@@ -89,7 +89,7 @@ function startProbe(post) {
     chain = chain.then(async () => {
       if (stopped) return
       try {
-        await post('api/dsh-context/fleet-series', { ids: [] })
+        await post('api/dsh-context/fleet-series', {ids: []})
         samples.push(performance.now() - t0)
       } catch {}
     })
@@ -99,15 +99,15 @@ function startProbe(post) {
       stopped = true
       clearInterval(timer)
       await chain
-      return { count: samples.length, medianMs: round1(median(samples)), maxMs: round1(samples.length === 0 ? 0 : Math.max(...samples)) }
+      return {count: samples.length, medianMs: round1(median(samples)), maxMs: round1(samples.length === 0 ? 0 : Math.max(...samples))}
     },
   }
 }
 
 async function postJson(base, cookie, route, body) {
-  const r = await fetch(`${base}/${route}`, { method: 'POST', headers: { 'content-type': 'application/json', cookie, origin: base }, body: JSON.stringify(body) })
+  const r = await fetch(`${base}/${route}`, {method: 'POST', headers: {'content-type': 'application/json', cookie, origin: base}, body: JSON.stringify(body)})
   const json = await r.json().catch(() => null)
-  return { status: r.status, json }
+  return {status: r.status, json}
 }
 
 async function readHistoryRows(post, id, part) {
@@ -115,10 +115,10 @@ async function readHistoryRows(post, id, part) {
   let cursor
   let rev
   for (let pageIndex = 0; pageIndex < 10_000; pageIndex++) {
-    const body = { sessionId: id, part, limit: 1000 }
+    const body = {sessionId: id, part, limit: 1000}
     if (cursor?.beforeSeq !== undefined) body.beforeSeq = cursor.beforeSeq
     if (cursor?.beforeIndex !== undefined) body.beforeIndex = cursor.beforeIndex
-    const { status, json } = await post('api/dsh-context/history', body)
+    const {status, json} = await post('api/dsh-context/history', body)
     const value = json?.value
     if (status !== 200 || json?.ok !== true || value === null || typeof value !== 'object' || !Array.isArray(value.rows)) {
       throw new Error(`history failed for ${id}: status=${status} ok=${String(json?.ok)}`)
@@ -130,13 +130,13 @@ async function readHistoryRows(post, id, part) {
     const beforeIndex = typeof value.beforeIndex === 'number' ? value.beforeIndex : undefined
     if ((beforeSeq === undefined && beforeIndex === undefined) || value.rows.length === 0) return collected
     if (cursor !== undefined && cursor.beforeSeq === beforeSeq && cursor.beforeIndex === beforeIndex) throw new Error('history cursor stalled')
-    cursor = { beforeSeq, beforeIndex }
+    cursor = {beforeSeq, beforeIndex}
   }
   throw new Error('history pages overflow')
 }
 
 async function readLegacySeriesForMember(post, id) {
-  const { status, json } = await post('api/dsh-context/facts', { sessionId: id, parts: ['series'] })
+  const {status, json} = await post('api/dsh-context/facts', {sessionId: id, parts: ['series']})
   const series = json?.value?.parts?.series
   if (status === 200 && json?.ok === true && Array.isArray(series)) {
     return series.map(r => [r.time, r.total])
@@ -180,18 +180,18 @@ async function runLegacyAttempt(post, ids, siblings) {
     if (!results[ids.length + i]) spansFailed++
   }
   const sibResults = await Promise.all(sibPs)
-  return { cardOk: seriesFailed === 0 && spansFailed === 0, seriesFailed, spansFailed, firstFailureMs, allSettledMs, siblingFailed: sibResults.filter(ok => !ok).length }
+  return {cardOk: seriesFailed === 0 && spansFailed === 0, seriesFailed, spansFailed, firstFailureMs, allSettledMs, siblingFailed: sibResults.filter(ok => !ok).length}
 }
 
 async function runLegacyScenario(post, ids, siblings) {
   const t0 = performance.now()
   for (let attempt = 1; attempt <= 8; attempt++) {
     const r = await runLegacyAttempt(post, ids, attempt === 1 ? siblings : [])
-    if (r.cardOk) return { first: r, converged: true, attempts: attempt, totalMs: round1(performance.now() - t0) }
+    if (r.cardOk) return {first: r, converged: true, attempts: attempt, totalMs: round1(performance.now() - t0)}
     await sleep(500)
   }
   const last = await runLegacyAttempt(post, ids, [])
-  return { first: last, converged: last.cardOk, attempts: 9, totalMs: round1(performance.now() - t0) }
+  return {first: last, converged: last.cardOk, attempts: 9, totalMs: round1(performance.now() - t0)}
 }
 
 async function runNewRound(post, ids) {
@@ -211,7 +211,7 @@ async function runNewRound(post, ids) {
       while (nextIdx < chunks.length) {
         const chunk = chunks[nextIdx++]
         requests++
-        const { status, json } = await post('api/dsh-context/fleet-series', { ids: chunk })
+        const {status, json} = await post('api/dsh-context/fleet-series', {ids: chunk})
         if (status !== 200 || json?.ok !== true || json.value === null || typeof json.value !== 'object') throw new Error(`fleet-series HTTP/envelope failure status=${status}`)
         for (const [id, m] of Object.entries(json.value.members || {})) collected.set(id, m)
         for (const info of Object.values(json.value.missing || {})) {
@@ -224,7 +224,7 @@ async function runNewRound(post, ids) {
     if (pending.length > 0) await sleep(Math.max(150, Math.min(5_000, minRetryMs)))
   }
   const wallMs = round1(performance.now() - t0)
-  return { converged: collected.size === ids.length, wallMs, waves, requests, members: collected }
+  return {converged: collected.size === ids.length, wallMs, waves, requests, members: collected}
 }
 
 function startServerProcess(runDir) {
@@ -232,15 +232,15 @@ function startServerProcess(runDir) {
   const storagesRoot = path.join(runDir, 'storages')
   const profileDir = path.join(home, 'profiles/web')
   const profileNm = path.join(profileDir, 'node_modules')
-  fs.mkdirSync(path.join(profileNm, '@deepseek-ai'), { recursive: true })
+  fs.mkdirSync(path.join(profileNm, '@deepseek-ai'), {recursive: true})
   fs.symlinkSync(basePkgs[0], path.join(profileNm, '@deepseek-ai/dsh-base'), 'dir')
   fs.symlinkSync(basePkgs[1], path.join(profileNm, '@deepseek-ai/dsh-web-app'), 'dir')
   copyPlugin(pluginDir, path.join(profileNm, 'dsh-context'))
   fs.writeFileSync(
     path.join(profileDir, 'package.json'),
-    `${JSON.stringify({ name: 'dsh-profile-web', private: true, dsh: { profile: { bundles: ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app', 'dsh-context'] } } }, null, 2)}\n`,
+    `${JSON.stringify({name: 'dsh-profile-web', private: true, dsh: {profile: {bundles: ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app', 'dsh-context']}}}, null, 2)}\n`,
   )
-  fs.mkdirSync(storagesRoot, { recursive: true })
+  fs.mkdirSync(storagesRoot, {recursive: true})
   const patchPath = path.join(runDir, 'fleet-bench.patch.yml')
   fs.writeFileSync(
     patchPath,
@@ -260,10 +260,10 @@ function startServerProcess(runDir) {
     ].join('\n'),
   )
   const workDir = path.join(runDir, 'work')
-  fs.mkdirSync(workDir, { recursive: true })
+  fs.mkdirSync(workDir, {recursive: true})
   const child = spawn(process.execPath, ['--import', offlineHref, cliPath, '--profile', 'web', '--patch', patchPath, '--no-open', '--port', '0'], {
     cwd: workDir,
-    env: { ...process.env, DSH_HOME: home },
+    env: {...process.env, DSH_HOME: home},
     stdio: ['ignore', 'pipe', 'pipe'],
   })
   let log = ''
@@ -287,14 +287,14 @@ function startServerProcess(runDir) {
       rejectReady(new Error(`server exited ${code}:\n${log.slice(-3000)}`))
     })
   })
-  return { child, ready }
+  return {child, ready}
 }
 
 async function openServer(runDir) {
   const proc = startServerProcess(runDir)
   try {
     const url = await proc.ready
-    const authResp = await fetch(url, { redirect: 'manual' })
+    const authResp = await fetch(url, {redirect: 'manual'})
     const setCookies = authResp.headers.getSetCookie ? authResp.headers.getSetCookie() : []
     const cookie = setCookies.map(c => c.split(';')[0]).join('; ')
     if (!cookie) throw new Error('server did not issue auth cookie')
@@ -316,12 +316,12 @@ async function openServer(runDir) {
             ),
           ])
         }
-        fs.rmSync(runDir, { recursive: true, force: true })
+        fs.rmSync(runDir, {recursive: true, force: true})
       },
     }
   } catch (err) {
     if (proc.child.exitCode === null) proc.child.kill('SIGKILL')
-    fs.rmSync(runDir, { recursive: true, force: true })
+    fs.rmSync(runDir, {recursive: true, force: true})
     throw err
   }
 }
@@ -372,7 +372,7 @@ async function measureOne(mode, runDir, ids, siblings, groundTruthS) {
 function summarizeRuns(mode, runs) {
   const numStats = pick => {
     const vals = runs.map(pick)
-    return { median: round1(median(vals)), min: round1(Math.min(...vals)), max: round1(Math.max(...vals)) }
+    return {median: round1(median(vals)), min: round1(Math.min(...vals)), max: round1(Math.max(...vals))}
   }
   if (mode === 'legacy') {
     return {
@@ -424,7 +424,7 @@ try {
 }
 console.log(`ground truth loaded for ${groundTruthS.size} sessions via sequential cold /history`)
 
-const summary = { pairs, sessionsRoot, cliPath, families: {} }
+const summary = {pairs, sessionsRoot, cliPath, families: {}}
 for (const name of familyNames) {
   const ids = families[name]
   const siblings = siblingsMap[name] || []
@@ -438,7 +438,7 @@ for (const name of familyNames) {
       else newRuns.push(r)
       console.log(
         `run family=${name} pair=${p} mode=${mode}`,
-        JSON.stringify(r.mem ? { mem: r.mem, probe: r.probe, ok: mode === 'legacy' ? r.first.cardOk : r.converged, ms: mode === 'legacy' ? r.first.allSettledMs : r.wallMs } : r),
+        JSON.stringify(r.mem ? {mem: r.mem, probe: r.probe, ok: mode === 'legacy' ? r.first.cardOk : r.converged, ms: mode === 'legacy' ? r.first.allSettledMs : r.wallMs} : r),
       )
     }
     if (legacyFirst) {
@@ -449,9 +449,9 @@ for (const name of familyNames) {
       await runOne('legacy')
     }
   }
-  summary.families[name] = { count: ids.length, siblings: siblings.length, legacy: summarizeRuns('legacy', legacyRuns), fleetSeries: summarizeRuns('new', newRuns) }
+  summary.families[name] = {count: ids.length, siblings: siblings.length, legacy: summarizeRuns('legacy', legacyRuns), fleetSeries: summarizeRuns('new', newRuns)}
 }
 
-fs.mkdirSync(path.dirname(outPath), { recursive: true })
+fs.mkdirSync(path.dirname(outPath), {recursive: true})
 fs.writeFileSync(outPath, `${JSON.stringify(summary, null, 2)}\n`)
 console.log('BENCH SUMMARY:', JSON.stringify(summary.families))

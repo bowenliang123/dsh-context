@@ -1,12 +1,12 @@
-import { execFileSync } from 'node:child_process'
-import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, watch, writeFileSync, type FSWatcher } from 'node:fs'
-import { isBuiltin } from 'node:module'
-import { basename, dirname, join, relative, resolve as resolvePath, sep } from 'node:path'
-import { compile as compileTailwind } from '@tailwindcss/node'
-import { Scanner } from '@tailwindcss/oxide'
-import type { BunPlugin } from 'bun'
-import { transform } from 'lightningcss'
-import { localRecomsPath, readLocalRecoms } from './localRecoms'
+import {execFileSync} from 'node:child_process'
+import {existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, watch, writeFileSync, type FSWatcher} from 'node:fs'
+import {isBuiltin} from 'node:module'
+import {basename, dirname, join, relative, resolve as resolvePath, sep} from 'node:path'
+import {compile as compileTailwind} from '@tailwindcss/node'
+import {Scanner} from '@tailwindcss/oxide'
+import type {BunPlugin} from 'bun'
+import {transform} from 'lightningcss'
+import {localRecomsPath, readLocalRecoms} from './localRecoms'
 
 interface PkgMeta {
   name: string
@@ -15,11 +15,11 @@ interface PkgMeta {
   author: string
   license: string
   homepage: string
-  dsh?: { client?: { external?: string[] } }
+  dsh?: {client?: {external?: string[]}}
   dependencies?: Record<string, string>
   peerDependencies?: Record<string, string>
   optionalDependencies?: Record<string, string>
-  repository?: { url?: string }
+  repository?: {url?: string}
 }
 
 interface GitState {
@@ -77,8 +77,8 @@ function localIsoNow(): string {
 
 function readGitState(): GitState | undefined {
   try {
-    const run = (...args: string[]): string => execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim()
-    return { commit: run('rev-parse', '--short=12', 'HEAD'), branch: run('branch', '--show-current'), date: run('show', '-s', '--format=%cI', 'HEAD'), dirty: run('status', '--porcelain') !== '' }
+    const run = (...args: string[]): string => execFileSync('git', args, {encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore']}).trim()
+    return {commit: run('rev-parse', '--short=12', 'HEAD'), branch: run('branch', '--show-current'), date: run('show', '-s', '--format=%cI', 'HEAD'), dirty: run('status', '--porcelain') !== ''}
   } catch {
     return undefined
   }
@@ -95,13 +95,13 @@ function artifactBanner(): string {
 }
 
 function writeAtomic(filePath: string, content: string): void {
-  mkdirSync(dirname(filePath), { recursive: true })
+  mkdirSync(dirname(filePath), {recursive: true})
   const tmp = `${filePath}.${process.pid}.tmp`
   try {
     writeFileSync(tmp, content, 'utf8')
     renameSync(tmp, filePath)
   } catch (error) {
-    rmSync(tmp, { force: true })
+    rmSync(tmp, {force: true})
     throw error
   }
 }
@@ -117,7 +117,7 @@ function packageNameOf(specifier: string): string {
   return specifier.split('/')[0]
 }
 
-function assertBuildSucceeded(success: boolean, logs: ReadonlyArray<{ readonly message: unknown }>, label: string): void {
+function assertBuildSucceeded(success: boolean, logs: ReadonlyArray<{readonly message: unknown}>, label: string): void {
   if (success) return
   throw new Error(`${label} failed:\n${logs.map(entry => String(entry.message)).join('\n')}`)
 }
@@ -126,9 +126,9 @@ function hostExternalPlugin(): BunPlugin {
   return {
     name: 'dsh-host-deps',
     setup(build) {
-      build.onResolve({ filter: /.*/ }, args => {
+      build.onResolve({filter: /.*/}, args => {
         const specifier = args.path
-        if (isBuiltin(specifier) || isProductionDependency(specifier)) return { path: specifier, external: true }
+        if (isBuiltin(specifier) || isProductionDependency(specifier)) return {path: specifier, external: true}
         if (isBarePackage(specifier) && !HOST_ONLY_BUNDLE.test(specifier)) {
           throw new Error(`host bundle deps: "${specifier}" is neither a production dependency, a Node builtin, nor allowlisted inline @deepseek-ai/dsh-util-workspace-path`)
         }
@@ -137,7 +137,7 @@ function hostExternalPlugin(): BunPlugin {
   }
 }
 
-async function buildHostJs(): Promise<{ ms: number; bytes: number }> {
+async function buildHostJs(): Promise<{ms: number; bytes: number}> {
   const t0 = performance.now()
   const result = await Bun.build({
     entrypoints: [join(root, 'src/host/index.ts')],
@@ -146,7 +146,7 @@ async function buildHostJs(): Promise<{ ms: number; bytes: number }> {
     minify: !WATCH,
     sourcemap: 'none',
     env: 'disable',
-    define: { 'process.env.NODE_ENV': JSON.stringify(NODE_ENV) },
+    define: {'process.env.NODE_ENV': JSON.stringify(NODE_ENV)},
     plugins: [hostExternalPlugin()],
   })
   assertBuildSucceeded(result.success, result.logs, 'host bundle')
@@ -154,7 +154,7 @@ async function buildHostJs(): Promise<{ ms: number; bytes: number }> {
   if (entry === undefined) throw new Error('host bundle produced no entry-point output')
   const code = artifactBanner() + (await entry.text())
   writeAtomic(join(libDir, 'index.js'), code)
-  return { ms: performance.now() - t0, bytes: Buffer.byteLength(code) }
+  return {ms: performance.now() - t0, bytes: Buffer.byteLength(code)}
 }
 
 function filePathOf(specifier: string, resolveDir: string, importer: string): string {
@@ -180,7 +180,7 @@ async function compileTailwindSheet(fileId: string, source: string): Promise<str
       tailwindDeps.add(file)
     },
   })
-  return compiler.build(new Scanner({ sources: compiler.sources }).scan())
+  return compiler.build(new Scanner({sources: compiler.sources}).scan())
 }
 
 function orderedStylePaths(metafileInputs: string[], styles: Map<string, string>): string[] {
@@ -213,7 +213,7 @@ function metafileInputKeys(metafile: Bun.BuildMetafile | undefined): string[] {
   return Object.keys(Object.values(metafile.outputs)[0].inputs)
 }
 
-async function buildClient(): Promise<{ ms: number; bytes: number; sheets: number }> {
+async function buildClient(): Promise<{ms: number; bytes: number; sheets: number}> {
   const t0 = performance.now()
   const styles = new Map<string, string>()
   const clientPlugin: BunPlugin = {
@@ -222,43 +222,43 @@ async function buildClient(): Promise<{ ms: number; bytes: number; sheets: numbe
       if (localRecomsFile !== null) {
         const remoteModule = join(root, 'src/client/components/recomCard')
         const localModule = join(root, 'scripts/watchRecomCard.ts')
-        build.onResolve({ filter: /recomCard(?:\.tsx)?$/ }, args => (filePathOf(args.path, args.resolveDir, args.importer).replace(/\.tsx$/, '') === remoteModule ? { path: localModule } : undefined))
+        build.onResolve({filter: /recomCard(?:\.tsx)?$/}, args => (filePathOf(args.path, args.resolveDir, args.importer).replace(/\.tsx$/, '') === remoteModule ? {path: localModule} : undefined))
       }
 
-      build.onResolve({ filter: /\.svg\?raw$/ }, args => ({ path: filePathOf(args.path.slice(0, -'?raw'.length), args.resolveDir, args.importer), namespace: SVG_NS }))
-      build.onLoad({ filter: /.*/, namespace: SVG_NS }, args => ({ contents: `export default ${JSON.stringify(readFileSync(args.path, 'utf8').trim().replace(/>\s+</g, '><'))};`, loader: 'js' }))
+      build.onResolve({filter: /\.svg\?raw$/}, args => ({path: filePathOf(args.path.slice(0, -'?raw'.length), args.resolveDir, args.importer), namespace: SVG_NS}))
+      build.onLoad({filter: /.*/, namespace: SVG_NS}, args => ({contents: `export default ${JSON.stringify(readFileSync(args.path, 'utf8').trim().replace(/>\s+</g, '><'))};`, loader: 'js'}))
 
-      build.onResolve({ filter: /\.css\?inline$/ }, args => ({ path: filePathOf(args.path.slice(0, -'?inline'.length), args.resolveDir, args.importer), namespace: CSS_NS_INLINE }))
-      build.onLoad({ filter: /.*/, namespace: CSS_NS_INLINE }, args => {
-        const { code } = transform({ filename: args.path, code: readFileSync(args.path), minify: true })
-        return { contents: `export default ${JSON.stringify(code.toString())};`, loader: 'js' }
+      build.onResolve({filter: /\.css\?inline$/}, args => ({path: filePathOf(args.path.slice(0, -'?inline'.length), args.resolveDir, args.importer), namespace: CSS_NS_INLINE}))
+      build.onLoad({filter: /.*/, namespace: CSS_NS_INLINE}, args => {
+        const {code} = transform({filename: args.path, code: readFileSync(args.path), minify: true})
+        return {contents: `export default ${JSON.stringify(code.toString())};`, loader: 'js'}
       })
 
-      build.onResolve({ filter: /\.module\.css$/ }, args => ({ path: filePathOf(args.path, args.resolveDir, args.importer), namespace: CSS_NS_MODULE, sideEffects: true }))
-      build.onLoad({ filter: /.*/, namespace: CSS_NS_MODULE }, args => {
+      build.onResolve({filter: /\.module\.css$/}, args => ({path: filePathOf(args.path, args.resolveDir, args.importer), namespace: CSS_NS_MODULE, sideEffects: true}))
+      build.onLoad({filter: /.*/, namespace: CSS_NS_MODULE}, args => {
         const fileId = args.path
-        const { code, exports: cssExports } = transform({ filename: fileId, code: readFileSync(fileId), cssModules: { pattern: '[hash]_[local]' }, minify: true })
+        const {code, exports: cssExports} = transform({filename: fileId, code: readFileSync(fileId), cssModules: {pattern: '[hash]_[local]'}, minify: true})
         const classMap: Record<string, string> = {}
         for (const [local, exp] of Object.entries(cssExports ?? {}).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) classMap[local] = exp.name
         const css = code.toString()
         const relPath = relative(root, fileId).split(sep).join('/')
         styles.set(relPath, css)
-        return { contents: cssModuleContents(relPath, css, classMap), loader: 'js' }
+        return {contents: cssModuleContents(relPath, css, classMap), loader: 'js'}
       })
 
-      build.onResolve({ filter: /\.css$/ }, args => ({ path: filePathOf(args.path, args.resolveDir, args.importer), namespace: CSS_NS_GLOBAL, sideEffects: true }))
-      build.onLoad({ filter: /.*/, namespace: CSS_NS_GLOBAL }, async args => {
+      build.onResolve({filter: /\.css$/}, args => ({path: filePathOf(args.path, args.resolveDir, args.importer), namespace: CSS_NS_GLOBAL, sideEffects: true}))
+      build.onLoad({filter: /.*/, namespace: CSS_NS_GLOBAL}, async args => {
         const fileId = args.path
         const raw = readFileSync(fileId)
         const bytes = basename(fileId) === TAILWIND_ENTRY ? Buffer.from(await compileTailwindSheet(fileId, raw.toString())) : raw
-        const { code } = transform({ filename: fileId, code: bytes, minify: true })
+        const {code} = transform({filename: fileId, code: bytes, minify: true})
         const css = code.toString()
         const relPath = relative(root, fileId).split(sep).join('/')
         styles.set(relPath, css)
-        return { contents: cssModuleContents(relPath, css), loader: 'js' }
+        return {contents: cssModuleContents(relPath, css), loader: 'js'}
       })
 
-      build.onResolve({ filter: /^@deepseek-ai\// }, args => {
+      build.onResolve({filter: /^@deepseek-ai\//}, args => {
         const specifier = args.path
         if (!requestedClientExternals.has(specifier) && !INLINE_SAFE.test(specifier) && !VENDORED_LIBRARY.test(specifier) && !GENERATED_REMOTE.test(specifier)) {
           throw new Error(
@@ -266,7 +266,7 @@ async function buildClient(): Promise<{ ms: number; bytes: number; sheets: numbe
           )
         }
       })
-      build.onResolve({ filter: /.*/ }, args => {
+      build.onResolve({filter: /.*/}, args => {
         const specifier = args.path
         if (!specifier.startsWith('@deepseek-ai/') && isBarePackage(specifier) && !requestedClientExternals.has(specifier) && !CLIENT_ONLY_BUNDLE.has(packageNameOf(specifier))) {
           throw new Error(`client bundle deps: "${specifier}" is not an allowlisted bundled dependency or a module-table external`)
@@ -287,10 +287,10 @@ async function buildClient(): Promise<{ ms: number; bytes: number; sheets: numbe
     define: {
       'process.env.NODE_ENV': JSON.stringify(NODE_ENV),
       'import.meta.env.MODE': JSON.stringify(NODE_ENV),
-      'import.meta.env': JSON.stringify({ MODE: NODE_ENV }),
+      'import.meta.env': JSON.stringify({MODE: NODE_ENV}),
       __DSH_CTX_VERSION__: JSON.stringify(pkg.version),
       __DSH_CTX_REPO__: JSON.stringify((pkg.repository?.url ?? '').replace(/^git\+/, '').replace(/\.git$/, '')),
-      ...(localRecomsFile === null ? {} : { __DSH_CTX_LOCAL_RECOMS__: JSON.stringify(readLocalRecoms(localRecomsFile)) }),
+      ...(localRecomsFile === null ? {} : {__DSH_CTX_LOCAL_RECOMS__: JSON.stringify(readLocalRecoms(localRecomsFile))}),
     },
     external: [...requestedClientExternals],
     plugins: [clientPlugin],
@@ -306,14 +306,14 @@ async function buildClient(): Promise<{ ms: number; bytes: number; sheets: numbe
   const meta = entries === '' ? '' : `, meta: () => ({ stylesheets: {${entries}} })`
   const wrapped = `${artifactBanner()}window.__ModuleLoader__.load({ id: ${JSON.stringify(pkg.name)}, factory: (require) => {\nvar module = { exports: {} }; var exports = module.exports;\n${body}\nreturn module.exports; }${meta} });\n`
   writeAtomic(join(libDir, 'client.js'), wrapped)
-  return { ms: performance.now() - t0, bytes: Buffer.byteLength(wrapped), sheets: styles.size }
+  return {ms: performance.now() - t0, bytes: Buffer.byteLength(wrapped), sheets: styles.size}
 }
 
 async function buildOnce(): Promise<BuildTimings> {
   const t0 = performance.now()
   const hostJs = await buildHostJs()
   const client = await buildClient()
-  return { hostJsMs: hostJs.ms, clientMs: client.ms, hostBytes: hostJs.bytes, clientBytes: client.bytes, sheets: client.sheets, totalMs: performance.now() - t0 }
+  return {hostJsMs: hostJs.ms, clientMs: client.ms, hostBytes: hostJs.bytes, clientBytes: client.bytes, sheets: client.sheets, totalMs: performance.now() - t0}
 }
 
 async function runWatch(): Promise<void> {
@@ -375,7 +375,7 @@ async function runWatch(): Promise<void> {
   }
 
   const watchers: FSWatcher[] = [
-    watch(srcDir, { recursive: true }, (_event, filename) => {
+    watch(srcDir, {recursive: true}, (_event, filename) => {
       if (filename === null) {
         markDirty('host', 'client')
         return
@@ -405,7 +405,7 @@ async function runWatch(): Promise<void> {
     if (localRecomsFile === null) return
     const dir = dirname(localRecomsFile)
     const name = basename(localRecomsFile)
-    const dirStat = statSync(dir, { throwIfNoEntry: false })
+    const dirStat = statSync(dir, {throwIfNoEntry: false})
     if (localDirWatcher !== null) {
       if (dirStat?.ino === localDirIno) return
       closeLocalDirWatcher()
@@ -454,13 +454,13 @@ async function runWatch(): Promise<void> {
 }
 
 async function main(): Promise<void> {
-  mkdirSync(libDir, { recursive: true })
+  mkdirSync(libDir, {recursive: true})
   if (WATCH) {
     await runWatch()
     return
   }
-  rmSync(libDir, { recursive: true, force: true })
-  mkdirSync(libDir, { recursive: true })
+  rmSync(libDir, {recursive: true, force: true})
+  mkdirSync(libDir, {recursive: true})
   const stats = await buildOnce()
   console.log(
     `built lib/ with bun build in ${Math.round(stats.totalMs)}ms (host ${stats.hostBytes}B in ${Math.round(stats.hostJsMs)}ms, client ${stats.clientBytes}B in ${Math.round(stats.clientMs)}ms, ${stats.sheets} stylesheets)`,

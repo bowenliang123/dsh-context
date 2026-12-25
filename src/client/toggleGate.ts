@@ -1,4 +1,4 @@
-import type { ContextSettings } from './settings'
+import type {ContextSettings} from './settings'
 
 export function watchGate(store: ContextSettings['store'], wanted: () => boolean, mount: () => readonly unknown[]): () => void {
   let mounted = false

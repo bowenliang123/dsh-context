@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import assert from 'node:assert/strict'
-import { act, createElement as h, useState, type ReactElement } from 'react'
-import { describe, test, vi } from 'vitest'
-import type { StepPickOption } from '../../../src/client/components/browserHelpers'
-import { StepPick } from '../../../src/client/components/browserPick'
+import {act, createElement as h, useState, type ReactElement} from 'react'
+import {describe, test, vi} from 'vitest'
+import type {StepPickOption} from '../../../src/client/components/browserHelpers'
+import {StepPick} from '../../../src/client/components/browserPick'
 import {
   ControlledResizeObserver,
   click,
@@ -23,9 +23,9 @@ import {
 } from '../helpers/kit'
 
 const OPTIONS = [
-  { value: 'live', label: 'Live' },
-  { value: '20', label: 'T2 · S0' },
-  { value: '10', label: 'T1 · S0' },
+  {value: 'live', label: 'Live'},
+  {value: '20', label: 'T2 · S0'},
+  {value: '10', label: 'T1 · S0'},
 ]
 
 function searchOptions(queryText: string): StepPickOption[] {
@@ -33,12 +33,12 @@ function searchOptions(queryText: string): StepPickOption[] {
   return OPTIONS.filter(option => `${option.label} ${option.value}`.toLowerCase().includes(q))
 }
 
-function Harness(props: { initial?: string; onChange?: (next: string) => void }): ReactElement {
+function Harness(props: {initial?: string; onChange?: (next: string) => void}): ReactElement {
   const [value, setValue] = useState(props.initial ?? 'live')
   return h(StepPick, {
     value,
     options: OPTIONS,
-    search: { filter: searchOptions, placeholder: 'Filter steps…', emptyLabel: 'No matching steps', clearLabel: 'Clear input' },
+    search: {filter: searchOptions, placeholder: 'Filter steps…', emptyLabel: 'No matching steps', clearLabel: 'Clear input'},
     ariaLabel: 'Pick a step',
     onChange: next => {
       setValue(next)
@@ -48,12 +48,12 @@ function Harness(props: { initial?: string; onChange?: (next: string) => void })
 }
 
 const METRICS = [
-  { value: 'duration', label: 'Duration', title: 'Duration tip' },
-  { value: 'tps', label: 'Throughput' },
-  { value: 'none', label: 'None' },
+  {value: 'duration', label: 'Duration', title: 'Duration tip'},
+  {value: 'tps', label: 'Throughput'},
+  {value: 'none', label: 'None'},
 ]
 
-function NoSearchHarness(props: { onChange?: (next: string) => void }): ReactElement {
+function NoSearchHarness(props: {onChange?: (next: string) => void}): ReactElement {
   const [value, setValue] = useState('duration')
   return h(StepPick, {
     value,
@@ -149,10 +149,10 @@ describe('StepPick', () => {
       const panel = query(document.body, '.lc-br-pick-pop')
       const observer = ControlledResizeObserver.all.find(entry => entry.targets.includes(panel))
       assert.ok(observer !== undefined)
-      const rect = { left: 100, right: 900, top: 700, bottom: 720, width: 800, height: 20, x: 100, y: 700, toJSON: () => ({}) }
+      const rect = {left: 100, right: 900, top: 700, bottom: 720, width: 800, height: 20, x: 100, y: 700, toJSON: () => ({})}
       trigger(m).getBoundingClientRect = () => rect
-      Object.defineProperty(panel, 'offsetWidth', { configurable: true, value: 200 })
-      Object.defineProperty(panel, 'offsetHeight', { configurable: true, value: 100 })
+      Object.defineProperty(panel, 'offsetWidth', {configurable: true, value: 200})
+      Object.defineProperty(panel, 'offsetHeight', {configurable: true, value: 100})
       await act(async () => {
         observer.callback([], observer)
       })
@@ -228,7 +228,7 @@ describe('StepPick', () => {
       await keydown('ArrowUp', search())
       await keydown('Enter', search())
       assert.deepEqual(changed, [], 'nothing to settle in an empty list')
-      const tab = await press(search(), { key: 'Tab' })
+      const tab = await press(search(), {key: 'Tab'})
       assert.equal(tab.reachedDocument, true, 'Tab keeps its native traversal')
       assert.equal(trigger(m).getAttribute('aria-expanded'), 'false')
     } finally {
@@ -241,11 +241,11 @@ describe('StepPick', () => {
     try {
       await click(trigger(m))
       await act(async () => {
-        trigger(m).dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }))
+        trigger(m).dispatchEvent(new MouseEvent('pointerdown', {bubbles: true}))
       })
       assert.equal(trigger(m).getAttribute('aria-expanded'), 'true', 'a press inside the control keeps it open')
       await act(async () => {
-        option('live').dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }))
+        option('live').dispatchEvent(new MouseEvent('pointerdown', {bubbles: true}))
       })
       assert.equal(trigger(m).getAttribute('aria-expanded'), 'true', 'a press inside the panel keeps it open')
       await click(trigger(m))
@@ -254,7 +254,7 @@ describe('StepPick', () => {
       window.dispatchEvent(new MouseEvent('pointerdown'))
       assert.equal(trigger(m).getAttribute('aria-expanded'), 'true', 'a window target is not an outside press')
       await act(async () => {
-        document.body.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }))
+        document.body.dispatchEvent(new MouseEvent('pointerdown', {bubbles: true}))
       })
       assert.equal(trigger(m).getAttribute('aria-expanded'), 'false')
     } finally {
@@ -326,7 +326,7 @@ describe('StepPick', () => {
   test('hover moves the highlight, a value outside the window still shows, and rows scroll into view', async () => {
     const scroll = vi.fn()
     const original = Reflect.get(Element.prototype, 'scrollIntoView')
-    const m = await mount(h(Harness, { initial: '99' }))
+    const m = await mount(h(Harness, {initial: '99'}))
     try {
       Element.prototype.scrollIntoView = scroll
       assert.equal(text(trigger(m)), '99', 'a value outside the window still shows')

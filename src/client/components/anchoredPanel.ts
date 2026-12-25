@@ -1,11 +1,11 @@
-import { useDismissOnOutsidePointer } from '@deepseek-ai/dsh-client-ui-primitives'
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MutableRefObject } from 'react'
-import { clampPopoverLeft } from './tip'
+import {useDismissOnOutsidePointer} from '@deepseek-ai/dsh-client-ui-primitives'
+import {useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MutableRefObject} from 'react'
+import {clampPopoverLeft} from './tip'
 
 const GAP = 6
 const MARGIN = 8
 
-export const HIDDEN_PANEL: CSSProperties = { left: 0, top: 0, visibility: 'hidden' }
+export const HIDDEN_PANEL: CSSProperties = {left: 0, top: 0, visibility: 'hidden'}
 
 export function useAnchoredPanel(open: boolean, anchorRef: MutableRefObject<HTMLElement | null>, panelRef: MutableRefObject<HTMLElement | null>, onClose: () => void): CSSProperties | null {
   const [spot, setSpot] = useState<CSSProperties | null>(null)
@@ -39,7 +39,7 @@ export function useAnchoredPanel(open: boolean, anchorRef: MutableRefObject<HTML
       const left = clampPopoverLeft(rect.right, panel.offsetWidth, window.innerWidth, MARGIN)
       const below = rect.bottom + GAP
       const top = below + panel.offsetHeight > window.innerHeight - MARGIN ? Math.max(MARGIN, rect.top - panel.offsetHeight - GAP) : below
-      setSpot(current => (current?.left === left && current.top === top ? current : { left, top }))
+      setSpot(current => (current?.left === left && current.top === top ? current : {left, top}))
     }
     place()
     if (typeof ResizeObserver !== 'function') return

@@ -15,14 +15,14 @@ import type {
   SettingsField,
 } from '../shared/types'
 
-export type { DefaultDeltaBase, DefaultFileSort, DefaultToolSort, SettingsField } from '../shared/types'
+export type {DefaultDeltaBase, DefaultFileSort, DefaultToolSort, SettingsField} from '../shared/types'
 
 export function overviewThresholdOf(value: OverviewAutoSteps): number | null {
   return value === 'off' ? null : Number(value)
 }
 
 export interface SettingsScopeLike {
-  getSnapshot(): { status: string; value: unknown; writable: boolean }
+  getSnapshot(): {status: string; value: unknown; writable: boolean}
   subscribe(listener: () => void): () => void
   set(field: string, value: unknown): Promise<void>
 }
@@ -53,7 +53,7 @@ export interface SettingsState {
 }
 
 export interface ContextSettings {
-  store: { subscribe(listener: () => void): () => void; getSnapshot(): SettingsState }
+  store: {subscribe(listener: () => void): () => void; getSnapshot(): SettingsState}
   defaultPlacement(): DefaultPlacement
   defaultGranularity(): DefaultGranularity
   defaultTimelineMode(): DefaultTimelineMode
@@ -95,25 +95,25 @@ function prefsOf(value: unknown): Prefs {
   if (value === null || typeof value !== 'object') return {}
   const v = value as Record<string, unknown>
   return {
-    ...(v.defaultPlacement === 'all' || v.defaultPlacement === 'tab' || v.defaultPlacement === 'sidebar' || v.defaultPlacement === 'hide' ? { placement: v.defaultPlacement } : {}),
-    ...(v.defaultGranularity === 'step' || v.defaultGranularity === 'turn' ? { granularity: v.defaultGranularity } : {}),
-    ...(v.defaultTimelineMode === 'total' || v.defaultTimelineMode === 'delta' ? { mode: v.defaultTimelineMode } : {}),
+    ...(v.defaultPlacement === 'all' || v.defaultPlacement === 'tab' || v.defaultPlacement === 'sidebar' || v.defaultPlacement === 'hide' ? {placement: v.defaultPlacement} : {}),
+    ...(v.defaultGranularity === 'step' || v.defaultGranularity === 'turn' ? {granularity: v.defaultGranularity} : {}),
+    ...(v.defaultTimelineMode === 'total' || v.defaultTimelineMode === 'delta' ? {mode: v.defaultTimelineMode} : {}),
     ...(v.defaultTimelineMetric === 'duration' || v.defaultTimelineMetric === 'tps' || v.defaultTimelineMetric === 'cache' || v.defaultTimelineMetric === 'none'
-      ? { metric: v.defaultTimelineMetric }
+      ? {metric: v.defaultTimelineMetric}
       : {}),
-    ...(v.defaultDeltaBase === 'step' || v.defaultDeltaBase === 'turn' ? { deltaBase: v.defaultDeltaBase } : {}),
-    ...(v.defaultToolSort === 'size' || v.defaultToolSort === 'count' || v.defaultToolSort === 'name' ? { toolSort: v.defaultToolSort } : {}),
+    ...(v.defaultDeltaBase === 'step' || v.defaultDeltaBase === 'turn' ? {deltaBase: v.defaultDeltaBase} : {}),
+    ...(v.defaultToolSort === 'size' || v.defaultToolSort === 'count' || v.defaultToolSort === 'name' ? {toolSort: v.defaultToolSort} : {}),
     ...(v.defaultFileSort === 'count' || v.defaultFileSort === 'lines' || v.defaultFileSort === 'latest' || v.defaultFileSort === 'path' || v.defaultFileSort === 'name'
-      ? { fileSort: v.defaultFileSort }
+      ? {fileSort: v.defaultFileSort}
       : {}),
-    ...(v.insightsEntry === 'show' || v.insightsEntry === 'hide' ? { insightsEntry: v.insightsEntry } : {}),
-    ...(v.overviewAutoSteps === '100' || v.overviewAutoSteps === '200' || v.overviewAutoSteps === '300' || v.overviewAutoSteps === 'off' ? { overviewAutoSteps: v.overviewAutoSteps } : {}),
-    ...(v.defaultOverviewRange === 'today' || v.defaultOverviewRange === '7d' || v.defaultOverviewRange === '30d' ? { overviewRange: v.defaultOverviewRange } : {}),
-    ...(v.fleetTab === 'show' || v.fleetTab === 'hide' ? { fleetTab: v.fleetTab } : {}),
-    ...(v.sessionPanelCard === 'show' || v.sessionPanelCard === 'hide' ? { sessionPanelCard: v.sessionPanelCard } : {}),
-    ...(v.balanceSource === 'account' || v.balanceSource === 'api' ? { balanceSource: v.balanceSource } : {}),
-    ...(typeof v.promptPrefix === 'string' ? { promptPrefix: v.promptPrefix } : {}),
-    ...(typeof v.promptSuffix === 'string' ? { promptSuffix: v.promptSuffix } : {}),
+    ...(v.insightsEntry === 'show' || v.insightsEntry === 'hide' ? {insightsEntry: v.insightsEntry} : {}),
+    ...(v.overviewAutoSteps === '100' || v.overviewAutoSteps === '200' || v.overviewAutoSteps === '300' || v.overviewAutoSteps === 'off' ? {overviewAutoSteps: v.overviewAutoSteps} : {}),
+    ...(v.defaultOverviewRange === 'today' || v.defaultOverviewRange === '7d' || v.defaultOverviewRange === '30d' ? {overviewRange: v.defaultOverviewRange} : {}),
+    ...(v.fleetTab === 'show' || v.fleetTab === 'hide' ? {fleetTab: v.fleetTab} : {}),
+    ...(v.sessionPanelCard === 'show' || v.sessionPanelCard === 'hide' ? {sessionPanelCard: v.sessionPanelCard} : {}),
+    ...(v.balanceSource === 'account' || v.balanceSource === 'api' ? {balanceSource: v.balanceSource} : {}),
+    ...(typeof v.promptPrefix === 'string' ? {promptPrefix: v.promptPrefix} : {}),
+    ...(typeof v.promptSuffix === 'string' ? {promptSuffix: v.promptSuffix} : {}),
   }
 }
 
@@ -172,7 +172,7 @@ export function createContextSettings(): ContextSettings {
       promptSuffix: prefs.promptSuffix ?? (raw?.promptSuffix === undefined ? state.promptSuffix : ''),
       writable: snap.writable,
     })
-    return { placement: prefs.placement, insightsEntry: prefs.insightsEntry, fleetTab: prefs.fleetTab, sessionPanelCard: prefs.sessionPanelCard }
+    return {placement: prefs.placement, insightsEntry: prefs.insightsEntry, fleetTab: prefs.fleetTab, sessionPanelCard: prefs.sessionPanelCard}
   }
   return {
     store: {
@@ -209,7 +209,7 @@ export function createContextSettings(): ContextSettings {
       }
     },
     set(field, value) {
-      publish({ ...state, ...prefsOf({ [field]: value }) })
+      publish({...state, ...prefsOf({[field]: value})})
       const bound = scope
       if (bound === undefined) return
       void bound.set(field, value).catch(() => {
@@ -219,7 +219,7 @@ export function createContextSettings(): ContextSettings {
         else if (field === 'insightsEntry' && truth.insightsEntry === undefined) refused.insightsEntry = 'show'
         else if (field === 'fleetTab' && truth.fleetTab === undefined) refused.fleetTab = 'show'
         else if (field === 'sessionPanelCard' && truth.sessionPanelCard === undefined) refused.sessionPanelCard = 'show'
-        if (Object.keys(refused).length > 0) publish({ ...state, ...refused })
+        if (Object.keys(refused).length > 0) publish({...state, ...refused})
       })
     },
   }

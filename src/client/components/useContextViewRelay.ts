@@ -1,5 +1,5 @@
-import { useEffect, useRef } from 'react'
-import { subscribeContextView, takeContextViewRequest, type ContextViewTarget } from '../viewFocus'
+import {useEffect, useRef} from 'react'
+import {subscribeContextView, takeContextViewRequest, type ContextViewTarget} from '../viewFocus'
 
 export function useContextViewRelay(sessionId: string | undefined, onTarget: (target: ContextViewTarget) => void): void {
   const latest = useRef(onTarget)

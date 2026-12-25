@@ -1,8 +1,8 @@
-import { spawn } from 'node:child_process'
-import { cp, mkdir, rm, writeFile } from 'node:fs/promises'
-import { dirname, resolve } from 'node:path'
-import { fileURLToPath, pathToFileURL } from 'node:url'
-import { option } from './options.mjs'
+import {spawn} from 'node:child_process'
+import {cp, mkdir, rm, writeFile} from 'node:fs/promises'
+import {dirname, resolve} from 'node:path'
+import {fileURLToPath, pathToFileURL} from 'node:url'
+import {option} from './options.mjs'
 
 const plugin = resolve(option('plugin', 'lib/index.js'))
 const corpus = resolve(option('corpus', '.tmp/memory-bench/corpus/corpus-main'))
@@ -66,14 +66,14 @@ const run = (mode, work, output) =>
         if (line === undefined) throw new Error(`${label} ${mode} emitted no report\n${stdout}\n${stderr}`)
         const report = JSON.parse(line)
         report.label = label
-        await mkdir(dirname(output), { recursive: true })
+        await mkdir(dirname(output), {recursive: true})
         await writeFile(output, `${JSON.stringify(report, null, 2)}\n`)
         resolveRun(report)
       })().catch(reject)
     })
   })
 
-await mkdir(root, { recursive: true })
+await mkdir(root, {recursive: true})
 const summary = []
 for (let pair = 0; pair < pairs; pair++) {
   const work = resolve(root, `${label}-${pair}-work`)
@@ -82,12 +82,12 @@ for (let pair = 0; pair < pairs; pair++) {
     for (const actualMode of actualModes) {
       const output = resolve(root, `${label}-${pair}-${actualMode}.json`)
       if (actualMode === 'cold') {
-        await rm(work, { recursive: true, force: true })
-        await mkdir(work, { recursive: true })
-        await cp(resolve(corpus, 'storages'), resolve(work, 'projection-storages'), { recursive: true })
+        await rm(work, {recursive: true, force: true})
+        await mkdir(work, {recursive: true})
+        await cp(resolve(corpus, 'storages'), resolve(work, 'projection-storages'), {recursive: true})
       }
       const report = await run(actualMode, work, output)
-      summary.push({ pair, mode: actualMode, output, report })
+      summary.push({pair, mode: actualMode, output, report})
       process.stdout.write(
         `${JSON.stringify({
           label,

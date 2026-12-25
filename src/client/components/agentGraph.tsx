@@ -1,7 +1,7 @@
-import { IconAgentPresetOutlineRegular, StateDot } from '@deepseek-ai/dsh-client-ui-primitives'
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactElement } from 'react'
-import type { FleetDetail } from '../../shared/types'
-import { makeAgentHeads, type AgentHeads } from '../agentHeads'
+import {IconAgentPresetOutlineRegular, StateDot} from '@deepseek-ai/dsh-client-ui-primitives'
+import {useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactElement} from 'react'
+import type {FleetDetail} from '../../shared/types'
+import {makeAgentHeads, type AgentHeads} from '../agentHeads'
 import {
   AGENT_CARD_COMPACT_H,
   AGENT_CARD_H,
@@ -17,20 +17,20 @@ import {
   type AgentNode,
   type AgentSelfStats,
 } from '../agentTree'
-import { CATS } from '../categories'
-import { avatarLabelsOf, avatarNameOf, type CommsAgent, type CommsRole } from '../commsModel'
-import { billedTokensOf, displayCurrencyOf, formatCost, toCurrency, type CostCurrency } from '../cost'
-import { useFleetModel } from '../fleetModel'
-import { teammateNameOf, teamMemberOf, type FleetTeam, type FleetTeamMember } from '../fleetTeam'
-import { containHorizontalOverscroll } from '../overscroll'
-import { scrollIntoViewIfPossible, scrollToPos } from '../revealScroll'
-import { openSessionVia, type ClientCtx } from '../services'
-import type { ViewKit } from '../viewkit'
-import { AgentInspector } from './agentInspector'
-import { AgentAvatar } from './commsAgent'
-import { useElementSize, useScrollMetrics } from './useElementMetrics'
+import {CATS} from '../categories'
+import {avatarLabelsOf, avatarNameOf, type CommsAgent, type CommsRole} from '../commsModel'
+import {billedTokensOf, displayCurrencyOf, formatCost, toCurrency, type CostCurrency} from '../cost'
+import {useFleetModel} from '../fleetModel'
+import {teammateNameOf, teamMemberOf, type FleetTeam, type FleetTeamMember} from '../fleetTeam'
+import {containHorizontalOverscroll} from '../overscroll'
+import {scrollIntoViewIfPossible, scrollToPos} from '../revealScroll'
+import {openSessionVia, type ClientCtx} from '../services'
+import type {ViewKit} from '../viewkit'
+import {AgentInspector} from './agentInspector'
+import {AgentAvatar} from './commsAgent'
+import {useElementSize, useScrollMetrics} from './useElementMetrics'
 function memberStyle(hue: string): CSSProperties {
-  return { '--lc-member-hue': hue } as CSSProperties
+  return {'--lc-member-hue': hue} as CSSProperties
 }
 
 export interface AgentGraphProps {
@@ -64,14 +64,14 @@ function linkPath(x1: number, y1: number, x2: number, y2: number): string {
   return `M ${x1} ${y1} C ${x1} ${y1 + k}, ${x2} ${y2 - k}, ${x2} ${y2}`
 }
 
-function avatarIdentityOf(team: FleetTeam | null, node: AgentNode, t: ViewKit['t']): { name: string; role: CommsRole } {
+function avatarIdentityOf(team: FleetTeam | null, node: AgentNode, t: ViewKit['t']): {name: string; role: CommsRole} {
   const member = teamMemberOf(team, node.id)
   const role: CommsRole = member === null ? (node.isCurrent ? 'agent' : 'subagent') : member.role
-  return { name: avatarNameOf(member === null ? node.label : member.name, role, t), role }
+  return {name: avatarNameOf(member === null ? node.label : member.name, role, t), role}
 }
 
 export function makeAgentGraph(ctx: ClientCtx, kit: ViewKit, heads: AgentHeads = makeAgentHeads()): (props: AgentGraphProps) => ReactElement | null {
-  const { t, fmt, catLabel } = kit
+  const {t, fmt, catLabel} = kit
 
   function AgentGraph(props: AgentGraphProps): ReactElement | null {
     const sessionId = props.sessionId
@@ -111,24 +111,21 @@ export function makeAgentGraph(ctx: ClientCtx, kit: ViewKit, heads: AgentHeads =
     }, [])
 
     const layout = useMemo(() => (viewForest !== null ? layoutForest(viewForest, stageSize.width, props.compact === true) : null), [viewForest, props.compact, stageSize.width])
-    const avatarLabels = useMemo(
-      () => (viewForest === null ? null : avatarLabelsOf(viewForest.nodes.map(node => ({ id: node.id, name: avatarIdentityOf(team, node, t).name })))),
-      [viewForest, team, t],
-    )
+    const avatarLabels = useMemo(() => (viewForest === null ? null : avatarLabelsOf(viewForest.nodes.map(node => ({id: node.id, name: avatarIdentityOf(team, node, t).name})))), [viewForest, team, t])
     const cardHeight = props.compact === true ? AGENT_CARD_COMPACT_H : AGENT_CARD_H
     const seededHeight = !stageScroll.measured && viewForest !== null && viewForest.nodes.length > GRAPH_WINDOW_SEED ? STAGE_H : 0
     const viewportHeight = stageScroll.height > 0 ? stageScroll.height : seededHeight
-    const band = viewportHeight > 0 ? { from: stageScroll.scrollTop - GRAPH_OVERSCAN, to: stageScroll.scrollTop + viewportHeight + GRAPH_OVERSCAN } : null
+    const band = viewportHeight > 0 ? {from: stageScroll.scrollTop - GRAPH_OVERSCAN, to: stageScroll.scrollTop + viewportHeight + GRAPH_OVERSCAN} : null
     const graph = useMemo(() => {
       if (viewForest === null || layout === null) return null
       const points = new Map(layout.points.map(point => [point.id, point]))
       const nodes = new Map(viewForest.nodes.map(node => [node.id, node]))
-      const entries = viewForest.nodes.map(node => ({ node, hue: hueOf(node, team, members) }))
+      const entries = viewForest.nodes.map(node => ({node, hue: hueOf(node, team, members)}))
       const hues = new Map(entries.map(entry => [entry.node.id, entry.hue]))
       const visible =
         band === null
           ? entries
-          : entries.filter(({ node }) => {
+          : entries.filter(({node}) => {
               const point = points.get(node.id)
               return point !== undefined && point.y <= band.to && point.y + cardHeight >= band.from
             })
@@ -145,9 +142,9 @@ export function makeAgentGraph(ctx: ClientCtx, kit: ViewKit, heads: AgentHeads =
       if (heardFocus === null || graph === null) return
       const point = graph.points.get(heardFocus)
       const el = stageRef.current
-      if (point !== undefined && el !== null && (point.y < el.scrollTop || point.y + cardHeight > el.scrollTop + el.clientHeight)) scrollToPos(el, { top: Math.max(0, point.y - 24) })
+      if (point !== undefined && el !== null && (point.y < el.scrollTop || point.y + cardHeight > el.scrollTop + el.clientHeight)) scrollToPos(el, {top: Math.max(0, point.y - 24)})
       const card = stageRef.current?.querySelector<HTMLElement>(`[data-agent="${CSS.escape(heardFocus)}"]`) ?? null
-      scrollIntoViewIfPossible(card, { block: 'center', behavior: 'smooth' })
+      scrollIntoViewIfPossible(card, {block: 'center', behavior: 'smooth'})
     }, [cardHeight, graph, heardFocus])
 
     if (forest === null || viewForest === null || layout === null || graph === null) return null
@@ -231,10 +228,10 @@ export function makeAgentGraph(ctx: ClientCtx, kit: ViewKit, heads: AgentHeads =
         </div>
 
         <div className="lc-agents-chips">
-          <span className="lc-agents-chip">{t('agents.chip.count', { n: forest.nodes.length })}</span>
-          <span className={`lc-agents-chip${runningCount > 0 ? ' lc-agents-chip-on' : ''}`}>{t('agents.chip.running', { n: runningCount })}</span>
-          {totalTokens > 0 ? <span className="lc-agents-chip">{t('agents.chip.tokens', { n: fmt(totalTokens) })}</span> : null}
-          {team !== null ? <span className="lc-agents-chip lc-agents-chip-team">{t('fleet.teamChip', { m: team.members.length, n: team.tasks.length })}</span> : null}
+          <span className="lc-agents-chip">{t('agents.chip.count', {n: forest.nodes.length})}</span>
+          <span className={`lc-agents-chip${runningCount > 0 ? ' lc-agents-chip-on' : ''}`}>{t('agents.chip.running', {n: runningCount})}</span>
+          {totalTokens > 0 ? <span className="lc-agents-chip">{t('agents.chip.tokens', {n: fmt(totalTokens)})}</span> : null}
+          {team !== null ? <span className="lc-agents-chip lc-agents-chip-team">{t('fleet.teamChip', {m: team.members.length, n: team.tasks.length})}</span> : null}
           {overflowsStage ? (
             <button
               type="button"
@@ -252,7 +249,7 @@ export function makeAgentGraph(ctx: ClientCtx, kit: ViewKit, heads: AgentHeads =
         <div className="lc-agents-legend">
           {CATS.map(c => (
             <span key={c.key} className="lc-agents-legend-item">
-              <i style={{ background: c.color }} />
+              <i style={{background: c.color}} />
               {catLabel(c.key)}
             </span>
           ))}
@@ -269,7 +266,7 @@ export function makeAgentGraph(ctx: ClientCtx, kit: ViewKit, heads: AgentHeads =
         <div className="lc-agents-split">
           <div className="lc-agents-main">
             <div className={`lc-agents-stage${tallFamily ? ' lc-agents-stage-tall' : ''}${showAll ? ' lc-agents-stage-all' : ''}`} ref={stageRef}>
-              <div className={`lc-agents-canvas${lit !== null ? ' lc-agents-focus' : ''}`} style={{ width: layout.width, height: layout.height }}>
+              <div className={`lc-agents-canvas${lit !== null ? ' lc-agents-focus' : ''}`} style={{width: layout.width, height: layout.height}}>
                 <svg className="lc-agents-links" width={layout.width} height={layout.height} viewBox={`0 0 ${layout.width} ${layout.height}`}>
                   {graph.links.map(link => {
                     const d = linkPath(link.x1, link.y1, link.x2, link.y2)
@@ -286,7 +283,7 @@ export function makeAgentGraph(ctx: ClientCtx, kit: ViewKit, heads: AgentHeads =
                     )
                   })}
                 </svg>
-                {graph.visible.map(({ node, hue }, index) => {
+                {graph.visible.map(({node, hue}, index) => {
                   const point = graph.points.get(node.id)
                   if (point === undefined) return null
                   return (
@@ -308,7 +305,7 @@ export function makeAgentGraph(ctx: ClientCtx, kit: ViewKit, heads: AgentHeads =
                       onKeyOpen={keyOpen(node.id)}
                       currency={currency}
                       memberName={teammateNameOf(team, node)}
-                      avatar={{ id: node.id, ...avatarIdentityOf(team, node, t), self: node.isCurrent, hue, initials: avatarLabels?.get(node.id) }}
+                      avatar={{id: node.id, ...avatarIdentityOf(team, node, t), self: node.isCurrent, hue, initials: avatarLabels?.get(node.id)}}
                       t={t}
                       fmt={fmt}
                     />
@@ -333,7 +330,7 @@ export function makeAgentGraph(ctx: ClientCtx, kit: ViewKit, heads: AgentHeads =
   return AgentGraph
 }
 
-const nullDetail: { detail: FleetDetail | null } = { detail: null }
+const nullDetail: {detail: FleetDetail | null} = {detail: null}
 const noopPin = (): void => {}
 
 function fallbackLabel(byId: ReadonlyMap<string, AgentNode>): (id: string) => string {
@@ -363,7 +360,7 @@ interface CardProps {
 }
 
 function AgentCard(props: CardProps): ReactElement {
-  const { node, x, y, width } = props
+  const {node, x, y, width} = props
   const pct = node.head !== null ? node.head.pct : null
   const segs = node.head !== null ? barSegments(node.head.parts, pct, pressureColorOf(pct)) : []
   const consumed = node.billed !== null && node.billed > 0 ? node.billed : node.costUsage !== null ? billedTokensOf(node.costUsage) : null
@@ -375,7 +372,7 @@ function AgentCard(props: CardProps): ReactElement {
   if (cost !== null) metricBits.push(cost)
   const meta: string[] = []
   if (node.durationMs !== null) meta.push(fmtDurationCompact(node.durationMs))
-  if (node.requests > 0) meta.push(props.t('agents.steps', { n: node.requests }))
+  if (node.requests > 0) meta.push(props.t('agents.steps', {n: node.requests}))
   const selectable = props.onSelect !== undefined
   const cls = `lc-agent-card animate-lc-agent-in motion-reduce:animate-none${node.isCurrent ? ' lc-agent-self' : ''}${props.hovered ? ' lc-agent-hover' : ''}${props.on ? ' lc-agent-on' : ''}${
     props.dimmed ? ' lc-agent-dimmed' : ''
@@ -383,7 +380,7 @@ function AgentCard(props: CardProps): ReactElement {
   return (
     <div
       className={cls}
-      style={{ left: x - width / 2, top: y, width, ...memberStyle(props.hue), '--lc-i': Math.min(props.index, STAGGER_CAP) } as CSSProperties}
+      style={{left: x - width / 2, top: y, width, ...memberStyle(props.hue), '--lc-i': Math.min(props.index, STAGGER_CAP)} as CSSProperties}
       data-agent={node.id}
       role={selectable || !node.isCurrent ? 'button' : undefined}
       tabIndex={selectable || !node.isCurrent ? 0 : undefined}
@@ -429,7 +426,7 @@ function AgentCard(props: CardProps): ReactElement {
             <i
               key={seg.key}
               className="lc-agent-bar-seg animate-lc-stacked-in motion-reduce:animate-none"
-              style={{ width: `${seg.share * 100}%`, background: seg.color, '--lc-i': Math.min(i, STAGGER_CAP) } as CSSProperties}
+              style={{width: `${seg.share * 100}%`, background: seg.color, '--lc-i': Math.min(i, STAGGER_CAP)} as CSSProperties}
             />
           ))}
       </div>
@@ -437,7 +434,7 @@ function AgentCard(props: CardProps): ReactElement {
         <div className="lc-agent-meta">
           <span className="lc-agent-meta-text">{meta.join(' · ')}</span>
           {pct !== null ? (
-            <span className="lc-agent-pct" style={{ color: pressureColorOf(pct) }}>
+            <span className="lc-agent-pct" style={{color: pressureColorOf(pct)}}>
               {pct}%
             </span>
           ) : null}

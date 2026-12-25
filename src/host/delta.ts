@@ -1,17 +1,17 @@
-import type { Context } from '@deepseek-ai/cordis'
-import { assemble, type AssembleSource } from '../shared/assemble'
-import { contextDeltaOf, type ContextDelta } from '../shared/delta'
-import { incrementOf } from '../shared/increment'
-import type { ContextHeaders, HeaderRecord } from '../shared/types'
-import type { ColdReadGate } from './coldRead'
-import { createColdTimelineStates, type ColdTimelineStates } from './coldTimeline'
-import type { FoldBounds } from './config'
-import type { DetailChannelGate } from './detail'
-import { DetailShadow } from './detailShadow'
-import type { TimelineState } from './foldState'
-import { headerRecordsOf, type HeadersState } from './headers'
-import { mountPostRoute, failure, readBody, reply } from './postRoute'
-import { asRecord } from './record'
+import type {Context} from '@deepseek-ai/cordis'
+import {assemble, type AssembleSource} from '../shared/assemble'
+import {contextDeltaOf, type ContextDelta} from '../shared/delta'
+import {incrementOf} from '../shared/increment'
+import type {ContextHeaders, HeaderRecord} from '../shared/types'
+import type {ColdReadGate} from './coldRead'
+import {createColdTimelineStates, type ColdTimelineStates} from './coldTimeline'
+import type {FoldBounds} from './config'
+import type {DetailChannelGate} from './detail'
+import {DetailShadow} from './detailShadow'
+import type {TimelineState} from './foldState'
+import {headerRecordsOf, type HeadersState} from './headers'
+import {mountPostRoute, failure, readBody, reply} from './postRoute'
+import {asRecord} from './record'
 
 export const DELTA_ROUTE = '/api/dsh-context/delta'
 
@@ -29,10 +29,10 @@ function deltaOf(state: TimelineState, headers: readonly HeaderRecord[], request
   const source: AssembleSource = {
     nodes: state.surface,
     archive: state.archived,
-    ...(state.systems !== undefined ? { systems: state.systems } : {}),
-    ...(state.systemArchive !== undefined ? { systemArchive: state.systemArchive } : {}),
+    ...(state.systems !== undefined ? {systems: state.systems} : {}),
+    ...(state.systemArchive !== undefined ? {systemArchive: state.systemArchive} : {}),
   }
-  const contextHeaders: ContextHeaders = { headers: [...headers] }
+  const contextHeaders: ContextHeaders = {headers: [...headers]}
   const view = assemble(source, contextHeaders, request.seq)
   const base = request.baseSeq === null ? null : assemble(source, contextHeaders, request.baseSeq)
   const delta = contextDeltaOf(incrementOf(view, base), view)
@@ -54,7 +54,7 @@ export function watchDeltaChannel(
   resolve?: (name: string) => string | undefined,
   coldStates?: ColdTimelineStates,
 ): void {
-  const states = coldStates ?? createColdTimelineStates(ctx, bounds, { coldReads, resolve })
+  const states = coldStates ?? createColdTimelineStates(ctx, bounds, {coldReads, resolve})
   mountPostRoute({
     ctx,
     deps: ['connection', 'sessions'],
@@ -62,7 +62,7 @@ export function watchDeltaChannel(
     label: 'dsh-context: delta route',
     gate,
     handler: c => {
-      const sessions = c.get('sessions') as { get?(id: string): unknown } | undefined
+      const sessions = c.get('sessions') as {get?(id: string): unknown} | undefined
       const getSession = typeof sessions?.get === 'function' ? sessions.get.bind(sessions) : undefined
 
       return async (request: Request): Promise<Response> => {
@@ -79,14 +79,14 @@ export function watchDeltaChannel(
           const session = getSession?.(sessionId)
           if (session !== undefined && session !== null) {
             const state = await shadow.stateOf(sessionId)
-            if (state === null) return reply({ ok: true, value: null })
+            if (state === null) return reply({ok: true, value: null})
             const headers = headersOfState(gate.stateOf(session, 'contextHeaders'), resolve)
-            return reply({ ok: true, value: deltaOf(state, headers, { seq, baseSeq }) })
+            return reply({ok: true, value: deltaOf(state, headers, {seq, baseSeq})})
           }
 
-          const entry = await states.stateOf(sessionId, { trustedOnly: true })
-          if (entry === null) return reply({ ok: true, value: null })
-          return reply({ ok: true, value: deltaOf(entry.state, entry.headers, { seq, baseSeq }) })
+          const entry = await states.stateOf(sessionId, {trustedOnly: true})
+          if (entry === null) return reply({ok: true, value: null})
+          return reply({ok: true, value: deltaOf(entry.state, entry.headers, {seq, baseSeq})})
         } catch (error: unknown) {
           return failure('gateway/internal', error instanceof Error ? error.message : String(error))
         }

@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict'
-import { readFile } from 'node:fs/promises'
-import { describe, test } from 'vitest'
-import { attachmentExtension, attachmentOf, attachmentsIn, isImageName, leafNameOf } from '../../src/shared/attachment'
-import { dayKeyOf, endOfDayKey, monthGridOf, shiftDayKey, shiftMonthKey, startOfDayKey, startOfRecentRange, sundayOfWeek, weekdayOf } from '../../src/shared/days'
-import { amountOf, asPlainObject, asRecord, stringOf } from '../../src/shared/decode'
-import { estimateSystemContent, estimateSystemTokens } from '../../src/shared/estimate'
-import { estimateFileTokens } from '../../src/shared/fileTokens'
-import { estimateImageTokens } from '../../src/shared/imageTokens'
-import { RECOM_REPOSITORY_ROOT, recomOf, recomsOfPayload } from '../../src/shared/recoms'
-import { meetsBaseline, parseVersion } from '../../src/shared/version'
+import {readFile} from 'node:fs/promises'
+import {describe, test} from 'vitest'
+import {attachmentExtension, attachmentOf, attachmentsIn, isImageName, leafNameOf} from '../../src/shared/attachment'
+import {dayKeyOf, endOfDayKey, monthGridOf, shiftDayKey, shiftMonthKey, startOfDayKey, startOfRecentRange, sundayOfWeek, weekdayOf} from '../../src/shared/days'
+import {amountOf, asPlainObject, asRecord, stringOf} from '../../src/shared/decode'
+import {estimateSystemContent, estimateSystemTokens} from '../../src/shared/estimate'
+import {estimateFileTokens} from '../../src/shared/fileTokens'
+import {estimateImageTokens} from '../../src/shared/imageTokens'
+import {RECOM_REPOSITORY_ROOT, recomOf, recomsOfPayload} from '../../src/shared/recoms'
+import {meetsBaseline, parseVersion} from '../../src/shared/version'
 
 describe('attachment', () => {
   describe('attachmentExtension', () => {
@@ -51,45 +51,40 @@ describe('attachment', () => {
       assert.equal(attachmentOf('image'), null)
       assert.equal(attachmentOf(42), null)
       assert.equal(attachmentOf({}), null)
-      assert.equal(attachmentOf({ type: 'text', attachment: { attachmentId: 'a' } }), null)
-      assert.equal(attachmentOf({ kind: 'mystery', attachment: { attachmentId: 'a' } }), null)
-      assert.equal(attachmentOf({ type: 'image' }), null)
-      assert.equal(attachmentOf({ type: 'image', attachment: null }), null)
-      assert.equal(attachmentOf({ type: 'image', attachment: 'x' }), null)
-      assert.equal(attachmentOf({ type: 'file', attachment: {} }), null)
-      assert.equal(attachmentOf({ type: 'file', attachment: { attachmentId: '' } }), null)
-      assert.equal(attachmentOf({ type: 'file', attachment: { attachmentId: 42 } }), null)
+      assert.equal(attachmentOf({type: 'text', attachment: {attachmentId: 'a'}}), null)
+      assert.equal(attachmentOf({kind: 'mystery', attachment: {attachmentId: 'a'}}), null)
+      assert.equal(attachmentOf({type: 'image'}), null)
+      assert.equal(attachmentOf({type: 'image', attachment: null}), null)
+      assert.equal(attachmentOf({type: 'image', attachment: 'x'}), null)
+      assert.equal(attachmentOf({type: 'file', attachment: {}}), null)
+      assert.equal(attachmentOf({type: 'file', attachment: {attachmentId: ''}}), null)
+      assert.equal(attachmentOf({type: 'file', attachment: {attachmentId: 42}}), null)
     })
 
     test('a verbatim file keeps the name and size the log carries', () => {
-      assert.deepEqual(attachmentOf({ type: 'file', attachment: { attachmentId: 'sha256:x', name: 'notes.md', bytes: 47320 } }), {
-        kind: 'file',
-        attachmentId: 'sha256:x',
-        name: 'notes.md',
-        bytes: 47320,
-      })
-      assert.deepEqual(attachmentOf({ kind: 'file', attachment: { attachmentId: 'sha256:x' } }), { kind: 'file', attachmentId: 'sha256:x' })
-      assert.deepEqual(attachmentOf({ type: 'file', attachment: { attachmentId: 'sha256:x', name: '', bytes: -1 } }), { kind: 'file', attachmentId: 'sha256:x' })
+      assert.deepEqual(attachmentOf({type: 'file', attachment: {attachmentId: 'sha256:x', name: 'notes.md', bytes: 47320}}), {kind: 'file', attachmentId: 'sha256:x', name: 'notes.md', bytes: 47320})
+      assert.deepEqual(attachmentOf({kind: 'file', attachment: {attachmentId: 'sha256:x'}}), {kind: 'file', attachmentId: 'sha256:x'})
+      assert.deepEqual(attachmentOf({type: 'file', attachment: {attachmentId: 'sha256:x', name: '', bytes: -1}}), {kind: 'file', attachmentId: 'sha256:x'})
     })
 
     test('an image passes every proven fact and drops the hostile ones', () => {
       assert.deepEqual(
         attachmentOf({
           type: 'image',
-          attachment: { attachmentId: 'sha256:i', mediaType: 'image/jpeg', name: 'result-image-1.jpg', bytes: 146227, width: 1568, height: 1350, originalDimensions: { width: 3462, height: 1211 } },
+          attachment: {attachmentId: 'sha256:i', mediaType: 'image/jpeg', name: 'result-image-1.jpg', bytes: 146227, width: 1568, height: 1350, originalDimensions: {width: 3462, height: 1211}},
         }),
-        { kind: 'image', attachmentId: 'sha256:i', name: 'result-image-1.jpg', mediaType: 'image/jpeg', bytes: 146227, width: 1568, height: 1350, originalDimensions: { width: 3462, height: 1211 } },
+        {kind: 'image', attachmentId: 'sha256:i', name: 'result-image-1.jpg', mediaType: 'image/jpeg', bytes: 146227, width: 1568, height: 1350, originalDimensions: {width: 3462, height: 1211}},
       )
-      assert.deepEqual(attachmentOf({ kind: 'image', attachment: { attachmentId: 'sha256:i', mediaType: '', name: '', bytes: '500', width: NaN, height: 0, originalDimensions: 'big' } }), {
+      assert.deepEqual(attachmentOf({kind: 'image', attachment: {attachmentId: 'sha256:i', mediaType: '', name: '', bytes: '500', width: NaN, height: 0, originalDimensions: 'big'}}), {
         kind: 'image',
         attachmentId: 'sha256:i',
       })
-      assert.deepEqual(attachmentOf({ type: 'image', attachment: { attachmentId: 'sha256:i', originalDimensions: null } }), { kind: 'image', attachmentId: 'sha256:i' })
-      assert.deepEqual(attachmentOf({ type: 'image', attachment: { attachmentId: 'sha256:i', originalDimensions: { width: 0, height: 10 } } }), { kind: 'image', attachmentId: 'sha256:i' })
-      assert.deepEqual(attachmentOf({ type: 'image', attachment: { attachmentId: 'sha256:i', originalDimensions: { width: 4000, height: 3000 } } }), {
+      assert.deepEqual(attachmentOf({type: 'image', attachment: {attachmentId: 'sha256:i', originalDimensions: null}}), {kind: 'image', attachmentId: 'sha256:i'})
+      assert.deepEqual(attachmentOf({type: 'image', attachment: {attachmentId: 'sha256:i', originalDimensions: {width: 0, height: 10}}}), {kind: 'image', attachmentId: 'sha256:i'})
+      assert.deepEqual(attachmentOf({type: 'image', attachment: {attachmentId: 'sha256:i', originalDimensions: {width: 4000, height: 3000}}}), {
         kind: 'image',
         attachmentId: 'sha256:i',
-        originalDimensions: { width: 4000, height: 3000 },
+        originalDimensions: {width: 4000, height: 3000},
       })
     })
   })
@@ -97,16 +92,16 @@ describe('attachment', () => {
   describe('attachmentsIn', () => {
     test('keeps the message order and drops everything else; a non-array content has none', () => {
       const content = [
-        { type: 'file', attachment: { attachmentId: 'f1', name: 'a.svg', bytes: 2627 } },
-        { type: 'text', text: 'hello' },
-        { type: 'image', attachment: { attachmentId: 'i1', width: 10, height: 10 } },
+        {type: 'file', attachment: {attachmentId: 'f1', name: 'a.svg', bytes: 2627}},
+        {type: 'text', text: 'hello'},
+        {type: 'image', attachment: {attachmentId: 'i1', width: 10, height: 10}},
         null,
         'plain',
-        { type: 'file' },
+        {type: 'file'},
       ]
       assert.deepEqual(attachmentsIn(content), [
-        { kind: 'file', attachmentId: 'f1', name: 'a.svg', bytes: 2627 },
-        { kind: 'image', attachmentId: 'i1', width: 10, height: 10 },
+        {kind: 'file', attachmentId: 'f1', name: 'a.svg', bytes: 2627},
+        {kind: 'image', attachmentId: 'i1', width: 10, height: 10},
       ])
       assert.deepEqual(attachmentsIn(undefined), [])
       assert.deepEqual(attachmentsIn('content'), [])
@@ -251,7 +246,7 @@ describe('days', () => {
 describe('decode', () => {
   describe('asRecord', () => {
     test('keeps any object, arrays included; every non-object is null', () => {
-      const value = { a: 1 }
+      const value = {a: 1}
       assert.equal(asRecord(value), value)
       const list: unknown[] = [1, 2]
       assert.equal(asRecord(list), list, 'the client-side guard keeps arrays for callers that read own fields')
@@ -265,7 +260,7 @@ describe('decode', () => {
 
   describe('asPlainObject', () => {
     test('rejects arrays and every non-object; a plain object passes through', () => {
-      const value = { a: 1 }
+      const value = {a: 1}
       assert.equal(asPlainObject(value), value)
       for (const rejected of [null, undefined, 'text', 42, true, [1, 2]]) assert.equal(asPlainObject(rejected), null)
       assert.equal(
@@ -312,17 +307,17 @@ describe('estimate', () => {
       assert.equal(estimateSystemTokens(null), 0)
       assert.equal(estimateSystemTokens(''), 0)
       assert.equal(estimateSystemTokens(42), 0)
-      assert.equal(estimateSystemTokens({ text: 'x' }), 0)
+      assert.equal(estimateSystemTokens({text: 'x'}), 0)
     })
   })
 
   describe('estimateSystemContent', () => {
     test('prices every text block with no per-block overhead; no content prices 0', () => {
-      assert.equal(estimateSystemContent([{ type: 'text', text: 'abcdefgh' }]), 2 + 4)
+      assert.equal(estimateSystemContent([{type: 'text', text: 'abcdefgh'}]), 2 + 4)
       assert.equal(
         estimateSystemContent([
-          { type: 'text', text: 'abcd' },
-          { type: 'text', text: 'efgh' },
+          {type: 'text', text: 'abcd'},
+          {type: 'text', text: 'efgh'},
         ]),
         3 + 4,
         'blocks are joined by a blank line before the density divide, exactly like the harness estimator',
@@ -335,27 +330,27 @@ describe('estimate', () => {
     test('trims each text block and prices an all-blank prompt as zero', () => {
       assert.equal(
         estimateSystemContent([
-          { type: 'text', text: '  alpha  ' },
-          { type: 'text', text: '\nbeta\n' },
+          {type: 'text', text: '  alpha  '},
+          {type: 'text', text: '\nbeta\n'},
         ]),
         Math.ceil('alpha\n\nbeta'.length / 4) + 4,
       )
       assert.equal(
         estimateSystemContent([
-          { type: 'text', text: '   ' },
-          { type: 'text', text: '\n' },
+          {type: 'text', text: '   '},
+          {type: 'text', text: '\n'},
         ]),
         0,
       )
     })
 
     test('a non-text element falls back to its JSON length; hostile elements degrade instead of throwing', () => {
-      const block = { type: 'image', attachment: { width: 1, height: 1 } }
+      const block = {type: 'image', attachment: {width: 1, height: 1}}
       assert.equal(estimateSystemContent([block]), Math.ceil(JSON.stringify(block).length / 4) + 4)
       assert.equal(estimateSystemContent([7]), Math.ceil('7'.length / 4) + 4)
       assert.equal(estimateSystemContent([undefined]), 0, 'an unpriced element adds nothing')
-      assert.equal(estimateSystemContent([{ type: 'text', text: 42 }]), Math.ceil('{"type":"text","text":42}'.length / 4) + 4)
-      const cyclic: Record<string, unknown> = { type: 'weird' }
+      assert.equal(estimateSystemContent([{type: 'text', text: 42}]), Math.ceil('{"type":"text","text":42}'.length / 4) + 4)
+      const cyclic: Record<string, unknown> = {type: 'weird'}
       cyclic.self = cyclic
       assert.equal(estimateSystemContent([cyclic]), 0, 'an unserializable element adds nothing')
     })
@@ -365,8 +360,8 @@ describe('estimate', () => {
 describe('fileTokens', () => {
   const DIGEST = 'sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef'
 
-  function file(over: { name?: string; bytes?: number; attachmentId?: string } = {}) {
-    return { attachmentId: DIGEST, name: 'notes.md', bytes: 120, ...over }
+  function file(over: {name?: string; bytes?: number; attachmentId?: string} = {}) {
+    return {attachmentId: DIGEST, name: 'notes.md', bytes: 120, ...over}
   }
 
   describe('estimateFileTokens', () => {
@@ -376,13 +371,13 @@ describe('fileTokens', () => {
         ' environment cannot access a readable path. Report that limitation if its contents are needed;' +
         ' do not claim to have read it.]'
       assert.equal(estimateFileTokens(file()), Math.ceil(handle.length / 4) + 4)
-      assert.equal(estimateFileTokens(file({ bytes: 778_285 })), 58, 'only the name and digest prefix reach the handle')
-      assert.equal(estimateFileTokens(file({ attachmentId: `sha256:${'f'.repeat(64)}` })), 57)
+      assert.equal(estimateFileTokens(file({bytes: 778_285})), 58, 'only the name and digest prefix reach the handle')
+      assert.equal(estimateFileTokens(file({attachmentId: `sha256:${'f'.repeat(64)}`})), 57)
     })
 
     test('a name or a byte size the log does not prove prices nothing', () => {
-      assert.equal(estimateFileTokens(file({ name: undefined })), null)
-      assert.equal(estimateFileTokens(file({ bytes: undefined })), null)
+      assert.equal(estimateFileTokens(file({name: undefined})), null)
+      assert.equal(estimateFileTokens(file({bytes: undefined})), null)
     })
   })
 })
@@ -472,9 +467,9 @@ describe('recoms', () => {
       name: 'Example',
       url: 'https://example.com',
       icon: 'docs/recoms/deepseek.svg',
-      slogan: { en: 'Slogan', zh: '标语' },
-      promotion: { en: 'Promo', zh: '推广' },
-      tooltip: { en: 'Tip', zh: '说明' },
+      slogan: {en: 'Slogan', zh: '标语'},
+      promotion: {en: 'Promo', zh: '推广'},
+      tooltip: {en: 'Tip', zh: '说明'},
       ...over,
     }
   }
@@ -482,7 +477,7 @@ describe('recoms', () => {
   describe('recom payload', () => {
     test('the repository data parses without dropping any sponsor entry', async () => {
       const source = await readFile(new URL('../../data/recoms.json', import.meta.url), 'utf8')
-      const payload = JSON.parse(source) as { id: string }[]
+      const payload = JSON.parse(source) as {id: string}[]
       const rows = recomsOfPayload(payload)
       assert.deepEqual(
         rows.map(row => row.id),
@@ -492,8 +487,8 @@ describe('recoms', () => {
 
     test('relative icons resolve against the repository root and absolute links keep their form', () => {
       assert.equal(recomOf(entry())?.icon, `${RECOM_REPOSITORY_ROOT}docs/recoms/deepseek.svg`)
-      assert.equal(recomOf(entry({ icon: 'https://simpleicons.org/icons/deepseek.svg' }))?.icon, 'https://simpleicons.org/icons/deepseek.svg')
-      assert.equal(recomOf(entry({ url: 'https://example.com/' }))?.url, 'https://example.com/')
+      assert.equal(recomOf(entry({icon: 'https://simpleicons.org/icons/deepseek.svg'}))?.icon, 'https://simpleicons.org/icons/deepseek.svg')
+      assert.equal(recomOf(entry({url: 'https://example.com/'}))?.url, 'https://example.com/')
     })
 
     test('non-list payloads and invalid entries are rejected without sacrificing valid siblings', () => {
@@ -509,32 +504,32 @@ describe('recoms', () => {
       const rows = recomsOfPayload([null, 'bad', hostile, entry()])
       assert.equal(rows.length, 1)
       assert.equal(rows[0]?.id, 'example')
-      assert.equal(recomsOfPayload([entry({ id: '' })]).length, 0)
+      assert.equal(recomsOfPayload([entry({id: ''})]).length, 0)
     })
 
     test('identity, link, icon, and localized text guards reject every malformed shape', () => {
       for (const value of [null, [], 'row']) assert.equal(recomOf(value), null)
       const invalid: unknown[] = [
-        entry({ id: 7 }),
-        entry({ id: ' ' }),
-        entry({ name: 7 }),
-        entry({ name: '' }),
-        entry({ url: 7 }),
-        entry({ url: 'not a url' }),
-        entry({ url: 'http://example.com' }),
-        entry({ icon: 7 }),
-        entry({ icon: '' }),
-        entry({ icon: 'http://[' }),
-        entry({ icon: 'http://evil.test/icon.svg' }),
-        entry({ icon: 'data:image/svg+xml,x' }),
-        entry({ slogan: null }),
-        entry({ slogan: [] }),
-        entry({ slogan: { en: 7, zh: '标语' } }),
-        entry({ slogan: { en: '', zh: '标语' } }),
-        entry({ slogan: { en: 'Slogan', zh: 7 } }),
-        entry({ slogan: { en: 'Slogan', zh: ' ' } }),
-        entry({ promotion: { en: '', zh: '推广' } }),
-        entry({ tooltip: { en: 'Tip', zh: '' } }),
+        entry({id: 7}),
+        entry({id: ' '}),
+        entry({name: 7}),
+        entry({name: ''}),
+        entry({url: 7}),
+        entry({url: 'not a url'}),
+        entry({url: 'http://example.com'}),
+        entry({icon: 7}),
+        entry({icon: ''}),
+        entry({icon: 'http://['}),
+        entry({icon: 'http://evil.test/icon.svg'}),
+        entry({icon: 'data:image/svg+xml,x'}),
+        entry({slogan: null}),
+        entry({slogan: []}),
+        entry({slogan: {en: 7, zh: '标语'}}),
+        entry({slogan: {en: '', zh: '标语'}}),
+        entry({slogan: {en: 'Slogan', zh: 7}}),
+        entry({slogan: {en: 'Slogan', zh: ' '}}),
+        entry({promotion: {en: '', zh: '推广'}}),
+        entry({tooltip: {en: 'Tip', zh: ''}}),
       ]
       for (const value of invalid) assert.equal(recomOf(value), null)
     })
@@ -544,12 +539,12 @@ describe('recoms', () => {
 describe('version', () => {
   describe('parseVersion', () => {
     test('parses plain releases, channels, serials, v-prefixes and build metadata', () => {
-      assert.deepEqual(parseVersion('0.1.2-rc.1'), { major: 0, minor: 1, patch: 2, rank: 3, serial: 1 })
-      assert.deepEqual(parseVersion('1.2.3'), { major: 1, minor: 2, patch: 3, rank: 4, serial: 0 })
-      assert.deepEqual(parseVersion('v2.0.0-alpha'), { major: 2, minor: 0, patch: 0, rank: 1, serial: 0 })
-      assert.deepEqual(parseVersion('0.1.2-beta.3'), { major: 0, minor: 1, patch: 2, rank: 2, serial: 3 })
-      assert.deepEqual(parseVersion(' 0.1.2-RC.2 '), { major: 0, minor: 1, patch: 2, rank: 3, serial: 2 })
-      assert.deepEqual(parseVersion('1.0.0+build.5'), { major: 1, minor: 0, patch: 0, rank: 4, serial: 0 })
+      assert.deepEqual(parseVersion('0.1.2-rc.1'), {major: 0, minor: 1, patch: 2, rank: 3, serial: 1})
+      assert.deepEqual(parseVersion('1.2.3'), {major: 1, minor: 2, patch: 3, rank: 4, serial: 0})
+      assert.deepEqual(parseVersion('v2.0.0-alpha'), {major: 2, minor: 0, patch: 0, rank: 1, serial: 0})
+      assert.deepEqual(parseVersion('0.1.2-beta.3'), {major: 0, minor: 1, patch: 2, rank: 2, serial: 3})
+      assert.deepEqual(parseVersion(' 0.1.2-RC.2 '), {major: 0, minor: 1, patch: 2, rank: 3, serial: 2})
+      assert.deepEqual(parseVersion('1.0.0+build.5'), {major: 1, minor: 0, patch: 0, rank: 4, serial: 0})
     })
 
     test('rejects non-semver strings', () => {

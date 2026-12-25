@@ -8,11 +8,11 @@ export function canonicalPtcEventType(type: string): string {
   return type
 }
 
-export function ptcRootCallIdOf(data: { rootCallId?: unknown; parentCallId?: unknown } | null | undefined): string | undefined {
+export function ptcRootCallIdOf(data: {rootCallId?: unknown; parentCallId?: unknown} | null | undefined): string | undefined {
   return nonEmptyStringOf(data?.rootCallId) ?? nonEmptyStringOf(data?.parentCallId)
 }
 
-export function ptcSubCallIdOf(data: { subCallId?: unknown } | null | undefined): string | undefined {
+export function ptcSubCallIdOf(data: {subCallId?: unknown} | null | undefined): string | undefined {
   return nonEmptyStringOf(data?.subCallId)
 }
 

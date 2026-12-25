@@ -1,6 +1,6 @@
 import z from '@deepseek-ai/schemastery'
-import { RECENT_STEP_ROWS } from '../shared/panel'
-import type { PluginSettings } from '../shared/types'
+import {RECENT_STEP_ROWS} from '../shared/panel'
+import type {PluginSettings} from '../shared/types'
 
 export const DEFAULT_BOUNDS = {
   maxRequestSteps: 1500,
@@ -14,13 +14,13 @@ export const DEFAULT_BOUNDS = {
   maxCommandChars: 4096,
 }
 
-export type FoldBounds = typeof DEFAULT_BOUNDS & { headOnly?: boolean }
+export type FoldBounds = typeof DEFAULT_BOUNDS & {headOnly?: boolean}
 
 export type Config = Partial<FoldBounds> & Partial<PluginSettings>
 
 export const HISTORY_LIMIT = Number.MAX_SAFE_INTEGER
 
-export { RECENT_STEP_ROWS }
+export {RECENT_STEP_ROWS}
 
 export const RECENT_EVENT_ROWS = 2_048
 
@@ -53,7 +53,7 @@ export function historyBounds(bounds: FoldBounds): FoldBounds {
 }
 
 export function volatileField<S extends z>(field: S): S {
-  const volatile = (field as unknown as { volatile?: () => S }).volatile
+  const volatile = (field as unknown as {volatile?: () => S}).volatile
   return typeof volatile === 'function' ? volatile.call(field) : field
 }
 

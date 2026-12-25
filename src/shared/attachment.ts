@@ -8,7 +8,7 @@ export interface AttachmentRef {
   mediaType?: string
   width?: number
   height?: number
-  originalDimensions?: { width: number; height: number }
+  originalDimensions?: {width: number; height: number}
 }
 
 const EXTENSION_IMAGE: ReadonlySet<string> = new Set(['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp', 'ico', 'svg'])
@@ -31,17 +31,17 @@ function numOf(value: unknown): number | undefined {
   return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : undefined
 }
 
-function dimensionsOf(value: unknown): { width: number; height: number } | undefined {
+function dimensionsOf(value: unknown): {width: number; height: number} | undefined {
   if (value === null || typeof value !== 'object') return undefined
   const dims = value as Record<string, unknown>
   const width = numOf(dims.width)
   const height = numOf(dims.height)
-  return width !== undefined && height !== undefined ? { width, height } : undefined
+  return width !== undefined && height !== undefined ? {width, height} : undefined
 }
 
 export function attachmentOf(block: unknown): AttachmentRef | null {
   if (block === null || typeof block !== 'object') return null
-  const b = block as { type?: unknown; kind?: unknown; attachment?: unknown }
+  const b = block as {type?: unknown; kind?: unknown; attachment?: unknown}
   const spelling = typeof b.type === 'string' ? b.type : b.kind
   if (spelling !== 'image' && spelling !== 'file') return null
   if (b.attachment === null || typeof b.attachment !== 'object') return null
@@ -50,7 +50,7 @@ export function attachmentOf(block: unknown): AttachmentRef | null {
   const name = typeof a.name === 'string' && a.name !== '' ? a.name : undefined
   const bytes = numOf(a.bytes)
   if (spelling === 'file') {
-    return { kind: 'file', attachmentId: a.attachmentId, ...(name !== undefined ? { name } : {}), ...(bytes !== undefined ? { bytes } : {}) }
+    return {kind: 'file', attachmentId: a.attachmentId, ...(name !== undefined ? {name} : {}), ...(bytes !== undefined ? {bytes} : {})}
   }
   const origDims = dimensionsOf(a.originalDimensions)
   const width = numOf(a.width)
@@ -59,12 +59,12 @@ export function attachmentOf(block: unknown): AttachmentRef | null {
   return {
     kind: 'image',
     attachmentId: a.attachmentId,
-    ...(name !== undefined ? { name } : {}),
-    ...(mediaType !== undefined ? { mediaType } : {}),
-    ...(bytes !== undefined ? { bytes } : {}),
-    ...(width !== undefined ? { width } : {}),
-    ...(height !== undefined ? { height } : {}),
-    ...(origDims !== undefined ? { originalDimensions: origDims } : {}),
+    ...(name !== undefined ? {name} : {}),
+    ...(mediaType !== undefined ? {mediaType} : {}),
+    ...(bytes !== undefined ? {bytes} : {}),
+    ...(width !== undefined ? {width} : {}),
+    ...(height !== undefined ? {height} : {}),
+    ...(origDims !== undefined ? {originalDimensions: origDims} : {}),
   }
 }
 

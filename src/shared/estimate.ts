@@ -15,7 +15,7 @@ export function estimateSystemContent(blocks: unknown): number {
   if (!Array.isArray(blocks)) return 0
   let characters = 0
   for (const block of blocks) {
-    const text = block !== null && typeof block === 'object' && (block as { type?: unknown }).type === 'text' ? (block as { text?: unknown }).text : undefined
+    const text = block !== null && typeof block === 'object' && (block as {type?: unknown}).type === 'text' ? (block as {text?: unknown}).text : undefined
     const measured = typeof text === 'string' ? text.trim().length : jsonLengthOf(block)
     if (measured === undefined || measured === 0) continue
     if (characters > 0) characters += 2

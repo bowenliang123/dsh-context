@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 import assert from 'node:assert/strict'
-import { act, createElement as h } from 'react'
-import { describe, test, afterAll, beforeAll, vi } from 'vitest'
-import { makeFileCard } from '../../../src/client/components/fileCard'
-import { type FileActivity, type FileEntry, type FileOp } from '../../../src/client/fileActivity'
-import { createContextSettings } from '../../../src/client/settings'
+import {act, createElement as h} from 'react'
+import {describe, test, afterAll, beforeAll, vi} from 'vitest'
+import {makeFileCard} from '../../../src/client/components/fileCard'
+import {type FileActivity, type FileEntry, type FileOp} from '../../../src/client/fileActivity'
+import {createContextSettings} from '../../../src/client/settings'
 import {
   ControlledResizeObserver,
   makeKit,
@@ -21,7 +21,7 @@ import {
   textOfElement,
   assertElementAttribute,
 } from '../helpers/kit'
-import { restoreLayout, stubClientSizes } from '../helpers/layout'
+import {restoreLayout, stubClientSizes} from '../helpers/layout'
 
 describe('fileCardWindow', () => {
   const kit = makeKit()
@@ -32,7 +32,7 @@ describe('fileCardWindow', () => {
   const T0 = 1700000000000
 
   beforeAll(() => {
-    stubClientSizes({ 'lc-fa-list': { width: 500, height: LIST_HEIGHT } })
+    stubClientSizes({'lc-fa-list': {width: 500, height: LIST_HEIGHT}})
   })
 
   afterAll(() => {
@@ -41,18 +41,18 @@ describe('fileCardWindow', () => {
   })
 
   function entry(index: number): FileEntry {
-    const op: FileOp = { seq: index, kind: 'read', tool: 'read', time: T0 + index, err: false, added: 0, removed: 0, path: '' }
-    return { path: `/src/file-${String(index).padStart(3, '0')}.ts`, form: 'text', reads: 1, writes: 0, searches: 0, added: 0, removed: 0, ops: [op] }
+    const op: FileOp = {seq: index, kind: 'read', tool: 'read', time: T0 + index, err: false, added: 0, removed: 0, path: ''}
+    return {path: `/src/file-${String(index).padStart(3, '0')}.ts`, form: 'text', reads: 1, writes: 0, searches: 0, added: 0, removed: 0, ops: [op]}
   }
 
   function activityOf(count: number): FileActivity {
     return {
-      entries: Array.from({ length: count }, (_, i) => entry(i)),
-      totals: { read: { files: count, ops: count }, write: { files: 0, ops: 0 }, search: { files: 0, ops: 0 }, image: { files: 0, ops: 0 }, added: 0, removed: 0 },
+      entries: Array.from({length: count}, (_, i) => entry(i)),
+      totals: {read: {files: count, ops: count}, write: {files: 0, ops: 0}, search: {files: 0, ops: 0}, image: {files: 0, ops: 0}, added: 0, removed: 0},
     }
   }
 
-  const props = { activity: activityOf(60), state: 'ready' as const, onRetry: undefined }
+  const props = {activity: activityOf(60), state: 'ready' as const, onRetry: undefined}
 
   async function measureRows(height = MEASURED): Promise<void> {
     const observer = ControlledResizeObserver.rowObserver(target => target.classList.contains('lc-fa-slot'))
@@ -164,22 +164,13 @@ describe('fileCardWindow', () => {
     test('entries without operations still sort and window without a pitch source', async () => {
       const bare: FileActivity = {
         entries: [
-          { path: '/src/a.ts', form: 'text', reads: 0, writes: 0, searches: 0, added: 0, removed: 0, ops: [] },
-          { path: '/src/b.ts', form: 'text', reads: 0, writes: 0, searches: 0, added: 0, removed: 0, ops: [] },
-          {
-            path: '/src/c.ts',
-            form: 'text',
-            reads: 1,
-            writes: 0,
-            searches: 0,
-            added: 0,
-            removed: 0,
-            ops: [{ seq: 5, kind: 'read', tool: 'read', time: T0, err: false, added: 0, removed: 0, path: '' }],
-          },
+          {path: '/src/a.ts', form: 'text', reads: 0, writes: 0, searches: 0, added: 0, removed: 0, ops: []},
+          {path: '/src/b.ts', form: 'text', reads: 0, writes: 0, searches: 0, added: 0, removed: 0, ops: []},
+          {path: '/src/c.ts', form: 'text', reads: 1, writes: 0, searches: 0, added: 0, removed: 0, ops: [{seq: 5, kind: 'read', tool: 'read', time: T0, err: false, added: 0, removed: 0, path: ''}]},
         ],
-        totals: { read: { files: 0, ops: 0 }, write: { files: 0, ops: 0 }, search: { files: 0, ops: 0 }, image: { files: 0, ops: 0 }, added: 0, removed: 0 },
+        totals: {read: {files: 0, ops: 0}, write: {files: 0, ops: 0}, search: {files: 0, ops: 0}, image: {files: 0, ops: 0}, added: 0, removed: 0},
       }
-      const m = await mount(h(FileCard, { activity: bare, state: 'ready' as const }))
+      const m = await mount(h(FileCard, {activity: bare, state: 'ready' as const}))
       try {
         const latest = queryAll(m.container, '.lc-fa-sort .lc-gran-btn').find(button => text(button) === kit.t('files.sort.latest'))
         assert.ok(latest !== undefined)
@@ -192,15 +183,15 @@ describe('fileCardWindow', () => {
     })
 
     test('a narrow pane and a filtered model keep the DOM bounded while counts still come from the full model', async () => {
-      stubClientSizes({ 'lc-fa-list': { width: 300, height: LIST_HEIGHT } })
+      stubClientSizes({'lc-fa-list': {width: 300, height: LIST_HEIGHT}})
       try {
-        const m = await mount(h(FileCard, { activity: activityOf(200), state: 'ready' as const }))
+        const m = await mount(h(FileCard, {activity: activityOf(200), state: 'ready' as const}))
         const rendered = queryAll(m.container, '.lc-fa-slot').length
         assert.ok(rendered < 200, `narrow pane bounded (${rendered})`)
         assert.ok(textOfElement(m.container, '.lc-fa-meta').includes('200 files'), 'the header counts the full model')
         await m.unmount()
       } finally {
-        stubClientSizes({ 'lc-fa-list': { width: 500, height: LIST_HEIGHT } })
+        stubClientSizes({'lc-fa-list': {width: 500, height: LIST_HEIGHT}})
       }
     })
 
@@ -223,18 +214,18 @@ describe('fileCardWindow', () => {
         assert.equal(roving.length, 1, 'one tab stop for the row enumeration')
         await act(async () => {
           roving[0].focus()
-          roving[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true, cancelable: true }))
+          roving[0].dispatchEvent(new KeyboardEvent('keydown', {key: 'End', bubbles: true, cancelable: true}))
         })
         await until(() => activeRowTitle() === '/src/file-059.ts', 'End reaches and focuses the oldest row')
         const tabStops = queryAll(m.container, '.lc-fa-toggle').filter(toggle => toggle.tabIndex === 0)
         assert.equal(tabStops.length, 1, 'a single tab stop follows the active row')
         await act(async () => {
-          document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true, cancelable: true }))
+          document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', {key: 'Home', bubbles: true, cancelable: true}))
         })
         await until(() => activeRowTitle() === '/src/file-000.ts', 'Home returns focus to the first row')
         await settle(10)
         await act(async () => {
-          document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }))
+          document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', {key: 'ArrowDown', bubbles: true, cancelable: true}))
         })
         await until(() => activeRowTitle() === '/src/file-001.ts', 'ArrowDown moves one row')
         const action = query(m.container, '.lc-fa-file')

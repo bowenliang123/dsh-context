@@ -1,6 +1,6 @@
-import { listedSystemsOf, systemOf, type Assembled } from './assemble'
-import { CATS, type PartsPart } from './categories'
-import type { Category, HeaderRecord, HeaderTool, SurfaceNode, SystemPromptNode } from './types'
+import {listedSystemsOf, systemOf, type Assembled} from './assemble'
+import {CATS, type PartsPart} from './categories'
+import type {Category, HeaderRecord, HeaderTool, SurfaceNode, SystemPromptNode} from './types'
 
 export type IncrementCat = Category | 'system' | 'tools'
 
@@ -27,7 +27,7 @@ export interface Increment {
 const ZERO_COUNTS = Object.fromEntries(CATS.map(c => [c.key, 0])) as Record<IncrementCat, number>
 
 function zeroCounts(): Record<IncrementCat, number> {
-  return { ...ZERO_COUNTS }
+  return {...ZERO_COUNTS}
 }
 
 export function incrementOf(view: Assembled, base: Assembled | null): Increment {
@@ -110,29 +110,11 @@ export function incrementOf(view: Assembled, base: Assembled | null): Increment 
   }
   for (const tokensBefore of baseTools.values()) remove('tools', tokensBefore)
   counts.tools = tools.length
-  const header = tools.length > 0 && view.header !== null ? { ...view.header, tools } : null
-  const parts = CATS.map(c => ({ key: c.key, color: c.color, value: tokens[c.key] }))
+  const header = tools.length > 0 && view.header !== null ? {...view.header, tools} : null
+  const parts = CATS.map(c => ({key: c.key, color: c.color, value: tokens[c.key]}))
   let total = 0
   for (const c of CATS) total += tokens[c.key]
-  return {
-    nodes,
-    byCat,
-    seqs,
-    system,
-    systems,
-    removedSystems,
-    tools,
-    toolNames,
-    header,
-    counts,
-    tokens,
-    removed,
-    tokenUp,
-    tokenDown,
-    parts,
-    items: nodes.length + tools.length + systems.length,
-    total,
-  }
+  return {nodes, byCat, seqs, system, systems, removedSystems, tools, toolNames, header, counts, tokens, removed, tokenUp, tokenDown, parts, items: nodes.length + tools.length + systems.length, total}
 }
 
 export function incrementHas(inc: Increment, key: string): boolean {

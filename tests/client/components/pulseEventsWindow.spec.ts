@@ -1,26 +1,26 @@
 // @vitest-environment jsdom
 import assert from 'node:assert/strict'
-import { act, createElement as h } from 'react'
-import { afterEach, describe, test, vi } from 'vitest'
-import { type CommsAgent } from '../../../src/client/commsModel'
-import { PulseEvents } from '../../../src/client/components/pulseEvents'
-import { makeRichText } from '../../../src/client/components/richText'
-import { type CommsRow, type FleetDelegationRow } from '../../../src/client/fleetDetail'
-import { pulseEventItemsOf, type PulseTimelineItem } from '../../../src/client/pulseModel'
-import { mount, until, makeKit, query, queryAll } from '../helpers/kit'
-import { restoreLayout, stubRowRects } from '../helpers/layout'
+import {act, createElement as h} from 'react'
+import {afterEach, describe, test, vi} from 'vitest'
+import {type CommsAgent} from '../../../src/client/commsModel'
+import {PulseEvents} from '../../../src/client/components/pulseEvents'
+import {makeRichText} from '../../../src/client/components/richText'
+import {type CommsRow, type FleetDelegationRow} from '../../../src/client/fleetDetail'
+import {pulseEventItemsOf, type PulseTimelineItem} from '../../../src/client/pulseModel'
+import {mount, until, makeKit, query, queryAll} from '../helpers/kit'
+import {restoreLayout, stubRowRects} from '../helpers/layout'
 
 describe('pulseEventsWindow', () => {
   const kit = makeKit()
   const rich = makeRichText(kit)
 
   const AGENTS = new Map<string, CommsAgent>([
-    ['root', { id: 'root', name: 'Lead', role: 'lead', self: true, hue: 'red' }],
-    ['child', { id: 'child', name: 'Worker', role: 'subagent', self: false, hue: 'blue' }],
+    ['root', {id: 'root', name: 'Lead', role: 'lead', self: true, hue: 'red'}],
+    ['child', {id: 'child', name: 'Worker', role: 'subagent', self: false, hue: 'blue'}],
   ])
 
   function agentOf(id: string): CommsAgent {
-    return AGENTS.get(id) ?? { id, name: id, role: 'other', self: false, hue: 'gray' }
+    return AGENTS.get(id) ?? {id, name: id, role: 'other', self: false, hue: 'gray'}
   }
 
   function detailsOf(): Parameters<typeof PulseEvents>[0]['details'] {
@@ -33,7 +33,7 @@ describe('pulseEventsWindow', () => {
       historyPending: new Set(),
       fullPending: new Set(),
       facts: new Map(),
-      family: { total: 0, loaded: 0, pending: 0, failed: 0, messages: null, delegations: null },
+      family: {total: 0, loaded: 0, pending: 0, failed: 0, messages: null, delegations: null},
       requestFamily: vi.fn(),
       requestFull: vi.fn(),
       prioritize: vi.fn(),
@@ -42,7 +42,7 @@ describe('pulseEventsWindow', () => {
   }
 
   function rowsOf(count: number): CommsRow[] {
-    return Array.from({ length: count }, (_, index) => ({
+    return Array.from({length: count}, (_, index) => ({
       key: `child:${index + 1}:${(index + 1) * 1000}:relay`,
       to: 'child',
       seq: index + 1,
@@ -86,7 +86,7 @@ describe('pulseEventsWindow', () => {
 
   describe('PulseEvents — stream interactions', () => {
     test('the kind filters and both row kinds forward their picks', async () => {
-      const delegations: FleetDelegationRow[] = [{ key: 'root:1:child', from: 'root', to: 'child', seq: 1, time: 500, mode: 'continuable', label: 'own task' }]
+      const delegations: FleetDelegationRow[] = [{key: 'root:1:child', from: 'root', to: 'child', seq: 1, time: 500, mode: 'continuable', label: 'own task'}]
       const rows = rowsOf(2)
       const events = pulseEventItemsOf(rows, delegations)
       const kinds: string[] = []
@@ -130,7 +130,7 @@ describe('pulseEventsWindow', () => {
       const events = pulseEventItemsOf(rows, [])
       const m = await mount(h(PulseEvents, propsOf(events)))
       const list = query(m.container, '.lc-pulse-event-list')
-      Object.defineProperties(list, { clientHeight: { configurable: true, value: 640 }, scrollTop: { configurable: true, value: 0, writable: true } })
+      Object.defineProperties(list, {clientHeight: {configurable: true, value: 640}, scrollTop: {configurable: true, value: 0, writable: true}})
       await act(async () => {
         list.dispatchEvent(new Event('scroll'))
       })
@@ -152,14 +152,14 @@ describe('pulseEventsWindow', () => {
         frames.push(callback)
         return frames.length
       })
-      await m.update(h(PulseEvents, propsOf(events, { selectedItem: events[50] })))
+      await m.update(h(PulseEvents, propsOf(events, {selectedItem: events[50]})))
       assert.equal(list.scrollTop, 50 * 64, 'the off-window row is estimated from the measured pitch')
       assert.ok(frames.length > 0, 'the reveal scheduled a frame')
       await act(async () => {
         while (frames.length > 0) frames.shift()?.(0)
       })
       list.scrollTop = 51 * 64
-      await m.update(h(PulseEvents, propsOf(events, { selectedItem: events[51] })))
+      await m.update(h(PulseEvents, propsOf(events, {selectedItem: events[51]})))
       assert.equal(list.scrollTop, 51 * 64, 'an estimate already at its target does not scroll again')
       await m.unmount()
     })

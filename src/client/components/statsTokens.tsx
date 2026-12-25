@@ -1,17 +1,17 @@
-import { type ReactElement } from 'react'
-import type { TokenUsage } from '../../shared/types'
-import { billedParts } from '../categories'
-import { cacheHitPercent } from '../format'
-import { IconDatabase } from '../primitives'
-import { numOf } from '../services'
-import type { ViewKit } from '../viewkit'
-import type { DonutProps } from './donut'
-import { SliceList } from './sliceList'
-import { useStatsCardHover } from './statsLink'
-import { tokenRowsOf } from './tokenRows'
-import { makeTokenStrip, type TokenStripProps } from './tokenStrip'
+import {type ReactElement} from 'react'
+import type {TokenUsage} from '../../shared/types'
+import {billedParts} from '../categories'
+import {cacheHitPercent} from '../format'
+import {IconDatabase} from '../primitives'
+import {numOf} from '../services'
+import type {ViewKit} from '../viewkit'
+import type {DonutProps} from './donut'
+import {SliceList} from './sliceList'
+import {useStatsCardHover} from './statsLink'
+import {tokenRowsOf} from './tokenRows'
+import {makeTokenStrip, type TokenStripProps} from './tokenStrip'
 
-const NO_USAGE: TokenUsage = { uncachedInputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0 }
+const NO_USAGE: TokenUsage = {uncachedInputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0}
 
 export interface StatsTokensProps extends Omit<TokenStripProps, 'hoverKey' | 'onHoverKey'> {
   linkKey?: string | null
@@ -19,17 +19,17 @@ export interface StatsTokensProps extends Omit<TokenStripProps, 'hoverKey' | 'on
 }
 
 export function makeStatsTokens(kit: ViewKit, Donut: (props: DonutProps) => ReactElement): (props: StatsTokensProps) => ReactElement {
-  const { t, fmt } = kit
+  const {t, fmt} = kit
   const TokenStrip = makeTokenStrip(kit)
   return function StatsTokens(props: StatsTokensProps): ReactElement {
-    const { linkKey, onLink, ...stripProps } = props
+    const {linkKey, onLink, ...stripProps} = props
     const linked = linkKey !== null && linkKey !== undefined
-    const { activeKey, onHoverKey, onPointerHover } = useStatsCardHover(linkKey, onLink)
+    const {activeKey, onHoverKey, onPointerHover} = useStatsCardHover(linkKey, onLink)
     const input = props.usage !== null ? numOf(props.usage.uncachedInputTokens) + numOf(props.usage.cacheReadTokens) + numOf(props.usage.cacheWriteTokens) : 0
     const output = props.usage !== null ? numOf(props.usage.outputTokens) : 0
     const total = input + output
     const hit = props.usage === null ? null : cacheHitPercent(numOf(props.usage.cacheReadTokens), input)
-    const parts = billedParts(props.current, props.breakdown, props.usage ?? NO_USAGE, { reasoning: props.generatedReasoning, answers: props.generatedAnswerTokens, calls: props.generatedCallTokens })
+    const parts = billedParts(props.current, props.breakdown, props.usage ?? NO_USAGE, {reasoning: props.generatedReasoning, answers: props.generatedAnswerTokens, calls: props.generatedCallTokens})
     const shown = parts.some(p => p.value > 0) ? parts.filter(p => p.value > 0) : parts
     const rows = tokenRowsOf(kit, shown, total)
     return (

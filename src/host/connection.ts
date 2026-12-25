@@ -1,5 +1,5 @@
 export interface ConnectionHostFace {
-  fetch?: { register?(route: { path: string; methods: readonly string[]; requestBody: 'buffered'; fetch: (request: Request) => Response | Promise<Response> }): () => void }
+  fetch?: {register?(route: {path: string; methods: readonly string[]; requestBody: 'buffered'; fetch: (request: Request) => Response | Promise<Response>}): () => void}
 }
 
 function fetchRouteRegistrar(connection: ConnectionHostFace | undefined) {
@@ -14,7 +14,7 @@ export function registerPostRoute(c: EffectScope, connection: ConnectionHostFace
   const register = fetchRouteRegistrar(connection)
   if (register === undefined) return false
   try {
-    c.effect(() => register({ path, methods: ['POST'], requestBody: 'buffered', fetch }), label)
+    c.effect(() => register({path, methods: ['POST'], requestBody: 'buffered', fetch}), label)
   } catch {
     return false
   }

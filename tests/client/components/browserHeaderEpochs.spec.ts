@@ -1,18 +1,18 @@
 // @vitest-environment jsdom
 import assert from 'node:assert/strict'
-import { createElement as h, act } from 'react'
-import { describe, test, vi } from 'vitest'
-import { headersOf } from '../../../src/client/services'
-import { type ContextHeaders, type HeaderEpochContent } from '../../../src/shared/types'
-import { assertElementCount, assertElementTexts, assertTextIncludesAll, click, flush, mount, query, queryAll, text, textOfElement, typeText } from '../helpers/kit'
-import { Browser, catRow, elemRows, kit, pickStep, props, req, tl, withEpochContent, silenceFetchWarn } from './browserHarness'
+import {createElement as h, act} from 'react'
+import {describe, test, vi} from 'vitest'
+import {headersOf} from '../../../src/client/services'
+import {type ContextHeaders, type HeaderEpochContent} from '../../../src/shared/types'
+import {assertElementCount, assertElementTexts, assertTextIncludesAll, click, flush, mount, query, queryAll, text, textOfElement, typeText} from '../helpers/kit'
+import {Browser, catRow, elemRows, kit, pickStep, props, req, tl, withEpochContent, silenceFetchWarn} from './browserHarness'
 
-type PendingHeader = { resolve: (v: HeaderEpochContent | null) => void; reject: (e: unknown) => void }
+type PendingHeader = {resolve: (v: HeaderEpochContent | null) => void; reject: (e: unknown) => void}
 
 function deferredFetchOf(pendings: PendingHeader[]): () => Promise<HeaderEpochContent | null> {
   return () =>
     new Promise((resolve, reject) => {
-      pendings.push({ resolve, reject })
+      pendings.push({resolve, reject})
     })
 }
 
@@ -20,19 +20,19 @@ describe('browserHeaderEpochs', () => {
   describe('ContextBrowser header epochs', () => {
     const HEADERS: ContextHeaders = {
       headers: [
-        { seq: 15, time: 1500, systemTokens: 8, tools: [{ name: 'old', tokens: 1 }] },
-        { seq: 35, time: 3500, systemTokens: 12, tools: [{ name: 'fresh', tokens: 9 }] },
+        {seq: 15, time: 1500, systemTokens: 8, tools: [{name: 'old', tokens: 1}]},
+        {seq: 35, time: 3500, systemTokens: 12, tools: [{name: 'fresh', tokens: 9}]},
       ],
     }
     const CONTENTS: Record<number, HeaderEpochContent> = {
-      15: { system: 'SYS A', tools: [{ name: 'old', schema: {} }] },
-      35: { system: 'SYS B\nsecond line', tools: [{ name: 'fresh', description: 'fresh tool', schema: {} }] },
+      15: {system: 'SYS A', tools: [{name: 'old', schema: {}}]},
+      35: {system: 'SYS B\nsecond line', tools: [{name: 'fresh', description: 'fresh tool', schema: {}}]},
     }
     const lazy = withEpochContent(HEADERS, CONTENTS)
 
     test('system category opens the continuous prompt; rich switch toggles raw/markdown', async () => {
-      const data = tl({ current: { system: 30, tools: 9, user: 0, inject: 0, skill: 0, assistant: 0, tool: 0, total: 39 } })
-      const m = await mount(h(Browser, props({ data, ...lazy })))
+      const data = tl({current: {system: 30, tools: 9, user: 0, inject: 0, skill: 0, assistant: 0, tool: 0, total: 39}})
+      const m = await mount(h(Browser, props({data, ...lazy})))
       await click(catRow(m, 'system'))
       await flush()
       const body = query(m.container, '.lc-br-body')
@@ -53,10 +53,7 @@ describe('browserHeaderEpochs', () => {
     })
 
     test('an epoch fetches once and the content stays cached across steps, each step reading the epoch in force at its seq', async () => {
-      const data = tl({
-        current: { system: 30, tools: 9, user: 0, inject: 0, skill: 0, assistant: 0, tool: 0, total: 39 },
-        requests: [req({ seq: 20, turn: 1, step: 0 }), req({ seq: 40, turn: 1, step: 1 })],
-      })
+      const data = tl({current: {system: 30, tools: 9, user: 0, inject: 0, skill: 0, assistant: 0, tool: 0, total: 39}, requests: [req({seq: 20, turn: 1, step: 0}), req({seq: 40, turn: 1, step: 1})]})
       let calls = 0
       const counting = {
         ...lazy,
@@ -65,7 +62,7 @@ describe('browserHeaderEpochs', () => {
           return lazy.fetchHeader(seq)
         },
       }
-      const m = await mount(h(Browser, props({ data, ...counting })))
+      const m = await mount(h(Browser, props({data, ...counting})))
       await click(catRow(m, 'system'))
       await flush()
       assert.ok(textOfElement(m.container, '.lc-br-body').includes('SYS B'))
@@ -87,9 +84,9 @@ describe('browserHeaderEpochs', () => {
       silenceFetchWarn()
       vi.useFakeTimers()
       try {
-        const data = tl({ current: { system: 30, tools: 9, user: 0, inject: 0, skill: 0, assistant: 0, tool: 0, total: 39 } })
+        const data = tl({current: {system: 30, tools: 9, user: 0, inject: 0, skill: 0, assistant: 0, tool: 0, total: 39}})
         const pendings: PendingHeader[] = []
-        const m = await mount(h(Browser, props({ data, headers: HEADERS, fetchHeader: deferredFetchOf(pendings) })))
+        const m = await mount(h(Browser, props({data, headers: HEADERS, fetchHeader: deferredFetchOf(pendings)})))
         await click(catRow(m, 'system'))
         await flush()
         assert.ok(textOfElement(m.container, '.lc-br-body').includes('Loading'), 'the fetch is in flight')
@@ -114,12 +111,9 @@ describe('browserHeaderEpochs', () => {
 
     test('a stale epoch fetch resolves and rejects ignored once another epoch takes over', async () => {
       silenceFetchWarn()
-      const data = tl({
-        current: { system: 30, tools: 9, user: 0, inject: 0, skill: 0, assistant: 0, tool: 0, total: 39 },
-        requests: [req({ seq: 20, turn: 1, step: 0 }), req({ seq: 40, turn: 1, step: 1 })],
-      })
+      const data = tl({current: {system: 30, tools: 9, user: 0, inject: 0, skill: 0, assistant: 0, tool: 0, total: 39}, requests: [req({seq: 20, turn: 1, step: 0}), req({seq: 40, turn: 1, step: 1})]})
       const pendings: PendingHeader[] = []
-      const m = await mount(h(Browser, props({ data, headers: HEADERS, fetchHeader: deferredFetchOf(pendings) })))
+      const m = await mount(h(Browser, props({data, headers: HEADERS, fetchHeader: deferredFetchOf(pendings)})))
       await click(catRow(m, 'system'))
       await flush()
       await pickStep(m, '20')
@@ -155,8 +149,8 @@ describe('browserHeaderEpochs', () => {
     })
 
     test('an epoch missing from the durable log degrades to the not-in-log note', async () => {
-      const data = tl({ current: { system: 30, tools: 9, user: 0, inject: 0, skill: 0, assistant: 0, tool: 0, total: 39 } })
-      const m = await mount(h(Browser, props({ data, headers: HEADERS, fetchHeader: () => Promise.resolve(null) })))
+      const data = tl({current: {system: 30, tools: 9, user: 0, inject: 0, skill: 0, assistant: 0, tool: 0, total: 39}})
+      const m = await mount(h(Browser, props({data, headers: HEADERS, fetchHeader: () => Promise.resolve(null)})))
       await click(catRow(m, 'system'))
       await flush()
       assert.ok(textOfElement(m.container, '.lc-br-body').includes('not in the session log'))
@@ -167,8 +161,8 @@ describe('browserHeaderEpochs', () => {
     })
 
     test('a host without the history face, or an absent headers projection, degrades to the metadata-only note', async () => {
-      const data = tl({ current: { system: 30, tools: 9, user: 0, inject: 0, skill: 0, assistant: 0, tool: 0, total: 39 } })
-      const m = await mount(h(Browser, props({ data, headers: HEADERS })))
+      const data = tl({current: {system: 30, tools: 9, user: 0, inject: 0, skill: 0, assistant: 0, tool: 0, total: 39}})
+      const m = await mount(h(Browser, props({data, headers: HEADERS})))
       await click(catRow(m, 'system'))
       assert.ok(textOfElement(m.container, '.lc-br-body').includes('token estimates only'))
       await click(catRow(m, 'tools'))
@@ -176,7 +170,7 @@ describe('browserHeaderEpochs', () => {
       assert.ok(textOfElement(m.container, '.lc-br-content').includes('token estimates only'))
       await m.unmount()
 
-      const absent = await mount(h(Browser, props({ data, headers: null })))
+      const absent = await mount(h(Browser, props({data, headers: null})))
       await click(catRow(absent, 'system'))
       assert.ok(textOfElement(absent.container, '.lc-br-body').includes('older plugin build'))
       await click(catRow(absent, 'tools'))
@@ -185,8 +179,8 @@ describe('browserHeaderEpochs', () => {
     })
 
     test('an epoch outside retention degrades to the no-epoch note', async () => {
-      const data = tl({ current: { system: 30, tools: 9, user: 0, inject: 0, skill: 0, assistant: 0, tool: 0, total: 39 }, requests: [req({ seq: 10, turn: 1, step: 0 })] })
-      const m = await mount(h(Browser, props({ data, ...lazy })))
+      const data = tl({current: {system: 30, tools: 9, user: 0, inject: 0, skill: 0, assistant: 0, tool: 0, total: 39}, requests: [req({seq: 10, turn: 1, step: 0})]})
+      const m = await mount(h(Browser, props({data, ...lazy})))
       await pickStep(m, '10')
       await click(catRow(m, 'system'))
       assert.ok(textOfElement(m.container, '.lc-br-body').includes('outside retention'))
@@ -196,21 +190,21 @@ describe('browserHeaderEpochs', () => {
     })
 
     test('an epoch without a system prompt keeps the system category shut, including a step before the system node', async () => {
-      const headers: ContextHeaders = { headers: [{ seq: 1, time: 1, tools: [{ name: 'x', tokens: 1 }] }] }
-      const data = tl({ current: { system: 0, tools: 1, user: 0, inject: 0, skill: 0, assistant: 0, tool: 0, total: 1 } })
-      const m = await mount(h(Browser, props({ data, ...withEpochContent(headers, { 1: { tools: [] } }) })))
+      const headers: ContextHeaders = {headers: [{seq: 1, time: 1, tools: [{name: 'x', tokens: 1}]}]}
+      const data = tl({current: {system: 0, tools: 1, user: 0, inject: 0, skill: 0, assistant: 0, tool: 0, total: 1}})
+      const m = await mount(h(Browser, props({data, ...withEpochContent(headers, {1: {tools: []}})})))
       assert.ok(text(catRow(m, 'system')).includes('0 Items'))
       await click(catRow(m, 'system'))
       assertElementCount(m.container, '.lc-br-body', 0, 'no prompt, no body')
       await m.unmount()
 
-      const scopedHeaders: ContextHeaders = { headers: [{ seq: 3, time: 300, tools: [] }] }
+      const scopedHeaders: ContextHeaders = {headers: [{seq: 3, time: 300, tools: []}]}
       const scoped = tl({
-        current: { system: 30, tools: 0, user: 0, inject: 0, skill: 0, assistant: 0, tool: 0, total: 30 },
-        requests: [req({ seq: 5, turn: 1, step: 0, system: 0, tools: 0, user: 5, total: 5 })],
-        systems: [{ seq: 7, time: 700, tokens: 30 }],
+        current: {system: 30, tools: 0, user: 0, inject: 0, skill: 0, assistant: 0, tool: 0, total: 30},
+        requests: [req({seq: 5, turn: 1, step: 0, system: 0, tools: 0, user: 5, total: 5})],
+        systems: [{seq: 7, time: 700, tokens: 30}],
       })
-      const before = await mount(h(Browser, props({ data: scoped, headers: scopedHeaders })))
+      const before = await mount(h(Browser, props({data: scoped, headers: scopedHeaders})))
       await pickStep(before, '5')
       assert.ok(text(catRow(before, 'system')).includes('0 Items'))
       await click(catRow(before, 'system'))
@@ -220,25 +214,25 @@ describe('browserHeaderEpochs', () => {
 
     test('a legacy content-bearing epoch (pre-#37 wire) still counts the system prompt', async () => {
       const legacy = {
-        headers: [{ seq: 12, time: 1_000, system: 'You are an AI agent.\n', tools: [{ name: 'bash', tokens: 815, description: 'run', schema: { type: 'object' } }] }],
+        headers: [{seq: 12, time: 1_000, system: 'You are an AI agent.\n', tools: [{name: 'bash', tokens: 815, description: 'run', schema: {type: 'object'}}]}],
       } as unknown as ContextHeaders
-      const data = tl({ current: { system: 9, tools: 815, user: 0, inject: 0, skill: 0, assistant: 0, tool: 0, total: 824 } })
-      const m = await mount(h(Browser, props({ data, headers: headersOf(legacy) })))
-      assert.ok(text(catRow(m, 'system')).includes(kit.t('browser.items', { n: 1 })))
+      const data = tl({current: {system: 9, tools: 815, user: 0, inject: 0, skill: 0, assistant: 0, tool: 0, total: 824}})
+      const m = await mount(h(Browser, props({data, headers: headersOf(legacy)})))
+      assert.ok(text(catRow(m, 'system')).includes(kit.t('browser.items', {n: 1})))
       await m.unmount()
     })
 
     test('a fetched epoch or resolved prompt event without system text explains its absence', async () => {
-      const headers: ContextHeaders = { headers: [{ seq: 3, time: 3, systemTokens: 0, tools: [] }] }
-      const data = tl({ current: { system: 0, tools: 0, user: 0, inject: 0, skill: 0, assistant: 0, tool: 0, total: 0 } })
-      const m = await mount(h(Browser, props({ data, headers, fetchHeader: () => Promise.resolve({ tools: [] }) })))
+      const headers: ContextHeaders = {headers: [{seq: 3, time: 3, systemTokens: 0, tools: []}]}
+      const data = tl({current: {system: 0, tools: 0, user: 0, inject: 0, skill: 0, assistant: 0, tool: 0, total: 0}})
+      const m = await mount(h(Browser, props({data, headers, fetchHeader: () => Promise.resolve({tools: []})})))
       await click(catRow(m, 'system'))
       await flush()
       assert.ok(textOfElement(m.container, '.lc-br-body').includes('carried no system prompt'))
       await m.unmount()
 
-      const systems = tl({ current: { system: 30, tools: 0, user: 0, inject: 0, skill: 0, assistant: 0, tool: 0, total: 30 }, systems: [{ seq: 7, time: 700, tokens: 30 }] })
-      const blank = await mount(h(Browser, props({ data: systems, fetchHeader: () => Promise.resolve({ tools: [] }) })))
+      const systems = tl({current: {system: 30, tools: 0, user: 0, inject: 0, skill: 0, assistant: 0, tool: 0, total: 30}, systems: [{seq: 7, time: 700, tokens: 30}]})
+      const blank = await mount(h(Browser, props({data: systems, fetchHeader: () => Promise.resolve({tools: []})})))
       await click(catRow(blank, 'system'))
       await flush()
       assert.ok(textOfElement(blank.container, '.lc-br-body').includes('carried no system prompt'))
@@ -246,15 +240,15 @@ describe('browserHeaderEpochs', () => {
     })
 
     test('a system prompt rides the timeline systems list, fetched from its own event seq', async () => {
-      const headers: ContextHeaders = { headers: [{ seq: 15, time: 1500, tools: [{ name: 'x', tokens: 1 }] }] }
-      const data = tl({ current: { system: 30, tools: 1, user: 0, inject: 0, skill: 0, assistant: 0, tool: 0, total: 31 }, systems: [{ seq: 7, time: 700, tokens: 30 }] })
+      const headers: ContextHeaders = {headers: [{seq: 15, time: 1500, tools: [{name: 'x', tokens: 1}]}]}
+      const data = tl({current: {system: 30, tools: 1, user: 0, inject: 0, skill: 0, assistant: 0, tool: 0, total: 31}, systems: [{seq: 7, time: 700, tokens: 30}]})
       const asked: number[] = []
       const fetchHeader = (seq: number): Promise<HeaderEpochContent> => {
         asked.push(seq)
-        return Promise.resolve(seq === 7 ? { system: 'THE PROMPT', tools: [] } : { tools: [] })
+        return Promise.resolve(seq === 7 ? {system: 'THE PROMPT', tools: []} : {tools: []})
       }
-      const m = await mount(h(Browser, props({ data, headers, fetchHeader })))
-      assert.ok(text(catRow(m, 'system')).includes(kit.t('browser.items', { n: 1 })))
+      const m = await mount(h(Browser, props({data, headers, fetchHeader})))
+      assert.ok(text(catRow(m, 'system')).includes(kit.t('browser.items', {n: 1})))
       await click(catRow(m, 'system'))
       await flush()
       assert.deepEqual(asked, [7], 'the prompt is fetched from the system node, not the header epoch')
@@ -264,21 +258,21 @@ describe('browserHeaderEpochs', () => {
 
     test('every surviving system version is an opaque block with its own text', async () => {
       const data = tl({
-        current: { system: 60, tools: 0, user: 0, inject: 0, skill: 0, assistant: 0, tool: 0, total: 60 },
+        current: {system: 60, tools: 0, user: 0, inject: 0, skill: 0, assistant: 0, tool: 0, total: 60},
         systems: [
-          { seq: 3, time: 300, tokens: 10 },
-          { seq: 8, time: 800, tokens: 20 },
-          { seq: 12, time: 1200, tokens: 30 },
+          {seq: 3, time: 300, tokens: 10},
+          {seq: 8, time: 800, tokens: 20},
+          {seq: 12, time: 1200, tokens: 30},
         ],
       })
       const asked: number[] = []
       const fetchHeader = (seq: number): Promise<HeaderEpochContent> => {
         asked.push(seq)
         const prompt = seq === 3 ? 'OLD' : seq === 8 ? 'MIDDLE' : 'LATEST'
-        return Promise.resolve({ system: prompt, tools: [] })
+        return Promise.resolve({system: prompt, tools: []})
       }
-      const m = await mount(h(Browser, props({ data, fetchHeader })))
-      assertTextIncludesAll(text(catRow(m, 'system')), [kit.t('browser.items', { n: 3 }), '≈60'])
+      const m = await mount(h(Browser, props({data, fetchHeader})))
+      assertTextIncludesAll(text(catRow(m, 'system')), [kit.t('browser.items', {n: 3}), '≈60'])
       await click(catRow(m, 'system'))
       await flush()
       const body = query(m.container, '.lc-br-body')
