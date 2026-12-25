@@ -146,7 +146,7 @@ export function StatsStrip(props: StripProps): ReactElement {
             props.onHoverKey?.(null)
           }}
         >
-          <div className="lc-tstrip-fill animate-lc-stacked-in motion-reduce:animate-none">
+          <div className="lc-tstrip-fill">
             {dense ? (
               <>
                 <div className="lc-tstrip-gradient lc-tstrip-gradient-base" style={{background: baseGradient}} />

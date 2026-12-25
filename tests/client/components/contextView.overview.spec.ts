@@ -758,6 +758,152 @@ describe('ContextView — Token strip window continuity', () => {
   })
 })
 
+describe('ContextView — synchronized strip reveal', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  const stripUsage = {uncachedInputTokens: 300, outputTokens: 50, cacheReadTokens: 100, cacheWriteTokens: 0}
+
+  function stubStripParts(defer: ('nodes' | 'spans')[] = []) {
+    const rich = richTimeline({droppedNodes: 0})
+    const held = new Set<string>(defer)
+    const resolvers = new Map<string, (value: unknown) => void>()
+    let rev = 6
+    const headAt = (r: number) =>
+      timeline({model: 'deepseek-v4-flash', provider: 'deepseek', contextWindow: 128000, detailRev: r, counts: {turns: 1, steps: rich.requests.length, injects: 0, compactions: 0, prunes: 0}})
+    const partValue = (part: 'nodes' | 'spans', r: number) =>
+      part === 'nodes'
+        ? {rev: r, parts: {nodes: {nodes: rich.nodes, archive: [], droppedNodes: 0}}}
+        : {
+            rev: r,
+            parts: {
+              spans: [
+                {kind: 'reasoning', start: 1_000, end: 11_000},
+                {kind: 'text', start: 11_000, end: 16_000},
+              ],
+            },
+          }
+    const envelope = (value: unknown) => ({ok: true, status: 200, json: async () => ({ok: true, value})})
+
+    vi.stubGlobal('fetch', (_url: unknown, init: {body: string}) => {
+      const body = JSON.parse(init.body) as {parts?: string[]}
+      const parts = body.parts ?? []
+      const r = rev
+      if (parts.includes('head')) return Promise.resolve(envelope({rev: r, live: false, parts: {head: headAt(r), series: rich.requests}}))
+      const part = parts.includes('nodes') ? 'nodes' : parts.includes('spans') ? 'spans' : null
+      if (part !== null) {
+        if (!held.has(part)) return Promise.resolve(envelope(partValue(part, r)))
+        return new Promise(resolve => {
+          resolvers.set(`${part}:${r}`, value => {
+            resolve(envelope(value))
+          })
+        })
+      }
+      return Promise.resolve(envelope({rev: r, parts: {}}))
+    })
+    return {
+      headAt,
+      hold: (part: 'nodes' | 'spans') => {
+        held.add(part)
+      },
+      bumpRev: (next: number) => {
+        rev = next
+      },
+      hasPending: (part: 'nodes' | 'spans', r: number) => resolvers.has(`${part}:${r}`),
+      release: async (part: 'nodes' | 'spans', r = 6, value: unknown = partValue(part, r)) => {
+        const resolve = resolvers.get(`${part}:${r}`)
+        if (resolve === undefined) assert.fail(`no pending ${part} request for rev ${r}`)
+        await act(async () => {
+          resolve(value)
+          await new Promise(done => setTimeout(done, 0))
+        })
+      },
+    }
+  }
+
+  const rowOpacity = (container: HTMLElement): string => queryAll(container, '.lc-cols.lc-head')[1].style.getPropertyValue('--lc-tstrip-opacity')
+  const rowDuration = (container: HTMLElement): string => queryAll(container, '.lc-cols.lc-head')[1].style.getPropertyValue('--lc-tstrip-duration')
+
+  test('holds opacity at 0 until both strips mount, then reveals both existing DOM nodes at opacity 1 for either arrival order', async () => {
+    for (const first of ['nodes', 'spans'] as const) {
+      const second = first === 'nodes' ? 'spans' : 'nodes'
+      const rig = stubStripParts([second])
+      const View = makeView(new TestClientCtx())
+      const m = await mount(h(View, {sessionId: `sv-sync-${first}`, useProjection: projectionsFor(rig.headAt(6), {tokenUsage: stripUsage})}))
+      try {
+        await until(() => queryAll(m.container, '.lc-tstrip-fill').length === 1, `the ${first} strip never mounted`)
+        assert.equal(rowOpacity(m.container), '0', `${first} strip is already in DOM but held invisible while ${second} is pending`)
+        assert.equal(rowDuration(m.container), '0s')
+        assertElementCount(m.container, '.lc-tstrip[role="img"]', 1)
+        assertElementCount(m.container, '.lc-tstrip[aria-hidden="true"]', 1)
+        const firstFill = query(m.container, '.lc-tstrip-fill')
+
+        await rig.release(second)
+
+        assert.equal(rowOpacity(m.container), '1', 'both strips reveal before paint on existing DOM nodes')
+        assert.equal(rowDuration(m.container), '0.4s', 'both strips reveal with the fade duration')
+        assertElementCount(m.container, '.lc-tstrip-fill', 2)
+        assert.ok(queryAll(m.container, '.lc-tstrip-fill').includes(firstFill), 'the early strip DOM node is never unmounted or replaced on reveal')
+        assertElementCount(m.container, '.lc-tstrip[aria-hidden="true"]', 0)
+      } finally {
+        await m.unmount()
+      }
+    }
+  })
+
+  test('latches opacity open across a later part drop and resets for a new session', async () => {
+    const rig = stubStripParts(['spans'])
+    const View = makeView(new TestClientCtx())
+    const m = await mount(h(View, {sessionId: 'sv-latch-a', useProjection: projectionsFor(rig.headAt(6), {tokenUsage: stripUsage})}))
+    try {
+      await act(async () => {
+        await new Promise(resolve => setTimeout(resolve, 20))
+      })
+      assert.equal(rowOpacity(m.container), '0')
+      await rig.release('spans')
+      assert.equal(rowOpacity(m.container), '1')
+      assert.equal(rowDuration(m.container), '0.4s', 'reveals via both-ready fade, not timeout fallback')
+      rig.hold('spans')
+      rig.bumpRev(7)
+      await m.update(h(View, {sessionId: 'sv-latch-a', useProjection: projectionsFor(rig.headAt(7), {tokenUsage: stripUsage})}))
+      await until(() => rig.hasPending('spans', 7), 'rev 7 spans part request never started')
+      await rig.release('spans', 7, {rev: 7, parts: {}, missing: ['spans']})
+      assert.equal(rowOpacity(m.container), '1', 'latch stays open even after a later part drop removes spans')
+
+      rig.bumpRev(6)
+      await m.update(h(View, {sessionId: 'sv-latch-b', useProjection: projectionsFor(rig.headAt(6), {tokenUsage: stripUsage})}))
+      await until(() => rowOpacity(m.container) === '0', 'a new session gets its own reveal gate')
+      assert.equal(rowOpacity(m.container), '0')
+      assert.equal(rowDuration(m.container), '0s', 'session reset to 0 uses 0s duration so reused DOM never fades out in reverse')
+    } finally {
+      await m.unmount()
+    }
+  })
+
+  test('opens after the bounded timeout when one part never arrives', async () => {
+    const rig = stubStripParts(['nodes'])
+    const View = makeView(new TestClientCtx())
+    const m = await mount(h(View, {sessionId: 'sv-timeout', useProjection: projectionsFor(rig.headAt(6), {tokenUsage: stripUsage})}))
+    try {
+      await act(async () => {
+        await new Promise(resolve => setTimeout(resolve, 20))
+      })
+      assert.equal(rowOpacity(m.container), '0', 'still held before the bounded wait elapses')
+      await act(async () => {
+        await new Promise(resolve => setTimeout(resolve, 450))
+      })
+      assert.equal(rowOpacity(m.container), '1', 'timeout opens the gate even if the other part never settles')
+      assert.equal(rowDuration(m.container), '0s', 'timeout reveals instantly rather than fading one side solo')
+      await rig.release('nodes')
+      assert.equal(rowOpacity(m.container), '1')
+      assert.equal(rowDuration(m.container), '0s', 'a late part after timeout never triggers a staggered fade')
+    } finally {
+      await m.unmount()
+    }
+  })
+})
+
 describe('ContextView — cross-card stats hover links', () => {
   test('the three strong pairs highlight across the token and timing cards', async () => {
     const View = makeView(new TestClientCtx())

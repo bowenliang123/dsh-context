@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
 import {act, createElement as h} from 'react'
 import {describe, test} from 'vitest'
 import {makeTimingStrip, timingGradientOf} from '../../../src/client/components/timingStrip'
 import type {TimingSpan} from '../../../src/shared/types'
-import {assertElementAttribute, assertElementHasClasses, assertElementCount, assertElementText, assertTextIncludesAll, flush, makeKit, mount, query, queryAll, hover, unhover} from '../helpers/kit'
+import {assertElementAttribute, assertElementHasClasses, assertElementCount, assertElementText, flush, makeKit, mount, query, queryAll, hover, unhover} from '../helpers/kit'
 import {SPANS, TURN_REQUESTS, timeOf} from './statsFixtures'
 
 const kit = makeKit()
@@ -65,13 +66,16 @@ describe('TimingStrip', () => {
     await m.unmount()
   })
 
-  test('the grow-in rides ONE wrapper, never a per-band animation (a packed strip must not storm the compositor)', async () => {
+  test('the fade-in rides ONE opacity transition on the wrapper, never a per-band or keyframe animation', async () => {
     const spans: TimingSpan[] = []
     for (let i = 0; i < 300; i++) spans.push({kind: 'tools', start: i * 1_000, end: i * 1_000 + 500})
     const m = await mount(h(Strip, {spans}))
     const wrapper = queryAll(m.container, '.lc-tstrip-fill')
     assert.equal(wrapper.length, 1)
-    assertTextIncludesAll(wrapper[0].className, ['animate-lc-stacked-in', 'motion-reduce:animate-none'])
+    assert.equal(wrapper[0].className, 'lc-tstrip-fill')
+    const css = readFileSync(new URL('../../../src/client/styles/stats.css', import.meta.url), 'utf8')
+    assert.match(css, /\.lc-tstrip-fill\s*\{[^}]*opacity:\s*var\(--lc-tstrip-opacity,\s*1\)[^}]*transition:\s*opacity\s+var\(--lc-tstrip-duration,\s*0\.4s\)\s+cubic-bezier\(0\.4,\s*0,\s*0\.2,\s*1\)/)
+    assert.match(css, /@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{\s*\.lc-tstrip-fill\s*\{\s*opacity:\s*1;\s*transition:\s*none;/)
     assert.equal(wrapper[0].querySelectorAll('.lc-tstrip-seg').length, 300)
     assert.deepEqual(
       queryAll(m.container, '.lc-tstrip-seg').filter(s => s.className.includes('animate-')),

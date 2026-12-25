@@ -1,4 +1,4 @@
-import {createElement as h, startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement} from 'react'
+import {createElement as h, startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactElement} from 'react'
 import {briefNodes, briefOf} from '../../shared/brief'
 import type {Category, ContextEventRecord, RequestRecord, SurfaceNode} from '../../shared/types'
 import type {AgentHeads} from '../agentHeads'
@@ -80,6 +80,7 @@ const HOVER_DELAY_MS = 140
 const HOVER_LOCK_MS = 320
 const DNA_HOVER_DELAY = 220
 const DNA_LAZY_MIN = 512
+const STRIP_REVEAL_MAX_WAIT_MS = 400
 
 type TabInfoSeat = () => {tab?: {visible?: boolean}; sidebar?: {expanded?: boolean}}
 
@@ -614,8 +615,32 @@ export function makeContextView(ctx: ClientCtx, kit: ViewKit, settings: ContextS
       return markers[i]
     }
 
-    const spansReserved = source.detailState !== 'legacy' && source.detailState !== 'failed' && data.spans === undefined
+    const stripBypass = source.detailState === 'legacy' || source.detailState === 'failed'
+    const spansReserved = !stripBypass && data.spans === undefined
     const token = useTokenWindow(sessionId, data, source.detailState, counts.steps, usage, breakdown)
+    const bothStripsReady = usage !== null && token.nodes !== undefined && token.nodes.length > 0 && data.spans !== undefined && data.spans.length > 0
+    const [stripReveal, setStripReveal] = useState<{session: string | undefined; phase: 'hold' | 'fade' | 'plain'}>(() => ({session: sessionKey, phase: 'hold'}))
+    const stripPhase = stripReveal.session === sessionKey ? stripReveal.phase : 'hold'
+    useLayoutEffect(() => {
+      if (stripPhase !== 'hold') return
+      if (bothStripsReady || stripBypass) {
+        if (rootRef.current !== null) {
+          for (const fill of rootRef.current.querySelectorAll<HTMLElement>('.lc-tstrip-fill')) {
+            void getComputedStyle(fill).opacity
+          }
+        }
+        setStripReveal({session: sessionKey, phase: source.detailState === 'failed' ? 'plain' : 'fade'})
+        return
+      }
+      const timer = setTimeout(() => {
+        setStripReveal({session: sessionKey, phase: 'plain'})
+      }, STRIP_REVEAL_MAX_WAIT_MS)
+      return () => {
+        clearTimeout(timer)
+      }
+    }, [stripPhase, sessionKey, bothStripsReady, stripBypass, source.detailState])
+    const stripOpacity = stripPhase === 'hold' ? '0' : '1'
+    const stripDuration = stripPhase === 'fade' ? '0.4s' : '0s'
     const head = headlineOf(data, pressure, breakdown)
 
     let activeTurn: number | null = hoverTurn
@@ -800,7 +825,7 @@ export function makeContextView(ctx: ClientCtx, kit: ViewKit, settings: ContextS
             </div>
           </div>
         )}
-        <div className="lc-cols lc-head">
+        <div className="lc-cols lc-head" style={{'--lc-tstrip-opacity': stripOpacity, '--lc-tstrip-duration': stripDuration} as CSSProperties}>
           <StatsTokens {...token.stats} locale={activeLocale} nodes={token.nodes} requests={token.requests} reserve={token.reserve} linkKey={cardLink.tokenLink} onLink={cardLink.onTokenHover} />
           <StatsTiming
             timing={data.timing ?? null}
