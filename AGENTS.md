@@ -139,6 +139,7 @@ Complete ALL of these before ANY commit(except only version code changes):
 - Watch
   - `pnpm run watch` hot-reloads the local plugin in dsh during browser development.
   - It kills stale watch instances before starting.
+  - Recom cards preview local data in watch builds: `--watch` resolves `recomCard` imports to `scripts/watchRecomCard.ts` (release module graphs never include it or any local-data global) and bundles local `data/recoms.json` into `lib/client.js`, rebuilt on saves (atomic renames included) and applied via client HMR with no network, host reload, or recom caches. Set `DSH_CONTEXT_RECOMS_FILE=<path>` (absolute or repo-relative) before `pnpm run watch` to use another file holding one `Recom` object or an array (`recomsOfPayload` validation; first entry shown; UTF-8 with or without BOM). Unreadable content or content with no valid entries renders the degraded default and logs a `[watch]` warning; invalid entries in a non-empty array are skipped with a warning.
   - `scripts/watch.mjs` supervises `bun scripts/build.ts --watch` (`Bun.build` lean rebuilds, atomic writes into `lib/`).
   - The lean build (unminified JavaScript, no source maps) keeps the watcher's resident set low.
   - It writes a `pid:` / `start time:` record to `.tmp/dsh-context-watch.txt` and removes the file on exit or interruption.

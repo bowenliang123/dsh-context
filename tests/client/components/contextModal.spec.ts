@@ -4,6 +4,7 @@ import { act, createElement as h, useState, useSyncExternalStore } from 'react'
 import { afterEach, describe, test, vi } from 'vitest'
 import { makeContextModal } from '../../../src/client/components/contextModal'
 import { makeRecomCard, resetRecomCache } from '../../../src/client/components/recomCard'
+import { RecomCardView } from '../../../src/client/components/recomCardView'
 import { watchHistoryFaces } from '../../../src/client/historyPage'
 import { DICT_EN, DICT_ZH } from '../../../src/client/i18n'
 import { modalStoreOf, setPendingConsume, takePendingConsume } from '../../../src/client/modalStore'
@@ -712,6 +713,33 @@ describe('recomCard', () => {
       assert.ok(text(second.container).includes('Remote Model'))
       assertElementMissing(second.container, '.lc-recom-degraded')
       await second.unmount()
+    })
+  })
+
+  describe('RecomCardView', () => {
+    test('resets icon load and error states when the read prop changes', async () => {
+      const readA = { recom: { ...remoteRecom(), icon: 'https://example.com/a.svg' }, degraded: false }
+      const readB = { recom: { ...readA.recom, id: 'other', icon: 'https://example.com/b.svg' }, degraded: false }
+      const kit = makeKit('en')
+      const ctx = asClientCtx(new TestClientCtx({ locale: 'en' }))
+      const m = await mount(h(RecomCardView, { kit, ctx, read: readA }))
+      await act(async () => {
+        query(m.container, 'img').dispatchEvent(new Event('load'))
+      })
+      assertElementExists(m.container, '.lc-recom-mark.lc-recom-mark-loaded')
+
+      await m.update(h(RecomCardView, { kit, ctx, read: readB }))
+      assertElementMissing(m.container, '.lc-recom-mark-loaded')
+      assert.equal(query<HTMLImageElement>(m.container, 'img').src, readB.recom.icon)
+      await act(async () => {
+        query(m.container, 'img').dispatchEvent(new Event('error'))
+      })
+      assertElementMissing(m.container, 'img')
+
+      await m.update(h(RecomCardView, { kit, ctx, read: readA }))
+      assert.equal(query<HTMLImageElement>(m.container, 'img').src, readA.recom.icon)
+      assertElementMissing(m.container, '.lc-recom-mark-loaded')
+      await m.unmount()
     })
   })
 

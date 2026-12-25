@@ -1,11 +1,12 @@
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, watch, writeFileSync, type FSWatcher } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, watch, writeFileSync, type FSWatcher } from 'node:fs'
 import { isBuiltin } from 'node:module'
 import { basename, dirname, join, relative, resolve as resolvePath, sep } from 'node:path'
 import { compile as compileTailwind } from '@tailwindcss/node'
 import { Scanner } from '@tailwindcss/oxide'
 import type { BunPlugin } from 'bun'
 import { transform } from 'lightningcss'
+import { localRecomsPath, readLocalRecoms } from './localRecoms'
 
 interface PkgMeta {
   name: string
@@ -63,6 +64,7 @@ const productionPatterns = [...productionDeps].map(name => new RegExp(`^${escape
 const isProductionDependency = (specifier: string): boolean => productionPatterns.some(pattern => pattern.test(specifier))
 const NODE_ENV = process.env.NODE_ENV ?? 'production'
 const WATCH = process.argv.includes('--watch')
+const localRecomsFile = WATCH ? localRecomsPath(root, process.env) : null
 
 function localIsoNow(): string {
   const now = new Date()
@@ -217,6 +219,12 @@ async function buildClient(): Promise<{ ms: number; bytes: number; sheets: numbe
   const clientPlugin: BunPlugin = {
     name: 'dsh-client-bun',
     setup(build) {
+      if (localRecomsFile !== null) {
+        const remoteModule = join(root, 'src/client/components/recomCard')
+        const localModule = join(root, 'scripts/watchRecomCard.ts')
+        build.onResolve({ filter: /recomCard(?:\.tsx)?$/ }, args => (filePathOf(args.path, args.resolveDir, args.importer).replace(/\.tsx$/, '') === remoteModule ? { path: localModule } : undefined))
+      }
+
       build.onResolve({ filter: /\.svg\?raw$/ }, args => ({ path: filePathOf(args.path.slice(0, -'?raw'.length), args.resolveDir, args.importer), namespace: SVG_NS }))
       build.onLoad({ filter: /.*/, namespace: SVG_NS }, args => ({ contents: `export default ${JSON.stringify(readFileSync(args.path, 'utf8').trim().replace(/>\s+</g, '><'))};`, loader: 'js' }))
 
@@ -282,6 +290,7 @@ async function buildClient(): Promise<{ ms: number; bytes: number; sheets: numbe
       'import.meta.env': JSON.stringify({ MODE: NODE_ENV }),
       __DSH_CTX_VERSION__: JSON.stringify(pkg.version),
       __DSH_CTX_REPO__: JSON.stringify((pkg.repository?.url ?? '').replace(/^git\+/, '').replace(/\.git$/, '')),
+      ...(localRecomsFile === null ? {} : { __DSH_CTX_LOCAL_RECOMS__: JSON.stringify(readLocalRecoms(localRecomsFile)) }),
     },
     external: [...requestedClientExternals],
     plugins: [clientPlugin],
@@ -381,9 +390,52 @@ async function runWatch(): Promise<void> {
       if (filename === 'package.json') markDirty('host', 'client')
     }),
   ]
+  let localDirWatcher: FSWatcher | null = null
+  let localDirIno: number | null = null
+  let localDirTimer: ReturnType<typeof setInterval> | null = null
+  const closeLocalDirWatcher = (): void => {
+    if (localDirWatcher === null) return
+    try {
+      localDirWatcher.close()
+    } catch {}
+    localDirWatcher = null
+    localDirIno = null
+  }
+  const syncLocalDirWatcher = (catchUp: boolean): void => {
+    if (localRecomsFile === null) return
+    const dir = dirname(localRecomsFile)
+    const name = basename(localRecomsFile)
+    const dirStat = statSync(dir, { throwIfNoEntry: false })
+    if (localDirWatcher !== null) {
+      if (dirStat?.ino === localDirIno) return
+      closeLocalDirWatcher()
+    }
+    if (dirStat === undefined) return
+    try {
+      const next = watch(dir, (_event, filename) => {
+        if (filename === null || filename === name) markDirty('client')
+      })
+      next.on('error', () => {
+        if (localDirWatcher === next) closeLocalDirWatcher()
+      })
+      localDirWatcher = next
+      localDirIno = dirStat.ino
+      if (catchUp) markDirty('client')
+      console.log(`[watch] local recoms source: ${localRecomsFile}`)
+    } catch {}
+  }
+  if (localRecomsFile !== null) {
+    syncLocalDirWatcher(false)
+    localDirTimer = setInterval(() => {
+      syncLocalDirWatcher(true)
+    }, 1000)
+    localDirTimer.unref()
+  }
   syncExtraWatchers()
   const closeAll = (): void => {
     if (timer !== undefined) clearTimeout(timer)
+    if (localDirTimer !== null) clearInterval(localDirTimer)
+    closeLocalDirWatcher()
     for (const w of [...watchers, ...extraWatchers.values()]) {
       try {
         w.close()
