@@ -334,10 +334,10 @@ export function watchActivityBackfill(ctx: Context, coldReads: ColdReadGate = ma
     }, delay)
     ;(retryTimer as {unref?: () => void}).unref?.()
   }
-  const noteFolded = (id: string, viaWorker = false): void => {
+  const noteFolded = (id: string, ownCacheOnly = false): void => {
     retryAttempt = 0
     foldedVersion++
-    journal.note(id, viaWorker)
+    journal.note(id, ownCacheOnly)
     try {
       options.onChange?.()
     } catch {}
@@ -511,7 +511,7 @@ export function watchActivityBackfill(ctx: Context, coldReads: ColdReadGate = ma
           let started = 0
           let slicedWorkMs = 0
           let workerWallMs = 0
-          let viaWorker = false
+          let ownCacheOnly = false
           try {
             if (pendingWorkCostMs !== null) {
               await rest(pendingWorkCostMs)
@@ -556,7 +556,7 @@ export function watchActivityBackfill(ctx: Context, coldReads: ColdReadGate = ma
                       const persisted = await persist(overviewSnapshotOf(folded1, log.events))
                       if (persisted === 'done') {
                         workerWallMs = pacing.now() - started
-                        viaWorker = true
+                        ownCacheOnly = true
                         return persisted
                       }
                       if (persisted === 'stale') return persisted
@@ -570,10 +570,12 @@ export function watchActivityBackfill(ctx: Context, coldReads: ColdReadGate = ma
                   const budgetMs = pacing.sliceBudgetMs ?? BLOCK_BUDGET_MS
                   const sliced = await coldSnapshotSliced(sliceFaces, log, abort.signal, rest, pacing.now, budgetMs)
                   slicedWorkMs = sliced.workMs
+                  if (sliced.outcome === 'done') ownCacheOnly = true
                   return sliced.outcome === 'done' ? await persist(sliced.snapshot) : sliced.outcome
                 }
                 if (!(await sourceIsCurrent())) return 'stale' as const
                 if (coldSnapshot !== undefined) return await persist(coldSnapshot(log.header, log.inheritedEventCount, log.events))
+                ownCacheOnly = true
                 return await persist(overviewSnapshotOf(foldOverview(options.config as Config, log.events), log.events))
               },
               {priority: 'background'},
@@ -594,7 +596,7 @@ export function watchActivityBackfill(ctx: Context, coldReads: ColdReadGate = ma
               break
             }
             folded++
-            noteFolded(header.id, viaWorker)
+            noteFolded(header.id, ownCacheOnly)
             if (workerWallMs > 0) slicedWorkMs = workerWallMs
             pass.covered++
           } catch (error: unknown) {
