@@ -4,7 +4,8 @@ import {fileURLToPath} from 'node:url'
 import {Worker} from 'node:worker_threads'
 import type {SessionEvent} from '@deepseek-ai/dsh-session'
 import {describe, test} from 'vitest'
-import {createFoldPool} from '../../src/host/foldWorker'
+import {Config} from '../../src/host/config'
+import {createFoldPool, foldOverview} from '../../src/host/foldWorker'
 import {assistantMessage, userMessage} from '../host/helpers/events'
 
 const BUILT_WORKER_BOOTSTRAP = `
@@ -38,5 +39,25 @@ describe.skipIf(!existsSync(entry))('the built host bundle', () => {
     assert.equal(folded.title, 'Built title')
     pool.dispose()
     await worker.terminate()
+  })
+
+  test('folds schema-validated volatile config in a real worker with inline-identical output', async () => {
+    const worker = new Worker(BUILT_WORKER_BOOTSTRAP, {eval: true, workerData: {entry}})
+    const pool = createFoldPool(() => worker, {idleMs: -1})
+    const events: SessionEvent[] = [
+      {type: 'turn/start', seq: 0, time: 1, data: {turn: 1}} as unknown as SessionEvent,
+      userMessage(1, [{type: 'text', text: 'prompt'}], {kind: 'user'}, {time: 2}) as unknown as SessionEvent,
+      assistantMessage(2, {turn: 1, step: 1, time: 3}) as unknown as SessionEvent,
+      {type: 'turn/end', seq: 3, time: 4, data: {turn: 1}} as unknown as SessionEvent,
+    ]
+    try {
+      const folded = await pool.fold(Config({}), events)
+      const inline = foldOverview({}, events)
+      assert.deepEqual(folded.timeline, inline.timeline)
+      assert.deepEqual(folded.activity, inline.activity)
+    } finally {
+      pool.dispose()
+      await worker.terminate()
+    }
   })
 })

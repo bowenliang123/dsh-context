@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import type {Worker} from 'node:worker_threads'
 import type {SessionEvent} from '@deepseek-ai/dsh-session'
 import {describe, test, vi} from 'vitest'
+import {Config} from '../../src/host/config'
 import {createFoldPool} from '../../src/host/foldWorker'
 
 interface SentMessage {
@@ -45,6 +46,49 @@ function events(length: number): SessionEvent[] {
 const flush = () => new Promise(resolve => setImmediate(resolve))
 
 describe('fold pool backpressure and bounded queue', () => {
+  test('normalizes schema-validated volatile configs to cloneable numeric bounds before postMessage', async () => {
+    const handlers = new Map<string, ((value: unknown) => void)[]>()
+    const sent: unknown[] = []
+    const worker = {
+      on(event: string, handler: (value: unknown) => void) {
+        const list = handlers.get(event) ?? []
+        list.push(handler)
+        handlers.set(event, list)
+      },
+      postMessage(message: unknown) {
+        sent.push(structuredClone(message))
+        const kind = (message as {kind: string}).kind
+        if (kind === 'chunk')
+          queueMicrotask(() => {
+            worker.emitAck()
+          })
+        if (kind === 'end')
+          queueMicrotask(() => {
+            worker.emitDone()
+          })
+      },
+      emitAck() {
+        for (const h of handlers.get('message') ?? []) h({kind: 'ack'})
+      },
+      emitDone() {
+        for (const h of handlers.get('message') ?? []) h({kind: 'done', timeline: {}, activity: {}, lastPromptAt: 0, blank: true})
+      },
+      async terminate() {
+        return 0
+      },
+    } as unknown as Worker & {emitAck(): void; emitDone(): void}
+    const pool = createFoldPool(() => worker)
+    await pool.fold(Config({}), events(4_001))
+    pool.dispose()
+    const begin = sent.find(m => (m as {kind: string}).kind === 'begin') as {config: Record<string, unknown>}
+    assert.ok(begin)
+    assert.deepEqual(
+      Object.keys(begin.config).sort(),
+      ['maxArchiveNodes', 'maxCommandChars', 'maxCommands', 'maxEvents', 'maxFileOps', 'maxKeptTurns', 'maxRequestSteps', 'maxSpans', 'maxNodes'].sort(),
+    )
+    assert.ok(Object.values(begin.config).every(v => typeof v === 'number'))
+  })
+
   test('only one chunk is in flight and end follows the final acknowledgement', async () => {
     const rig = workerRig()
     const pool = createFoldPool(() => rig.worker)

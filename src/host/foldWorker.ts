@@ -2,7 +2,7 @@ import {fileURLToPath} from 'node:url'
 import {parentPort, Worker, type MessagePort} from 'node:worker_threads'
 import type {SessionEvent} from '@deepseek-ai/dsh-session'
 import {createContextActivityDefinition, type ActivityState} from './activity'
-import type {Config} from './config'
+import {resolveBounds, type Config} from './config'
 import type {TimelineState} from './foldState'
 import type {WiredProjection} from './projection'
 import {asRecord} from './record'
@@ -256,7 +256,7 @@ export function createFoldPool(spawnWorker: () => Worker = spawnFoldWorker, opti
           reject(new Error('fold worker queue is full'))
           return
         }
-        queue.push({config, events, resolve, reject})
+        queue.push({config: resolveBounds(config), events, resolve, reject})
         pump()
       }),
     dispose: () => {
