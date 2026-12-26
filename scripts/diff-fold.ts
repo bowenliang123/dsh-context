@@ -1,19 +1,8 @@
 #!/usr/bin/env bun
-/**
- * Differential fold check: proves the plugin's heuristic composition equals token-meter's official `contextBreakdown`
- * on real logs (both sides use the plugin's fixed-density pricing mirror). ONE deliberate divergence: image blocks
- * price via the official calculator where the meter uses its generic JSON branch, so expect `messageTokens` + Σ live
- * image deltas. The official projection is copied from a dsh SOURCE checkout (DSH_REPO, default
- * ~/dev/deepseek-harness) into `.tmp/`, so its bare imports resolve to this package's pinned devDependencies; the
- * session surface helpers come from the installed `@deepseek-ai/dsh-session`. Usage: bun scripts/diff-fold.ts
- * <session.jsonl> [...]; exit 0 = all match.
- */
-import {mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs'
+import {readFileSync} from 'node:fs'
 import {homedir} from 'node:os'
 import {join} from 'node:path'
-import {fileURLToPath, pathToFileURL} from 'node:url'
-import {deriveEventMessage, isSurfaceEvent} from '@deepseek-ai/dsh-session'
-// Source, not the built bundle: the check must track the working tree.
+import {pathToFileURL} from 'node:url'
 import {type TimelineEvent} from '../src/host/foldState'
 import {replaceRangeOf} from '../src/host/logShapes'
 import {createContextTimelineDefinition} from '../src/host/timeline'
@@ -32,20 +21,13 @@ interface BreakdownDefinition {
 }
 
 const DSH_REPO = process.env.DSH_REPO || join(homedir(), 'dev', 'deepseek-harness')
-const TMP = join(fileURLToPath(new URL('..', import.meta.url)), '.tmp')
-mkdirSync(TMP, {recursive: true})
-const dir = mkdtempSync(join(TMP, 'dsh-diff-fold-'))
-process.on('exit', () => {
-  rmSync(dir, {recursive: true, force: true})
-})
 const TM = join(DSH_REPO, 'packages/llm/token-meter/src')
-for (const file of ['breakdown-projection.ts', 'estimate.ts', 'projection.ts', 'surface-fold.ts']) {
-  writeFileSync(join(dir, file), readFileSync(join(TM, file)))
+const {deriveEventMessage, isSurfaceEvent} = (await import(pathToFileURL(join(DSH_REPO, 'packages/core/session/src/index.ts')).href)) as {
+  deriveEventMessage: typeof import('@deepseek-ai/dsh-session').deriveEventMessage
+  isSurfaceEvent: typeof import('@deepseek-ai/dsh-session').isSurfaceEvent
 }
-const {contextBreakdownProjectionDefinition} = (await import(pathToFileURL(join(dir, 'breakdown-projection.ts')).href)) as {contextBreakdownProjectionDefinition: BreakdownDefinition}
+const {contextBreakdownProjectionDefinition} = (await import(pathToFileURL(join(TM, 'breakdown-projection.ts')).href)) as {contextBreakdownProjectionDefinition: BreakdownDefinition}
 
-/** The image-pricing divergence: per image block with known dims, the official calculator price minus the meter's JSON price of the whole
- * block; unknown dims price identically. */
 function imageDeltaOf(blocks: unknown): number {
   let delta = 0
   if (!Array.isArray(blocks)) return 0
@@ -92,7 +74,6 @@ for (const file of files) {
     continue
   }
 
-  // Official fold: token-meter's contextBreakdown projection, verbatim (every supported line serves its client view in `wire`).
   const officialView = contextBreakdownProjectionDefinition.wire.view
   let st = contextBreakdownProjectionDefinition.init()
   for (const ev of events) st = contextBreakdownProjectionDefinition.apply(st, ev)
@@ -104,7 +85,6 @@ for (const file of files) {
   const view = def.wire.view(mine)
   const surfaceTotal = view.current.total - view.current.system - view.current.tools
 
-  // Parallel image-delta surface: replay the same surface ops, tracking the per-node image divergence.
   let live: {seq: number; delta: number}[] = []
   let shadowedSeqs: number[] | null = null
   for (const ev of events) {
