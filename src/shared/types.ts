@@ -241,6 +241,20 @@ export interface SurfaceNodeWindow {
   archiveFloor?: number
 }
 
+export interface CompactReservePolicy {
+  thresholdRatio: number
+  headroomTokens: number
+  deductOutput: boolean
+  retainGuardTailOnly: boolean
+  retainTail: boolean
+  maxTokens: number
+  minSummaryTokens: number
+  summaryProviderSet: boolean
+  retainRatio?: number
+  retainTokens?: number
+  autoEnabled?: boolean
+}
+
 export interface Snapshot extends SurfaceNodeWindow {
   ok: boolean
   unsupported?: {current: string; minimum: string}
@@ -294,6 +308,7 @@ export interface Snapshot extends SurfaceNodeWindow {
   commandStats?: CommandStats
   spans?: TimingSpan[]
   costRead?: SessionCostRead
+  reservePolicy?: CompactReservePolicy
 }
 
 export interface CostPriceRate {

@@ -9,6 +9,7 @@ import {statHostOf, type OverviewCache, type StatSource} from './overviewCache'
 import type {HostSession} from './overviewCorpus'
 import {failure, leaseOf, mountPostRoute, observeOf, readBody, reply} from './postRoute'
 import {asRecord} from './record'
+import {withReservePolicy, type ReserveSource} from './reservePolicy'
 
 export const HEADS_ROUTE = '/api/dsh-context/heads'
 
@@ -51,14 +52,15 @@ export interface HeadsRouteOptions {
   bounds?: FoldBounds
   coldReads?: ColdReadGate
   cost?: CostSource
+  reserve?: ReserveSource
   cache?: OverviewCache
 }
 
-function materializedHeadOf(session: HostSession | undefined, cost: CostSource | undefined): {head: unknown; asOfSeq?: number} | null {
+function materializedHeadOf(session: HostSession | undefined, cost: CostSource | undefined, reserve: ReserveSource | undefined): {head: unknown; asOfSeq?: number} | null {
   const materialization = session?.materialization
   const head = asRecord(materialization?.values.contextTimeline)
   if (materialization === undefined || head === null) return null
-  return {head: withCost(cost, head), asOfSeq: materialization.asOfSeq}
+  return {head: withReservePolicy(reserve, withCost(cost, head)), asOfSeq: materialization.asOfSeq}
 }
 
 async function coldHeadOf(
@@ -67,6 +69,7 @@ async function coldHeadOf(
   bounds: FoldBounds,
   cost: CostSource | undefined,
   id: string,
+  reserve?: ReserveSource,
 ): Promise<{head: unknown; asOfSeq?: number} | null> {
   const read = observe
   if (read === undefined) return null
@@ -78,7 +81,7 @@ async function coldHeadOf(
         const events = asRecord(observation)?.events
         if (!Array.isArray(events)) return null
         const folded = await foldLog(events, bounds)
-        const head = withCost(cost, buildTimelineHead(folded.state))
+        const head = withReservePolicy(reserve, withCost(cost, buildTimelineHead(folded.state)))
         return {head, ...(folded.lastSeq >= 0 ? {asOfSeq: folded.lastSeq} : {})}
       } finally {
         release()
@@ -153,7 +156,7 @@ export function watchHeadsChannel(ctx: Context, options: HeadsRouteOptions = {})
                 picked = null
               }
             }
-            picked ??= materializedHeadOf(materialized.get(id), cost)
+            picked ??= materializedHeadOf(materialized.get(id), cost, options.reserve)
             if (picked === null && !materializedStale.has(id) && cachedOf !== undefined) {
               const header = await headerOf(id)
               if (header !== undefined) {
@@ -166,7 +169,7 @@ export function watchHeadsChannel(ctx: Context, options: HeadsRouteOptions = {})
             }
             if (picked === null) {
               try {
-                picked = await coldHeadOf(observe, coldReads, bounds, cost, id)
+                picked = await coldHeadOf(observe, coldReads, bounds, cost, id, options.reserve)
               } catch {
                 picked = null
               }

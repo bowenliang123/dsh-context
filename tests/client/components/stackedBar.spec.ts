@@ -388,6 +388,24 @@ describe('stackedBar', () => {
       await m.unmount()
     })
 
+    test('aboveTrigger draws the trigger line and headroom band with the standard reserve copy', async () => {
+      const reserve: ContextReserve = {threshold: 800, headroom: 200, output: 0, aboveTrigger: true}
+      const m = await mount(h(HoverHarness, {parts: [part('user', 100)], max: 1000, reserve}))
+      const headroom = query(m.container, '.lc-reserve-headroom')
+      assert.equal(headroom.style.left, '80%')
+      assert.equal(headroom.style.width, '20%')
+      assertElementCount(m.container, '.lc-reserve-output', 0)
+      const line = query(m.container, '.lc-trigger')
+      assert.equal(line.style.left, '80%')
+      await hover(line)
+      assert.deepEqual(tipRows(query(m.container, '.lc-bar-tip')), ['Auto-compaction trigger', '800 · 80% of window', 'Compaction fires when the used tokens reach this line'])
+      await unhover(line)
+      await hover(headroom)
+      assert.deepEqual(statRows(query(m.container, '.lc-bar-tip')), ['Compaction Headroom', '200', 'Auto-compaction is expected to fire at 80% of the window'])
+      await unhover(headroom)
+      await m.unmount()
+    })
+
     test('not rendered without a positive window, even when configured', async () => {
       const reserve = RESERVE
       const m = await mount(h(StackedBar, {parts: [part('user', 100)], reserve}))

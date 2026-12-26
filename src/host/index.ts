@@ -27,6 +27,7 @@ import {createOverviewCache} from './overviewCache'
 import {observeOf, type ObserveSession} from './postRoute'
 import {watchPromptInjection} from './promptInjection'
 import {watchRecomChannel} from './recoms'
+import {createReserveSource} from './reservePolicy'
 import {watchSkillCatalog} from './skills'
 import {watchSnapshotRoute} from './snapshotRoute'
 import {watchStepIdentity} from './stepIdentity'
@@ -74,14 +75,15 @@ export function apply(ctx: Context, config: Config): void {
   const shadow = new DetailShadow(ctx, historyBounds(bounds), coldReads, observe)
   const recentShadow = new DetailShadow(ctx, recentBounds(bounds), coldReads, observe, undefined, RECENT_SHADOW_BYTES)
   watchDetailPresence(ctx, {detail: shadow, recent: recentShadow})
-  watchDetailChannel(ctx, bounds, coldReads, gate, shadow, pricing)
+  const reserve = createReserveSource(ctx, () => harnessVersion)
+  watchDetailChannel(ctx, bounds, coldReads, gate, shadow, pricing, {reserve})
   const deltaGate: DetailChannelGate = {...gate, live: false}
   const ownerOf = attribution.ownerOf.bind(attribution)
   const coldStates = createColdTimelineStates(ctx, bounds, {coldReads, resolve: ownerOf})
   watchDeltaChannel(ctx, bounds, coldReads, deltaGate, shadow, ownerOf, coldStates)
   const detailStateOf = shadow.stateOf.bind(shadow)
   const recentStateOf = recentShadow.stateOf.bind(recentShadow)
-  watchFactsChannel(ctx, bounds, {gates: gate, coldStates, detailState: detailStateOf, recentState: recentStateOf, cost: pricing})
+  watchFactsChannel(ctx, bounds, {gates: gate, coldStates, detailState: detailStateOf, recentState: recentStateOf, cost: pricing, reserve})
   watchHistoryChannel(ctx, bounds, {coldReads, detailState: detailStateOf})
   watchFleetSeriesChannel(ctx, bounds, {coldReads})
   watchCommandPageChannel(ctx, resolveBounds(config), coldReads)
@@ -91,8 +93,8 @@ export function apply(ctx: Context, config: Config): void {
       ctx.logger.warn(`dsh-context: overview cache shard ${shard} write failed (${String(error)}); records remain in memory until a later flush`)
     },
   })
-  watchHeadsChannel(ctx, {bounds, coldReads, cost: pricing, cache})
-  gate.retain('contextTimeline', ctx.sessionProjections.register(createContextTimelineDefinition(config, () => gate.live, pricing)))
+  watchHeadsChannel(ctx, {bounds, coldReads, cost: pricing, reserve, cache})
+  gate.retain('contextTimeline', ctx.sessionProjections.register(createContextTimelineDefinition(config, () => gate.live, pricing, reserve)))
   gate.retain('contextHeaders', ctx.sessionProjections.register(createContextHeadersDefinition(name => attribution.ownerOf(name))))
   gate.retain('contextActivity', ctx.sessionProjections.register(createContextActivityDefinition()))
   watchTimelineRowSweep(ctx)

@@ -9,6 +9,7 @@ import type {TimelineState} from './foldState'
 import {buildTimelineDetail, buildTimelineHead} from './foldWire'
 import {failure, leaseOf, mountPostRoute, observeOf, readBody, reply, revisionOf} from './postRoute'
 import {asRecord} from './record'
+import {withDetailReservePolicy, withReservePolicy, type ReserveSource} from './reservePolicy'
 import {serviceIdentityOf} from './serviceIdentity'
 
 export const DETAIL_ROUTE = '/api/dsh-context/detail'
@@ -21,8 +22,8 @@ interface ColdPayload {
   value: ContextTimelineDetail
 }
 
-function headPayloadOf(state: TimelineState, cost?: CostSource): {rev: number; head: Snapshot} {
-  return {rev: state.detailRev ?? 0, head: withCost(cost, buildTimelineHead(state))}
+function headPayloadOf(state: TimelineState, cost?: CostSource, reserve?: ReserveSource): {rev: number; head: Snapshot} {
+  return {rev: state.detailRev ?? 0, head: withReservePolicy(reserve, withCost(cost, buildTimelineHead(state)))}
 }
 
 export interface DetailChannelGate {
@@ -79,8 +80,9 @@ export function watchDetailChannel(
   gate: DetailChannelGate = createDetailGate(ctx),
   shadow: DetailShadow = new DetailShadow(ctx, bounds, coldReads, () => observeOf(ctx)),
   cost?: CostSource,
-  options: {idleSweepMs?: number} = {},
+  options: {idleSweepMs?: number; reserve?: ReserveSource} = {},
 ): DetailChannelGate {
+  const reserve = options.reserve
   const payloads = makeFoldCache<ColdPayload>(ctx, {maxEntries: PAYLOAD_CACHE_MAX, idleMs: options.idleSweepMs})
   mountPostRoute({
     ctx,
@@ -106,10 +108,10 @@ export function watchDetailChannel(
           if (session !== undefined && session !== null) {
             const state = gate.stateOf(session, 'contextTimeline') as TimelineState | undefined
             if (state === undefined) return reply({ok: true, value: null})
-            if (headOnly) return reply({ok: true, value: headPayloadOf(state, cost)})
+            if (headOnly) return reply({ok: true, value: headPayloadOf(state, cost, reserve)})
             const detailState = await shadow.stateOf(sessionId)
             if (detailState === null) return reply({ok: true, value: null})
-            return reply({ok: true, value: withDetailCost(cost, buildTimelineDetail(detailState, bounds))})
+            return reply({ok: true, value: withDetailReservePolicy(reserve, withDetailCost(cost, buildTimelineDetail(detailState, bounds)))})
           }
           const observe = observeOf(ctx)
           if (observe === undefined) return reply({ok: true, value: null})
@@ -123,19 +125,19 @@ export function watchDetailChannel(
                 const hit = payloads.get(sessionId, cached => cached.revision === revision && cached.persistence === persistence)
                 if (hit !== undefined) {
                   if (headOnly) {
-                    return hit.value.head === undefined ? {rev: hit.value.rev} : {rev: hit.value.rev, head: withCost(cost, hit.value.head)}
+                    return hit.value.head === undefined ? {rev: hit.value.rev} : {rev: hit.value.rev, head: withReservePolicy(reserve, withCost(cost, hit.value.head))}
                   }
-                  return withDetailCost(cost, hit.value)
+                  return withDetailReservePolicy(reserve, withDetailCost(cost, hit.value))
                 }
               }
               const events = asRecord(observation)?.events
               if (!Array.isArray(events)) return null
               const state = (await foldLog(events, bounds)).state
-              if (headOnly) return headPayloadOf(state, cost)
+              if (headOnly) return headPayloadOf(state, cost, reserve)
               const detail = buildTimelineDetail(state, bounds)
-              if (revision === undefined) return withDetailCost(cost, detail)
+              if (revision === undefined) return withDetailReservePolicy(reserve, withDetailCost(cost, detail))
               payloads.set(sessionId, {persistence, revision, value: detail})
-              return withDetailCost(cost, detail)
+              return withDetailReservePolicy(reserve, withDetailCost(cost, detail))
             } finally {
               release()
             }

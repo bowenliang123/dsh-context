@@ -11,6 +11,7 @@ import {surfaceWindowOf, type TimelineState} from './foldState'
 import {buildTimelineHead, eventsOf, requestRowsOf, serveCommand, tailOf} from './foldWire'
 import {failure, mountPostRoute, readBody, reply} from './postRoute'
 import {asRecord} from './record'
+import {withReservePolicy, type ReserveSource} from './reservePolicy'
 
 export const FACTS_ROUTE = '/api/dsh-context/facts'
 
@@ -207,7 +208,16 @@ function needsDetailState(parts: ReadonlySet<string>): boolean {
   return parts.has('series') || DETAIL_PARTS.some(part => parts.has(part))
 }
 
-function valueOf(state: TimelineState, live: boolean, request: FactPartRequest, kernel: KernelFacts, states: FactStates, archiveTail: number, cost?: CostSource): Record<string, unknown> {
+function valueOf(
+  state: TimelineState,
+  live: boolean,
+  request: FactPartRequest,
+  kernel: KernelFacts,
+  states: FactStates,
+  archiveTail: number,
+  cost?: CostSource,
+  reserve?: ReserveSource,
+): Record<string, unknown> {
   const {parts, window} = request
   const seriesRequested = parts.has('series')
   const detailRequested = detailPartsRequested(parts)
@@ -222,7 +232,7 @@ function valueOf(state: TimelineState, live: boolean, request: FactPartRequest, 
     if (parts.has('brief')) missing.push('brief')
   }
   const partsValue: Record<string, unknown> = {
-    ...(parts.has('head') ? {head: withCost(cost, buildTimelineHead(sourceState))} : {}),
+    ...(parts.has('head') ? {head: withReservePolicy(reserve, withCost(cost, buildTimelineHead(sourceState)))} : {}),
     ...(detailCut === null ? {} : {...(seriesRequested ? {series: requestRowsOf(detailCut, window.requestsTail)} : {}), ...detailPartsOf(detailCut, parts, window, archiveTail)}),
     ...(parts.has('recent') ? {recent: recentPartOf(recentAligned ?? state, window.requestsTail)} : {}),
     ...(parts.has('brief') && recentAligned !== null ? {brief: briefPartOf(recentAligned, window.requestsTail)} : {}),
@@ -240,6 +250,7 @@ export interface FactsChannelDeps {
   recentState?: (id: string) => Promise<TimelineState | null>
   idleSweepMs?: number
   cost?: CostSource
+  reserve?: ReserveSource
 }
 
 export function watchFactsChannel(ctx: Context, bounds: FoldBounds, deps: FactsChannelDeps = {}): void {
@@ -293,12 +304,12 @@ export function watchFactsChannel(ctx: Context, bounds: FoldBounds, deps: FactsC
               needsRecent ? readState(deps.recentState, wanted.sessionId) : Promise.resolve(null),
             ])
             if (wanted.parts.has('series') && detailState === null) return reply({ok: true, value: null})
-            return reply({ok: true, value: valueOf(state as TimelineState, true, wanted, kernel, {detail: detailState, recent: recentState}, bounds.maxArchiveNodes, deps.cost)})
+            return reply({ok: true, value: valueOf(state as TimelineState, true, wanted, kernel, {detail: detailState, recent: recentState}, bounds.maxArchiveNodes, deps.cost, deps.reserve)})
           }
           const entry = await coldStates.stateOf(wanted.sessionId)
           if (entry === null) return reply({ok: true, value: null})
           const kernel = kernelOfCold(cachedFaceOf(c.get('sessionProjectionCache'), c.get('sessionProjections')), entry.header)
-          return reply({ok: true, value: valueOf(entry.state, false, wanted, kernel, {detail: entry.state, recent: entry.state}, bounds.maxArchiveNodes, deps.cost)})
+          return reply({ok: true, value: valueOf(entry.state, false, wanted, kernel, {detail: entry.state, recent: entry.state}, bounds.maxArchiveNodes, deps.cost, deps.reserve)})
         } catch (err) {
           return failure('gateway/internal', err instanceof Error ? err.message : String(err))
         }

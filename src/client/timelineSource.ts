@@ -75,6 +75,7 @@ export function useTimelineSource(props: SessionStandardProps): TimelineSource {
     const data: ContextTimeline = {
       ...base,
       ...(detail.head?.costRead === undefined ? {} : {costRead: detail.head.costRead}),
+      ...(detail.head?.reservePolicy === undefined ? {} : {reservePolicy: detail.head.reservePolicy}),
       requests: detail.requests,
       events: detail.events,
       nodes: detail.nodes,

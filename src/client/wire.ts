@@ -4,6 +4,7 @@ import {systemSectionsOf} from '../shared/systemSections'
 import type {
   ActivityDay,
   ActivityTally,
+  CompactReservePolicy,
   ContextActivity,
   ContextBreakdown,
   ContextHeaders,
@@ -211,6 +212,40 @@ function costReadFastOk(value: unknown): boolean {
   return true
 }
 
+function reservePolicyOf(value: unknown): CompactReservePolicy | undefined {
+  const data = asRecord(value)
+  if (data === null || Array.isArray(data)) return undefined
+  if (typeof data.thresholdRatio !== 'number' || !Number.isFinite(data.thresholdRatio) || data.thresholdRatio <= 0) return undefined
+  const headroomTokens = data.headroomTokens
+  if (typeof headroomTokens !== 'number' || !Number.isInteger(headroomTokens) || headroomTokens < 0) return undefined
+  if (typeof data.deductOutput !== 'boolean' || typeof data.retainGuardTailOnly !== 'boolean' || typeof data.retainTail !== 'boolean' || typeof data.summaryProviderSet !== 'boolean') return undefined
+  const maxTokens = data.maxTokens
+  if (typeof maxTokens !== 'number' || !Number.isInteger(maxTokens) || maxTokens <= 0) return undefined
+  const minSummaryTokens = data.minSummaryTokens
+  if (typeof minSummaryTokens !== 'number' || !Number.isInteger(minSummaryTokens) || minSummaryTokens <= 0) return undefined
+  if (data.retainRatio !== undefined && (typeof data.retainRatio !== 'number' || !Number.isFinite(data.retainRatio) || data.retainRatio < 0)) return undefined
+  if (data.retainTokens !== undefined && (typeof data.retainTokens !== 'number' || !Number.isInteger(data.retainTokens) || data.retainTokens < 0)) return undefined
+  if (data.autoEnabled !== undefined && typeof data.autoEnabled !== 'boolean') return undefined
+  return {
+    thresholdRatio: data.thresholdRatio,
+    headroomTokens,
+    deductOutput: data.deductOutput,
+    retainGuardTailOnly: data.retainGuardTailOnly,
+    retainTail: data.retainTail,
+    maxTokens,
+    minSummaryTokens,
+    summaryProviderSet: data.summaryProviderSet,
+    ...(typeof data.retainRatio === 'number' ? {retainRatio: data.retainRatio} : {}),
+    ...(typeof data.retainTokens === 'number' ? {retainTokens: data.retainTokens} : {}),
+    ...(typeof data.autoEnabled === 'boolean' ? {autoEnabled: data.autoEnabled} : {}),
+  }
+}
+
+function reservePolicyFastOk(value: unknown): boolean {
+  if (value === undefined) return true
+  return reservePolicyOf(value) !== undefined
+}
+
 function costFastOk(value: unknown): boolean {
   if (value === undefined) return true
   const data = asRecord(value)
@@ -240,12 +275,14 @@ export function timelineOf(value: unknown): ContextTimeline | null {
     systemsFastOk(data.systemArchive) &&
     timingFastOk(data.timing) &&
     costFastOk(data.cost) &&
-    costReadFastOk(data.costRead)
+    costReadFastOk(data.costRead) &&
+    reservePolicyFastOk(data.reservePolicy)
   )
     return data as unknown as ContextTimeline
   const safeCurrent: Record<string, unknown> = current !== null && typeof current === 'object' ? (current as Record<string, unknown>) : {}
   const cost = costOf(data.cost)
   const costRead = costReadOf(data.costRead)
+  const reservePolicy = reservePolicyOf(data.reservePolicy)
   const timing = timingOf(data.timing)
   const unsupported = unsupportedOf(data.unsupported)
   const counts = countsOf(data.counts)
@@ -300,6 +337,7 @@ export function timelineOf(value: unknown): ContextTimeline | null {
     ...(typeof data.detailRev === 'number' && Number.isFinite(data.detailRev) ? {detailRev: data.detailRev} : {}),
     ...(cost !== undefined ? {cost} : {}),
     ...(costRead !== undefined ? {costRead} : {}),
+    ...(reservePolicy !== undefined ? {reservePolicy} : {}),
     ...(timing !== null ? {timing} : {}),
     ...(data.systems !== undefined ? {systems: systemsOf(data.systems)} : {}),
   }

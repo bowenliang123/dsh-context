@@ -77,6 +77,7 @@ export function makeStackedBar(kit: ViewKit): (props: StackedBarProps) => ReactE
     const triggerPct = reserve === undefined ? 0 : trackPct(reserve.threshold)
     const masks: ReserveMask[] = []
     let triggerDetached = false
+    const aboveTrigger = reserve?.aboveTrigger === true
     if (reserve !== undefined && win !== undefined) {
       const maskStart = win - reserve.output - reserve.headroom
       const pieces = [
@@ -116,7 +117,7 @@ export function makeStackedBar(kit: ViewKit): (props: StackedBarProps) => ReactE
 
     let tip: BarTip | null = null
     const hoveredMask = reserveOn === null ? undefined : masks.find(m => m.key === reserveOn)
-    if (reserveOn === 'trigger' && reserve !== undefined && triggerDetached) {
+    if (reserveOn === 'trigger' && reserve !== undefined && (triggerDetached || aboveTrigger)) {
       tip = {head: t('overview.reserveTrigger'), figure: `${fmt(reserve.threshold)} · ${triggerPct}% ${t('overview.ofWindow')}`, note: t('overview.reserveTriggerTip'), leftPct: triggerPct}
     } else if (hoveredMask !== undefined) {
       tip = {
@@ -209,7 +210,7 @@ export function makeStackedBar(kit: ViewKit): (props: StackedBarProps) => ReactE
               onMouseLeave={leaveReserve}
             />
           ))}
-          {triggerDetached ? (
+          {triggerDetached || aboveTrigger ? (
             <div
               className={`lc-trigger${pickRest !== undefined ? ' lc-stacked-rest-pick' : ''}`}
               style={{left: `${triggerPct}%`}}

@@ -295,8 +295,8 @@ function materializationOf(values: Record<string, unknown> | null, asOfSeq: unkn
   const timeline = asRecord(values.contextTimeline)
   const activity = values.contextActivity
   if (timeline === null) return undefined
-  const {costRead: _costRead, ...withoutCostRead} = timeline
-  const parsedTimeline = contextTimelineSchema.safeParse(withoutCostRead)
+  const {costRead: _costRead, reservePolicy: _reservePolicy, ...withoutServeTime} = timeline
+  const parsedTimeline = contextTimelineSchema.safeParse(withoutServeTime)
   const parsedActivity = contextActivitySchema.safeParse(activity)
   if (!parsedTimeline.success || !parsedActivity.success) return undefined
   const clean: Record<string, unknown> = {contextTimeline: parsedTimeline.data, contextActivity: parsedActivity.data}

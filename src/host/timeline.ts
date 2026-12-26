@@ -7,6 +7,7 @@ import {applyTimeline} from './fold'
 import {createTimelineState, type TimelineState} from './foldState'
 import {buildTimelineHead, buildTimelineView} from './foldWire'
 import type {WiredProjection} from './projection'
+import {withReservePolicy, type ReserveSource} from './reservePolicy'
 
 const surfaceNodeSchema = z
   .object({
@@ -280,6 +281,22 @@ const costMissSchema = z.object({provider: z.string(), model: z.string(), reason
 
 const sessionCostReadSchema = z.object({usd: z.number().nullable(), ready: z.boolean(), faces: z.array(costFaceSchema).optional(), misses: z.array(costMissSchema).optional()}).strict()
 
+const reservePolicySchema = z
+  .object({
+    thresholdRatio: z.number().positive(),
+    headroomTokens: z.number().int().nonnegative(),
+    deductOutput: z.boolean(),
+    retainGuardTailOnly: z.boolean(),
+    retainTail: z.boolean(),
+    maxTokens: z.number().int().positive(),
+    minSummaryTokens: z.number().int().positive(),
+    summaryProviderSet: z.boolean(),
+    retainRatio: z.number().nonnegative().optional(),
+    retainTokens: z.number().int().nonnegative().optional(),
+    autoEnabled: z.boolean().optional(),
+  })
+  .strict()
+
 export const contextTimelineSchema = z
   .object({
     ok: z.literal(true),
@@ -311,6 +328,7 @@ export const contextTimelineSchema = z
     events: z.array(contextEventSchema).optional(),
     cost: costUsageSchema.optional(),
     costRead: sessionCostReadSchema.optional(),
+    reservePolicy: reservePolicySchema.optional(),
     timing: timingTotalsSchema.optional(),
     timingDays: z.record(z.string(), timingDaySchema).optional(),
     tokenDays: z.record(z.string(), tokenPartTotalsSchema).optional(),
@@ -425,10 +443,10 @@ const timelineStateSchema = z.object({
 
 export const TIMELINE_STATE_VERSION = 55
 
-export function createContextTimelineDefinition(config: Config, slim: () => boolean, cost?: CostSource): WiredProjection<'contextTimeline', TimelineState> {
+export function createContextTimelineDefinition(config: Config, slim: () => boolean, cost?: CostSource, reserve?: ReserveSource): WiredProjection<'contextTimeline', TimelineState> {
   const bounds = resolveBounds(config)
   const headBounds: FoldBounds = {...bounds, headOnly: true}
-  const view = (state: TimelineState): ContextTimeline => withCost(cost, slim() ? buildTimelineHead(state) : buildTimelineView(state, bounds))
+  const view = (state: TimelineState): ContextTimeline => withReservePolicy(reserve, withCost(cost, slim() ? buildTimelineHead(state) : buildTimelineView(state, bounds)))
   const definition: WiredProjection<'contextTimeline', TimelineState> = {
     key: 'contextTimeline',
     stateSchema: timelineStateSchema,

@@ -28,6 +28,6 @@ export function headlineOf(data: ContextTimeline, pressure: ContextPressure | nu
   const tokens = occupancyTokens ?? current.total
   const pct = window !== undefined && window > 0 ? occupancyPercent(tokens, window) : null
   const parts = anchoredParts(officialParts(current, breakdown), occupancyTokens !== null && tokens > 0 ? tokens : null)
-  const reserve = reserveGeometry(window, data.maxOutputTokens)
+  const reserve = reserveGeometry(window, data.maxOutputTokens, data.reservePolicy)
   return {tokens, window, pct, parts, ...(reserve !== undefined ? {reserve} : {})}
 }
