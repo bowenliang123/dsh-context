@@ -351,7 +351,7 @@ describe('Fleet file activity card', () => {
     const name = queryAll(m.container, '.lc-fa-file').find(el => el.textContent === 'a.ts')
     assert.ok(name !== undefined)
     await click(name)
-    assert.deepEqual(previewed, ['dsh-resource://file/session/root/src/a.ts'])
+    assert.deepEqual(previewed, ['dsh-resource://file/session/root//repo/src/a.ts'])
     await m.unmount()
     ctx.dispose()
   })

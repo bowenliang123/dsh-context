@@ -741,13 +741,26 @@ describe('fileActivity', () => {
   })
 
   describe('previewAddressOf', () => {
-    test('a real file becomes its session-scoped resource address, workspace-relative inside the root', () => {
+    test('a real file becomes its session-scoped absolute-path resource address when the workspace is known', () => {
       const ws = '/repo'
-      assert.equal(previewAddressOf('src/a.ts', 'text', undefined, 's1', ws), 'dsh-resource://file/session/s1/src/a.ts')
-      assert.equal(previewAddressOf('/repo/src/a.ts', 'text', undefined, 's1', ws), 'dsh-resource://file/session/s1/src/a.ts')
+      assert.equal(previewAddressOf('src/a.ts', 'text', undefined, 's1', ws), 'dsh-resource://file/session/s1//repo/src/a.ts')
+      assert.equal(previewAddressOf('/repo/src/a.ts', 'text', undefined, 's1', ws), 'dsh-resource://file/session/s1//repo/src/a.ts')
       assert.equal(previewAddressOf('/etc/hosts', 'text', undefined, 's1', ws), 'dsh-resource://file/session/s1//etc/hosts')
-      assert.equal(previewAddressOf('rel/b.md', 'text', undefined, 's1', undefined), 'dsh-resource://file/session/s1/rel/b.md')
+      assert.equal(previewAddressOf('/outside/x.md', 'text', undefined, 's1', ws), 'dsh-resource://file/session/s1//outside/x.md')
       assert.equal(previewAddressOf('/shots/ui.png', 'image', undefined, 's1', ws), 'dsh-resource://file/session/s1//shots/ui.png')
+    })
+
+    test('relative paths keep their relative address only when the workspace root is unknown or empty', () => {
+      assert.equal(previewAddressOf('rel/b.md', 'text', undefined, 's1', undefined), 'dsh-resource://file/session/s1/rel/b.md')
+      assert.equal(previewAddressOf('rel/b.md', 'text', undefined, 's1', ''), 'dsh-resource://file/session/s1/rel/b.md')
+      assert.equal(previewAddressOf('/abs/x.md', 'text', undefined, 's1', undefined), 'dsh-resource://file/session/s1//abs/x.md')
+    })
+
+    test('Windows workspace paths resolve to absolute drive and UNC addresses', () => {
+      assert.equal(previewAddressOf('src/a.ts', 'text', undefined, 's1', 'C:\\repo'), 'dsh-resource://file/session/s1/C:/repo/src/a.ts')
+      assert.equal(previewAddressOf('C:\\repo\\src\\b.ts', 'text', undefined, 's1', 'C:\\repo'), 'dsh-resource://file/session/s1/C:/repo/src/b.ts')
+      assert.equal(previewAddressOf('C:\\other\\c.ts', 'text', undefined, 's1', 'C:\\repo'), 'dsh-resource://file/session/s1/C:/other/c.ts')
+      assert.equal(previewAddressOf('\\\\server\\share\\d.ts', 'text', undefined, 's1', 'C:\\repo'), 'dsh-resource://file/session/s1///server/share/d.ts')
     })
 
     test('pattern rows, directory targets, and a missing session have no address', () => {

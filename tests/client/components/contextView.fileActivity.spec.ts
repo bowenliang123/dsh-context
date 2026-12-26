@@ -190,7 +190,7 @@ describe('contextView.fileActivity', () => {
       const previewName = query(query(preview.card, '.lc-fa-row'), '.lc-fa-file')
       assert.equal(previewName.getAttribute('title'), DICT_EN['files.preview'])
       await click(previewName)
-      assert.deepEqual(previewed, ['dsh-resource://file/session/sv-preview/src/a.ts'])
+      assert.deepEqual(previewed, ['dsh-resource://file/session/sv-preview//repo/src/a.ts'])
       assert.deepEqual(previewCtx.opened, [])
       await preview.m.unmount()
     })

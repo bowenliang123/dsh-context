@@ -200,7 +200,8 @@ export function absPathOf(path: string, workspace: string | undefined): string |
 export function previewAddressOf(path: string, form: FileForm, pattern: boolean | undefined, sessionId: string | undefined, workspace: string | undefined): string | undefined {
   if (pattern === true || form === 'dir' || sessionId === undefined || sessionId === '') return undefined
   try {
-    return fileAddressFor(sessionId, workspace, path)
+    const target = isAbsoluteWorkspacePath(path) ? path : resolveWorkspacePath(workspace, path)
+    return fileAddressFor(sessionId, undefined, target)
   } catch {
     return undefined
   }
