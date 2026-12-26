@@ -10,11 +10,11 @@ import {mergedDetailOf, useFleetDetails, useFleetModel} from '../fleetModel'
 import {useFleetIncrement} from '../fleetSeries'
 import {teamOfProjection, teamWithSummaryRosterOf} from '../fleetTeam'
 import {IconWorkspaceTree} from '../primitives'
-import {CONTEXT_VIEW_ID, openChildAsideVia, openSessionVia, seatKeyOf, seedConversationViewVia, unsupportedOf, workspaceOf, type ClientCtx, type SessionStandardProps} from '../services'
+import {openChildAsideVia, openSessionVia, seatKeyOf, unsupportedOf, workspaceOf, type ClientCtx, type SessionStandardProps} from '../services'
 import {useContextSession} from '../sessionData'
 import {createContextSettings, type ContextSettings} from '../settings'
 import {useFileOpener, useFilePreview} from '../useFileOpener'
-import {activateViewTab, openContextSidebar, useFleetMemberFocus} from '../viewFocus'
+import {activateViewTab, openContextSidebar, openSessionInContextTab, useFleetMemberFocus} from '../viewFocus'
 import type {ViewKit} from '../viewkit'
 import {makeAgentGraph} from './agentGraph'
 import {makeDetailNote} from './detailNote'
@@ -105,8 +105,7 @@ export function makeFleetView(ctx: ClientCtx, kit: ViewKit, heads: AgentHeads, s
         if (!activateViewTab(t('tab.context'))) openContextSidebar(ctx)
         return
       }
-      seedConversationViewVia(id, CONTEXT_VIEW_ID)
-      openSessionVia(ctx, id)
+      openSessionInContextTab(ctx, id, t('tab.context'))
     }
     if (data === null && source.detailState === 'failed') {
       return (

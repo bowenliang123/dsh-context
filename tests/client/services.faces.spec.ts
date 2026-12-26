@@ -341,10 +341,16 @@ describe('seedConversationViewVia — the pre-jump view preference', () => {
   test('seeds a fresh key and merges into an existing state, draft riding along', () => {
     globalThis.localStorage.clear()
     seedConversationViewVia('session-1', CONTEXT_VIEW_ID)
-    assert.equal(globalThis.localStorage.getItem('dsh.conversation.session-1'), JSON.stringify({view: 'context'}))
+    assert.deepEqual(JSON.parse(globalThis.localStorage.getItem('dsh.conversation.session-1')!), {draft: '', view: 'context', viewRequest: null})
     globalThis.localStorage.setItem('dsh.conversation.session-2', JSON.stringify({draft: {text: 'hi', references: []}, view: 'chat', viewRequest: null}))
     seedConversationViewVia('session-2', CONTEXT_VIEW_ID)
     assert.deepEqual(JSON.parse(globalThis.localStorage.getItem('dsh.conversation.session-2')!), {draft: {text: 'hi', references: []}, view: 'context', viewRequest: null})
+    globalThis.localStorage.setItem('dsh.conversation.session-draft', JSON.stringify({draft: 'typed text', view: 'chat'}))
+    seedConversationViewVia('session-draft', CONTEXT_VIEW_ID)
+    assert.deepEqual(JSON.parse(globalThis.localStorage.getItem('dsh.conversation.session-draft')!), {draft: 'typed text', view: 'context', viewRequest: null})
+    globalThis.localStorage.setItem('dsh.conversation.session-null', JSON.stringify({draft: null, view: 'chat'}))
+    seedConversationViewVia('session-null', CONTEXT_VIEW_ID)
+    assert.deepEqual(JSON.parse(globalThis.localStorage.getItem('dsh.conversation.session-null')!), {draft: '', view: 'context', viewRequest: null})
     globalThis.localStorage.clear()
   })
 
@@ -352,10 +358,10 @@ describe('seedConversationViewVia — the pre-jump view preference', () => {
     globalThis.localStorage.clear()
     globalThis.localStorage.setItem('dsh.conversation.session-3', 'not-json')
     seedConversationViewVia('session-3', CONTEXT_VIEW_ID)
-    assert.equal(globalThis.localStorage.getItem('dsh.conversation.session-3'), JSON.stringify({view: 'context'}))
+    assert.deepEqual(JSON.parse(globalThis.localStorage.getItem('dsh.conversation.session-3')!), {draft: '', view: 'context', viewRequest: null})
     globalThis.localStorage.setItem('dsh.conversation.session-4', '[1]')
     seedConversationViewVia('session-4', CONTEXT_VIEW_ID)
-    assert.equal(globalThis.localStorage.getItem('dsh.conversation.session-4'), JSON.stringify({view: 'context'}))
+    assert.deepEqual(JSON.parse(globalThis.localStorage.getItem('dsh.conversation.session-4')!), {draft: '', view: 'context', viewRequest: null})
     const denied = (): never => {
       throw new Error('denied')
     }

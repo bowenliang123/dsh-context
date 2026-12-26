@@ -1,4 +1,5 @@
 import {useEffect, useState} from 'react'
+import {CONTEXT_VIEW_ID, openSessionVia, persistedCurrentSessionId, seedConversationViewVia} from './dshFaces'
 import {registerRetentionCleanup, trimRetentionMap} from './retention'
 import {asRecord, type ClientCtx} from './services'
 import {SIDEBAR_CONTEXT_KIND} from './sidebar'
@@ -106,6 +107,7 @@ export function useFleetMemberFocus(sessionId: string | undefined): string | nul
 }
 
 registerRetentionCleanup(() => {
+  cancelSessionContextViewSchedule()
   pendingFocus.clear()
   pendingView.clear()
   memberFocus.clear()
@@ -133,6 +135,75 @@ export function activateViewTab(label: string): boolean {
     return true
   }
   return false
+}
+
+const VIEW_TAB_POLL_MS = 50
+const VIEW_TAB_MAX_TICKS = 40
+const VIEW_SIDEBAR_SELECTOR = '[hidden], aside, [data-sidebar-right-session], [data-dockkit-tab], [data-dockkit-float]'
+
+let pendingSessionViewTimer: ReturnType<typeof setTimeout> | undefined
+
+export function cancelSessionContextViewSchedule(): void {
+  if (pendingSessionViewTimer !== undefined) {
+    clearTimeout(pendingSessionViewTimer)
+    pendingSessionViewTimer = undefined
+  }
+}
+
+function mainSessionTabList(id: string): HTMLDivElement | null {
+  for (const body of document.querySelectorAll<HTMLElement>('[data-conversation-content][data-conversation-session]')) {
+    if (body.getAttribute('data-conversation-session') !== id || body.getAttribute('data-conversation-variant') === 'embedded' || body.closest(VIEW_SIDEBAR_SELECTOR) !== null) continue
+    const panel = body.closest<HTMLElement>('[data-phase]')
+    if (panel === null) continue
+    for (const list of panel.querySelectorAll<HTMLDivElement>('[data-conversation-tabs]')) {
+      if (list.closest(VIEW_SIDEBAR_SELECTOR) === null) return list
+    }
+  }
+  return null
+}
+
+function selectedTabText(list: HTMLElement): string | undefined {
+  for (const tab of list.querySelectorAll<HTMLButtonElement>('button[role="tab"]')) {
+    if (tab.getAttribute('aria-selected') === 'true') return tab.textContent.trim()
+  }
+  return undefined
+}
+
+export function openSessionInContextTab(ctx: ClientCtx, id: string, label: string): void {
+  seedConversationViewVia(id, CONTEXT_VIEW_ID)
+  openSessionVia(ctx, id)
+  cancelSessionContextViewSchedule()
+  const initialId = persistedCurrentSessionId()
+  let seenTarget = false
+  let baselineView: string | undefined
+  let ticks = 0
+  const attempt = (): void => {
+    pendingSessionViewTimer = undefined
+    ticks++
+    const current = persistedCurrentSessionId()
+    const list = current === id || current === undefined ? mainSessionTabList(id) : null
+    if (current === id || (current === undefined && list !== null)) {
+      seenTarget = true
+      if (list !== null) {
+        const nowSelected = selectedTabText(list)
+        if (baselineView !== undefined && nowSelected !== baselineView) return
+        baselineView = nowSelected
+        for (const tab of list.querySelectorAll<HTMLButtonElement>('button[role="tab"]')) {
+          if (tab.textContent.trim() !== label) continue
+          if (tab.getAttribute('aria-selected') !== 'true') tab.click()
+          return
+        }
+      }
+    } else if (seenTarget || current !== initialId) {
+      return
+    }
+    if (ticks >= VIEW_TAB_MAX_TICKS) {
+      if (persistedCurrentSessionId() === id || list !== null) openContextSidebar(ctx)
+      return
+    }
+    pendingSessionViewTimer = setTimeout(attempt, VIEW_TAB_POLL_MS)
+  }
+  pendingSessionViewTimer = setTimeout(attempt, 0)
 }
 
 export function openFleetView(ctx: ClientCtx, label: string): boolean {

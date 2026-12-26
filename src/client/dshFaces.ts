@@ -364,6 +364,17 @@ export function openSessionVia(ctx: ClientCtx, id: string): void {
 
 export const CONTEXT_VIEW_ID = 'context'
 
+export function persistedCurrentSessionId(): string | undefined {
+  try {
+    if (typeof localStorage === 'undefined') return undefined
+    const raw = localStorage.getItem('dsh.sessions.current')
+    const id = raw === null ? undefined : asRecord(JSON.parse(raw))?.sessionId
+    return typeof id === 'string' && id !== '' ? id : undefined
+  } catch {
+    return undefined
+  }
+}
+
 export function seedConversationViewVia(sessionId: string, view: string): void {
   try {
     const key = `dsh.conversation.${sessionId}`
@@ -373,8 +384,9 @@ export function seedConversationViewVia(sessionId: string, view: string): void {
       const parsed: unknown = raw !== null ? JSON.parse(raw) : null
       if (parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed)) stored = parsed as Record<string, unknown>
     } catch {}
-    stored.view = view
-    localStorage.setItem(key, JSON.stringify(stored))
+    const next: Record<string, unknown> = {draft: '', viewRequest: null, ...stored, view}
+    next.draft ??= ''
+    localStorage.setItem(key, JSON.stringify(next))
   } catch {}
 }
 

@@ -1,4 +1,5 @@
 import {workspaceTitleOf} from '@deepseek-ai/dsh-util-workspace-path'
+import {persistedCurrentSessionId} from './dshFaces'
 import {seatOf} from './seats'
 import {asRecord} from './wire'
 
@@ -6,26 +7,13 @@ type SnapshotSeat = (selector: (snapshot: unknown) => unknown) => unknown
 
 const NO_SNAPSHOT: SnapshotSeat = () => null
 
-const CURRENT_SESSION_KEY = 'dsh.sessions.current'
-
 export interface CurrentSession {
   id: string
   cwd?: string
 }
 
-function persistedCurrentId(): string | undefined {
-  try {
-    if (typeof localStorage === 'undefined') return undefined
-    const raw = localStorage.getItem(CURRENT_SESSION_KEY)
-    const id = raw === null ? undefined : asRecord(JSON.parse(raw))?.sessionId
-    return typeof id === 'string' && id !== '' ? id : undefined
-  } catch {
-    return undefined
-  }
-}
-
 function currentKeyOf(snapshot: unknown): string {
-  const id = persistedCurrentId()
+  const id = persistedCurrentSessionId()
   if (id === undefined) return ''
   const cwd = asRecord(asRecord(asRecord(snapshot)?.byId)?.[id])?.cwd
   return typeof cwd === 'string' && cwd !== '' ? `${id}\u0000${cwd}` : id
@@ -41,7 +29,7 @@ export function currentSessionOf(props: {useSessions?: unknown}): CurrentSession
     const split = key.indexOf('\u0000')
     return split < 0 ? {id: key} : {id: key.slice(0, split), cwd: key.slice(split + 1)}
   }
-  const id = persistedCurrentId()
+  const id = persistedCurrentSessionId()
   return id === undefined ? null : {id}
 }
 
