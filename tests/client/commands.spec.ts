@@ -31,7 +31,7 @@ import {disposeRetention} from '../../src/client/retention'
 import {postRoute, postRouteEnvelope, postRouteQuietly, RouteError} from '../../src/client/route'
 import {type InputTriggersFace} from '../../src/client/services'
 import {assemble, headerAt, systemAt, systemsAt} from '../../src/shared/assemble'
-import {briefNodes, briefOf} from '../../src/shared/brief'
+import {briefInputsOf, briefNodes, briefOf} from '../../src/shared/brief'
 import {type SurfaceNode, type ContextTimeline, type RequestRecord, type ContextHeaders, type HeaderRecord} from '../../src/shared/types'
 import {jsonReply} from './helpers/fetch'
 import {asClientCtx, TestClientCtx} from './helpers/harness'
@@ -759,6 +759,38 @@ describe('brief', () => {
       )
       const midTurn = [...direct, surfaceNodeAt(5, {cat: 'tool'}), surfaceNodeAt(6, {cat: 'assistant'})]
       assert.deepEqual(briefOf(midTurn, [req(6, {turn: 1})], 0)?.inputs, [])
+    })
+  })
+
+  describe('briefInputsOf', () => {
+    test('returns a copy of all inputs when they fit within the cap', () => {
+      const inputs = [surfaceNodeAt(1, {cat: 'tool'}), surfaceNodeAt(2, {cat: 'inject'})]
+      const out = briefInputsOf(inputs)
+      assert.deepEqual(out, inputs)
+      assert.notEqual(out, inputs)
+      assert.deepEqual(briefInputsOf([]), [])
+    })
+
+    test('fills remaining slots after category representatives without mutating input order', () => {
+      const inputs = [1, 2, 3, 4].map(seq => surfaceNodeAt(seq, {cat: 'tool'})).concat([surfaceNodeAt(5, {cat: 'inject'})])
+      const out = briefInputsOf(inputs)
+      assert.deepEqual(
+        out.map(item => item.seq),
+        [1, 2, 3, 5],
+      )
+      assert.deepEqual(
+        inputs.map(item => item.seq),
+        [1, 2, 3, 4, 5],
+      )
+    })
+
+    test('caps at four distinct categories and sorts the selection chronologically', () => {
+      const inputs = [surfaceNodeAt(50, {cat: 'skill'}), surfaceNodeAt(40, {cat: 'inject'}), surfaceNodeAt(30, {cat: 'user'}), surfaceNodeAt(20, {cat: 'tool'}), surfaceNodeAt(10, {cat: 'assistant'})]
+      const out = briefInputsOf(inputs)
+      assert.deepEqual(
+        out.map(item => item.seq),
+        [20, 30, 40, 50],
+      )
     })
   })
 })

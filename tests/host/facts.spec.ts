@@ -6,7 +6,7 @@ import {FACTS_ROUTE, watchFactsChannel} from '../../src/host/facts'
 import {createTimelineState, type TimelineState} from '../../src/host/foldState'
 import {HISTORY_ROUTE, watchHistoryChannel} from '../../src/host/history'
 import {OPEN_GATE, SKIP_GATE, connectionOf, fakeCtx, observationOf, postJson, type FakeCtx, type FakeRoute} from './helpers/ctx'
-import {assistantMessage, header, userMessage} from './helpers/events'
+import {assistantMessage, header, toolCall, toolResult, userMessage} from './helpers/events'
 import {driveTimeline} from './helpers/projection'
 
 describe('facts', () => {
@@ -179,8 +179,9 @@ describe('facts', () => {
         {seq: 3, cat: 'tool', tag: 'read'},
         {seq: 4, cat: 'skill', tag: 'skill', text: 'tdd'},
         {seq: 5, cat: 'inject', tag: 'notice', form: 'notice', err: true, text: LONG_NOTICE.slice(0, 80)},
+        {seq: 6, cat: 'tool'},
       ])
-      assert.equal(rows[1].hiddenInputs, 2)
+      assert.equal(rows[1].hiddenInputs, 1)
       assert.deepEqual(rows[1].response, {seq: 10, cat: 'assistant', tag: 'read › edit'})
       assert.deepEqual(rows[2].opener, {seq: 11, cat: 'user', text: 'later turn'})
       assert.deepEqual(rows[2].inputs, [
@@ -196,6 +197,65 @@ describe('facts', () => {
       detail.detailRev = undefined
       const unversioned = await call(fake.captured, {sessionId: 's1', parts: ['brief'], window: {requestsTail: 21}})
       assert.deepEqual((unversioned.value as {parts: Record<string, unknown>}).parts.brief, rows)
+    })
+
+    test('keeps a positive inject delta visible in the brief after three or four tool results', async () => {
+      const detail = driveTimeline([
+        header(1, {model: 'deepseek-v4-flash', provider: 'deepseek'}),
+        userMessage(2, [{type: 'text', text: 'run three tools'}], {kind: 'user'}),
+        assistantMessage(3, {turn: 1, step: 1, content: [{type: 'text', text: 'calling'}]}),
+        toolCall(4, {callId: 'c1', name: 'bash'}),
+        toolResult(5, {callId: 'c1', content: [{type: 'text', text: 'ok'}]}),
+        toolCall(6, {callId: 'c2', name: 'timeline_tasks'}),
+        toolResult(7, {callId: 'c2', content: [{type: 'text', text: 'done'}]}),
+        toolCall(8, {callId: 'c3', name: 'wait_agent'}),
+        toolResult(9, {callId: 'c3', content: [{type: 'text', text: 'finished'}]}),
+        userMessage(10, [{type: 'text', text: '<system-reminder>runtime context</system-reminder>'}], {kind: 'runtime-context', form: 'snapshot'}),
+        assistantMessage(11, {turn: 1, step: 2, content: [{type: 'text', text: 'summary'}]}),
+        toolCall(12, {callId: 'c4', name: 'grep'}),
+        toolResult(13, {callId: 'c4', content: [{type: 'text', text: 'hits'}]}),
+        toolCall(14, {callId: 'c5', name: 'read'}),
+        toolResult(15, {callId: 'c5', content: [{type: 'text', text: 'body'}]}),
+        toolCall(16, {callId: 'c6', name: 'edit'}),
+        toolResult(17, {callId: 'c6', content: [{type: 'text', text: 'edited'}]}),
+        toolCall(18, {callId: 'c7', name: 'glob'}),
+        toolResult(19, {callId: 'c7', content: [{type: 'text', text: 'files'}]}),
+        userMessage(20, [{type: 'text', text: '<system-reminder>next context</system-reminder>'}], {kind: 'runtime-context', form: 'snapshot'}),
+        assistantMessage(21, {turn: 1, step: 3, content: [{type: 'text', text: 'next summary'}]}),
+      ]).state
+      const fake = liveFake(detail, undefined, {recentState: async () => detail as never})
+      const body = await call(fake.captured, {sessionId: 's1', parts: ['recent', 'brief'], window: {requestsTail: 21}})
+      const value = body.value as {parts: {recent: {requests: {seq: number; inject: number}[]}; brief: Record<string, unknown>[]}}
+      const injectAt = (seq: number): number => value.parts.recent.requests.find(row => row.seq === seq)!.inject
+      assert.ok(injectAt(11) > injectAt(3), 'the three-tool step summary shows a positive inject delta')
+      assert.deepEqual(
+        value.parts.brief.find(row => row.seq === 11),
+        {
+          seq: 11,
+          inputs: [
+            {seq: 5, cat: 'tool', tag: 'bash'},
+            {seq: 7, cat: 'tool', tag: 'timeline_tasks'},
+            {seq: 9, cat: 'tool', tag: 'wait_agent'},
+            {seq: 10, cat: 'inject', tag: 'runtime-context', text: '<system-reminder>runtime context</system-reminder>', form: 'snapshot'},
+          ],
+          response: {seq: 11, cat: 'assistant', text: 'summary'},
+        },
+      )
+      assert.ok(injectAt(21) > injectAt(11), 'the four-tool step summary shows a positive inject delta')
+      assert.deepEqual(
+        value.parts.brief.find(row => row.seq === 21),
+        {
+          seq: 21,
+          inputs: [
+            {seq: 13, cat: 'tool', tag: 'grep'},
+            {seq: 15, cat: 'tool', tag: 'read'},
+            {seq: 17, cat: 'tool', tag: 'edit'},
+            {seq: 20, cat: 'inject', tag: 'runtime-context', text: '<system-reminder>next context</system-reminder>', form: 'snapshot'},
+          ],
+          hiddenInputs: 1,
+          response: {seq: 21, cat: 'assistant', text: 'next summary'},
+        },
+      )
     })
 
     test('marks the brief missing without an aligned detail fold', async () => {

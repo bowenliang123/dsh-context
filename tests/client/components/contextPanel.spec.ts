@@ -451,6 +451,45 @@ describe('ContextSection', () => {
     await m.unmount()
   })
 
+  test('renders a purple inject detail row alongside three preceding tool results', async () => {
+    const Section = section()
+    const data = head({requests: [request(20, {inject: 50}), request(25, {inject: 194, tool: 216})], last: {seq: 25, total: 1410}})
+    vi.stubGlobal('fetch', async (input: unknown) =>
+      isWatchUrl(input)
+        ? fetchOk(null)
+        : fetchOk({
+            rev: 5,
+            live: true,
+            parts: {
+              brief: [
+                {
+                  seq: 25,
+                  inputs: [
+                    {seq: 21, cat: 'tool', tag: 'bash'},
+                    {seq: 22, cat: 'tool', tag: 'timeline_tasks'},
+                    {seq: 23, cat: 'tool', tag: 'wait_agent'},
+                    {seq: 24, cat: 'inject', tag: 'runtime-context', form: 'snapshot', text: '<system-reminder>ctx</system-reminder>'},
+                  ],
+                  response: {seq: 25, cat: 'assistant', text: 'reply'},
+                },
+              ],
+            },
+          }),
+    )
+    const m = await mount(h(Section, {sessionId: 's1', useProjection: projectionsOf(data)}))
+    await flush()
+    await hover(queryAll(m.container, '.lc-psec-col')[0])
+    const tip = query(document.body, '.lc-psec-tip')
+    await until(() => queryAll(tip, '.lc-bar-tip-brief-line').length === 5, 'the brief never landed')
+    assertElementTexts(tip, '.lc-bar-tip-row-label', ['Injected Context', 'Tool Results'])
+    assertElementTexts(tip, '.lc-bar-tip-row-value', ['+144', '+66'])
+    assertElementTexts(tip, '.lc-bar-tip-brief-tag', ['bash', 'timeline_tasks', 'wait_agent', 'runtime-context', 'Response'])
+    const lines = queryAll(tip, '.lc-bar-tip-brief-line')
+    assert.equal(query(lines[3], '.lc-bar-tip-dot').style.background, 'var(--color-purple-500)')
+    assertElementCount(tip, '.lc-bar-tip-brief-more', 0)
+    await m.unmount()
+  })
+
   test('a slim head paints the step skeleton, then the fetched twenty-step chart with the same funnel', async () => {
     const rows = Array.from({length: 21}, (_, index) => request(1 + index * 2, {step: index + 1, user: 300 + index * 10, assistant: 400 + index * 20, total: 1200 + index * 30}))
     let release: ((value: unknown) => void) | undefined

@@ -30,8 +30,30 @@ export interface BriefRowFacts {
 
 export const BRIEF_TEXT_MAX = 80
 
+const BRIEF_INPUTS_MAX = 4
+
 export function briefNodesOf(nodes: readonly SurfaceNode[], archive: readonly SurfaceNode[]): SurfaceNode[] {
   return [...nodes, ...archive].sort((a, b) => a.seq - b.seq)
+}
+
+export function briefInputsOf(inputs: readonly SurfaceNode[]): SurfaceNode[] {
+  if (inputs.length <= BRIEF_INPUTS_MAX) return [...inputs]
+  const cats = new Set<Category>()
+  const picked: SurfaceNode[] = []
+  for (const node of inputs) {
+    if (picked.length >= BRIEF_INPUTS_MAX) break
+    if (cats.has(node.cat)) continue
+    cats.add(node.cat)
+    picked.push(node)
+  }
+  const chosen = new Set<SurfaceNode>(picked)
+  for (const node of inputs) {
+    if (picked.length >= BRIEF_INPUTS_MAX) break
+    if (chosen.has(node)) continue
+    chosen.add(node)
+    picked.push(node)
+  }
+  return picked.sort((a, b) => a.seq - b.seq)
 }
 
 export function briefNodes(data: ContextTimeline): SurfaceNode[] {

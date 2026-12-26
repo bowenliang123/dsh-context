@@ -1,5 +1,5 @@
 import type {Context} from '@deepseek-ai/cordis'
-import {BRIEF_TEXT_MAX, briefNodesOf, briefOf, turnStartOf, type BriefNodeFacts, type BriefRowFacts} from '../shared/brief'
+import {BRIEF_TEXT_MAX, briefInputsOf, briefNodesOf, briefOf, turnStartOf, type BriefNodeFacts, type BriefRowFacts} from '../shared/brief'
 import type {RecentFacts, SurfaceNode, SurfaceNodeWindow} from '../shared/types'
 import {type ColdReadGate} from './coldRead'
 import {createColdTimelineStates, type ColdTimelineStates} from './coldTimeline'
@@ -168,11 +168,12 @@ function briefPartOf(state: TimelineState, tail: number): BriefRowFacts[] {
     const brief = briefOf(nodes, state.requests, idx)
     if (brief === null) continue
     const turnStart = turnStartOf(state.requests, idx)
+    const inputs = briefInputsOf(brief.inputs)
     rows.push({
       seq: state.requests[idx].seq,
       ...(brief.opener === undefined || !turnStart ? {} : {opener: briefNodeFactsOf(brief.opener)}),
-      inputs: brief.inputs.slice(0, 3).map(briefNodeFactsOf),
-      ...(brief.inputs.length > 3 ? {hiddenInputs: brief.inputs.length - 3} : {}),
+      inputs: inputs.map(briefNodeFactsOf),
+      ...(brief.inputs.length > inputs.length ? {hiddenInputs: brief.inputs.length - inputs.length} : {}),
       ...(brief.response === undefined ? {} : {response: briefNodeFactsOf(brief.response)}),
     })
   }
