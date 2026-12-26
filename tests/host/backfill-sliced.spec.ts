@@ -188,7 +188,7 @@ describe('backfill-sliced', () => {
       )
     })
 
-    test('pacing rests proportionally to measured work and takes a logged recovery pause at the round budget', async () => {
+    test('pacing rests proportionally between folds and takes a logged recovery pause at the round budget', async () => {
       const ctx = new Context()
       const state = fakeState([1, 2, 3, 4].map(i => ({header: {id: `s${i}`, cwd: `/repo/s${i}`}})))
       const route = arm(ctx, state)
@@ -209,7 +209,7 @@ describe('backfill-sliced', () => {
       await new Promise(resolve => setTimeout(resolve, 30))
       dispose()
       assert.deepEqual(state.coldSnapshots.sort(), ['s1', 's2', 's3', 's4'])
-      assert.deepEqual(sleeps, [400, 400, 1_000, 400])
+      assert.deepEqual(sleeps, [400, 400, 1_000], 'rests happen between sessions, never after the final fold')
       const pauses = lines.filter(l => l.level === 'info' && l.text.includes('pausing after'))
       assert.equal(pauses.length, 1, 'the budget pause reports once')
       assert.match(pauses[0].text, /pausing after 1s of fold work; resuming in 1s/)
@@ -230,7 +230,7 @@ describe('backfill-sliced', () => {
       await trigger(floorRoute)
       await until(() => (floorState.coldSnapshots.length === 2 ? true : undefined), 'both sessions folded')
       disposeFloor()
-      assert.deepEqual(floorSleeps, [25, 25], 'a zero-cost session rests exactly the floor')
+      assert.deepEqual(floorSleeps, [25], 'zero-cost sessions rest the floor between folds only')
     })
 
     test('sliced folds rest proportionally between slices, billed once across both granularities', async () => {
@@ -251,10 +251,10 @@ describe('backfill-sliced', () => {
       await trigger(rig.route)
       await until(() => (rig.viewed === 1 ? true : undefined), 'the viewed rows landed')
       dispose()
-      assert.deepEqual(sleeps, [400, 400, 1_600])
+      assert.deepEqual(sleeps, [400, 400], 'only inter-slice rests run; nothing sleeps after the last slice')
     })
 
-    test('dispose wakes a pending rest early (the pass never waits out a pause); a rest armed after dispose returns at once', async () => {
+    test('dispose wakes a pending rest early and stops before any post-dispose fold', async () => {
       const ctx = new Context()
       const state = fakeState([{header: {id: 'a', cwd: '/repo/a'}}, {header: {id: 'b', cwd: '/repo/b'}}])
       const route = arm(ctx, state)
@@ -302,7 +302,7 @@ describe('backfill-sliced', () => {
       await trigger(laterRoute)
       await until(() => (laterState.coldSnapshots.length === 2 ? true : undefined), 'both sessions folded')
       await new Promise(resolve => setTimeout(resolve, 30))
-      assert.deepEqual(laterSleeps, [25], 'a rest armed after dispose returns at once')
+      assert.deepEqual(laterSleeps, [25], 'only the pre-second-fold rest ran before fold two disposed the pass')
     })
 
     test('a budget trip inside one monster session pauses mid-fold and still completes the exact rows', async () => {
@@ -325,9 +325,9 @@ describe('backfill-sliced', () => {
       await trigger(rig.route)
       await until(() => (rig.viewed === 1 ? true : undefined), 'the viewed rows landed')
       dispose()
-      assert.deepEqual(sleeps, [400, 2_000, 2_000])
+      assert.deepEqual(sleeps, [400, 2_000])
       const pauses = lines.filter(l => l.level === 'info' && l.text.includes('pausing after'))
-      assert.equal(pauses.length, 2)
+      assert.equal(pauses.length, 1)
       assert.match(pauses[0].text, /pausing after 1s of fold work; resuming in 2s/)
     })
 

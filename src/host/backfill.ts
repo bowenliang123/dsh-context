@@ -63,7 +63,7 @@ const MIN_SLICE_EVENTS = 128
 
 const BLOCK_BUDGET_MS = 150
 
-const WORKER_FOLD_MIN_EVENTS = 30_000
+const WORKER_FOLD_MIN_EVENTS = 8_000
 
 const ROUND_WORK_BUDGET_MS = 8_000
 const ROUND_PAUSE_MS = 2_000
@@ -144,6 +144,7 @@ async function durableEventCount(persistence: PersistenceLike, id: string, capab
 }
 
 async function servesRows(persistence: PersistenceLike, cache: CachedSnapshotFace, header: SessionHeader, capability: StatCapability, presenceIsFresh: boolean): Promise<boolean> {
+  if (capability.reportsEventCount === false && !presenceIsFresh) return false
   let block: Record<string, unknown> | null
   try {
     block = asRecord(cache.cachedSnapshot(header, PROBE_KEYS))
@@ -286,6 +287,7 @@ export function watchActivityBackfill(ctx: Context, coldReads: ColdReadGate = ma
   let cancelDisposed: (() => void) | null = null
   let retryTimer: ReturnType<typeof setTimeout> | null = null
   let retryAttempt = 0
+  let overviewFlushFailed = false
   const workerFor = (): FoldPool => {
     pool ??= options.pool ?? createFoldPool()
     return pool
@@ -385,6 +387,7 @@ export function watchActivityBackfill(ctx: Context, coldReads: ColdReadGate = ma
     const abort = new AbortController()
     const cancelled = (): boolean => abort.signal.aborted
     const run = async (): Promise<void> => {
+      const retryAtPassStart = retryAttempt
       const pass: BackfillCoverage = {complete: false, remaining: 0, failed: 0, running: false, total: 0, covered: 0, unsupported: 0, unreadable: 0}
       const unreadableSessions: BackfillSessionIssue[] = []
       const failedSessions: BackfillSessionIssue[] = []
@@ -393,10 +396,12 @@ export function watchActivityBackfill(ctx: Context, coldReads: ColdReadGate = ma
       }
       let listed = false
       let folded = 0
+      let savedToCache = 0
       let paused = false
       let sourceChanged = false
       let cacheLimited = false
       let roundWork = 0
+      let pendingWorkCostMs: number | null = null
       const sleep = async (ms: number): Promise<void> => {
         if (abort.signal.aborted) return
         let onAbort!: () => void
@@ -503,11 +508,17 @@ export function watchActivityBackfill(ctx: Context, coldReads: ColdReadGate = ma
             pass.covered++
             continue
           }
-          const started = pacing.now()
+          let started = 0
           let slicedWorkMs = 0
           let workerWallMs = 0
           let viaWorker = false
           try {
+            if (pendingWorkCostMs !== null) {
+              await rest(pendingWorkCostMs)
+              pendingWorkCostMs = null
+              if (cancelled()) return
+            }
+            started = pacing.now()
             const admitted = await coldReads.admit(
               async () => {
                 const resources = foldResources()
@@ -523,10 +534,17 @@ export function watchActivityBackfill(ctx: Context, coldReads: ColdReadGate = ma
                   if (resources === null) return 'done'
                   if (!(await sourceIsCurrent())) return 'stale'
                   const facts = headerFactsOf(log.header as unknown as Record<string, unknown>)
-                  if (facts !== null) {
-                    const session = materializedSessionOf(facts.id, facts, `C${identityKey(identity)}`, snapshot as {values?: unknown; asOfSeq?: unknown})
-                    if (session.materialization !== undefined && !(await resources.cache.save([{session, identity}]))) return 'unaccepted'
+                  if (facts === null) {
+                    ctx.logger.warn(`dsh-context: projection backfill skipped caching "${header.id}" (read header has no valid id)`)
+                    return 'done'
                   }
+                  const session = materializedSessionOf(facts.id, facts, `C${identityKey(identity)}`, snapshot as {values?: unknown; asOfSeq?: unknown})
+                  if (session.materialization === undefined) {
+                    ctx.logger.warn(`dsh-context: projection backfill skipped caching "${header.id}" (snapshot does not match the cache schema)`)
+                    return 'done'
+                  }
+                  if (!(await resources.cache.save([{session, identity}]))) return 'unaccepted'
+                  savedToCache++
                   return 'done'
                 }
                 if (log.events.length > WORKER_FOLD_MIN_EVENTS && !cancelled() && resources !== null) {
@@ -594,11 +612,21 @@ export function watchActivityBackfill(ctx: Context, coldReads: ColdReadGate = ma
               ctx.logger.warn(`dsh-context: projection backfill skipped "${header.id}" (${messageOf(error)})`)
             }
           }
-          await rest(Math.max(0, pacing.now() - started - slicedWorkMs))
+          pendingWorkCostMs = Math.max(0, pacing.now() - started - slicedWorkMs)
         }
       } finally {
+        const hadFlushFailure = overviewFlushFailed
+        if (listed && !disposed && options.ownCache !== undefined && (savedToCache > 0 || overviewFlushFailed)) {
+          try {
+            await options.ownCache.flush()
+            overviewFlushFailed = options.ownCache.writeFailed?.() ?? false
+          } catch {
+            overviewFlushFailed = true
+          }
+        }
         if (listed && !disposed) {
-          const complete = !paused && remainingOf() === 0 && pass.failed === 0
+          if (overviewFlushFailed) retryAttempt = retryAtPassStart
+          const complete = !paused && !overviewFlushFailed && remainingOf() === 0 && pass.failed === 0
           const changed = publishCoverage(complete)
           if (folded > 0 || changed) version++
           if (complete) {
@@ -609,9 +637,12 @@ export function watchActivityBackfill(ctx: Context, coldReads: ColdReadGate = ma
             try {
               options.onChange?.()
             } catch {}
+          if (savedToCache > 0 && overviewFlushFailed)
+            ctx.logger.warn(`dsh-context: projection backfill could not persist ${savedToCache} overview cache rows to disk; completion stays pending until a later flush`)
+          if (folded > 0 && !overviewFlushFailed) ctx.logger.info(`dsh-context: projection rows backfilled for ${folded} session(s)`)
+          if (folded === 0 && hadFlushFailure && !overviewFlushFailed) ctx.logger.info('dsh-context: projection backfill flushed previously unpersisted overview cache rows')
         }
       }
-      if (folded > 0) ctx.logger.info(`dsh-context: projection rows backfilled for ${folded} session(s)`)
       if (cacheLimited) ctx.logger.info('dsh-context: projection backfill paused because the overview cache could not accept a record; another pass is required')
       else if (paused && !sourceChanged)
         ctx.logger.info(

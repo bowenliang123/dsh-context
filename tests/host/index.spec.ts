@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import {mkdir, writeFile} from 'node:fs/promises'
 import {join} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {Context} from '@deepseek-ai/cordis'
@@ -16,11 +17,12 @@ import {setRecomFetcher} from '../../src/host/recoms'
 import {watchTimelineRowSweep} from '../../src/host/sweep'
 import {createContextTimelineDefinition, TIMELINE_STATE_VERSION} from '../../src/host/timeline'
 import {BASELINE_DSH_VERSION} from '../../src/shared/version'
-import {until} from './helpers/backfill'
+import {captureLogs, until} from './helpers/backfill'
 import {fakeCtx, type FakeCtx} from './helpers/ctx'
 import {appendRealEnvelopes, assistantMessage, header, toolCall, toolResult, userMessage} from './helpers/events'
 import {isolatePluginHome, seedPriceBook} from './helpers/pluginHome'
 import {stubRecoms} from './helpers/recoms'
+import {withTempHome} from './helpers/tempHome'
 
 seedPriceBook(isolatePluginHome())
 
@@ -222,6 +224,55 @@ describe('index', () => {
       await pending.plugin(SessionProjectionRegistry)
       await pending.plugin(plugin, noConfig)
       await pending.fiber.dispose()
+    })
+
+    test('backfill overview-cache shard write failures warn with cause and keep completion pending without a success line', async () => {
+      await withTempHome('dsh-context-shard-write-fail-', async home => {
+        seedPriceBook(home)
+        const blocked = join(home, 'storages', 'dsh-context', 'overview-cache.v3')
+        await mkdir(join(home, 'storages', 'dsh-context'), {recursive: true})
+        await writeFile(blocked, 'occupied by a regular file')
+        const ctx = new Context()
+        const lines = captureLogs(ctx)
+        ctx.provide('connection', {fetch: {register: () => () => {}}})
+        ctx.provide('sessionQuery', {listSessions: async () => [{header: {id: 'cold', version: 4, createdAt: 1, cwd: '/tmp', isSeeded: false}}]})
+        ctx.provide('sessionProjectionCache', {
+          cachedSnapshot: () => {},
+          coldSnapshot: () => ({
+            asOfSeq: 0,
+            values: {
+              contextTimeline: {
+                ok: true,
+                current: {system: 1, tools: 0, user: 0, inject: 0, skill: 0, assistant: 0, tool: 0, total: 1},
+                counts: {turns: 1, steps: 1, injects: 0, compactions: 0, prunes: 0},
+              },
+              contextActivity: {days: {}},
+              sessionListMetadata: {blank: false},
+            },
+          }),
+          write: async () => {},
+        })
+        ctx.provide('sessionPersistence', {
+          stat: async () => ({}),
+          open: async (id: string) => ({header: {id, version: 4, createdAt: 1, cwd: '/tmp', isSeeded: false}, inheritedEventCount: 0, read: async () => ({events: []}), close: async () => {}}),
+        })
+        await ctx.plugin(SessionStore)
+        await ctx.plugin(SessionProjectionRegistry)
+        await ctx.plugin(plugin, noConfig)
+        await until(() => (lines.some(l => l.level === 'warn' && l.text.includes('overview cache shard')) ? true : undefined), 'shard write failure warns')
+        await until(() => (lines.some(l => l.level === 'warn' && l.text.includes('could not persist')) ? true : undefined), 'backfill reports unpersisted flush')
+        const shardWarnIdx = lines.findIndex(l => l.level === 'warn' && l.text.includes('overview cache shard'))
+        const flushWarnIdx = lines.findIndex(l => l.level === 'warn' && l.text.includes('could not persist'))
+        assert.ok(shardWarnIdx >= 0 && shardWarnIdx < flushWarnIdx)
+        assert.ok(lines.find(l => l.text.includes('overview cache shard'))!.text.includes('Error'))
+        await ctx.fiber.dispose()
+        await new Promise(resolve => setTimeout(resolve, 30))
+        assert.deepEqual(
+          lines.filter(l => l.text.includes('backfilled for')),
+          [],
+          'never claims durable backfill when shard writes failed',
+        )
+      })
     })
 
     test('module shape is the sessionProjections inject gate, and all three units serve folded views over real appends', async () => {

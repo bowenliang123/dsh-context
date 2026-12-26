@@ -164,6 +164,7 @@ export interface OverviewCacheOptions {
   maxPendingBytes?: number
   capacityWaitMs?: number
   config?: Config
+  onWriteError?: (shard: number, error: unknown) => void
 }
 
 export interface OverviewCache {
@@ -173,6 +174,7 @@ export interface OverviewCache {
   capture(ids: readonly string[], host: StatHost): Promise<Map<string, DurableIdentity | null>>
   save(records: readonly CachedSession[], retain?: ReadonlySet<string>): Promise<boolean>
   flush(): Promise<void>
+  writeFailed?(): boolean
   dispose(): Promise<void>
 }
 
@@ -265,6 +267,7 @@ export function createOverviewCache(options: OverviewCacheOptions = {}): Overvie
   let disposed = false
   let batchEpoch = 0
   let drainPromise: Promise<boolean> | null = null
+  let writeFailed = false
   let saveSequence = 0
   let activeSaves = 0
   let pruneSequence = 0
@@ -319,9 +322,12 @@ export function createOverviewCache(options: OverviewCacheOptions = {}): Overvie
       const body = JSON.stringify({format: OVERVIEW_CACHE_FORMAT, savedAt: now(), sessions: [...merged.values()]})
       await writeFileAtomic(fs, target, body)
       return true
-    } catch {
+    } catch (error) {
       try {
         await fs.rm?.(temp)
+      } catch {}
+      try {
+        options.onWriteError?.(shard, error)
       } catch {}
       return false
     }
@@ -363,6 +369,7 @@ export function createOverviewCache(options: OverviewCacheOptions = {}): Overvie
       notifyCapacity()
     }
     if (batches > 0 && success) await removeLegacy()
+    writeFailed = !success
     return success
   }
 
@@ -598,7 +605,7 @@ export function createOverviewCache(options: OverviewCacheOptions = {}): Overvie
     return flush()
   }
 
-  return {load, probe, refresh, capture, save, flush, dispose}
+  return {load, probe, refresh, capture, save, flush, writeFailed: () => writeFailed, dispose}
 }
 
 async function inBatchesSet(values: ReadonlySet<number>, run: (value: number) => Promise<boolean>): Promise<boolean> {

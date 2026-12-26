@@ -85,7 +85,12 @@ export function apply(ctx: Context, config: Config): void {
   watchHistoryChannel(ctx, bounds, {coldReads, detailState: detailStateOf})
   watchFleetSeriesChannel(ctx, bounds, {coldReads})
   watchCommandPageChannel(ctx, resolveBounds(config), coldReads)
-  const cache = createOverviewCache({config})
+  const cache = createOverviewCache({
+    config,
+    onWriteError: (shard, error) => {
+      ctx.logger.warn(`dsh-context: overview cache shard ${shard} write failed (${String(error)}); records remain in memory until a later flush`)
+    },
+  })
   watchHeadsChannel(ctx, {bounds, coldReads, cost: pricing, cache})
   gate.retain('contextTimeline', ctx.sessionProjections.register(createContextTimelineDefinition(config, () => gate.live, pricing)))
   gate.retain('contextHeaders', ctx.sessionProjections.register(createContextHeadersDefinition(name => attribution.ownerOf(name))))
