@@ -7,7 +7,7 @@ Pinned staged baseline combination (one exact RC per line): **`0.2.0-rc.2`, `0.2
 `tests/baselines.ts` is the single manifest of this set and `tests/compat/bundle.spec.ts` locks CI tag-fetch lists and manifest ranges to it;
 change a baseline only there and in matching CI tag refspecs.
 
-Last verified: **2026-12-27** (dsh-context `0.100.1`; all five pinned RC release notes, upgrade guides, and dsh sources checked; `scripts/check.sh --full`
+Last verified: **2026-12-27** (dsh-context `0.101.0`; all five pinned RC release notes, upgrade guides, and dsh sources checked; `scripts/check.sh --full`
 green with 100% per-file line/function coverage; `scripts/diff-reserve.ts` `MISMATCH=0` on all five pinned tags).
 
 Notation: ranges are semver prerelease intervals — `A..B` = `A <= v < B`, `A+` = `v >= A`, `<A` = `v < A`, bare `X` = exact `X` (all RCs).
