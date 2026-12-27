@@ -778,6 +778,27 @@ describe('continuous system prompt document', () => {
     }
   })
 
+  test('zebra-stripes prompt blocks with the shared list stripe without covering diff accents', async () => {
+    const css = readFileSync(new URL('../../../src/client/styles/browser.css', import.meta.url), 'utf8')
+    assert.ok(css.includes('.lc-sys-block:nth-child(odd of .lc-sys-block):not(.lc-sys-flat) { background-color: var(--lc-list-stripe); }'), 'odd prompt blocks share the list zebra stripe')
+    assert.ok(css.includes('.lc-sys-changed { border-left: 2px solid var(--lc-sys-accent); background-image: linear-gradient('), 'changed blocks layer only the accent gradient over the stripe')
+    const m = await mountPrompt()
+    try {
+      const body = query(m.container, '.lc-sys-document-body')
+      const blocks = queryAll(body, '.lc-sys-block')
+      assert.ok(blocks.length > 1, 'the prompt renders several blocks')
+      assert.ok(
+        blocks.every(block => block.parentElement === body && !block.classList.contains('lc-sys-flat')),
+        'every chunk is a direct non-flat sibling for nth-child striping',
+      )
+      assert.ok(queryAll(body, '.lc-sys-changed').length > 0, 'changed prompt block keeps the accent')
+      await click(query(m.container, 'button[aria-label="Flat"]'))
+      assertElementCount(m.container, '.lc-sys-block.lc-sys-flat', 1)
+    } finally {
+      await m.unmount()
+    }
+  })
+
   test('a zero-token section update still clears the effective prompt text', async () => {
     const systems = [node(7, [{name: 'x', order: 1, state: 'active', contentIndex: 0}], 40), node(8, [{name: 'x', order: 1, state: 'active', contentIndex: 0}], 0)]
     const epochs = new Map([

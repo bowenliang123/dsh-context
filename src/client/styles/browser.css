@@ -111,7 +111,8 @@
 .lc-sys-document .lc-searchbox-tools .lc-searchbox-x::after { display: none; }
 .lc-sys-block { position: relative; min-width: 0; padding: 2px 2px 2px 8px; border-bottom: 1px solid var(--dsw-alias-border-l1); border-left: 1px solid var(--dsw-alias-border-l2); }
 .lc-sys-block:last-child { border-bottom: 0; }
-.lc-sys-changed { border-left: 2px solid var(--lc-sys-accent); background: linear-gradient(100deg, color-mix(in srgb, var(--lc-sys-accent) 5%, transparent), transparent 58%); }
+.lc-sys-block:nth-child(odd of .lc-sys-block):not(.lc-sys-flat) { background-color: var(--lc-list-stripe); }
+.lc-sys-changed { border-left: 2px solid var(--lc-sys-accent); background-image: linear-gradient(100deg, color-mix(in srgb, var(--lc-sys-accent) 5%, transparent), transparent 58%); }
 .lc-sys-flat { padding: 2px 0 0; border-bottom: 0; border-left: 0; }
 .lc-sys-block-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: flex-end; gap: 2px 6px; min-height: 14px; margin-top: 1px; text-align: right; }
 .lc-sys-document-body:not(.lc-sys-md) .lc-sys-block-head { font-family: ui-monospace, monospace; }
