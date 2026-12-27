@@ -50,10 +50,10 @@ describe('requestDetail', () => {
       assert.ok(!head.includes('Last Step') && !head.includes('Delta'), 'a cumulative single-step request carries no last-step or delta tag')
       assertTextIncludesAll(
         head,
-        ['Actual 1.0k', 'Output 120', 'Cache 50.00%', 'Throughput 60.5 tok/s'],
+        ['Actual 1.0k', 'Output 120', 'Cache 50.00%', 'Output Speed 60.5 tok/s'],
         'the usage chips price the prompt, the output, the cache share truncated to two decimals, and the rate to one',
       )
-      const rate = queryAll(m.container, '.lc-detail-head .lc-detail-metric').find(el => text(el).startsWith('Throughput'))
+      const rate = queryAll(m.container, '.lc-detail-head .lc-detail-metric').find(el => text(el).startsWith('Output Speed'))
       assert.ok(rate?.getAttribute('title')?.includes('Output tokens ÷ generation time'), 'the chip explains its figure')
       assert.ok(head.includes('Duration 45.2s'), 'the step duration in the shared formatter')
       const duration = queryAll(m.container, '.lc-detail-head .lc-detail-metric').find(el => text(el).startsWith('Duration'))
@@ -77,7 +77,7 @@ describe('requestDetail', () => {
       const m = await mount(h(RequestDetail, {request: req({})}))
       const head = textOfElement(m.container, '.lc-detail-head')
       assert.deepEqual(
-        ['Actual', 'Output', 'Cache', 'Throughput'].filter(token => head.includes(token)),
+        ['Actual', 'Output', 'Cache', 'Output Speed'].filter(token => head.includes(token)),
         [],
         'no usage → no usage chip',
       )
@@ -87,18 +87,18 @@ describe('requestDetail', () => {
       const head2 = textOfElement(m2.container, '.lc-detail-head')
       assert.ok(head2.includes('Cache —%'), 'prompt 0 → cacheHitPercent null → dash')
       assert.deepEqual(
-        ['Output', 'Throughput'].filter(token => head2.includes(token)),
+        ['Output', 'Output Speed'].filter(token => head2.includes(token)),
         [],
         'no output or throughput chip without a generated count or rate',
       )
       await m2.unmount()
 
       const m3 = await mount(h(RequestDetail, {request: req({output: 120, tps: Number.NaN})}))
-      assert.ok(!textOfElement(m3.container, '.lc-detail-head').includes('Throughput'), 'a non-finite rate degrades to no chip')
+      assert.ok(!textOfElement(m3.container, '.lc-detail-head').includes('Output Speed'), 'a non-finite rate degrades to no chip')
       await m3.unmount()
 
       const m5 = await mount(h(RequestDetail, {request: req({output: 120, tps: 2_000})}))
-      assert.ok(!textOfElement(m5.container, '.lc-detail-head').includes('Throughput'), 'an implausible rate degrades to no chip')
+      assert.ok(!textOfElement(m5.container, '.lc-detail-head').includes('Output Speed'), 'an implausible rate degrades to no chip')
       await m5.unmount()
 
       const m4 = await mount(h(RequestDetail, {request: req({activeMs: 0})}))
@@ -110,7 +110,7 @@ describe('requestDetail', () => {
       const m = await mount(h(RequestDetail, {request: req({turn: 2, stepCount: 3, output: 120, tps: 60.5, activeMs: 90_000})}))
       const head = textOfElement(m.container, '.lc-detail-head')
       assertTextIncludesAll(head, ['Turn 2 · 3 steps', 'Last Step'], 'the aggregate row counts the steps and tags the last one')
-      assert.ok(head.includes('Throughput 60.5 tok/s'), "the aggregate row keeps the last step's rate")
+      assert.ok(head.includes('Output Speed 60.5 tok/s'), "the aggregate row keeps the last step's rate")
       assert.ok(!head.includes('Duration'), 'the aggregate row mixes last-step figures only, so no step duration')
       await m.unmount()
 
@@ -154,7 +154,7 @@ describe('requestDetail', () => {
       const m = await mount(h(RequestDetail, {request, prev}))
       const head = textOfElement(m.container, '.lc-detail-head')
       assert.ok(head.includes('Delta'), 'delta tag shown')
-      assertTextIncludesAll(head, ['Actual 900', 'Output 80', 'Cache 50.00%', 'Throughput 60.5 tok/s', 'Duration 45.2s'], 'delta mode keeps the full usage chips')
+      assertTextIncludesAll(head, ['Actual 900', 'Output 80', 'Cache 50.00%', 'Output Speed 60.5 tok/s', 'Duration 45.2s'], 'delta mode keeps the full usage chips')
       const metric = query(m.container, '.lc-detail-metric')
       assert.ok(text(metric).includes('Δ 0'), 'the net delta chip leads the usage chips')
       assert.ok(!metric.className.includes('lc-detail-metric-up') && !metric.className.includes('lc-detail-metric-down'), 'a zero delta is neutral')

@@ -250,12 +250,12 @@ describe('statsTiming', () => {
     test('the output-speed figure: paired renders tok/s (one decimal under 10), unpaired or hostile renders none', async () => {
       const m = await mount(h(StatsTiming, {timing: paired}))
       const rate = query(m.container, '.lc-card-rate')
-      assert.equal(rate?.textContent, 'TPS 289 tok/s', '12345 tokens over 42.72s')
-      assert.ok(rate?.getAttribute('title')?.includes('Output speed (TPS)'))
+      assert.equal(rate?.textContent, 'Output Speed 289 tok/s', '12345 tokens over 42.72s')
+      assert.ok(rate?.getAttribute('title')?.includes('Output Speed (TPS)'))
       await m.unmount()
 
       const slow = await mount(h(StatsTiming, {timing: {...TIMING, speedTokens: 26, speedMs: 10_000}}))
-      assertElementText(slow.container, '.lc-card-rate', 'TPS 2.6 tok/s')
+      assertElementText(slow.container, '.lc-card-rate', 'Output Speed 2.6 tok/s')
       await slow.unmount()
 
       for (const timing of [TIMING, {...TIMING, speedTokens: 500, speedMs: 0}, {...TIMING, speedTokens: Number.NaN, speedMs: 1_000}, {...TIMING, speedTokens: -5, speedMs: 1_000}] as TimingTotals[]) {
