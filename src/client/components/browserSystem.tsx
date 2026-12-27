@@ -12,10 +12,11 @@ import {
   type ReactNode,
   type SetStateAction,
 } from 'react'
-import {changedPromptOf, effectivePromptOf, effectiveTextOf, type EffectiveSection, type PromptChange} from '../../shared/effectivePrompt'
-import {estimateSystemContent} from '../../shared/estimate'
+import {changedPromptOf, effectivePromptOf, effectiveTextOf, type EffectiveSection} from '../../shared/effectivePrompt'
+import {CHARS_PER_TOKEN, estimateSystemContent} from '../../shared/estimate'
 import {charParts, textDiff, type DiffOp} from '../../shared/promptDiff'
 import type {HeaderEpochContent, SystemPromptNode} from '../../shared/types'
+import {fmt} from '../format'
 import type {Translate} from '../i18n'
 import {IconCheck, IconChevronDown, IconChevronUp, IconCopy} from '../primitives'
 import {TextSection, RowToolbar} from './browserToolCard'
@@ -114,27 +115,25 @@ function visibleTextOf(block: EffectiveSection, format: 'raw' | 'md'): string {
   return blameSegments(rows).map(segmentText).join('\n')
 }
 
-const CHANGE_LABELS: Record<PromptChange, string> = {
-  added: 'browser.change.added',
-  updated: 'browser.change.updated',
-  cleared: 'browser.change.cleared',
-  reordered: 'browser.change.reordered',
-  removed: 'browser.change.removed',
-  unchanged: 'browser.change.unchanged',
-}
-
 const LINE_LINK_PATTERN = /!?\[[^\]]*\]\(|<\/?[A-Za-z]/
 
 const SEARCH_SKIP = `.lc-sys-block-head, .lc-sys-badge, .lc-sys-reset, .lc-sys-line-sign, .lc-sys-sr-only, .lc-br-note, ${MARKDOWN_SEARCH_SKIP}`
 
 const NO_SYSTEMS: readonly SystemPromptNode[] = []
 
-function changeLabel(t: Translate, block: EffectiveSection): string {
-  return t(CHANGE_LABELS[block.change])
-}
-
 function diffStats(ops: readonly DiffOp[]): {added: number; deleted: number} {
   return {added: ops.filter(op => op.type === 'ins').length, deleted: ops.filter(op => op.type === 'del').length}
+}
+
+function blockTokens(block: EffectiveSection): number {
+  let characters = 0
+  for (const part of [block.notice, block.text]) {
+    const text = part?.trim() ?? ''
+    if (text === '') continue
+    if (characters > 0) characters += 2
+    characters += text.length
+  }
+  return characters === 0 ? 0 : Math.ceil(characters / CHARS_PER_TOKEN)
 }
 
 function SectionTitle({block, ops, t}: {block: EffectiveSection; ops: readonly DiffOp[] | undefined; t: Translate}): ReactElement {
@@ -148,7 +147,7 @@ function SectionTitle({block, ops, t}: {block: EffectiveSection; ops: readonly D
           +{stats.added} −{stats.deleted}
         </span>
       )}
-      <span className="lc-sys-block-change">{changeLabel(t, block)}</span>
+      <span className="lc-sys-block-tokens">{`≈${fmt(blockTokens(block))}`}</span>
     </footer>
   )
 }

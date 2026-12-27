@@ -94,6 +94,7 @@ describe('continuous system prompt document', () => {
     assertElementCount(body, '[data-search]', 3)
     assertElementTexts(body, '.lc-sys-badge', ['01', '02', '03'])
     assert.ok(queryAll(body, '.lc-sys-badge').every(el => el.getAttribute('aria-hidden') === 'true'))
+    assertElementTexts(body, '.lc-sys-block-tokens', ['≈12', '≈23', '≈5'])
     assertElementCount(body, 'del', 1)
     assertElementCount(body, 'ins', 1)
     assert.ok(textOfElement(body, 'del').includes('old'))
@@ -214,6 +215,7 @@ describe('continuous system prompt document', () => {
     const changed = query(m.container, '.lc-sys-changed')
     assert.ok(text(changed).includes('+1 −1'))
     assert.equal(changed.lastElementChild?.className, 'lc-sys-block-head')
+    assertElementText(changed, '.lc-sys-block-tokens', '≈4')
     assertElementCount(changed, '.lc-sys-ring', 0)
     assertElementTexts(changed, '.lc-sys-sr-only', ['unchanged: ', 'deleted: ', 'added: ', 'unchanged: '])
     await m.unmount()
@@ -425,6 +427,7 @@ describe('continuous system prompt document', () => {
     const head = query(m.container, '.lc-sys-removed .lc-sys-block-head')
     assert.ok(text(head).includes('#20'))
     assert.equal(text(head).includes('→'), false)
+    assertElementText(head, '.lc-sys-block-tokens', '≈0')
     assert.ok(text(m.container).includes('legacy prompt'))
     assertElementText(m.container, '.lc-sys-removed .lc-sys-badge', '02')
     await m.unmount()
@@ -741,7 +744,7 @@ describe('continuous system prompt document', () => {
     ])
     const m = await mountPrompt({}, {systems, epochs})
     try {
-      assert.ok(text(m.container).includes('cleared'))
+      assertElementText(m.container, '.lc-sys-block-tokens', '≈0')
       await click(query(m.container, 'button[aria-label="Flat"]'))
       assert.equal(text(query(m.container, '.lc-sys-document-body')).includes('old instructions'), false)
     } finally {
