@@ -29,7 +29,7 @@ export function fullDef(config?: Config, slim = false): TimelineDefLike {
   }
 }
 
-export function snapshotJson(value: unknown, ancestors: Set<object> = new Set()): unknown {
+function snapshotJson(value: unknown, ancestors: Set<object> = new Set()): unknown {
   switch (typeof value) {
     case 'string':
     case 'boolean':

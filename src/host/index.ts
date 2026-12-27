@@ -31,7 +31,6 @@ import {createReserveSource} from './reservePolicy'
 import {watchSkillCatalog} from './skills'
 import {watchSnapshotRoute} from './snapshotRoute'
 import {watchStepIdentity} from './stepIdentity'
-import {watchTimelineRowSweep} from './sweep'
 import {createContextTimelineDefinition} from './timeline'
 import {detectHarnessVersion} from './version'
 import {watchVersionChannel} from './versionRoute'
@@ -97,7 +96,6 @@ export function apply(ctx: Context, config: Config): void {
   gate.retain('contextTimeline', ctx.sessionProjections.register(createContextTimelineDefinition(config, () => gate.live, pricing, reserve)))
   gate.retain('contextHeaders', ctx.sessionProjections.register(createContextHeadersDefinition(name => attribution.ownerOf(name))))
   gate.retain('contextActivity', ctx.sessionProjections.register(createContextActivityDefinition()))
-  watchTimelineRowSweep(ctx)
   let overview: ReturnType<typeof watchOverviewRoute> | null = null
   let warmTimer: ReturnType<typeof setTimeout> | null = null
   ctx.effect(

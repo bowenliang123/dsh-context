@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import {describe, test} from 'vitest'
 import {resolveBounds, type FoldBounds} from '../../src/host/config'
 import {applyTimeline} from '../../src/host/fold'
-import {archiveWindowOf, createTimelineState, deriveHeadState, noteCommandCall, trimState, trimHeadState, type TimelineState} from '../../src/host/foldState'
+import {archiveWindowOf, createTimelineState, noteCommandCall, trimState, trimHeadState, type TimelineState} from '../../src/host/foldState'
 import {buildTimelineHead} from '../../src/host/foldWire'
 import {codeDispatchStart, jobRegistered, jobSettled, planMode, toolCall} from './helpers/events'
 
@@ -87,14 +87,6 @@ describe('head state slimming', () => {
     assert.deepEqual(first.commandCalls, ['rc1:0'])
     assert.ok(shared !== undefined && shared !== second.commandCalls)
     assert.deepEqual(second.commandCalls, ['rc1:0', 'rc1:1'])
-  })
-
-  test('a derived state skips call-less records and caps the carried ids', () => {
-    const commands = Array.from({length: 1030}, (_, i) => rec(`call-${i}`))
-    commands.push(rec())
-    const derived = deriveHeadState({surface: [], requests: [], commands, pendingCodeCmds: {root: [rec(), rec('sub-call')]}, events: [], sums: {user: 0, inject: 0, skill: 0, assistant: 0, tool: 0}})!
-    assert.equal(derived.commandCalls?.length, 1024)
-    assert.equal(derived.commandCalls?.at(-1), 'sub-call')
   })
 
   test('the fold ages out removals before the oldest request; the payload adds the transport window', () => {

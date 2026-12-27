@@ -19,12 +19,6 @@ import type {
 import {HISTORY_LIMIT, type FoldBounds} from './config'
 import {trimSystemArchive} from './foldSystems'
 
-const SURFACE_CATS: readonly Category[] = ['user', 'inject', 'skill', 'assistant', 'tool']
-
-function finiteOf(value: unknown): value is number {
-  return typeof value === 'number' && Number.isFinite(value)
-}
-
 export function slimSurfaceNode(node: SurfaceNode): SurfaceNode {
   const slim: SurfaceNode = {seq: node.seq, cat: node.cat, tokens: node.tokens}
   if (node.reasoning !== undefined) slim.reasoning = node.reasoning
@@ -52,109 +46,8 @@ export function currentContextOf(state: TimelineState): Snapshot['current'] {
   }
 }
 
-function slimSurfaceVal(node: unknown): SurfaceNode | undefined {
-  if (node === null || typeof node !== 'object') return undefined
-  const n = node as Record<string, unknown>
-  if (!finiteOf(n.seq) || !finiteOf(n.tokens)) return undefined
-  if (typeof n.cat !== 'string' || !(SURFACE_CATS as readonly string[]).includes(n.cat)) return undefined
-  return slimSurfaceNode({
-    seq: n.seq,
-    cat: n.cat as Category,
-    tokens: n.tokens,
-    ...(finiteOf(n.reasoning) ? {reasoning: n.reasoning} : {}),
-    ...(finiteOf(n.answerTokens) ? {answerTokens: n.answerTokens} : {}),
-    ...(finiteOf(n.callTokens) ? {callTokens: n.callTokens} : {}),
-    ...(finiteOf(n.imgs) ? {imgs: n.imgs} : {}),
-    ...(typeof n.tool === 'string' ? {tool: n.tool} : {}),
-  })
-}
-
-function slimRequestVal(rec: unknown): SlimRequestRecord | undefined {
-  if (rec === null || typeof rec !== 'object') return undefined
-  const r = rec as Record<string, unknown>
-  if (!finiteOf(r.time) || !finiteOf(r.seq) || !finiteOf(r.total)) return undefined
-  const slim: SlimRequestRecord = {time: r.time, seq: r.seq, total: r.total}
-  if (finiteOf(r.turn)) slim.turn = r.turn
-  if (finiteOf(r.step)) slim.step = r.step
-  if (finiteOf(r.prompt)) slim.prompt = r.prompt
-  if (finiteOf(r.activeMs)) slim.activeMs = r.activeMs
-  return slim
-}
-
-function sumsOf(value: unknown): TimelineState['sums'] | undefined {
-  if (value === null || typeof value !== 'object') return undefined
-  const sums: Record<Category, number> = {user: 0, inject: 0, skill: 0, assistant: 0, tool: 0}
-  for (const cat of SURFACE_CATS) {
-    const n = (value as Record<string, unknown>)[cat]
-    if (!finiteOf(n)) return undefined
-    sums[cat] = n
-  }
-  return sums
-}
-
-export function deriveHeadState(val: unknown): TimelineState | undefined {
-  if (val === null || typeof val !== 'object') return undefined
-  const prev = val as Record<string, unknown>
-  if (!Array.isArray(prev.surface) || !Array.isArray(prev.requests) || !Array.isArray(prev.commands) || !Array.isArray(prev.events)) return undefined
-  const sums = sumsOf(prev.sums)
-  if (sums === undefined) return undefined
-  const surface: SurfaceNode[] = []
-  for (const node of prev.surface) {
-    const slim = slimSurfaceVal(node)
-    if (slim === undefined) return undefined
-    surface.push(slim)
-  }
-  const requests: SlimRequestRecord[] = []
-  for (const rec of prev.requests) {
-    const slim = slimRequestVal(rec)
-    if (slim === undefined) return undefined
-    requests.push(slim)
-  }
-  const commands = slimCommands(prev.commands)
-  const pendingCodeCmds = slimPendingCommands(prev.pendingCodeCmds)
-  const {pendingCodeCmds: _prevPending, ...rest} = prev
-  const state = {...rest, sums, surface, requests, commands, ...(pendingCodeCmds === undefined ? {} : {pendingCodeCmds}), spans: [], fileOps: [], archived: []} as unknown as TimelineState
-  for (const rec of commands) if (typeof rec.call === 'string') noteCommandCall(state, rec.call)
-  if (pendingCodeCmds !== undefined) {
-    for (const records of Object.values(pendingCodeCmds)) {
-      for (const rec of records) if (typeof rec.call === 'string') noteCommandCall(state, rec.call)
-    }
-  }
-  trimHeadState(state)
-  return state
-}
-
 export interface CommandStateRecord extends CommandRecord {
   call?: string
-}
-
-function slimCommandRecord(rec: CommandStateRecord): CommandStateRecord {
-  const {cmd: _cmd, cmdTruncated: _cmdTruncated, description: _description, cwd: _cwd, ...rest} = rec
-  return rest
-}
-
-function slimCommands(records: unknown): CommandStateRecord[] {
-  const commands: CommandStateRecord[] = []
-  if (!Array.isArray(records)) return commands
-  for (const rec of records) {
-    if (rec === null || typeof rec !== 'object') continue
-    commands.push(slimCommandRecord(rec as CommandStateRecord))
-  }
-  return commands
-}
-
-function slimPendingCommands(pending: unknown): TimelineState['pendingCodeCmds'] {
-  if (pending === null || typeof pending !== 'object') return undefined
-  const slimmed: Record<string, CommandStateRecord[]> = {}
-  let count = 0
-  for (const [root, records] of Object.entries(pending as Record<string, unknown>)) {
-    const slim = slimCommands(records)
-    if (slim.length > 0) {
-      slimmed[root] = slim
-      count += slim.length
-    }
-  }
-  return count > 0 ? slimmed : undefined
 }
 
 export interface TimelineEvent {
@@ -290,40 +183,40 @@ export function stateBytesOf(state: TimelineState): number {
     bytes += WIRE_BYTES.event + textBytes(event.name) + textBytes(event.detail) + textBytes(event.agent)
     if (event.items !== undefined) for (const item of event.items) bytes += textBytes(item)
   }
-  for (const key in state.callNames) {
+  for (const key of Object.keys(state.callNames)) {
     const entry = state.callNames[key]
     bytes += WIRE_BYTES.entry + textBytes(key) + textBytes(entry.name) + textBytes(entry.argsRaw)
   }
-  for (const key in state.timingDays ?? {}) bytes += WIRE_BYTES.entry + textBytes(key)
-  for (const key in state.tokenDays ?? {}) bytes += WIRE_BYTES.entry + textBytes(key)
+  for (const key of Object.keys(state.timingDays ?? {})) bytes += WIRE_BYTES.entry + textBytes(key)
+  for (const key of Object.keys(state.tokenDays ?? {})) bytes += WIRE_BYTES.entry + textBytes(key)
   const agents = state.agents ?? {}
-  for (const key in agents) {
+  for (const key of Object.keys(agents)) {
     const entry = agents[key]
     bytes += WIRE_BYTES.entry + textBytes(key) + textBytes(entry.catalogName) + textBytes(entry.memberName) + textBytes(entry.catalogLabel)
   }
-  for (const key in state.todoItems ?? {}) bytes += WIRE_BYTES.entry + textBytes(key)
-  for (const key in state.teamTasks ?? {}) bytes += WIRE_BYTES.entry + textBytes(key)
+  for (const key of Object.keys(state.todoItems ?? {})) bytes += WIRE_BYTES.entry + textBytes(key)
+  for (const key of Object.keys(state.teamTasks ?? {})) bytes += WIRE_BYTES.entry + textBytes(key)
   const timelineTrees = state.timelineTrees ?? {}
-  for (const treeId in timelineTrees) {
+  for (const treeId of Object.keys(timelineTrees)) {
     bytes += WIRE_BYTES.entry + textBytes(treeId)
     const tasks = timelineTrees[treeId]
-    if (tasks !== null) for (const taskId in tasks) bytes += WIRE_BYTES.entry + textBytes(taskId)
+    if (tasks !== null) for (const taskId of Object.keys(tasks)) bytes += WIRE_BYTES.entry + textBytes(taskId)
   }
   const pendingTasks = state.timelineImport?.tasks
-  if (pendingTasks !== undefined && pendingTasks !== null) for (const taskId in pendingTasks) bytes += WIRE_BYTES.entry + textBytes(taskId)
-  for (const key in state.totals?.skills ?? {}) bytes += WIRE_BYTES.entry + textBytes(key)
+  if (pendingTasks !== undefined && pendingTasks !== null) for (const taskId of Object.keys(pendingTasks)) bytes += WIRE_BYTES.entry + textBytes(taskId)
+  for (const key of Object.keys(state.totals?.skills ?? {})) bytes += WIRE_BYTES.entry + textBytes(key)
   const pendingCmds = state.pendingCodeCmds ?? {}
-  for (const key in pendingCmds) {
+  for (const key of Object.keys(pendingCmds)) {
     bytes += WIRE_BYTES.entry + textBytes(key)
     for (const rec of pendingCmds[key]) bytes += commandBytesOf(rec)
   }
   const pendingOps = state.pendingCodeOps ?? {}
-  for (const key in pendingOps) {
+  for (const key of Object.keys(pendingOps)) {
     bytes += WIRE_BYTES.entry + textBytes(key)
     for (const op of pendingOps[key]) bytes += WIRE_BYTES.fileOp + textBytes(op.path) + textBytes(op.detail)
   }
   const pendingRoots = state.pendingCodeRoots ?? {}
-  for (const key in pendingRoots) bytes += WIRE_BYTES.entry + textBytes(key) + textBytes(pendingRoots[key])
+  for (const key of Object.keys(pendingRoots)) bytes += WIRE_BYTES.entry + textBytes(key) + textBytes(pendingRoots[key])
   stateBytes.set(state, bytes)
   return bytes
 }

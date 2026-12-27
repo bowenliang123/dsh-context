@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import {describe, test} from 'vitest'
 import {resolveBounds, type FoldBounds} from '../../src/host/config'
 import {type TimelineEvent, buildTimelineDetail, applyTimeline, type TimelineState} from '../../src/host/fold'
-import {type CommandStateRecord, createTimelineState, deriveHeadState} from '../../src/host/foldState'
+import {type CommandStateRecord, createTimelineState} from '../../src/host/foldState'
 import {buildTimelineHead} from '../../src/host/foldWire'
 import {assertArrayIncludesAll} from '../assertions'
 import {
@@ -592,117 +592,12 @@ describe('fold-head', () => {
       }
     })
 
-    test('a derived state keeps the optional node and request fields and skips junk commands', () => {
-      const legacy = {
-        surface: [
-          {seq: 1, cat: 'assistant', tokens: 10, reasoning: 4, answerTokens: 5, callTokens: 1, imgs: 2, tool: 'bash'},
-          {seq: 2, cat: 'user', tokens: 3},
-        ],
-        requests: [
-          {time: 1, seq: 1, total: 10, turn: 1, step: 0, prompt: 8, activeMs: 20},
-          {time: 2, seq: 2, total: 12},
-        ],
-        commands: [{seq: 1, time: 1, tool: 'bash', call: 'c1', start: 1, status: 'completed', err: false}, null, 'junk'],
-        events: [],
-        sums: {user: 1, inject: 0, skill: 0, assistant: 2, tool: 1},
-        spans: [{kind: 'ttft', start: 0, end: 1}],
-        fileOps: [{seq: 1, path: 'a', kind: 'read', tool: 'read', err: false, added: 0, removed: 0}],
-        archived: [{seq: 9, cat: 'user', tokens: 1, gone: 5}],
-        pendingCodeCmds: {
-          rc1: [{seq: 2, time: 2, tool: 'bash', call: 'rc1:code:0', cmd: 'long buffered command', start: 2, status: 'running', err: false}, 'junk'],
-          rc2: 'not-an-array',
-          rc3: ['junk'],
-        },
-      }
-      const derived = deriveHeadState(legacy)
-      assert.ok(derived !== undefined)
-      const pending = derived.pendingCodeCmds?.rc1 ?? []
-      assert.equal(pending.length, 1, 'junk pending entries drop')
-      assert.equal('cmd' in pending[0], false, 'buffered commands slim too')
-      assert.equal(derived.pendingCodeCmds?.rc2, undefined, 'a non-array root drops')
-      assert.equal(derived.pendingCodeCmds?.rc3, undefined, 'a root of only junk drops')
-      const emptyPending = deriveHeadState({...legacy, pendingCodeCmds: {only: ['junk']}})
-      assert.equal(emptyPending?.pendingCodeCmds, undefined, 'all-junk pending maps stay absent')
-      assert.deepEqual(derived.surface[0], {seq: 1, cat: 'assistant', tokens: 10, reasoning: 4, answerTokens: 5, callTokens: 1, imgs: 2, tool: 'bash'})
-      assert.deepEqual(derived.surface[1], {seq: 2, cat: 'user', tokens: 3})
-      assert.deepEqual(derived.requests[0], {time: 1, seq: 1, total: 10, turn: 1, step: 0, prompt: 8, activeMs: 20})
-      assert.deepEqual(derived.requests[1], {time: 2, seq: 2, total: 12})
-      assert.equal(derived.commands.length, 0, 'completed commands stay refold-only head-side')
-      assert.equal(derived.events.length, 0)
-      assert.deepEqual(derived.commandCalls, ['c1', 'rc1:code:0'], 'trimmed command call ids stay for the detail revision parity')
-      assert.equal(derived.spans.length, 0)
-      assert.equal(derived.fileOps.length, 0)
-      assert.equal(derived.archived.length, 0)
-    })
-
     test('the state schema accepts every slim state of the rich log', () => {
       const def = timelineDef({})
       for (const state of fold(richLog(), HEAD)) {
         const parsed = def.stateSchema.safeParse(structuredClone(state))
         assert.equal(parsed.success, true, `schema rejects a slim state: ${JSON.stringify(parsed.success ? null : (parsed as {error: {issues: unknown[]}}).error.issues.slice(0, 2))}`)
       }
-    })
-
-    test('the derived head state keeps the head exact and the persisted shape', () => {
-      const full = fold(richLog(), FULL).at(-1)
-      assert.ok(full !== undefined)
-      const derived = deriveHeadState(structuredClone(full))
-      assert.ok(derived !== undefined)
-      assert.deepStrictEqual(buildTimelineHead(derived), buildTimelineHead(full))
-      assert.equal(derived.spans.length, 0)
-      assert.equal(derived.fileOps.length, 0)
-      assert.equal(derived.archived.length, 0)
-      assert.equal(derived.events.length, 0)
-      assert.ok(derived.commands.every(rec => !('cmd' in rec) && !('description' in rec) && !('cwd' in rec)))
-      assert.ok(derived.surface.every(node => !('text' in node)))
-      const def = timelineDef({})
-      def.stateSchema.parse(structuredClone(derived))
-    })
-
-    test('a derived mid-log state continues folding to the identical head', () => {
-      const events = richLog()
-      for (const cut of [1, 8, 21, events.length]) {
-        const prefix = events.slice(0, cut)
-        const tail = events.slice(cut)
-        const last = fold(prefix, FULL).at(-1)
-        assert.ok(last !== undefined)
-        const derived = deriveHeadState(structuredClone(last))
-        assert.ok(derived !== undefined)
-        let state: TimelineState = derived
-        for (const ev of tail) state = applyTimeline(state, ev, HEAD)
-        const whole = fold(events, FULL).at(-1)
-        assert.ok(whole !== undefined)
-        assert.deepStrictEqual(buildTimelineHead(state), buildTimelineHead(whole), `derive+continue drift at cut ${cut}`)
-      }
-    })
-
-    test('a derived mid-log state continues folding to the head a slim fold from scratch reaches', () => {
-      const events = richLog()
-      const fromScratch = fold(events, HEAD).at(-1)
-      assert.ok(fromScratch !== undefined)
-      const derived = deriveHeadState(structuredClone(fold(events.slice(0, 12), FULL).at(-1)))
-      assert.ok(derived !== undefined)
-      let state: TimelineState = derived
-      for (const ev of events.slice(12)) state = applyTimeline(state, ev, HEAD)
-      assert.deepStrictEqual(buildTimelineHead(state), buildTimelineHead(fromScratch))
-    })
-
-    test('malformed legacy values refuse the derivation and stay on the refold path', () => {
-      for (const bad of [
-        undefined,
-        null,
-        42,
-        {},
-        {surface: 'nope', requests: [], commands: [], events: [], sums: {user: 0, inject: 0, skill: 0, assistant: 0, tool: 0}},
-        {surface: [], requests: [], commands: [], events: [], sums: {user: 'x'}},
-        {surface: [null], requests: [], commands: [], events: [], sums: {user: 0, inject: 0, skill: 0, assistant: 0, tool: 0}},
-        {surface: [{seq: 'x', cat: 'user', tokens: 1}], requests: [], commands: [], events: [], sums: {user: 0, inject: 0, skill: 0, assistant: 0, tool: 0}},
-        {surface: [{seq: 1, cat: 'weird', tokens: 1}], requests: [], commands: [], events: [], sums: {user: 0, inject: 0, skill: 0, assistant: 0, tool: 0}},
-        {surface: [], requests: [{seq: 'x'}], commands: [], events: [], sums: {user: 0, inject: 0, skill: 0, assistant: 0, tool: 0}},
-        {surface: [], requests: ['junk'], commands: [], events: [], sums: {user: 0, inject: 0, skill: 0, assistant: 0, tool: 0}},
-        {surface: [], requests: [], commands: [], events: [], sums: null},
-      ])
-        assert.equal(deriveHeadState(bad), undefined, JSON.stringify(bad) ?? 'undefined')
     })
 
     test('the head fold keeps the command tallies and surfaces but never parses or retains file-op arguments', () => {
