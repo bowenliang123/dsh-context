@@ -278,7 +278,6 @@ describe('reservePolicy wrappers and wire schema', () => {
     assert.equal(parsedState.success, true)
     assert.equal('reservePolicy' in (parsedState.data as unknown as Record<string, unknown>), false)
     assert.equal(def.stateVersion, TIMELINE_STATE_VERSION)
-    assert.equal(def.stateVersion, 55)
 
     const slimView = createContextTimelineDefinition({}, () => true, undefined, reserve).wire.view(state)
     assert.ok(slimView.reservePolicy !== undefined)

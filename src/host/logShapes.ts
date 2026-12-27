@@ -35,7 +35,7 @@ function runFirstTokenTime(record: Record<string, unknown>): number | undefined 
       if (typeof step !== 'number' || !Number.isFinite(step)) return undefined
       time += step
     }
-    if (typeof fragment === 'string' && fragment !== '') return time
+    if (typeof fragment === 'string' && fragment !== '') return Number.isFinite(time) ? time : undefined
   }
   return undefined
 }

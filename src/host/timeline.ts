@@ -441,7 +441,7 @@ const timelineStateSchema = z.object({
   commandCallsOverflow: z.boolean().optional(),
 }) as unknown as z.ZodType<TimelineState>
 
-export const TIMELINE_STATE_VERSION = 55
+export const TIMELINE_STATE_VERSION = 56
 
 export function createContextTimelineDefinition(config: Config, slim: () => boolean, cost?: CostSource, reserve?: ReserveSource): WiredProjection<'contextTimeline', TimelineState> {
   const bounds = resolveBounds(config)

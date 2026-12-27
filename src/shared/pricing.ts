@@ -1,4 +1,4 @@
-import {asRecord} from './decode'
+import {addSafeCount, asRecord, ownGet} from './decode'
 import {bareModelOf, familyVendorOf, isSubscriptionPlanProvider, labOf, lowerModelId, normalizeModelId, orgOf, suffixKeys} from './priceIdentity'
 import {deepSeekFamilyOf, modelsDevProviderOf} from './providers'
 import type {SessionCostUsage} from './types'
@@ -386,22 +386,24 @@ function mergeInto(out: SessionCostUsage, usage: SessionCostUsage | null | undef
   if (usage === null || usage === undefined) return false
   let any = false
   for (const provider of Object.keys(usage)) {
+    if (provider === '__proto__') continue
     const models = asRecord(usage[provider])
     if (models === null || Array.isArray(models)) continue
-    const branch = out[provider] ?? (out[provider] = {})
+    const branch = ownGet(out, provider) ?? (out[provider] = {})
     for (const model of Object.keys(models)) {
+      if (model === '__proto__') continue
       const periods = asRecord(models[model])
       if (periods === null || Array.isArray(periods)) continue
-      const target = branch[model] ?? (branch[model] = {})
+      const target = ownGet(branch, model) ?? (branch[model] = {})
       for (const period of ['peak', 'off'] as const) {
         const bucket = asRecord(periods[period])
         if (bucket === null || Array.isArray(bucket)) continue
-        const prev = target[period] ?? {uncached: 0, cacheRead: 0, cacheWrite: 0, output: 0}
+        const prev = ownGet(target, period) ?? {uncached: 0, cacheRead: 0, cacheWrite: 0, output: 0}
         target[period] = {
-          uncached: prev.uncached + numOf(bucket.uncached),
-          cacheRead: prev.cacheRead + numOf(bucket.cacheRead),
-          cacheWrite: prev.cacheWrite + numOf(bucket.cacheWrite),
-          output: prev.output + numOf(bucket.output),
+          uncached: addSafeCount(prev.uncached, numOf(bucket.uncached)),
+          cacheRead: addSafeCount(prev.cacheRead, numOf(bucket.cacheRead)),
+          cacheWrite: addSafeCount(prev.cacheWrite, numOf(bucket.cacheWrite)),
+          output: addSafeCount(prev.output, numOf(bucket.output)),
         }
         any = true
       }

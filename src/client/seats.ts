@@ -101,9 +101,9 @@ export function conversationNodesOf(props: {useChat?: UseChatLike}): readonly Co
   }
 }
 
-export function conversationBySeqOf(nodes: readonly ConversationNodeLike[]): Map<number, ConversationNodeLike> {
+export function conversationBySeqOf(nodes: readonly (ConversationNodeLike | null | undefined)[]): Map<number, ConversationNodeLike> {
   const map = new Map<number, ConversationNodeLike>()
-  for (const node of nodes) map.set(node.seq, node)
+  for (const node of nodes) if (node !== null && node !== undefined) map.set(node.seq, node)
   return map
 }
 

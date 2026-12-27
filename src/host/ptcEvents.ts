@@ -8,12 +8,17 @@ export function canonicalPtcEventType(type: string): string {
   return type
 }
 
+function ptcKeyOf(value: unknown): string | undefined {
+  const key = nonEmptyStringOf(value)
+  return key === undefined || key === '__proto__' ? undefined : key
+}
+
 export function ptcRootCallIdOf(data: {rootCallId?: unknown; parentCallId?: unknown} | null | undefined): string | undefined {
-  return nonEmptyStringOf(data?.rootCallId) ?? nonEmptyStringOf(data?.parentCallId)
+  return ptcKeyOf(data?.rootCallId) ?? ptcKeyOf(data?.parentCallId)
 }
 
 export function ptcSubCallIdOf(data: {subCallId?: unknown} | null | undefined): string | undefined {
-  return nonEmptyStringOf(data?.subCallId)
+  return ptcKeyOf(data?.subCallId)
 }
 
 export function countableToolName(name: string): boolean {

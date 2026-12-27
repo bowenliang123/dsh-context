@@ -71,14 +71,14 @@ function readWindowOf(meta: unknown): {start: number; count: number} | null {
   if (meta === null || typeof meta !== 'object') return null
   const m = meta as {path?: unknown; offset?: unknown; lines?: unknown}
   if (typeof m.path !== 'string' || m.path === '') return null
-  if (typeof m.offset !== 'number' || !Number.isFinite(m.offset) || m.offset < 1) return null
+  if (typeof m.offset !== 'number' || !Number.isSafeInteger(m.offset) || m.offset < 1) return null
   if (!Array.isArray(m.lines) || m.lines.length === 0) return null
   return {start: m.offset, count: m.lines.length}
 }
 
 function readEstimateOf(args: Record<string, unknown>): {count: number; est: true} | undefined {
   const limit = args.limit
-  return typeof limit === 'number' && Number.isFinite(limit) && limit > 0 ? {count: Math.floor(limit), est: true} : undefined
+  return typeof limit === 'number' && Number.isFinite(limit) && limit > 0 && limit <= Number.MAX_SAFE_INTEGER ? {count: Math.floor(limit), est: true} : undefined
 }
 
 function readOf(meta: unknown, args: Record<string, unknown>): {start: number; count: number} | {count: number; est: true} | undefined {

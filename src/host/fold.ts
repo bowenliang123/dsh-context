@@ -1,6 +1,7 @@
 import {deriveEventMessage, type SessionEvent} from '@deepseek-ai/dsh-session'
 import {commandArgsOf, commandArgsRecordOf, commandProgramsOf, commandTool, markersOfText, outcomeOfMarkers} from '../shared/commands'
 import {dayKeyOf} from '../shared/days'
+import {addSafeCount, ownGet} from '../shared/decode'
 import {estimateSystemContent} from '../shared/estimate'
 import {opBearingTool, opsOfCall, parseCallArgs, rawArgsNeeded} from '../shared/fileOps'
 import {catalogSourceMetaOf} from '../shared/skills'
@@ -129,9 +130,17 @@ function tallyPrograms(st: TimelineState, tool: Parameters<typeof commandProgram
 function bufferCodeOps(st: TimelineState, rootCallId: string, ops: FileOpRecord[]): void {
   const pending = st.pendingCodeOps ?? {}
   let total = 0
-  for (const k in pending) total += pending[k].length
+  for (const k of Object.keys(pending)) total += pending[k].length
   if (total + ops.length > PENDING_CODE_OPS_MAX) return
-  st.pendingCodeOps = {...pending, [rootCallId]: [...(pending[rootCallId] ?? []), ...ops]}
+  st.pendingCodeOps = {...pending, [rootCallId]: [...(ownGet(pending, rootCallId) ?? []), ...ops]}
+}
+
+function omitField(target: TimelineState, field: 'stepApprovals' | 'pendingCodeOps' | 'pendingCodeCmds', key: string): void {
+  const rec = target[field]
+  if (rec === undefined) return
+  const kept = Object.fromEntries(Object.entries(rec).filter(([k]) => k !== key))
+  if (Object.keys(kept).length > 0) Reflect.set(target, field, kept)
+  else Reflect.deleteProperty(target, field)
 }
 
 function archiveRemoved(st: TimelineState, removed: SurfaceNode[], goneSeq: number, bounds: FoldBounds): void {
@@ -215,9 +224,7 @@ function applySurface(st: TimelineState, ev: SurfaceEventLike, type: string, mes
       if (st.stepStart !== undefined) st.stepSpans = [...(st.stepSpans ?? []), {kind: 'tools', start: toolEntry.start, end: ev.time}]
     }
     if (typeof srcId === 'string') {
-      const kept: Record<string, {name: string; start: number; day?: string; argsRaw?: string; transport?: true}> = {}
-      for (const k in st.callNames) if (k !== srcId) kept[k] = st.callNames[k]
-      st.callNames = kept
+      st.callNames = Object.fromEntries(Object.entries(st.callNames).filter(([k]) => k !== srcId))
     }
     if (message?.isError === true) node.err = true
   } else if (source?.kind === 'skill-invocation') node.skill = typeof source.name === 'string' ? source.name : '?'
@@ -245,6 +252,10 @@ function applySurface(st: TimelineState, ev: SurfaceEventLike, type: string, mes
 
   const op = replaceRangeOf(ev.surfaceOp)
   if (op !== null) {
+    if (type === 'tool/result') {
+      const priorTool = st.surface.find(n => n.seq >= op.start && n.seq <= op.end && n.tool !== undefined)?.tool
+      if (node.tool === undefined && priorTool !== undefined) node.tool = priorTool
+    }
     if (Array.isArray(shadowedSeqs) && shadowedSeqs.length > 0) {
       const claimedSeqs = new Set(shadowedSeqs)
       const {removed, insertAt} = removeSurfaceSeqs(st, claimedSeqs, ev.seq, bounds)
@@ -385,7 +396,7 @@ function applyTimelineEvent(state: TimelineState, event: TimelineEvent, bounds: 
         break
       }
       case 'request/context': {
-        const contextWindow = data && typeof data.contextWindow === 'number' ? data.contextWindow : undefined
+        const contextWindow = data && typeof data.contextWindow === 'number' && Number.isFinite(data.contextWindow) ? data.contextWindow : undefined
         const model = data && typeof data.model === 'string' ? data.model : undefined
         const provider = data && typeof data.provider === 'string' ? data.provider : undefined
         if (contextWindow === undefined && model === undefined && provider === undefined) return state
@@ -472,7 +483,7 @@ function applyTimelineEvent(state: TimelineState, event: TimelineEvent, bounds: 
         const parsed = cmdTool === null ? null : commandArgsOf(cmdTool, data?.arguments, bounds.maxCommandChars)
         const pending = state.pendingCodeCmds ?? {}
         let total = 0
-        for (const k in pending) total += pending[k].length
+        for (const k of Object.keys(pending)) total += pending[k].length
         const buffered = cmdTool !== null && parsed !== null && total + 1 <= PENDING_CODE_CMDS_MAX
         const starts = state.pendingCodeStarts ?? {}
         const withStart = Number.isFinite(event.time) && event.time >= 0 ? {...starts, [subKey]: event.time} : starts
@@ -493,7 +504,7 @@ function applyTimelineEvent(state: TimelineState, event: TimelineEvent, bounds: 
         if (parsed.background === true) bumpBg(s)
         tallyPrograms(s, cmdTool, parsed.cmd)
         if (bounds.headOnly === true) noteCommandCall(s, subKey)
-        s.pendingCodeCmds = {...pending, [rootKey]: [...(pending[rootKey] ?? []), rec]}
+        s.pendingCodeCmds = {...pending, [rootKey]: [...(ownGet(pending, rootKey) ?? []), rec]}
         break
       }
       case 'tool/ptc-dispatch': {
@@ -504,7 +515,7 @@ function applyTimelineEvent(state: TimelineState, event: TimelineEvent, bounds: 
         const toolName = typeof name === 'string' ? name : undefined
         const starts = state.pendingCodeStarts
         const start = starts !== undefined && Object.hasOwn(starts, subKey) ? starts[subKey] : undefined
-        const bufferedCmds = state.pendingCodeCmds?.[rootKey]
+        const bufferedCmds = ownGet(state.pendingCodeCmds, rootKey)
         const cmdIndex = bufferedCmds?.findIndex(r => r.call === subKey) ?? -1
         const ops =
           bounds.headOnly === true || toolName === undefined
@@ -581,7 +592,7 @@ function applyTimelineEvent(state: TimelineState, event: TimelineEvent, bounds: 
         const wallMs = durOf(start.time, event.time)
         timing.wallMs += wallMs
         const waits: {start: number; end: number}[] = [...(state.stepWaits ?? [])]
-        for (const id in state.stepApprovals) waits.push({start: state.stepApprovals[id], end: event.time})
+        for (const [, at] of Object.entries(state.stepApprovals ?? {})) waits.push({start: at, end: event.time})
         waits.sort((a, b) => a.start - b.start || a.end - b.end)
         let waitMs = 0
         let waitCursor = start.time
@@ -638,7 +649,7 @@ function applyTimelineEvent(state: TimelineState, event: TimelineEvent, bounds: 
       }
       case 'approval/asked': {
         const id = data?.id
-        if (state.stepStart === undefined || typeof id !== 'string') return state
+        if (state.stepStart === undefined || typeof id !== 'string' || id === '__proto__') return state
         const s = ensure([])
         s.stepApprovals = {...state.stepApprovals, [id]: event.time}
         break
@@ -646,14 +657,11 @@ function applyTimelineEvent(state: TimelineState, event: TimelineEvent, bounds: 
       case 'approval/decided': {
         const id = data?.id
         const open = state.stepApprovals
-        const askedAt = typeof id === 'string' ? open?.[id] : undefined
+        const askedAt = ownGet(open, id)
         if (open === undefined || askedAt === undefined) return state
         const s = ensure([])
         s.stepWaits = [...(state.stepWaits ?? []), {start: askedAt, end: event.time}]
-        const kept: Record<string, number> = {}
-        for (const k in open) if (k !== id) kept[k] = open[k]
-        if (Object.keys(kept).length > 0) s.stepApprovals = kept
-        else delete s.stepApprovals
+        if (typeof id === 'string') omitField(s, 'stepApprovals', id)
         break
       }
       case 'subagent/catalog':
@@ -709,24 +717,25 @@ function applyTimelineEvent(state: TimelineState, event: TimelineEvent, bounds: 
         const msgSource = toolMsg?.source as {callId?: unknown} | undefined
         const srcId = msgSource?.callId
         const pendingEntry = typeof srcId === 'string' && Object.hasOwn(state.callNames, srcId) ? state.callNames[srcId] : undefined
-        const buffered = bounds.headOnly === true || typeof srcId !== 'string' ? undefined : state.pendingCodeOps?.[srcId]
-        const bufferedCmds = typeof srcId === 'string' ? state.pendingCodeCmds?.[srcId] : undefined
+        const buffered = bounds.headOnly === true ? undefined : ownGet(state.pendingCodeOps, srcId)
+        const bufferedCmds = ownGet(state.pendingCodeCmds, srcId)
         const commandCall = pendingEntry !== undefined && commandTool(pendingEntry.name) !== null
         const s = ensure(['surface', 'sums', 'archived', 'events', 'fileOps', 'timing', ...((bufferedCmds?.length ?? 0) > 0 || commandCall ? ['commands' as const] : [])])
         bumpDetailRev(s)
         const node = applySurface(s, event, event.type, toolMsg, bounds)
+        const isReplace = replaceRangeOf(event.surfaceOp) !== null
         if (typeof srcId === 'string') {
           const roots = state.pendingCodeRoots
           let openSubs: string[] | undefined
           if (roots !== undefined) {
-            for (const key in roots) if (roots[key] === srcId) (openSubs ??= []).push(key)
+            for (const key of Object.keys(roots)) if (roots[key] === srcId) (openSubs ??= []).push(key)
           }
           if (openSubs !== undefined) {
             s.ptcIncomplete = true
             dropPendingStarts(s, state, new Set(openSubs))
           }
         }
-        if (node.tool === ASK_USER_TOOL) s.humanInputs = (s.humanInputs ?? 0) + 1
+        if (!isReplace && node.tool === ASK_USER_TOOL) s.humanInputs = (s.humanInputs ?? 0) + 1
         if (pendingEntry?.name === ASK_USER_TOOL && state.stepStart !== undefined) s.stepWaits = [...(state.stepWaits ?? []), {start: pendingEntry.start, end: event.time}]
         if (pendingEntry !== undefined) {
           if (bounds.headOnly !== true) {
@@ -767,10 +776,7 @@ function applyTimelineEvent(state: TimelineState, event: TimelineEvent, bounds: 
             s,
             buffered.map(op => ({...op, parent: event.seq, ...(typeof program === 'string' && program !== '' ? {program} : {})})),
           )
-          const kept: Record<string, FileOpRecord[]> = {}
-          for (const k in s.pendingCodeOps) if (k !== srcId) kept[k] = s.pendingCodeOps[k]
-          if (Object.keys(kept).length > 0) s.pendingCodeOps = kept
-          else delete s.pendingCodeOps
+          if (typeof srcId === 'string') omitField(s, 'pendingCodeOps', srcId)
         }
         if (bufferedCmds !== undefined && bufferedCmds.length > 0) {
           for (const rec of bufferedCmds) {
@@ -778,10 +784,7 @@ function applyTimelineEvent(state: TimelineState, event: TimelineEvent, bounds: 
             s.commands.push(next)
             if (next.status !== 'running') tallyRun(s, next)
           }
-          const kept: Record<string, CommandStateRecord[]> = {}
-          for (const k in s.pendingCodeCmds) if (k !== srcId) kept[k] = s.pendingCodeCmds[k]
-          if (Object.keys(kept).length > 0) s.pendingCodeCmds = kept
-          else delete s.pendingCodeCmds
+          if (typeof srcId === 'string') omitField(s, 'pendingCodeCmds', srcId)
         }
         if (node.tool === 'skill' || node.tool === undefined) {
           const name = skillNameOf(toolMsg)
@@ -791,9 +794,11 @@ function applyTimelineEvent(state: TimelineState, event: TimelineEvent, bounds: 
             s.sums.tool -= node.tokens
             node.cat = 'skill'
             s.sums.skill += node.tokens
-            pushEvent(s, {seq: event.seq, time: event.time, kind: 'inject', form: 'instructions', sub: 'skill', name, tokens: node.tokens})
-            countInject(s)
-            noteSkillName(s, name)
+            if (!isReplace) {
+              pushEvent(s, {seq: event.seq, time: event.time, kind: 'inject', form: 'instructions', sub: 'skill', name, tokens: node.tokens})
+              countInject(s)
+              noteSkillName(s, name)
+            }
             if (bounds.headOnly === true) {
               const i = s.surface.findIndex(n => n.seq === node.seq)
               if (i >= 0) s.surface[i] = surfaceNodeOf(node, bounds)
@@ -829,7 +834,7 @@ function applyTimelineEvent(state: TimelineState, event: TimelineEvent, bounds: 
           if (input !== null || cacheRead !== null || cacheWrite !== null || output !== null) {
             const buckets = {uncached: input ?? 0, cacheRead: cacheRead ?? 0, cacheWrite: cacheWrite ?? 0, output: output ?? 0}
             usageIn = buckets
-            record.prompt = buckets.uncached + buckets.cacheRead + buckets.cacheWrite
+            record.prompt = addSafeCount(addSafeCount(buckets.uncached, buckets.cacheRead), buckets.cacheWrite)
             if (full !== null) {
               if (cacheRead !== null) full.cacheRead = cacheRead
               if (output !== null) full.output = output
@@ -880,11 +885,11 @@ function applyTimelineEvent(state: TimelineState, event: TimelineEvent, bounds: 
         if (asstNode.text !== undefined) s.answers = (s.answers ?? 0) + 1
         const providerReasoning = usage !== null && typeof usage === 'object' ? tokenCountOf(usage.reasoningTokens) : null
         const generated = providerReasoning === null ? (asstNode.reasoning ?? 0) : output === null ? providerReasoning : Math.min(providerReasoning, output)
-        if (generated > 0) s.generatedReasoning = (s.generatedReasoning ?? 0) + generated
+        if (generated > 0) s.generatedReasoning = addSafeCount(s.generatedReasoning ?? 0, generated)
         const generatedAnswers = asstNode.answerTokens ?? 0
-        if (generatedAnswers > 0) s.generatedAnswerTokens = (s.generatedAnswerTokens ?? 0) + generatedAnswers
+        if (generatedAnswers > 0) s.generatedAnswerTokens = addSafeCount(s.generatedAnswerTokens ?? 0, generatedAnswers)
         const generatedCalls = asstNode.callTokens ?? 0
-        if (generatedCalls > 0) s.generatedCallTokens = (s.generatedCallTokens ?? 0) + generatedCalls
+        if (generatedCalls > 0) s.generatedCallTokens = addSafeCount(s.generatedCallTokens ?? 0, generatedCalls)
         if (usageIn !== null && ledgerDay !== null) {
           s.tokenDays = addRequestTokens(s.tokenDays, ledgerDay, currentBefore, usageIn, {reasoning: generated, answers: generatedAnswers, calls: generatedCalls})
         }

@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import {act, createElement as h, useSyncExternalStore, type ReactElement} from 'react'
 import {describe, test} from 'vitest'
-import {conversationNodesOf, type UseChatLike} from '../../src/client/seats'
+import {conversationBySeqOf, conversationNodesOf, type UseChatLike} from '../../src/client/seats'
 import {mount} from './helpers/kit'
 
 describe('conversationNodesOf — ChatNodeStore reactivity contract', () => {
@@ -57,5 +57,12 @@ describe('conversationNodesOf — ChatNodeStore reactivity contract', () => {
     })
     await m.unmount()
     assert.equal(listeners.size, 0)
+  })
+})
+
+describe('conversationBySeqOf', () => {
+  test('skips null and undefined entries while keeping valid nodes', () => {
+    const map = conversationBySeqOf([null, {kind: 'user', seq: 3}, undefined, {kind: 'user', seq: 7}])
+    assert.deepEqual([...map.keys()], [3, 7])
   })
 })

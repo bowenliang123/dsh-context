@@ -460,10 +460,13 @@ describe('fileOps', () => {
       assert.deepEqual(est.read, {count: 12, est: true})
       const [unbounded] = opsOfCall({seq: 1, tool: 'read', argsRaw: JSON.stringify({file_path: 'a.ts'})})
       assert.equal(unbounded.read, undefined)
+      const [oversized] = opsOfCall({seq: 1, tool: 'read', argsRaw: JSON.stringify({file_path: 'a.ts', limit: 1e20})})
+      assert.equal(oversized.read, undefined)
       for (const meta of [
         {path: '', offset: 10, lines: [{}]},
         {path: 42, offset: 10, lines: [{}]},
         {path: 'a.ts', offset: 0, lines: [{}]},
+        {path: 'a.ts', offset: 1.5, lines: [{}]},
         {path: 'a.ts', offset: 'x', lines: [{}]},
         {path: 'a.ts', offset: 1, lines: []},
         {path: 'a.ts', offset: 1, lines: 'x'},

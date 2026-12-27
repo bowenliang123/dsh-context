@@ -70,7 +70,7 @@ export function applyTodoWrite(state: TimelineState, seq: number, time: number, 
     const record = asPlainObject(item)
     const content = textOf(record?.content)
     const status = todoStatusOf(record?.status)
-    if (content === undefined || status === undefined) continue
+    if (content === undefined || content === '__proto__' || status === undefined) continue
     entries.push([content, status])
   }
   const current: Record<string, WorkflowTodoStatus> = Object.fromEntries(entries)
@@ -173,7 +173,7 @@ function statusMapOf(items: readonly TimelineTaskItem[]): Record<string, Timelin
 
 function countActiveTrees(trees: Record<string, Record<string, TimelineTaskStatus> | null>): number {
   let count = 0
-  for (const key in trees) if (trees[key] !== null) count++
+  for (const key of Object.keys(trees)) if (trees[key] !== null) count++
   return count
 }
 
@@ -299,9 +299,9 @@ function publishImportTree(base: TimelineState, seq: number, time: number, pendi
 function applyTimelineImport(state: TimelineState, seq: number, time: number, data: Record<string, unknown> | undefined): TimelineState | undefined {
   const tree = asPlainObject(data?.tree)
   const treeId = treeItemId(tree?.id)
-  const callId = textOf(data?.callId)
+  const callId = data?.callId
   const rawTasks = tree?.tasks
-  if (treeId === undefined || callId === undefined || !Array.isArray(rawTasks)) return undefined
+  if (treeId === undefined || typeof callId !== 'string' || callId === '' || !Array.isArray(rawTasks)) return undefined
   const track = rawTasks.length <= TIMELINE_TREE_TASKS_MAX
   const tasks = track ? statusMapOf(parseTimelineTasks(rawTasks)) : null
   const name = textOf(tree?.title)

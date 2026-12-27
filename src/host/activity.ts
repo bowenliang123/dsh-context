@@ -2,6 +2,7 @@ import type {SessionEvent} from '@deepseek-ai/dsh-session'
 import {z} from 'zod'
 import {commandProgramOf} from '../shared/commands'
 import {dayKeyOf} from '../shared/days'
+import {addSafeCount} from '../shared/decode'
 import type {ActivityDay, ActivityTally, ContextActivity} from '../shared/types'
 import {dispatchedSkillOf, skillNameOf} from './fold'
 import {addBilledUsage, copyCostUsage, durOf, tokenCountOf, type BilledUsage, type UsageLike} from './foldMetering'
@@ -251,7 +252,7 @@ export function applyActivity(state: ActivityState, event: SessionEvent): Activi
   if (event.type === 'tool/call') {
     const data = event.data as {callId?: unknown; name?: unknown; arguments?: unknown} | null | undefined
     const callId = data?.callId
-    if (typeof callId !== 'string' || callId === '') return state
+    if (typeof callId !== 'string' || callId === '' || callId === '__proto__') return state
     const name = typeof data?.name === 'string' && data.name !== '' ? data.name : undefined
     const next = bookCommandRun(withToolStart(state, callId, name, event.time), name, data?.arguments, event.time)
     if (name !== 'skill') return next
@@ -305,7 +306,7 @@ export function applyActivity(state: ActivityState, event: SessionEvent): Activi
   const newTurn = turn !== undefined && turn !== state.lastTurn
   const turns = (prev?.turns ?? 0) + (newTurn ? 1 : 0)
   const entry: ActivityDay = {
-    tokens: (prev === undefined ? 0 : prev.tokens) + (buckets === null ? 0 : buckets.uncached + buckets.cacheRead + buckets.cacheWrite + buckets.output),
+    tokens: addSafeCount(prev?.tokens ?? 0, buckets === null ? 0 : addSafeCount(addSafeCount(buckets.uncached, buckets.cacheRead), addSafeCount(buckets.cacheWrite, buckets.output))),
     requests: (prev === undefined ? 0 : prev.requests) + 1,
     ...(cost !== undefined ? {cost} : {}),
     ...(turns > 0 ? {turns} : {}),

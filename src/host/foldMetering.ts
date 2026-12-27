@@ -1,3 +1,4 @@
+import {addSafeCount, ownGet} from '../shared/decode'
 import {isDeepSeekFamilyModel, isDeepSeekProvider} from '../shared/providers'
 import {plausibleTpsOf} from '../shared/tps'
 import type {CostBucketTotals, CostModelUsage, RequestRecord, SessionCostUsage, TimingSpan, TimingTotals, ToolTimingTotals} from '../shared/types'
@@ -15,10 +16,10 @@ export interface UsageLike {
 export type BilledUsage = CostBucketTotals
 
 export function tokenCountOf(value: unknown): number | null {
-  if (typeof value === 'number') return Number.isFinite(value) ? Math.max(0, Math.round(value)) : null
+  if (typeof value === 'number') return Number.isFinite(value) ? Math.min(Number.MAX_SAFE_INTEGER, Math.max(0, Math.round(value))) : null
   if (typeof value === 'string' && value.trim() !== '') {
     const parsed = Number(value)
-    return Number.isFinite(parsed) ? Math.max(0, Math.round(parsed)) : null
+    return Number.isFinite(parsed) ? Math.min(Number.MAX_SAFE_INTEGER, Math.max(0, Math.round(parsed))) : null
   }
   return null
 }
@@ -34,30 +35,37 @@ export function isBeijingPeak(time: number): boolean {
 }
 
 export function addBilledUsage(prev: SessionCostUsage | undefined, provider: string, model: string, time: number, usage: BilledUsage): SessionCostUsage {
+  if (provider === '__proto__' || model === '__proto__') return prev ?? {}
   const period = (isDeepSeekProvider(provider) || isDeepSeekFamilyModel(model)) && !isBeijingPeak(time) ? 'off' : 'peak'
-  const models = prev?.[provider] ?? {}
-  const periods = models[model] ?? {}
-  const b = periods[period] ?? {uncached: 0, cacheRead: 0, cacheWrite: 0, output: 0}
-  const nextPeriods: CostModelUsage = {...periods}
-  nextPeriods[period] = {uncached: b.uncached + usage.uncached, cacheRead: b.cacheRead + usage.cacheRead, cacheWrite: b.cacheWrite + usage.cacheWrite, output: b.output + usage.output}
-  const nextModels: Record<string, CostModelUsage> = {...models, [model]: nextPeriods}
-  return {...prev, [provider]: nextModels}
+  const models = ownGet(prev, provider)
+  const periods = ownGet(models, model)
+  const base = ownGet(periods, period) ?? {uncached: 0, cacheRead: 0, cacheWrite: 0, output: 0}
+  const nextPeriods: CostModelUsage = {
+    ...periods,
+    [period]: {
+      uncached: addSafeCount(base.uncached, usage.uncached),
+      cacheRead: addSafeCount(base.cacheRead, usage.cacheRead),
+      cacheWrite: addSafeCount(base.cacheWrite, usage.cacheWrite),
+      output: addSafeCount(base.output, usage.output),
+    },
+  }
+  return {...prev, [provider]: {...models, [model]: nextPeriods}}
 }
 
 export function copyCostUsage(cost: SessionCostUsage): SessionCostUsage {
-  const copy: SessionCostUsage = {}
-  for (const provider in cost) {
-    const models: Record<string, CostModelUsage> = {}
-    for (const model in cost[provider]) {
-      const periods = cost[provider][model]
-      const modelCopy: CostModelUsage = {}
-      if (periods.peak !== undefined) modelCopy.peak = {...periods.peak}
-      if (periods.off !== undefined) modelCopy.off = {...periods.off}
-      models[model] = modelCopy
-    }
-    copy[provider] = models
-  }
-  return copy
+  return Object.fromEntries(
+    Object.entries(cost).map(([provider, costModels]) => [
+      provider,
+      Object.fromEntries(
+        Object.entries(costModels).map(([model, periods]) => {
+          const modelCopy: CostModelUsage = {}
+          if (periods.peak !== undefined) modelCopy.peak = {...periods.peak}
+          if (periods.off !== undefined) modelCopy.off = {...periods.off}
+          return [model, modelCopy]
+        }),
+      ),
+    ]),
+  )
 }
 
 export function accumulateCost(st: TimelineState, time: number, usage: BilledUsage): void {
@@ -70,7 +78,8 @@ const TOOL_TIMING_CAP = 16
 
 export function durOf(from: number, to: number): number {
   if (!Number.isFinite(from) || !Number.isFinite(to)) return 0
-  return Math.max(0, to - from)
+  const ms = to - from
+  return Number.isFinite(ms) ? Math.min(Number.MAX_SAFE_INTEGER, Math.max(0, ms)) : 0
 }
 
 export function ensureTiming(st: TimelineState): TimingTotals {

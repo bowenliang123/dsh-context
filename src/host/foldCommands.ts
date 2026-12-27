@@ -97,7 +97,7 @@ export function jobOutcomePatch(prev: CommandStateRecord, status: 'completed' | 
 }
 
 export function patchBufferedCommand(st: TimelineState, pending: Record<string, CommandStateRecord[]>, callId: string, patch: (rec: CommandStateRecord) => CommandStateRecord): boolean {
-  for (const root in pending) {
+  for (const root of Object.keys(pending)) {
     const idx = pending[root].findIndex(r => r.call === callId)
     if (idx < 0) continue
     const list = [...pending[root]]

@@ -769,8 +769,8 @@ describe('timeline', () => {
       assert.equal(def.key, 'contextTimeline')
       assert.equal(
         def.stateVersion,
-        55,
-        'pinned: the cumulative event and model-switch totals cannot be backfilled from the retained window; 48 summed system prompts, 49 adds section metadata and replacement archives, 50 adds the CUA milestone marker, 51 adds request-start daily timing and token composition ledgers, 52 discards rows written under 51, 53 re-buckets DeepSeek-family ids under any provider, 54 adds Timeline task-tree transition baselines and milestones, and 55 unifies actual tool-call totals with per-name tallies and tracks program carriers',
+        56,
+        'pinned: the cumulative event and model-switch totals cannot be backfilled from the retained window; 48 summed system prompts, 49 adds section metadata and replacement archives, 50 adds the CUA milestone marker, 51 adds request-start daily timing and token composition ledgers, 52 discards rows written under 51, 53 re-buckets DeepSeek-family ids under any provider, 54 adds Timeline task-tree transition baselines and milestones, 55 unifies actual tool-call totals with per-name tallies and tracks program carriers, and 56 skips re-counting skill injects on tool-result replacement',
       )
       const drive = driveTimeline(realLog(), {}, true)
       assert.equal(def.wire.viewSchema.safeParse(drive.view).success, true, 'a real folded view validates')
@@ -874,6 +874,12 @@ describe('toolSources', () => {
       assert.equal(FIRST_PARTY_SOURCES.schedule_view, '@deepseek-ai/dsh-tool-schedule')
       assert.equal(FIRST_PARTY_SOURCES.schedule_edit, '@deepseek-ai/dsh-tool-schedule')
       assert.equal(FIRST_PARTY_SOURCES.schedule_update, '@deepseek-ai/dsh-tool-schedule')
+      assert.equal(FIRST_PARTY_SOURCES.office_render, '@deepseek-ai/dsh-tool-office')
+      assert.equal(FIRST_PARTY_SOURCES.office_convert, '@deepseek-ai/dsh-tool-office')
+      assert.equal(FIRST_PARTY_SOURCES.office_recalculate, '@deepseek-ai/dsh-tool-office')
+      assert.equal(FIRST_PARTY_SOURCES.document_render, '@deepseek-ai/dsh-tool-document')
+      assert.equal(FIRST_PARTY_SOURCES.document_convert, '@deepseek-ai/dsh-tool-document')
+      assert.equal(FIRST_PARTY_SOURCES.document_recalculate, '@deepseek-ai/dsh-tool-document')
       assert.equal(MCP_PREFIX, 'mcp__')
     })
   })
@@ -891,6 +897,8 @@ describe('toolSources', () => {
       assert.equal(pinnedSourceOf('schedule_create', '0.3.0'), '@deepseek-ai/dsh-tool-schedule')
       assert.equal(pinnedSourceOf('read', '0.2.0-rc.2'), '@deepseek-ai/dsh-tool-fs')
       assert.equal(pinnedSourceOf('unknown_tool', '0.2.2-rc.1'), undefined)
+      assert.equal(pinnedSourceOf('constructor'), undefined)
+      assert.equal(pinnedSourceOf('toString'), undefined)
     })
   })
 })

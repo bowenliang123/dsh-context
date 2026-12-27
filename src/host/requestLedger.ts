@@ -1,4 +1,5 @@
 import {billedParts} from '../shared/categories'
+import {addSafeCount} from '../shared/decode'
 import {TIMING_OPTIONAL_KEYS, TOKEN_PART_KEYS, type Snapshot, type TimingDay, type TimingTotals, type TokenPartKey, type TokenPartTotals} from '../shared/types'
 import {addDecodeSpan, addOutputSpeed} from './foldMetering'
 import type {DecodeKind} from './logShapes'
@@ -49,7 +50,7 @@ export function addTokenParts(days: Record<string, TokenPartTotals> | undefined,
   for (const part of TOKEN_PART_KEYS) {
     const value = parts[part]
     if (value === undefined || value <= 0) continue
-    next[part] = (next[part] ?? 0) + value
+    next[part] = addSafeCount(next[part] ?? 0, value)
     any = true
   }
   return any ? putDay(days, key, next) : (days ?? {})
@@ -63,7 +64,7 @@ export function tokenTotalsOf(parts: readonly KeyedTokenValue[]): TokenPartTotal
   const totals: TokenPartTotals = {}
   for (const part of parts) {
     if (!isTokenPartKey(part.key) || !(part.value > 0)) continue
-    totals[part.key] = (totals[part.key] ?? 0) + part.value
+    totals[part.key] = addSafeCount(totals[part.key] ?? 0, part.value)
   }
   return totals
 }
@@ -73,7 +74,7 @@ export function balanceTokenTotals(totals: TokenPartTotals, target: number): Tok
   for (const key of TOKEN_PART_KEYS) current += totals[key] ?? 0
   let delta = target - current
   if (delta > 0) {
-    totals.unattributed = (totals.unattributed ?? 0) + delta
+    totals.unattributed = addSafeCount(totals.unattributed ?? 0, delta)
     return totals
   }
   if (delta === 0) return totals
@@ -93,7 +94,7 @@ export function balanceTokenTotals(totals: TokenPartTotals, target: number): Tok
   const balanced: TokenPartTotals = {}
   for (const key of TOKEN_PART_KEYS) {
     const value = next[key] ?? 0
-    if (value > 0) balanced[key] = value
+    if (value > 0) balanced[key] = addSafeCount(value, 0)
   }
   return balanced
 }
@@ -102,7 +103,7 @@ export function addTokenTotals(target: TokenPartTotals, source: TokenPartTotals)
   for (const key of TOKEN_PART_KEYS) {
     const value = source[key]
     if (value === undefined || value <= 0) continue
-    target[key] = (target[key] ?? 0) + value
+    target[key] = addSafeCount(target[key] ?? 0, value)
   }
   return target
 }
@@ -197,6 +198,6 @@ export function addRequestTokens(
     {uncachedInputTokens: usage.uncached, cacheReadTokens: usage.cacheRead, cacheWriteTokens: usage.cacheWrite, outputTokens: usage.output},
     {reasoning: generated.reasoning, answers: generated.answers, calls: generated.calls},
   )
-  const total = usage.uncached + usage.cacheRead + usage.cacheWrite + usage.output
+  const total = addSafeCount(addSafeCount(usage.uncached, usage.cacheRead), addSafeCount(usage.cacheWrite, usage.output))
   return addTokenParts(days, day, balanceTokenTotals(tokenTotalsOf(parts), total))
 }

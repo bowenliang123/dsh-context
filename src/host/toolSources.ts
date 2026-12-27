@@ -26,7 +26,7 @@ function legacyScheduleTool(name: string, version: string | undefined): boolean 
 }
 
 export function pinnedSourceOf(name: string, version?: string): string | undefined {
-  return legacyScheduleTool(name, version) ? LEGACY_SCHEDULE_PACKAGE : FIRST_PARTY_SOURCES[name]
+  return legacyScheduleTool(name, version) ? LEGACY_SCHEDULE_PACKAGE : Object.hasOwn(FIRST_PARTY_SOURCES, name) ? FIRST_PARTY_SOURCES[name] : undefined
 }
 
 export const FIRST_PARTY_SOURCES: Readonly<Record<string, string>> = Object.freeze({
@@ -65,6 +65,12 @@ export const FIRST_PARTY_SOURCES: Readonly<Record<string, string>> = Object.free
   schedule_update: SCHEDULE_PACKAGE,
   schedule_delete: SCHEDULE_PACKAGE,
   working_directory: '@deepseek-ai/dsh-tool-working-directory',
+  office_render: '@deepseek-ai/dsh-tool-office',
+  office_convert: '@deepseek-ai/dsh-tool-office',
+  office_recalculate: '@deepseek-ai/dsh-tool-office',
+  document_render: '@deepseek-ai/dsh-tool-document',
+  document_convert: '@deepseek-ai/dsh-tool-document',
+  document_recalculate: '@deepseek-ai/dsh-tool-document',
   create_goal: '@deepseek-ai/dsh-tool-goal',
   get_goal: '@deepseek-ai/dsh-tool-goal',
   update_goal: '@deepseek-ai/dsh-tool-goal',
