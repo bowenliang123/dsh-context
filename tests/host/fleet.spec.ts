@@ -322,6 +322,36 @@ describe('fleetDetailOfEvents — inter-agent messages', () => {
     assert.equal(spaced.messages[0]?.report, 'clean report.')
   })
 
+  test('a 0.4.0-rc.1 settlement without Structured result keeps trailing diagnostic in report and ignores stopReason', () => {
+    const detail = fleetDetailOfEvents([
+      {
+        type: 'user/message',
+        seq: 1,
+        time: 10,
+        data: {
+          source: {kind: 'subagent-settled', form: 'notice', summary: SETTLEMENT, stopReason: 'error', senderSessionId: 'w-2'},
+          content: [
+            {type: 'text', text: SETTLEMENT},
+            {type: 'text', text: 'Its closing message:'},
+            {type: 'text', text: 'Final answer body.'},
+            {type: 'text', text: 'Diagnostic detail.'},
+          ],
+        },
+      },
+    ])
+    assert.deepEqual(detail.messages, [
+      {
+        seq: 1,
+        time: 10,
+        kind: 'settled',
+        from: 'w-2',
+        text: `${SETTLEMENT}Its closing message:Final answer body.Diagnostic detail.`,
+        summary: SETTLEMENT,
+        report: 'Final answer body.Diagnostic detail.',
+      },
+    ])
+  })
+
   test('a non-JSON or unterminated structured tail stays whole without inventing a diagnostic', () => {
     for (const [tail, expected] of [
       ['not-json', 'not-json'],

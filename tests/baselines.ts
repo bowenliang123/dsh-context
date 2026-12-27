@@ -1,4 +1,4 @@
-type BaselineId = 'v0.2.0-rc.2' | 'v0.2.1-rc.2' | 'v0.2.2-rc.1' | 'v0.3.0-rc.5' | 'v0.4.0-alpha.2'
+type BaselineId = 'v0.2.0-rc.2' | 'v0.2.1-rc.2' | 'v0.2.2-rc.1' | 'v0.3.0-rc.5' | 'v0.4.0-rc.1'
 
 interface ClientSeam {
   imageFaceMethod: string
@@ -276,10 +276,10 @@ export const BASELINES: readonly Baseline[] = [
     cordis: '4.2.1',
     driverDeps: {'@deepseek-ai/dsh-session-store': '0.3.0-rc.5', '@deepseek-ai/dsh-session-data': '0.3.0-rc.5', '@deepseek-ai/dsh-session-persistence': '0.3.0-rc.5'},
   }),
-  baseline('v0.4.0-alpha.2', 'dsh-v0.4.0-alpha.2', '0.4.0-alpha.2', {
+  baseline('v0.4.0-rc.1', 'dsh-v0.4.0-rc.1', '0.4.0-rc.1', {
     ...line030Seams,
-    cordis: '4.2.2-alpha.4',
+    cordis: '4.3.0',
     historyRemoteNeedle: "'remote:session'",
-    driverDeps: {'@deepseek-ai/dsh-session-store': '0.4.0-alpha.2', '@deepseek-ai/dsh-session-data': '0.4.0-alpha.2', '@deepseek-ai/dsh-session-persistence': '0.4.0-alpha.2'},
+    driverDeps: {'@deepseek-ai/dsh-session-store': '0.4.0-rc.1', '@deepseek-ai/dsh-session-data': '0.4.0-rc.1', '@deepseek-ai/dsh-session-persistence': '0.4.0-rc.1'},
   }),
 ]

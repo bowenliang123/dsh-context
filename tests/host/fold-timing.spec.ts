@@ -576,6 +576,18 @@ describe('fold-timing', () => {
       assert.equal(Object.hasOwn(state, 'stepBeats'), false, 'the heartbeats are step-transient')
     })
 
+    test('environment/change between turns is a total no-op and leaves idle windows unchanged', () => {
+      const without = [stepStart(1, {time: 0}), assistantMessage(2, {time: 1_000, stream: [chunkAt(100)]}), stepEnd(3, {time: 300_000}), stepStart(4, {time: 600_000}), stepEnd(5, {time: 601_000})]
+      const env = {type: 'environment/change', seq: 35, time: 300_050, data: {id: 'env-1'}}
+      const withEnv = [...without.slice(0, 3), env, ...without.slice(3)]
+      const {state: base} = driveTimeline(without)
+      const {state: folded} = driveTimeline(withEnv)
+      assert.deepEqual(folded, base)
+      const {state: preStepState} = driveTimeline(without.slice(0, 3))
+      assert.equal(preStepState.stepStart, undefined)
+      assert.equal(timelineDef().apply(preStepState, env as never), preStepState)
+    })
+
     test('the quiet wait before the model response stays active — a sent request is active', () => {
       const {state} = driveTimeline([stepStart(1, {time: 0}), assistantMessage(2, {time: 300_000}), stepEnd(3, {time: 301_000})])
       assert.deepEqual([state.timing?.wallMs, state.timing?.idleMs], [301_000, undefined])
