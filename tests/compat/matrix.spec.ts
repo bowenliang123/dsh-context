@@ -263,6 +263,17 @@ describe.skipIf(reasons.length > 0)('compat matrix — real dsh sources per base
       assert.equal(await staging.dshHasString(baseline.tag, baseline.client.markdownChrome.needle, baseline.client.markdownChrome.file), true)
     })
 
+    test('client: code fence banner sticky rule and hooks the prompt viewer unsticks', () => {
+      const cssPath = baseline.client.markdownChrome.file.replace(/MarkdownText\.tsx$/, 'CodeBlock.module.css')
+      const tsxPath = baseline.client.markdownChrome.file.replace(/MarkdownText\.tsx$/, 'CodeBlock.tsx')
+      const bannerRule = /\.bannerWrap\s*\{([^}]*)\}/.exec(staging.dshShow(baseline.tag, cssPath))?.[1] ?? ''
+      const tsx = staging.dshShow(baseline.tag, tsxPath)
+      assert.match(bannerRule, /position:\s*sticky/, 'CodeBlock .bannerWrap is sticky')
+      assert.match(bannerRule, /top:\s*0;/, 'CodeBlock .bannerWrap sticks at top: 0')
+      assert.ok(tsx.includes('md-code-block'), 'CodeBlock root carries the md-code-block hook')
+      assert.ok(tsx.includes('data-code-block-banner'), 'CodeBlock banner carries the data-code-block-banner hook')
+    })
+
     test('client: the JsonTree faces the rich-text JSON body rides', async () => {
       const tree = baseline.client.jsonTree
       const hits = await Promise.all(tree.needles.map(needle => staging.dshHasString(baseline.tag, needle, tree.file)))

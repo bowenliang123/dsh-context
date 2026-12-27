@@ -122,6 +122,7 @@
 .lc-sys-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 .lc-sys-markdown { padding: 0; max-height: none; overflow: visible; color: var(--dsw-alias-label-primary); }
 .lc-sys-document-body .lc-sys-markdown { max-height: none; overflow: visible; }
+.lc-sys-document-body .md-code-block > :has(> [data-code-block-banner]) { position: static; }
 .lc-sys-markdown > div { color: var(--dsw-alias-label-primary); font-size: 13px; line-height: 1.58; }
 .lc-sys-markdown div p { margin: 0 0 2px; color: var(--dsw-alias-label-primary); }
 .lc-sys-markdown div p:last-child { margin-bottom: 0; }

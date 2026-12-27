@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
 import {act, createElement as h} from 'react'
 import {afterEach, describe, test, vi} from 'vitest'
 import {systemRowsElement} from '../../../src/client/components/browserSystem'
@@ -733,6 +734,47 @@ describe('continuous system prompt document', () => {
       assert.equal(query(m.container, '[data-code-block-banner]').querySelector('mark'), null)
     } finally {
       await m.unmount()
+    }
+  })
+
+  test('unsticks code fence banners inside the prompt document in both plain and diff markdown', async () => {
+    const selector = '.lc-sys-document-body .md-code-block > :has(> [data-code-block-banner])'
+    const css = readFileSync(new URL('../../../src/client/styles/browser.css', import.meta.url), 'utf8')
+    assert.ok(css.includes(`${selector} { position: static; }`), 'code fence banners stay out of the sticky toolbar lane')
+    const assertBannerParents = (container: HTMLElement): void => {
+      const body = query(container, '.lc-sys-document-body')
+      const banners = queryAll(body, '[data-code-block-banner]')
+      assert.ok(banners.length > 0, 'the prompt document renders code fence banners')
+      const matched = queryAll(body, selector)
+      assert.equal(matched.length, banners.length)
+      for (const [index, banner] of banners.entries()) assert.equal(matched[index], banner.parentElement)
+    }
+    const section: NonNullable<SystemPromptNode['sections']> = [{name: 'x', order: 1, state: 'active', contentIndex: 0}]
+    const fence = (body: string): string => `\`\`\`ts\ndeclare function inspect(value: unknown): void;\n${body}\n\`\`\``
+
+    const plain = await mountPrompt({}, {systems: [node(10, section)], epochs: new Map([[10, content(fence('declare const a: string;'))]])})
+    try {
+      const body = query(plain.container, '.lc-sys-document-body')
+      assertElementCount(body, '.md-code-block', 1)
+      assertElementCount(body, '[data-code-block-banner]', 1)
+      assertBannerParents(plain.container)
+    } finally {
+      await plain.unmount()
+    }
+
+    const systems = [node(10, section), node(11, section)]
+    const epochs = new Map([
+      [10, content(fence('declare const a: string;'))],
+      [11, content(fence('declare const a: number;'))],
+    ])
+    const diff = await mountPrompt({}, {systems, epochs})
+    try {
+      const body = query(diff.container, '.lc-sys-document-body')
+      assertElementCount(body, '.lc-sys-diff', 1)
+      assert.ok(queryAll(body, '[data-code-block-banner]').length >= 2, 'the markdown diff renders fenced code blocks')
+      assertBannerParents(diff.container)
+    } finally {
+      await diff.unmount()
     }
   })
 
