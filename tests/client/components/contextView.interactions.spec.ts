@@ -10,6 +10,7 @@ import {
   assertElementMissing,
   assertElementText,
   assertElementTexts,
+  assertTextIncludesAll,
   click,
   flush,
   hover,
@@ -425,6 +426,7 @@ describe('contextView.interactions', () => {
       await hover(query(m.container, '.lc-bar[data-seq="2"]'))
       assertElementHasClasses(m.container, '.lc-bar[data-seq="2"]', ['lc-bar-hovered'])
       assert.ok(queryAll(m.container, '.lc-detail-tag').some(el => text(el) === DICT_EN['gran.delta']))
+      assertTextIncludesAll(textOfElement(m.container, '.lc-detail-metrics'), ['Actual 350', 'Output 20', 'Cache 28.57%'], 'delta mode keeps the full usage chips')
       await unhover(chart)
       await click(buttonByText(m.container, DICT_EN['gran.total']))
       assert.ok(!queryAll(m.container, '.lc-detail-tag').some(el => text(el) === DICT_EN['gran.delta']))

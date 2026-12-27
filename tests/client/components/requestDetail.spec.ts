@@ -148,19 +148,15 @@ describe('requestDetail', () => {
   })
 
   describe('RequestDetail delta mode', () => {
-    test('signed deltas vs the previous record: net chip, signed chips, no usage chips', async () => {
-      const request = req({system: 150, tools: 200, user: 250, inject: 0, assistant: 300, tool: 350, total: 1250, prompt: 900, tps: 60.5, activeMs: 45_200})
+    test('signed deltas vs the previous record: net chip first, full usage chips kept, signed category chips', async () => {
+      const request = req({system: 150, tools: 200, user: 250, inject: 0, assistant: 300, tool: 350, total: 1250, prompt: 900, output: 80, cacheRead: 450, tps: 60.5, activeMs: 45_200})
       const prev = req({...FULL, inject: 0})
       const m = await mount(h(RequestDetail, {request, prev}))
       const head = textOfElement(m.container, '.lc-detail-head')
       assert.ok(head.includes('Delta'), 'delta tag shown')
-      assert.deepEqual(
-        ['Actual', 'Throughput', 'Duration'].filter(token => head.includes(token)),
-        [],
-        'delta mode drops the usage chips',
-      )
+      assertTextIncludesAll(head, ['Actual 900', 'Output 80', 'Cache 50.00%', 'Throughput 60.5 tok/s', 'Duration 45.2s'], 'delta mode keeps the full usage chips')
       const metric = query(m.container, '.lc-detail-metric')
-      assert.ok(text(metric).includes('Δ 0'))
+      assert.ok(text(metric).includes('Δ 0'), 'the net delta chip leads the usage chips')
       assert.ok(!metric.className.includes('lc-detail-metric-up') && !metric.className.includes('lc-detail-metric-down'), 'a zero delta is neutral')
       const figs = queryAll(m.container, '.lc-chip-nums')
       assert.ok(text(figs[0]).includes('+50'))
@@ -179,6 +175,7 @@ describe('requestDetail', () => {
 
     test('delta with prev null reads against zeros (all up); shrink-only deltas go down', async () => {
       const m = await mount(h(RequestDetail, {request: req({}), prev: null}))
+      assertElementCount(m.container, '.lc-detail-metric', 1, 'no usage figures still yields only the net delta chip')
       const metric = query(m.container, '.lc-detail-metric')
       assert.ok(metric.className.includes('lc-detail-metric-up'))
       assert.ok(text(metric).includes('Δ +1.3k'))

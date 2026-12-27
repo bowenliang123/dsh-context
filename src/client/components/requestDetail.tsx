@@ -170,17 +170,15 @@ export function makeRequestDetail(kit: ViewKit, StackedBar: (props: StackedBarPr
             {delta ? (
               <span className={`lc-detail-metric${net > 0 ? ' lc-detail-metric-up' : net < 0 ? ' lc-detail-metric-down' : ''}`}>{t('tip.delta', {n: (net > 0 ? '+' : '') + fmt(net)})}</span>
             ) : null}
-            {!delta && req.prompt !== undefined ? <span className="lc-detail-metric">{t('detail.actual', {n: fmt(req.prompt)})}</span> : null}
-            {!delta && req.output !== undefined ? <span className="lc-detail-metric">{t('detail.output', {n: fmt(req.output)})}</span> : null}
-            {!delta && req.prompt !== undefined && req.cacheRead !== undefined ? (
-              <span className="lc-detail-metric">{t('detail.cache', {n: cacheHitPercent(req.cacheRead, req.prompt) ?? '—'})}</span>
-            ) : null}
-            {!delta && tps !== null ? (
+            {req.prompt !== undefined ? <span className="lc-detail-metric">{t('detail.actual', {n: fmt(req.prompt)})}</span> : null}
+            {req.output !== undefined ? <span className="lc-detail-metric">{t('detail.output', {n: fmt(req.output)})}</span> : null}
+            {req.prompt !== undefined && req.cacheRead !== undefined ? <span className="lc-detail-metric">{t('detail.cache', {n: cacheHitPercent(req.cacheRead, req.prompt) ?? '—'})}</span> : null}
+            {tps !== null ? (
               <span className="lc-detail-metric" title={t('detail.tpsTip')}>
                 {t('detail.tps', {n: tps.toFixed(1)})}
               </span>
             ) : null}
-            {!delta && !isTurn && activeMs !== undefined && activeMs > 0 ? (
+            {!isTurn && activeMs !== undefined && activeMs > 0 ? (
               <span className="lc-detail-metric" title={t('detail.durationTip')}>
                 {t('tip.duration', {n: fmtDuration(activeMs)})}
               </span>
