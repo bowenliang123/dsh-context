@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
 import {createElement as h, act} from 'react'
 import {describe, test, afterEach, vi} from 'vitest'
 import {makeCurrentComposition} from '../../../src/client/components/currentComposition'
@@ -641,6 +642,15 @@ describe('overviewTally', () => {
   const NOW = Date.UTC(2026, 8, 20, 12)
 
   describe('OverviewTally', () => {
+    test('tally hover outranks the nth-child zebra stripe so striped rows highlight too', () => {
+      const css = readFileSync(new URL('../../../src/client/styles/overview.css', import.meta.url), 'utf8')
+      const stripe = css.indexOf('.lc-ov-tally:nth-child(odd of .lc-ov-tally) { background: var(--lc-list-stripe); }')
+      const hoverRule = css.indexOf('.lc-ov-tallies .lc-ov-tally:hover { background: var(--dsw-alias-interactive-bg-hover); }')
+      assert.ok(stripe !== -1, 'odd tally rows carry the shared list stripe')
+      assert.ok(hoverRule !== -1, 'the list-scoped hover rule exists')
+      assert.ok(hoverRule > stripe, 'the list-scoped hover rule follows the zebra rule and matches its specificity')
+    })
+
     test('a tool card renders the tally rows with the shared row parts and the tool summary', async () => {
       const m = await mount(h(Tally, {kind: 'tool', stats: [statOf('read', 8, NOW - 3600_000, 3), statOf('bash', 2, NOW - 40_000)]}))
       assertElementText(m.container, '.lc-card-title-text', 'Tool Calls')
