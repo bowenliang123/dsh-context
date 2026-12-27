@@ -1,5 +1,6 @@
 import type {BriefNodeFacts, BriefRowFacts} from '../shared/brief'
 import {CATS} from '../shared/categories'
+import {asPlainObject} from '../shared/decode'
 import type {ContextDelta} from '../shared/delta'
 import type {IncrementCat} from '../shared/increment'
 import {
@@ -11,6 +12,7 @@ import {
   type HistoryPage,
   type HistoryPart,
   type HistoryRow,
+  type PanelBlock,
   type RecentFacts,
   type RequestRecord,
   type SurfaceNode,
@@ -49,6 +51,25 @@ export interface HistoryCursor {
 
 function systemsArrayOf(value: unknown): SystemPromptNode[] | undefined {
   return Array.isArray(value) ? systemsOf(value) : undefined
+}
+
+function panelBlocksMapOf(value: unknown): Record<number, PanelBlock[]> | undefined {
+  const data = asPlainObject(value)
+  if (data === null) return undefined
+  const out: Record<number, PanelBlock[]> = {}
+  for (const [key, entry] of Object.entries(data)) {
+    const seq = Number(key)
+    if (!Number.isSafeInteger(seq) || seq < 0 || String(seq) !== key || !Array.isArray(entry)) continue
+    const blocks: PanelBlock[] = []
+    for (const raw of entry) {
+      const item = asPlainObject(raw)
+      const valueOfItem = item === null ? undefined : numOf(item.value)
+      if (item === null || typeof item.key !== 'string' || typeof item.color !== 'string' || valueOfItem === undefined || valueOfItem <= 0) continue
+      blocks.push({key: item.key, color: item.color, value: valueOfItem})
+    }
+    out[seq] = blocks
+  }
+  return out
 }
 
 export type HistoryFetcher = (part: HistoryPart, cursor?: HistoryCursor, limit?: number, knownTotal?: number) => Promise<HistoryPage | null>
@@ -124,6 +145,7 @@ export function factsOf(value: unknown): FactsRead | null {
   const recentBlock = asRecord(parts.recent)
   const recentRows = recentBlock === null ? undefined : (rowsOf(recentBlock.requests) as RequestRecord[] | undefined)
   const recentEvents = recentBlock === null ? undefined : (rowsOf(recentBlock.events) as ContextTimeline['events'] | undefined)
+  const recentBlocks = recentBlock === null ? undefined : panelBlocksMapOf(recentBlock.blocks)
   const requests = rowsOf(parts.requests) as RequestRecord[] | undefined
   const events = rowsOf(parts.events) as ContextTimeline['events'] | undefined
   const spans = rowsOf(parts.spans) as NonNullable<ContextTimeline['spans']> | undefined
@@ -145,7 +167,7 @@ export function factsOf(value: unknown): FactsRead | null {
       ...(head === null || head === undefined ? {} : {head}),
       ...(systemArchive === undefined ? {} : {systemArchive}),
       ...(series === undefined ? {} : {series}),
-      ...(recentRows === undefined || recentEvents === undefined ? {} : {recent: {requests: recentRows, events: recentEvents}}),
+      ...(recentRows === undefined || recentEvents === undefined ? {} : {recent: {requests: recentRows, events: recentEvents, ...(recentBlocks === undefined ? {} : {blocks: recentBlocks})}}),
       ...(brief === undefined ? {} : {brief}),
       ...(requests === undefined ? {} : {requests}),
       ...(nodes === undefined ? {} : {nodes}),

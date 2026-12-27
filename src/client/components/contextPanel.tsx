@@ -1,5 +1,6 @@
 import {isBehindModal, observeComposition} from '@deepseek-ai/dsh-client-ui-primitives'
 import {createElement as h, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactElement, type TransitionEvent} from 'react'
+import {PANEL_BAR_EXPONENT} from '../../shared/panel'
 import type {RecentFacts} from '../../shared/types'
 import {useSessionsSnapshot} from '../agentHeads'
 import {sessionsFaceOf, subagentListOf} from '../agentTree'
@@ -8,7 +9,7 @@ import {panelFlagsOf, panelHeadRows, panelShownRowsOf, panelStepsOf, PANEL_STEP_
 import {IconChevronRightRegular, IconChevronUpRegular} from '../primitives'
 import {ptcNotesOf} from '../ptcNotes'
 import {reducedMotion} from '../revealScroll'
-import {contextBreakdownOf, contextPressureOf, conversationBySeqOf, conversationNodesOf, projectionOf, timelineOf, workspaceOf, type ClientCtx, type SessionStandardProps} from '../services'
+import {contextBreakdownOf, contextPressureOf, conversationBySeqOf, conversationNodesOf, headersOf, projectionOf, timelineOf, workspaceOf, type ClientCtx, type SessionStandardProps} from '../services'
 import {useShadowWatch} from '../shadowWatch'
 import {activateViewTab, openContextSidebar, openFleetView, requestContextFocus, requestContextView, type ContextViewTarget} from '../viewFocus'
 import type {ViewKit} from '../viewkit'
@@ -32,8 +33,6 @@ const FOLD_SETTLE_MS = 600
 const STAT_TIP_CLOSE_MS = 120
 
 const EMPTY_RECENT: RecentFacts = {requests: [], events: []}
-
-const PANEL_BAR_EXPONENT = 0.5
 
 const FOLD_KEY = 'dsh-context:section-folded'
 
@@ -74,7 +73,7 @@ function usePanelRecent(sessionId: string, series: PanelHeadRows, visible: boole
         const read = await readPanelRecent(sessionId, controller.signal).catch(() => null)
         if (aborted(controller)) return
         if (read?.requests?.at(-1)?.seq === seq) {
-          setState({sessionId, seq, recent: {requests: read.requests, events: read.events}})
+          setState({sessionId, seq, recent: {requests: read.requests, events: read.events, ...(read.blocks === undefined ? {} : {blocks: read.blocks})}})
           return
         }
         if (attempt < RETRIES)
@@ -89,7 +88,7 @@ function usePanelRecent(sessionId: string, series: PanelHeadRows, visible: boole
       controller.abort()
     }
   }, [needs, sessionId, seq])
-  if (series.rows !== null) return {requests: series.rows, events: series.events}
+  if (series.rows !== null) return {requests: series.rows, events: series.events, ...(series.blocks === undefined ? {} : {blocks: series.blocks})}
   if (!needs) return EMPTY_RECENT
   if (state === null || state.sessionId !== sessionId) return null
   return state.seq <= seq ? state.recent : null
@@ -162,10 +161,13 @@ export function makeContextSection(ctx: ClientCtx, kit: ViewKit): (props: Contex
       },
       [],
     )
-    const series = useMemo(() => panelHeadRows(data), [data])
+    const contextHeaders = projectionOf(props, 'contextHeaders', headersOf)
+    const headerSeqs = useMemo(() => (contextHeaders === null ? undefined : contextHeaders.headers.map(h => h.seq)), [contextHeaders])
+    const series = useMemo(() => panelHeadRows(data, headerSeqs), [data, headerSeqs])
     const recent = usePanelRecent(sessionId, series, sectionEl !== null && visible)
     const rows = recent === null ? null : recent.requests
     const events = recent === null ? EMPTY_RECENT.events : recent.events
+    const blocksBySeq = recent === null ? undefined : recent.blocks
     const subagents = useSubagentList(ctx, sessionId)
     const tools = useMemo(() => panelTallyOf(data?.toolTally), [data?.toolTally])
     const commands = useMemo(() => panelTallyOf(data?.programTally), [data?.programTally])
@@ -191,7 +193,7 @@ export function makeContextSection(ctx: ClientCtx, kit: ViewKit): (props: Contex
         composition.dispose()
       }
     }, [activeStat])
-    const steps = useMemo(() => (rows === null ? [] : panelStepsOf(rows)), [rows])
+    const steps = useMemo(() => (rows === null ? [] : panelStepsOf(rows, blocksBySeq)), [rows, blocksBySeq])
     const flags = useMemo(() => (rows === null ? [] : panelFlagsOf(rows, events)), [rows, events])
     const shownRows = useMemo(() => (rows === null ? [] : panelShownRowsOf(rows)), [rows])
     let max = 1
@@ -425,8 +427,8 @@ export function makeContextSection(ctx: ClientCtx, kit: ViewKit): (props: Contex
                           className="lc-psec-stack animate-lc-bar-in motion-reduce:animate-none"
                           style={{height: `${Math.pow(step.gross / max, PANEL_BAR_EXPONENT) * 100}%`, transformOrigin: '50% 100%'}}
                         >
-                          {step.up.map(part => (
-                            <span key={part.key} className="lc-psec-seg" style={{flexGrow: Math.pow(part.value, PANEL_BAR_EXPONENT), background: part.color}} />
+                          {step.blocks.map((part, segIndex) => (
+                            <span key={`${part.key}:${segIndex}`} className="lc-psec-seg" style={{flexGrow: Math.pow(part.value, PANEL_BAR_EXPONENT), background: part.color}} />
                           ))}
                         </span>
                       ) : null}

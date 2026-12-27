@@ -1,5 +1,6 @@
 import type {Context} from '@deepseek-ai/cordis'
 import {BRIEF_TEXT_MAX, briefInputsOf, briefNodesOf, briefOf, turnStartOf, type BriefNodeFacts, type BriefRowFacts} from '../shared/brief'
+import {panelBlocksOf} from '../shared/panel'
 import type {RecentFacts, SurfaceNode, SurfaceNodeWindow} from '../shared/types'
 import {type ColdReadGate} from './coldRead'
 import {createColdTimelineStates, type ColdTimelineStates} from './coldTimeline'
@@ -128,10 +129,22 @@ function surfacePartOf(state: TimelineState, tail: number, archiveTail: number):
   return {...window, nodes: window.nodes.map(node => ({...node})), archive: window.archive.map(node => ({...node}))}
 }
 
-function recentPartOf(state: TimelineState, tail: number): RecentFacts {
+function headerSeqsOf(value: unknown): number[] {
+  const list = asRecord(value)?.headers
+  if (!Array.isArray(list)) return []
+  const out: number[] = []
+  for (const entry of list) {
+    const seq = asRecord(entry)?.seq
+    if (typeof seq === 'number' && Number.isSafeInteger(seq)) out.push(seq)
+  }
+  return out
+}
+
+function recentPartOf(state: TimelineState, tail: number, headerSeqs: readonly number[] = []): RecentFacts {
   const requests = requestRowsOf(state, tail)
   const from = requests.length > 0 ? requests[0].seq : Number.POSITIVE_INFINITY
-  return {requests, events: state.events.filter(event => event.seq > from).map(event => ({...event}))}
+  const blocks = panelBlocksOf(requests, {nodes: state.surface, archive: state.archived, systems: state.systems, systemArchive: state.systemArchive, headerSeqs})
+  return {requests, events: state.events.filter(event => event.seq > from).map(event => ({...event})), ...(Object.keys(blocks).length > 0 ? {blocks} : {})}
 }
 
 function briefNodeFactsOf(node: SurfaceNode): BriefNodeFacts {
@@ -218,6 +231,7 @@ function valueOf(
   archiveTail: number,
   cost?: CostSource,
   reserve?: ReserveSource,
+  headerSeqs: readonly number[] = [],
 ): Record<string, unknown> {
   const {parts, window} = request
   const seriesRequested = parts.has('series')
@@ -235,7 +249,7 @@ function valueOf(
   const partsValue: Record<string, unknown> = {
     ...(parts.has('head') ? {head: withReservePolicy(reserve, withCost(cost, buildTimelineHead(sourceState)))} : {}),
     ...(detailCut === null ? {} : {...(seriesRequested ? {series: requestRowsOf(detailCut, window.requestsTail)} : {}), ...detailPartsOf(detailCut, parts, window, archiveTail)}),
-    ...(parts.has('recent') ? {recent: recentPartOf(recentAligned ?? state, window.requestsTail)} : {}),
+    ...(parts.has('recent') ? {recent: recentPartOf(recentAligned ?? state, window.requestsTail, headerSeqs)} : {}),
     ...(parts.has('brief') && recentAligned !== null ? {brief: briefPartOf(recentAligned, window.requestsTail)} : {}),
     ...(parts.has('stats') && kernel.values !== undefined ? {stats: kernel.values} : {}),
     ...(parts.has('systemArchive') ? {systemArchive: (sourceState.systemArchive ?? []).map(node => ({...node}))} : {}),
@@ -265,11 +279,11 @@ export function watchFactsChannel(ctx: Context, bounds: FoldBounds, deps: FactsC
     handler: c => {
       const gates = deps.gates
 
-      const stateOfLive = (session: unknown): unknown => {
-        if (gates !== undefined) return gates.stateOf(session, 'contextTimeline')
+      const stateOfLive = (session: unknown, key: string): unknown => {
+        if (gates !== undefined) return gates.stateOf(session, key)
         const projections = c.get('sessionProjections') as StateProjectionsFace | undefined
         if (projections?.stateOf === undefined) return undefined
-        return projections.stateOf.call(projections, session, 'contextTimeline')
+        return projections.stateOf.call(projections, session, key)
       }
 
       const readState = async (read: ((id: string) => Promise<TimelineState | null>) | undefined, sessionId: string): Promise<TimelineState | null> => {
@@ -294,7 +308,7 @@ export function watchFactsChannel(ctx: Context, bounds: FoldBounds, deps: FactsC
         try {
           const session = getSession?.(wanted.sessionId)
           if (session !== undefined && session !== null) {
-            const state = stateOfLive(session)
+            const state = stateOfLive(session, 'contextTimeline')
             if (state === null || state === undefined) return reply({ok: true, value: null})
             const projections = c.get('sessionProjections') as StateProjectionsFace | undefined
             const kernel = kernelOfLive(projections, session)
@@ -305,12 +319,17 @@ export function watchFactsChannel(ctx: Context, bounds: FoldBounds, deps: FactsC
               needsRecent ? readState(deps.recentState, wanted.sessionId) : Promise.resolve(null),
             ])
             if (wanted.parts.has('series') && detailState === null) return reply({ok: true, value: null})
-            return reply({ok: true, value: valueOf(state as TimelineState, true, wanted, kernel, {detail: detailState, recent: recentState}, bounds.maxArchiveNodes, deps.cost, deps.reserve)})
+            const headerSeqs = wanted.parts.has('recent') ? headerSeqsOf(stateOfLive(session, 'contextHeaders')) : []
+            return reply({
+              ok: true,
+              value: valueOf(state as TimelineState, true, wanted, kernel, {detail: detailState, recent: recentState}, bounds.maxArchiveNodes, deps.cost, deps.reserve, headerSeqs),
+            })
           }
           const entry = await coldStates.stateOf(wanted.sessionId)
           if (entry === null) return reply({ok: true, value: null})
           const kernel = kernelOfCold(cachedFaceOf(c.get('sessionProjectionCache'), c.get('sessionProjections')), entry.header)
-          return reply({ok: true, value: valueOf(entry.state, false, wanted, kernel, {detail: entry.state, recent: entry.state}, bounds.maxArchiveNodes, deps.cost, deps.reserve)})
+          const headerSeqs = wanted.parts.has('recent') ? entry.headers.map(h => h.seq) : []
+          return reply({ok: true, value: valueOf(entry.state, false, wanted, kernel, {detail: entry.state, recent: entry.state}, bounds.maxArchiveNodes, deps.cost, deps.reserve, headerSeqs)})
         } catch (err) {
           return failure('gateway/internal', err instanceof Error ? err.message : String(err))
         }

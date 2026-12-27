@@ -360,9 +360,16 @@ export interface ContextTimelineDetail extends SurfaceNodeWindow {
   spans?: TimingSpan[]
 }
 
+export interface PanelBlock {
+  key: string
+  color: string
+  value: number
+}
+
 export interface RecentFacts {
   requests: RequestRecord[]
   events: ContextEventRecord[]
+  blocks?: Record<number, PanelBlock[]>
 }
 
 export type CommandStatus = 'running' | 'completed' | 'failed' | 'killed'

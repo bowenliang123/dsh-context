@@ -156,6 +156,36 @@ describe('factsSource', () => {
       const empty = factsOf({rev: 1, parts: {recent: {requests: [], events: []}}})
       assert.deepEqual(empty?.parts.recent, {requests: [], events: []})
     })
+
+    test('recent blocks decode only well-formed per-sequence block lists', () => {
+      const rows = [{seq: 3, time: 1, total: 9, system: 1, tools: 2, user: 1, inject: 0, assistant: 2, tool: 3}]
+      const events = [{seq: 2, time: T0, kind: 'compaction'}]
+      const blocks = {
+        3: [
+          {key: 'tool', color: 'teal', value: 5},
+          {key: 4, color: 'teal', value: 2},
+          {key: 'tool', color: 1, value: 2},
+          {key: 'tool', color: 'teal', value: -1},
+          {key: 'tool', color: 'teal', value: 'x'},
+          null,
+        ],
+        '-1': [{key: 'user', color: 'green', value: 1}],
+        abc: [{key: 'user', color: 'green', value: 1}],
+        ' 9 ': [{key: 'user', color: 'green', value: 1}],
+        '9.0': [{key: 'user', color: 'green', value: 1}],
+        '4': 'bad',
+        5: [{key: 'tool', color: 'teal', value: 0}, [1], {key: 'ok', color: 'teal', value: 1.5}],
+      }
+      const read = factsOf({rev: 1, parts: {recent: {requests: rows, events, blocks}}})
+      assert.deepEqual(read?.parts.recent?.blocks, {3: [{key: 'tool', color: 'teal', value: 5}], 5: [{key: 'ok', color: 'teal', value: 1.5}]})
+      const badMap = factsOf({rev: 1, parts: {recent: {requests: rows, events, blocks: 'nope'}}})
+      assert.deepEqual(badMap?.parts.recent, {requests: rows, events})
+      const nullMap = factsOf({rev: 1, parts: {recent: {requests: rows, events, blocks: null}}})
+      assert.deepEqual(nullMap?.parts.recent, {requests: rows, events})
+      const arrayMap = factsOf({rev: 1, parts: {recent: {requests: rows, events, blocks: [blocks]}}})
+      assert.deepEqual(arrayMap?.parts.recent, {requests: rows, events})
+      assert.equal(factsOf({rev: 1, parts: {recent: 42}})?.parts.recent, undefined)
+    })
   })
 
   describe('DetailStore over the facts protocol', () => {

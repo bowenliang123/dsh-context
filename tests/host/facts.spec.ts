@@ -591,6 +591,87 @@ describe('facts', () => {
       assert.equal(detailReads, 0, 'the Session panel never materializes the full fold')
     })
 
+    test('serves per-step stacked blocks in the recent part and omits empty block maps', async () => {
+      const requests = [
+        {seq: 10, time: 10, total: 90, turn: 1, step: 1, system: 10, tools: 10, user: 0, inject: 0, skill: 0, assistant: 50, tool: 20},
+        {seq: 20, time: 20, total: 160, turn: 1, step: 2, system: 10, tools: 10, user: 0, inject: 0, skill: 0, assistant: 80, tool: 60},
+        {seq: 30, time: 30, total: 180, turn: 1, step: 3, system: 10, tools: 10, user: 10, inject: 20, skill: 0, assistant: 80, tool: 60},
+      ]
+      const base = stateOf() as TimelineState
+      const head = {...base, requests: requests as never}
+      const panel = {
+        ...head,
+        surface: [
+          {seq: 10, cat: 'assistant', tokens: 30},
+          {seq: 12, cat: 'tool', tokens: 15},
+          {seq: 14, cat: 'tool', tokens: 25},
+          {seq: 25, cat: 'user', tokens: 10},
+        ] as never,
+        systems: [{seq: 22, time: 22, tokens: 20}] as never,
+      }
+      const fake = liveFake(head, undefined, {recentState: async () => panel as never})
+      const body = (await call(fake.captured, {sessionId: 's1', parts: ['recent'], window: {requestsTail: 3}})).value as Record<string, unknown>
+      const recent = (body.parts as {recent: {blocks?: Record<number, {key: string; color: string; value: number}[]>}}).recent
+      assert.deepEqual(recent.blocks?.[20], [
+        {key: 'assistant', color: 'var(--color-blue-500)', value: 30},
+        {key: 'tool', color: 'var(--color-teal-500)', value: 15},
+        {key: 'tool', color: 'var(--color-teal-500)', value: 25},
+      ])
+      assert.deepEqual(
+        recent.blocks?.[30].map(block => block.key),
+        ['user', 'inject'],
+      )
+      const one = (await call(fake.captured, {sessionId: 's1', parts: ['recent'], window: {requestsTail: 1}})).value as Record<string, unknown>
+      const single = (one.parts as {recent: {requests: {seq: number}[]; blocks?: unknown}}).recent
+      assert.deepEqual(
+        single.requests.map(row => row.seq),
+        [30],
+      )
+      assert.equal('blocks' in single, false)
+    })
+
+    test('reads contextHeaders seqs for tools block anchors on live sessions and header seqs on cold sessions', async () => {
+      const requests = [
+        {seq: 10, time: 10, total: 50, turn: 1, step: 1, system: 10, tools: 10, user: 0, inject: 0, skill: 0, assistant: 30, tool: 0},
+        {seq: 20, time: 20, total: 110, turn: 1, step: 2, system: 10, tools: 50, user: 0, inject: 20, skill: 0, assistant: 30, tool: 0},
+      ]
+      const base = stateOf() as TimelineState
+      const head = {...base, requests: requests as never}
+      const panel = {...head, surface: [{seq: 13, cat: 'inject', tokens: 20}] as never}
+      const customGates = {
+        live: true,
+        retain() {},
+        stateOf(_session: unknown, key: string): unknown {
+          if (key === 'contextHeaders') return {headers: [{seq: 12}, {seq: 12.5}, {seq: 'x'}, null, 42]}
+          return head
+        },
+      }
+      const fake = liveFake(head, undefined, {recentState: async () => panel as never, gates: customGates})
+      const body = (await call(fake.captured, {sessionId: 's1', parts: ['recent'], window: {requestsTail: 2}})).value as Record<string, unknown>
+      const recent = (body.parts as {recent: {blocks?: Record<number, {key: string; value: number}[]>}}).recent
+      assert.deepEqual(
+        recent.blocks?.[20].map(block => block.key),
+        ['tools', 'inject'],
+      )
+
+      const noArrayGates = {...customGates, stateOf: (_s: unknown, key: string) => (key === 'contextHeaders' ? {} : head)}
+      const fake2 = liveFake(head, undefined, {recentState: async () => panel as never, gates: noArrayGates})
+      const body2 = (await call(fake2.captured, {sessionId: 's1', parts: ['recent'], window: {requestsTail: 2}})).value as Record<string, unknown>
+      const recent2 = (body2.parts as {recent: {blocks?: Record<number, {key: string; value: number}[]>}}).recent
+      assert.deepEqual(
+        recent2.blocks?.[20].map(block => block.key),
+        ['inject', 'tools'],
+      )
+
+      const {fake: coldFake} = coldCtx({revision: 'r1'})
+      watchFactsChannel(coldFake.ctx, BOUNDS, {coldReads: OPEN_GATE})
+      const coldRecent = (await call(coldFake.captured, {sessionId: 'cold-s', parts: ['recent']})).value as Record<string, unknown>
+      const coldParts = coldRecent.parts as {recent: {requests: unknown[]}}
+      assert.equal(coldParts.recent.requests.length, 1)
+      const coldHead = (await call(coldFake.captured, {sessionId: 'cold-s', parts: ['head']})).value as Record<string, unknown>
+      assert.equal('recent' in (coldHead.parts as object), false)
+    })
+
     test("serves the bounded recent fold when its detail revision diverges from the live head's revision", async () => {
       const requests = panelRequests()
       const base = stateOf() as TimelineState

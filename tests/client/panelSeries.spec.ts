@@ -2,7 +2,8 @@
 import assert from 'node:assert/strict'
 import {afterEach, describe, test, vi} from 'vitest'
 import {panelFlagsOf, panelHeadRows, panelShownRowsOf, panelStepsOf, readPanelBriefs, readPanelRecent, PANEL_STEP_COUNT, PANEL_SERIES_ROWS} from '../../src/client/panelSeries'
-import type {ContextEventRecord, ContextTimeline, RequestRecord} from '../../src/shared/types'
+import {capPanelBlocks, maxPanelBlocksOf, panelBlocksOf, panelWindowOf} from '../../src/shared/panel'
+import type {ContextEventRecord, ContextTimeline, RequestRecord, SurfaceNode, SystemPromptNode} from '../../src/shared/types'
 
 function request(over: Partial<RequestRecord> & {seq: number}): RequestRecord {
   return {turn: 1, step: 1, time: 0, total: 100, system: 10, tools: 20, user: 30, inject: 0, skill: 0, assistant: 30, tool: 10, ...over}
@@ -10,6 +11,14 @@ function request(over: Partial<RequestRecord> & {seq: number}): RequestRecord {
 
 function event(seq: number, kind: ContextEventRecord['kind'], over: Partial<ContextEventRecord> = {}): ContextEventRecord {
   return {seq, time: 0, kind, ...over}
+}
+
+function surfaceNode(seq: number, cat: SurfaceNode['cat'], tokens: number, over: Partial<SurfaceNode> = {}): SurfaceNode {
+  return {seq, cat, tokens, ...over}
+}
+
+function systemNode(seq: number, tokens: number): SystemPromptNode {
+  return {seq, time: 0, tokens}
 }
 
 function head(over: Partial<ContextTimeline> = {}): ContextTimeline {
@@ -282,5 +291,191 @@ describe('panelSeries: facts read', () => {
     assert.equal(await readPanelBriefs('s1', new AbortController().signal), null)
     stubFetch({ok: true, value: {rev: 3, live: true, parts: {}}})
     assert.equal(await readPanelBriefs('s1', new AbortController().signal), null)
+  })
+})
+
+describe('panelSeries: stacked blocks', () => {
+  test('panelWindowOf names its baseline and shown tail', () => {
+    assert.equal(panelWindowOf([]), null)
+    const rows = [request({seq: 1}), request({seq: 2}), request({seq: 3})]
+    assert.deepEqual(panelWindowOf(rows), {baseline: rows[0], shown: [rows[1], rows[2]]})
+  })
+
+  test('splits each positive category delta into its own blocks stacked bottom-to-top from old to new', () => {
+    const rows = [
+      request({seq: 1, system: 10, tools: 20, user: 30, inject: 0, skill: 0, assistant: 100, tool: 50}),
+      request({seq: 10, system: 100, tools: 120, user: 30, inject: 60, skill: 40, assistant: 300, tool: 450}),
+    ]
+    const nodes = [
+      surfaceNode(10, 'tool', 999),
+      surfaceNode(6, 'tool', 300),
+      surfaceNode(1, 'assistant', 200),
+      surfaceNode(3, 'tool', 0),
+      surfaceNode(8, 'inject', 60),
+      surfaceNode(4, 'tool', 100),
+      surfaceNode(0, 'user', 30),
+    ]
+    const archive = [surfaceNode(5, 'tool', 500, {gone: 8}), surfaceNode(2, 'user', 50, {gone: 3})]
+    const systems = [systemNode(7, 60), systemNode(3, 30), systemNode(9, 0), systemNode(0, 10), systemNode(10, 5)]
+    const blocks = panelBlocksOf(rows, {nodes, archive, systems})
+    assert.deepEqual(Object.keys(blocks), ['10'])
+    assert.deepEqual(
+      blocks[10].map(block => [block.key, block.value]),
+      [
+        ['assistant', 200],
+        ['system', 30],
+        ['tool', 100],
+        ['tool', 300],
+        ['system', 60],
+        ['inject', 60],
+        ['tools', 100],
+        ['skill', 40],
+      ],
+    )
+    assert.equal(
+      blocks[10].reduce((sum, block) => sum + block.value, 0),
+      890,
+    )
+    assert.deepEqual(
+      blocks[10].map(block => block.color),
+      [
+        'var(--color-blue-500)',
+        'var(--color-indigo-500)',
+        'var(--color-teal-500)',
+        'var(--color-teal-500)',
+        'var(--color-indigo-500)',
+        'var(--color-purple-500)',
+        'var(--color-amber-500)',
+        'var(--color-orange-500)',
+      ],
+    )
+    assert.deepEqual(
+      panelBlocksOf(rows, {nodes, archive})[10].map(block => block.key),
+      ['assistant', 'tool', 'tool', 'inject', 'system', 'tools', 'skill'],
+    )
+  })
+
+  test('keeps archived nodes still live at the step and advances the pool window across steps', () => {
+    const rows = [request({seq: 1, tool: 0, user: 0}), request({seq: 8, tool: 200, user: 0}), request({seq: 20, tool: 230, user: 10})]
+    const nodes = [surfaceNode(6, 'tool', 60), surfaceNode(12, 'tool', 30), surfaceNode(4, 'tool', 100), surfaceNode(15, 'user', 10)]
+    const archive = [surfaceNode(5, 'tool', 40, {gone: 9}), surfaceNode(3, 'tool', 500, {gone: 4})]
+    const blocks = panelBlocksOf(rows, {nodes, archive})
+    assert.deepEqual(
+      blocks[8].map(block => [block.key, block.value]),
+      [
+        ['tool', 100],
+        ['tool', 40],
+        ['tool', 60],
+      ],
+    )
+    assert.deepEqual(
+      blocks[20].map(block => [block.key, block.value]),
+      [
+        ['tool', 30],
+        ['user', 10],
+      ],
+    )
+    const many = Array.from({length: 24}, (_, index) => request({seq: 1 + index, tool: index * 10}))
+    const longPool = Array.from({length: 23}, (_, index) => surfaceNode(2 + index, 'tool', 10))
+    const longBlocks = panelBlocksOf(many, {nodes: longPool, archive: []})
+    assert.equal(Object.keys(longBlocks).length, PANEL_STEP_COUNT)
+    assert.equal(longBlocks[24].length, 1)
+    assert.deepEqual(panelBlocksOf([], {nodes, archive}), {})
+    assert.deepEqual(panelBlocksOf([request({seq: 1})], {nodes, archive}), {})
+  })
+
+  test('anchors system blocks from archived system prompts by their real seq and tools at the exact request header seq', () => {
+    const rows = [request({seq: 100, system: 10, tools: 20, user: 0, assistant: 50, tool: 10}), request({seq: 110, system: 70, tools: 60, user: 30, inject: 20, assistant: 80, tool: 10})]
+    const nodes = [surfaceNode(100, 'assistant', 30), surfaceNode(104, 'user', 30), surfaceNode(106, 'inject', 20)]
+    const systems = [systemNode(500, 50)]
+    const systemArchive = [
+      {...systemNode(102, 30), gone: 200},
+      {...systemNode(103, 20), gone: 200},
+      {...systemNode(105, 999), gone: 108},
+    ]
+    const headerSeqs = [99, 105, 111]
+    const blocks = panelBlocksOf(rows, {nodes, archive: [], systems, systemArchive, headerSeqs})[110]
+    assert.deepEqual(
+      blocks.map(block => [block.key, block.value]),
+      [
+        ['assistant', 30],
+        ['system', 36],
+        ['system', 24],
+        ['user', 30],
+        ['tools', 40],
+        ['inject', 20],
+      ],
+    )
+    assert.equal(
+      blocks.reduce((sum, block) => sum + block.value, 0),
+      180,
+    )
+    const fallbackTools = panelBlocksOf(rows, {nodes, archive: []})[110]
+    assert.deepEqual(fallbackTools[fallbackTools.length - 1].key, 'tools')
+    assert.deepEqual(fallbackTools[fallbackTools.length - 2].key, 'system')
+  })
+
+  test('caps dense blocks for short bars while preserving total value and chronological span, and caps every positive bar', () => {
+    const tiny = Array.from({length: 40}, (_, index) => ({key: index % 2 === 0 ? 'tool' : 'inject', color: index % 2 === 0 ? 'teal' : 'purple', value: 10 + index}))
+    assert.equal(capPanelBlocks(tiny, 5).length, 5)
+    assert.equal(capPanelBlocks(tiny, 0), tiny)
+    assert.equal(capPanelBlocks(tiny, 40), tiny)
+    const capped = capPanelBlocks(tiny, 5)
+    assert.ok(Math.abs(capped.reduce((sum, block) => sum + block.value, 0) - tiny.reduce((sum, block) => sum + block.value, 0)) < 1e-9)
+    assert.ok(capped.every((block, index) => index === 0 || block.value > 0))
+    assert.equal(maxPanelBlocksOf(1), 1)
+    assert.equal(maxPanelBlocksOf(10), 6)
+    assert.ok(maxPanelBlocksOf(52) >= 30)
+
+    const nodes = [...Array.from({length: 40}, (_, index) => surfaceNode(2 + index, 'tool', 10)), surfaceNode(61, 'tool', 40000), surfaceNode(62, 'user', 100)]
+    const rows = [request({seq: 1, tool: 0, user: 0, system: 0}), request({seq: 60, tool: 400, user: 0, system: 0}), request({seq: 63, tool: 40400, user: 100, system: 0})]
+    const steps = panelStepsOf(rows, panelBlocksOf(rows, {nodes, archive: []}))
+    assert.equal(steps.length, 2)
+    assert.equal(steps[0].blocks.length, 2)
+    assert.ok(Math.abs(steps[0].blocks.reduce((sum, block) => sum + block.value, 0) - steps[0].gross) < 1e-9)
+    assert.deepEqual(
+      steps[1].blocks.map(block => block.key),
+      ['tool', 'user'],
+    )
+
+    const fallbackEmpty = panelStepsOf([request({seq: 1, tool: 0}), request({seq: 3, tool: 50})], {3: []})
+    assert.deepEqual(fallbackEmpty[0].blocks, fallbackEmpty[0].up)
+  })
+
+  test('panelStepsOf uses provided blocks by sequence and falls back to category up parts', () => {
+    const rows = [request({seq: 1, user: 10, assistant: 10}), request({seq: 3, user: 15, assistant: 25})]
+    const custom = [
+      {key: 'assistant', color: 'a', value: 10},
+      {key: 'user', color: 'u', value: 5},
+    ]
+    const withBlocks = panelStepsOf(rows, {3: custom})
+    assert.deepEqual(withBlocks[0].blocks, custom)
+    const partial = panelStepsOf(rows, {99: custom})
+    assert.deepEqual(partial[0].blocks, partial[0].up)
+    assert.deepEqual(panelStepsOf(rows)[0].blocks, panelStepsOf(rows)[0].up)
+    assert.deepEqual(panelStepsOf([], {3: custom}), [])
+  })
+
+  test('panelHeadRows derives blocks from head nodes, archive and systems', () => {
+    const rows = [request({seq: 1, tool: 10, tools: 10}), request({seq: 3, tool: 50, tools: 30})]
+    const data = head({requests: rows, nodes: [surfaceNode(2, 'tool', 40)], last: {seq: 3, total: 50}})
+    const read = panelHeadRows(data, [2, 3])
+    assert.deepEqual(
+      read.blocks?.[3].map(block => block.key),
+      ['tools', 'tool'],
+    )
+    assert.equal(panelHeadRows(head()).blocks, undefined)
+    assert.equal(panelHeadRows(null).blocks, undefined)
+  })
+
+  test('readPanelRecent returns decoded blocks when the host serves them', async () => {
+    const rows = [request({seq: 1}), request({seq: 2})]
+    const events = [event(2, 'prune')]
+    const blocks = {2: [{key: 'user', color: 'var(--color-green-500)', value: 4}]}
+    vi.stubGlobal('fetch', async () => ({ok: true, json: async () => ({ok: true, value: {rev: 3, live: true, parts: {recent: {requests: rows, events, blocks}}}})}))
+    const read = await readPanelRecent('s1', new AbortController().signal)
+    assert.deepEqual(read, {requests: rows, events, blocks})
+    vi.stubGlobal('fetch', async () => ({ok: true, json: async () => ({ok: true, value: {rev: 3, live: true, parts: {recent: {requests: rows, events}}}})}))
+    assert.deepEqual(await readPanelRecent('s1', new AbortController().signal), {requests: rows, events})
   })
 })

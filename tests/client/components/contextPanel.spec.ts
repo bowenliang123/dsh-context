@@ -882,4 +882,51 @@ describe('ContextSection', () => {
     assert.match(tipCss, /\.lc-bar-tip-head > \.lc-bar-tip-dot\s*\{[^}]*align-self:\s*center;/, 'the head dot centers against the baseline-aligned label')
     assert.doesNotMatch(tipCss, /^\.lc-bar-tip-dot\s*\{[^}]*align-self:/m, 'preview dots keep their own alignment')
   })
+
+  test('step bars stack node blocks oldest at the bottom to newest at the top with hairline gaps', async () => {
+    const rows = [
+      request(1, {system: 10, tools: 20, user: 30, inject: 0, skill: 0, assistant: 100, tool: 50}),
+      request(10, {system: 10, tools: 20, user: 30, inject: 60, skill: 0, assistant: 300, tool: 450}),
+    ]
+    const nodes = [
+      {seq: 6, cat: 'tool' as const, tokens: 300},
+      {seq: 1, cat: 'assistant' as const, tokens: 200},
+      {seq: 4, cat: 'tool' as const, tokens: 100},
+      {seq: 8, cat: 'inject' as const, tokens: 60},
+    ]
+    const data = head({requests: rows, nodes, last: {seq: 10, total: 660}})
+    const Section = section()
+    const m = await mount(h(Section, {sessionId: 's1', useProjection: projectionsOf(data, {contextHeaders: {headers: [{seq: 9, time: T0, tools: []}]}})}))
+    await flush()
+    const col = query(m.container, '.lc-psec-col')
+    assert.equal(col.getAttribute('data-seq'), '10')
+    assert.deepEqual(
+      queryAll(col, '.lc-psec-seg').map(seg => seg.style.background),
+      ['var(--color-blue-500)', 'var(--color-teal-500)', 'var(--color-teal-500)', 'var(--color-purple-500)'],
+    )
+    assert.deepEqual(
+      queryAll(col, '.lc-psec-seg').map(seg => seg.style.flexGrow),
+      [String(Math.sqrt(200)), String(Math.sqrt(100)), String(Math.sqrt(300)), String(Math.sqrt(60))],
+    )
+    await m.unmount()
+
+    const blocks = {
+      10: [
+        {key: 'tool', color: 'var(--color-teal-500)', value: 70},
+        {key: 'assistant', color: 'var(--color-blue-500)', value: 30},
+      ],
+    }
+    vi.stubGlobal('fetch', async (input: unknown) => (isWatchUrl(input) ? fetchOk(null) : fetchOk({rev: 2, live: true, parts: {recent: {requests: rows, events: [], blocks}}})))
+    const slimMount = await mount(h(Section, {sessionId: 's1', useProjection: projectionsOf(slimHead(10))}))
+    await until(() => queryAll(slimMount.container, '.lc-psec-col').length === 1, 'the fetched bar never rendered')
+    assert.deepEqual(
+      queryAll(slimMount.container, '.lc-psec-seg').map(seg => seg.style.background),
+      ['var(--color-teal-500)', 'var(--color-blue-500)'],
+    )
+    await slimMount.unmount()
+
+    const css = readFileSync(join(process.cwd(), 'src/client/styles/contextPanel.css'), 'utf8')
+    assert.match(css, /\.lc-psec-stack\s*\{[^}]*flex-direction:\s*column-reverse;[^}]*gap:\s*0\.5px;/, 'column-reverse puts the oldest block at the bottom and half-pixel gaps separate every block')
+    assert.match(css, /\.lc-psec-plot\s*\{[^}]*height:\s*52px;/, 'the plot height stays at the constant the block density cap budgets against')
+  })
 })
