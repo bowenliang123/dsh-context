@@ -1,7 +1,5 @@
 import type {Context} from '@deepseek-ai/cordis'
 import type {CompactReservePolicy} from '../shared/types'
-import {meetsBaseline, parseVersion} from '../shared/version'
-import {detectHarnessVersion} from './version'
 
 export interface ReserveSource {
   read(provider: unknown, model: unknown): CompactReservePolicy
@@ -58,11 +56,8 @@ function defaultsOf(deductOutput: boolean): Pick<CompactReservePolicy, 'threshol
   return {thresholdRatio: deductOutput ? 0.8 : 0.9, headroomTokens: deductOutput ? 65_536 : 32_768, deductOutput, maxTokens: 65_536, minSummaryTokens: 16_384, retainRatio: 0.16}
 }
 
-function fallbackPolicy(deductOutput: boolean): CompactReservePolicy {
-  return {...defaultsOf(deductOutput), retainGuardTailOnly: !deductOutput, retainTail: false, summaryProviderSet: false, autoEnabled: true}
-}
-
-function policyOf(cfg: Record<string, unknown>, provider: unknown, model: unknown, deductOutput: boolean): CompactReservePolicy {
+function policyOf(cfg: Record<string, unknown>, provider: unknown, model: unknown): CompactReservePolicy {
+  const deductOutput = typeof cfg.retainTail !== 'boolean'
   const defaults = defaultsOf(deductOutput)
   const override = overrideOf(cfg, provider, model)
   const pick = (key: string): unknown => override?.[key] ?? cfg[key]
@@ -82,26 +77,40 @@ function policyOf(cfg: Record<string, unknown>, provider: unknown, model: unknow
   }
 }
 
-export function createReserveSource(ctx: Context, detectVersion: () => string | undefined = () => detectHarnessVersion(ctx)): ReserveSource {
-  let deductCache: boolean | undefined
-  const deductOf = (): boolean => {
-    if (deductCache === undefined) {
-      const version = detectVersion()
-      deductCache = version === undefined || parseVersion(version) === null ? true : !meetsBaseline(version, '0.4.0-alpha.2')
+function engineConfigOf(engine: unknown): Record<string, unknown> | undefined {
+  if (!isRecord(engine) || typeof engine.compactIfNeeded !== 'function') return undefined
+  return isRecord(engine.config) ? engine.config : undefined
+}
+
+function configOf(ctx: Context): Record<string, unknown> | undefined {
+  const directEngine: unknown = ctx.get('compaction')
+  const direct = engineConfigOf(directEngine)
+  if (direct !== undefined) return direct
+  const reflect: unknown = ctx.reflect
+  if (!isRecord(reflect) || !isRecord(reflect.store)) return undefined
+  const store: object = reflect.store
+  for (const key of Object.getOwnPropertySymbols(store)) {
+    const impl: unknown = Reflect.get(store, key)
+    if (!isRecord(impl) || impl.name !== 'compaction') continue
+    try {
+      const providerCtx: unknown = impl.ctx
+      if (!isRecord(providerCtx) || typeof providerCtx.get !== 'function') continue
+      const cfg = engineConfigOf((providerCtx.get as (name: string) => unknown).call(providerCtx, 'compaction'))
+      if (cfg !== undefined) return cfg
+    } catch {
+      continue
     }
-    return deductCache
   }
+  return undefined
+}
+
+export function createReserveSource(ctx: Context): ReserveSource {
   return {
     read(provider: unknown, model: unknown): CompactReservePolicy {
-      const deductOutput = deductOf()
       try {
-        const engine: unknown = ctx.get('compaction')
-        if (!isRecord(engine) || typeof engine.compactIfNeeded !== 'function') return fallbackPolicy(deductOutput)
-        const cfg = engine.config
-        if (!isRecord(cfg)) return fallbackPolicy(deductOutput)
-        return policyOf(cfg, provider, model, deductOutput)
+        return policyOf(configOf(ctx) ?? {}, provider, model)
       } catch {
-        return fallbackPolicy(deductOutput)
+        return policyOf({}, provider, model)
       }
     },
   }

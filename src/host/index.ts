@@ -75,7 +75,7 @@ export function apply(ctx: Context, config: Config): void {
   const shadow = new DetailShadow(ctx, historyBounds(bounds), coldReads, observe)
   const recentShadow = new DetailShadow(ctx, recentBounds(bounds), coldReads, observe, undefined, RECENT_SHADOW_BYTES)
   watchDetailPresence(ctx, {detail: shadow, recent: recentShadow})
-  const reserve = createReserveSource(ctx, () => harnessVersion)
+  const reserve = createReserveSource(ctx)
   watchDetailChannel(ctx, bounds, coldReads, gate, shadow, pricing, {reserve})
   const deltaGate: DetailChannelGate = {...gate, live: false}
   const ownerOf = attribution.ownerOf.bind(attribution)

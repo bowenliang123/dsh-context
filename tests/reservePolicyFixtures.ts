@@ -1,6 +1,6 @@
 import type {CompactReservePolicy} from '../src/shared/types'
 
-export const RESERVE_POLICY_ALPHA2: CompactReservePolicy = {
+export const RESERVE_POLICY_CURRENT: CompactReservePolicy = {
   thresholdRatio: 0.9,
   headroomTokens: 32_768,
   deductOutput: false,
@@ -13,4 +13,4 @@ export const RESERVE_POLICY_ALPHA2: CompactReservePolicy = {
   autoEnabled: true,
 }
 
-export const RESERVE_POLICY_LEGACY: CompactReservePolicy = {...RESERVE_POLICY_ALPHA2, thresholdRatio: 0.8, headroomTokens: 65_536, deductOutput: true, retainGuardTailOnly: false}
+export const RESERVE_POLICY_LEGACY: CompactReservePolicy = {...RESERVE_POLICY_CURRENT, thresholdRatio: 0.8, headroomTokens: 65_536, deductOutput: true, retainGuardTailOnly: false}

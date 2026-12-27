@@ -131,7 +131,7 @@ try {
       } catch {
         continue
       }
-      const hostSource = createReserveSource({get: (name: string) => (name === 'compaction' ? {compactIfNeeded: () => {}, config: cfg} : undefined)} as unknown as Context, () => version)
+      const hostSource = createReserveSource({get: (name: string) => (name === 'compaction' ? {compactIfNeeded: () => {}, config: cfg} : undefined)} as unknown as Context)
       for (const t of routes) {
         const op = mod.resolveTargetPolicy(cfg, t)
         for (const w of windows) {

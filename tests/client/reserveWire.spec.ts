@@ -5,12 +5,12 @@ import {describe, test} from 'vitest'
 import {resetTimelineDetailStores, useTimelineSource} from '../../src/client/timelineSource'
 import {detailOf} from '../../src/client/timelineWire'
 import {timelineOf} from '../../src/client/wire'
-import {RESERVE_POLICY_ALPHA2} from '../reservePolicyFixtures'
+import {RESERVE_POLICY_CURRENT} from '../reservePolicyFixtures'
 import {detail, slimHead, stubDetailFetch} from './helpers/detailFixtures'
 import {mount, until} from './helpers/kit'
 import './timelineSourceHarness'
 
-const validPolicy = RESERVE_POLICY_ALPHA2
+const validPolicy = RESERVE_POLICY_CURRENT
 
 const base = {current: {system: 1, tools: 0, user: 0, inject: 0, skill: 0, assistant: 0, tool: 0, total: 1}, requests: [], events: [], nodes: [], archive: [], droppedNodes: 0}
 
