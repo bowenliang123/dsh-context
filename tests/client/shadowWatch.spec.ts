@@ -150,4 +150,33 @@ describe('shadow watch', () => {
     assert.equal(calls.length, 3, 're-entry renews before the next periodic beat')
     releaseSecond()
   })
+
+  test('cancels every heartbeat response body across initial, interval, and visibility beats', async () => {
+    vi.useFakeTimers()
+    let cancelled = 0
+    vi.stubGlobal(
+      'fetch',
+      async () =>
+        new Response(
+          new ReadableStream<Uint8Array>({
+            start(controller) {
+              controller.enqueue(new TextEncoder().encode('{"ok":true,"value":null}'))
+            },
+            cancel() {
+              cancelled += 1
+            },
+          }),
+          {status: 200, headers: {'content-type': 'application/json'}},
+        ),
+    )
+    const release = watchShadowSession('s-cancel', 'detail')
+    await flush()
+    assert.equal(cancelled, 1, 'initial beat cancels its body')
+    await vi.advanceTimersByTimeAsync(SHADOW_WATCH_HEARTBEAT_MS)
+    assert.equal(cancelled, 2, 'interval beat cancels its body')
+    document.dispatchEvent(new Event('visibilitychange'))
+    await flush()
+    assert.equal(cancelled, 3, 'visibility beat cancels its body')
+    release()
+  })
 })

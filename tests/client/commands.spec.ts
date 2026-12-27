@@ -28,7 +28,7 @@ import {DICT_EN} from '../../src/client/i18n'
 import {ContextIcon} from '../../src/client/icon'
 import {modalStoreOf, takePendingConsume} from '../../src/client/modalStore'
 import {disposeRetention} from '../../src/client/retention'
-import {postRoute, postRouteEnvelope, postRouteQuietly, RouteError} from '../../src/client/route'
+import {postRoute, postRouteAction, postRouteEnvelope, postRouteQuietly, RouteError} from '../../src/client/route'
 import {type InputTriggersFace} from '../../src/client/services'
 import {assemble, headerAt, systemAt, systemsAt} from '../../src/shared/assemble'
 import {briefInputsOf, briefNodes, briefOf} from '../../src/shared/brief'
@@ -527,6 +527,18 @@ describe('route', () => {
 
   const decodeNumber = (value: unknown): number | null => (typeof value === 'number' ? value : null)
 
+  function trackedBody(onCancel: () => void, fail = false): ReadableStream<Uint8Array> {
+    return new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode('{"ok":true,"value":null}'))
+      },
+      async cancel() {
+        onCancel()
+        if (fail) throw new Error('cancel failed')
+      },
+    })
+  }
+
   afterEach(() => {
     vi.unstubAllGlobals()
   })
@@ -562,14 +574,24 @@ describe('route', () => {
       assert.equal(decoded, 0, 'the decoder never runs for an absent value')
     })
 
-    test('a non-ok HTTP status throws a RouteError naming the route and status', async () => {
-      stubFetch(() => envelope(null, 404))
-      await assert.rejects(postRoute('api/route', {}, decodeNumber), (error: unknown) => {
-        assert.ok(error instanceof RouteError)
-        assert.match(error.message, /route HTTP 404/)
-        assert.equal(error.status, 404)
-        return true
-      })
+    test('a non-ok HTTP status throws a RouteError naming the route and status and cancels the body', async () => {
+      for (const fail of [false, true]) {
+        let cancelled = 0
+        stubFetch(
+          () =>
+            new Response(
+              trackedBody(() => cancelled++, fail),
+              {status: 404},
+            ),
+        )
+        await assert.rejects(postRoute('api/route', {}, decodeNumber), (error: unknown) => {
+          assert.ok(error instanceof RouteError)
+          assert.match(error.message, /route HTTP 404/)
+          assert.equal(error.status, 404)
+          return true
+        })
+        assert.equal(cancelled, 1)
+      }
     })
 
     test('an unreadable or non-envelope body throws the read-failed error', async () => {
@@ -672,6 +694,37 @@ describe('route', () => {
       await assert.rejects(postRouteEnvelope('api/route', {}, decodeNumber), /route HTTP 502/)
       stubFetch(() => ({ok: false, status: 500, json: async () => ({})}))
       await assert.rejects(postRouteEnvelope('api/route', {}, decodeNumber), RouteError)
+    })
+  })
+
+  describe('postRouteAction', () => {
+    test('cancels every response body stream without parsing it', async () => {
+      let cancelled = 0
+      let parsed = 0
+      vi.stubGlobal('fetch', async () => ({
+        ok: true,
+        status: 200,
+        json: async () => {
+          parsed++
+          return {ok: true, value: null}
+        },
+        body: trackedBody(() => cancelled++),
+      }))
+      for (let i = 0; i < 3; i++) await postRouteAction('api/dsh-context/watch', {sessionId: 's1'})
+      assert.deepEqual([cancelled, parsed], [3, 0], 'every action body is cancelled and none is decoded')
+    })
+
+    test('tolerates null or failing bodies and transport rejection', async () => {
+      let cancelled = 0
+      const bodies: (ReadableStream<Uint8Array> | null)[] = [null, trackedBody(() => cancelled++, true)]
+      vi.stubGlobal('fetch', async () => ({ok: true, status: 200, body: bodies.shift()}))
+      await postRouteAction('api/route', {})
+      await postRouteAction('api/route', {})
+      assert.equal(cancelled, 1)
+      vi.stubGlobal('fetch', async () => {
+        throw new Error('offline')
+      })
+      await postRouteAction('api/route', {})
     })
   })
 })

@@ -28,10 +28,19 @@ function postJson(route: string, body: unknown, options: RouteOptions = {}): Pro
   return fetch(route, {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(body), ...(options.signal === undefined ? {} : {signal: options.signal})})
 }
 
+async function cancelBody(response: Response): Promise<void> {
+  try {
+    await response.body?.cancel()
+  } catch {}
+}
+
 async function readEnvelope(route: string, body: unknown, options: RouteOptions): Promise<Record<string, unknown>> {
   const label = options.label ?? route
   const response = await postJson(route, body, options)
-  if (!response.ok) throw new RouteError(`${PLUGIN_NAME}: ${label} route HTTP ${response.status}`, response.status)
+  if (!response.ok) {
+    await cancelBody(response)
+    throw new RouteError(`${PLUGIN_NAME}: ${label} route HTTP ${response.status}`, response.status)
+  }
   let parsed: unknown
   try {
     parsed = await response.json()
@@ -73,6 +82,7 @@ export async function postRouteQuietly<T>(route: string, body: unknown, decode: 
 
 export async function postRouteAction(route: string, body: unknown): Promise<void> {
   try {
-    await postJson(route, body)
+    const response = await postJson(route, body)
+    await cancelBody(response)
   } catch {}
 }
