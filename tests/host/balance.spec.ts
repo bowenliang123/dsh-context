@@ -588,10 +588,10 @@ describe('balance', () => {
       const refs: string[] = []
       const calls: Record<string, unknown>[] = []
       const {ctx, captured} = fakeCtx(accountCtx(accountOf(ACCOUNT_BALANCE, calls), {credentials: credentialsOf('sk-test', refs)}))
-      watchBalanceChannel(ctx, '0.2.3')
+      watchBalanceChannel(ctx, '0.3.0-rc.5')
       const platform = stubPlatform(CNY_BALANCE)
       const reply = await serve(captured)
-      assert.deepEqual(calls, [{version: '0.2.3', locale: 'en', timezoneOffsetSeconds: 0}])
+      assert.deepEqual(calls, [{version: '0.3.0-rc.5', locale: 'en', timezoneOffsetSeconds: 0}])
       assert.deepEqual(refs, ['DEEPSEEK_API_KEY'], 'the API arm resolves its own key')
       assert.equal(platform.calls(), 1, 'the API arm reads the platform')
       assert.deepEqual(reply, {
