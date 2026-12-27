@@ -63,16 +63,16 @@ describe.skipIf(reasons.length > 0)('compat matrix — real dsh sources per base
       assert.equal(report.developerRestoreMatches, true)
     })
 
-    test('admission: the tag gate admits this manifest and refuses the dropped 0.1.7 line', async () => {
+    test('admission: the tag gate admits this manifest and refuses a below-floor release', async () => {
       const admission = await staging.evaluateAdmission(baseline)
       assert.deepEqual(admission.baseline, {admitted: true, requirements: null}, 'a supported release needs no exemption')
-      assert.equal(admission.dropped.admitted, false, 'the dropped 0.1.7 line is refused')
-      assert.ok(Object.keys(admission.dropped.requirements ?? {}).length > 0, 'the refusal names its unmet requirement')
+      assert.equal(admission.refused.admitted, false, 'a below-floor release is refused')
+      assert.ok(Object.keys(admission.refused.requirements ?? {}).length > 0, 'the refusal names its unmet requirement')
     })
 
     test('host: hostile gateway usage keeps the served view schema-valid (issue #44)', () => {
       assert.equal(report.hostileSnapshotOk, true)
-      assert.equal(report.hostileSteps, 3, 'both hostile requests re-track in the head counts')
+      assert.equal(report.hostileSteps, 4, 'all hostile requests re-track in the head counts')
     })
 
     test('host: a poisoned upstream unit starves downstream units and throws the whole snapshot (dsh containment gap)', () => {
@@ -88,24 +88,28 @@ describe.skipIf(reasons.length > 0)('compat matrix — real dsh sources per base
 
     test('balance: the settings face, the DeepSeek provider row, and the signed-in account wallet service', async () => {
       const balance = baseline.balance
-      const [getFace, describeFace, redact, directory, stockHits, providerHits, service, accountProvider, bundle] = await Promise.all([
+      const expectedPkg = balance.accountLayout === 'merged' ? "'@deepseek-ai/dsh-deepseek-account'" : "'@deepseek-ai/dsh-deepseek-account-platform'"
+      const retiredPkg = balance.accountLayout === 'merged' ? "'@deepseek-ai/dsh-deepseek-account-platform'" : "'@deepseek-ai/dsh-deepseek-account'"
+      const [getFace, describeFace, redact, directory, stockHits, providerHits, accountContext, getBalanceMethod, bundle, retiredBundle] = await Promise.all([
         staging.dshHasString(baseline.tag, balance.settingsGetNeedle, balance.settingsFile),
         staging.dshHasString(baseline.tag, balance.settingsDescribeNeedle, balance.settingsFile),
         staging.dshHasString(baseline.tag, balance.settingsRedactNeedle, balance.settingsFile),
         staging.dshHasString(baseline.tag, balance.providerDirectory.needle, balance.providerDirectory.file),
         Promise.all(balance.stockIds.ids.map(id => staging.dshHasString(baseline.tag, `id: ${id}$`, balance.stockIds.file))),
         Promise.all(balance.providerFiles.map(provider => Promise.all(provider.needles.map(needle => staging.dshHasString(baseline.tag, needle, provider.file))))),
-        staging.dshHasString(baseline.tag, balance.account.serviceNeedle, balance.account.serviceFile),
-        staging.dshHasString(baseline.tag, balance.account.providerNeedle, balance.account.providerFile),
-        staging.dshHasString(baseline.tag, balance.account.bundleNeedle, balance.account.bundleFile),
+        staging.dshHasString(baseline.tag, 'deepseekAccount: DeepSeekAccount', 'packages/**/deepseek-account/src/**'),
+        staging.dshHasString(baseline.tag, 'getBalance(client: AccountClientMetadata)', 'packages/**/deepseek-account/src/**'),
+        staging.dshHasString(baseline.tag, expectedPkg, 'packages/bundle/base/cordis.patch.yml'),
+        staging.dshHasString(baseline.tag, retiredPkg, 'packages/bundle/base/cordis.patch.yml'),
       ])
       assert.equal(getFace, balance.settingsGetPresent, 'the settings service get face')
       assert.equal(describeFace, true, 'the settings service describe face')
       assert.equal(redact, true, 'the settings service redaction option')
       assert.equal(directory, true, 'the llm provider directory face')
-      assert.equal(service, true, 'the deepseekAccount getBalance face')
-      assert.equal(accountProvider, true, 'the account getBalance implementation')
-      assert.equal(bundle, true, 'the base bundle mounts the account service')
+      assert.equal(accountContext, true, 'the deepseekAccount context service face')
+      assert.equal(getBalanceMethod, true, 'the deepseekAccount getBalance(client) method')
+      assert.equal(bundle, true, `the base bundle mounts the ${balance.accountLayout} deepseek-account package`)
+      assert.equal(retiredBundle, false, 'the base bundle omits the other account package layout')
       for (const [index, id] of balance.stockIds.ids.entries()) assert.equal(stockHits[index], true, `the DeepSeek stock entry id: ${id}`)
       for (const [pIndex, provider] of balance.providerFiles.entries()) {
         for (const [nIndex, needle] of provider.needles.entries()) assert.equal(providerHits[pIndex][nIndex], true, `provider seam: ${needle}`)
@@ -165,15 +169,17 @@ describe.skipIf(reasons.length > 0)('compat matrix — real dsh sources per base
     })
 
     test('client: the gateway history face of this generation', async () => {
-      const methodName = baseline.id === 'v0.2.0-rc.2' || baseline.id === 'v0.2.1-rc.2' ? 'page' : 'events'
-      const [remote, envelope, method] = await Promise.all([
+      const methods = baseline.client.historyMethods
+      const [remote, envelope, events, page] = await Promise.all([
         staging.dshHasString(baseline.tag, baseline.client.historyRemoteNeedle, 'packages/api/*/src/**'),
         staging.dshHasString(baseline.tag, 'records: frame.records', 'packages/api/session-controller/src/client/transport.ts'),
-        staging.dshHasString(baseline.tag, `${methodName}(request: SessionPageRequest`, 'packages/api/session-controller/src/index.ts'),
+        staging.dshHasString(baseline.tag, 'events(request: SessionPageRequest', 'packages/api/session-controller/src/index.ts'),
+        staging.dshHasString(baseline.tag, 'page(request: SessionPageRequest', 'packages/api/session-controller/src/index.ts'),
       ])
       assert.equal(remote, true)
       assert.equal(envelope, true, 'the history page envelope key')
-      assert.equal(method, true, 'the history method verb declared by this baseline')
+      assert.equal(events, methods.events, 'the session/events verb presence declared by this baseline')
+      assert.equal(page, methods.page, 'the session/page verb presence declared by this baseline')
     })
 
     test('detail channel: the Connection RPC faces and the registry state read faces exist', async () => {

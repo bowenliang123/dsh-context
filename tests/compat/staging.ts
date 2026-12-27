@@ -119,10 +119,10 @@ export function ensureHostDeps(baseline: Baseline): void {
 
 export interface AdmissionReport {
   baseline: {admitted: boolean; requirements: Record<string, string> | null}
-  dropped: {admitted: boolean; requirements: Record<string, string> | null}
+  refused: {admitted: boolean; requirements: Record<string, string> | null}
 }
 
-function admissionSource(manifestUrl: string, supportedRuntime: string, droppedRuntime: string): string {
+function admissionSource(manifestUrl: string, supportedRuntime: string, refusedRuntime: string): string {
   return `
 import { readFileSync } from 'node:fs'
 import { evaluatePluginCompatibility } from './boot/plugin-compatibility.ts'
@@ -133,7 +133,7 @@ const evaluate = version => {
 }
 process.stdout.write('ADMISSION-JSON ' + JSON.stringify({
   baseline: evaluate(${JSON.stringify(supportedRuntime)}),
-  dropped: evaluate(${JSON.stringify(droppedRuntime)}),
+  refused: evaluate(${JSON.stringify(refusedRuntime)}),
 }) + '\\n')
 `
 }
@@ -284,8 +284,9 @@ developerRestoreMatches = headViewOf(warm.snapshot.values.contextTimeline) === h
 const hostile = [
   ev(12, 'step/start'),
   ev(13, 'assistant/message', { turn: 1, step: 2, message: { content: [{ type: 'text', text: 'h1' }] }, usage: { inputTokens: -80, cacheReadTokens: 150.7, cacheWriteTokens: '10', outputTokens: 22.4 } }),
-  ev(14, 'assistant/message', { turn: 1, step: 3, message: { content: [] }, usage: { inputTokens: NaN, outputTokens: null } },
-)]
+  ev(14, 'assistant/message', { turn: 1, step: 3, message: { content: [] }, usage: { inputTokens: NaN, outputTokens: null } }),
+  ev(15, 'assistant/message', { turn: 1, step: 4, message: { content: [{ type: 'text', text: 'h3' }] }, usage: { inputTokens: 1e16, cacheReadTokens: 1e16, outputTokens: 1e16 } }),
+]
 drive(ctx, session, hostile)
 let hostileSnapshotOk = true
 let hostileSteps = null
@@ -424,6 +425,7 @@ const viewCheckpointOk = fromCacheOk && JSON.stringify(replay.values) === JSON.s
 const coldMatches = JSON.stringify(registry.getProjections(session).values) === JSON.stringify(snapshotValues)
 session.append('assistant/message', { turn: 1, step: 2, stream: [], message: { id: 'a-h1', role: 'assistant', source: { kind: 'model', provider: 'deepseek', model: 'deepseek-v4-flash' }, content: [{ type: 'text', text: 'h1' }] }, usage: { inputTokens: -80, cacheReadTokens: 150.7, cacheWriteTokens: '10', outputTokens: 22.4 } }, { surfaceOp: 'append' })
 session.append('assistant/message', { turn: 1, step: 3, stream: [], message: { id: 'a-h2', role: 'assistant', source: { kind: 'model', provider: 'deepseek', model: 'deepseek-v4-flash' }, content: [] }, usage: { inputTokens: null, cacheReadTokens: -1.5, cacheWriteTokens: 'many', outputTokens: null } }, { surfaceOp: 'append' })
+session.append('assistant/message', { turn: 1, step: 4, stream: [], message: { id: 'a-h3', role: 'assistant', source: { kind: 'model', provider: 'deepseek', model: 'deepseek-v4-flash' }, content: [{ type: 'text', text: 'h3' }] }, usage: { inputTokens: 1e16, cacheReadTokens: 1e16, outputTokens: 1e16 } }, { surfaceOp: 'append' })
 let hostileSnapshotOk = true
 let hostileSteps = null
 try {
