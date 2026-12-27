@@ -6,7 +6,7 @@ import {COLD_TIMELINE} from '../coldTimeline'
 import {measureDock} from '../dockMeasure'
 import {headlineOf} from '../headline'
 import {makeContentFetcher, makeHeaderFetcher, useHistoryFace} from '../historyPage'
-import {modalStoreOf, takePendingConsume} from '../modalStore'
+import {modalStoreOf} from '../modalStore'
 import {useSessionDetailWarm} from '../prefetch'
 import {
   contextBreakdownOf,
@@ -21,7 +21,6 @@ import {
   workspaceOf,
   type ClientCtx,
   type SessionStandardProps,
-  type SessionsFace,
 } from '../services'
 import type {ContextSettings} from '../settings'
 import {readSkillCatalog} from '../skills'
@@ -78,6 +77,7 @@ export function makeContextModal(ctx: ClientCtx, kit: ViewKit, settings: Context
     const [hoverCat, setHoverCat] = useState<string | null>(null)
     const [dock, setDock] = useState({left: 0, right: 0})
     const backdropRef = useRef<HTMLDivElement | null>(null)
+    const cardRef = useRef<HTMLDivElement | null>(null)
     const surfaceRef = useRef<HTMLSpanElement | null>(null)
     useConversationSurface(surfaceRef, 'modal')
     const loadImage = useMemo(() => imageLoaderOf(ctx, sessionId !== '' ? sessionId : undefined), [ctx, sessionId])
@@ -94,18 +94,27 @@ export function makeContextModal(ctx: ClientCtx, kit: ViewKit, settings: Context
     const close = useCallback(() => {
       if (sessionId === '') return
       modalStoreOf(sessionId).set(false)
-      const guard = takePendingConsume(sessionId)
-      const sessions = ctx.get('sessions') as SessionsFace | undefined
-      if (guard === undefined || sessions === undefined) return
-      const scope = sessions.scope(sessionId)
-      if (scope !== undefined) scope.bail(scope, 'slash/input-consume-token', {guard})
-    }, [ctx, sessionId])
+    }, [sessionId])
 
     useEffect(() => {
       if (source.detailState === 'ready') source.ensurePart('nodes')
     }, [source.detailState, source.ensurePart])
 
     useEscapeClose(true, close)
+
+    useEffect(() => {
+      const onKey = (ev: KeyboardEvent): void => {
+        if (ev.key !== 'Enter') return
+        const card = cardRef.current
+        if (card !== null && ev.target instanceof Node && card.contains(ev.target)) return
+        ev.preventDefault()
+        ev.stopPropagation()
+      }
+      window.addEventListener('keydown', onKey, true)
+      return () => {
+        window.removeEventListener('keydown', onKey, true)
+      }
+    }, [])
 
     useLayoutEffect(() => {
       const dock = measureDock(surfaceRef.current)
@@ -130,6 +139,7 @@ export function makeContextModal(ctx: ClientCtx, kit: ViewKit, settings: Context
         {createPortal(
           <div ref={backdropRef} className="lc-modal-backdrop" style={{left: dock.left, right: dock.right}} onClick={close}>
             <div
+              ref={cardRef}
               className="lc-modal-card lc-modal-fill"
               onClick={ev => {
                 ev.stopPropagation()

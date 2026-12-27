@@ -28,7 +28,6 @@ export const RETENTION = {
   contentMissValues: {scope: 'session', maxEntries: 32, ttlMs: 5 * MINUTE},
   historyMissValues: {scope: 'session', maxEntries: 32},
   modalStores: {scope: 'session', maxEntries: 32, ttlMs: 10 * MINUTE},
-  modalPendingConsume: {scope: 'session', maxEntries: 32},
   pendingFocus: {scope: 'session', maxEntries: 16},
   pendingView: {scope: 'session', maxEntries: 16},
   memberFocus: {scope: 'session', maxEntries: 8},

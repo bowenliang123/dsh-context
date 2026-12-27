@@ -7,7 +7,7 @@ import {makeRecomCard, resetRecomCache} from '../../../src/client/components/rec
 import {RecomCardView} from '../../../src/client/components/recomCardView'
 import {watchHistoryFaces} from '../../../src/client/historyPage'
 import {DICT_EN, DICT_ZH} from '../../../src/client/i18n'
-import {modalStoreOf, setPendingConsume, takePendingConsume} from '../../../src/client/modalStore'
+import {modalStoreOf} from '../../../src/client/modalStore'
 import {createContextSettings} from '../../../src/client/settings'
 import {resetTimelineDetailStores} from '../../../src/client/timelineSource'
 import {DEFAULT_RECOM, type Recom} from '../../../src/shared/recoms'
@@ -18,6 +18,7 @@ import {
   flush,
   hover,
   keydown,
+  press,
   makeKit,
   mount,
   query,
@@ -178,78 +179,38 @@ describe('contextModal', () => {
     })
 
     test('a backdrop click without a sessionId and a card click both leave the modal open', async () => {
-      const sessions = new TestSessions()
-      const ctx = new TestClientCtx({services: {sessions}})
+      const ctx = new TestClientCtx()
       const ContextModal = makeContextModal(asClientCtx(ctx), kit, settings)
       const m1 = await mount(h(ContextModal, {useContextModal: OPEN, useProjection: () => {}}))
       await click(query(document.body, '.lc-modal-backdrop'))
       assertElementExists(document.body, '.lc-modal-backdrop')
-      assert.equal(sessions.bails.length, 0)
       await m1.unmount()
 
       const m2 = await mount(h(ContextModal, {sessionId: 'sm-card', useContextModal: OPEN, useProjection: () => {}}))
       await click(query(document.body, '.lc-modal-card'))
       assertElementExists(document.body, '.lc-modal-backdrop')
-      assert.equal(sessions.bails.length, 0)
       await m2.unmount()
     })
 
-    test('close flips the store and bails a pending consume through the session scope; unguarded, serviceless, and unscoped closes stay quiet', async () => {
+    test('close flips the store without bailing any composer token consume', async () => {
       const sessions = new TestSessions()
       const ctx = new TestClientCtx({services: {sessions}})
       const ContextModal = makeContextModal(asClientCtx(ctx), kit, settings)
       const sid = 'sm-close'
       modalStoreOf(sid).set(true)
-      setPendingConsume(sid, {kind: 'bare-token', token: '/context'})
       const m = await mount(h(ContextModal, {sessionId: sid, useContextModal: boundModalHook(sid), useProjection: () => {}}))
       assertElementExists(document.body, '.lc-modal-backdrop')
 
       await click(query(document.body, '.lc-modal-close'))
       assert.equal(modalStoreOf(sid).getSnapshot(), false)
       assertElementMissing(document.body, '.lc-modal-backdrop')
-      assert.equal(sessions.bails.length, 1)
-      assert.equal(sessions.bails[0].event, 'slash/input-consume-token')
-      assert.deepEqual(sessions.bails[0].payload, {guard: {kind: 'bare-token', token: '/context'}})
-      assert.equal(takePendingConsume(sid), undefined)
+      assert.equal(sessions.bails.length, 0)
       await m.unmount()
-
-      const scoped: string[] = []
-      const bails = sessions.bails.length
-      const cases: {sid: string; ctx: TestClientCtx; guard?: Parameters<typeof setPendingConsume>[1]}[] = [
-        {sid: 'sm-noguard', ctx: new TestClientCtx({services: {sessions}})},
-        {sid: 'sm-nosvc', ctx: new TestClientCtx(), guard: {kind: 'bare-token', token: '/context'}},
-        {
-          sid: 'sm-noscope',
-          ctx: new TestClientCtx({
-            services: {
-              sessions: {
-                scope: (id: string) => {
-                  scoped.push(id)
-                },
-              },
-            },
-          }),
-          guard: {kind: 'span', span: {start: 0, end: 8, draftRev: 3}},
-        },
-      ]
-      for (const {sid: quietSid, ctx, guard} of cases) {
-        const QuietModal = makeContextModal(asClientCtx(ctx), kit, settings)
-        modalStoreOf(quietSid).set(true)
-        if (guard !== undefined) setPendingConsume(quietSid, guard)
-        const quiet = await mount(h(QuietModal, {sessionId: quietSid, useContextModal: boundModalHook(quietSid), useProjection: () => {}}))
-        await click(query(document.body, '.lc-modal-backdrop'))
-        assert.equal(modalStoreOf(quietSid).getSnapshot(), false)
-        assertElementMissing(document.body, '.lc-modal-backdrop')
-        await quiet.unmount()
-      }
-      assert.equal(sessions.bails.length, bails, 'a close with no bail path closes quietly')
-      assert.deepEqual(scoped, ['sm-noscope'], 'the scope beats the service check')
     })
 
     test('the mask docks between the frame sidebars, follows template rewrites, and disconnects on close', async () => {
       vi.stubGlobal('innerWidth', 1280)
-      const sessions = new TestSessions()
-      const ctx = new TestClientCtx({services: {sessions}})
+      const ctx = new TestClientCtx()
       const ContextModal = makeContextModal(asClientCtx(ctx), kit, settings)
       const sid = 'sm-dock'
       const frame = document.createElement('div')
@@ -291,23 +252,53 @@ describe('contextModal', () => {
     })
 
     test('Escape closes; other keys do not; the listener is removed on close', async () => {
-      const sessions = new TestSessions()
-      const ctx = new TestClientCtx({services: {sessions}})
+      const ctx = new TestClientCtx()
       const ContextModal = makeContextModal(asClientCtx(ctx), kit, settings)
       const sid = 'sm-esc'
       modalStoreOf(sid).set(true)
+      const setSpy = vi.spyOn(modalStoreOf(sid), 'set')
       const m = await mount(h(ContextModal, {sessionId: sid, useContextModal: boundModalHook(sid), useProjection: () => {}}))
       await keydown('a')
       assertElementExists(document.body, '.lc-modal-backdrop')
+      assert.equal(setSpy.mock.calls.length, 0)
 
       await keydown('Escape')
       assert.equal(modalStoreOf(sid).getSnapshot(), false)
       assertElementMissing(document.body, '.lc-modal-backdrop')
+      assert.equal(setSpy.mock.calls.length, 1)
+      setSpy.mockClear()
 
-      setPendingConsume(sid, {kind: 'bare-token', token: '/context'})
       await keydown('Escape')
-      assert.equal(sessions.bails.length, 0)
-      assert.notEqual(takePendingConsume(sid), undefined)
+      assert.equal(setSpy.mock.calls.length, 0)
+      await m.unmount()
+    })
+
+    test('Enter outside the modal card is swallowed while open and passes after close; Enter inside the card passes', async () => {
+      const ctx = new TestClientCtx()
+      const ContextModal = makeContextModal(asClientCtx(ctx), kit, settings)
+      const sid = 'sm-enter-guard'
+      modalStoreOf(sid).set(true)
+      const m = await mount(h(ContextModal, {sessionId: sid, useContextModal: boundModalHook(sid), useProjection: () => {}}))
+      const backdrop = query(document.body, '.lc-modal-backdrop') as HTMLElement
+      const closeBtn = query(document.body, '.lc-modal-close') as HTMLElement
+
+      const otherKey = await press(backdrop, {key: 'a'})
+      assert.equal(otherKey.reachedDocument, true)
+      assert.equal(otherKey.ev.defaultPrevented, false)
+
+      const insideEnter = await press(closeBtn, {key: 'Enter'})
+      assert.equal(insideEnter.reachedDocument, true)
+      assert.equal(insideEnter.ev.defaultPrevented, false)
+
+      const outsideEnter = await press(document.body, {key: 'Enter'})
+      assert.equal(outsideEnter.reachedDocument, false)
+      assert.equal(outsideEnter.ev.defaultPrevented, true)
+
+      await click(closeBtn)
+      assert.equal(modalStoreOf(sid).getSnapshot(), false)
+      const afterClose = await press(document.body, {key: 'Enter'})
+      assert.equal(afterClose.reachedDocument, true)
+      assert.equal(afterClose.ev.defaultPrevented, false)
       await m.unmount()
     })
 

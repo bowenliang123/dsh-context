@@ -26,7 +26,7 @@ import {
 } from '../../src/client/commands'
 import {DICT_EN} from '../../src/client/i18n'
 import {ContextIcon} from '../../src/client/icon'
-import {modalStoreOf, takePendingConsume} from '../../src/client/modalStore'
+import {modalStoreOf} from '../../src/client/modalStore'
 import {disposeRetention} from '../../src/client/retention'
 import {postRoute, postRouteAction, postRouteEnvelope, postRouteQuietly, RouteError} from '../../src/client/route'
 import {type InputTriggersFace} from '../../src/client/services'
@@ -34,7 +34,7 @@ import {assemble, headerAt, systemAt, systemsAt} from '../../src/shared/assemble
 import {briefInputsOf, briefNodes, briefOf} from '../../src/shared/brief'
 import {type SurfaceNode, type ContextTimeline, type RequestRecord, type ContextHeaders, type HeaderRecord} from '../../src/shared/types'
 import {jsonReply} from './helpers/fetch'
-import {asClientCtx, TestClientCtx} from './helpers/harness'
+import {asClientCtx, TestClientCtx, TestSessions} from './helpers/harness'
 import {makeKit, surfaceNodeAt} from './helpers/kit'
 
 describe('commands', () => {
@@ -330,12 +330,25 @@ describe('command', () => {
 
   const SIGNAL = new AbortController().signal
 
-  function setup(): {ctx: TestClientCtx; inputTriggers: TestInputTriggers; source: Source} {
+  function setup() {
     const inputTriggers = new TestInputTriggers()
-    const ctx = new TestClientCtx({services: {inputTriggers}})
+    const sessions = new TestSessions()
+    const scopeSpy = vi.spyOn(sessions, 'scope')
+    const ctx = new TestClientCtx({services: {inputTriggers, sessions}})
     registerContextCommand(asClientCtx(ctx), makeKit())
     assert.equal(inputTriggers.sources.length, 1)
-    return {ctx, inputTriggers, source: inputTriggers.sources[0]}
+    return {ctx, inputTriggers, source: inputTriggers.sources[0], sessions, scopeSpy}
+  }
+
+  async function assertConsumedOnOpen(s: ReturnType<typeof setup>, sid: string, run: () => unknown, guard: unknown): Promise<void> {
+    const atOpen: number[] = []
+    const off = modalStoreOf(sid).subscribe(() => atOpen.push(s.sessions.bails.length))
+    assert.equal(await run(), 'handled')
+    off()
+    assert.deepEqual(atOpen, [1])
+    assert.deepEqual(s.scopeSpy.mock.calls, [[sid]])
+    assert.equal(s.sessions.bails.length, 1)
+    assert.deepEqual([s.sessions.bails[0].event, s.sessions.bails[0].payload], ['slash/input-consume-token', {guard}])
   }
 
   describe('registerContextCommand', () => {
@@ -380,32 +393,36 @@ describe('command', () => {
   })
 
   describe('onPick', () => {
-    test('records the span guard, opens the modal, and answers handled', () => {
-      const {source} = setup()
-      const span = {start: 0, end: 8, draftRev: 3}
-      const outcome = source.onPick({candidate: {name: 'context'}, session: {sessionId: 'cmd-pick'}, position: 'leading', via: 'menu', span})
-      assert.equal(outcome, 'handled')
-      assert.equal(modalStoreOf('cmd-pick').getSnapshot(), true)
-      assert.deepEqual(takePendingConsume('cmd-pick'), {kind: 'span', span})
+    test('consumes the picked span before opening the modal and answers handled', async () => {
+      const s = setup()
+      const span = {start: 2, end: 6, draftRev: 3}
+      await assertConsumedOnOpen(s, 'cmd-pick', () => s.source.onPick({candidate: {name: 'context'}, session: {sessionId: 'cmd-pick'}, position: 'leading', via: 'menu', span}), {kind: 'span', span})
+    })
+
+    test('opens the modal without a sessions service or session scope', async () => {
+      const {ctx, source} = setup()
+      ctx.setService('sessions', null)
+      assert.equal(source.onPick({candidate: {name: 'context'}, session: {sessionId: 'cmd-nosvc'}, position: 'leading', via: 'menu', span: {start: 0, end: 4, draftRev: 1}}), 'handled')
+      assert.equal(modalStoreOf('cmd-nosvc').getSnapshot(), true)
+      ctx.setService('sessions', {scope: () => {}})
+      assert.equal(await source.matchEnter!({sessionId: 'cmd-noscope'}, '/context', SIGNAL), 'handled')
+      assert.equal(modalStoreOf('cmd-noscope').getSnapshot(), true)
+      ctx.dispose()
     })
   })
 
   describe('matchEnter', () => {
-    test('the bare /context line arms the bare-token guard, opens the modal, and answers handled', async () => {
-      const {source} = setup()
-      assert.equal(typeof source.matchEnter, 'function', 'the /context source registers matchEnter')
-      const outcome = await source.matchEnter!({sessionId: 'cmd-enter'}, '/context', SIGNAL)
-      assert.equal(outcome, 'handled')
-      assert.equal(modalStoreOf('cmd-enter').getSnapshot(), true)
-      assert.deepEqual(takePendingConsume('cmd-enter'), {kind: 'bare-token', token: '/context'})
+    test('the bare /context line consumes the bare token before opening the modal and answers handled', async () => {
+      const s = setup()
+      await assertConsumedOnOpen(s, 'cmd-enter', () => s.source.matchEnter!({sessionId: 'cmd-enter'}, '/context', SIGNAL), {kind: 'bare-token', token: '/context'})
     })
 
-    test('a line other than the bare /context is not matched', async () => {
-      const {source} = setup()
-      assert.equal(typeof source.matchEnter, 'function')
-      assert.equal(await source.matchEnter!({sessionId: 'cmd-extra'}, '/context extra', SIGNAL), undefined)
-      assert.equal(await source.matchEnter!({sessionId: 'cmd-other'}, 'hello', SIGNAL), undefined)
-      assert.equal(takePendingConsume('cmd-extra'), undefined)
+    test('a line other than the bare /context is not matched and consumes nothing', async () => {
+      const s = setup()
+      for (const line of ['/context extra', 'hello']) assert.equal(await s.source.matchEnter!({sessionId: 'cmd-extra'}, line, SIGNAL), undefined)
+      assert.equal(modalStoreOf('cmd-extra').getSnapshot(), false)
+      assert.equal(s.sessions.bails.length, 0)
+      assert.deepEqual(s.scopeSpy.mock.calls, [])
     })
   })
 })

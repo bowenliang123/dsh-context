@@ -1,5 +1,4 @@
-import {makeRetentionCache, registerRetentionCleanup, trimRetentionMap} from './retention'
-import type {TokenSpan} from './services'
+import {makeRetentionCache, registerRetentionCleanup} from './retention'
 
 export interface ModalStore {
   subscribe(listener: () => void): () => void
@@ -32,22 +31,6 @@ export function modalStoreOf(sessionId: string): ModalStore {
   return store
 }
 
-export type ConsumeGuard = {kind: 'span'; span: TokenSpan} | {kind: 'bare-token'; token: string}
-
-const pendingConsume = new Map<string, ConsumeGuard>()
-
-export function setPendingConsume(sessionId: string, guard: ConsumeGuard): void {
-  pendingConsume.set(sessionId, guard)
-  trimRetentionMap(pendingConsume, 'modalPendingConsume')
-}
-
-export function takePendingConsume(sessionId: string): ConsumeGuard | undefined {
-  const guard = pendingConsume.get(sessionId)
-  if (guard !== undefined) pendingConsume.delete(sessionId)
-  return guard
-}
-
 registerRetentionCleanup(() => {
   stores.dispose()
-  pendingConsume.clear()
 })

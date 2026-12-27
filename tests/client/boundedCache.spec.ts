@@ -8,7 +8,7 @@ import {BoundedCache, byteSizeOf, lruTouch, lruTrim} from '../../src/client/boun
 import {blockSummaryOf, callNamesOf, callPreviewsOf, callSummaryOf, summaryInArgs} from '../../src/client/callSummary'
 import {DICT_EN, type DictKey, DICTS} from '../../src/client/i18n'
 import {formLabelOf, modeLabelOf} from '../../src/client/labels'
-import {modalStoreOf, setPendingConsume, takePendingConsume, type ConsumeGuard} from '../../src/client/modalStore'
+import {modalStoreOf} from '../../src/client/modalStore'
 import {FileTypeGlyph, resolveFileGlyph, resolveIcon, IconBranch, IconPlus, IconCheck, IconCopy, IconClose, IconSettings, IconChevronDown} from '../../src/client/primitives'
 import {COMPACT_HEADROOM_TOKENS, reserveGeometry} from '../../src/client/reserve'
 import {disposeRetention, makeRetentionCache, registerRetentionCleanup, retentionOf, RETENTION, trimRetentionMap} from '../../src/client/retention'
@@ -472,23 +472,6 @@ describe('modalStore', () => {
     })
   })
 
-  describe('pending consume guards', () => {
-    test('take returns the guard once, then undefined; an absent guard reads undefined', () => {
-      assert.equal(takePendingConsume('consume-absent'), undefined)
-      const guard: ConsumeGuard = {kind: 'bare-token', token: '/context'}
-      setPendingConsume('consume-once', guard)
-      assert.equal(takePendingConsume('consume-once'), guard)
-      assert.equal(takePendingConsume('consume-once'), undefined)
-    })
-
-    test('guards are isolated per session', () => {
-      const guard: ConsumeGuard = {kind: 'span', span: {start: 0, end: 8, draftRev: 1}}
-      setPendingConsume('consume-iso-a', guard)
-      assert.equal(takePendingConsume('consume-iso-b'), undefined)
-      assert.equal(takePendingConsume('consume-iso-a'), guard)
-    })
-  })
-
   describe('modal store retention', () => {
     test('the store map stays bounded and the least recently read store drops', () => {
       for (let i = 0; i < 40; i++) modalStoreOf(`modal-cap-${i}`)
@@ -512,19 +495,11 @@ describe('modalStore', () => {
       }
     })
 
-    test('pending consume guards stay bounded, dropping the oldest', () => {
-      for (let i = 0; i < 33; i++) setPendingConsume(`guard-${i}`, {kind: 'bare-token', token: `t${i}`})
-      assert.equal(takePendingConsume('guard-0'), undefined)
-      assert.deepEqual(takePendingConsume('guard-32'), {kind: 'bare-token', token: 't32'})
-    })
-
     test('dispose clears every stored modal state', () => {
       const store = modalStoreOf('modal-dispose')
       store.set(true)
-      setPendingConsume('modal-dispose', {kind: 'bare-token', token: '/context'})
       disposeRetention()
       assert.notEqual(modalStoreOf('modal-dispose'), store)
-      assert.equal(takePendingConsume('modal-dispose'), undefined)
     })
   })
 })
@@ -620,7 +595,7 @@ describe('retention', () => {
     test('trimRetentionMap bounds a plain map by its policy', () => {
       const map = new Map<number, number>()
       for (let i = 0; i < 40; i++) map.set(i, i)
-      trimRetentionMap(map, 'modalPendingConsume')
+      trimRetentionMap(map, 'historyMissValues')
       assert.equal(map.size, 32)
       assert.equal(map.has(7), false)
       assert.equal(map.has(8), true)
