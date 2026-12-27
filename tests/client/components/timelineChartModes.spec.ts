@@ -2,11 +2,12 @@
 import assert from 'node:assert/strict'
 import {createElement as h, act} from 'react'
 import {describe, test} from 'vitest'
-import {CATS} from '../../../src/client/categories'
+import {CATS, CAT_COLOR} from '../../../src/client/categories'
 import {RISE_CAP} from '../../../src/client/components/timelineChart'
 import {capDnaRuns, snapDnaRuns} from '../../../src/client/components/timelineDnaBars'
 import {aggregateByTurn} from '../../../src/client/components/timelineModel'
-import {type TimelineBand} from '../../../src/client/dna'
+import {DNA_DELTA_GAP_PX, chronologicalDeltaBandsOf, dnaDeltaGapLayoutOf, timelineBandsOf, type TimelineBand} from '../../../src/client/dna'
+import {assemble} from '../../../src/shared/assemble'
 import {type RequestRecord, type SurfaceNode} from '../../../src/shared/types'
 import {assertElementHasClasses, assertElementCount, assertElementExists, assertElementText, assertElementTexts, click, hover, mount, query, queryAll, unhover, flush} from '../helpers/kit'
 import {CHART_H, TimelineChart, assertColor, bars, kit, makeSpies, propsOf, req, viewport} from './timelineChartHarness'
@@ -548,17 +549,23 @@ describe('timelineChartDna', () => {
 
       assert.equal(dnaDivs[0].style.height, '45px')
       assert.equal(dnaDivs[0].style.bottom, '0px')
-      assert.ok(dnaDivs[0].style.background.includes('var(--color-blue-500) 0%, var(--color-blue-500) 100%'))
+      assert.ok(dnaDivs[0].style.background.includes('var(--color-blue-500) 0px, var(--color-blue-500) 45px'), dnaDivs[0].style.background)
 
       assert.equal(dnaDivs[1].style.height, '112px')
       assert.equal(dnaDivs[1].style.bottom, '0px')
       const g3 = dnaDivs[1].style.background
-      assert.ok(g3.includes('var(--color-blue-500) 0%, var(--color-blue-500) 20%'), g3)
-      assert.ok(g3.includes('var(--color-teal-500) 20%, var(--color-teal-500) 100%'), g3)
+      assert.ok(g3.includes('var(--color-blue-500) 0px, var(--color-blue-500) 22.3px'), g3)
+      assert.ok(g3.includes('transparent 22.3px, transparent 22.8px'), g3)
+      assert.ok(g3.includes('var(--color-teal-500) 22.8px, var(--color-teal-500) 112px'), g3)
 
       assert.equal(dnaDivs[2].style.height, '60px')
       assert.equal(dnaDivs[2].style.bottom, '0px')
-      assert.ok(dnaDivs[2].style.background.includes('var(--color-green-500) 0%, var(--color-green-500) 100%'))
+      assert.ok(
+        dnaDivs[2].style.background.includes(
+          'var(--color-green-500) 0px, var(--color-green-500) 29.75px, transparent 29.75px, transparent 30.25px, var(--color-green-500) 30.25px, var(--color-green-500) 60px',
+        ),
+        dnaDivs[2].style.background,
+      )
 
       stubBarRect(dnaDivs[1])
       const tipText = () => query(m.container, '.lc-chart-tip').textContent ?? ''
@@ -575,8 +582,8 @@ describe('timelineChartDna', () => {
       await move(dnaDivs[1], 0)
       const slices = queryAll(m.container, '.lc-dna-slice')
       assert.equal(slices.length, 1, 'a removed item leaves no lifetime slice')
-      assert.equal(slices[0].style.bottom, `${Math.round((30 * 112) / 150)}px`)
-      assert.equal(slices[0].style.height, `${Math.max(1, Math.round((120 * 112) / 150))}px`)
+      assert.equal(slices[0].style.bottom, '22.8px')
+      assert.equal(slices[0].style.height, '89.2px')
       await unhover(dnaDivs[1])
       assertElementCount(m.container, '.lc-dna-slice', 0)
       await m.unmount()
@@ -617,6 +624,181 @@ describe('timelineChartDna', () => {
       const tipText = () => query(m.container, '.lc-chart-tip').textContent ?? ''
       assert.ok(tipText().includes(kit.t('tip.delta', {n: '-40'})))
       assert.ok(!tipText().includes(kit.t('tip.total', {n: '40'})))
+      await m.unmount()
+    })
+
+    test('step DNA delta sorts up bands oldest-to-newest and spaces every block with a 0.5px hairline shared by hover, pick and highlight', async () => {
+      const nb = (seq: number, cat: SurfaceNode['cat'], tokens: number): TimelineBand => ({key: `n${seq}`, cat, tokens, off: 0, color: CAT_COLOR[cat], node: {seq, cat, tokens}})
+      const hb = (key: string, cat: 'system' | 'tools', tokens: number, seq?: number): TimelineBand => ({key, cat, tokens, off: 0, color: CAT_COLOR[cat], ...(seq === undefined ? {} : {seq})})
+      const d0 = [hb('sys', 'system', 100, 3), hb('tool:bash', 'tools', 40, 4), nb(5, 'assistant', 50)]
+      const d1 = [
+        hb('sys', 'system', 140, 14),
+        nb(12, 'inject', 30),
+        nb(5, 'assistant', 80),
+        nb(8, 'tool', 40),
+        nb(7, 'tool', 80),
+        hb('tool:bash', 'tools', 60, 15),
+        hb('tool:read', 'tools', 50, 15),
+        nb(16, 'inject', 10),
+      ]
+      const stepDelta = chronologicalDeltaBandsOf(d1, d0)
+      assert.deepEqual(
+        stepDelta.up.map(x => x.key),
+        ['n5', 'n7', 'n8', 'n12', 'sys', 'tool:bash', 'tool:read', 'n16'],
+      )
+      assert.deepEqual(
+        stepDelta.up.map(x => [x.tokens, x.off]),
+        [
+          [30, 0],
+          [80, 30],
+          [40, 110],
+          [30, 150],
+          [40, 180],
+          [20, 220],
+          [50, 240],
+          [10, 290],
+        ],
+      )
+      const noSeq = chronologicalDeltaBandsOf([nb(1, 'user', 10), hb('tool:x', 'tools', 10), hb('tool:y', 'tools', 10)], []).up
+      assert.deepEqual(
+        noSeq.map(x => x.key),
+        ['n1', 'tool:x', 'tool:y'],
+      )
+      const withDown = chronologicalDeltaBandsOf(d1, [...d0, nb(3, 'user', 50)])
+      assert.deepEqual(
+        withDown.down.map(x => x.key),
+        ['n3'],
+      )
+      assert.deepEqual(chronologicalDeltaBandsOf(timelineBandsOf(assemble({nodes: [], archive: []}, null, null)), null), {up: [], down: []})
+
+      const view = assemble(
+        {nodes: [{seq: 5, cat: 'user', tokens: 20}], archive: [], systems: [{seq: 3, time: 1, tokens: 100}]},
+        {headers: [{seq: 4, time: 2, tools: [{name: 'bash', tokens: 40}]}]},
+        6,
+      )
+      assert.deepEqual(
+        timelineBandsOf(view).map(x => ('node' in x ? x.node.seq : x.seq)),
+        [3, 4, 5],
+      )
+
+      assert.deepEqual(dnaDeltaGapLayoutOf([], 2, DNA_DELTA_GAP_PX), {height: 1, slices: []})
+      assert.deepEqual(
+        dnaDeltaGapLayoutOf(
+          [
+            {key: 'a', cat: 'tools', tokens: 50, off: 0, color: '#a'},
+            {key: 'b', cat: 'tools', tokens: 50, off: 50, color: '#b'},
+          ],
+          1,
+          DNA_DELTA_GAP_PX,
+        ),
+        {
+          height: 100,
+          slices: [
+            {bottom: 0, height: 49.75},
+            {bottom: 50.25, height: 49.75},
+          ],
+        },
+      )
+      assert.deepEqual(dnaDeltaGapLayoutOf([{key: 's', cat: 'tools', tokens: 10, off: 0, color: '#s'}], 3, DNA_DELTA_GAP_PX), {height: 30, slices: [{bottom: 0, height: 30}]})
+      const dense = dnaDeltaGapLayoutOf(
+        Array.from({length: 30}, (_, i) => ({key: `d${i}`, cat: 'tools' as const, tokens: 1, off: i, color: '#d'})),
+        1 / 3,
+        DNA_DELTA_GAP_PX,
+      )
+      assert.equal(dense.height, 10)
+      const lastSlice = dense.slices[dense.slices.length - 1]
+      assert.ok(Math.abs(lastSlice.bottom + lastSlice.height - dense.height) < 1e-9)
+      for (let i = 1; i < dense.slices.length; i++) assert.ok(dense.slices[i].bottom >= dense.slices[i - 1].bottom + dense.slices[i - 1].height - 1e-9, 'dense slices never overlap')
+      const paintedSum = dense.slices.reduce((sum, s) => sum + s.height, 0)
+      assert.ok(paintedSum > dense.height * 0.4 && paintedSum <= dense.height * 0.6, `gaps never exceed half the bar (${paintedSum})`)
+      const sysView = assemble(
+        {
+          nodes: [],
+          archive: [],
+          systems: [
+            {seq: 40, time: 1, tokens: 60, position: 1},
+            {seq: 10, time: 1, tokens: 40, position: 2},
+            {seq: 45, time: 1, tokens: 0, position: 3},
+          ],
+        },
+        null,
+        50,
+      )
+      assert.equal(sysView.system?.seq, 10)
+      const sysBand = timelineBandsOf(sysView)[0]
+      assert.equal(sysBand !== undefined && 'seq' in sysBand ? sysBand.seq : undefined, 40)
+
+      const r0 = req(5, {turn: 1, step: 1, total: 190})
+      const r1 = req(30, {turn: 1, step: 2, total: 490})
+      const picks: string[] = []
+      const m = await mount(h(TimelineChart, propsOf([r0, r1], {dna: [d0, d1], mode: 'delta', granularity: 'step', onPickBand: (_seq, band) => picks.push(band.key)})))
+      const bar = query(m.container, '.lc-bar-dna')
+      const g = bar.style.background
+      assert.equal(bar.style.height, '112px')
+      assert.deepEqual(
+        [...g.matchAll(/var\(--color-[a-z]+-500\)/g)].map(match => match[0]),
+        ['blue', 'blue', 'teal', 'teal', 'teal', 'teal', 'purple', 'purple', 'indigo', 'indigo', 'amber', 'amber', 'amber', 'amber', 'purple', 'purple'].map(c => `var(--color-${c}-500)`),
+      )
+      const gapMatches = [...g.matchAll(/transparent ([\d.]+)px, transparent ([\d.]+)px/g)].map(match => Number(match[2]) - Number(match[1]))
+      assert.equal(gapMatches.length, 7, `7 hairline gaps separate the 8 blocks: ${g}`)
+      for (const width of gapMatches) assert.ok(Math.abs(width - DNA_DELTA_GAP_PX) < 0.02, `gap width ${width} is 0.5px`)
+
+      stubBarRect(bar)
+      const layout = dnaDeltaGapLayoutOf(stepDelta.up, 112 / 300, DNA_DELTA_GAP_PX)
+      await move(bar, 0)
+      const topSlice = query(m.container, '.lc-dna-slice')
+      assert.equal(topSlice.style.bottom, `${layout.slices[7].bottom}px`)
+      assert.equal(topSlice.style.height, `${layout.slices[7].height}px`)
+      await act(async () => {
+        bar.dispatchEvent(new MouseEvent('click', {bubbles: true, clientY: 0}))
+      })
+      assert.deepEqual(picks, ['n16'])
+
+      await move(bar, 112)
+      const bottomSlice = query(m.container, '.lc-dna-slice')
+      assert.equal(bottomSlice.style.bottom, `${layout.slices[0].bottom}px`)
+      assert.equal(bottomSlice.style.height, `${layout.slices[0].height}px`)
+      await act(async () => {
+        bar.dispatchEvent(new MouseEvent('click', {bubbles: true, clientY: 112}))
+      })
+      assert.deepEqual(picks, ['n16', 'n5'])
+
+      const scaled = (s: number): void => {
+        const h = 112 * s
+        bar.getBoundingClientRect = () => ({top: 400 - h, left: 0, right: 14, bottom: 400, width: 14, height: h, x: 0, y: 400 - h, toJSON: () => null})
+      }
+      scaled(0.5)
+      const midClientY = 400 - (84 / layout.height) * 56
+      await move(bar, midClientY)
+      const halfScaleSlice = layout.slices.findIndex(s => s.bottom <= 84 && 84 < s.bottom + s.height)
+      await act(async () => {
+        bar.dispatchEvent(new MouseEvent('click', {bubbles: true, clientY: midClientY}))
+      })
+      assert.ok(halfScaleSlice > 0)
+      assert.deepEqual(picks.at(-1), stepDelta.up[halfScaleSlice].key, 'mid-rise scaleY(0.5) still hits by layout height, not transformed rect.height')
+      stubBarRect(bar)
+      const gapBottom = layout.slices[0].bottom + layout.slices[0].height + 0.2
+      await act(async () => {
+        bar.dispatchEvent(new MouseEvent('click', {bubbles: true, clientY: 112 - gapBottom}))
+      })
+      assert.deepEqual(picks.at(-1), stepDelta.up[0].key, 'a click inside a hairline gap resolves to the block below it')
+
+      await m.update(h(TimelineChart, propsOf([r0, r1], {dna: [d0, d1], mode: 'delta', granularity: 'turn', hoveredSeq: 30})))
+      const turnBars = queryAll(m.container, '.lc-bar-dna')
+      assert.equal(turnBars.length, 1)
+      const turnGrad = turnBars[0].style.background
+      assert.ok(turnGrad.includes('%') && !turnGrad.includes('transparent'), turnGrad)
+      stubBarRect(turnBars[0])
+      await move(turnBars[0], 10)
+      assertElementCount(m.container, '.lc-dna-slice', 1)
+
+      await m.update(h(TimelineChart, propsOf([r0, r1], {dna: [d0, d1], mode: 'delta', granularity: 'step'})))
+      assert.ok(query(m.container, '.lc-bar-dna').style.background.includes('transparent'), 'switching back to step re-enables the separated chronological layout')
+      bar.getBoundingClientRect = () => ({top: 400, left: 0, right: 14, bottom: 400, width: 14, height: 0, x: 0, y: 400, toJSON: () => null})
+      await act(async () => {
+        bar.dispatchEvent(new MouseEvent('click', {bubbles: true, clientY: 400}))
+      })
+      assert.deepEqual(picks.at(-1), stepDelta.up[0].key)
       await m.unmount()
     })
   })

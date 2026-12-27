@@ -1,6 +1,6 @@
 import {memo, type CSSProperties, type ReactElement} from 'react'
 import type {Category} from '../../shared/types'
-import type {DeltaBand, TimelineBand} from '../dna'
+import {dnaDeltaGapLayoutOf, type DeltaBand, type DnaSlice, type TimelineBand} from '../dna'
 
 export const RISE_CLASS = ' animate-lc-bar-in motion-reduce:animate-none'
 
@@ -102,6 +102,7 @@ export const DnaBar = function DnaBar(props: DnaBarProps): ReactElement | null {
 interface DnaDeltaBarProps {
   bands: DeltaBand[]
   scale: number
+  gap: number
   enterIndex: number
   rise: boolean
   seq: number
@@ -113,22 +114,49 @@ export const DnaDeltaBar = function DnaDeltaBar(props: DnaDeltaBarProps): ReactE
   let sum = 0
   for (const b of props.bands) sum += b.tokens
   if (sum === 0) return null
-  const runs: {color: string; from: number; to: number}[] = []
-  const pushRun = (color: string, mag: number, at: number): number => {
-    const from = Math.round((at / sum) * 10000) / 100
-    const to = Math.round(((at + mag) / sum) * 10000) / 100
-    const last = runs.length > 0 ? runs[runs.length - 1] : null
-    if (last?.color === color && last.to === from) last.to = to
-    else runs.push({color, from, to})
-    return at + mag
+  const layout = props.gap > 0 ? dnaDeltaGapLayoutOf(props.bands, props.scale, props.gap) : null
+  let height = Math.max(1, Math.round(sum * props.scale))
+  let background: string
+  if (layout !== null) {
+    height = layout.height
+    const stops: string[] = []
+    for (let i = 0; i < props.bands.length; i++) {
+      const s = layout.slices[i]
+      const top = Math.round((s.bottom + s.height) * 100) / 100
+      stops.push(`${props.bands[i].color} ${s.bottom}px, ${props.bands[i].color} ${top}px`)
+      if (i + 1 < layout.slices.length) {
+        const nextBottom = layout.slices[i + 1].bottom
+        if (nextBottom > top) stops.push(`transparent ${top}px, transparent ${nextBottom}px`)
+      }
+    }
+    background = `linear-gradient(to top, ${stops.join(', ')})`
+  } else {
+    const runs: {color: string; from: number; to: number}[] = []
+    const pushRun = (color: string, mag: number, at: number): number => {
+      const from = Math.round((at / sum) * 10000) / 100
+      const to = Math.round(((at + mag) / sum) * 10000) / 100
+      const last = runs.length > 0 ? runs[runs.length - 1] : null
+      if (last?.color === color && last.to === from) last.to = to
+      else runs.push({color, from, to})
+      return at + mag
+    }
+    let acc = 0
+    for (const b of props.bands) acc = pushRun(b.color, b.tokens, acc)
+    const stops = capDnaRuns(runs, DNA_MAX_STOPS)
+    background = `linear-gradient(to top, ${stops.map(r => `${r.color} ${r.from}%, ${r.color} ${r.to}%`).join(', ')})`
   }
-  let acc = 0
-  for (const b of props.bands) acc = pushRun(b.color, b.tokens, acc)
-  const stops = capDnaRuns(runs, DNA_MAX_STOPS)
-  const height = Math.max(1, Math.round(sum * props.scale))
   const hitAt = (e: {clientY: number; currentTarget: HTMLDivElement}): {key: string; cat: Category | 'system' | 'tools'} => {
     const rect = e.currentTarget.getBoundingClientRect()
     const frac = rect.height > 0 ? Math.min(1, Math.max(0, 1 - (e.clientY - rect.top) / rect.height)) : 0
+    if (layout !== null) {
+      const posPx = frac * layout.height
+      let hit = props.bands[0]
+      for (let i = 0; i < props.bands.length; i++) {
+        if (layout.slices[i].bottom > posPx) break
+        hit = props.bands[i]
+      }
+      return hit
+    }
     const pos = frac * sum
     let hit = props.bands[0]
     for (const b of props.bands) {
@@ -140,15 +168,7 @@ export const DnaDeltaBar = function DnaDeltaBar(props: DnaDeltaBarProps): ReactE
   return (
     <div
       className={`lc-bar-dna${props.rise ? RISE_CLASS : ''}`}
-      style={
-        {
-          position: 'absolute',
-          bottom: 0,
-          height: `${height}px`,
-          background: `linear-gradient(to top, ${stops.map(r => `${r.color} ${r.from}%, ${r.color} ${r.to}%`).join(', ')})`,
-          '--lc-i': Math.min(props.enterIndex, STAGGER_CAP),
-        } as CSSProperties
-      }
+      style={{position: 'absolute', bottom: 0, height: `${height}px`, background, '--lc-i': Math.min(props.enterIndex, STAGGER_CAP)} as CSSProperties}
       onMouseMove={e => {
         props.onHit(hitAt(e).key)
       }}
@@ -163,7 +183,7 @@ export const DnaDeltaBar = function DnaDeltaBar(props: DnaDeltaBarProps): ReactE
 }
 
 interface DnaHighlightsProps {
-  slices: ({bottom: number; height: number} | null)[] | null
+  slices: (DnaSlice | null)[] | null
   from: number
   to: number
   pads: {left: number; right: number}

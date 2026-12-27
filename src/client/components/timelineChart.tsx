@@ -2,7 +2,19 @@ import {memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState
 import type {Category, ContextEventRecord, RequestRecord} from '../../shared/types'
 import {lruTouch, lruTrim} from '../boundedCache'
 import {CATS} from '../categories'
-import {bandsMaximaOf, deltaBandsOf, deltaTotalsOf, dnaBaseLabel, type DeltaMaxima, type DnaDelta, type TimelineBand} from '../dna'
+import {
+  DNA_DELTA_GAP_PX,
+  bandsMaximaOf,
+  chronologicalDeltaBandsOf,
+  deltaBandsOf,
+  deltaTotalsOf,
+  dnaBaseLabel,
+  dnaDeltaGapLayoutOf,
+  type DeltaMaxima,
+  type DnaDelta,
+  type DnaSlice,
+  type TimelineBand,
+} from '../dna'
 import {clampSpacerScroll, containHorizontalOverscroll, wheelScrollHorizontally} from '../overscroll'
 import {scrollToPos} from '../revealScroll'
 import {metricCeilingOf, metricMaxOf, metricValueOf, type TimelineMetric} from '../timelineMetric'
@@ -76,6 +88,7 @@ export function makeTimelineChart(kit: ViewKit): (props: TimelineChartProps) => 
 
   interface ChartBarProps {
     req: RequestRecord
+    dnaGap: number
     selected: boolean
     hovered: boolean
     inTurn: boolean
@@ -128,7 +141,16 @@ export function makeTimelineChart(kit: ViewKit): (props: TimelineChartProps) => 
         ) : null}
         {props.dna !== null ? (
           props.dnaDelta !== null && props.dnaScale !== undefined ? (
-            <DnaDeltaBar bands={props.dnaDelta.up} scale={props.dnaScale} enterIndex={props.enterIndex} rise={props.rise} seq={req.seq} onHit={props.onDnaHit} onPick={props.onPickBand} />
+            <DnaDeltaBar
+              bands={props.dnaDelta.up}
+              scale={props.dnaScale}
+              gap={props.dnaGap}
+              enterIndex={props.enterIndex}
+              rise={props.rise}
+              seq={req.seq}
+              onHit={props.onDnaHit}
+              onPick={props.onPickBand}
+            />
           ) : (
             <DnaBar
               chartHeight={CHART_H}
@@ -169,6 +191,7 @@ export function makeTimelineChart(kit: ViewKit): (props: TimelineChartProps) => 
     const dnaOn = dnaArray !== null || dnaAt !== null
     const delta = props.mode === 'delta'
     const dnaDeltaOn = dnaOn && delta
+    const dnaDeltaGap = props.granularity === 'step' ? DNA_DELTA_GAP_PX : 0
     const metric = props.metric
     const [dnaHit, setDnaHit] = useState<string | null>(null)
     const [localHover, setLocalHover] = useState<number | null>(null)
@@ -211,7 +234,7 @@ export function makeTimelineChart(kit: ViewKit): (props: TimelineChartProps) => 
     }, [props.hoveredSeq])
     const {requests, focus} = useMemo(() => preprocessTimeline(props.requests, delta, dnaOn ? null : props.focusCat), [props.requests, delta, props.focusCat, dnaOn])
     const metricRows = useMemo(() => (delta ? preprocessTimeline(props.requests, false, dnaOn ? null : props.focusCat).requests : requests), [props.requests, delta, props.focusCat, dnaOn, requests])
-    const bandStore = useMemo(() => ({bands: new Map<number, TimelineBand[]>(), deltas: new Map<number, DnaDelta>()}), [dnaAt, dnaArray])
+    const bandStore = useMemo(() => ({bands: new Map<number, TimelineBand[]>(), deltas: new Map<number, DnaDelta>()}), [dnaAt, dnaArray, props.granularity])
     const bandAt = useCallback(
       (idx: number): TimelineBand[] => {
         const seq = requests[idx].seq
@@ -234,12 +257,12 @@ export function makeTimelineChart(kit: ViewKit): (props: TimelineChartProps) => 
           lruTouch(bandStore.deltas, idx)
           return hit
         }
-        const d = deltaBandsOf(bandAt(idx), idx > 0 ? bandAt(idx - 1) : null)
+        const d = props.granularity === 'step' ? chronologicalDeltaBandsOf(bandAt(idx), idx > 0 ? bandAt(idx - 1) : null) : deltaBandsOf(bandAt(idx), idx > 0 ? bandAt(idx - 1) : null)
         bandStore.deltas.set(idx, d)
         lruTrim(bandStore.deltas, BAND_STORE_MAX)
         return d
       },
-      [bandStore, bandAt],
+      [bandStore, bandAt, props.granularity],
     )
     const adaptive = props.adaptive === true
     const [visMax, setVisMax] = useState<VisibleMax | null>(null)
@@ -542,15 +565,19 @@ export function makeTimelineChart(kit: ViewKit): (props: TimelineChartProps) => 
             return d.up.find(b => b.key === dnaHit) ?? null
           })()
         : null
-    type Slice = {bottom: number; height: number}
     const dnaSliceIndex = useMemo(() => {
       if (!dnaOn) return null
-      const index = new Map<number, Map<string, Slice>>()
+      const index = new Map<number, Map<string, DnaSlice>>()
       for (let i = shownFrom; i <= shownTo; i++) {
-        const byKey = new Map<string, Slice>()
+        const byKey = new Map<string, DnaSlice>()
         if (dnaDeltaOn) {
           const d = deltaAt(i)
-          for (const b of d.up) byKey.set(b.key, {bottom: Math.round(b.off * deltaScale), height: Math.max(1, Math.round(b.tokens * deltaScale))})
+          if (dnaDeltaGap > 0) {
+            const {slices} = dnaDeltaGapLayoutOf(d.up, deltaScale, dnaDeltaGap)
+            for (let k = 0; k < d.up.length; k++) byKey.set(d.up[k].key, slices[k])
+          } else {
+            for (const b of d.up) byKey.set(b.key, {bottom: Math.round(b.off * deltaScale), height: Math.max(1, Math.round(b.tokens * deltaScale))})
+          }
         } else {
           for (const b of bandAt(i)) {
             if (b.tokens <= 0) continue
@@ -560,10 +587,10 @@ export function makeTimelineChart(kit: ViewKit): (props: TimelineChartProps) => 
         index.set(i, byKey)
       }
       return index
-    }, [dnaOn, dnaDeltaOn, deltaScale, maxTotal, shownFrom, shownTo, bandAt, deltaAt])
+    }, [dnaOn, dnaDeltaOn, deltaScale, maxTotal, shownFrom, shownTo, bandAt, deltaAt, dnaDeltaGap])
     const dnaSlices = useMemo(() => {
       if (dnaSliceIndex === null || dnaHit === null) return null
-      const slices: (Slice | null)[] = Array.from({length: requests.length}, () => null)
+      const slices: (DnaSlice | null)[] = Array.from({length: requests.length}, () => null)
       for (let i = shownFrom; i <= shownTo; i++) slices[i] = dnaSliceIndex.get(i)?.get(dnaHit) ?? null
       return slices
     }, [dnaSliceIndex, dnaHit, shownFrom, shownTo, requests.length])
@@ -660,6 +687,7 @@ export function makeTimelineChart(kit: ViewKit): (props: TimelineChartProps) => 
                   <ChartBar
                     key={`${req.seq}:${riseKeyOf(props.granularity, props.mode, focus)}`}
                     req={req}
+                    dnaGap={dnaDeltaGap}
                     selected={props.selectedSeq === req.seq}
                     hovered={hoverSeq === req.seq}
                     inTurn={props.activeTurn !== null && (req.turn ?? 0) === props.activeTurn}

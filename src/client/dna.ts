@@ -5,20 +5,24 @@ import {assembleCached} from './components/derivedCache'
 import type {Translate} from './i18n'
 import {formLabelOf} from './labels'
 
-export type DnaItem = {key: string; cat: 'system' | 'tools'; tokens: number; time?: number} | {key: string; cat: Category; tokens: number; time?: number; node: SurfaceNode}
+export type DnaItem = {key: string; cat: 'system' | 'tools'; tokens: number; time?: number; seq?: number} | {key: string; cat: Category; tokens: number; time?: number; node: SurfaceNode}
 
 export function dnaOf(view: Assembled): DnaItem[] {
   const items: DnaItem[] = []
-  if (view.system !== null) items.push({key: 'sys', cat: 'system', tokens: view.system.tokens, time: view.system.time})
+  if (view.system !== null) {
+    let sysSeq = view.system.seq
+    for (const s of view.systems) if (s.tokens > 0 && s.seq > sysSeq) sysSeq = s.seq
+    items.push({key: 'sys', cat: 'system', tokens: view.system.tokens, time: view.system.time, seq: sysSeq})
+  }
   if (view.header !== null) {
-    for (const tool of view.header.tools) items.push({key: `tool:${tool.name}`, cat: 'tools', tokens: tool.tokens})
+    for (const tool of view.header.tools) items.push({key: `tool:${tool.name}`, cat: 'tools', tokens: tool.tokens, seq: view.header.seq})
   }
   for (const n of view.nodes) items.push({key: `n${String(n.seq)}`, cat: n.cat, tokens: n.tokens, node: n, ...(n.time !== undefined ? {time: n.time} : {})})
   return items
 }
 
 export type TimelineBand =
-  | {key: string; cat: 'system' | 'tools'; tokens: number; off: number; color: string}
+  | {key: string; cat: 'system' | 'tools'; tokens: number; off: number; color: string; seq?: number}
   | {key: string; cat: Category; tokens: number; off: number; color: string; node: SurfaceNode}
 
 export function timelineBandsOf(view: Assembled): TimelineBand[] {
@@ -26,13 +30,15 @@ export function timelineBandsOf(view: Assembled): TimelineBand[] {
   let off = 0
   for (const it of dnaOf(view)) {
     if ('node' in it) bands.push({key: it.key, cat: it.cat, tokens: it.tokens, off, color: CAT_COLOR[it.cat], node: it.node})
-    else bands.push({key: it.key, cat: it.cat, tokens: it.tokens, off, color: CAT_COLOR[it.cat]})
+    else bands.push({key: it.key, cat: it.cat, tokens: it.tokens, off, color: CAT_COLOR[it.cat], ...(it.seq === undefined ? {} : {seq: it.seq})})
     off += it.tokens
   }
   return bands
 }
 
-export type DeltaBand = {key: string; cat: 'system' | 'tools'; tokens: number; off: number; color: string} | {key: string; cat: Category; tokens: number; off: number; color: string; node: SurfaceNode}
+export type DeltaBand =
+  | {key: string; cat: 'system' | 'tools'; tokens: number; off: number; color: string; seq?: number}
+  | {key: string; cat: Category; tokens: number; off: number; color: string; node: SurfaceNode}
 
 export interface DnaDelta {
   up: DeltaBand[]
@@ -67,7 +73,11 @@ export function deltaBandsOf(bands: TimelineBand[], prev: TimelineBand[] | null)
   for (const b of bands) {
     const d = b.tokens - (before.get(b.key) ?? 0)
     if (d <= 0) continue
-    up.push('node' in b ? {key: b.key, cat: b.cat, tokens: d, off: 0, color: b.color, node: b.node} : {key: b.key, cat: b.cat, tokens: d, off: 0, color: b.color})
+    up.push(
+      'node' in b
+        ? {key: b.key, cat: b.cat, tokens: d, off: 0, color: b.color, node: b.node}
+        : {key: b.key, cat: b.cat, tokens: d, off: 0, color: b.color, ...(b.seq === undefined ? {} : {seq: b.seq})},
+    )
   }
   for (const b of prev) {
     const d = (after.get(b.key) ?? 0) - b.tokens
@@ -85,6 +95,48 @@ export function deltaBandsOf(bands: TimelineBand[], prev: TimelineBand[] | null)
     dn -= x.tokens
   }
   return {up, down}
+}
+
+export const DNA_DELTA_GAP_PX = 0.5
+
+export interface DnaSlice {
+  bottom: number
+  height: number
+}
+
+function deltaSortSeq(b: DeltaBand): number {
+  return 'node' in b ? b.node.seq : (b.seq ?? Number.MAX_SAFE_INTEGER)
+}
+
+export function chronologicalDeltaBandsOf(bands: TimelineBand[], prev: TimelineBand[] | null): DnaDelta {
+  const {up, down} = deltaBandsOf(bands, prev)
+  up.sort((a, b) => deltaSortSeq(a) - deltaSortSeq(b))
+  let off = 0
+  for (const b of up) {
+    b.off = off
+    off += b.tokens
+  }
+  return {up, down}
+}
+
+export function dnaDeltaGapLayoutOf(bands: readonly DeltaBand[], scale: number, gap: number): {height: number; slices: DnaSlice[]} {
+  const sum = bands.reduce((total, b) => total + b.tokens, 0)
+  const height = Math.max(1, Math.round(sum * scale))
+  if (sum <= 0) return {height, slices: []}
+  const count = bands.length
+  const totalGap = count > 1 ? Math.min(gap * (count - 1), height * 0.5) : 0
+  const actualGap = count > 1 ? totalGap / (count - 1) : 0
+  const paint = height - totalGap
+  const r2 = (v: number): number => Math.round(v * 100) / 100
+  let before = 0
+  const slices: DnaSlice[] = []
+  for (let i = 0; i < count; i++) {
+    const bottom = r2((before / sum) * paint + i * actualGap)
+    before += bands[i].tokens
+    const top = i === count - 1 ? height : r2((before / sum) * paint + i * actualGap)
+    slices.push({bottom, height: r2(Math.max(0, top - bottom))})
+  }
+  return {height, slices}
 }
 
 export interface DeltaMaxima {
