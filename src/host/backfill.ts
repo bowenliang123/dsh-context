@@ -544,6 +544,7 @@ export function watchActivityBackfill(ctx: Context, coldReads: ColdReadGate = ma
                     return 'done'
                   }
                   if (!(await resources.cache.save([{session, identity}]))) return 'unaccepted'
+                  ownCacheOnly = true
                   savedToCache++
                   return 'done'
                 }

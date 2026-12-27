@@ -5,6 +5,7 @@ import {SessionProjectionRegistry} from '@deepseek-ai/dsh-session-projection'
 import {describe, test} from 'vitest'
 import {createContextActivityDefinition} from '../../src/host/activity'
 import {type BackfillHandle, watchActivityBackfill} from '../../src/host/backfill'
+import {foldOverview} from '../../src/host/foldWorker'
 import {createContextHeadersDefinition} from '../../src/host/headers'
 import {type DurableIdentity, type OverviewCache} from '../../src/host/overviewCache'
 import {type HostSession} from '../../src/host/overviewCorpus'
@@ -20,6 +21,7 @@ async function runPass(opts: {
   events: SessionEvent[]
   coldSnapshot: boolean
   slicedFaces: boolean
+  savableColdSnapshot?: boolean
 }): Promise<{ids: string[] | null; workerIds: string[] | null; saved: {session: HostSession; identity: DurableIdentity | null}[]; coldSnapshotIds: string[]}> {
   const ctx = new Context()
   const events = opts.events
@@ -31,7 +33,17 @@ async function runPass(opts: {
   if (opts.coldSnapshot) {
     projectionCache.coldSnapshot = (header: {id: string}) => {
       coldSnapshotIds.push(header.id)
-      return {asOfSeq: events.length, values: {}}
+      if (opts.savableColdSnapshot !== true) return {asOfSeq: events.length, values: {}}
+      const folded = foldOverview({}, events)
+      return {
+        asOfSeq: events.at(-1)?.seq ?? -1,
+        values: {
+          contextTimeline: folded.timeline,
+          contextActivity: folded.activity,
+          ...(folded.title === undefined ? {} : {title: folded.title}),
+          sessionListMetadata: {blank: folded.blank, ...(folded.lastPromptAt > 0 ? {lastPromptAt: folded.lastPromptAt} : {})},
+        },
+      }
     }
   }
   const route = arm(ctx, state, {
@@ -92,11 +104,19 @@ describe('backfill foldedSince own-cache journal contract', () => {
     assert.ok((result.saved[0]?.session as unknown as {materialization?: unknown}).materialization !== undefined)
   })
 
-  test('harness coldSnapshot fold writes the harness cache and stays out of workerIds', async () => {
+  test('unsavable coldSnapshot result not saved to ownCache stays out of own-cache reload ids', async () => {
     const result = await runPass({events: messageEvents(4), coldSnapshot: true, slicedFaces: true})
     assert.deepEqual(result.ids, ['cold-1'])
     assert.deepEqual(result.workerIds, [])
     assert.deepEqual(result.coldSnapshotIds, ['cold-1'])
     assert.equal(result.saved.length, 0)
+  })
+
+  test('coldSnapshot result persisted to ownCache marks the folded session for own-cache reload', async () => {
+    const result = await runPass({events: messageEvents(4), coldSnapshot: true, slicedFaces: true, savableColdSnapshot: true})
+    assert.deepEqual(result.ids, ['cold-1'])
+    assert.deepEqual(result.workerIds, ['cold-1'])
+    assert.deepEqual(result.coldSnapshotIds, ['cold-1'])
+    assert.equal(result.saved.length, 1)
   })
 })
