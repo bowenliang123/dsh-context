@@ -4,12 +4,13 @@ import path from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {ancestorPids, findPids, supervise, terminatePids} from './proc.mjs'
 import {cleanStateOnSignal, removeState, stateHeader, writeState} from './tmpState.mjs'
+import {watchLog} from './watchLog.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const buildEntry = path.join(root, 'scripts', 'build.ts')
 
 if (!existsSync(buildEntry)) {
-  console.error('scripts/build.ts is missing')
+  watchLog('error', 'scripts/build.ts is missing')
   process.exit(1)
 }
 
@@ -28,9 +29,9 @@ try {
   const ownPids = ancestorPids()
   stale = findPids(pattern).filter(pid => !ownPids.has(pid))
 } catch (error) {
-  console.warn(`warning: could not scan for stale watch instances: ${error.message}`)
+  watchLog('warn', `could not scan for stale watch instances: ${error.message}`)
 }
-for (const pid of stale) console.log(`killing stale watch (pid ${pid})`)
+for (const pid of stale) watchLog('log', `killing stale watch (pid ${pid})`)
 await terminatePids(stale)
 removeState(stateName)
 

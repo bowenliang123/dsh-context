@@ -7,6 +7,7 @@ import {Scanner} from '@tailwindcss/oxide'
 import type {BunPlugin} from 'bun'
 import {transform} from 'lightningcss'
 import {localRecomsPath, readLocalRecoms} from './localRecoms'
+import {formatBytes, paint, watchLog} from './watchLog.mjs'
 
 interface PkgMeta {
   name: string
@@ -316,11 +317,27 @@ async function buildOnce(): Promise<BuildTimings> {
   return {hostJsMs: hostJs.ms, clientMs: client.ms, hostBytes: hostJs.bytes, clientBytes: client.bytes, sheets: client.sheets, totalMs: performance.now() - t0}
 }
 
+function formatBuildPart(label: string, ms: number, details: string[] = []): string {
+  const timing = `${paint(label, 'bold')} ${paint(`${Math.round(ms)}ms`, 'yellow')}`
+  return details.length === 0 ? timing : `${timing} ${paint(`(${details.join(', ')})`, 'dim')}`
+}
+
+function logBuildFailure(error: unknown): void {
+  watchLog('error', `build failed: ${error instanceof Error ? error.message : String(error)}`)
+}
+
 async function runWatch(): Promise<void> {
-  await buildOnce().then(stats => {
-    Bun.gc(true)
-    console.log(`[watch] initial build: host ${Math.round(stats.hostJsMs)}ms, client ${Math.round(stats.clientMs)}ms (${stats.sheets} sheets), total ${Math.round(stats.totalMs)}ms`)
-  })
+  await buildOnce()
+    .then(stats => {
+      Bun.gc(true)
+      const host = formatBuildPart('host', stats.hostJsMs, [formatBytes(stats.hostBytes)])
+      const client = formatBuildPart('client', stats.clientMs, [formatBytes(stats.clientBytes), `${stats.sheets} sheets`])
+      watchLog('log', `${paint('initial:', 'green')} ${host}, ${client}, ${formatBuildPart('total', stats.totalMs)}`)
+    })
+    .catch((error: unknown) => {
+      logBuildFailure(error)
+      process.exit(1)
+    })
 
   let timer: ReturnType<typeof setTimeout> | undefined
   let running = false
@@ -358,15 +375,19 @@ async function runWatch(): Promise<void> {
     const batch = new Set(pendingTargets)
     pendingTargets.clear()
     const t0 = performance.now()
-    let hostMs = 0
-    let clientMs = 0
+    let host: {ms: number; bytes: number} | undefined
+    let client: {ms: number; bytes: number} | undefined
     try {
-      if (batch.has('host')) hostMs = (await buildHostJs()).ms
-      if (batch.has('client')) clientMs = (await buildClient()).ms
+      if (batch.has('host')) host = await buildHostJs()
+      if (batch.has('client')) client = await buildClient()
       Bun.gc(true)
-      console.log(`[watch] rebuilt ${[...batch].sort().join('+')}: host ${Math.round(hostMs)}ms, client ${Math.round(clientMs)}ms, total ${Math.round(performance.now() - t0)}ms`)
+      const parts: string[] = []
+      if (host !== undefined) parts.push(formatBuildPart('host', host.ms, [formatBytes(host.bytes)]))
+      if (client !== undefined) parts.push(formatBuildPart('client', client.ms, [formatBytes(client.bytes)]))
+      parts.push(formatBuildPart('total', performance.now() - t0))
+      watchLog('log', `${paint('rebuild:', 'cyan')} ${parts.join(', ')}`)
     } catch (error) {
-      console.error('[watch] build failed:', error instanceof Error ? error.message : String(error))
+      logBuildFailure(error)
     } finally {
       running = false
       syncExtraWatchers()
@@ -421,7 +442,7 @@ async function runWatch(): Promise<void> {
       localDirWatcher = next
       localDirIno = dirStat.ino
       if (catchUp) markDirty('client')
-      console.log(`[watch] local recoms source: ${localRecomsFile}`)
+      watchLog('log', `${paint('local recoms source:', 'bold')} ${localRecomsFile}`)
     } catch {}
   }
   if (localRecomsFile !== null) {
