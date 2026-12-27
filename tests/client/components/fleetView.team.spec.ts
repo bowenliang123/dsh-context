@@ -176,8 +176,9 @@ describe('Multi-Agent Fleet', () => {
       assert.equal(chips[1].classList.contains('lc-pulse-task-chip-current'), false)
       assert.equal(chips[0].classList.contains('lc-pulse-task-chip-hover'), linked)
       assert.equal(chips[1].classList.contains('lc-pulse-task-chip-hover'), linked)
-      assert.equal(firstEvent.classList.contains('lc-pulse-event-hover'), false)
+      assert.equal(firstEvent.classList.contains('lc-pulse-event-hover'), linked)
       assert.equal(secondEvent.classList.contains('lc-pulse-event-hover'), false)
+      assert.equal(arrow.classList.contains('lc-pulse-arrow-hover'), linked)
       assert.equal(card.classList.contains('lc-pulse-work-task-hover'), linked)
     }
     await act(async () => {

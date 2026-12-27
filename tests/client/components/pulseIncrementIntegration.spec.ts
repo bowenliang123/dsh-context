@@ -291,4 +291,134 @@ describe('PulseIncrement in MissionPulse', () => {
     assertElementCount(m.container, '.lc-inc-side.is-minute', 0)
     await m.unmount()
   })
+
+  test('hovering swimlane lines and dots spotlights the exact flag kind without selecting or guessing for relays', async () => {
+    const details = makeDetails()
+    const relayRow: CommsRow = {key: 'msg1', to: 'p1', from: 'root', seq: 9, time: 60_000, kind: 'relay', text: 'ping worker'}
+    const m = await mount(makePulse(details, {comms: [...COMMS, relayRow]}))
+    assertElementCount(m.container, '.lc-inc-flag', 3)
+
+    const relayArrow = query(m.container, '[data-edge-key="msg1"]')
+    await act(async () => {
+      relayArrow.dispatchEvent(new MouseEvent('mouseover', {bubbles: true}))
+    })
+    assert.ok(relayArrow.classList.contains('lc-pulse-arrow-hover'))
+    assertElementCount(m.container, '.lc-inc-flag.is-linked', 0)
+    await act(async () => {
+      relayArrow.dispatchEvent(new MouseEvent('mouseout', {bubbles: true}))
+    })
+
+    const d1Arrow = query(m.container, '[data-edge-key="d1"]')
+    await act(async () => {
+      d1Arrow.dispatchEvent(new MouseEvent('mouseover', {bubbles: true}))
+    })
+    assertElementCount(m.container, '.lc-inc-flag.is-linked', 1)
+    const d1Flag = flagOf(m.container, '0:00 ·').closest('.lc-inc-flag') as HTMLElement
+    assert.ok(d1Flag.classList.contains('is-linked'))
+    assert.ok(query(d1Flag, '.lc-inc-flag-glyph.is-delegation').classList.contains('is-linked'))
+    assertElementCount(m.container, '.lc-inc-flag.is-dim', 2)
+    assertElementCount(m.container, '.lc-pulse-event-selected', 0)
+    assertElementCount(m.container, '.lc-inc-flag.is-active', 0)
+    assertElementCount(m.container, '.lc-pulse-selection', 0)
+    assertElementMissing(document.body, '.lc-flagtip')
+    await act(async () => {
+      d1Arrow.dispatchEvent(new MouseEvent('mouseout', {bubbles: true}))
+    })
+    assertElementCount(m.container, '.lc-inc-flag.is-linked', 0)
+    assertElementCount(m.container, '.lc-inc-flag.is-dim', 0)
+
+    const r1Dot = query(m.container, '[data-event-key="r1"]')
+    await act(async () => {
+      r1Dot.dispatchEvent(new MouseEvent('mouseover', {bubbles: true}))
+    })
+    const reportFlag = flagOf(m.container, '0:02 ·').closest('.lc-inc-flag') as HTMLElement
+    assert.ok(reportFlag.classList.contains('is-linked'))
+    assert.ok(query(reportFlag, '.lc-inc-flag-glyph.is-report').classList.contains('is-linked'))
+    await act(async () => {
+      r1Dot.dispatchEvent(new MouseEvent('mouseout', {bubbles: true}))
+    })
+
+    const mixedFlag = queryAll(m.container, '.lc-inc-flag').find(
+      el => el.querySelector('.lc-inc-flag-glyph.is-delegation') !== null && el.querySelector('.lc-inc-flag-glyph.is-report') !== null,
+    ) as HTMLElement
+    assert.ok(mixedFlag !== null)
+    const d2Arrow = query(m.container, '[data-edge-key="d2"]')
+    await act(async () => {
+      d2Arrow.dispatchEvent(new MouseEvent('mouseover', {bubbles: true}))
+    })
+    assert.ok(mixedFlag.classList.contains('is-linked'))
+    assert.ok(query(mixedFlag, '.lc-inc-flag-glyph.is-delegation').classList.contains('is-linked'))
+    assert.ok(!query(mixedFlag, '.lc-inc-flag-glyph.is-report').classList.contains('is-linked'))
+    await act(async () => {
+      d2Arrow.dispatchEvent(new MouseEvent('mouseout', {bubbles: true}))
+    })
+    const r3Dot = query(m.container, '[data-event-key="r3"]')
+    await act(async () => {
+      r3Dot.dispatchEvent(new MouseEvent('mouseover', {bubbles: true}))
+    })
+    assert.ok(mixedFlag.classList.contains('is-linked'))
+    assert.ok(!query(mixedFlag, '.lc-inc-flag-glyph.is-delegation').classList.contains('is-linked'))
+    assert.ok(query(mixedFlag, '.lc-inc-flag-glyph.is-report').classList.contains('is-linked'))
+    await m.unmount()
+  })
+
+  test('hovering, focusing, and pressing Escape on flags highlights the matching swimlane marks and cleans up on removal', async () => {
+    const details = makeDetails()
+    const m = await mount(makePulse(details))
+    const reportFlag = flagOf(m.container, '0:02 ·')
+    await act(async () => {
+      reportFlag.dispatchEvent(new PointerEvent('pointerover', {bubbles: true, pointerType: 'mouse'}))
+    })
+    assert.ok(query(m.container, '[data-event-key="r1"]').classList.contains('lc-pulse-event-hover'))
+    assert.ok(query(m.container, '[data-event-key="r2"]').classList.contains('lc-pulse-event-hover'))
+    assert.ok(!query(m.container, '[data-event-key="d1"]').classList.contains('lc-pulse-event-hover'))
+    assertElementCount(m.container, '.lc-pulse-arrow-hover', 0)
+    assertElementCount(m.container, '.lc-pulse-event-selected', 0)
+    await keydown('Escape', window)
+    assertElementCount(m.container, '.lc-pulse-event-hover', 0)
+    await act(async () => {
+      reportFlag.dispatchEvent(new PointerEvent('pointerout', {bubbles: true, relatedTarget: document.body}))
+    })
+
+    const d1Flag = flagOf(m.container, '0:00 ·')
+    await act(async () => {
+      d1Flag.dispatchEvent(new FocusEvent('focusin', {bubbles: true}))
+    })
+    assert.ok(query(m.container, '[data-edge-key="d1"]').classList.contains('lc-pulse-arrow-hover'))
+    assert.ok(query(m.container, '[data-source-key="d1"]').classList.contains('lc-pulse-source-hover'))
+    assert.ok(query(m.container, '[data-event-key="d1"]').classList.contains('lc-pulse-event-hover'))
+    await act(async () => {
+      d1Flag.dispatchEvent(new FocusEvent('focusout', {bubbles: true}))
+    })
+    assertElementCount(m.container, '.lc-pulse-arrow-hover', 0)
+    assertElementCount(m.container, '.lc-pulse-source-hover', 0)
+    assertElementCount(m.container, '.lc-pulse-event-hover', 0)
+
+    await act(async () => {
+      d1Flag.dispatchEvent(new PointerEvent('pointerover', {bubbles: true, pointerType: 'mouse'}))
+    })
+    assertElementCount(m.container, '.lc-pulse-arrow-hover', 1)
+    await m.update(makePulse(details, {increment: {series: new Map<string, readonly IncrementRequest[]>(), pending: false, failed: false, retry: () => {}}}))
+    assertElementExists(m.container, '.lc-inc-empty')
+    assertElementCount(m.container, '.lc-pulse-arrow-hover', 0)
+    await m.unmount()
+  })
+
+  test('removing a hovered swimlane record releases its linked flag and retracts its tooltip without pointer exit', async () => {
+    const details = makeDetails()
+    const m = await mount(makePulse(details))
+    const d1Arrow = query(m.container, '[data-edge-key="d1"]')
+    await act(async () => {
+      d1Arrow.dispatchEvent(new MouseEvent('mouseover', {bubbles: true}))
+    })
+    assertElementCount(m.container, '.lc-inc-flag.is-linked', 1)
+    assert.ok(d1Arrow.classList.contains('lc-pulse-arrow-hover'))
+    assertElementExists(document.body, '#lc-hovertip-bubble')
+    await m.update(makePulse(details, {delegations: DELEGATIONS.filter(item => item.key !== 'd1')}))
+    await until(() => m.container.querySelectorAll('.lc-inc-flag.is-linked').length === 0, 'linked flag never released after hovered item removal')
+    assertElementCount(m.container, '.lc-inc-flag.is-dim', 0)
+    assertElementCount(m.container, '.lc-pulse-arrow-hover', 0)
+    await until(() => document.body.querySelector('#lc-hovertip-bubble') === null, 'orphaned tooltip never retracted')
+    await m.unmount()
+  })
 })

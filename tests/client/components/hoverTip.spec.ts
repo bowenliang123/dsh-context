@@ -104,6 +104,25 @@ describe('hoverTip', () => {
       await m.unmount()
     })
 
+    test('unrelated DOM changes keep the bubble while removing the anchor retracts it', async () => {
+      const m = await mount(h(Zone))
+      await mouseover(query(m.container, '#a'))
+      assert.ok(bubble() !== null)
+      const extra = document.createElement('div')
+      await act(async () => {
+        document.body.appendChild(extra)
+        extra.remove()
+        await new Promise(resolve => setTimeout(resolve, 0))
+      })
+      assert.ok(bubble() !== null, 'mutations elsewhere in body keep an attached anchor bubble')
+      await act(async () => {
+        query(m.container, '#a').remove()
+        await new Promise(resolve => setTimeout(resolve, 0))
+      })
+      await until(() => bubble() === null, 'disconnecting the anchor never retracted the bubble')
+      await m.unmount()
+    })
+
     test('moving across the anchor subtree keeps the tip, switching anchors re-anchors, and focus/blur mirror hover', async () => {
       const m = await mount(h(Zone))
       const a = query(m.container, '#a')

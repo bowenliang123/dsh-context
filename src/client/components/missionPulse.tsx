@@ -602,6 +602,8 @@ export function MissionPulse(props: MissionPulseProps): ReactElement {
   const [taskFilterId, setTaskFilterId] = useState<string | null>(null)
   const [taskRevealVersion, setTaskRevealVersion] = useState(0)
   const [hoveredTaskId, setHoveredTaskId] = useState<string | null>(null)
+  const [hoveredRecordKey, setHoveredRecordKey] = useState<string | null>(null)
+  const [hoveredFlagKeys, setHoveredFlagKeys] = useState<readonly string[] | null>(null)
   const [kind, setKind] = useState<CommsKindFilter>('all')
   const [fileAgents, setFileAgents] = useState<readonly string[] | null>(null)
   const [query, setQuery] = useState('')
@@ -861,6 +863,8 @@ export function MissionPulse(props: MissionPulseProps): ReactElement {
           hoveredAgent={hoveredAgent}
           selectedEventKey={selectedEventKey}
           selectedDelegationKey={selectedDelegationKey}
+          hoveredRecordKey={hoveredRecordKey}
+          onHoverFlagEvents={setHoveredFlagKeys}
           t={t}
           onSelectAgent={selectAgent}
           onHoverAgent={setHoveredAgent}
@@ -898,6 +902,8 @@ export function MissionPulse(props: MissionPulseProps): ReactElement {
             scopedDelegations={scopedDelegations}
             team={props.team}
             hoveredTaskId={hoveredTaskId}
+            onHoverRecordKey={setHoveredRecordKey}
+            hoveredFlagKeys={hoveredFlagKeys}
             hoveredAgent={hoveredAgent}
             selectedAgent={selectedAgent}
             selectedEventKey={selectedEventKey}

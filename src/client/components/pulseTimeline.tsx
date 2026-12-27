@@ -29,6 +29,8 @@ import {scrollToPos, settleReveal} from '../revealScroll'
 import type {ViewKit} from '../viewkit'
 import {ClearableInput} from './clearableInput'
 import {AgentAvatar, channelStyle} from './commsAgent'
+import {useHoverTip} from './hoverTip'
+import {summaryExcerptOf} from './pulseIncrementFlagTip'
 import {SkeletonRows} from './skeleton'
 import {useScrollMetrics} from './useElementMetrics'
 import {rowWindowFor, useColumnWindow, type RowRange} from './useRowWindow'
@@ -42,6 +44,8 @@ interface PulseTimelineProps {
   scopedDelegations: readonly FleetDelegationRow[]
   team: FleetTeam | null
   hoveredTaskId: string | null
+  hoveredFlagKeys?: readonly string[] | null
+  onHoverRecordKey?: (key: string | null) => void
   hoveredAgent: string | null
   selectedAgent: string | null
   selectedEventKey: string | null
@@ -69,6 +73,20 @@ const LANE_WINDOW_INIT = 32
 const LANE_FULL_MAX = 200
 const RECORD_FULL_MAX = 240
 const RECORD_OVERSCAN = 24
+const TIP_EXCERPT_MAX = 96
+
+function recordTipText(item: PulseTimelineItem, label: string): string {
+  const source = item.kind === 'delegation' ? (item.delegation.label ?? '') : (item.row.report ?? item.row.text)
+  const brief = summaryExcerptOf(source, TIP_EXCERPT_MAX)
+  return brief === '' ? label : `${label}\n${brief}`
+}
+
+function labelOf(item: PulseTimelineItem, from: CommsAgent, to: CommsAgent, t: ViewKit['t']): string {
+  if (item.kind === 'delegation') return t('fleet.pulse.delegationLabel', {time: fmtTime(item.time), from: from.name, to: to.name})
+  return item.row.kind === 'settled'
+    ? t('fleet.pulse.settledLabel', {time: fmtTime(item.time), name: to.name})
+    : t('fleet.pulse.eventLabel', {time: fmtTime(item.time), from: from.name, to: to.name, kind: t(`fleet.kind.${item.row.kind}`)})
+}
 
 function laneWindowFor(scrollTop: number, viewport: number, count: number, offset: number): RowRange | null {
   if (viewport <= 0 || count <= 0) return null
@@ -83,6 +101,7 @@ function clampTop(el: HTMLDivElement, start: number, end: number): number | unde
 
 export const PulseTimeline = memo((props: PulseTimelineProps): ReactElement => {
   const {t} = props
+  const {zoneProps, bubble} = useHoverTip()
   const [showQuiet, setShowQuiet] = useState(false)
   const [anchor, setAnchor] = useState<'first' | 'latest'>('first')
   const [hoveredKey, setHoveredKey] = useState<string | null>(null)
@@ -125,6 +144,35 @@ export const PulseTimeline = memo((props: PulseTimelineProps): ReactElement => {
   const windowFrom = Math.min(recordRange.from, lastRecord)
   const windowTo = Math.min(recordRange.to, lastRecord)
   const visibleItems = windowed ? laneItems.slice(windowFrom, windowTo + 1) : laneItems
+  const labelAt = useMemo(() => {
+    const map = new Map<string, {label: string; tip: string}>()
+    for (const item of laneItems) {
+      const from = props.agentOf(item.from)
+      const to = props.agentOf(item.to)
+      const label = labelOf(item, from, to, t)
+      map.set(item.key, {label, tip: recordTipText(item, label)})
+    }
+    return map
+  }, [laneItems, props.agentOf, t])
+  const hoveredFlagSet = useMemo(() => new Set(props.hoveredFlagKeys ?? []), [props.hoveredFlagKeys])
+  const hoveredItem = hoveredKey === null ? null : (laneItems.find(item => item.key === hoveredKey) ?? null)
+  const linkableKey = hoveredItem === null || (hoveredItem.kind !== 'delegation' && hoveredItem.row.kind !== 'settled') ? null : hoveredItem.key
+  const recordHovered = (key: string): boolean => hoveredKey === key || hoveredFlagSet.has(key)
+  useLayoutEffect(() => {
+    if (hoveredKey !== null && !visibleItems.some(item => item.key === hoveredKey)) {
+      setHoveredKey(null)
+      props.onHoverTask(null)
+    }
+  }, [hoveredKey, props.onHoverTask, visibleItems])
+  useLayoutEffect(() => {
+    const onHover = props.onHoverRecordKey
+    if (onHover !== undefined) {
+      onHover(linkableKey)
+      return () => {
+        onHover(null)
+      }
+    }
+  }, [linkableKey, props.onHoverRecordKey])
   const layout = useMemo(() => layoutPulse(visibleItems, visibleIds, laneItems.length, windowFrom), [visibleItems, visibleIds, laneItems.length, windowFrom])
   const laneAt = useMemo(() => new Map(layout.lanes.map(lane => [lane.id, lane])), [layout.lanes])
   const laneCount = layout.lanes.length
@@ -271,7 +319,8 @@ export const PulseTimeline = memo((props: PulseTimelineProps): ReactElement => {
     scrollToPos(el, {left: target === 'latest' ? el.scrollWidth : 0})
   }
   return (
-    <section className="lc-card lc-pulse-timeline" aria-busy={props.pending}>
+    <section className="lc-card lc-pulse-timeline" aria-busy={props.pending} {...zoneProps}>
+      {bubble}
       <div className="lc-card-title">
         <span className="lc-card-title-text">
           <IconUsersOutlineRegular size={14} />
@@ -510,23 +559,21 @@ export const PulseTimeline = memo((props: PulseTimelineProps): ReactElement => {
                         const source = laneAt.get(item.from)
                         if (source === undefined || item.from === item.to || (item.kind === 'message' && item.row.kind === 'settled')) return null
                         const from = props.agentOf(item.from)
-                        const to = props.agentOf(item.to)
+                        const text = labelAt.get(item.key)
                         const x = point.x
                         const direction = point.y >= source.center ? 1 : -1
                         const tipY = point.y - direction * 10
                         const baseY = tipY - direction * 7
-                        const label =
-                          item.kind === 'delegation'
-                            ? t('fleet.pulse.delegationLabel', {time: fmtTime(item.time), from: from.name, to: to.name})
-                            : t('fleet.pulse.eventLabel', {time: fmtTime(item.time), from: from.name, to: to.name, kind: t(`fleet.kind.${item.row.kind}`)})
                         return (
                           <g
                             key={point.key}
-                            className={`lc-pulse-arrow lc-pulse-record-${item.kind}`}
+                            className={`lc-pulse-arrow lc-pulse-record-${item.kind}${recordHovered(item.key) ? ' lc-pulse-arrow-hover' : ''}`}
                             data-edge-key={item.key}
+                            data-lc-tip={text?.tip}
+                            style={{color: from.hue}}
                             role="button"
                             tabIndex={0}
-                            aria-label={label}
+                            aria-label={text?.label}
                             onClick={() => {
                               selectItem(item)
                             }}
@@ -547,8 +594,8 @@ export const PulseTimeline = memo((props: PulseTimelineProps): ReactElement => {
                             }}
                           >
                             <line className="lc-pulse-edge-line" x1={x} y1={source.center} x2={x} y2={baseY} stroke={from.hue} vectorEffect="non-scaling-stroke" />
-                            <path d={`M ${x} ${tipY} L ${x - 5} ${baseY} L ${x + 5} ${baseY} Z`} fill={from.hue} vectorEffect="non-scaling-stroke" />
-                            <line className="lc-pulse-edge-hit" x1={x} y1={source.center} x2={x} y2={point.y} stroke="transparent" vectorEffect="non-scaling-stroke" />
+                            <path className="lc-pulse-edge-head" d={`M ${x} ${tipY} L ${x - 5} ${baseY} L ${x + 5} ${baseY} Z`} fill={from.hue} vectorEffect="non-scaling-stroke" />
+                            <line className="lc-pulse-edge-hit" x1={x} y1={source.center - direction * 7} x2={x} y2={point.y} stroke="transparent" vectorEffect="non-scaling-stroke" />
                           </g>
                         )
                       })}
@@ -559,11 +606,13 @@ export const PulseTimeline = memo((props: PulseTimelineProps): ReactElement => {
                       const item = point.item
                       const source = laneAt.get(item.from)
                       if (source === undefined || item.from === item.to || (item.kind === 'message' && item.row.kind === 'settled')) return null
+                      const fromHue = props.agentOf(item.from).hue
                       return (
                         <i
                           key={`source-${point.key}`}
-                          className={`lc-pulse-source lc-pulse-record-${item.kind}`}
-                          style={{left: point.x, top: source.center, background: props.agentOf(item.from).hue}}
+                          className={`lc-pulse-source lc-pulse-record-${item.kind}${recordHovered(item.key) ? ' lc-pulse-source-hover' : ''}`}
+                          style={{left: point.x, top: source.center, background: fromHue, '--lc-source-hue': fromHue} as CSSProperties}
+                          data-source-key={item.key}
                           aria-hidden="true"
                         />
                       )
@@ -592,24 +641,20 @@ export const PulseTimeline = memo((props: PulseTimelineProps): ReactElement => {
                         const variant = item.kind === 'message' && item.row.kind === 'settled' && item.row.summary !== undefined ? settledVariantOf(item.row.summary) : null
                         const tone = item.kind === 'delegation' ? 'done' : settledToneOf(variant)
                         const kind = item.kind === 'message' ? item.row.kind : 'delegation'
+                        const text = labelAt.get(item.key)
                         return (
                           <button
                             key={point.key}
                             type="button"
-                            className={`lc-pulse-event lc-pulse-kind-${kind} lc-pulse-tone-${tone}${point.x > layout.width * 0.65 ? ' lc-pulse-event-late' : ''}${selected ? ' lc-pulse-event-selected' : ''}`}
+                            className={`lc-pulse-event lc-pulse-kind-${kind} lc-pulse-tone-${tone}${point.x > layout.width * 0.65 ? ' lc-pulse-event-late' : ''}${selected ? ' lc-pulse-event-selected' : ''}${recordHovered(item.key) ? ' lc-pulse-event-hover' : ''}`}
                             style={{...channelStyle(from.hue, to.hue), left: point.x, top: point.y - lane.top}}
                             data-event-key={item.key}
                             data-record={item.kind}
                             data-time={item.time}
                             data-from={item.from}
                             data-to={item.to}
-                            aria-label={
-                              item.kind === 'delegation'
-                                ? t('fleet.pulse.delegationLabel', {time: fmtTime(item.time), from: from.name, to: to.name})
-                                : item.row.kind === 'settled'
-                                  ? t('fleet.pulse.settledLabel', {time: fmtTime(item.time), name: to.name})
-                                  : t('fleet.pulse.eventLabel', {time: fmtTime(item.time), from: from.name, to: to.name, kind: t(`fleet.kind.${item.row.kind}`)})
-                            }
+                            data-lc-tip={text?.tip}
+                            aria-label={text?.label}
                             aria-pressed={selected}
                             onClick={() => {
                               selectItem(item)

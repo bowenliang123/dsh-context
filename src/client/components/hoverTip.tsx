@@ -90,6 +90,17 @@ function HoverTipBubble(props: {store: TipStore}): ReactElement | null {
     }
   }, [tip, props.store])
 
+  useEffect(() => {
+    if (tip === null || typeof MutationObserver !== 'function') return
+    const observer = new MutationObserver(() => {
+      if (!tip.anchor.isConnected) props.store.hide()
+    })
+    observer.observe(document.body, {childList: true, subtree: true})
+    return () => {
+      observer.disconnect()
+    }
+  }, [tip, props.store])
+
   useLayoutEffect(() => {
     if (tip === null || measured?.signature === tip.signature) return
     const el = bubbleRef.current

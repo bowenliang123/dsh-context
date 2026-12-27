@@ -1,4 +1,15 @@
-import {useEffect, useId, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactElement} from 'react'
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
+  type ReactElement,
+} from 'react'
 import {LEAD_HUE} from '../agentTree'
 import type {CommsAgent} from '../commsModel'
 import type {CommsRow, FleetDelegationRow} from '../fleetDetail'
@@ -43,9 +54,11 @@ export interface PulseIncrementProps {
   hoveredAgent: string | null
   selectedEventKey: string | null
   selectedDelegationKey: string | null
+  hoveredRecordKey?: string | null
   t: Translate
   onSelectAgent: (id: string) => void
   onHoverAgent: (id: string | null) => void
+  onHoverFlagEvents?: (keys: readonly string[] | null) => void
   onPickTeamEvent: (event: PulseIncrementFlagEvent) => void
   onClearTeamEvent: () => void
   clearPinVersion?: number
@@ -186,6 +199,8 @@ function IncrementBody(props: PulseIncrementProps & {model: PulseIncrementModel}
   const [focusFlag, setFocusFlag] = useState<{bucket: number; el: HTMLButtonElement} | null>(null)
   const [hoverWave, setHoverWave] = useState<string | null>(null)
   const [focusWave, setFocusWave] = useState<string | null>(null)
+  const shownFlagState = hoverFlag ?? focusFlag
+  const shownFlagBucket = shownFlagState?.bucket ?? null
   const n = model.bucketCount
   const currentGradientId = `lc-inc-current-${useId().replaceAll(':', '')}`
   const flagTipId = `lc-flagtip-${useId().replaceAll(':', '')}`
@@ -207,6 +222,15 @@ function IncrementBody(props: PulseIncrementProps & {model: PulseIncrementModel}
     if (hoverFlag !== null && (!hoverFlag.el.isConnected || !model.flags.some(flag => flag.bucket === hoverFlag.bucket))) setHoverFlag(null)
     if (focusFlag !== null && (!focusFlag.el.isConnected || !model.flags.some(flag => flag.bucket === focusFlag.bucket))) setFocusFlag(null)
   }, [model.flags, hoverFlag, focusFlag])
+  useLayoutEffect(() => {
+    const onHover = props.onHoverFlagEvents
+    if (onHover !== undefined) {
+      onHover(shownFlagBucket === null ? null : (model.flags.find(flag => flag.bucket === shownFlagBucket)?.events.map(event => event.key) ?? null))
+      return () => {
+        onHover(null)
+      }
+    }
+  }, [model.flags, props.onHoverFlagEvents, shownFlagBucket])
   const views = useMemo(() => {
     const infoOf = (id: string): CommsAgent | undefined => agents.get(id)
     const currentInfo = infoOf(currentId)
@@ -306,10 +330,18 @@ function IncrementBody(props: PulseIncrementProps & {model: PulseIncrementModel}
   )
   const activeEvent = activeInfo !== null && effectiveMinute === activeInfo.flag.bucket ? activeInfo.event : null
   const activeLabel = activeEvent === null ? '' : `${activeEvent.name} · ${flagEventShortLabel(activeEvent, t)}`
+  const linkedFlagInfo = useMemo(() => {
+    const key = props.hoveredRecordKey
+    if (key === null || key === undefined) return null
+    for (const flag of flagViews) {
+      const matched = flag.events.find(event => event.key === key)
+      if (matched !== undefined) return {bucket: flag.bucket, kind: matched.kind}
+    }
+    return null
+  }, [flagViews, props.hoveredRecordKey])
   const flagTitleOf = (flag: FlagView): string =>
     `${model.bucketLabels[flag.bucket]} · ${flag.kinds.map(item => `${t(FLAG_TIP_KIND_LABELS[item.kind])}${item.count > 1 ? ` ×${item.count}` : ''}`).join(' · ')}`
 
-  const shownFlagState = hoverFlag ?? focusFlag
   const shownFlagView = shownFlagState === null ? null : (flagViews.find(item => item.bucket === shownFlagState.bucket) ?? null)
   const flagTipTarget = shownFlagState !== null && shownFlagView !== null ? {anchor: shownFlagState.el, flag: shownFlagView} : null
   const selectedIndexOf = (flag: FlagView): number => flag.events.findIndex(event => flagEventSelectedOf(event, props.selectedEventKey, props.selectedDelegationKey))
@@ -372,9 +404,10 @@ function IncrementBody(props: PulseIncrementProps & {model: PulseIncrementModel}
   }
   const highlightedBucket = flagTipTarget?.flag.bucket ?? hover
   const flagClassOf = (flag: FlagView, activeFlag: boolean): string => {
+    const linked = linkedFlagInfo?.bucket === flag.bucket
     const isHover = highlightedBucket === flag.bucket
-    const isDim = !isHover && !activeFlag && flagDim(flag)
-    return `lc-inc-flag${isHover ? ' is-hover' : ''}${activeFlag ? ' is-active' : ''}${isDim ? ' is-dim' : ''}`
+    const isDim = linkedFlagInfo !== null ? !linked : !isHover && !activeFlag && flagDim(flag)
+    return `lc-inc-flag${isHover ? ' is-hover' : ''}${activeFlag ? ' is-active' : ''}${linked ? ' is-linked' : ''}${isDim ? ' is-dim' : ''}`
   }
   const gridOf = (max: number): ReactElement => (
     <>
@@ -539,6 +572,7 @@ function IncrementBody(props: PulseIncrementProps & {model: PulseIncrementModel}
               {flagViews.map(flag => {
                 const activeFlag = activeInfo?.flag.bucket === flag.bucket
                 const poleHue = activeFlag ? agentOf(activeInfo.event.fromId).hue : flag.kinds[0].fromHue
+                const linkedKind = linkedFlagInfo?.bucket === flag.bucket ? linkedFlagInfo.kind : null
                 return (
                   <div key={flag.bucket} className={flagClassOf(flag, activeFlag)} style={{left: `${((flag.bucket + 0.5) / n) * 100}%`, ['--lc-inc-flag' as string]: poleHue}}>
                     <button
@@ -569,7 +603,7 @@ function IncrementBody(props: PulseIncrementProps & {model: PulseIncrementModel}
                         {flag.kinds.map(item => (
                           <span
                             key={item.kind}
-                            className={`lc-inc-flag-glyph is-${item.kind}${item.tone !== null ? ` is-tone-${item.tone}` : ''}`}
+                            className={`lc-inc-flag-glyph is-${item.kind}${item.tone !== null ? ` is-tone-${item.tone}` : ''}${linkedKind === item.kind ? ' is-linked' : ''}`}
                             style={channelStyle(item.fromHue, item.toHue)}
                             aria-hidden="true"
                           >
