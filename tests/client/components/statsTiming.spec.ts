@@ -87,7 +87,7 @@ describe('statsTiming', () => {
       await zh.unmount()
     })
 
-    test('linked hover highlights cross-card without strip tips or center changes; non-pop cards skip pop styling', async () => {
+    test('linked hover highlights cross-card without strip tips or center changes', async () => {
       const linked = await mount(h(StatsTiming, {timing: TIMING, spans: SPANS, linkKey: 'reasoning'}))
       const card = query(linked.container, '.lc-stat-pop')
       assert.equal(card.getAttribute('data-link'), '1')
@@ -96,12 +96,6 @@ describe('statsTiming', () => {
       assert.ok(queryAll(card, '.lc-tstrip-seg-on').length > 0)
       assert.ok(!query(card, '.lc-bar-tip').className.includes('lc-bar-tip-on'))
       await linked.unmount()
-
-      const idle = await mount(h(StatsTiming, {timing: TIMING, spans: SPANS, linkKey: 'reasoning', popHover: false}))
-      assert.equal(idle.container.querySelector('.lc-stat-pop'), null)
-      assert.equal(query(idle.container, '.lc-card').getAttribute('data-link'), null)
-      assert.ok(!query(idle.container, '.lc-bar-tip').className.includes('lc-bar-tip-on'))
-      await idle.unmount()
 
       const row = await mount(h(StatsTiming, {timing: TIMING, spans: SPANS}))
       await hover(queryAll(row.container, '.lc-sl-row')[0])

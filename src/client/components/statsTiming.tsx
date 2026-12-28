@@ -40,7 +40,6 @@ export interface StatsTimingProps {
   reserve?: boolean
   linkKey?: string | null
   onLink?: (key: string | null) => void
-  popHover?: boolean
 }
 
 export function makeStatsTiming(kit: ViewKit, Donut: (props: DonutProps) => ReactElement): (props: StatsTimingProps) => ReactElement {
@@ -49,7 +48,6 @@ export function makeStatsTiming(kit: ViewKit, Donut: (props: DonutProps) => Reac
   return function StatsTiming(props: StatsTimingProps): ReactElement {
     const {activeKey, onHoverKey, onPointerHover} = useStatsCardHover(props.linkKey, props.onLink)
     const hasTiming = props.timing !== null
-    const pop = props.popHover !== false
     const linked = props.linkKey !== null && props.linkKey !== undefined
     const timing = props.timing ?? ZERO_TIMING
     const wall = Number.isFinite(timing.wallMs) && timing.wallMs > 0 ? timing.wallMs : 0
@@ -118,7 +116,7 @@ export function makeStatsTiming(kit: ViewKit, Donut: (props: DonutProps) => Reac
       ...(tip !== undefined ? {tip} : {}),
     }))
     return (
-      <div className={`lc-card lc-col-donut lc-timing-card${pop ? ' lc-stat-pop' : ''} flex-1 min-w-[min(360px,100%)]`} data-link={pop && linked ? '1' : undefined}>
+      <div className="lc-card lc-col-donut lc-timing-card lc-stat-pop flex-1 min-w-[min(360px,100%)]" data-link={linked ? '1' : undefined}>
         <div className="lc-card-title">
           <span className="lc-card-title-text">
             <IconClock size={14} />

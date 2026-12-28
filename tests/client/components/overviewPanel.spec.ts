@@ -159,7 +159,10 @@ describe('OverviewPanel', () => {
     assertElementText(statsCards[0], '.lc-donut-center b', '1.8k', 'the hosted token parts total rides the donut')
     for (const seg of queryAll<SVGCircleElement>(statsCards[0], 'circle.lc-donut-seg')) assertThemeColor(seg.style.stroke)
     assertElementText(statsCards[1], '.lc-donut-center b', '3m0s', 'the band and the card share one active-time figure')
-    assert.ok(!statsCards[1].classList.contains('lc-stat-pop'), 'the overview timing card opts out of session pop hover')
+    for (const card of statsCards) {
+      assert.ok(card.classList.contains('lc-stat-pop'), 'both overview stats cards opt into pop hover')
+      assert.equal(card.getAttribute('data-link'), null)
+    }
     assertTextIncludesAll(text(statsCards[1]), ['14 runs', 'LLM Gen'])
     assert.ok(queryAll(m.container, 'button.lc-heat-cell').length >= 2)
     assertElementCount(m.container, '.lc-ov-first > *', 3, 'the KPI band, heatmap, and usage chart share the first row')

@@ -1,22 +1,32 @@
-import {useState, type ReactElement} from 'react'
+import {type ReactElement} from 'react'
 import type {TokenPartTotal} from '../overview'
 import {IconDatabase} from '../primitives'
 import type {ViewKit} from '../viewkit'
 import type {DonutProps} from './donut'
 import {SkeletonRows} from './skeleton'
 import {SliceList} from './sliceList'
+import {useStatsCardHover} from './statsLink'
 import {tokenRowsOf} from './tokenRows'
 
-export function makeOverviewTokens(kit: ViewKit, Donut: (props: DonutProps) => ReactElement): (props: {tokens: {parts: TokenPartTotal[]; total: number} | null; pending?: boolean}) => ReactElement {
+export interface OverviewTokensProps {
+  tokens: {parts: TokenPartTotal[]; total: number} | null
+  pending?: boolean
+  linkKey?: string | null
+  onLink?: (key: string | null) => void
+}
+
+export function makeOverviewTokens(kit: ViewKit, Donut: (props: DonutProps) => ReactElement): (props: OverviewTokensProps) => ReactElement {
   const {t, fmt} = kit
-  return function OverviewTokens(props: {tokens: {parts: TokenPartTotal[]; total: number} | null; pending?: boolean}): ReactElement {
-    const [hoverKey, setHoverKey] = useState<string | null>(null)
+  return function OverviewTokens(props: OverviewTokensProps): ReactElement {
+    const {linkKey, onLink} = props
+    const linked = linkKey !== null && linkKey !== undefined
+    const {activeKey, onHoverKey, onPointerHover} = useStatsCardHover(linkKey, onLink)
     const tokens = props.tokens
     const total = tokens?.total ?? 0
     const shown = tokens !== null && total > 0 ? tokens.parts.filter(p => p.value > 0) : []
     const rows = tokenRowsOf(kit, shown, total)
     return (
-      <div className="lc-card lc-col-donut flex-1 min-w-[min(360px,100%)]">
+      <div className="lc-card lc-col-donut lc-stat-pop flex-1 min-w-[min(360px,100%)]" data-link={linked ? '1' : undefined}>
         <div className="lc-card-title">
           <span className="lc-card-title-text">
             <IconDatabase size={14} />
@@ -39,10 +49,10 @@ export function makeOverviewTokens(kit: ViewKit, Donut: (props: DonutProps) => R
               size={96}
               centerTop={fmt(total)}
               centerSub={t('tokens.total')}
-              hoverKey={hoverKey}
-              onHoverKey={setHoverKey}
+              hoverKey={activeKey}
+              onHoverKey={onPointerHover}
             />
-            <SliceList rows={rows} hoverKey={hoverKey} onHoverKey={setHoverKey} />
+            <SliceList rows={rows} hoverKey={activeKey} onHoverKey={onHoverKey} onPointerHover={onPointerHover} />
           </div>
         )}
       </div>
