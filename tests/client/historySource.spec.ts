@@ -5,11 +5,10 @@ import {describe, test, vi} from 'vitest'
 import {historyOf} from '../../src/client/timelineSource'
 import type {ContextEventRecord, RequestRecord} from '../../src/shared/types'
 import {head, storeOf, T0} from './helpers/factsFixtures'
-import {historyPagesOf, historyStoreOf, injectEvent, pageOf, request} from './helpers/historyFixtures'
-import {until} from './helpers/kit'
+import {advanceUntil, historyPagesOf, historyStoreOf, injectEvent, pageOf, request, untilCondition} from './helpers/historyFixtures'
 
 describe('history pages', () => {
-  test('decodes valid pages and rejects unusable metadata', () => {
+  test.concurrent('decodes valid pages and rejects unusable metadata', () => {
     const empty = historyOf({rev: 1, live: false, part: 'requests', rows: [], first: 0, last: -1, total: 0, atStart: true, atEnd: true})
     assert.equal(empty?.last, -1)
     assert.equal(historyOf(null), null)
@@ -20,7 +19,7 @@ describe('history pages', () => {
     assert.equal(indexed?.beforeIndex, 2)
   })
 
-  test('loads every request and event page into the detail payload and appends a tail refresh', async () => {
+  test.concurrent('loads every request and event page into the detail payload and appends a tail refresh', async () => {
     const event = (seq: number): ContextEventRecord => injectEvent(seq, {time: T0 + seq})
     const page = <T>(rows: T[], first: number, total: number, atStart: boolean, beforeSeq: number | undefined, revision: number) => ({
       rev: revision,
@@ -51,9 +50,9 @@ describe('history pages', () => {
     )
     store.subscribe(() => {})
     store.request(1)
-    await until(() => store.getSnapshot().detail !== null, 'the core payload never landed')
+    await untilCondition(() => store.getSnapshot().detail !== null, 'the core payload never landed')
     store.ensureHistory()
-    await until(() => store.getSnapshot().detail?.requests.length === 4, 'the full requests never landed')
+    await untilCondition(() => store.getSnapshot().detail?.requests.length === 4, 'the full requests never landed')
     assert.deepEqual(
       store.getSnapshot().detail?.requests.map(row => row.seq),
       [1, 2, 3, 4],
@@ -70,9 +69,9 @@ describe('history pages', () => {
 
     rev = 2
     store.request(2)
-    await until(() => store.getSnapshot().detail?.rev === 2, 'the next revision never landed')
+    await untilCondition(() => store.getSnapshot().detail?.rev === 2, 'the next revision never landed')
     store.ensureHistory()
-    await until(() => store.getSnapshot().detail?.requests.length === 5, 'the tail refresh never merged')
+    await untilCondition(() => store.getSnapshot().detail?.requests.length === 5, 'the tail refresh never merged')
     assert.deepEqual(
       store.getSnapshot().detail?.requests.map(row => row.seq),
       [1, 2, 3, 4, 5],
@@ -80,7 +79,7 @@ describe('history pages', () => {
     store.release()
   })
 
-  test('keeps loaded history against a late events part refetch', async () => {
+  test.concurrent('keeps loaded history against a late events part refetch', async () => {
     let partCalls = 0
     const store = historyStoreOf(historyPagesOf({requests: [request(1)], events: [injectEvent(1)]}), {
       part: async () => {
@@ -90,22 +89,22 @@ describe('history pages', () => {
     })
     store.subscribe(() => {})
     store.request(1)
-    await until(() => store.getSnapshot().detail !== null, 'the core payload never landed')
+    await untilCondition(() => store.getSnapshot().detail !== null, 'the core payload never landed')
     store.ensureHistory()
-    await until(() => store.getSnapshot().detail?.events.length === 1, 'the full history never landed')
+    await untilCondition(() => store.getSnapshot().detail?.events.length === 1, 'the full history never landed')
     store.ensurePart('events')
     store.ensurePart('requests')
     assert.equal(partCalls, 0)
     store.release()
   })
 
-  test('a history failure leaves the tail payload in place', async () => {
+  test.concurrent('a history failure leaves the tail payload in place', async () => {
     const store = historyStoreOf(async () => {
       throw new Error('offline')
     })
     store.subscribe(() => {})
     store.request(1)
-    await until(() => store.getSnapshot().detail !== null, 'the core payload never landed')
+    await untilCondition(() => store.getSnapshot().detail !== null, 'the core payload never landed')
     store.ensureHistory()
     await new Promise(resolve => setTimeout(resolve, 5))
     assert.deepEqual(
@@ -115,12 +114,12 @@ describe('history pages', () => {
     store.release()
   })
 
-  test('a null request or event page leaves the tail untouched', async () => {
+  test.concurrent('a null request or event page leaves the tail untouched', async () => {
     for (const nullPart of ['requests', 'events'] as const) {
       const store = historyStoreOf(historyPagesOf({requests: () => (nullPart === 'requests' ? null : [request(1)]), events: () => (nullPart === 'events' ? null : [injectEvent(1)])}))
       store.subscribe(() => {})
       store.request(1)
-      await until(() => store.getSnapshot().detail !== null, 'the core payload never landed')
+      await untilCondition(() => store.getSnapshot().detail !== null, 'the core payload never landed')
       store.ensureHistory()
       await new Promise(resolve => setTimeout(resolve, 5))
       assert.deepEqual(
@@ -131,7 +130,7 @@ describe('history pages', () => {
     }
   })
 
-  test('a revision advancing during the event load restarts the history fetch', async () => {
+  test.concurrent('a revision advancing during the event load restarts the history fetch', async () => {
     let rev = 1
     let triggered = false
     const holder: {store: ReturnType<typeof historyStoreOf> | null} = {store: null}
@@ -163,19 +162,19 @@ describe('history pages', () => {
     holder.store = store
     store.subscribe(() => {})
     store.request(1)
-    await until(() => store.getSnapshot().detail !== null, 'the core payload never landed')
+    await untilCondition(() => store.getSnapshot().detail !== null, 'the core payload never landed')
     store.ensureHistory()
-    await until(() => store.getSnapshot().detail?.rev === 2, 'the retry never landed')
-    await until(() => store.getSnapshot().detail?.events.some(row => row.seq === 2) === true, 'the restarted history never landed')
+    await untilCondition(() => store.getSnapshot().detail?.rev === 2, 'the retry never landed')
+    await untilCondition(() => store.getSnapshot().detail?.events.some(row => row.seq === 2) === true, 'the restarted history never landed')
     store.release()
   })
 
-  test('ensureHistory is inert without history, before detail, while loading and once ready', async () => {
+  test.concurrent('ensureHistory is inert without history, before detail, while loading and once ready', async () => {
     const noHistory = storeOf(async () => ({rev: 1, live: true, parts: {head: head(1), series: [request(1)]}}))
     noHistory.ensureHistory()
     noHistory.subscribe(() => {})
     noHistory.request(1)
-    await until(() => noHistory.getSnapshot().detail !== null, 'the core payload never landed')
+    await untilCondition(() => noHistory.getSnapshot().detail !== null, 'the core payload never landed')
     noHistory.ensureHistory()
     noHistory.release()
 
@@ -190,16 +189,16 @@ describe('history pages', () => {
     store.ensureHistory()
     store.subscribe(() => {})
     store.request(1)
-    await until(() => store.getSnapshot().detail !== null, 'the core payload never landed')
+    await untilCondition(() => store.getSnapshot().detail !== null, 'the core payload never landed')
     store.ensureHistory()
     store.ensureHistory()
     resolvePage?.(undefined)
-    await until(() => store.getSnapshot().detail?.events.length === 1, 'the full history never landed')
+    await untilCondition(() => store.getSnapshot().detail?.events.length === 1, 'the full history never landed')
     store.ensureHistory()
     store.release()
   })
 
-  test('a failed tail refresh keeps the loaded full history', async () => {
+  test.concurrent('a failed tail refresh keeps the loaded full history', async () => {
     let rev = 1
     const store = historyStoreOf(
       historyPagesOf({requests: (_current: number) => [request(1)], events: (current: number) => (current === 2 ? null : [injectEvent(1)])}, () => rev),
@@ -207,19 +206,19 @@ describe('history pages', () => {
     )
     store.subscribe(() => {})
     store.request(1)
-    await until(() => store.getSnapshot().detail !== null, 'the core payload never landed')
+    await untilCondition(() => store.getSnapshot().detail !== null, 'the core payload never landed')
     store.ensureHistory()
-    await until(() => store.getSnapshot().detail?.events.length === 1, 'the full history never landed')
+    await untilCondition(() => store.getSnapshot().detail?.events.length === 1, 'the full history never landed')
     rev = 2
     store.request(2)
-    await until(() => store.getSnapshot().detail?.rev === 2, 'the next revision never landed')
+    await untilCondition(() => store.getSnapshot().detail?.rev === 2, 'the next revision never landed')
     store.ensureHistory()
     await new Promise(resolve => setTimeout(resolve, 5))
     assert.equal(store.getSnapshot().detail?.requests.length, 1)
     store.release()
   })
 
-  test('merges a first page into an empty history and keeps the fast append path', async () => {
+  test.concurrent('merges a first page into an empty history and keeps the fast append path', async () => {
     let rev = 1
     const store = historyStoreOf(
       historyPagesOf(
@@ -230,13 +229,13 @@ describe('history pages', () => {
     )
     store.subscribe(() => {})
     store.request(1)
-    await until(() => store.getSnapshot().detail !== null, 'the core payload never landed')
+    await untilCondition(() => store.getSnapshot().detail !== null, 'the core payload never landed')
     store.ensureHistory()
     await new Promise(resolve => setTimeout(resolve, 5))
     assert.equal(store.getSnapshot().detail?.requests.length, 0)
     rev = 2
     store.request(2)
-    await until(() => store.getSnapshot().detail?.rev === 2, 'the next revision never landed')
+    await untilCondition(() => store.getSnapshot().detail?.rev === 2, 'the next revision never landed')
     store.ensureHistory()
     await new Promise(resolve => setTimeout(resolve, 5))
     assert.deepEqual(
@@ -249,7 +248,7 @@ describe('history pages', () => {
     )
     rev = 3
     store.request(3)
-    await until(() => store.getSnapshot().detail?.rev === 3, 'the empty refresh never landed')
+    await untilCondition(() => store.getSnapshot().detail?.rev === 3, 'the empty refresh never landed')
     store.ensureHistory()
     await new Promise(resolve => setTimeout(resolve, 5))
     assert.deepEqual(
@@ -259,7 +258,7 @@ describe('history pages', () => {
     store.release()
   })
 
-  test('a tail refresh released mid-flight leaves no half-merged history', async () => {
+  test.concurrent('a tail refresh released mid-flight leaves no half-merged history', async () => {
     let rev = 1
     const store = historyStoreOf(
       async part => {
@@ -270,19 +269,19 @@ describe('history pages', () => {
     )
     store.subscribe(() => {})
     store.request(1)
-    await until(() => store.getSnapshot().detail !== null, 'the core payload never landed')
+    await untilCondition(() => store.getSnapshot().detail !== null, 'the core payload never landed')
     store.ensureHistory()
-    await until(() => store.getSnapshot().detail?.events.length === 1, 'the full history never landed')
+    await untilCondition(() => store.getSnapshot().detail?.events.length === 1, 'the full history never landed')
     rev = 2
     store.request(2)
-    await until(() => store.getSnapshot().detail?.rev === 2, 'the next revision never landed')
+    await untilCondition(() => store.getSnapshot().detail?.rev === 2, 'the next revision never landed')
     store.ensureHistory()
     store.release()
     await new Promise(resolve => setTimeout(resolve, 10))
     assert.equal(store.getSnapshot().detail, null)
   })
 
-  test('a refresh keeps same-seq events distinct', async () => {
+  test.concurrent('a refresh keeps same-seq events distinct', async () => {
     let rev = 1
     let eventCalls = 0
     const events: ContextEventRecord[] = [
@@ -298,14 +297,14 @@ describe('history pages', () => {
     )
     store.subscribe(() => {})
     store.request(1)
-    await until(() => store.getSnapshot().detail !== null, 'the core payload never landed')
+    await untilCondition(() => store.getSnapshot().detail !== null, 'the core payload never landed')
     store.ensureHistory()
-    await until(() => store.getSnapshot().detail?.events.length === 2, 'the full history never landed')
+    await untilCondition(() => store.getSnapshot().detail?.events.length === 2, 'the full history never landed')
     rev = 2
     store.request(2)
-    await until(() => store.getSnapshot().detail?.rev === 2, 'the next revision never landed')
+    await untilCondition(() => store.getSnapshot().detail?.rev === 2, 'the next revision never landed')
     store.ensureHistory()
-    await until(() => eventCalls >= 2, 'the tail refresh never ran')
+    await untilCondition(() => eventCalls >= 2, 'the tail refresh never ran')
     assert.deepEqual(
       store.getSnapshot().detail?.events.map(row => row.kind),
       ['todo-add', 'todo-done'],
@@ -313,7 +312,7 @@ describe('history pages', () => {
     store.release()
   })
 
-  test('a tail refresh closes a gap larger than one page', async () => {
+  test.concurrent('a tail refresh closes a gap larger than one page', async () => {
     const all = Array.from({length: 2_505}, (_, index) => request(index + 1))
     let rev = 1
     let requestCalls = 0
@@ -335,20 +334,20 @@ describe('history pages', () => {
     )
     store.subscribe(() => {})
     store.request(1)
-    await until(() => store.getSnapshot().detail !== null, 'the core payload never landed')
+    await untilCondition(() => store.getSnapshot().detail !== null, 'the core payload never landed')
     store.ensureHistory()
-    await until(() => store.getSnapshot().detail?.requests.length === 2, 'the short history never landed')
+    await untilCondition(() => store.getSnapshot().detail?.requests.length === 2, 'the short history never landed')
     rev = 2
     store.request(2)
-    await until(() => store.getSnapshot().detail?.rev === 2, 'the next revision never landed')
+    await untilCondition(() => store.getSnapshot().detail?.rev === 2, 'the next revision never landed')
     store.ensureHistory()
-    await until(() => store.getSnapshot().detail?.requests.length === 2_505, 'the gap never closed')
+    await untilCondition(() => store.getSnapshot().detail?.requests.length === 2_505, 'the gap never closed')
     assert.equal(store.getSnapshot().detail?.requests.at(-1)?.seq, 2_505)
     assert.ok(requestCalls >= 4)
     store.release()
   })
 
-  test('parking during the core load leaves it retriable', async () => {
+  test.concurrent('parking during the core load leaves it retriable', async () => {
     for (const cancelPart of ['requests', 'events'] as const) {
       let releasePage: (() => void) | undefined
       const gate = new Promise<void>(resolve => {
@@ -362,20 +361,20 @@ describe('history pages', () => {
       })
       const off = store.subscribe(() => {})
       store.request(1)
-      await until(() => store.getSnapshot().detail !== null, 'the core payload never landed')
+      await untilCondition(() => store.getSnapshot().detail !== null, 'the core payload never landed')
       store.ensureHistory()
-      await until(() => calls === (cancelPart === 'requests' ? 1 : 2), 'the cancelling page never started')
+      await untilCondition(() => calls === (cancelPart === 'requests' ? 1 : 2), 'the cancelling page never started')
       off()
       releasePage?.()
       await new Promise(resolve => setTimeout(resolve, 10))
       assert.equal(store.getSnapshot().detail?.events.length, 0)
       store.subscribe(() => {})
-      await until(() => store.getSnapshot().detail?.events.length === 1, 'the core history never resumed')
+      await untilCondition(() => store.getSnapshot().detail?.events.length === 1, 'the core history never resumed')
       store.release()
     }
   })
 
-  test('a stalled cursor fails the walk instead of looping', async () => {
+  test.concurrent('a stalled cursor fails the walk instead of looping', async () => {
     let calls = 0
     const store = historyStoreOf(async part => {
       calls++
@@ -383,15 +382,15 @@ describe('history pages', () => {
     })
     store.subscribe(() => {})
     store.request(1)
-    await until(() => store.getSnapshot().detail !== null, 'the core payload never landed')
+    await untilCondition(() => store.getSnapshot().detail !== null, 'the core payload never landed')
     store.ensureHistory()
-    await until(() => calls >= 2, 'the stalled cursor was not followed')
+    await untilCondition(() => calls >= 2, 'the stalled cursor was not followed')
     await new Promise(resolve => setTimeout(resolve, 10))
     assert.equal(store.getSnapshot().detail?.requests.length, 1)
     store.release()
   })
 
-  test('a stalled refresh cursor keeps the loaded history', async () => {
+  test.concurrent('a stalled refresh cursor keeps the loaded history', async () => {
     let rev = 1
     let calls = 0
     const store = historyStoreOf(
@@ -414,38 +413,43 @@ describe('history pages', () => {
     )
     store.subscribe(() => {})
     store.request(1)
-    await until(() => store.getSnapshot().detail !== null, 'the core payload never landed')
+    await untilCondition(() => store.getSnapshot().detail !== null, 'the core payload never landed')
     store.ensureHistory()
-    await until(() => store.getSnapshot().detail?.events.length === 1, 'the full history never landed')
+    await untilCondition(() => store.getSnapshot().detail?.events.length === 1, 'the full history never landed')
     rev = 2
     store.request(2)
-    await until(() => store.getSnapshot().detail?.rev === 2, 'the next revision never landed')
+    await untilCondition(() => store.getSnapshot().detail?.rev === 2, 'the next revision never landed')
     const before = calls
     store.ensureHistory()
-    await until(() => calls >= before + 2, 'the stalled refresh never ran')
+    await untilCondition(() => calls >= before + 2, 'the stalled refresh never ran')
     await new Promise(resolve => setTimeout(resolve, 10))
     assert.equal(store.getSnapshot().detail?.events.length, 1)
     store.release()
   })
 
   test('a null page retries automatically and then lands', async () => {
-    const calls = new Map<string, number>()
-    const store = historyStoreOf(async part => {
-      const count = (calls.get(part) ?? 0) + 1
-      calls.set(part, count)
-      if (count === 1) return null
-      return pageOf(part, part === 'requests' ? [request(1)] : [injectEvent(1)])
-    })
-    store.subscribe(() => {})
-    store.request(1)
-    await until(() => store.getSnapshot().detail !== null, 'the core payload never landed')
-    store.ensureHistory()
-    await until(() => store.getSnapshot().detail?.events.length === 1, 'the retry never landed', 2_000)
-    assert.equal(store.getSnapshot().detail?.requests.length, 1)
-    store.release()
+    vi.useFakeTimers()
+    try {
+      const calls = new Map<string, number>()
+      const store = historyStoreOf(async part => {
+        const count = (calls.get(part) ?? 0) + 1
+        calls.set(part, count)
+        if (count === 1) return null
+        return pageOf(part, part === 'requests' ? [request(1)] : [injectEvent(1)])
+      })
+      store.subscribe(() => {})
+      store.request(1)
+      await advanceUntil(() => store.getSnapshot().detail !== null, 'the core payload never landed')
+      store.ensureHistory()
+      await advanceUntil(() => store.getSnapshot().detail?.events.length === 1, 'the retry never landed')
+      assert.equal(store.getSnapshot().detail?.requests.length, 1)
+      store.release()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
-  test('a refresh restarts when the revision advances mid-flight', async () => {
+  test.concurrent('a refresh restarts when the revision advances mid-flight', async () => {
     let rev = 1
     let blocked = false
     let releaseRefresh: (() => void) | undefined
@@ -465,25 +469,25 @@ describe('history pages', () => {
     )
     store.subscribe(() => {})
     store.request(1)
-    await until(() => store.getSnapshot().detail !== null, 'the core payload never landed')
+    await untilCondition(() => store.getSnapshot().detail !== null, 'the core payload never landed')
     store.ensureHistory()
-    await until(() => store.getSnapshot().detail?.events.length === 1, 'the full history never landed')
+    await untilCondition(() => store.getSnapshot().detail?.events.length === 1, 'the full history never landed')
     rev = 2
     store.request(2)
-    await until(() => store.getSnapshot().detail?.rev === 2, 'the next revision never landed')
+    await untilCondition(() => store.getSnapshot().detail?.rev === 2, 'the next revision never landed')
     store.ensureHistory()
-    await until(() => blocked, 'the refresh never blocked')
+    await untilCondition(() => blocked, 'the refresh never blocked')
     rev = 3
     store.request(3)
-    await until(() => store.getSnapshot().detail?.rev === 3, 'the newer revision never landed')
+    await untilCondition(() => store.getSnapshot().detail?.rev === 3, 'the newer revision never landed')
     releaseRefresh?.()
-    await until(() => store.getSnapshot().detail?.events.length === 1, 'the restarted refresh never landed')
+    await untilCondition(() => store.getSnapshot().detail?.events.length === 1, 'the restarted refresh never landed')
     await new Promise(resolve => setTimeout(resolve, 10))
     assert.equal(store.getSnapshot().detail?.events.length, 1)
     store.release()
   })
 
-  test('a part landing after full history cannot overwrite it', async () => {
+  test.concurrent('a part landing after full history cannot overwrite it', async () => {
     let releasePart: (() => void) | undefined
     const partGate = new Promise<void>(resolve => {
       releasePart = resolve
@@ -498,12 +502,12 @@ describe('history pages', () => {
     })
     store.subscribe(() => {})
     store.request(1)
-    await until(() => store.getSnapshot().detail !== null, 'the core payload never landed')
+    await untilCondition(() => store.getSnapshot().detail !== null, 'the core payload never landed')
     store.ensurePart('events')
     store.ensurePart('requests')
-    await until(() => partCalls === 2, 'the part requests never started')
+    await untilCondition(() => partCalls === 2, 'the part requests never started')
     store.ensureHistory()
-    await until(() => store.getSnapshot().detail?.events.length === 2, 'the full history never landed')
+    await untilCondition(() => store.getSnapshot().detail?.events.length === 2, 'the full history never landed')
     releasePart?.()
     await new Promise(resolve => setTimeout(resolve, 10))
     assert.deepEqual(
@@ -513,7 +517,7 @@ describe('history pages', () => {
     store.release()
   })
 
-  test('releasing during an initial page read cancels either part without a failure', async () => {
+  test.concurrent('releasing during an initial page read cancels either part without a failure', async () => {
     for (const cancelPart of ['requests', 'events'] as const) {
       let releasePage: (() => void) | undefined
       const gate = new Promise<void>(resolve => {
@@ -530,9 +534,9 @@ describe('history pages', () => {
       })
       store.subscribe(() => {})
       store.request(1)
-      await until(() => store.getSnapshot().detail !== null, 'the core payload never landed')
+      await untilCondition(() => store.getSnapshot().detail !== null, 'the core payload never landed')
       store.ensureHistory()
-      await until(() => calls === (cancelPart === 'requests' ? 1 : 2), 'the cancelling page never started')
+      await untilCondition(() => calls === (cancelPart === 'requests' ? 1 : 2), 'the cancelling page never started')
       store.release()
       releasePage?.()
       await new Promise(resolve => setTimeout(resolve, 10))
@@ -540,7 +544,7 @@ describe('history pages', () => {
     }
   })
 
-  test('a throwing refresh keeps the loaded history and retries', async () => {
+  test.concurrent('a throwing refresh keeps the loaded history and retries', async () => {
     let rev = 1
     let failing = false
     let eventCalls = 0
@@ -554,13 +558,13 @@ describe('history pages', () => {
     )
     store.subscribe(() => {})
     store.request(1)
-    await until(() => store.getSnapshot().detail !== null, 'the core payload never landed')
+    await untilCondition(() => store.getSnapshot().detail !== null, 'the core payload never landed')
     store.ensureHistory()
-    await until(() => store.getSnapshot().detail?.events.length === 1, 'the full history never landed')
+    await untilCondition(() => store.getSnapshot().detail?.events.length === 1, 'the full history never landed')
     rev = 2
     failing = true
     store.request(2)
-    await until(() => store.getSnapshot().detail?.rev === 2, 'the next revision never landed')
+    await untilCondition(() => store.getSnapshot().detail?.rev === 2, 'the next revision never landed')
     store.ensureHistory()
     await new Promise(resolve => setTimeout(resolve, 10))
     assert.equal(store.getSnapshot().detail?.events.length, 1)
@@ -568,7 +572,7 @@ describe('history pages', () => {
     store.release()
   })
 
-  test('a failing refresh after release schedules nothing', async () => {
+  test.concurrent('a failing refresh after release schedules nothing', async () => {
     let rev = 1
     let releaseRefresh: (() => void) | undefined
     const gate = new Promise<void>(resolve => {
@@ -586,12 +590,12 @@ describe('history pages', () => {
     )
     const off = store.subscribe(() => {})
     store.request(1)
-    await until(() => store.getSnapshot().detail !== null, 'the core payload never landed')
+    await untilCondition(() => store.getSnapshot().detail !== null, 'the core payload never landed')
     store.ensureHistory()
-    await until(() => store.getSnapshot().detail?.events.length === 1, 'the full history never landed')
+    await untilCondition(() => store.getSnapshot().detail?.events.length === 1, 'the full history never landed')
     rev = 2
     store.request(2)
-    await until(() => store.getSnapshot().detail?.rev === 2, 'the next revision never landed')
+    await untilCondition(() => store.getSnapshot().detail?.rev === 2, 'the next revision never landed')
     store.ensureHistory()
     await new Promise(resolve => setTimeout(resolve, 5))
     off()

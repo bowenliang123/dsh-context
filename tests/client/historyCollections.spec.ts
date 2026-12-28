@@ -1,14 +1,13 @@
 // @vitest-environment node
 
 import assert from 'node:assert/strict'
-import {describe, test} from 'vitest'
+import {describe, test, vi} from 'vitest'
 import type {FileOpRecord, TimingSpan} from '../../src/shared/types'
 import {head} from './helpers/factsFixtures'
-import {fileOp, historyPagesOf, historyStoreOf, injectEvent, node, pageOf, request} from './helpers/historyFixtures'
-import {until} from './helpers/kit'
+import {advanceUntil, fileOp, historyPagesOf, historyStoreOf, injectEvent, node, pageOf, request, untilCondition} from './helpers/historyFixtures'
 
 describe('history collections', () => {
-  test('queues a collection requested before the core detail lands', async () => {
+  test.concurrent('queues a collection requested before the core detail lands', async () => {
     let releaseCore: (() => void) | undefined
     const coreGate = new Promise<void>(resolve => {
       releaseCore = resolve
@@ -24,22 +23,22 @@ describe('history collections', () => {
     store.ensurePart('nodes')
     assert.equal(store.getSnapshot().detail, null)
     releaseCore?.()
-    await until(() => store.getSnapshot().detail !== null, 'the core payload never landed')
+    await untilCondition(() => store.getSnapshot().detail !== null, 'the core payload never landed')
     store.ensureHistory()
-    await until(() => store.getSnapshot().detail?.nodes.length === 2, 'the queued nodes never landed')
+    await untilCondition(() => store.getSnapshot().detail?.nodes.length === 2, 'the queued nodes never landed')
     store.release()
   })
 
-  test('loads full nodes and archive only when the browser asks for them', async () => {
+  test.concurrent('loads full nodes and archive only when the browser asks for them', async () => {
     const store = historyStoreOf(historyPagesOf({requests: [request(1)], events: [injectEvent(1)], archive: [node(2), node(3)], nodes: [node(4), node(5)]}))
     store.subscribe(() => {})
     store.request(1)
-    await until(() => store.getSnapshot().detail !== null, 'the core payload never landed')
+    await untilCondition(() => store.getSnapshot().detail !== null, 'the core payload never landed')
     assert.equal(store.getSnapshot().detail?.nodes.length, 0)
     store.ensureHistory()
-    await until(() => store.getSnapshot().detail?.events.length === 1, 'the core history never landed')
+    await untilCondition(() => store.getSnapshot().detail?.events.length === 1, 'the core history never landed')
     store.ensurePart('nodes')
-    await until(() => store.getSnapshot().detail?.nodes.length === 2, 'the nodes never landed')
+    await untilCondition(() => store.getSnapshot().detail?.nodes.length === 2, 'the nodes never landed')
     assert.deepEqual(
       store.getSnapshot().detail?.archive.map(row => row.seq),
       [2, 3],
@@ -49,7 +48,7 @@ describe('history collections', () => {
     store.release()
   })
 
-  test('loads full files, archive and spans independently of nodes', async () => {
+  test.concurrent('loads full files, archive and spans independently of nodes', async () => {
     const store = historyStoreOf(
       historyPagesOf({
         requests: [request(1)],
@@ -64,13 +63,13 @@ describe('history collections', () => {
     )
     store.subscribe(() => {})
     store.request(1)
-    await until(() => store.getSnapshot().detail !== null, 'the core payload never landed')
+    await untilCondition(() => store.getSnapshot().detail !== null, 'the core payload never landed')
     store.ensureHistory()
-    await until(() => store.getSnapshot().detail?.events.length === 1, 'the core history never landed')
+    await untilCondition(() => store.getSnapshot().detail?.events.length === 1, 'the core history never landed')
     store.ensurePart('files')
     store.ensurePart('spans')
-    await until(() => store.getSnapshot().detail?.fileOps?.length === 2, 'the files never landed')
-    await until(() => store.getSnapshot().detail?.spans?.length === 2, 'the spans never landed')
+    await untilCondition(() => store.getSnapshot().detail?.fileOps?.length === 2, 'the files never landed')
+    await untilCondition(() => store.getSnapshot().detail?.spans?.length === 2, 'the spans never landed')
     assert.deepEqual(
       store.getSnapshot().detail?.archive.map(row => row.seq),
       [2],
@@ -79,7 +78,7 @@ describe('history collections', () => {
     store.release()
   })
 
-  test('refreshes append-only collections and reloads nodes when archive changes', async () => {
+  test.concurrent('refreshes append-only collections and reloads nodes when archive changes', async () => {
     let rev = 1
     const store = historyStoreOf(
       historyPagesOf(
@@ -103,28 +102,28 @@ describe('history collections', () => {
     )
     store.subscribe(() => {})
     store.request(1)
-    await until(() => store.getSnapshot().detail !== null, 'the core payload never landed')
+    await untilCondition(() => store.getSnapshot().detail !== null, 'the core payload never landed')
     store.ensureHistory()
-    await until(() => store.getSnapshot().detail?.events.length === 1, 'the core history never landed')
+    await untilCondition(() => store.getSnapshot().detail?.events.length === 1, 'the core history never landed')
     store.ensurePart('nodes')
-    await until(() => store.getSnapshot().detail?.nodes.length === 2, 'the nodes never landed')
+    await untilCondition(() => store.getSnapshot().detail?.nodes.length === 2, 'the nodes never landed')
     store.ensurePart('files')
     store.ensurePart('spans')
-    await until(() => store.getSnapshot().detail?.fileOps?.length === 1, 'the files never landed')
-    await until(() => store.getSnapshot().detail?.spans?.length === 1, 'the spans never landed')
+    await untilCondition(() => store.getSnapshot().detail?.fileOps?.length === 1, 'the files never landed')
+    await untilCondition(() => store.getSnapshot().detail?.spans?.length === 1, 'the spans never landed')
     rev = 2
     store.request(2)
-    await until(() => store.getSnapshot().detail?.rev === 2, 'the next revision never landed')
+    await untilCondition(() => store.getSnapshot().detail?.rev === 2, 'the next revision never landed')
     store.ensureHistory()
-    await until(() => store.getSnapshot().detail?.events.some(row => row.seq === 2) === true, 'the core refresh never landed')
-    await until(() => store.getSnapshot().detail?.archive.length === 1, 'the archive refresh never landed')
-    await until(() => store.getSnapshot().detail?.nodes.length === 3, 'the nodes refresh never landed')
-    await until(() => store.getSnapshot().detail?.fileOps?.length === 2, 'the files refresh never landed')
-    await until(() => store.getSnapshot().detail?.spans?.length === 2, 'the spans refresh never landed')
+    await untilCondition(() => store.getSnapshot().detail?.events.some(row => row.seq === 2) === true, 'the core refresh never landed')
+    await untilCondition(() => store.getSnapshot().detail?.archive.length === 1, 'the archive refresh never landed')
+    await untilCondition(() => store.getSnapshot().detail?.nodes.length === 3, 'the nodes refresh never landed')
+    await untilCondition(() => store.getSnapshot().detail?.fileOps?.length === 2, 'the files refresh never landed')
+    await untilCondition(() => store.getSnapshot().detail?.spans?.length === 2, 'the spans refresh never landed')
     store.release()
   })
 
-  test('walks index pages and appends a multi-page tail without rebuilding the prefix', async () => {
+  test.concurrent('walks index pages and appends a multi-page tail without rebuilding the prefix', async () => {
     let rev = 1
     let filePages = 0
     const store = historyStoreOf(
@@ -144,21 +143,21 @@ describe('history collections', () => {
     )
     store.subscribe(() => {})
     store.request(1)
-    await until(() => store.getSnapshot().detail !== null, 'the core payload never landed')
+    await untilCondition(() => store.getSnapshot().detail !== null, 'the core payload never landed')
     store.ensureHistory()
-    await until(() => store.getSnapshot().detail?.events.length === 1, 'the core history never landed')
+    await untilCondition(() => store.getSnapshot().detail?.events.length === 1, 'the core history never landed')
     store.ensurePart('files')
     store.ensurePart('files')
     store.ensurePart('spans')
-    await until(() => store.getSnapshot().detail?.fileOps?.length === 1, 'the files never landed')
-    await until(() => store.getSnapshot().detail?.spans?.length === 1_001, 'the spans never landed')
+    await untilCondition(() => store.getSnapshot().detail?.fileOps?.length === 1, 'the files never landed')
+    await untilCondition(() => store.getSnapshot().detail?.spans?.length === 1_001, 'the spans never landed')
     const filesBefore = store.getSnapshot().detail?.fileOps
     rev = 2
     store.request(2)
-    await until(() => store.getSnapshot().detail?.rev === 2, 'the next revision never landed')
+    await untilCondition(() => store.getSnapshot().detail?.rev === 2, 'the next revision never landed')
     store.ensureHistory()
-    await until(() => store.getSnapshot().detail?.fileOps?.length === 2_500, 'the files tail never landed')
-    await until(() => store.getSnapshot().detail?.spans?.length === 2_502, 'the spans tail never landed')
+    await untilCondition(() => store.getSnapshot().detail?.fileOps?.length === 2_500, 'the files tail never landed')
+    await untilCondition(() => store.getSnapshot().detail?.spans?.length === 2_502, 'the spans tail never landed')
     assert.notEqual(store.getSnapshot().detail?.fileOps, filesBefore)
     assert.equal(store.getSnapshot().detail?.fileOps?.[0]?.path, 'f1')
     store.ensurePart('files')
@@ -167,56 +166,61 @@ describe('history collections', () => {
     store.release()
   })
 
-  test('a failed refresh keeps the loaded collections and retries', async () => {
-    for (const scenario of ['throwing part', 'null archive'] as const) {
-      let rev = 1
-      let failing = false
-      let fileCalls = 0
-      let archiveCalls = 0
-      const filesOf = (): FileOpRecord[] => {
-        fileCalls++
-        if (scenario === 'throwing part' && (fileCalls === 1 || failing)) throw new Error('files failed')
-        if (scenario === 'null archive' && failing) throw new Error('files refresh failed')
-        return [fileOp(1, 'a.ts')]
-      }
-      const store = historyStoreOf(
-        historyPagesOf(
-          {
-            requests: current => [request(current)],
-            events: current => [injectEvent(current)],
-            archive: () => {
-              archiveCalls++
-              return scenario === 'null archive' && failing ? null : []
+  for (const scenario of ['throwing part', 'null archive'] as const) {
+    test(`a failed refresh keeps the loaded collections and retries (${scenario})`, async () => {
+      vi.useFakeTimers()
+      try {
+        let rev = 1
+        let failing = false
+        let fileCalls = 0
+        let archiveCalls = 0
+        const filesOf = (): FileOpRecord[] => {
+          fileCalls++
+          if (scenario === 'throwing part' && (fileCalls === 1 || failing)) throw new Error('files failed')
+          if (scenario === 'null archive' && failing) throw new Error('files refresh failed')
+          return [fileOp(1, 'a.ts')]
+        }
+        const store = historyStoreOf(
+          historyPagesOf(
+            {
+              requests: current => [request(current)],
+              events: current => [injectEvent(current)],
+              archive: () => {
+                archiveCalls++
+                return scenario === 'null archive' && failing ? null : []
+              },
+              files: filesOf,
             },
-            files: filesOf,
-          },
-          () => rev,
-        ),
-        {rev: () => rev},
-      )
-      store.subscribe(() => {})
-      store.request(1)
-      await until(() => store.getSnapshot().detail !== null, 'the core payload never landed')
-      store.ensureHistory()
-      await until(() => store.getSnapshot().detail?.events.length === 1, 'the core history never landed')
-      store.ensurePart('files')
-      await until(() => store.getSnapshot().detail?.fileOps?.length === 1, 'the files never landed', 2_000)
-      rev = 2
-      failing = true
-      store.request(2)
-      await until(() => store.getSnapshot().detail?.rev === 2, 'the next revision never landed')
-      store.ensureHistory()
-      await until(() => fileCalls >= 3 && archiveCalls >= 2, 'the failed refresh never ran')
-      await new Promise(resolve => setTimeout(resolve, 10))
-      assert.deepEqual(
-        store.getSnapshot().detail?.fileOps?.map(row => row.path),
-        ['a.ts'],
-      )
-      store.release()
-    }
-  })
+            () => rev,
+          ),
+          {rev: () => rev},
+        )
+        store.subscribe(() => {})
+        store.request(1)
+        await advanceUntil(() => store.getSnapshot().detail !== null, 'the core payload never landed')
+        store.ensureHistory()
+        await advanceUntil(() => store.getSnapshot().detail?.events.length === 1, 'the core history never landed')
+        store.ensurePart('files')
+        await advanceUntil(() => store.getSnapshot().detail?.fileOps?.length === 1, 'the files never landed')
+        rev = 2
+        failing = true
+        store.request(2)
+        await advanceUntil(() => store.getSnapshot().detail?.rev === 2, 'the next revision never landed')
+        store.ensureHistory()
+        await advanceUntil(() => fileCalls >= 3 && archiveCalls >= 2, 'the failed refresh never ran')
+        await vi.advanceTimersByTimeAsync(10)
+        assert.deepEqual(
+          store.getSnapshot().detail?.fileOps?.map(row => row.path),
+          ['a.ts'],
+        )
+        store.release()
+      } finally {
+        vi.useRealTimers()
+      }
+    })
+  }
 
-  test('releasing during a collection read cancels the queue', async () => {
+  test.concurrent('releasing during a collection read cancels the queue', async () => {
     let releaseArchive: (() => void) | undefined
     const gate = new Promise<void>(resolve => {
       releaseArchive = resolve
@@ -232,18 +236,18 @@ describe('history collections', () => {
     })
     store.subscribe(() => {})
     store.request(1)
-    await until(() => store.getSnapshot().detail !== null, 'the core payload never landed')
+    await untilCondition(() => store.getSnapshot().detail !== null, 'the core payload never landed')
     store.ensureHistory()
-    await until(() => store.getSnapshot().detail?.events.length === 1, 'the core history never landed')
+    await untilCondition(() => store.getSnapshot().detail?.events.length === 1, 'the core history never landed')
     store.ensurePart('files')
-    await until(() => archiveCalls === 1, 'the archive read never started')
+    await untilCondition(() => archiveCalls === 1, 'the archive read never started')
     store.release()
     releaseArchive?.()
     await new Promise(resolve => setTimeout(resolve, 10))
     assert.equal(store.getSnapshot().detail, null)
   })
 
-  test('a paged read restarts when the revision advances mid-flight', async () => {
+  test.concurrent('a paged read restarts when the revision advances mid-flight', async () => {
     for (const phase of ['initial', 'refresh'] as const) {
       let rev = 1
       let block = phase === 'initial'
@@ -265,36 +269,36 @@ describe('history collections', () => {
       )
       store.subscribe(() => {})
       store.request(1)
-      await until(() => store.getSnapshot().detail !== null, 'the core payload never landed')
+      await untilCondition(() => store.getSnapshot().detail !== null, 'the core payload never landed')
       store.ensureHistory()
-      await until(() => store.getSnapshot().detail?.events.length === 1, 'the core history never landed')
+      await untilCondition(() => store.getSnapshot().detail?.events.length === 1, 'the core history never landed')
       store.ensurePart('files')
       if (phase === 'initial') {
-        await until(() => !block, 'the files read never started')
+        await untilCondition(() => !block, 'the files read never started')
         rev = 2
         store.request(2)
-        await until(() => store.getSnapshot().detail?.rev === 2, 'the next revision never landed')
+        await untilCondition(() => store.getSnapshot().detail?.rev === 2, 'the next revision never landed')
         releaseFiles?.()
-        await until(() => store.getSnapshot().detail?.fileOps?.length === 2, 'the restarted collection read never landed')
+        await untilCondition(() => store.getSnapshot().detail?.fileOps?.length === 2, 'the restarted collection read never landed')
       } else {
-        await until(() => store.getSnapshot().detail?.fileOps?.length === 1, 'the files never landed')
+        await untilCondition(() => store.getSnapshot().detail?.fileOps?.length === 1, 'the files never landed')
         rev = 2
         block = true
         store.request(2)
-        await until(() => store.getSnapshot().detail?.rev === 2, 'the next revision never landed')
+        await untilCondition(() => store.getSnapshot().detail?.rev === 2, 'the next revision never landed')
         store.ensureHistory()
-        await until(() => !block, 'the files refresh never blocked')
+        await untilCondition(() => !block, 'the files refresh never blocked')
         rev = 3
         store.request(3)
-        await until(() => store.getSnapshot().detail?.rev === 3, 'the newer revision never landed')
+        await untilCondition(() => store.getSnapshot().detail?.rev === 3, 'the newer revision never landed')
         releaseFiles?.()
-        await until(() => store.getSnapshot().detail?.fileOps?.length === 2, 'the restarted refresh never landed')
+        await untilCondition(() => store.getSnapshot().detail?.fileOps?.length === 2, 'the restarted refresh never landed')
       }
       store.release()
     }
   })
 
-  test('parking cancels a collection walk and resumes on the next subscriber', async () => {
+  test.concurrent('parking cancels a collection walk and resumes on the next subscriber', async () => {
     let releaseFiles: (() => void) | undefined
     const gate = new Promise<void>(resolve => {
       releaseFiles = resolve
@@ -310,22 +314,22 @@ describe('history collections', () => {
     })
     const off = store.subscribe(() => {})
     store.request(1)
-    await until(() => store.getSnapshot().detail !== null, 'the core payload never landed')
+    await untilCondition(() => store.getSnapshot().detail !== null, 'the core payload never landed')
     store.ensureHistory()
-    await until(() => store.getSnapshot().detail?.events.length === 1, 'the core history never landed')
+    await untilCondition(() => store.getSnapshot().detail?.events.length === 1, 'the core history never landed')
     blocked = true
     store.ensurePart('files')
-    await until(() => !blocked, 'the files walk never blocked')
+    await untilCondition(() => !blocked, 'the files walk never blocked')
     off()
     releaseFiles?.()
     await new Promise(resolve => setTimeout(resolve, 10))
     assert.equal(store.getSnapshot().detail?.fileOps, undefined)
     store.subscribe(() => {})
-    await until(() => store.getSnapshot().detail?.fileOps?.length === 1, 'the collection never resumed')
+    await untilCondition(() => store.getSnapshot().detail?.fileOps?.length === 1, 'the collection never resumed')
     store.release()
   })
 
-  test('does not schedule a collection retry after the last subscriber leaves', async () => {
+  test.concurrent('does not schedule a collection retry after the last subscriber leaves', async () => {
     let rev = 1
     let releaseFiles: (() => void) | undefined
     const gate = new Promise<void>(resolve => {
@@ -346,17 +350,17 @@ describe('history collections', () => {
     )
     const off = store.subscribe(() => {})
     store.request(1)
-    await until(() => store.getSnapshot().detail !== null, 'the core payload never landed')
+    await untilCondition(() => store.getSnapshot().detail !== null, 'the core payload never landed')
     store.ensureHistory()
-    await until(() => store.getSnapshot().detail?.events.length === 1, 'the core history never landed')
+    await untilCondition(() => store.getSnapshot().detail?.events.length === 1, 'the core history never landed')
     store.ensurePart('files')
-    await until(() => store.getSnapshot().detail?.fileOps?.length === 1, 'the files never landed')
+    await untilCondition(() => store.getSnapshot().detail?.fileOps?.length === 1, 'the files never landed')
     rev = 2
     blocked = true
     store.request(2)
-    await until(() => store.getSnapshot().detail?.rev === 2, 'the next revision never landed')
+    await untilCondition(() => store.getSnapshot().detail?.rev === 2, 'the next revision never landed')
     store.ensureHistory()
-    await until(() => !blocked, 'the files refresh never blocked')
+    await untilCondition(() => !blocked, 'the files refresh never blocked')
     off()
     releaseFiles?.()
     await new Promise(resolve => setTimeout(resolve, 10))
@@ -367,7 +371,7 @@ describe('history collections', () => {
     store.release()
   })
 
-  test('parking aborts an append-only refresh before later pages', async () => {
+  test.concurrent('parking aborts an append-only refresh before later pages', async () => {
     let rev = 1
     let blocked = false
     let releaseFiles: (() => void) | undefined
@@ -405,17 +409,17 @@ describe('history collections', () => {
     )
     const off = store.subscribe(() => {})
     store.request(1)
-    await until(() => store.getSnapshot().detail !== null, 'the core payload never landed')
+    await untilCondition(() => store.getSnapshot().detail !== null, 'the core payload never landed')
     store.ensureHistory()
-    await until(() => store.getSnapshot().detail?.events.length === 1, 'the core history never landed')
+    await untilCondition(() => store.getSnapshot().detail?.events.length === 1, 'the core history never landed')
     store.ensurePart('files')
-    await until(() => store.getSnapshot().detail?.fileOps?.length === 1, 'the files never landed')
+    await untilCondition(() => store.getSnapshot().detail?.fileOps?.length === 1, 'the files never landed')
     rev = 2
     blocked = true
     store.request(2)
-    await until(() => store.getSnapshot().detail?.rev === 2, 'the next revision never landed')
+    await untilCondition(() => store.getSnapshot().detail?.rev === 2, 'the next revision never landed')
     store.ensureHistory()
-    await until(() => fileCalls === 3 && !blocked, 'the refresh never reached its second page')
+    await untilCondition(() => fileCalls === 3 && !blocked, 'the refresh never reached its second page')
     off()
     releaseFiles?.()
     await new Promise(resolve => setTimeout(resolve, 10))

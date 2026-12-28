@@ -75,12 +75,14 @@ export function assertPlainJson<T>(state: T): T {
   return copy as T
 }
 
-function assertNoAbsentMembers(value: unknown, path = '$', seen = new Set<object>()): void {
+function assertNoAbsentMembers(value: unknown, seen: Set<object>, path = '$'): void {
   if (value === null || typeof value !== 'object' || seen.has(value)) return
   seen.add(value)
-  for (const [key, member] of Object.entries(value)) {
-    if (member === undefined) assert.fail(`${path}.${key} must stay ABSENT, never carry undefined`)
-    assertNoAbsentMembers(member, `${path}.${key}`, seen)
+  const keys = Object.keys(value)
+  for (let i = 0; i < keys.length; i++) {
+    const key = keys[i]
+    if ((value as Record<string, unknown>)[key] === undefined) assert.fail(`${path}.${key} must stay ABSENT, never carry undefined`)
+    assertNoAbsentMembers((value as Record<string, unknown>)[key], seen, `${path}.${key}`)
   }
 }
 
@@ -93,12 +95,13 @@ interface TimelineDrive {
 
 export function driveTimeline(events: TimelineEvent[], config?: Config, headOnly = false): TimelineDrive {
   const def = headOnly ? timelineDef(config) : fullDef(config)
+  const seen = new Set<object>()
   let state = def.init()
-  assertNoAbsentMembers(state)
+  assertNoAbsentMembers(state, seen)
   const states = [state]
   for (const ev of events) {
     state = def.apply(state, ev)
-    assertNoAbsentMembers(state)
+    assertNoAbsentMembers(state, seen)
     states.push(state)
   }
   return {def, state, states, view: def.wire.view(state)}

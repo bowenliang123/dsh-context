@@ -1,6 +1,21 @@
+import assert from 'node:assert/strict'
+import {vi} from 'vitest'
 import {DetailStore, type FactPart, type HistoryCursor, type HistoryFetcher} from '../../../src/client/timelineSource'
 import type {ContextEventRecord, FileOpRecord, HistoryPage, HistoryPart, HistoryRow, RequestRecord, SurfaceNode} from '../../../src/shared/types'
 import {head, T0} from './factsFixtures'
+
+export async function untilCondition(fn: () => boolean, message: string): Promise<void> {
+  const deadline = performance.now() + 8_000
+  while (!fn()) {
+    if (performance.now() >= deadline) assert.fail(message)
+    await new Promise(resolve => setTimeout(resolve, 2))
+  }
+}
+
+export async function advanceUntil(fn: () => boolean, message: string): Promise<void> {
+  for (let i = 0; i < 500 && !fn(); i++) await vi.advanceTimersByTimeAsync(100)
+  assert.ok(fn(), message)
+}
 
 export function request(seq: number): RequestRecord {
   return {seq, time: T0 + seq, turn: 1, step: seq, system: 1, tools: 2, user: 3, inject: 0, assistant: 4, tool: 5, total: 15}

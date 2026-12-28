@@ -1,5 +1,5 @@
 import {spawn} from 'node:child_process'
-import {existsSync, readFileSync, rmSync} from 'node:fs'
+import {existsSync, mkdirSync, readFileSync, rmSync} from 'node:fs'
 import path from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {supervise} from './proc.mjs'
@@ -96,9 +96,15 @@ const thresholds = readThresholds(path.join(root, 'bunfig.toml'))
 const lcovFile = path.join(resolveCoverageDir(extraArgs), 'lcov.info')
 rmSync(lcovFile, {force: true})
 
+const timingsFile = path.join(root, '.tmp', 'test-timings.json')
+const seedTimingsFile = path.join(root, 'tests', 'test-timings.json')
+mkdirSync(path.dirname(timingsFile), {recursive: true})
+const skipTimingsUpdate = extraArgs.some(arg => (arg.startsWith('-t') && !arg.startsWith('--')) || arg.startsWith('--test-name-pattern') || arg === '--shard' || arg.startsWith('--shard='))
+const timingArgs = [`--timings=${timingsFile}`, `--timings=${seedTimingsFile}`, ...(skipTimingsUpdate ? [] : ['--update-timings'])]
+
 const child = spawn(
   process.execPath,
-  ['test', '--coverage', '--coverage-reporter=lcov', '--dots', '--parallel', '--isolate=modules', '--parallel-delay=0', '--retry=1', '--timeout', '120000', ...extraArgs],
+  ['test', '--coverage', '--coverage-reporter=lcov', '--dots', '--parallel', '--isolate=modules', '--parallel-delay=0', '--retry=1', '--timeout', '120000', ...timingArgs, ...extraArgs],
   {cwd: root, stdio: 'inherit', env: process.env},
 )
 supervise(child)

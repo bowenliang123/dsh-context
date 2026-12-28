@@ -1,4 +1,4 @@
-import {execFile, spawnSync} from 'node:child_process'
+import {execFile, spawn, spawnSync} from 'node:child_process'
 import {existsSync, mkdirSync, readFileSync, writeFileSync} from 'node:fs'
 import {homedir} from 'node:os'
 import {dirname, join, resolve} from 'node:path'
@@ -29,10 +29,169 @@ const execFileP = promisify(execFile)
 
 const GIT_MAX_BUFFER = 16 * 1024 * 1024
 
-export function dshShow(tag: string, path: string): string {
-  const run = spawnSync('git', ['-C', DSH_REPO, 'show', `${tag}:${path}`], {encoding: 'utf8', maxBuffer: GIT_MAX_BUFFER})
-  if (run.status !== 0) throw new Error(`git show ${tag}:${path} failed: ${(run.stderr ?? '').trim().slice(0, 300)}`)
-  return run.stdout
+interface BlobBatchItem {
+  key: string
+  spec: string
+  resolve: (value: string | null) => void
+  reject: (error: Error) => void
+}
+
+const blobCache = new Map<string, Promise<string | null>>()
+let blobBatch: BlobBatchItem[] = []
+let blobFlushScheduled = false
+
+function flushBlobs(): void {
+  blobFlushScheduled = false
+  const batch = blobBatch
+  blobBatch = []
+  if (batch.length === 0) return
+  const child = spawn('git', ['-C', DSH_REPO, 'cat-file', '--batch'], {stdio: ['pipe', 'pipe', 'pipe']})
+  const chunks: Buffer[] = []
+  const errChunks: Buffer[] = []
+  let settled = false
+  const fail = (message: string): void => {
+    if (settled) return
+    settled = true
+    for (const item of batch) {
+      blobCache.delete(item.key)
+      item.reject(new Error(message))
+    }
+  }
+  child.stdout.on('data', (chunk: Buffer) => chunks.push(chunk))
+  child.stderr.on('data', (chunk: Buffer) => errChunks.push(chunk))
+  child.stdin.on('error', () => {})
+  child.on('error', error => {
+    fail(`git cat-file --batch failed: ${error.message}`)
+  })
+  child.on('close', code => {
+    if (settled) return
+    if (code !== 0) {
+      fail(`git cat-file --batch exited ${code}: ${Buffer.concat(errChunks).toString('utf8').trim().slice(0, 300)}`)
+      return
+    }
+    try {
+      const buf = Buffer.concat(chunks)
+      let offset = 0
+      const values: (string | null)[] = []
+      for (let i = 0; i < batch.length; i++) {
+        const eol = buf.indexOf(10, offset)
+        if (eol === -1) throw new Error('truncated header')
+        const header = buf.toString('utf8', offset, eol)
+        offset = eol + 1
+        if (header.endsWith(' missing')) {
+          values.push(null)
+          continue
+        }
+        const size = Number(header.split(' ')[2])
+        if (!Number.isInteger(size) || offset + size > buf.length) throw new Error(`bad object header: ${header}`)
+        values.push(buf.toString('utf8', offset, offset + size))
+        offset += size + 1
+      }
+      settled = true
+      for (let i = 0; i < batch.length; i++) batch[i].resolve(values[i])
+    } catch (error) {
+      fail(`git cat-file --batch parse failed: ${error instanceof Error ? error.message : String(error)}`)
+    }
+  })
+  child.stdin.end(batch.map(item => `${item.spec}\n`).join(''))
+}
+
+function blobAt(tag: string, path: string): Promise<string | null> {
+  const key = `${tag}\u0000${path}`
+  const cached = blobCache.get(key)
+  if (cached !== undefined) return cached
+  const promise = new Promise<string | null>((resolve, reject) => {
+    blobBatch.push({key, spec: `${tag}:${path}`, resolve, reject})
+  })
+  blobCache.set(key, promise)
+  if (!blobFlushScheduled) {
+    blobFlushScheduled = true
+    setTimeout(flushBlobs, 0)
+  }
+  return promise
+}
+
+export async function dshShow(tag: string, path: string): Promise<string> {
+  const text = await blobAt(tag, path)
+  if (text === null) throw new Error(`git show ${tag}:${path} failed`)
+  return text
+}
+
+const treeFilesCache = new Map<string, Promise<string[]>>()
+
+function filesAtTag(tag: string): Promise<string[]> {
+  let cached = treeFilesCache.get(tag)
+  if (cached === undefined) {
+    cached = execFileP('git', ['-C', DSH_REPO, 'ls-tree', '-r', '-z', '--name-only', tag], {maxBuffer: GIT_MAX_BUFFER}).then(
+      run => run.stdout.split('\0').filter(Boolean),
+      (error: unknown) => {
+        treeFilesCache.delete(tag)
+        throw error
+      },
+    )
+    treeFilesCache.set(tag, cached)
+  }
+  return cached
+}
+
+function pathspecRegExp(pathspec: string): RegExp {
+  let source = ''
+  let i = 0
+  while (i < pathspec.length) {
+    const ch = pathspec[i]
+    if (pathspec[i] === '*') {
+      if (pathspec[i + 1] === '*') {
+        i += 2
+        if (pathspec[i] === '/') {
+          source += '(?:.*/)?'
+          i++
+        } else {
+          source += '.*'
+        }
+      } else {
+        source += '.*'
+        i++
+      }
+      continue
+    }
+    if (ch === '?') {
+      source += '.'
+    } else if (ch === '[') {
+      const end = pathspec.indexOf(']', i + 1)
+      if (end !== -1) {
+        let cls = pathspec.slice(i + 1, end)
+        if (cls.startsWith('!')) cls = `^${cls.slice(1)}`
+        source += `[${cls}]`
+        i = end + 1
+        continue
+      }
+      source += '\\['
+    } else {
+      source += /[.+^${}()|\\]/.test(ch) ? `\\${ch}` : ch
+    }
+    i++
+  }
+  return new RegExp(`^${source}(?:$|/)`)
+}
+
+function breRegExp(pattern: string): RegExp {
+  let source = ''
+  for (let i = 0; i < pattern.length; i++) {
+    const ch = pattern[i]
+    if (ch === '\\') {
+      const next = pattern[i + 1]
+      if (next === undefined) source += '\\\\'
+      else if ('(){}+?|'.includes(next)) source += next
+      else source += `\\${next}`
+      i++
+      continue
+    }
+    if (ch === '*' && (i === 0 || pattern[i - 1] === '^')) source += '\\*'
+    else if (ch === '$' && i < pattern.length - 1) source += '\\$'
+    else if (ch === '^' && i !== 0) source += '\\^'
+    else source += '(){}+?|'.includes(ch) ? `\\${ch}` : ch
+  }
+  return new RegExp(source)
 }
 
 const hasStringCache = new Map<string, Promise<boolean>>()
@@ -41,17 +200,24 @@ export function dshHasString(tag: string, pattern: string, pathspec: string): Pr
   const key = `${tag}\u0000${pattern}\u0000${pathspec}`
   let cached = hasStringCache.get(key)
   if (cached === undefined) {
-    cached = execFileP('git', ['-C', DSH_REPO, 'grep', '-l', pattern, tag, '--', pathspec], {maxBuffer: GIT_MAX_BUFFER}).then(
-      run => run.stdout.trim() !== '',
-      () => false,
-    )
+    cached = (async () => {
+      const re = breRegExp(pattern)
+      const pathRe = pathspecRegExp(pathspec)
+      const files = (await filesAtTag(tag)).filter(file => pathRe.test(file))
+      if (files.length === 0) return false
+      const texts = await Promise.all(files.map(file => blobAt(tag, file)))
+      return texts.some(text => text?.split('\n').some(line => re.test(line)) === true)
+    })()
+    cached.catch(() => {
+      if (hasStringCache.get(key) === cached) hasStringCache.delete(key)
+    })
     hasStringCache.set(key, cached)
   }
   return cached
 }
 
-export function stageFile(baseline: Baseline, tagPath: string, localName: string): string {
-  return stageSource(baseline, localName, dshShow(baseline.tag, tagPath))
+export async function stageFile(baseline: Baseline, tagPath: string, localName: string): Promise<string> {
+  return stageSource(baseline, localName, await dshShow(baseline.tag, tagPath))
 }
 
 function stageSource(baseline: Baseline, localName: string, source: string): string {
@@ -62,8 +228,8 @@ function stageSource(baseline: Baseline, localName: string, source: string): str
   return file
 }
 
-function constEnumMembers(tag: string, tagPath: string, name: string): Map<string, number> | undefined {
-  const match = new RegExp(`export const enum ${name}\\s*\\{([^}]*)\\}`).exec(dshShow(tag, tagPath))
+async function constEnumMembers(tag: string, tagPath: string, name: string): Promise<Map<string, number> | undefined> {
+  const match = new RegExp(`export const enum ${name}\\s*\\{([^}]*)\\}`).exec(await dshShow(tag, tagPath))
   if (match === null) return undefined
   const members = new Map<string, number>()
   let value = 0
@@ -95,10 +261,10 @@ function inlineConstEnum(source: string, name: string, members: ReadonlyMap<stri
   })
 }
 
-function stageFileIfPresent(baseline: Baseline, tagPath: string, localName: string): boolean {
-  const run = spawnSync('git', ['-C', DSH_REPO, 'cat-file', '-e', `${baseline.tag}:${tagPath}`], {encoding: 'utf8'})
-  if (run.status !== 0) return false
-  stageFile(baseline, tagPath, localName)
+async function stageFileIfPresent(baseline: Baseline, tagPath: string, localName: string): Promise<boolean> {
+  const source = await blobAt(baseline.tag, tagPath)
+  if (source === null) return false
+  stageSource(baseline, localName, source)
   return true
 }
 
@@ -145,7 +311,7 @@ export function evaluateAdmission(baseline: Baseline): Promise<AdmissionReport> 
   if (cached === undefined) {
     cached = (async () => {
       ensureHostDeps(baseline)
-      stageFile(baseline, 'packages/boot/app-boot/src/plugin-compatibility.ts', join('boot', 'plugin-compatibility.ts'))
+      await stageFile(baseline, 'packages/boot/app-boot/src/plugin-compatibility.ts', join('boot', 'plugin-compatibility.ts'))
       const driver = join(STAGE, baseline.id, 'admission.mjs')
       writeFileSync(driver, admissionSource(`file://${join(REPO, 'package.json')}`, baseline.version, '0.1.7-rc.2'))
       const stdout = await runNode(driver, 'admission driver failed')
@@ -521,18 +687,22 @@ export function runDriver(baseline: Baseline): Promise<DriverReport> {
     cached = (async () => {
       ensureHostDeps(baseline)
       const registryFile = 'packages/session/session-projection/src/index.ts'
-      const fiberState = constEnumMembers(baseline.tag, 'vendor/cordis/src/fiber.ts', 'FiberState')
-      const registry = dshShow(baseline.tag, registryFile)
+      const [fiberState, registry] = await Promise.all([constEnumMembers(baseline.tag, 'vendor/cordis/src/fiber.ts', 'FiberState'), dshShow(baseline.tag, registryFile)])
       stageSource(baseline, join('registry', 'index.ts'), fiberState === undefined ? registry : inlineConstEnum(registry, 'FiberState', fiberState))
-      stageFile(baseline, 'packages/session/session-projection/src/types.ts', join('registry', 'types.ts'))
-      stageFile(baseline, 'packages/util/values/src/index.ts', join('dsh', 'index.ts'))
-      stageFileIfPresent(baseline, 'packages/util/values/src/partial-json.ts', join('dsh', 'partial-json.ts'))
-      stageFileIfPresent(baseline, 'packages/util/values/src/browser-user-agent.ts', join('dsh', 'browser-user-agent.ts'))
-      if (baseline.driver === 'data') {
-        stageFile(baseline, 'packages/test-support/agent-loop-testkit/src/session-data.ts', join('testkit', 'session-data.ts'))
-        const fixtures = dshShow(baseline.tag, 'packages/test-support/agent-loop-testkit/src/session-fixtures.ts')
-        stageSource(baseline, join('testkit', 'session-fixtures.ts'), fiberState === undefined ? fixtures : inlineConstEnum(fixtures, 'FiberState', fiberState))
-      }
+      await Promise.all([
+        stageFile(baseline, 'packages/session/session-projection/src/types.ts', join('registry', 'types.ts')),
+        stageFile(baseline, 'packages/util/values/src/index.ts', join('dsh', 'index.ts')),
+        stageFileIfPresent(baseline, 'packages/util/values/src/partial-json.ts', join('dsh', 'partial-json.ts')),
+        stageFileIfPresent(baseline, 'packages/util/values/src/browser-user-agent.ts', join('dsh', 'browser-user-agent.ts')),
+        ...(baseline.driver === 'data'
+          ? [
+              stageFile(baseline, 'packages/test-support/agent-loop-testkit/src/session-data.ts', join('testkit', 'session-data.ts')),
+              dshShow(baseline.tag, 'packages/test-support/agent-loop-testkit/src/session-fixtures.ts').then(fixtures => {
+                stageSource(baseline, join('testkit', 'session-fixtures.ts'), fiberState === undefined ? fixtures : inlineConstEnum(fixtures, 'FiberState', fiberState))
+              }),
+            ]
+          : []),
+      ])
       const driver = join(STAGE, baseline.id, 'driver.mjs')
       writeFileSync(driver, driverSource(`file://${join(REPO, 'lib', 'index.js')}`, baseline.driver))
       const stdout = await runNode(driver, 'driver failed')
@@ -541,13 +711,6 @@ export function runDriver(baseline: Baseline): Promise<DriverReport> {
     driverCache.set(baseline.id, cached)
   }
   return cached
-}
-
-export function primeBaselines(baselines: readonly Baseline[]): void {
-  for (const baseline of baselines) {
-    runDriver(baseline).catch(() => {})
-    evaluateAdmission(baseline).catch(() => {})
-  }
 }
 
 export function moduleRequiresOf(source: string): string[] {
@@ -602,13 +765,13 @@ export function foldEventTypesFromSource(): readonly string[] {
 }
 
 export async function knownEventTypesOf(baseline: Baseline): Promise<ReadonlySet<string>> {
-  const file = stageFile(baseline, 'packages/core/session/src/known-event-types.ts', join('dsh', 'known-event-types.ts'))
+  const file = await stageFile(baseline, 'packages/core/session/src/known-event-types.ts', join('dsh', 'known-event-types.ts'))
   const mod = (await import(file)) as {KNOWN_SESSION_EVENT_TYPES: ReadonlySet<string>}
   return mod.KNOWN_SESSION_EVENT_TYPES
 }
 
 export async function platformModulesOf(baseline: Baseline): Promise<readonly string[]> {
-  const file = stageFile(baseline, 'packages/client/web/src/platform.ts', join('dsh', 'platform.ts'))
+  const file = await stageFile(baseline, 'packages/client/web/src/platform.ts', join('dsh', 'platform.ts'))
   const mod = (await import(file)) as {PLATFORM_MODULES: readonly string[]}
   return mod.PLATFORM_MODULES
 }
