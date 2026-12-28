@@ -204,7 +204,7 @@ export function makeOverviewPanel(ctx: ClientCtx, kit: ViewKit, settings: Contex
       for (const part of parts) {
         if (!(part.value > 0)) continue
         total += part.value
-        shown.push({key: part.key, color: RING_COLOR[part.key] ?? 'var(--color-gray-400)', value: part.value})
+        shown.push({key: part.key, color: RING_COLOR[part.key] ?? 'var(--color-slate-400)', value: part.value})
       }
       return {parts: shown, total}
     }, [summary])

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
 import {act, type ReactElement, type ReactNode} from 'react'
 import {createRoot, type Root} from 'react-dom/client'
 import {afterEach} from 'vitest'
@@ -21,6 +22,14 @@ export function surfaceNode(over: Partial<SurfaceNode> & {seq: number}): Surface
 
 export function surfaceNodeAt(seq: number, over: Partial<SurfaceNode> = {}): SurfaceNode {
   return {seq, cat: 'user', tokens: 1, ...over}
+}
+
+const THEME_COLORS = new Set([...readFileSync(new URL('../../../src/client/styles/tailwind.css', import.meta.url), 'utf8').matchAll(/(--color-[a-z0-9-]+)\s*:/g)].map(m => m[1]))
+
+export function assertThemeColor(color: string): void {
+  const refs = [...color.matchAll(/var\((--color-[a-z0-9-]+)\)/g)].map(m => m[1])
+  assert.ok(refs.length > 0, `expected a --color-* variable reference, got "${color}"`)
+  for (const ref of refs) assert.ok(THEME_COLORS.has(ref), `undefined theme color ${ref} in "${color}"`)
 }
 
 export function makeTranslate(active = 'en', dicts: Record<string, Record<string, string>> = DICTS): Translate {

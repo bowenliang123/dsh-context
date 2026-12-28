@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {createElement as h, act} from 'react'
 import {describe, test, afterEach, vi} from 'vitest'
+import {RING_COLOR, RING_ORDER} from '../../../src/client/categories'
 import {makeCurrentComposition} from '../../../src/client/components/currentComposition'
 import {Donut} from '../../../src/client/components/donut'
 import {makeOverviewCard, type OverviewCardRow} from '../../../src/client/components/overviewCard'
@@ -24,6 +25,7 @@ import {
   assertElementText,
   assertElementTexts,
   assertTextIncludesAll,
+  assertThemeColor,
   textOfElement,
   textsOfElements,
   click,
@@ -130,9 +132,10 @@ describe('overviewCard', () => {
         'a known category takes its token color',
       )
       assert.ok(
-        strokes.some(stroke => stroke.includes('--color-gray-400')),
+        strokes.some(stroke => stroke === 'var(--color-slate-400)'),
         'an unknown category falls back',
       )
+      for (const stroke of strokes) assertThemeColor(stroke)
       assertElementText(m.container, '.lc-donut-center b', '150')
       await m.unmount()
     })
@@ -781,6 +784,28 @@ describe('overviewTokens', () => {
         assert.ok(text(m.container).includes('No billed tokens in this range'))
         await m.unmount()
       }
+    })
+
+    test('the unattributed remainder paints a visible theme-colored arc and legend dot so the ring closes during backfill', async () => {
+      for (const key of RING_ORDER) assertThemeColor(RING_COLOR[key])
+      const parts: TokenPartTotal[] = [
+        {key: 'system', color: RING_COLOR.system, value: 189},
+        {key: 'toolCalls', color: RING_COLOR.toolCalls, value: 300},
+        {key: 'unattributed', color: RING_COLOR.unattributed, value: 511},
+      ]
+      const total = parts.reduce((sum, p) => sum + p.value, 0)
+      const m = await mount(h(Tokens, {tokens: {parts, total}}))
+      const segs = queryAll<SVGCircleElement>(m.container, 'circle.lc-donut-seg')
+      assert.equal(segs.length, 3)
+      for (const seg of segs) assertThemeColor(seg.style.stroke)
+      assert.equal(segs[2].style.stroke, RING_COLOR.unattributed)
+      const unattributedLen = parseFloat(segs[2].getAttribute('stroke-dasharray') ?? '0')
+      assert.ok(Math.abs(unattributedLen - (511 / total) * 100) < 1, `unattributed arc spans its share, got ${unattributedLen}`)
+      const dots = queryAll(m.container, '.lc-sl-dot')
+      assert.equal(dots.length, 3)
+      for (const dot of dots) assertThemeColor(dot.style.background)
+      assertTextIncludesAll(text(m.container), ['Unattributed', '51.1%'])
+      await m.unmount()
     })
 
     test('hovering a legend row lights its donut segment and the row itself', async () => {

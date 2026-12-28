@@ -33,7 +33,7 @@ export interface OverviewCardProps {
   onOpen(id: string): void
 }
 
-const FALLBACK_COLOR = 'var(--color-gray-400)'
+const FALLBACK_COLOR = 'var(--color-slate-400)'
 
 export function makeOverviewCard(kit: ViewKit): (props: OverviewCardProps) => ReactElement {
   const {t} = kit

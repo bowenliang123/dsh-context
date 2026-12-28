@@ -70,7 +70,7 @@ const countOf = (value: number | undefined): number => (typeof value === 'number
 
 export const RING_ORDER: readonly TokenPartKey[] = TOKEN_PART_KEYS
 
-export const RING_COLOR: Record<string, string> = {...CAT_COLOR, toolCalls: CAT_COLOR.tool, thinking: THINKING_COLOR, answers: ANSWERS_COLOR, unattributed: 'var(--color-gray-400)'}
+export const RING_COLOR: Record<string, string> = {...CAT_COLOR, toolCalls: CAT_COLOR.tool, thinking: THINKING_COLOR, answers: ANSWERS_COLOR, unattributed: 'var(--color-slate-400)'}
 
 export interface GeneratedTokens {
   reasoning?: number

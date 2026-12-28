@@ -18,6 +18,7 @@ import {
   assertElementText,
   assertElementTexts,
   assertTextIncludesAll,
+  assertThemeColor,
   textOfElement,
   textsOfElements,
   click,
@@ -156,6 +157,7 @@ describe('OverviewPanel', () => {
     const statsCards = queryAll(m.container, '.lc-ov-stats > .lc-card')
     assert.equal(statsCards.length, 2)
     assertElementText(statsCards[0], '.lc-donut-center b', '1.8k', 'the hosted token parts total rides the donut')
+    for (const seg of queryAll<SVGCircleElement>(statsCards[0], 'circle.lc-donut-seg')) assertThemeColor(seg.style.stroke)
     assertElementText(statsCards[1], '.lc-donut-center b', '3m0s', 'the band and the card share one active-time figure')
     assert.ok(!statsCards[1].classList.contains('lc-stat-pop'), 'the overview timing card opts out of session pop hover')
     assertTextIncludesAll(text(statsCards[1]), ['14 runs', 'LLM Gen'])
@@ -167,6 +169,10 @@ describe('OverviewPanel', () => {
     assert.equal(tiles.length, 4, 'the project, skills, tools, and commands cards share one row')
     assertElementText(tiles[0], '.lc-ov-tally-note', '2 projects · 1.8k')
     assertElementTexts(tiles[0], '.lc-ov-tally-name', ['workspace-one', 'Ungrouped'])
+    const ungroupedRow = queryAll(tiles[0], '.lc-ov-tally').find(row => row.textContent?.includes('Ungrouped'))
+    assert.ok(ungroupedRow !== undefined)
+    assertThemeColor(query(ungroupedRow, '.lc-ov-tally-dot').style.background)
+    assertThemeColor(query(ungroupedRow, '.lc-ov-tally-bar').style.background)
     assertElementTexts(tiles[0], '.lc-ov-tally-count', ['×1 · 1.8k', '×2 · 25'])
     assertElementCount(tiles[1], 'button.lc-ov-tally', 0, 'no skill loads in this fixture')
     assertElementText(tiles[2], '.lc-ov-tally-note', '3 tools · 10 calls')

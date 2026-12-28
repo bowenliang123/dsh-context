@@ -41,7 +41,7 @@ export function makeOverviewProjects(kit: ViewKit): (props: OverviewProjectsProp
                   name={label}
                   count={`${fmt(stat.sessions)} · ${fmt(stat.tokens)}`}
                   share={shareOf(stat.tokens, max)}
-                  color={stat.key === UNGROUPED_KEY ? 'var(--color-gray-400)' : nameColorOf(stat.key)}
+                  color={stat.key === UNGROUPED_KEY ? 'var(--color-slate-400)' : nameColorOf(stat.key)}
                   selected={pinned}
                   title={`${t('ov.projects.sessions', {n: fmt(stat.sessions)})} · ${t('ov.projects.tokens', {n: fmt(stat.tokens)})}`}
                   onSelect={() => {
