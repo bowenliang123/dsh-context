@@ -330,7 +330,7 @@ describe('statsTiming', () => {
       assert.match(css, /\.lc-col-donut:has\(> \.lc-tstrip\)\s*\{\s*padding-bottom:\s*0;/, 'the strip owns the card bottom')
       assert.match(css, /body:not\(\[data-ds-dark-theme\]\) \.lc-root \.lc-col-donut:has\(> \.lc-tstrip\)\s*\{\s*padding-bottom:\s*0;/, 'the light card keeps the same flush edge')
       assert.match(css, /\.lc-tstrip\s*\{[^}]*margin:\s*4px -8px 0;/, 'the footer bleeds through the horizontal padding with a tight gap above')
-      assert.match(css, /\.lc-tstrip-bar\s*\{[^}]*height:\s*8px;/, 'the composition band stays a thin 8px edge')
+      assert.match(css, /\.lc-tstrip-bar\s*\{[^}]*height:\s*6px;/, 'the composition band stays a thin 6px edge')
       assert.match(
         css,
         /\.lc-stat-pop \.lc-tstrip-bar\s*\{[^}]*clip-path:\s*inset\(-12px 0px 0px 0px round 4px 4px 9px 9px\)/,
@@ -340,13 +340,13 @@ describe('statsTiming', () => {
       assert.match(css, /\.lc-stat-pop \.lc-tstrip-axis\s*\{[^}]*z-index:\s*1;/, 'strip axis and turn ticks stack above the expanded bar hit box')
       assert.match(
         css,
-        /\.lc-stat-pop \.lc-tstrip-dim \.lc-tstrip-seg-on\s*\{[^}]*height:\s*10px;[^}]*border-radius:\s*2px 2px 0 0;/,
-        'the pop-up strip bands rise to a shared 10px height with soft top corners',
+        /\.lc-stat-pop \.lc-tstrip-dim \.lc-tstrip-seg-on\s*\{[^}]*height:\s*8px;[^}]*border-radius:\s*2px 2px 0 0;/,
+        'the pop-up strip bands rise to a shared 8px height with soft top corners',
       )
-      assert.match(css, /\.lc-stat-pop \.lc-tstrip-dim \.lc-tstrip-gradient-hot\s*\{[^}]*height:\s*10px;/, 'dense gradient strips rise to the same 10px height')
+      assert.match(css, /\.lc-stat-pop \.lc-tstrip-dim \.lc-tstrip-gradient-hot\s*\{[^}]*height:\s*8px;/, 'dense gradient strips rise to the same 8px height')
       assert.match(css, /\.lc-stat-pop \.lc-tstrip-seg\s*\{[^}]*height 0\.25s var\(--ds-ease-in-out/, 'strip bar height animates with an ease-in-out curve')
       assert.match(css, /\.lc-stat-pop \.lc-tstrip-gradient\s*\{[^}]*height 0\.25s var\(--ds-ease-in-out/, 'dense strip height animates with the same ease-in-out curve')
-      assert.match(css, /@keyframes lc-stat-pop-bar-in\s*\{\s*from\s*\{\s*height:\s*8px;\s*\}\s*to\s*\{\s*height:\s*10px;\s*\}\s*\}/, 'dense hot layer animates from 8px to 10px')
+      assert.match(css, /@keyframes lc-stat-pop-bar-in\s*\{\s*from\s*\{\s*height:\s*6px;\s*\}\s*to\s*\{\s*height:\s*8px;\s*\}\s*\}/, 'dense hot layer animates from 6px to 8px')
       assert.match(css, /\.lc-stat-pop \.lc-tstrip-dim \.lc-tstrip-gradient-base\s*\{[^}]*opacity:\s*0\.22;/, 'dense gradient base dims to the same 0.22')
       assert.doesNotMatch(css, /\.lc-stat-pop[^\n{]*data-link="1"[^\n{]*\.lc-tstrip-seg-on\s*\{[^}]*height:/, 'cross-linked cards share the exact same strip bar height')
       assert.ok(!css.includes('\n\n'), 'stats.css keeps one rule per line with no blank lines')
