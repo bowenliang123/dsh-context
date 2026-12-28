@@ -101,7 +101,7 @@
   "timing.other": "其他开销",
   "timing.callTimes": "{n}次",
   "timing.toolTimes": "{n}次",
-  "timing.blockTimes": "{n} 个内容块",
+  "timing.blockTimes": "{n}块",
   "timing.tps": "输出速度 {tps} tok/s",
   "timing.tpsTip": "输出速度（TPS）：累计解码输出 tokens ÷ 累计解码时长，与 DeepSeek Harness 会话统计同口径。",
   "timing.strip": "耗时时间轴：各段按发生次序紧凑铺排，宽度为活跃耗时占比，刻度为零、四分位与全程",
