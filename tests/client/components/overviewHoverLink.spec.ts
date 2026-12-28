@@ -56,6 +56,17 @@ describe('OverviewPanel stats hover link', () => {
       assert.equal(timingCard.getAttribute('data-link'), null)
       assert.ok(!on(timingCard, 'Reasoning'))
 
+      await hover(rowOf(tokenCard, 'Reasoning'))
+      await hover(query(tokenCard, '.lc-sl'))
+      assert.equal(timingCard.getAttribute('data-link'), null, 'moving into token list blank space clears the linked card')
+      assert.ok(!on(timingCard, 'Reasoning'))
+      assert.ok(!query(timingCard, '.lc-donut').className.includes('lc-donut-dim'))
+
+      await hover(rowOf(timingCard, 'Tool runs'))
+      await hover(query(timingCard, '.lc-sl'))
+      assert.equal(tokenCard.getAttribute('data-link'), null, 'moving into timing list blank space clears the linked card')
+      assert.ok(!on(tokenCard, 'Tool Calls'))
+
       const thinkingArc = queryAll<SVGCircleElement>(tokenCard, '.lc-donut-seg').find(arc => arc.style.stroke === RING_COLOR.thinking)
       assert.ok(thinkingArc !== undefined)
       await hover(thinkingArc)

@@ -49,6 +49,9 @@ export function Donut(props: DonutProps): ReactElement {
       onMouseLeave={() => {
         if (props.onHoverKey !== undefined) props.onHoverKey(null)
       }}
+      onMouseOver={ev => {
+        if (!(ev.target as Element).classList.contains('lc-donut-seg')) props.onHoverKey?.(null)
+      }}
     >
       <svg viewBox="0 0 42 42" width={size} height={size} aria-hidden="true">
         {arcs.length === 0 ? (

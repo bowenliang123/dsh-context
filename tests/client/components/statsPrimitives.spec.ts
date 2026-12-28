@@ -173,6 +173,25 @@ describe('donut', () => {
       assert.ok(!query(inert.container, '.lc-donut').className.includes('lc-donut-dim'))
       await inert.unmount()
     })
+
+    test('moving from an arc into the hole or svg background clears hover; arc-to-arc moves stay lit', async () => {
+      const m = await mount(h(HoverHarness, {segments: SEGS}))
+      const arcs = queryAll(m.container, '.lc-donut-seg')
+      await hover(arcs[0])
+      assertElementHasClasses(m.container, '.lc-donut', ['lc-donut-dim'])
+      await hover(query(m.container, 'svg'))
+      assert.ok(!query(m.container, '.lc-donut').className.includes('lc-donut-dim'), 'moving into the donut hole clears hover')
+
+      await hover(arcs[0])
+      await hover(arcs[1])
+      assert.ok(arcs[1].classList.contains('lc-donut-seg-on'), 'direct arc-to-arc hover lights the new arc')
+      await m.unmount()
+
+      const inert = await mount(h(Donut, {segments: SEGS, centerTop: 'x'}))
+      await hover(query(inert.container, 'svg'))
+      assert.ok(!query(inert.container, '.lc-donut').className.includes('lc-donut-dim'))
+      await inert.unmount()
+    })
   })
 })
 
@@ -448,6 +467,34 @@ describe('sliceList', () => {
       const inert = await mount(h(SliceList, {rows: [{key: 'a', color: '#ff0000', label: 'Alpha', pct: '1%', count: '1'}]}))
       await hover(query(inert.container, '.lc-sl-row'))
       await unhover(query(inert.container, '.lc-sl'))
+      assertElementCount(inert.container, '.lc-sl-row-on', 0)
+      await inert.unmount()
+    })
+
+    test('moving into the list blank area clears hover; moving within a row or directly to another row keeps hover', async () => {
+      const rowsIn: SliceRow[] = [
+        {key: 'a', color: '#ff0000', label: 'Alpha', pct: '84%', count: '204.9k'},
+        {key: 'b', color: '#00ff00', label: 'Beta', pct: '<1%', count: '3m 20s · 9 runs'},
+      ]
+      const m = await mount(h(HoverHarness, {rows: rowsIn}))
+      const list = query(m.container, '.lc-sl')
+      const rows = queryAll(m.container, '.lc-sl-row')
+      await hover(rows[1])
+      assertElementCount(m.container, '.lc-sl-row-on', 1)
+      await hover(list)
+      assertElementCount(m.container, '.lc-sl-row-on', 0, 'pointer over the list background (empty cell or gap) clears hover')
+
+      await hover(rows[0])
+      await hover(query(rows[0], '.lc-sl-label'))
+      assertElementCount(m.container, '.lc-sl-row-on', 1, 'moving within a row does not clear hover')
+
+      await hover(rows[1])
+      assertElementCount(m.container, '.lc-sl-row-on', 1)
+      assert.ok(rows[1].className.includes('lc-sl-row-on'))
+      await m.unmount()
+
+      const inert = await mount(h(SliceList, {rows: rowsIn}))
+      await hover(query(inert.container, '.lc-sl'))
       assertElementCount(inert.container, '.lc-sl-row-on', 0)
       await inert.unmount()
     })

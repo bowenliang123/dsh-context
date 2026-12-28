@@ -26,6 +26,12 @@ export function SliceList(props: SliceListProps): ReactElement {
         setHoverKey?.(null)
         props.onPointerHover?.(null)
       }}
+      onMouseOver={ev => {
+        if (ev.target === ev.currentTarget) {
+          setHoverKey?.(null)
+          props.onPointerHover?.(null)
+        }
+      }}
     >
       {props.rows.map(r => (
         <div
