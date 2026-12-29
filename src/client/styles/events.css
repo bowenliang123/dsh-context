@@ -41,9 +41,12 @@
 .lc-kind-timeline-tree-create { --lc-kind-fg: var(--color-blue-500); }
 .lc-kind-all { --lc-kind-fg: var(--dsw-alias-state-business-primary); }
 .lc-kind { background: color-mix(in srgb, var(--lc-kind-fg) 15%, transparent); color: var(--lc-kind-fg); }
-.lc-kinds .lc-gran-btn, .lc-kinds .lc-gran-btn:hover { color: var(--lc-kind-fg); }
-.lc-kinds .lc-gran-on, .lc-kinds .lc-gran-on:hover { background: color-mix(in srgb, var(--lc-kind-fg) 15%, transparent); color: var(--lc-kind-fg); }
-.lc-kinds .lc-kind-all.lc-gran-on, .lc-kinds .lc-kind-all.lc-gran-on:hover { background: var(--dsw-alias-button-info-fill); color: var(--dsw-alias-label-primary-foreground); }
+.lc-kinds .lc-gran-btn { transition: none; color: var(--lc-kind-fg); }
+.lc-kinds .lc-gran-btn:hover { background: color-mix(in srgb, var(--lc-kind-fg) 12%, transparent); color: var(--lc-kind-fg); }
+.lc-kinds .lc-gran-on, .lc-kinds .lc-gran-on:hover { background: var(--lc-kind-fill, var(--lc-kind-fg)); color: var(--lc-kind-on, var(--dsw-alias-label-primary-foreground)); }
+.lc-kinds .lc-kind-all { --lc-kind-fill: var(--dsw-alias-button-info-fill); }
+.lc-kinds .lc-kind-inject { --lc-kind-on: var(--dsw-static-neutral-bluish-1000); }
+.lc-kinds .lc-kind-prune { --lc-kind-fill: var(--dsw-static-violet-600); --lc-kind-on: var(--dsw-alias-label-on-color); }
 .lc-event-label { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lc-event-jump { border: 0; background: transparent; color: inherit; font: inherit; text-align: left; padding: 0; cursor: pointer; }
 .lc-event-jump:hover { text-decoration: underline; }

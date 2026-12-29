@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
 import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import {join} from 'node:path'
 import {createElement as h} from 'react'
 import {describe, test} from 'vitest'
 import {makeFileCard, type FileAgentIdentity, type FileFilter} from '../../../src/client/components/fileCard'
@@ -181,6 +183,16 @@ describe('fileCard', () => {
       await typeSearch(m.container, '')
       assert.equal(paths().length, 5)
       await m.unmount()
+    })
+
+    test('file filter chips switch instantly to a solid selected fill without crossfading', () => {
+      const css = readFileSync(join(process.cwd(), 'src/client/styles/fileCard.css'), 'utf8')
+      assert.match(css, /\.lc-fa-chips \.lc-gran-btn\s*\{[^}]*transition:\s*none;/, 'file chips never run background or text crossfades on click')
+      assert.match(css, /\.lc-fa-chips \.lc-gran-btn:hover\s*\{[^}]*color:\s*var\(--lc-fa-fg,\s*var\(--dsw-alias-label-primary\)\);/, 'class-less image chip keeps its brighter hover text')
+      const onRule = css.match(/\.lc-fa-chips \.lc-gran-on, \.lc-fa-chips \.lc-gran-on:hover\s*\{([^}]*)\}/)?.[1] ?? ''
+      assert.ok(onRule.includes('background: var(--') && onRule.includes('--lc-fa-fg'), 'selected file chips fall back to their own hue fill')
+      assert.ok(!onRule.includes('color-mix'), 'selected file chips never use a translucent tint')
+      assert.ok(onRule.includes('color: var(--'), 'selected file chips pair the fill with a contrast token')
     })
 
     test('the title tallies follow both lenses while the chip counts follow the path lens', async () => {

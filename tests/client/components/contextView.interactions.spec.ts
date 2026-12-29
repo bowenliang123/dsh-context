@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
 import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import {join} from 'node:path'
 import {act, createElement as h, Profiler} from 'react'
 import {describe, test, vi} from 'vitest'
 import {DICT_EN} from '../../../src/client/i18n'
@@ -456,6 +458,15 @@ describe('contextView.interactions', () => {
       assert.equal(countEvents(), 2)
       assert.deepEqual(activeKinds(), ['all'])
       await m.unmount()
+    })
+
+    test('event filter chips switch instantly to a solid selected fill without crossfading', () => {
+      const eventsCss = readFileSync(join(process.cwd(), 'src/client/styles/events.css'), 'utf8')
+      assert.match(eventsCss, /\.lc-kinds \.lc-gran-btn\s*\{[^}]*transition:\s*none;/, 'event chips never run background or text crossfades on click')
+      const onRule = eventsCss.match(/\.lc-kinds \.lc-gran-on, \.lc-kinds \.lc-gran-on:hover\s*\{([^}]*)\}/)?.[1] ?? ''
+      assert.ok(onRule.includes('background: var(--') && onRule.includes('--lc-kind-fg'), 'selected event chips fall back to their own hue fill')
+      assert.ok(!onRule.includes('color-mix'), 'selected event chips never use a translucent tint')
+      assert.ok(onRule.includes('color: var(--'), 'selected event chips pair the fill with a contrast token')
     })
   })
 })
