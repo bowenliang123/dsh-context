@@ -1,5 +1,6 @@
 import {useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactElement, type ReactNode} from 'react'
-import {UNKNOWN_TOOL_SOURCE, type Category, type HeaderRecord, type HeaderTool, type RequestRecord, type SkillInfo, type SurfaceNode, type SystemPromptNode} from '../../shared/types'
+import {ptcSdkActiveOf} from '../../shared/ptcSdk'
+import type {Category, HeaderRecord, HeaderTool, RequestRecord, SkillInfo, SurfaceNode, SystemPromptNode} from '../../shared/types'
 import {CATS, CAT_COLOR, partsOf} from '../categories'
 import {dnaBaseLabel, dnaOf, type DnaItem} from '../dna'
 import {IconBrowse} from '../primitives'
@@ -29,7 +30,8 @@ import {catNodesModelOf, catToolsModelOf, flatNodesModelOf, makeNodeRowOf, type 
 import {rowsBlock} from './browserRowsBlock'
 import {makeSkillDetails} from './browserSkill'
 import {makeSystemText, systemRowsElement} from './browserSystem'
-import {schemaTextOf, RowToolbar, ToolSchema, type DetailLabels} from './browserToolCard'
+import {schemaTextOf, RowToolbar, type DetailLabels} from './browserToolCard'
+import {ToolsCategoryBody} from './browserToolsTab'
 import {assembleCached} from './derivedCache'
 import {makeDetailNote} from './detailNote'
 import {fetchMissNote, useFetchOnMiss} from './fetchOnMiss'
@@ -247,12 +249,15 @@ export function makeContextBrowser(kit: ViewKit, StackedBar: (props: StackedBarP
     const openSysSeq = openElem?.startsWith('sys:') ? Number(openElem.slice(4)) : null
     const sysOpen = (systemRows.length > 0 || (inc?.removedSystems.length ?? 0) > 0) && (openCat === 'system' || openElem === 'sys' || openSysSeq !== null)
     const toolsOpen = shownView.header !== null && (openCat === 'tools' || toolsElemOpen())
+    const sdkActive = useMemo(() => ptcSdkActiveOf(view.systems), [view.systems])
+    const sdkToolsCatOpen = openCat === 'tools' || toolsElemOpen()
     const contentKeys = [
       ...new Set([
         ...(sysOpen ? systemRows.map(sys => sys.seq) : []),
         ...(sysOpen && inc !== null ? view.systems.map(sys => sys.seq) : []),
         ...(sysOpen && inc !== null ? inc.removedSystems.map(sys => sys.seq) : []),
         ...(toolsOpen && headerSeq !== null ? [headerSeq] : []),
+        ...(sdkToolsCatOpen && sdkActive.sdk !== undefined ? [sdkActive.sdk.sysSeq] : []),
       ]),
     ]
     const epoch = useFetchManyOnMiss(contentKeys, fetchHeader, 'dsh-context: header content fetch failed', sessionScope)
@@ -403,7 +408,7 @@ export function makeContextBrowser(kit: ViewKit, StackedBar: (props: StackedBarP
         }
         return
       }
-      const openable = toolCount(c) > 0 || headerlessOpenable(c)
+      const openable = toolCount(c) > 0 || headerlessOpenable(c) || (c === 'tools' && sdkActive.sdk !== undefined)
       if (!openable) return
       if (openCat === c) {
         setCat(null)
@@ -602,68 +607,30 @@ export function makeContextBrowser(kit: ViewKit, StackedBar: (props: StackedBarP
         })
       }
       if (c === 'tools') {
-        const header = shownView.header
-        if (header === null) return <div className="lc-br-note">{t(headers === null ? 'browser.noHeader' : 'browser.noEpoch')}</div>
-        const labels = {desc: t('tool.desc'), title: t('tool.params'), empty: t('tool.paramsEmpty'), show: t('tool.jsonToggle'), hide: t('tool.jsonHide')}
-        const content = headerContent.get(header.seq)
-        const epochStamp = stampFor(header.seq)
-        const model = catModel?.kind === 'tools' ? catModel.tools : null
-        const toolctl = (
-          <RowToolbar value={rowQuery} placeholder={t('tool.search')} clearLabel={t('field.clear')} count={model?.shown.length ?? 0} tokens={model?.shownTokens ?? 0} onChange={setRowQuery}>
-            <span className="lc-gran" role="group" title={t('tool.sortTip')}>
-              {(['size', 'count', 'name'] as const).map(k => (
-                <button
-                  key={k}
-                  type="button"
-                  className={`lc-gran-btn${toolSort === k ? ' lc-gran-on' : ''}`}
-                  aria-pressed={toolSort === k}
-                  onClick={() => {
-                    setToolSort(k)
-                  }}
-                >
-                  {t(`tool.sort.${k}`)}
-                </button>
-              ))}
-            </span>
-          </RowToolbar>
-        )
-        if (model === null || model.shown.length === 0) {
-          return (
-            <div>
-              {toolctl}
-              <div className="lc-br-note">{t('tool.noMatch')}</div>
-            </div>
-          )
-        }
-        const contentByName = model.contentByName
-        const toolBody = (tool: HeaderTool): ReactNode => {
-          if (content === undefined) return <div className="lc-br-note">{headerNote}</div>
-          const row = contentByName.get(tool.name)
-          return row === undefined ? (
-            <div className="lc-br-note">{t('browser.notInLog')}</div>
-          ) : (
-            <ToolSchema description={row.description} schema={row.schema} rich={rich} lines={lineLabel} labels={labels} />
-          )
-        }
-        const keys = model.shown.map(tool => `tool:${tool.name}`)
         return (
-          <div>
-            {toolctl}
-            {rowsBlock(keys, catScope.onKeyDown, setCatRowsEl, catScope, (key, index) => {
-              const tool = model.shown[index]
-              const trailing = (
-                <>
-                  {tool.plugin !== undefined ? (
-                    <span className="lc-br-tag lc-br-tool-plugin" title={tool.plugin === UNKNOWN_TOOL_SOURCE ? t('tool.unknownTitle') : t('tool.plugin')}>
-                      {tool.plugin === UNKNOWN_TOOL_SOURCE ? t('tool.unknown') : tool.plugin}
-                    </span>
-                  ) : null}
-                  <span className="lc-br-hits" title={t('tool.hitsTip')}>{`×${fmt(toolHitsOf(tool))}`}</span>
-                </>
-              )
-              return elemRow(key, null, tool.name, tool.tokens, undefined, toolBody(tool), false, trailing, epochStamp, {tabIndex: catScope.tabIndexFor(key), rowRef: catScope.measure(key)})
-            })}
-          </div>
+          <ToolsCategoryBody
+            header={shownView.header}
+            headersMissing={headers === null}
+            headerContent={headerContent}
+            headerNote={headerNote}
+            rich={rich}
+            lineLabel={lineLabel}
+            t={t}
+            topModel={catModel?.kind === 'tools' ? catModel.tools : null}
+            toolSort={toolSort}
+            setToolSort={setToolSort}
+            rowQuery={rowQuery}
+            setRowQuery={setRowQuery}
+            catScope={catScope}
+            setCatRowsEl={setCatRowsEl}
+            stampFor={stampFor}
+            elemRow={elemRow}
+            toolHitsOf={toolHitsOf}
+            sdkActive={sdkActive}
+            fetchHeader={fetchHeader}
+            sessionScope={sessionScope}
+            toolTally={data.toolTally}
+          />
         )
       }
       if (catModel?.kind !== 'nodes') return <div className="lc-br-note">{t('browser.rowNoMatch')}</div>
@@ -930,7 +897,7 @@ export function makeContextBrowser(kit: ViewKit, StackedBar: (props: StackedBarP
                 const countDown = badges !== null ? badges.removed[c.key] : 0
                 const tokenUp = badges !== null ? badges.tokenUp[c.key] : 0
                 const tokenDown = badges !== null ? badges.tokenDown[c.key] : 0
-                const openable = count > 0 || headerlessOpenable(c.key)
+                const openable = count > 0 || headerlessOpenable(c.key) || (c.key === 'tools' && sdkActive.sdk !== undefined)
                 const open = openCat === c.key && openable
                 return (
                   <div key={c.key} className={`lc-br-cat${openable ? '' : ' lc-br-cat-empty'}`} style={{'--lc-cat-hue': c.color} as CSSProperties}>

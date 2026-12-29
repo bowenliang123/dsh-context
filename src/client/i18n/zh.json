@@ -944,5 +944,16 @@
   "browser.ptcRowTip": "外层工具 {tool} 的内层调用：共 {total} 次，失败 {err} 次（展开查看各工具结果）",
   "browser.ptcRowErrTip": "内层工具调用失败次数：{n} 次（展开查看失败详情）",
   "browser.ptcOtherInner": "其余未单列工具的内层调用合计：{n} 次",
-  "browser.ptcSessionScope": "整会话"
+  "browser.ptcSessionScope": "整会话",
+  "tool.topLevel": "顶层工具",
+  "tool.innerTokenNote": "内层工具声明在系统提示词 tools:sdk 段中（整段≈{tokens} tokens，含公共说明头，计入「系统提示词」；单项≈为各工具签名与描述的估算值，此处不重复计入工具定义）",
+  "tool.innerHitsTip": "本会话同名工具累计结算次数（含同名顶层调用与所选步骤之后的事件）",
+  "tool.innerRawSdk": "原始 SDK 声明",
+  "tool.tsShow": "查看 TS 签名",
+  "tool.tsHide": "收起 TS 签名",
+  "tool.returns": "返回类型",
+  "tool.guidance": "使用指南",
+  "tool.innerSearch": "按名称、描述或签名过滤内层工具…",
+  "tool.innerRowTokenTip": "该工具声明（签名与描述）的估算 token，非实测值",
+  "tool.viewSwitchTip": "切换查看顶层 API 工具或内层 SDK 工具"
 }

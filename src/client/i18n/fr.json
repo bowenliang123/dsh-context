@@ -944,5 +944,16 @@
   "browser.ptcRowTip": "Appels internes de {tool} : {total} au total, {err} en échec (développer pour voir les résultats par outil)",
   "browser.ptcRowErrTip": "Appels internes échoués : {n} (développer pour les détails)",
   "browser.ptcOtherInner": "Appels d'autres outils internes non listés ci-dessus : {n}",
-  "browser.ptcSessionScope": "Session entière"
+  "browser.ptcSessionScope": "Session entière",
+  "tool.topLevel": "Niveau supérieur",
+  "tool.innerTokenNote": "Les déclarations internes figurent dans la section tools:sdk du prompt système (section ≈{tokens} jetons avec l’en-tête commun, comptés dans « Invite système » ; chaque ≈ estime la signature et la description de l’outil et ne s’ajoute pas aux « Schémas d’outils »)",
+  "tool.innerHitsTip": "Terminaisons cumulées de ce nom sur la session (inclut les appels de même nom de niveau supérieur et après l’étape choisie)",
+  "tool.innerRawSdk": "Déclarations SDK brutes",
+  "tool.tsShow": "Voir la signature TS",
+  "tool.tsHide": "Masquer la signature TS",
+  "tool.returns": "Retour",
+  "tool.guidance": "Guide d’utilisation",
+  "tool.innerSearch": "Filtrer les outils internes par nom, description ou signature…",
+  "tool.innerRowTokenTip": "Jetons estimés de cette déclaration (signature et description), non mesurés",
+  "tool.viewSwitchTip": "Basculer entre outils API de niveau supérieur et définitions d’outils SDK internes"
 }

@@ -944,5 +944,16 @@
   "browser.ptcRowTip": "Llamadas internas de {tool}: {total} en total, {err} fallidas (expande para ver resultados por herramienta)",
   "browser.ptcRowErrTip": "Llamadas internas fallidas: {n} (expandir para ver detalles)",
   "browser.ptcOtherInner": "Llamadas de otras herramientas internas no listadas arriba: {n}",
-  "browser.ptcSessionScope": "Sesión completa"
+  "browser.ptcSessionScope": "Sesión completa",
+  "tool.topLevel": "Nivel superior",
+  "tool.innerTokenNote": "Las declaraciones internas están en la sección tools:sdk del prompt del sistema (sección ≈{tokens} tokens con la cabecera común, contados en «Prompt del sistema»; cada ≈ estima la firma y la descripción de esa herramienta y no se suma a «Esquemas de herramientas»)",
+  "tool.innerHitsTip": "Finalizaciones acumuladas de este nombre en la sesión (incluye llamadas de nivel superior del mismo nombre y eventos posteriores al paso elegido)",
+  "tool.innerRawSdk": "Declaraciones SDK sin procesar",
+  "tool.tsShow": "Ver firma TS",
+  "tool.tsHide": "Ocultar firma TS",
+  "tool.returns": "Devuelve",
+  "tool.guidance": "Guía de uso",
+  "tool.innerSearch": "Filtrar herramientas internas por nombre, descripción o firma…",
+  "tool.innerRowTokenTip": "Tokens estimados de esta declaración (firma y descripción), no medidos",
+  "tool.viewSwitchTip": "Cambiar entre herramientas API de nivel superior y herramientas SDK internas"
 }

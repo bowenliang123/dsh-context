@@ -944,5 +944,16 @@
   "browser.ptcRowTip": "外側ツール {tool} の内部呼び出し：合計 {total} 回、失敗 {err} 回（展開すると各ツールの結果を表示）",
   "browser.ptcRowErrTip": "内部ツール呼び出しの失敗数：{n} 回（展開して失敗の詳細を表示）",
   "browser.ptcOtherInner": "上記以外の内部ツールの呼び出し合計：{n} 回",
-  "browser.ptcSessionScope": "セッション全体"
+  "browser.ptcSessionScope": "セッション全体",
+  "tool.topLevel": "上位ツール",
+  "tool.innerTokenNote": "内部ツールの宣言はシステムプロンプトの tools:sdk セクション（共通説明を含む全体≈{tokens} トークン、「システムプロンプト」に計上）にあります。個別の≈は各ツールの署名と説明の推定値で、「ツール定義」には重複計上しません",
+  "tool.innerHitsTip": "このツール名のセッション累計完了回数（同名の上位呼び出しと選択ステップ以降を含む）",
+  "tool.innerRawSdk": "元の SDK 宣言",
+  "tool.tsShow": "TS シグネチャを表示",
+  "tool.tsHide": "TS シグネチャを隠す",
+  "tool.returns": "戻り値の型",
+  "tool.guidance": "利用ガイド",
+  "tool.innerSearch": "名前・説明・シグネチャで内部ツールを絞り込み…",
+  "tool.innerRowTokenTip": "このツール宣言（署名と説明）の推定トークン（実測値ではありません）",
+  "tool.viewSwitchTip": "上位 API ツールと内部 SDK ツールの表示を切り替え"
 }

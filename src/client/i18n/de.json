@@ -944,5 +944,16 @@
   "browser.ptcRowTip": "Interne Aufrufe von {tool}: {total} gesamt, {err} fehlgeschlagen (ausklappen für Tool-Ergebnisse)",
   "browser.ptcRowErrTip": "Fehlgeschlagene interne Aufrufe: {n} (ausklappen für Details)",
   "browser.ptcOtherInner": "Aufrufe weiterer interner Tools (oben nicht gelistet): {n}",
-  "browser.ptcSessionScope": "Gesamtsitzung"
+  "browser.ptcSessionScope": "Gesamtsitzung",
+  "tool.topLevel": "Top-Level",
+  "tool.innerTokenNote": "Interne Tool-Deklarationen stehen im tools:sdk-Abschnitt des Systemprompts (Abschnitt ≈{tokens} Tokens inkl. gemeinsamem Kopf, unter „System-Prompt“ gezählt; jedes ≈ schätzt Signatur und Beschreibung des jeweiligen Tools und wird nicht zu „Tool-Schemas“ addiert)",
+  "tool.innerHitsTip": "Sitzungsweite Abschlüsse dieses Tool-Namens (inkl. gleichnamiger Top-Level-Aufrufe und Ereignissen nach dem gewählten Schritt)",
+  "tool.innerRawSdk": "Roh-SDK-Deklarationen",
+  "tool.tsShow": "TS-Signatur ansehen",
+  "tool.tsHide": "TS-Signatur ausblenden",
+  "tool.returns": "Rückgabetyp",
+  "tool.guidance": "Nutzungshinweise",
+  "tool.innerSearch": "Interne Tools nach Name, Beschreibung oder Signatur filtern…",
+  "tool.innerRowTokenTip": "Geschätzte Tokens dieser Deklaration (Signatur und Beschreibung), nicht gemessen",
+  "tool.viewSwitchTip": "Wechseln zwischen Top-Level-API-Tools und internen SDK-Tooldefinitionen"
 }

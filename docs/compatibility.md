@@ -130,6 +130,24 @@ dsh paths and symbols exist at every supported RC in range). Seams asserted in `
   - dsh `0.2.1-rc.2`: `packages/core/tools/src/ptc.ts` (`createRunCodeTool`)
   - dsh `0.2.1-rc.2`: `packages/client/ui-chat/src/client/conversation-nodes/tool.ts` (`childResult`)
   - dsh `0.2.2-rc.1`: `packages/core/tool-executor-ptc/src/ptc.ts` (`createRunCodeTool`)
+- **PTC inner SDK declaration limits.** Inner cards parse `tools:sdk` prompt text rather than JSON Schemas (PTC `request/header` `tools` logs root
+  `run_code` only). Parameter rows render only plain-object TS literals; open-object intersections (`{...} & Record<...>`), array/union parameter types,
+  and Python fallback entries render full signature text instead. Only when `confine` is active (`sandboxMode !== undefined`) does `0.4.0-alpha.1+`
+  `tools:sdk` omit `sandbox_permissions`/`justification`. Guidance links only to default `tool:<name>` sections because custom shared
+  `ToolGuidance.section` names are not recorded per tool in `tools:sdk` text. Unrecognized `tools:sdk` text renders raw. Declaration text format and
+  package paths change across intervals below (Python `renderToolsSdkPy` ships only before `0.2.3-alpha.1`, `ToolArgsMap` TS text before `0.4.0-alpha.1`,
+  self-contained `Available` per-tool blocks from `0.4.0-alpha.1`).
+  - dsh `0.4.0-alpha.1+`: `packages/core/tool-registry-ptc/src/ts-types.ts` (`renderToolsSdk`)
+  - dsh `0.4.0-alpha.1+`: `packages/core/tool-registry-ptc/src/ts-types.ts` (`omitSandboxParameters`)
+  - dsh `0.4.0-alpha.1+`: `packages/core/tool-registry-ptc/src/ts-types.ts` (`projectBindingSchema`)
+  - dsh `0.2.3-alpha.3..0.4.0-alpha.1`: `packages/core/tool-registry-ptc/src/ts-types.ts` (`renderToolsSdk`)
+  - dsh `0.2.3-alpha.3..0.4.0-alpha.1`: `packages/core/tool-registry-ptc/src/ts-types.ts` (`ToolArgsMap`)
+  - dsh `0.2.2-alpha.2..0.2.3-alpha.3`: `packages/core/tool-executor-ptc/src/ts-types.ts` (`renderToolsSdk`)
+  - dsh `0.2.2-alpha.2..0.2.3-alpha.3`: `packages/core/tool-executor-ptc/src/ts-types.ts` (`ToolArgsMap`)
+  - dsh `0.2.0-rc.2..0.2.2-alpha.2`: `packages/core/tools/src/ts-types.ts` (`renderToolsSdk`)
+  - dsh `0.2.0-rc.2..0.2.2-alpha.2`: `packages/core/tools/src/ts-types.ts` (`ToolArgsMap`)
+  - dsh `0.2.2-alpha.2..0.2.3-alpha.1`: `packages/core/tool-executor-ptc/src/py-types.ts` (`renderToolsSdkPy`)
+  - dsh `0.2.0-rc.2..0.2.2-alpha.2`: `packages/core/tools/src/py-types.ts` (`renderToolsSdkPy`)
 
 ## 3 · Metering and compaction parity
 
