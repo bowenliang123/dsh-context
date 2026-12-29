@@ -1,4 +1,5 @@
 import type {Category, ContextHeaders, ContextTimeline, SkillInfo} from '../../shared/types'
+import type {CallSubCalls} from '../ptcSubCalls'
 import type {AttachmentOpener, ContentFetcher, ConversationNodeLike, HeaderFetcher, ImageLoader} from '../services'
 import type {DeltaFetcher, DetailState} from '../timelineSource'
 import type {CatFocus} from './browserHelpers'
@@ -11,6 +12,7 @@ export interface ContextBrowserProps {
   fetchContent?: ContentFetcher
   fetchHeader?: HeaderFetcher
   fetchDelta?: DeltaFetcher
+  fetchCallInner?: (callId: string, cutSeq: number) => Promise<CallSubCalls | null>
   previewSeq?: number | null
   pinSeq?: number | null
   dna?: boolean

@@ -951,5 +951,8 @@
   "tool.guidance": "Guide d’utilisation",
   "tool.innerSearch": "Filtrer les outils internes par nom, description ou signature…",
   "tool.innerRowTokenTip": "Jetons estimés de cette déclaration (signature et description), non mesurés",
-  "tool.viewSwitchTip": "Basculer entre outils API de niveau supérieur et définitions d’outils SDK internes"
+  "tool.viewSwitchTip": "Basculer entre outils API de niveau supérieur et définitions d’outils SDK internes",
+  "browser.ptcCode": "Code",
+  "browser.ptcCodeViewTip": "Basculer entre les outils internes exécutés par ce programme et son code",
+  "browser.ptcInnerPending": "Les résultats internes ne sont pas encore disponibles (réessayer pour actualiser)"
 }

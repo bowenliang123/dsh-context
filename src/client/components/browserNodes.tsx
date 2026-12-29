@@ -2,8 +2,10 @@ import type {ReactElement, ReactNode} from 'react'
 import type {Assembled} from '../../shared/assemble'
 import type {Category, SurfaceNode} from '../../shared/types'
 import type {Translate} from '../i18n'
+import type {CallSubCalls} from '../ptcSubCalls'
 import type {ConversationNodeLike} from '../services'
 import type {AttachmentKit} from './attachments'
+import {AssistantBlocksBody, type CallInnerLoader} from './browserProgramCall'
 import {TextSection, BlocksBody, type DetailLabels} from './browserToolCard'
 import {ToolResultContent} from './browserToolResult'
 import type {RichKit} from './richText'
@@ -17,6 +19,8 @@ export function NodeContent(props: {
   labels: DetailLabels
   t: Translate
   workspace?: string
+  innerByCall?: ReadonlyMap<string, CallSubCalls>
+  innerLoader?: CallInnerLoader
 }): ReactElement {
   const {node, conv, rich, att, labels} = props
   if (conv === undefined) {
@@ -28,7 +32,20 @@ export function NodeContent(props: {
       </>
     )
   }
-  if (conv.kind === 'assistant' && Array.isArray(conv.blocks)) return <BlocksBody blocks={conv.blocks} textLabel={labels.answer} rich={rich} att={att} labels={labels} />
+  if (conv.kind === 'assistant' && Array.isArray(conv.blocks))
+    return (
+      <AssistantBlocksBody
+        blocks={conv.blocks}
+        anchorSeq={node.seq}
+        rich={rich}
+        att={att}
+        labels={labels}
+        t={props.t}
+        workspace={props.workspace}
+        innerByCall={props.innerByCall}
+        innerLoader={props.innerLoader}
+      />
+    )
   if (conv.kind === 'tool-result') {
     return <ToolResultContent node={node} conv={conv} rich={rich} att={att} labels={labels} t={props.t} workspace={props.workspace} />
   }

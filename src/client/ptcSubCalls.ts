@@ -319,3 +319,17 @@ export function subCallsWithinCacheSize(subCalls: readonly unknown[]): boolean {
     return false
   }
 }
+
+export interface CallSubCalls {
+  subCalls: readonly unknown[]
+  truncated: boolean
+}
+
+export function subCallsIndexOf(nodes: Iterable<ConversationNodeLike>): Map<string, CallSubCalls> {
+  const out = new Map<string, CallSubCalls>()
+  for (const node of nodes) {
+    if (node.kind !== 'tool-result' || typeof node.callId !== 'string' || node.callId === '') continue
+    out.set(node.callId, {subCalls: Array.isArray(node.subCalls) ? node.subCalls : [], truncated: node.subCallsTruncated === true})
+  }
+  return out
+}

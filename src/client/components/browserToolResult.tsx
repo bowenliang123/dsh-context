@@ -1,4 +1,4 @@
-import {useMemo, useState, type ReactNode} from 'react'
+import {useMemo, useState, type ReactElement, type ReactNode} from 'react'
 import type {SurfaceNode} from '../../shared/types'
 import {parseCallArgs, summaryInArgs} from '../callSummary'
 import {fmt, fmtDuration} from '../format'
@@ -82,6 +82,14 @@ function SubCallItemView(props: SharedSubProps & {view: SubCallNode; defaultOpen
   )
 }
 
+export function SubCallsBody(props: SharedSubProps & {nodes: readonly SubCallNode[]; total: number}): ReactElement {
+  return props.total > 0 ? (
+    <SubCallTree nodes={props.nodes} rich={props.rich} att={props.att} labels={props.labels} t={props.t} workspace={props.workspace} />
+  ) : (
+    <div className="lc-br-note">{props.t('browser.ptcNoInner')}</div>
+  )
+}
+
 function SubCallTree(props: SharedSubProps & {nodes: readonly SubCallNode[]}) {
   return (
     <div className="lc-ptc-list">
@@ -142,15 +150,7 @@ export function ToolResultContent(props: SharedSubProps & {node: SurfaceNode; co
           </button>
         </span>
       </div>
-      {mode === 'inner' ? (
-        normalized.total > 0 ? (
-          <SubCallTree nodes={normalized.nodes} rich={rich} att={att} labels={labels} t={t} workspace={workspace} />
-        ) : (
-          <div className="lc-br-note">{t('browser.ptcNoInner')}</div>
-        )
-      ) : (
-        modelBody
-      )}
+      {mode === 'inner' ? <SubCallsBody nodes={normalized.nodes} total={normalized.total} rich={rich} att={att} labels={labels} t={t} workspace={workspace} /> : modelBody}
     </div>
   )
 }

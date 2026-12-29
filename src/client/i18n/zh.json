@@ -951,5 +951,8 @@
   "tool.guidance": "使用指南",
   "tool.innerSearch": "按名称、描述或签名过滤内层工具…",
   "tool.innerRowTokenTip": "该工具声明（签名与描述）的估算 token，非实测值",
-  "tool.viewSwitchTip": "切换查看顶层 API 工具或内层 SDK 工具"
+  "tool.viewSwitchTip": "切换查看顶层 API 工具或内层 SDK 工具",
+  "browser.ptcCode": "程序代码",
+  "browser.ptcCodeViewTip": "切换查看这次程序实际执行的内层工具或它编写的程序代码",
+  "browser.ptcInnerPending": "内层执行结果尚未就绪，可稍后重试刷新"
 }

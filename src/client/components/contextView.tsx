@@ -10,7 +10,7 @@ import {commandsOf, programsOf, tallyOfCommands, viewsOf, surfaceSeqOf as comman
 import {dnaDeltaMaximaOf, timelineBandsOf, type TimelineBand} from '../dna'
 import {activityOf, activityOfOps, locateStepOf, surfaceSeqOf, type FileOp} from '../fileActivity'
 import {headlineOf} from '../headline'
-import {makeContentFetcher, makeHeaderFetcher, useHistoryFace} from '../historyPage'
+import {makeCallSubCallsFetcher, makeContentFetcher, makeHeaderFetcher, useHistoryFace} from '../historyPage'
 import {IconFlatList} from '../primitives'
 import {trimRetentionMap} from '../retention'
 import {
@@ -227,6 +227,10 @@ export function makeContextView(ctx: ClientCtx, kit: ViewKit, settings: ContextS
 
     const fetchContent = useMemo(
       () => (typeof sessionId === 'string' && sessionId !== '' && historyFace !== undefined ? makeContentFetcher(() => sessionAddressOf(ctx, sessionId)) : undefined),
+      [ctx, sessionId, historyFace],
+    )
+    const fetchCallInner = useMemo(
+      () => (typeof sessionId === 'string' && sessionId !== '' && historyFace !== undefined ? makeCallSubCallsFetcher(ctx, sessionId) : undefined),
       [ctx, sessionId, historyFace],
     )
     const fetchHeader = useMemo(
@@ -763,6 +767,7 @@ export function makeContextView(ctx: ClientCtx, kit: ViewKit, settings: ContextS
         convNodes={convNodes}
         fetchContent={fetchContent}
         fetchHeader={fetchHeader}
+        fetchCallInner={fetchCallInner}
         fetchDelta={fetchDelta}
         previewSeq={hoveredSeq}
         pinSeq={pinnedReq !== null ? pinnedReq.seq : null}

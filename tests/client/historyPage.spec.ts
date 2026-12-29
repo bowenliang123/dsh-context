@@ -73,6 +73,8 @@ describe('historyPage', () => {
       assert.equal(paired?.isError, true, 'the message error mark')
       assert.equal(nodes.get(32)?.isError, true, 'the mark without a pairable call')
       assert.equal(nodes.get(32)?.call, null)
+      assert.equal(nodes.get(31)?.callId, 'c9')
+      assert.equal(nodes.get(33)?.callId, undefined)
       assert.deepEqual(nodes.get(33)?.content, [])
       assert.equal(nodes.get(33)?.isError, false)
       assert.deepEqual(nodes.get(34), {kind: 'tool-result', seq: 34, call: null, content: [], isError: false})
@@ -121,7 +123,7 @@ describe('historyPage', () => {
       assert.deepEqual(n?.blocks, [
         {kind: 'text', text: 'reply'},
         {kind: 'reasoning', text: 'hmm'},
-        {kind: 'tool-call', name: 'bash', argsRaw: '{"command":"ls"}'},
+        {kind: 'tool-call', callId: 'call-1', name: 'bash', argsRaw: '{"command":"ls"}'},
         {kind: 'image', attachment: {attachmentId: 'a1'}},
         {type: 'mystery', foo: 1},
         {value: 'junk'},

@@ -951,5 +951,8 @@
   "tool.guidance": "Tool guidance",
   "tool.innerSearch": "Filter inner tools by name, description, or signature…",
   "tool.innerRowTokenTip": "Estimated tokens of this declaration (signature and description), not measured",
-  "tool.viewSwitchTip": "Switch between top-level API tools and inner SDK tool definitions"
+  "tool.viewSwitchTip": "Switch between top-level API tools and inner SDK tool definitions",
+  "browser.ptcCode": "Code",
+  "browser.ptcCodeViewTip": "Switch between the inner tool calls this program ran and the code it ran",
+  "browser.ptcInnerPending": "Inner execution results are not available yet — retry to refresh"
 }

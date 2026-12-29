@@ -951,5 +951,8 @@
   "tool.guidance": "Nutzungshinweise",
   "tool.innerSearch": "Interne Tools nach Name, Beschreibung oder Signatur filtern…",
   "tool.innerRowTokenTip": "Geschätzte Tokens dieser Deklaration (Signatur und Beschreibung), nicht gemessen",
-  "tool.viewSwitchTip": "Wechseln zwischen Top-Level-API-Tools und internen SDK-Tooldefinitionen"
+  "tool.viewSwitchTip": "Wechseln zwischen Top-Level-API-Tools und internen SDK-Tooldefinitionen",
+  "browser.ptcCode": "Code",
+  "browser.ptcCodeViewTip": "Zwischen den ausgeführten internen Tools dieses Programms und seinem Code wechseln",
+  "browser.ptcInnerPending": "Interne Ergebnisse sind noch nicht verfügbar (erneut laden)"
 }

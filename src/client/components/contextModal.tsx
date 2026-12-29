@@ -5,7 +5,7 @@ import {makeAttachmentOpener} from '../attachmentSource'
 import {COLD_TIMELINE} from '../coldTimeline'
 import {measureDock} from '../dockMeasure'
 import {headlineOf} from '../headline'
-import {makeContentFetcher, makeHeaderFetcher, useHistoryFace} from '../historyPage'
+import {makeCallSubCallsFetcher, makeContentFetcher, makeHeaderFetcher, useHistoryFace} from '../historyPage'
 import {modalStoreOf} from '../modalStore'
 import {useSessionDetailWarm} from '../prefetch'
 import {
@@ -88,6 +88,10 @@ export function makeContextModal(ctx: ClientCtx, kit: ViewKit, settings: Context
     const historyFace = useHistoryFace()
 
     const fetchContent = useMemo(() => (sessionId !== '' && historyFace !== undefined ? makeContentFetcher(() => sessionAddressOf(ctx, sessionId)) : undefined), [ctx, sessionId, historyFace])
+    const fetchCallInner = useMemo(
+      () => (typeof sessionId === 'string' && sessionId !== '' && historyFace !== undefined ? makeCallSubCallsFetcher(ctx, sessionId) : undefined),
+      [ctx, sessionId, historyFace],
+    )
     const fetchHeader = useMemo(() => (sessionId !== '' && historyFace !== undefined ? makeHeaderFetcher(() => sessionAddressOf(ctx, sessionId)) : undefined), [ctx, sessionId, historyFace])
     const fetchDelta = useMemo(() => (sessionId !== '' ? makeDeltaFetcher(sessionId) : undefined), [sessionId])
 
@@ -163,6 +167,7 @@ export function makeContextModal(ctx: ClientCtx, kit: ViewKit, settings: Context
                     convNodes={convNodes}
                     fetchContent={fetchContent}
                     fetchHeader={fetchHeader}
+                    fetchCallInner={fetchCallInner}
                     fetchDelta={fetchDelta}
                     loadImage={loadImage}
                     openAttachment={openAttachment}

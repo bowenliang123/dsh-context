@@ -139,7 +139,15 @@ export interface DetailLabels {
   callState: (err: boolean, exit: number | null) => ReactNode
 }
 
-export function BlocksBody(props: {blocks: readonly unknown[]; textLabel: string; rich: RichKit; att: AttachmentKit; labels: DetailLabels; plain?: boolean}): ReactElement {
+export function BlocksBody(props: {
+  blocks: readonly unknown[]
+  textLabel: string
+  rich: RichKit
+  att: AttachmentKit
+  labels: DetailLabels
+  plain?: boolean
+  renderToolCall?: (name: string, argsRaw: unknown, callId: string | undefined, key: string) => ReactElement
+}): ReactElement {
   const {rich, att, labels} = props
   const out: ReactNode[] = []
   const refs = props.blocks.map(attachmentOf)
@@ -150,7 +158,8 @@ export function BlocksBody(props: {blocks: readonly unknown[]; textLabel: string
       out.push(<att.Section key={`att${String(out.length)}`} attachments={attachments} load={att.load} open={att.open} />)
     }
     if (refs[i] !== null) continue
-    const blk = b !== null && typeof b === 'object' ? (b as {type?: unknown; kind?: unknown; text?: unknown; name?: unknown; argsRaw?: unknown; arguments?: unknown; content?: unknown}) : null
+    const blk =
+      b !== null && typeof b === 'object' ? (b as {type?: unknown; kind?: unknown; text?: unknown; name?: unknown; argsRaw?: unknown; arguments?: unknown; content?: unknown; callId?: unknown}) : null
     const blockKind = blk !== null ? (typeof blk.type === 'string' ? blk.type : typeof blk.kind === 'string' ? blk.kind : '') : ''
     if ((blockKind === 'text' || blockKind === 'reasoning') && typeof blk?.text === 'string') {
       const label = blockKind === 'reasoning' ? labels.thinking : props.textLabel
@@ -158,7 +167,16 @@ export function BlocksBody(props: {blocks: readonly unknown[]; textLabel: string
       continue
     }
     if (blockKind === 'tool-call') {
-      out.push(<ToolCallCard key={out.length} plain={props.plain === true} name={typeof blk?.name === 'string' ? blk.name : '?'} argsRaw={blk?.argsRaw ?? blk?.arguments} />)
+      const name = typeof blk?.name === 'string' ? blk.name : '?'
+      const argsRaw = blk?.argsRaw ?? blk?.arguments
+      const callId = typeof blk?.callId === 'string' && blk.callId !== '' ? blk.callId : undefined
+      out.push(
+        props.renderToolCall === undefined ? (
+          <ToolCallCard key={out.length} plain={props.plain === true} name={name} argsRaw={argsRaw} />
+        ) : (
+          props.renderToolCall(name, argsRaw, callId, `call-${String(i)}`)
+        ),
+      )
       continue
     }
     if (blockKind === 'tool-result' && Array.isArray(blk?.content)) {

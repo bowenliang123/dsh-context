@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {describe, test} from 'vitest'
 import {activityOf} from '../../src/client/fileActivity'
 import {makeContentFetcher, pageNodesOf, watchHistoryFaces} from '../../src/client/historyPage'
-import {attachPageSubCalls, isProgramToolName, normalizeSubCalls, subCallsWithinCacheSize, type PagePtcEvent} from '../../src/client/ptcSubCalls'
+import {subCallsIndexOf, attachPageSubCalls, isProgramToolName, normalizeSubCalls, subCallsWithinCacheSize, type PagePtcEvent} from '../../src/client/ptcSubCalls'
 import type {ConversationNodeLike} from '../../src/client/seats'
 import {asClientCtx, TestClientCtx} from './helpers/harness'
 
@@ -418,5 +418,36 @@ describe('makeContentFetcher PTC pre-caching', () => {
     } finally {
       sized.dispose()
     }
+  })
+})
+
+describe('subCallsIndexOf', () => {
+  test('indexes tool-result nodes by non-empty callId when subCalls array is present', () => {
+    const a: ConversationNodeLike = {kind: 'tool-result', seq: 1, callId: 'call-a', subCalls: [{seq: 2}], subCallsTruncated: true}
+    const b: ConversationNodeLike = {kind: 'tool-result', seq: 3, callId: 'call-b', subCalls: []}
+    const map = subCallsIndexOf(
+      new Map([
+        [1, a],
+        [3, b],
+      ]).values(),
+    )
+    assert.deepEqual(map.get('call-a'), {subCalls: [{seq: 2}], truncated: true})
+    assert.deepEqual(map.get('call-b'), {subCalls: [], truncated: false})
+    assert.equal(map.size, 2)
+  })
+
+  test('skips non-tool-result kinds, missing/empty/non-string callIds and absent subCalls arrays', () => {
+    const nodes = [
+      {kind: 'assistant', seq: 1, callId: 'call-assist', subCalls: [1]},
+      {kind: 'tool-result', seq: 2, subCalls: [1]},
+      {kind: 'tool-result', seq: 3, callId: '', subCalls: [1]},
+      {kind: 'tool-result', seq: 4, callId: 42 as unknown as string, subCalls: [1]},
+      {kind: 'tool-result', seq: 5, callId: 'call-no-arr', subCalls: undefined},
+      {kind: 'tool-result', seq: 6, callId: 'call-non-arr', subCalls: {} as unknown as readonly unknown[]},
+    ]
+    const map = subCallsIndexOf(nodes)
+    assert.equal(map.size, 2)
+    assert.deepEqual(map.get('call-no-arr'), {subCalls: [], truncated: false})
+    assert.deepEqual(map.get('call-non-arr'), {subCalls: [], truncated: false})
   })
 })

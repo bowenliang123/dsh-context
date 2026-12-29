@@ -4,6 +4,7 @@ import type {Category, HeaderRecord, HeaderTool, RequestRecord, SkillInfo, Surfa
 import {CATS, CAT_COLOR, partsOf} from '../categories'
 import {dnaBaseLabel, dnaOf, type DnaItem} from '../dna'
 import {IconBrowse} from '../primitives'
+import {subCallsIndexOf} from '../ptcSubCalls'
 import {revealRowInCard} from '../revealScroll'
 import {conversationBySeqOf} from '../services'
 import type {ContextSettings, DefaultDeltaBase, DefaultToolSort} from '../settings'
@@ -100,6 +101,22 @@ export function makeContextBrowser(kit: ViewKit, StackedBar: (props: StackedBarP
       sessionScope,
     )
     const bySeq = useMemo(() => conversationMergeOf(convBySeq, miss.values), [convBySeq, miss.values])
+    const innerByCall = useMemo(() => subCallsIndexOf(bySeq.values()), [bySeq])
+    const nextAsstBySeq = useMemo(() => {
+      const sorted = [...data.nodes].sort((a, b) => a.seq - b.seq)
+      const maxSeq = sorted.length > 0 ? sorted[sorted.length - 1].seq : 0
+      const map = new Map<number, number>()
+      let nextAsst = maxSeq + 1
+      for (let i = sorted.length - 1; i >= 0; i--) {
+        map.set(sorted[i].seq, nextAsst)
+        if (sorted[i].cat === 'assistant') nextAsst = sorted[i].seq
+      }
+      return {map, fallback: maxSeq > 0 ? maxSeq + 1 : 1}
+    }, [data.nodes])
+    const innerLoader = useMemo(
+      () => ({cutSeqFor: (anchorSeq: number) => nextAsstBySeq.map.get(anchorSeq) ?? nextAsstBySeq.fallback, fetch: props.fetchCallInner, scope: props.session}),
+      [nextAsstBySeq, props.fetchCallInner, props.session],
+    )
     const pinSeq = props.pinSeq
     useEffect(() => {
       setSel(pinSeq ?? 'live')
@@ -563,6 +580,8 @@ export function makeContextBrowser(kit: ViewKit, StackedBar: (props: StackedBarP
             hint={hint}
             t={t}
             workspace={workspace}
+            innerByCall={innerByCall}
+            innerLoader={innerLoader}
           />
         ) : isSkillCatalogNode(r.n) ? (
           <SkillCatalogBody node={r.n} conv={r.conv} loaded={loadedSkillNames} hint={hint} />

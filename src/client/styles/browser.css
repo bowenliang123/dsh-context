@@ -226,3 +226,10 @@ pre.lc-sys-text { margin: 0; padding: 0; max-height: none; overflow: visible; wh
 .lc-ptc-inner-rows { display: flex; flex-direction: column; gap: 2px; }
 .lc-ptc-ts-box { padding: 4px 0 0; }
 .lc-ptc-ret { white-space: pre-wrap; word-break: break-word; font-family: var(--ds-font-family-code, ui-monospace, SFMono-Regular, Menlo, monospace); font-size: 11px; }
+.lc-program-call { border: var(--lc-line-fine, 1px solid var(--dsw-alias-border-l2)); border-radius: 6px; padding: 8px 10px 10px; background: var(--dsw-alias-bg-layer-1); gap: 8px; }
+.lc-program-call .lc-ptc-bar { margin-bottom: 0; }
+.lc-program-head { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; row-gap: 4px; min-width: 0; }
+.lc-program-name { flex: none; font-family: var(--ds-font-family-code, ui-monospace, SFMono-Regular, Menlo, monospace); font-size: 12px; font-weight: 600; color: var(--dsw-alias-label-primary); }
+.lc-program-desc { flex: 1; min-width: 0; color: var(--dsw-alias-label-secondary); font-size: 12px; overflow-wrap: anywhere; }
+.lc-program-code-box { display: flex; flex-direction: column; min-width: 0; gap: 4px; }
+.lc-program-code { border: var(--lc-line-fine, 1px solid var(--dsw-alias-border-l1)); border-radius: 6px; background: var(--dsw-alias-bg-base); font-size: 12px; line-height: 1.55; max-height: 320px; overflow-y: auto; }

@@ -1,7 +1,8 @@
 import {useSyncExternalStore} from 'react'
 import {canonicalPtcEventType} from '../shared/ptcEvents'
 import type {HeaderEpochContent} from '../shared/types'
-import {attachPageSubCalls, subCallsWithinCacheSize, type PagePtcEvent} from './ptcSubCalls'
+import {sessionAddressOf} from './dshFaces'
+import {attachPageSubCalls, subCallsIndexOf, subCallsWithinCacheSize, type CallSubCalls, type PagePtcEvent} from './ptcSubCalls'
 import {makeRetentionCache} from './retention'
 import {watchRemoteChild, type ClientCtx, type ContentFetcher, type ConversationNodeLike, type HeaderFetcher, type HistoryEntryLike, type SessionAddressLike, type SessionPageMethod} from './services'
 
@@ -39,7 +40,7 @@ function systemContentOf(blocks: unknown): {system: string; systemBlocks: Array<
 }
 
 function assistantBlockOf(block: unknown): Record<string, unknown> {
-  const b = block !== null && typeof block === 'object' ? (block as {type?: unknown; text?: unknown; attachment?: unknown; name?: unknown; arguments?: unknown}) : null
+  const b = block !== null && typeof block === 'object' ? (block as {type?: unknown; text?: unknown; attachment?: unknown; id?: unknown; name?: unknown; arguments?: unknown}) : null
   switch (b?.type) {
     case 'text':
     case 'reasoning':
@@ -47,7 +48,7 @@ function assistantBlockOf(block: unknown): Record<string, unknown> {
     case 'image':
       return {kind: 'image', ...(b.attachment !== undefined ? {attachment: b.attachment} : {})}
     case 'tool-call':
-      return {kind: 'tool-call', name: typeof b.name === 'string' ? b.name : '?', argsRaw: b.arguments}
+      return {kind: 'tool-call', ...(typeof b.id === 'string' && b.id !== '' ? {callId: b.id} : {}), name: typeof b.name === 'string' ? b.name : '?', argsRaw: b.arguments}
     default:
       return block !== null && typeof block === 'object' ? (block as Record<string, unknown>) : {value: block}
   }
@@ -114,6 +115,7 @@ export function pageNodesOf(entries: readonly unknown[]): Map<number, Conversati
       nodes.set(seq, {
         kind: 'tool-result',
         seq,
+        ...(callId !== null ? {callId} : {}),
         call,
         content: Array.isArray(message?.content) ? (message.content as readonly unknown[]) : [],
         isError: message?.isError === true,
@@ -256,5 +258,20 @@ export function makeHeaderFetcher(addressOf: () => SessionAddressLike): HeaderFe
       if (ev.seq === seq) picked = content
     }
     return picked
+  }
+}
+
+export function makeCallSubCallsFetcher(ctx: ClientCtx, sessionId: string, pageFn?: SessionPageMethod): (callId: string, cutSeq: number) => Promise<CallSubCalls | null> {
+  const cache = makeRetentionCache<string, CallSubCalls>('historyContent')
+  return async (callId, cutSeq) => {
+    if (callId === '' || cutSeq <= 0) return null
+    const hit = cache.get(callId)
+    if (hit !== undefined) return hit
+    const page = pageFn ?? declaredPage
+    if (page === undefined) return null
+    const entries = rowsOf(await page({address: sessionAddressOf(ctx, sessionId), throughSeq: cutSeq - 1, beforeSeq: cutSeq, maxMessages: 120}, new AbortController().signal))
+    const byCall = subCallsIndexOf(pageNodesOf(entries).values())
+    for (const [id, item] of byCall) if (subCallsWithinCacheSize(item.subCalls)) cache.set(id, item)
+    return byCall.get(callId) ?? null
   }
 }

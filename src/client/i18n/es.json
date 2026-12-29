@@ -951,5 +951,8 @@
   "tool.guidance": "Guía de uso",
   "tool.innerSearch": "Filtrar herramientas internas por nombre, descripción o firma…",
   "tool.innerRowTokenTip": "Tokens estimados de esta declaración (firma y descripción), no medidos",
-  "tool.viewSwitchTip": "Cambiar entre herramientas API de nivel superior y herramientas SDK internas"
+  "tool.viewSwitchTip": "Cambiar entre herramientas API de nivel superior y herramientas SDK internas",
+  "browser.ptcCode": "Código",
+  "browser.ptcCodeViewTip": "Cambiar entre las herramientas internas ejecutadas por este programa y su código",
+  "browser.ptcInnerPending": "Los resultados internos aún no están listos (reintenta para actualizar)"
 }
