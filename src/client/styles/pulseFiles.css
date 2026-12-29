@@ -25,7 +25,7 @@
 .lc-pf-pop:focus { outline: none; }
 .lc-pf-pop button:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 2px; }
 .lc-pf-pop-head { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; min-width: 0; }
-.lc-pf-pop-title { flex: 1 1 auto; min-width: 0; color: var(--dsw-alias-label-secondary); font-size: 11px; font-weight: 650; }
+.lc-pf-pop-title { flex: 1 1 auto; min-width: 0; color: var(--dsw-alias-label-secondary); font-size: 11px; font-weight: 650; cursor: default; }
 .lc-pf-pop-actions { flex: none; display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px; }
 .lc-pf-act { display: inline-flex; align-items: center; min-height: 24px; padding: 3px 6px; border: 0; border-radius: 5px; background: transparent; color: var(--dsw-alias-brand-primary); font: inherit; font-size: 11px; font-weight: 600; cursor: pointer; }
 .lc-pf-act:hover:enabled { background: var(--dsw-alias-interactive-bg-hover); }

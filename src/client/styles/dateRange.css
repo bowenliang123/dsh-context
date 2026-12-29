@@ -7,10 +7,10 @@
 .lc-dp-sep { flex: none; color: var(--dsw-alias-label-tertiary); }
 .lc-dp-panel { position: fixed; z-index: 300; left: 0; top: 0; width: max-content; max-width: calc(100vw - 16px); padding: 8px; pointer-events: auto; opacity: 1; }
 .lc-dp-nav { display: flex; align-items: center; gap: 4px; margin-bottom: 4px; }
-.lc-dp-month { flex: 1 1 auto; text-align: center; font-size: 12px; line-height: 20px; font-weight: 500; white-space: nowrap; }
+.lc-dp-month { flex: 1 1 auto; text-align: center; font-size: 12px; line-height: 20px; font-weight: 500; white-space: nowrap; cursor: default; }
 .lc-dp-navbtn { flex: none; width: 22px; height: 22px; border: 0; border-radius: 5px; background: transparent; color: var(--dsw-alias-label-secondary); font: inherit; font-size: 14px; line-height: 1; cursor: pointer; }
 .lc-dp-navbtn:hover { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-primary); }
-.lc-dp-navbtn:disabled { opacity: 0.35; cursor: not-allowed; }
+.lc-dp-navbtn:disabled { opacity: 0.35; cursor: default; }
 .lc-dp-navbtn:disabled:hover { background: transparent; color: var(--dsw-alias-label-secondary); }
 .lc-dp-wds, .lc-dp-week { display: flex; }
 .lc-dp-wd { flex: none; width: 28px; text-align: center; font-size: 10px; line-height: 18px; color: var(--dsw-alias-label-tertiary); }

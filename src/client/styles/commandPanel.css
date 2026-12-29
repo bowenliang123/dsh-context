@@ -17,7 +17,7 @@
 .lc-cmd-list { flex: 1; min-height: 120px; overflow-y: auto; }
 .lc-cmd-rail { min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 16px; }
 .lc-cmd-rail-sec { min-width: 0; flex: none; }
-.lc-cmd-rail-h { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--dsw-alias-label-primary); margin-bottom: 8px; padding-bottom: 5px; border-bottom: var(--lc-line-strong, 1px solid var(--dsw-alias-border-l2)); }
+.lc-cmd-rail-h { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--dsw-alias-label-primary); margin-bottom: 8px; padding-bottom: 5px; border-bottom: var(--lc-line-strong, 1px solid var(--dsw-alias-border-l2)); cursor: default; }
 .lc-cmd-kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 10px; }
 .lc-cmd-kpi { min-width: 0; padding: 5px 8px; border-radius: 7px; background: var(--lc-control-track); appearance: none; border: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; transition: background-color var(--ds-transition-duration, 0.2s) var(--ds-ease-in-out, ease-in-out); }
 .lc-cmd-kpi:hover { background: var(--dsw-alias-interactive-bg-active); }

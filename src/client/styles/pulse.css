@@ -7,9 +7,9 @@
 .lc-pulse-header { position: relative; display: grid; grid-template-columns: minmax(210px, 1fr) auto; gap: 10px 20px; min-width: 0; padding: 15px 16px 13px; overflow: hidden; border: 1px solid var(--lc-pulse-line); border-radius: 14px; background: radial-gradient(circle at 8% 0%, color-mix(in srgb, var(--lc-pulse-violet) 14%, transparent), transparent 42%), linear-gradient(115deg, color-mix(in srgb, var(--lc-pulse-cyan) 5%, transparent), transparent 55%), var(--dsw-alias-bg-layer-1); box-shadow: 0 8px 28px color-mix(in srgb, var(--lc-pulse-violet) 7%, transparent); }
 .lc-pulse-header::after { content: ''; position: absolute; inset: auto 0 0; height: 2px; background: linear-gradient(90deg, var(--lc-pulse-violet), var(--lc-pulse-cyan), transparent 88%); opacity: 0.72; }
 .lc-pulse-heading { min-width: 0; }
-.lc-pulse-eyebrow { color: var(--lc-pulse-violet); font-size: 10px; font-weight: 750; letter-spacing: 0.18em; }
+.lc-pulse-eyebrow { color: var(--lc-pulse-violet); font-size: 10px; font-weight: 750; letter-spacing: 0.18em; cursor: default; }
 .lc-pulse-title-row { display: flex; align-items: center; gap: 9px; min-width: 0; margin-top: 3px; }
-.lc-pulse-title-row h2 { flex: none; margin: 0; font-size: 21px; line-height: 1.2; letter-spacing: -0.025em; }
+.lc-pulse-title-row h2 { flex: none; margin: 0; font-size: 21px; line-height: 1.2; letter-spacing: -0.025em; cursor: default; }
 .lc-pulse-heading p { margin: 5px 0 0; color: var(--dsw-alias-label-secondary); font-size: 11px; line-height: 1.45; overflow-wrap: anywhere; }
 .lc-pulse-beacon { display: inline-flex; align-items: center; gap: 2px; height: 20px; }
 .lc-pulse-beacon i { display: block; width: 3px; border-radius: 3px; background: linear-gradient(var(--lc-pulse-cyan), var(--lc-pulse-violet)); animation: lc-pulse-beacon 1.8s ease-in-out infinite; }

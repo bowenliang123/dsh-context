@@ -9,7 +9,7 @@ body:not([data-ds-dark-theme]) .lc-card { border-radius: 12px; box-shadow: var(-
 .lc-modal-card .lc-card, .lc-ov-page .lc-card { container: lc-card / inline-size; }
 .lc-root .lc-cols { gap: var(--lc-gap); margin-bottom: var(--lc-gap); }
 body:not([data-ds-dark-theme]) .lc-root .lc-card { padding: 8px 9px; }
-.lc-card-title { font-weight: 600; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.lc-card-title { font-weight: 600; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; cursor: default; }
 body:not([data-ds-dark-theme]) .lc-card-title { padding-bottom: 7px; margin-bottom: 9px; border-bottom: var(--lc-line-strong); }
 body:not([data-ds-dark-theme]) .lc-stat { box-shadow: var(--lc-shadow-tile); }
 .lc-card-title:not(:has(.lc-gran, .lc-kinds)) { flex-wrap: nowrap; }
@@ -25,7 +25,7 @@ body:not([data-ds-dark-theme]) .lc-stat { box-shadow: var(--lc-shadow-tile); }
 .lc-timeline-metric .lc-br-pick { max-width: 220px; }
 .lc-gran-btn { border: 0; background: transparent; color: var(--dsw-alias-label-secondary); font-size: 11px; line-height: 1; padding: 3px 8px; border-radius: 5px; cursor: pointer; font-family: inherit; white-space: nowrap; transition: none; }
 .lc-gran-btn:hover { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-primary); }
-.lc-gran-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.lc-gran-btn:disabled { opacity: 0.4; cursor: default; }
 .lc-gran-btn:disabled:hover { color: var(--dsw-alias-label-secondary); }
 @media (pointer: coarse) { .lc-gran-btn { box-sizing: border-box; min-height: 24px; } }
 .lc-gran-on, .lc-gran-on:hover { background: var(--dsw-alias-button-primary-fill); color: var(--dsw-alias-label-primary-foreground); }

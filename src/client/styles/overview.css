@@ -4,7 +4,7 @@
 .lc-ov-page .lc-card { padding: 10px 12px; }
 .lc-ov-pagehead { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-top: 28px; margin-bottom: 24px; }
 [data-platform='darwin'] .lc-ov-pagehead { padding-top: calc(28px + var(--dsh-frame-top-clearance, 0px)); }
-.lc-ov-pagetitle { flex: 0 1 auto; min-width: 0; margin: 0 8px 0 0; font-size: 20px; line-height: 28px; font-weight: 500; }
+.lc-ov-pagetitle { flex: 0 1 auto; min-width: 0; margin: 0 8px 0 0; font-size: 20px; line-height: 28px; font-weight: 500; cursor: default; }
 .lc-ov-settings { flex: none; display: inline-flex; align-items: center; gap: 6px; box-sizing: border-box; border: var(--lc-line-strong, 1px solid var(--dsw-alias-border-l2)); background: var(--dsw-alias-bg-layer-2); border-radius: 999px; padding: 3px 12px; font: inherit; font-size: 12px; line-height: 18px; color: var(--dsw-alias-label-secondary); white-space: nowrap; cursor: pointer; transition: border-color var(--ds-transition-duration, 0.2s) var(--ds-ease-in-out, ease-in-out), color var(--ds-transition-duration, 0.2s) var(--ds-ease-in-out, ease-in-out), background-color var(--ds-transition-duration, 0.2s) var(--ds-ease-in-out, ease-in-out); }
 .lc-ov-headctl { margin-left: auto; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .lc-ov-settings:hover { border-color: var(--dsw-alias-label-secondary); background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-primary); }
@@ -144,8 +144,8 @@ body:not([data-ds-dark-theme]) .lc-ov-skill-unit .lc-ov-skill-detail { border: 0
 .lc-skilld-pathv svg { flex: none; color: var(--dsw-alias-label-tertiary); transition: color var(--ds-transition-duration, 0.2s) var(--ds-ease-in-out, ease-in-out); }
 .lc-skilld-pathv:hover .lc-skilld-pathv-text, .lc-skilld-pathv:hover svg { color: var(--dsw-alias-label-primary); }
 .lc-ov-list-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
-.lc-ov-list-title { font-weight: 600; white-space: nowrap; }
-.lc-ov-list-count { color: var(--dsw-alias-label-secondary); font-size: 11px; font-variant-numeric: tabular-nums; background: var(--lc-subpanel-bg); border-radius: 8px; padding: 1px 7px; }
+.lc-ov-list-title { font-weight: 600; white-space: nowrap; cursor: default; }
+.lc-ov-list-count { color: var(--dsw-alias-label-secondary); font-size: 11px; font-variant-numeric: tabular-nums; background: var(--lc-subpanel-bg); border-radius: 8px; padding: 1px 7px; cursor: default; }
 .lc-ov-day-chip { border: 1px solid color-mix(in srgb, var(--color-blue-500) 45%, transparent); color: var(--color-blue-500); background: color-mix(in srgb, var(--color-blue-500) 10%, transparent); border-radius: 999px; font-size: 11px; line-height: 1.4; padding: 1px 10px; cursor: pointer; font-family: inherit; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .lc-ov-search { padding: 4px 10px; font: inherit; font-size: 12px; color: var(--dsw-alias-label-primary); }
 .lc-ov-list-head .lc-br-pick { max-width: 100%; }
@@ -163,6 +163,7 @@ body:not([data-ds-dark-theme]) .lc-ov-skill-unit .lc-ov-skill-detail { border: 0
 .lc-ov-session { display: flex; flex-direction: column; gap: 6px; box-sizing: border-box; min-height: var(--lc-ov-card-height, 174px); text-align: left; background: var(--dsw-alias-bg-layer-1); border: 1px solid var(--dsw-alias-border-l2); border-radius: 10px; padding: 10px 12px; cursor: pointer; font: inherit; color: inherit; transition: border-color var(--ds-transition-duration, 0.2s) var(--ds-ease-in-out, ease-in-out), background-color var(--ds-transition-duration, 0.2s) var(--ds-ease-in-out, ease-in-out), box-shadow var(--ds-transition-duration, 0.2s) var(--ds-ease-in-out, ease-in-out); }
 body:not([data-ds-dark-theme]) .lc-ov-session { border-radius: 12px; box-shadow: var(--lc-shadow-tile); }
 .lc-ov-session:hover { border-color: var(--dsw-alias-border-l4); background: var(--dsw-alias-interactive-bg-hover); box-shadow: var(--lc-shadow-hover, none); }
+.lc-ov-session[aria-disabled='true'] { cursor: default; }
 .lc-ov-session-current { border-color: color-mix(in srgb, var(--color-blue-500) 65%, transparent); }
 .lc-ov-session-head { display: flex; align-items: flex-start; gap: 6px; min-width: 0; }
 .lc-ov-running { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--color-green-500); }
