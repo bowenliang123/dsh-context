@@ -1,6 +1,9 @@
 .lc-ts-card { background: var(--lc-subpanel-bg); border: var(--lc-line-fine, 1px solid var(--dsw-alias-border-l2)); border-radius: 6px; overflow: hidden; min-width: 0; }
 .lc-ts-card-head { display: flex; align-items: center; gap: 8px; padding: 6px 10px; font-size: 11px; font-weight: 600; color: var(--dsw-alias-label-secondary); border-bottom: var(--lc-line-fine, 1px solid var(--dsw-alias-border-l1)); cursor: default; }
 .lc-ts-card-head-wrap { flex-wrap: wrap; }
+.lc-ts-plain { min-width: 0; }
+.lc-ts-plain-head { border-bottom: 0; padding: 2px 0; font-weight: 500; }
+.lc-ts-plain .lc-ts-arg-row { padding-left: 0; padding-right: 0; }
 .lc-ts-card-head b { color: var(--dsw-alias-label-primary); }
 .lc-ts-call-name { font-size: 13px; font-family: var(--ds-font-family-code, ui-monospace, SFMono-Regular, Menlo, monospace); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lc-ts-card-head-note { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 400; color: var(--dsw-alias-label-primary); }

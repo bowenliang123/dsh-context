@@ -161,6 +161,38 @@ describe('ToolsCategoryBody top-level and lifecycle branches', () => {
     await mNoIdx.unmount()
   })
 
+  test('defaults directly to inner view when sole top tool is run_code and inner SDK exists, otherwise stays top', async () => {
+    const {sdkActive, headerContent} = sdkSetup(richToolsText())
+    const runHeader: HeaderRecord = {seq: 20, time: 20, tools: [{name: 'run_code', tokens: 20}]}
+    const mInner = await mountDirect({header: runHeader, sdkActive, headerContent, topModel: {shown: runHeader.tools, contentByName: new Map(), shownTokens: 20}})
+    const btns = queryAll(query(mInner.container, '.lc-ptc-tools-bar'), '.lc-gran-btn')
+    assert.equal(btns[1].getAttribute('aria-pressed'), 'true')
+    assert.equal(btns[0].getAttribute('aria-pressed'), 'false')
+    assertElementCount(mInner.container, '.lc-ptc-inner-rows > .lc-br-elem', 5, 'sole run_code renders inner list immediately without user click')
+    await mInner.unmount()
+
+    const twoHeader: HeaderRecord = {
+      seq: 20,
+      time: 20,
+      tools: [
+        {name: 'run_code', tokens: 20},
+        {name: 'extra', tokens: 5},
+      ],
+    }
+    const mTwo = await mountDirect({header: twoHeader, sdkActive, headerContent})
+    assert.equal(queryAll(query(mTwo.container, '.lc-ptc-tools-bar'), '.lc-gran-btn')[0].getAttribute('aria-pressed'), 'true')
+    await mTwo.unmount()
+
+    const oneOtherHeader: HeaderRecord = {seq: 20, time: 20, tools: [{name: 'bash', tokens: 20}]}
+    const mOneOther = await mountDirect({header: oneOtherHeader, sdkActive, headerContent})
+    assert.equal(queryAll(query(mOneOther.container, '.lc-ptc-tools-bar'), '.lc-gran-btn')[0].getAttribute('aria-pressed'), 'true')
+    await mOneOther.unmount()
+
+    const mNoInner = await mountDirect({header: runHeader, sdkActive: NO_SDK_ACTIVE})
+    assertElementCount(mNoInner.container, '.lc-ptc-tools-bar', 0)
+    await mNoInner.unmount()
+  })
+
   test('non-PTC topBody renders plugin chips, all topToolBodyOf states, sort callbacks and noMatch cases', async () => {
     const picked: string[] = []
     const toolA = {name: 'topA', description: 'Top A desc text', schema: {type: 'object', properties: {x: {type: 'string'}}, required: ['x']}}
@@ -485,8 +517,13 @@ describe('Browser tools tab end-to-end PTC integration', () => {
     await pickStep(m, '20')
     await click(catRow(m, 'tools'))
     await until(() => text(m.container).includes('Inner tools2'), 'step 1 inner tools badge shows v1 count 2')
+    await until(() => queryAll(m.container, '.lc-ptc-inner-rows > .lc-br-elem').length === 2, 'sole run_code header defaults directly to v1 inner rows without clicking')
+    const stepBtns = queryAll(query(m.container, '.lc-ptc-tools-bar'), '.lc-gran-btn')
+    assert.equal(stepBtns[1].getAttribute('aria-pressed'), 'true')
+    await click(stepBtns[0])
+    assert.ok(text(m.container).includes('Program entry'), 'top switch button still shows single run_code schema on demand')
     await click(queryAll(query(m.container, '.lc-ptc-tools-bar'), '.lc-gran-btn')[1])
-    await until(() => queryAll(m.container, '.lc-ptc-inner-rows > .lc-br-elem').length === 2, 'step 1 v1 inner rows loaded')
+    await until(() => queryAll(m.container, '.lc-ptc-inner-rows > .lc-br-elem').length === 2, 'switching back to inner restores v1 rows')
     assert.ok(fetched.includes(18) && fetched.includes(10), `header and v1 sdk sysSeq fetched: ${fetched.join(',')}`)
     assert.ok(!fetched.includes(12) && !fetched.includes(25), `guidance and future v2 sdk not fetched at step 1: ${fetched.join(',')}`)
     assert.ok(queryAll(m.container, '.lc-ptc-inner-rows .lc-br-preview').some(e => text(e) === 'grep'))

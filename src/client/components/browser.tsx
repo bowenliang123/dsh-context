@@ -25,7 +25,7 @@ import {
   type StepPickOption,
 } from './browserHelpers'
 import {NodeContent, byCatOf, conversationLacksDetail, conversationMergeOf, msgKindsOf, type RowKind} from './browserNodes'
-import {BrowserPtcNote, subRowTags} from './browserPtcBits'
+import {subRowTags} from './browserPtcBits'
 import {catNodesModelOf, catToolsModelOf, flatNodesModelOf, makeNodeRowOf, type NodeRow} from './browserRows'
 import {rowsBlock} from './browserRowsBlock'
 import {makeSkillDetails} from './browserSkill'
@@ -864,7 +864,6 @@ export function makeContextBrowser(kit: ViewKit, StackedBar: (props: StackedBarP
           />
         ) : null}
 
-        <BrowserPtcNote data={props.data} t={t} />
         <div className="lc-br-scroll" ref={scrollRef} aria-busy={deltaPending || undefined}>
           {dna ? (
             <div className="lc-br-flat" onKeyDown={flatScope.onKeyDown}>

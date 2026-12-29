@@ -313,7 +313,7 @@ describe('parsePtcSdk Python fallback', () => {
       '    # tools["my-tool"](args: MyToolArgs) -> MyOut',
       '    # tools["my-tool"](args: MyToolArgs2) -> MyOut2',
       '    # tools[""](args: EmptyName) -> O',
-      `    # tools["a${  String.fromCharCode(92)  }"b"](args: Esc) -> O2`,
+      `    # tools["a${String.fromCharCode(92)}"b"](args: Esc) -> O2`,
       '    # tools["read_file"](args: DupSub) -> O3',
       '    # tools["_hidden"](args: HArgs) -> HOut',
       'tools: Tools',

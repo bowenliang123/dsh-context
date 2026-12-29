@@ -6,7 +6,7 @@ import type {Translate} from '../i18n'
 import {isProgramToolName, normalizeSubCalls, type SubCallNode} from '../ptcSubCalls'
 import type {ConversationNodeLike} from '../seats'
 import type {AttachmentKit} from './attachments'
-import {BlocksBody, tailStatusOfBlocks, ToolCallCard, toolErrOf, type DetailLabels} from './browserToolCard'
+import {BlocksBody, tailStatusOfBlocks, ToolCallArgs, ToolCallCard, toolErrOf, type DetailLabels} from './browserToolCard'
 import type {RichKit} from './richText'
 
 const SUB_AUTO_OPEN = 6
@@ -62,9 +62,15 @@ function SubCallItemView(props: SharedSubProps & {view: SubCallNode; defaultOpen
       </button>
       {open ? (
         <div className="lc-ptc-sub-body">
-          <ToolCallCard arrow="→" name={view.name} argsRaw={view.argsRaw} />
+          <div className="lc-ptc-sub-args">
+            <ToolCallArgs argsRaw={view.argsRaw} />
+          </div>
           {errText !== '' ? <div className="lc-ptc-errline">{errText}</div> : null}
-          {view.content.length > 0 ? <BlocksBody blocks={view.content} textLabel={labels.result} rich={rich} att={att} labels={labels} /> : null}
+          {view.content.length > 0 ? (
+            <div className="lc-ptc-sub-result">
+              <BlocksBody blocks={view.content} textLabel={labels.result} rich={rich} att={att} labels={labels} plain />
+            </div>
+          ) : null}
           {view.children.length > 0 ? (
             <div className="lc-ptc-sub-nested">
               <SubCallTree nodes={view.children} rich={rich} att={att} labels={labels} t={t} workspace={workspace} />
@@ -112,7 +118,7 @@ export function ToolResultContent(props: SharedSubProps & {node: SurfaceNode; co
   return (
     <div className="lc-ptc-view">
       <div className="lc-ptc-bar">
-        <span className="lc-gran lc-ptc-gran" role="group" title={t('browser.ptcViewTip')} aria-label={t('browser.ptcViewTip')}>
+        <span className="lc-gran" role="group" title={t('browser.ptcViewTip')} aria-label={t('browser.ptcViewTip')}>
           <button
             type="button"
             className={`lc-gran-btn${mode === 'inner' ? ' lc-gran-on' : ''}`}
@@ -136,7 +142,6 @@ export function ToolResultContent(props: SharedSubProps & {node: SurfaceNode; co
           </button>
         </span>
       </div>
-      <div className="lc-br-note lc-ptc-note">{mode === 'inner' ? t('browser.ptcInnerNote') : t('browser.ptcModelNote', {tool: node.tool ?? 'run_code'})}</div>
       {mode === 'inner' ? (
         normalized.total > 0 ? (
           <SubCallTree nodes={normalized.nodes} rich={rich} att={att} labels={labels} t={t} workspace={workspace} />

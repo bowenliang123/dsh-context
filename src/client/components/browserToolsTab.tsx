@@ -276,10 +276,11 @@ export function ToolsCategoryBody(props: ToolsCategoryBodyProps): ReactElement {
     fetchHeader,
     sessionScope,
   } = props
-  const [subMode, setSubMode] = useState<'top' | 'inner'>(() => (header === null && sdkActive.sdk !== undefined ? 'inner' : 'top'))
   const sdkText = useMemo(() => ptcSdkSectionText(headerContent, sdkActive.sdk), [headerContent, sdkActive])
   const sdkTools = useMemo(() => (sdkText === undefined || sdkText === '' ? [] : parsePtcSdk(sdkText)), [sdkText])
   const hasInnerSdk = sdkActive.sdk?.contentIndex !== undefined && (sdkText === undefined || sdkText !== '')
+  const preferInnerDefault = hasInnerSdk && (header === null || (header.tools.length === 1 && header.tools[0].name === 'run_code'))
+  const [subMode, setSubMode] = useState<'top' | 'inner'>(() => (preferInnerDefault ? 'inner' : 'top'))
   const labels: ToolSchemaLabels = {desc: t('tool.desc'), title: t('tool.params'), empty: t('tool.paramsEmpty'), show: t('tool.jsonToggle'), hide: t('tool.jsonHide')}
   const modeBar = hasInnerSdk ? (
     <div className="lc-ptc-tools-bar">

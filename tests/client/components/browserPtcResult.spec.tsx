@@ -111,7 +111,7 @@ describe('browser run_code result details', () => {
     assert.equal(barBtns[1].getAttribute('aria-pressed'), 'true')
     const modelText = text(query(m.container, '.lc-ptc-view'))
     assert.ok(modelText.includes('INSPECTED MODEL TEXT'))
-    assert.ok(modelText.includes('run_code result the model receives'))
+    assertElementCount(m.container, '.lc-ptc-note', 0, 'both view notes removed')
     assertElementCount(m.container, '.lc-ptc-sub', 0)
     await click(queryAll(m.container, '.lc-ptc-bar .lc-gran-btn')[0])
     assert.ok(text(m.container).includes('INNER READ BODY'), 'switching back restores inner cards')
@@ -160,7 +160,7 @@ describe('browser run_code result details', () => {
     const m = await mountOne(runNode(60, 'cua_run_code'), toolConv(60, {subCalls: undefined}))
     const btns = queryAll(m.container, '.lc-ptc-bar .lc-gran-btn')
     assert.equal(btns[1].getAttribute('aria-pressed'), 'true', 'model view default when zero inner calls')
-    assert.ok(text(query(m.container, '.lc-ptc-view')).includes('cua_run_code result the model receives'), 'model note names the actual program tool')
+    assert.ok(text(query(m.container, '.lc-ptc-view')).includes('INSPECTED MODEL TEXT'), 'model body text shown directly without explanatory note')
     await click(btns[0])
     assert.ok(text(query(m.container, '.lc-ptc-view')).includes('No inner tool dispatches are recorded'))
     assertElementCount(m.container, '.lc-ptc-list', 0)
@@ -183,8 +183,54 @@ describe('browser run_code result details', () => {
     assert.ok(text(mUnnamed.container).includes('childOnly'))
     const btns = queryAll(mUnnamed.container, '.lc-ptc-bar .lc-gran-btn')
     await click(btns[1])
-    assert.ok(text(query(mUnnamed.container, '.lc-ptc-view')).includes('run_code result the model receives'), 'missing node.tool falls back to run_code label in note')
+    assertElementCount(query(mUnnamed.container, '.lc-ptc-view'), '.lc-ptc-note', 0)
     assertElementCount(query(mUnnamed.container, '.lc-ptc-view'), '.lc-ts-call-name', 0, 'outer call card omitted when conv.call is null')
     await mUnnamed.unmount()
+  })
+  test('inner cards flatten arguments without duplicate tool headers and render plain result/tool-call/other blocks', async () => {
+    const subCalls: unknown[] = [
+      {
+        kind: 'tool-result',
+        seq: 80,
+        name: 'mixTool',
+        callTime: 100,
+        time: 130,
+        isError: false,
+        call: {name: 'mixTool', argsRaw: '{"command":"echo hi"}'},
+        content: [
+          {type: 'tool-call', name: 'helper', argsRaw: '{"x":1}'},
+          {type: 'tool-result', content: [{type: 'text', text: 'NESTED BLOCK TEXT'}]},
+          {type: 'custom-block', v: 2},
+        ],
+      },
+      {phase: 'start', callId: 'rawArgsCall', name: 'rawArgsTool', argsRaw: 'positional-raw-args', time: 140},
+      {phase: 'start', callId: 'emptyArgsCall', name: 'emptyArgsTool', argsRaw: '{}', time: 150},
+    ]
+    const m = await mountOne(runNode(90), toolConv(90, {subCalls}))
+    assertElementCount(m.container, '.lc-ptc-note', 0)
+    assertElementCount(m.container, '.lc-ptc-gran', 0)
+    assert.ok(m.container.querySelector('.lc-ptc-bar > .lc-gran') !== null, 'switch group sits directly inside right-aligned bar')
+    const firstBody = query(m.container, '.lc-ptc-sub-body')
+    assertElementCount(firstBody, ':scope .lc-ptc-sub-args .lc-ts-arg-row', 1, 'arguments rendered directly as key-value rows')
+    assert.ok(text(firstBody).includes('echo hi'))
+    assertElementCount(firstBody, ':scope > .lc-ts-card', 0, 'no nested bordered card boxes inside inner card body')
+    assert.ok(
+      queryAll(firstBody, '.lc-ts-plain-head').some(el => text(el).includes('Result')),
+      'plain result header keeps label',
+    )
+    assert.ok(text(firstBody).includes('NESTED BLOCK TEXT'), 'nested tool-result block text rendered')
+    assert.ok(text(firstBody).includes('helper'), 'tool-call block inside result rendered')
+    const plainToolCall = queryAll(firstBody, '.lc-ts-plain').find(el => text(el).includes('helper'))
+    assert.ok(plainToolCall !== undefined, 'tool-call block uses plain header')
+    assert.ok(text(firstBody).includes('custom-block'), 'unknown block rendered via plain other section')
+
+    const rawCard = queryAll(m.container, '.lc-ptc-sub').find(el => text(el).includes('rawArgsTool'))!
+    assert.equal(query(rawCard, ':scope > .lc-ptc-sub-head').getAttribute('aria-expanded'), 'true')
+    assert.ok(text(rawCard).includes('positional-raw-args'), 'raw string args rendered in ToolCallArgs pre')
+
+    const emptyCard = queryAll(m.container, '.lc-ptc-sub').find(el => text(el).includes('emptyArgsTool'))!
+    assert.equal(query(emptyCard, ':scope > .lc-ptc-sub-head').getAttribute('aria-expanded'), 'true')
+    assertElementCount(emptyCard, '.lc-ts-arg-row', 0, 'empty object args render zero rows')
+    await m.unmount()
   })
 })

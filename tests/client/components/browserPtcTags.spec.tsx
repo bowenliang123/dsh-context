@@ -16,7 +16,7 @@ async function mountRowNode(n: SurfaceNode) {
   return mount(h('div', null, subRowTags(n, tEn)))
 }
 
-describe('subRowTags and BrowserPtcNote', () => {
+describe('subRowTags and ContextBrowser PTC row tags', () => {
   test('subRowTags returns null for non-tool or empty/invalid subTools', async () => {
     for (const n of [
       {...node(1, 'user', 5), subTools: [{name: 'read', count: 1}]},
@@ -29,7 +29,7 @@ describe('subRowTags and BrowserPtcNote', () => {
     }
   })
 
-  test('subRowTags caps chips at 3, shows total and error badges and complete tooltip without remainder when sum equals total', async () => {
+  test('subRowTags caps chips at 3 with error badge and complete count tooltip without remainder when sum equals total', async () => {
     const m = await mountRowNode({
       ...node(4, 'tool', 5),
       tool: 'run_code',
@@ -48,7 +48,7 @@ describe('subRowTags and BrowserPtcNote', () => {
       chips.map(c => text(c)),
       ['read ×4', 'pwsh ×3', 'edit ×2'],
     )
-    assert.equal(text(query(m.container, '.lc-ptc-total-tag')), '×12')
+    assertElementCount(m.container, '.lc-ptc-total-tag', 0, 'standalone total count badge removed')
     const errChip = query(m.container, '.lc-ptc-err-tag')
     assert.equal(text(errChip), '!2')
     assert.ok(errChip.title.includes('2'))
@@ -75,7 +75,7 @@ describe('subRowTags and BrowserPtcNote', () => {
     await m.unmount()
   })
 
-  test('subRowTags fallback sums all subTools items rather than only displayed chips', async () => {
+  test('subRowTags tooltip total sums all subTools items rather than only displayed chips', async () => {
     const m = await mountRowNode({
       ...node(5, 'tool', 5),
       subTools: [
@@ -86,43 +86,26 @@ describe('subRowTags and BrowserPtcNote', () => {
       ],
     })
     assert.equal(text(query(m.container, '.lc-ptc-inner-tag')), 'grep')
-    assert.equal(text(query(m.container, '.lc-ptc-total-tag')), '×10', 'total fallback sums all four subTools items, not only top three chips')
+    assertElementCount(m.container, '.lc-ptc-total-tag', 0)
     assertElementCount(m.container, '.lc-ptc-err-tag', 0)
     assert.ok(query(m.container, '.lc-ptc-row-tags').title.includes('Inner calls of run_code: 10 total, 0 failed'))
     await m.unmount()
   })
 
-  test('BrowserPtcNote renders nothing outside PTC and shows explicit whole-session scope label otherwise', async () => {
-    const plain = await mount(h(Browser, props({data: tl({})})))
-    assertElementCount(plain.container, '.lc-br-ptc-summary', 0)
-    await plain.unmount()
-
-    const prog = await mount(h(Browser, props({data: tl({ptcRuns: 4, ptcInnerCalls: 19})})))
-    assert.equal(text(query(prog.container, '.lc-ptc-sum-scope')), 'Whole session')
-    assert.ok(text(query(prog.container, '.lc-br-ptc-summary')).includes('4'))
-    assertElementCount(prog.container, '.lc-ptc-sum-warn', 0)
-    await prog.unmount()
-
-    const warnOnly = await mount(h(Browser, props({data: tl({ptcIncomplete: true})})))
-    assertElementCount(warnOnly.container, '.lc-ptc-sum-chip', 0)
-    assertElementCount(warnOnly.container, '.lc-ptc-sum-warn', 1)
-    assert.equal(text(query(warnOnly.container, '.lc-ptc-sum-scope')), 'Whole session')
-    await warnOnly.unmount()
-
-    const both = await mount(h(Browser, props({data: tl({ptcRuns: 2, ptcInnerCalls: 5, ptcIncomplete: true})})))
-    assertElementCount(both.container, '.lc-ptc-sum-chip', 1)
-    assertElementCount(both.container, '.lc-ptc-sum-warn', 1)
-    await both.unmount()
+  test('ContextBrowser renders no session PTC summary strip above the category list', async () => {
+    const m = await mount(h(Browser, props({data: tl({ptcRuns: 4, ptcInnerCalls: 19, ptcIncomplete: true})})))
+    assertElementCount(m.container, '.lc-br-ptc-summary', 0)
+    await m.unmount()
   })
 
-  test('CSS folds chips via display:none after base rules and never crushes chip names or clips total badges', () => {
+  test('CSS folds chips via display:none after base rules and never crushes chip names or clips error badges', () => {
     const css = readFileSync(new URL('../../../src/client/styles/browser.css', import.meta.url), 'utf8')
     const baseIdx = css.indexOf('.lc-ptc-row-tags {')
     const c680Idx = css.indexOf('@container lc-card (max-width: 680px)')
     const c480Idx = css.indexOf('@container lc-card (max-width: 480px)')
     assert.ok(baseIdx > 0 && c680Idx > baseIdx && c480Idx > c680Idx, 'base rules precede container overrides so narrow rules win cascade')
     const baseRule = css.slice(baseIdx, css.indexOf('}', baseIdx))
-    assert.ok(!baseRule.includes('overflow: hidden'), 'wrapper has no overflow hidden that could clip total/error badges')
+    assert.ok(!baseRule.includes('overflow: hidden'), 'wrapper has no overflow hidden that could clip error badges')
     assert.ok(!baseRule.includes('max-width: 60%'))
     const tagRuleStart = css.indexOf('.lc-ptc-row-tags .lc-ptc-inner-tag {')
     const tagRule = css.slice(tagRuleStart, css.indexOf('}', tagRuleStart))

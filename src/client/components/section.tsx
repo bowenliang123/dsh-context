@@ -1,10 +1,20 @@
 import type {ReactElement, ReactNode} from 'react'
 
-export function Section(props: {label: string; labelClass?: string; foldHead?: boolean; headNote?: string; count?: number; actions?: ReactNode; meta?: ReactNode; children: ReactNode}): ReactElement {
+export function Section(props: {
+  label: string
+  labelClass?: string
+  foldHead?: boolean
+  headNote?: string
+  count?: number
+  actions?: ReactNode
+  meta?: ReactNode
+  plain?: boolean
+  children: ReactNode
+}): ReactElement {
   const right = props.actions !== undefined || props.meta !== undefined
   return (
-    <div className="lc-ts-card">
-      <div className={`lc-ts-card-head${props.foldHead === true ? ' lc-ts-card-head-wrap' : ''}`}>
+    <div className={props.plain === true ? 'lc-ts-plain' : 'lc-ts-card'}>
+      <div className={`lc-ts-card-head${props.foldHead === true ? ' lc-ts-card-head-wrap' : ''}${props.plain === true ? ' lc-ts-plain-head' : ''}`}>
         <b className={props.labelClass} title={props.label}>
           {props.label}
         </b>

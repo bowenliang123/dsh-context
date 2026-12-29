@@ -27,12 +27,12 @@ function lineCountOf(text: string): number {
   return text.split(/\r\n|\r|\n/).length
 }
 
-export function TextSection(props: {label: string; text: string; rich: RichKit; lines: (n: number) => string}): ReactElement {
+export function TextSection(props: {label: string; text: string; rich: RichKit; lines: (n: number) => string; plain?: boolean}): ReactElement {
   const {rich} = props
   const view = rich.useRichView(props.text)
   const lineCount = useMemo(() => lineCountOf(props.text), [props.text])
   return (
-    <Section label={props.label} foldHead actions={view.tools} meta={<span className="lc-ts-card-meta">{props.lines(lineCount)}</span>}>
+    <Section label={props.label} foldHead actions={view.tools} meta={<span className="lc-ts-card-meta">{props.lines(lineCount)}</span>} plain={props.plain === true}>
       {view.body}
     </Section>
   )
@@ -139,7 +139,7 @@ export interface DetailLabels {
   callState: (err: boolean, exit: number | null) => ReactNode
 }
 
-export function BlocksBody(props: {blocks: readonly unknown[]; textLabel: string; rich: RichKit; att: AttachmentKit; labels: DetailLabels}): ReactElement {
+export function BlocksBody(props: {blocks: readonly unknown[]; textLabel: string; rich: RichKit; att: AttachmentKit; labels: DetailLabels; plain?: boolean}): ReactElement {
   const {rich, att, labels} = props
   const out: ReactNode[] = []
   const refs = props.blocks.map(attachmentOf)
@@ -154,19 +154,19 @@ export function BlocksBody(props: {blocks: readonly unknown[]; textLabel: string
     const blockKind = blk !== null ? (typeof blk.type === 'string' ? blk.type : typeof blk.kind === 'string' ? blk.kind : '') : ''
     if ((blockKind === 'text' || blockKind === 'reasoning') && typeof blk?.text === 'string') {
       const label = blockKind === 'reasoning' ? labels.thinking : props.textLabel
-      out.push(<TextSection key={out.length} label={label} text={blk.text} rich={rich} lines={labels.lines} />)
+      out.push(<TextSection key={out.length} label={label} text={blk.text} rich={rich} lines={labels.lines} plain={props.plain === true} />)
       continue
     }
     if (blockKind === 'tool-call') {
-      out.push(<ToolCallCard key={out.length} name={typeof blk?.name === 'string' ? blk.name : '?'} argsRaw={blk?.argsRaw ?? blk?.arguments} />)
+      out.push(<ToolCallCard key={out.length} plain={props.plain === true} name={typeof blk?.name === 'string' ? blk.name : '?'} argsRaw={blk?.argsRaw ?? blk?.arguments} />)
       continue
     }
     if (blockKind === 'tool-result' && Array.isArray(blk?.content)) {
-      out.push(<BlocksBody key={out.length} blocks={blk.content as unknown[]} textLabel={labels.result} rich={rich} att={att} labels={labels} />)
+      out.push(<BlocksBody key={out.length} blocks={blk.content as unknown[]} textLabel={labels.result} rich={rich} att={att} labels={labels} plain={props.plain === true} />)
       continue
     }
     out.push(
-      <Section key={out.length} label={labels.other}>
+      <Section key={out.length} label={labels.other} plain={props.plain === true}>
         <pre className="lc-ts-desc-body lc-br-dim">{JSON.stringify(b, null, 2)}</pre>
       </Section>,
     )
@@ -202,16 +202,24 @@ export function toolErrOf(node: SurfaceNode, conv: ConversationNodeLike | undefi
   return {err, exit: tail.exit}
 }
 
-export function ToolCallCard(props: {name: string; argsRaw: unknown; arrow?: string; status?: ReactNode}): ReactElement {
+export function ToolCallCard(props: {name: string; argsRaw: unknown; arrow?: string; status?: ReactNode; plain?: boolean}): ReactElement {
+  return (
+    <Section label={`${props.arrow ?? '→'} ${props.name}`} labelClass="lc-ts-call-name" meta={props.status} plain={props.plain === true}>
+      <ToolCallArgs argsRaw={props.argsRaw} />
+    </Section>
+  )
+}
+
+export function ToolCallArgs(props: {argsRaw: unknown}): ReactElement {
   const args = useMemo(() => parseCallArgs(props.argsRaw), [props.argsRaw])
   return (
-    <Section label={`${props.arrow ?? '→'} ${props.name}`} labelClass="lc-ts-call-name" meta={props.status}>
+    <>
       {args !== null ? (
         Object.keys(args).map(k => <CallArgRow key={k} name={k} value={args[k]} />)
       ) : typeof props.argsRaw === 'string' && props.argsRaw !== '' ? (
         <pre className="lc-ts-desc-body lc-br-dim">{props.argsRaw}</pre>
       ) : null}
-    </Section>
+    </>
   )
 }
 
