@@ -1,16 +1,18 @@
 import {useSyncExternalStore} from 'react'
+import {canonicalPtcEventType} from '../shared/ptcEvents'
 import type {HeaderEpochContent} from '../shared/types'
+import {attachPageSubCalls, subCallsWithinCacheSize, type PagePtcEvent} from './ptcSubCalls'
 import {makeRetentionCache} from './retention'
 import {watchRemoteChild, type ClientCtx, type ContentFetcher, type ConversationNodeLike, type HeaderFetcher, type HistoryEntryLike, type SessionAddressLike, type SessionPageMethod} from './services'
 
-function eventOf(entry: unknown): {type: string; seq: number; data: Record<string, unknown>} | null {
+function eventOf(entry: unknown): {type: string; seq: number; time?: number; data: Record<string, unknown>} | null {
   if (entry === null || typeof entry !== 'object') return null
   const inner = (entry as HistoryEntryLike).event ?? entry
   if (typeof inner !== 'object') return null
-  const e = inner as {type?: unknown; seq?: unknown; data?: unknown}
+  const e = inner as {type?: unknown; seq?: unknown; time?: unknown; data?: unknown}
   if (typeof e.type !== 'string' || typeof e.seq !== 'number' || !Number.isFinite(e.seq)) return null
   const data = e.data !== null && typeof e.data === 'object' ? (e.data as Record<string, unknown>) : {}
-  return {type: e.type, seq: e.seq, data}
+  return {type: e.type, seq: e.seq, ...(typeof e.time === 'number' && Number.isFinite(e.time) ? {time: e.time} : {}), data}
 }
 
 function textOf(blocks: unknown): string | null {
@@ -59,10 +61,17 @@ export function pageNodesOf(entries: readonly unknown[]): Map<number, Conversati
   const nodes = new Map<number, ConversationNodeLike>()
   const calls = new Map<string, {name: string; argsRaw: string}>()
   const summaries = new Map<string, string>()
+  const ptcRows: PagePtcEvent[] = []
+  const callByResultSeq = new Map<number, string>()
   for (const entry of entries) {
     const ev = eventOf(entry)
     if (ev === null) continue
-    const {type, seq, data} = ev
+    const {type, seq, time, data} = ev
+    const ptcType = canonicalPtcEventType(type)
+    if (ptcType === 'tool/ptc-dispatch-start' || ptcType === 'tool/ptc-dispatch') {
+      ptcRows.push({type: ptcType, seq, ...(time !== undefined ? {time} : {}), data})
+      continue
+    }
     if (type === 'tool/call') {
       if (typeof data.callId === 'string') {
         calls.set(data.callId, {name: typeof data.name === 'string' ? data.name : '?', argsRaw: typeof data.arguments === 'string' ? data.arguments : ''})
@@ -102,9 +111,18 @@ export function pageNodesOf(entries: readonly unknown[]): Map<number, Conversati
       const source = message?.source !== null && typeof message?.source === 'object' ? (message.source as Record<string, unknown>) : null
       const callId = typeof message?.toolCallId === 'string' ? message.toolCallId : typeof source?.callId === 'string' ? source.callId : null
       const call = callId !== null ? (calls.get(callId) ?? null) : null
-      nodes.set(seq, {kind: 'tool-result', seq, call, content: Array.isArray(message?.content) ? (message.content as readonly unknown[]) : [], isError: message?.isError === true})
+      nodes.set(seq, {
+        kind: 'tool-result',
+        seq,
+        call,
+        content: Array.isArray(message?.content) ? (message.content as readonly unknown[]) : [],
+        isError: message?.isError === true,
+        ...(data.meta !== undefined ? {meta: data.meta} : {}),
+      })
+      if (callId !== null) callByResultSeq.set(seq, callId)
     }
   }
+  attachPageSubCalls(ptcRows, nodes, callByResultSeq)
   return nodes
 }
 
@@ -174,6 +192,8 @@ function pageReaderOf(addressOf: () => SessionAddressLike): ((seq: number) => Pr
   return seq => page({address: addressOf(), throughSeq: seq, beforeSeq: seq + 1}, new AbortController().signal)
 }
 
+const PRE_CACHE_RESULTS_MAX = 16
+
 export function makeContentFetcher(addressOf: () => SessionAddressLike): ContentFetcher | undefined {
   const read = pageReaderOf(addressOf)
   if (read === undefined) return undefined
@@ -181,7 +201,15 @@ export function makeContentFetcher(addressOf: () => SessionAddressLike): Content
   return async seq => {
     const hit = cache.get(seq)
     if (hit !== undefined) return hit
-    const node = pageNodesOf(rowsOf(await read(seq))).get(seq) ?? null
+    const mapped = pageNodesOf(rowsOf(await read(seq)))
+    let preCached = 0
+    for (const candidate of mapped.values()) {
+      if (preCached >= PRE_CACHE_RESULTS_MAX) break
+      if (candidate.kind !== 'tool-result' || candidate.subCalls === undefined || candidate.subCalls.length === 0 || !subCallsWithinCacheSize(candidate.subCalls)) continue
+      cache.set(candidate.seq, candidate)
+      preCached += 1
+    }
+    const node = mapped.get(seq) ?? null
     if (node !== null) cache.set(seq, node)
     return node
   }

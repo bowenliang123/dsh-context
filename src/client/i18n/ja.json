@@ -932,5 +932,13 @@
   "ov.time.now": "たった今",
   "ov.time.m": "{n} 分前",
   "ov.time.h": "{n} 時間前",
-  "ov.time.d": "{n} 日前"
+  "ov.time.d": "{n} 日前",
+  "browser.ptcInner": "内部ツール",
+  "browser.ptcModel": "モデルに見える内容",
+  "browser.ptcInnerNote": "このプログラム内で実際に実行された内部ツール呼び出し（セッションログ由来、ツールごとに表示）",
+  "browser.ptcModelNote": "モデルのコンテキストに渡る {tool} の戻り値：inspect・標準出力のテキストと画像のみで、未出力の内部結果は含まれません",
+  "browser.ptcNoInner": "セッションログに内部ツールのディスパッチ記録がありません（内部呼び出しなし、または Agent なしの直接実行の可能性）",
+  "browser.ptcInterrupted": "中断",
+  "browser.ptcViewTip": "内部ツール呼び出しと、モデルが実際に受け取った戻り値を切り替えます",
+  "browser.ptcTruncatedTip": "内部呼び出しの件数・階層が上限を超えたため一部のみ表示しています（+ は省略あり）。完全な記録はセッションログを参照してください"
 }

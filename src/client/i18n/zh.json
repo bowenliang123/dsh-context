@@ -932,5 +932,13 @@
   "ov.time.now": "刚刚",
   "ov.time.m": "{n} 分钟前",
   "ov.time.h": "{n} 小时前",
-  "ov.time.d": "{n} 天前"
+  "ov.time.d": "{n} 天前",
+  "browser.ptcInner": "内层工具",
+  "browser.ptcModel": "模型所见",
+  "browser.ptcInnerNote": "本次程序实际执行的内层工具调用（来自会话日志，结果按工具卡片展示）",
+  "browser.ptcModelNote": "模型上下文中实际收到的 {tool} 返回：仅含 inspect/标准输出文本与图片，未打印的内层结果不在其中",
+  "browser.ptcNoInner": "会话日志未记录本次程序的内层工具派发（可能是零派发程序，或在无 Agent 环境下直接运行）",
+  "browser.ptcInterrupted": "已中断",
+  "browser.ptcViewTip": "切换查看本次程序的内层工具调用，或模型上下文实际收到的返回",
+  "browser.ptcTruncatedTip": "内层调用过多或层级过深，仅显示部分内层卡片（+ 表示已截断）；完整事件见会话日志"
 }

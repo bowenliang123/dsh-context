@@ -9,6 +9,11 @@ export interface ConversationNodeLike {
   summary?: string | null
   subCalls?: readonly unknown[]
   meta?: unknown
+  callId?: string
+  callTime?: number | null
+  time?: number
+  subCallsTruncated?: boolean
+  error?: {name?: string; code?: string; reason?: string}
 }
 
 export type UseChatLike = <T>(selector: (snapshot: unknown) => T) => T

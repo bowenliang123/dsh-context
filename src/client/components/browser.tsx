@@ -546,7 +546,16 @@ export function makeContextBrowser(kit: ViewKit, StackedBar: (props: StackedBarP
       const skillInfo = skillName === undefined ? undefined : skillCatalog?.get(skillName)
       const body =
         r.n.cat !== 'skill' ? (
-          <NodeContent node={r.n} conv={r.conv} rich={rich} att={{Section: AttachmentSection, load: props.loadImage, open: props.openAttachment}} labels={detailLabels} hint={hint} />
+          <NodeContent
+            node={r.n}
+            conv={r.conv}
+            rich={rich}
+            att={{Section: AttachmentSection, load: props.loadImage, open: props.openAttachment}}
+            labels={detailLabels}
+            hint={hint}
+            t={t}
+            workspace={workspace}
+          />
         ) : isSkillCatalogNode(r.n) ? (
           <SkillCatalogBody node={r.n} conv={r.conv} loaded={loadedSkillNames} hint={hint} />
         ) : (

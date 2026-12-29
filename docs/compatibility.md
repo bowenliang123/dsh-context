@@ -82,7 +82,7 @@ dsh paths and symbols exist at every supported RC in range). Seams asserted in `
   - dsh `0.2.0-rc.2+`: `packages/session/session-persistence/src/storage-contract.ts` (validateStoredEvents)
   - dsh `0.2.0-rc.2+`: `packages/subagent/subagent/src/catalog.ts` (oneShotCatalogSchema)
   - dsh `0.2.0-rc.2+`: `packages/session/session-format-v3-to-v4/src/extension-identities.ts` (namespaceV3OpaqueEvent)
-  - repo: `src/host/ptcEvents.ts` (canonicalPtcEventType)
+  - repo: `src/shared/ptcEvents.ts` (canonicalPtcEventType)
 - `0.2.0-rc.2..0.2.1-rc.1` **jobs/shell:** no `job/*` durable events — derive exit/timing from markers, treat hand-off acks as running. Never require
   shell `description` (`bash` execution-optional from `0.3.0-rc.4`, `pwsh` from `0.3.0-rc.5`).
   - dsh `0.2.0-rc.2+`: `packages/shell/tool-bash/src/render.ts`

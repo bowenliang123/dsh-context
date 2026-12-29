@@ -1,12 +1,23 @@
 import type {ReactElement, ReactNode} from 'react'
 import type {Assembled} from '../../shared/assemble'
 import type {Category, SurfaceNode} from '../../shared/types'
+import type {Translate} from '../i18n'
 import type {ConversationNodeLike} from '../services'
 import type {AttachmentKit} from './attachments'
-import {TextSection, BlocksBody, toolErrOf, ToolCallCard, type DetailLabels} from './browserToolCard'
+import {TextSection, BlocksBody, type DetailLabels} from './browserToolCard'
+import {ToolResultContent} from './browserToolResult'
 import type {RichKit} from './richText'
 
-export function NodeContent(props: {node: SurfaceNode; conv: ConversationNodeLike | undefined; hint: ReactNode; rich: RichKit; att: AttachmentKit; labels: DetailLabels}): ReactElement {
+export function NodeContent(props: {
+  node: SurfaceNode
+  conv: ConversationNodeLike | undefined
+  hint: ReactNode
+  rich: RichKit
+  att: AttachmentKit
+  labels: DetailLabels
+  t: Translate
+  workspace?: string
+}): ReactElement {
   const {node, conv, rich, att, labels} = props
   if (conv === undefined) {
     if (node.text === undefined || node.text === '') return <div className="lc-br-note">{props.hint}</div>
@@ -19,13 +30,7 @@ export function NodeContent(props: {node: SurfaceNode; conv: ConversationNodeLik
   }
   if (conv.kind === 'assistant' && Array.isArray(conv.blocks)) return <BlocksBody blocks={conv.blocks} textLabel={labels.answer} rich={rich} att={att} labels={labels} />
   if (conv.kind === 'tool-result') {
-    const {err, exit} = toolErrOf(node, conv)
-    return (
-      <>
-        {conv.call != null ? <ToolCallCard arrow="←" name={conv.call.name} argsRaw={conv.call.argsRaw} status={labels.callState(err, exit)} /> : null}
-        {Array.isArray(conv.content) ? <BlocksBody blocks={conv.content} textLabel={labels.result} rich={rich} att={att} labels={labels} /> : null}
-      </>
-    )
+    return <ToolResultContent node={node} conv={conv} rich={rich} att={att} labels={labels} t={props.t} workspace={props.workspace} />
   }
   if (conv.kind === 'compaction') {
     const summary = compactionSummaryOf(conv)

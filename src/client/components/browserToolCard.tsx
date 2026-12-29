@@ -174,9 +174,9 @@ export function BlocksBody(props: {blocks: readonly unknown[]; textLabel: string
   return <>{out}</>
 }
 
-function tailStatusOf(conv: ConversationNodeLike | undefined): {fail: boolean; exit: number | null} {
-  if (conv === undefined || !Array.isArray(conv.content)) return {fail: false, exit: null}
-  for (const b of conv.content) {
+export function tailStatusOfBlocks(content: unknown): {fail: boolean; exit: number | null} {
+  if (!Array.isArray(content)) return {fail: false, exit: null}
+  for (const b of content) {
     const text = (b as {text?: unknown} | null)?.text
     if (typeof text !== 'string') continue
     const tail = text.trimEnd()
@@ -197,7 +197,7 @@ function tailStatusOf(conv: ConversationNodeLike | undefined): {fail: boolean; e
 }
 
 export function toolErrOf(node: SurfaceNode, conv: ConversationNodeLike | undefined): {err: boolean; exit: number | null} {
-  const tail = tailStatusOf(conv)
+  const tail = tailStatusOfBlocks(conv?.content)
   const err = node.err === true || conv?.isError === true || tail.fail
   return {err, exit: tail.exit}
 }

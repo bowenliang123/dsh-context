@@ -932,5 +932,13 @@
   "ov.time.now": "gerade eben",
   "ov.time.m": "vor {n} Min.",
   "ov.time.h": "vor {n} Std.",
-  "ov.time.d": "vor {n} T."
+  "ov.time.d": "vor {n} T.",
+  "browser.ptcInner": "Interne Tools",
+  "browser.ptcModel": "Modellsicht",
+  "browser.ptcInnerNote": "Tatsächlich in diesem Programm ausgeführte Tool-Aufrufe (aus dem Sitzungsprotokoll, je Tool)",
+  "browser.ptcModelNote": "Das vom Modell erhaltene {tool}-Ergebnis: nur inspect-/stdout-Text und Bilder; nicht ausgegebene interne Ergebnisse fehlen",
+  "browser.ptcNoInner": "Keine internen Tool-Aufrufe im Sitzungsprotokoll (keine Aufrufe oder Ausführung ohne Agent)",
+  "browser.ptcInterrupted": "Unterbrochen",
+  "browser.ptcViewTip": "Zwischen internen Aufrufen und dem tatsächlich vom Modell erhaltenen Ergebnis wechseln",
+  "browser.ptcTruncatedTip": "Die Liste interner Aufrufe wurde durch Mengen- oder Tiefenlimits gekürzt (+ zeigt Kürzung an); vollständige Ereignisse stehen im Sitzungsprotokoll"
 }

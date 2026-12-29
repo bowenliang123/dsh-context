@@ -932,5 +932,13 @@
   "ov.time.now": "just now",
   "ov.time.m": "{n}m ago",
   "ov.time.h": "{n}h ago",
-  "ov.time.d": "{n}d ago"
+  "ov.time.d": "{n}d ago",
+  "browser.ptcInner": "Inner tools",
+  "browser.ptcModel": "Model view",
+  "browser.ptcInnerNote": "Tool calls actually made inside this program (from the session log, rendered per tool)",
+  "browser.ptcModelNote": "The {tool} result the model receives in context: only inspect/stdout text and images; unprinted inner results are not included",
+  "browser.ptcNoInner": "No inner tool dispatches are recorded in the session log (zero-dispatch program, or run without an agent)",
+  "browser.ptcInterrupted": "Interrupted",
+  "browser.ptcViewTip": "Switch between inner tool calls and the result the model actually received",
+  "browser.ptcTruncatedTip": "Inner call list was truncated by count or depth limits (+ marks truncation); full events remain in the session log"
 }

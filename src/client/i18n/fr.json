@@ -932,5 +932,13 @@
   "ov.time.now": "à l’instant",
   "ov.time.m": "il y a {n} min",
   "ov.time.h": "il y a {n} h",
-  "ov.time.d": "il y a {n} j"
+  "ov.time.d": "il y a {n} j",
+  "browser.ptcInner": "Outils internes",
+  "browser.ptcModel": "Vue du modèle",
+  "browser.ptcInnerNote": "Appels d'outils réellement exécutés dans ce programme (journal de session, par outil)",
+  "browser.ptcModelNote": "Le résultat {tool} reçu par le modèle : uniquement le texte inspect/stdout et les images ; les résultats internes non affichés sont absents",
+  "browser.ptcNoInner": "Aucune exécution interne enregistrée dans le journal de session (programme sans appel ou exécution sans agent)",
+  "browser.ptcInterrupted": "Interrompu",
+  "browser.ptcViewTip": "Basculer entre appels internes et le résultat réellement reçu par le modèle",
+  "browser.ptcTruncatedTip": "La liste des appels internes a été tronquée (nombre ou profondeur ; + indique une troncature) ; les événements complets restent dans le journal de session"
 }

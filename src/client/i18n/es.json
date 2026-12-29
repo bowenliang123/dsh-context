@@ -932,5 +932,13 @@
   "ov.time.now": "ahora mismo",
   "ov.time.m": "hace {n} min",
   "ov.time.h": "hace {n} h",
-  "ov.time.d": "hace {n} d"
+  "ov.time.d": "hace {n} d",
+  "browser.ptcInner": "Herramientas internas",
+  "browser.ptcModel": "Lo que ve el modelo",
+  "browser.ptcInnerNote": "Llamadas a herramientas ejecutadas dentro de este programa (del registro de sesión, por herramienta)",
+  "browser.ptcModelNote": "El resultado de {tool} que recibe el modelo: solo texto de inspect/salida estándar e imágenes; los resultados internos no impresos no se incluyen",
+  "browser.ptcNoInner": "No hay llamadas internas registradas en el log de sesión (programa sin llamadas o ejecución sin agente)",
+  "browser.ptcInterrupted": "Interrumpida",
+  "browser.ptcViewTip": "Alternar entre llamadas internas y el resultado que recibió el modelo",
+  "browser.ptcTruncatedTip": "La lista de llamadas internas se truncó por cantidad o profundidad (+ indica truncamiento); los eventos completos están en el registro de sesión"
 }

@@ -307,6 +307,8 @@ interface SubCall {
 function subCallOf(block: unknown): SubCall | null {
   const b = block as Record<string, unknown>
   if (b.kind !== 'tool-result') return null
+  const err = b.error !== null && typeof b.error === 'object' ? (b.error as {code?: unknown}).code : undefined
+  if (err === 'interrupted') return null
   if (b.call === null || typeof b.call !== 'object') return null
   const call = b.call as {name?: unknown; argsRaw?: unknown}
   if (typeof call.name !== 'string' || typeof call.argsRaw !== 'string') return null
