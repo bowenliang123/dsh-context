@@ -52,7 +52,7 @@ function bumpDetailRev(st: TimelineState): void {
   st.detailRev = (st.detailRev ?? 0) + 1
 }
 
-const PENDING_CODE_OPS_MAX = 200
+const PENDING_CODE_OPS_MAX = 10_000
 
 const PENDING_CODE_CMDS_MAX = 200
 
@@ -131,8 +131,9 @@ function bufferCodeOps(st: TimelineState, rootCallId: string, ops: FileOpRecord[
   const pending = st.pendingCodeOps ?? {}
   let total = 0
   for (const k of Object.keys(pending)) total += pending[k].length
-  if (total + ops.length > PENDING_CODE_OPS_MAX) return
-  st.pendingCodeOps = {...pending, [rootCallId]: [...(ownGet(pending, rootCallId) ?? []), ...ops]}
+  const room = PENDING_CODE_OPS_MAX - total
+  if (room <= 0) return
+  st.pendingCodeOps = {...pending, [rootCallId]: [...(ownGet(pending, rootCallId) ?? []), ...ops.slice(0, room)]}
 }
 
 function omitField(target: TimelineState, field: 'stepApprovals' | 'pendingCodeOps' | 'pendingCodeCmds', key: string): void {
@@ -520,7 +521,15 @@ function applyTimelineEvent(state: TimelineState, event: TimelineEvent, bounds: 
         const ops =
           bounds.headOnly === true || toolName === undefined
             ? []
-            : opsOfCall({seq: event.seq, time: event.time, tool: toolName, argsRaw: opBearingTool(toolName) ? argsRawOf(data?.arguments) : undefined, meta: data?.meta, err: data?.isError === true})
+            : opsOfCall({
+                seq: event.seq,
+                time: event.time,
+                tool: toolName,
+                argsRaw: opBearingTool(toolName) ? argsRawOf(data?.arguments) : undefined,
+                meta: data?.meta,
+                err: data?.isError === true,
+                resultText: toolName === 'apply_patch' ? resultTextsOf(data?.content).join('\n') : undefined,
+              })
         const skill = toolName === 'skill' && data?.isError !== true ? dispatchedSkillOf(data) : ''
         const cuaBoundary = cuaBoundaryToMark(state, toolName ?? '')
         const s = ensure(cuaBoundary !== null ? ['timing', 'events'] : ['timing'])
@@ -739,7 +748,15 @@ function applyTimelineEvent(state: TimelineState, event: TimelineEvent, bounds: 
         if (pendingEntry?.name === ASK_USER_TOOL && state.stepStart !== undefined) s.stepWaits = [...(state.stepWaits ?? []), {start: pendingEntry.start, end: event.time}]
         if (pendingEntry !== undefined) {
           if (bounds.headOnly !== true) {
-            const ops = opsOfCall({seq: event.seq, time: event.time, tool: pendingEntry.name, argsRaw: pendingEntry.argsRaw, meta: data?.meta, err: toolMsg?.isError === true})
+            const ops = opsOfCall({
+              seq: event.seq,
+              time: event.time,
+              tool: pendingEntry.name,
+              argsRaw: pendingEntry.argsRaw,
+              meta: data?.meta,
+              err: toolMsg?.isError === true,
+              resultText: pendingEntry.name === 'apply_patch' ? resultTextsOf(toolMsg?.content).join('\n') : undefined,
+            })
             pushFileOps(s, ops)
           }
           if (typeof srcId === 'string' && commandTool(pendingEntry.name) !== null) {

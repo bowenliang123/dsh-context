@@ -724,6 +724,24 @@ describe('fold-ops', () => {
         [true, false],
       )
     })
+
+    test('apply_patch keeps raw args at call time and books per-file ops on result', () => {
+      const input = ['*** Begin Patch', '*** Add File: src/a.ts', '+one', '+two', '*** Update File: src/b.ts', '-old', '+new', '*** End Patch'].join('\n')
+      const def = fullDef()
+      let state = def.apply(def.init(), toolCall(1, {callId: 'p1', name: 'apply_patch', arguments: JSON.stringify({input})}))
+      assert.equal(state.callNames.p1?.argsRaw, JSON.stringify({input}))
+      state = def.apply(state, toolResult(2, {callId: 'p1', content: [{type: 'text', text: 'Success. Updated the following files:'}]}))
+      assert.deepEqual(
+        state.fileOps.map(o => [o.kind, o.tool, o.path, o.added, o.removed, o.seq]),
+        [
+          ['write', 'apply_patch', 'src/a.ts', 2, 0, 2],
+          ['write', 'apply_patch', 'src/b.ts', 1, 1, 2],
+        ],
+      )
+      const head = timelineDef()
+      const slimCall = head.apply(head.init(), toolCall(1, {callId: 'p1', name: 'apply_patch', arguments: JSON.stringify({input})}))
+      assert.deepEqual(head.apply(slimCall, toolResult(2, {callId: 'p1', content: [{type: 'text', text: 'ok'}]})).fileOps, [])
+    })
   })
 
   describe('the file-op log — Code Mode (PTC) sub-dispatches', () => {
@@ -762,22 +780,29 @@ describe('fold-ops', () => {
       )
     })
 
-    test('PTC dispatches pass result meta through for nested read and search calls', () => {
+    test('PTC dispatches pass result meta through for nested read and grep and flush nested apply_patch ops', () => {
+      const input = ['*** Begin Patch', '*** Add File: p/new.ts', '+n', '*** Delete File: p/gone.ts', '*** End Patch'].join('\n')
       const readMeta = {path: 'a.ts', offset: 10, lines: [{lineNumber: 10}, {lineNumber: 11}], totalLines: 20}
       const grepMeta = {shape: 'paths', truncated: false, total: 2, paths: ['a.ts', 'b.ts']}
       const {state} = driveTimeline([
-        toolCall(1, {callId: 'rc1', name: 'run_code', arguments: '{"description":"search batch"}'}),
+        toolCall(1, {callId: 'rc1', name: 'run_code', arguments: JSON.stringify({description: 'patch batch'})}),
         codeDispatch(2, {rootCallId: 'rc1', subCallId: 's1', name: 'read', arguments: {file_path: 'a.ts', limit: 50}, meta: readMeta}),
         codeDispatch(3, {rootCallId: 'rc1', subCallId: 's2', name: 'grep', arguments: {pattern: 'TODO'}, meta: grepMeta}),
-        codeDispatch(4, {rootCallId: 'rc1', subCallId: 's3', name: 'glob', arguments: {pattern: '*.md'}, meta: {shape: 'paths', truncated: false, total: 1, paths: ['c.md']}}),
+        codeDispatch(4, {rootCallId: 'rc1', subCallId: 's3', name: 'apply_patch', arguments: {input}, meta: {diffs: [], stopped: false}}),
         toolResult(5, {callId: 'rc1', content: [{type: 'text', text: 'done'}]}),
       ])
       assert.deepEqual(state.pendingCodeOps, undefined)
       const read = state.fileOps.find(o => o.tool === 'read')
       assert.deepEqual(read?.read, {start: 10, count: 2})
-      assert.equal(read?.parent, 5)
-      assert.ok(state.fileOps.some(o => o.kind === 'search' && o.path === 'b.ts'))
-      assert.ok(state.fileOps.some(o => o.kind === 'search' && o.path === 'c.md'))
+      const searchPaths = state.fileOps.filter(o => o.kind === 'search').map(o => o.path)
+      assert.ok(searchPaths.includes('a.ts') && searchPaths.includes('b.ts'), `expected hit files in search ops, got ${searchPaths.join(',')}`)
+      assert.deepEqual(
+        state.fileOps.filter(o => o.tool === 'apply_patch').map(o => [o.path, o.added, o.removed, o.parent, o.program]),
+        [
+          ['p/new.ts', 1, 0, 5, 'patch batch'],
+          ['p/gone.ts', 0, 0, 5, 'patch batch'],
+        ],
+      )
     })
 
     test('a non-file dispatch books nothing; a junk dispatch envelope is dropped whole', () => {
@@ -800,12 +825,49 @@ describe('fold-ops', () => {
       assert.equal(state.pendingCodeOps, undefined, 'no ops booked — nothing buffered')
     })
 
-    test('the buffer stays bounded when the run_code never settles', () => {
+    test('the buffer stays bounded when the run_code never settles and trims overflow by chronological prefix', () => {
+      const input = ['*** Begin Patch', ...Array.from({length: 60}, (_, i) => `*** Add File: f${i}.ts\n+x`), '*** End Patch'].join('\n')
       const events: TimelineEvent[] = [toolCall(1, {callId: 'rc1', name: 'run_code', arguments: '{}'})]
-      for (let i = 0; i < 210; i++) events.push(codeDispatch(10 + i, {rootCallId: 'rc1', name: 'read', arguments: {file_path: `f${i}.ts`}}))
+      for (let i = 0; i < 210; i++) events.push(codeDispatch(10 + i, {rootCallId: 'rc1', name: 'apply_patch', arguments: {input}}))
       const {state} = driveTimeline(events)
       const buffered = state.pendingCodeOps?.rc1 ?? []
-      assert.equal(buffered.length, 200, 'the cap holds (the 201st+ batch drops wholesale)')
+      assert.equal(buffered.length, 10_000)
+      assert.equal(buffered[0]?.path, 'f0.ts')
+      assert.equal(buffered[9_999]?.path, 'f39.ts', 'a partially fitting batch fills remaining room instead of dropping wholesale')
+    })
+
+    test('a nested apply_patch over 200 segments flushes every file; host result and PTC pass stopped result text', () => {
+      const big = ['*** Begin Patch', ...Array.from({length: 250}, (_, i) => `*** Add File: big/f${i}.ts\n+x`), '*** End Patch'].join('\n')
+      const bigState = driveTimeline([
+        toolCall(1, {callId: 'rc1', name: 'run_code', arguments: '{}'}),
+        codeDispatch(2, {rootCallId: 'rc1', name: 'apply_patch', arguments: {input: big}}),
+        toolResult(3, {callId: 'rc1', content: [{type: 'text', text: 'ok'}]}),
+      ]).state
+      assert.equal(bigState.fileOps.length, 250)
+      assert.equal(
+        bigState.fileOps.reduce((sum, o) => sum + o.added, 0),
+        250,
+      )
+
+      const pair = ['*** Begin Patch', '*** Add File: keep.ts', '+k', '*** Add File: drop.ts', '+d', '*** End Patch'].join('\n')
+      const stopText = 'Patch stopped after 1 of 2 operations.\nCompleted:\nA /w/keep.ts\nNot executed:\n- operation 2 (add /w/drop.ts)'
+      const native = driveTimeline([
+        toolCall(1, {callId: 'p1', name: 'apply_patch', arguments: JSON.stringify({input: pair})}),
+        toolResult(2, {callId: 'p1', content: [{type: 'text', text: stopText}], meta: {diffs: [], stopped: true}}),
+      ]).state
+      assert.deepEqual(
+        native.fileOps.map(o => o.path),
+        ['keep.ts'],
+      )
+      const ptc = driveTimeline([
+        toolCall(1, {callId: 'rc1', name: 'run_code', arguments: '{"description":"stopped batch"}'}),
+        codeDispatch(2, {rootCallId: 'rc1', name: 'apply_patch', arguments: {input: pair}, content: [{type: 'text', text: stopText}], meta: {diffs: [], stopped: true}}),
+        toolResult(3, {callId: 'rc1', content: [{type: 'text', text: 'ok'}]}),
+      ]).state
+      assert.deepEqual(
+        ptc.fileOps.map(o => [o.path, o.parent, o.program]),
+        [['keep.ts', 3, 'stopped batch']],
+      )
     })
   })
 

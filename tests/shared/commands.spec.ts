@@ -610,6 +610,299 @@ describe('fileOps', () => {
     })
   })
 
+  describe('opsOfCall — apply_patch', () => {
+    const patchOf = (...lines: string[]): string => ['*** Begin Patch', ...lines, '*** End Patch'].join('\n')
+
+    test('apply_patch books each add, update, delete, and move segment with gross line deltas and its target path', () => {
+      const patch = patchOf(
+        '*** Add File: src/new.ts',
+        '+console.log("hi")',
+        '+',
+        '*** Update File: docs/guide.md',
+        '*** Move to: docs/renamed.md',
+        '@@ anchor line',
+        '-old line',
+        '+new line',
+        ' keep context',
+        '-unused old',
+        '+used new one',
+        '+used new two',
+        '*** End of File',
+        '*** Delete File: old/delete.txt',
+        '*** Update File: plain.ts',
+        '-old2',
+        '+new2',
+      )
+      const ops = opsOfCall({seq: 7, time: at(7), tool: 'apply_patch', argsRaw: JSON.stringify({input: patch})})
+      assert.deepEqual(
+        ops.map(o => [o.path, o.kind, o.tool, o.added, o.removed]),
+        [
+          ['src/new.ts', 'write', 'apply_patch', 2, 0],
+          ['docs/renamed.md', 'write', 'apply_patch', 3, 2],
+          ['old/delete.txt', 'write', 'apply_patch', 0, 0],
+          ['plain.ts', 'write', 'apply_patch', 1, 1],
+        ],
+      )
+      assert.ok(ops.every(o => o.seq === 7 && !o.err))
+    })
+
+    test('apply_patch handles heredocs, CRLF, outer whitespace, implicit hunks, end-of-file gaps, and header-like context lines', () => {
+      const inner = [
+        '*** Begin Patch',
+        '*** Add File: a.txt',
+        '+one',
+        '+',
+        '*** Update File: b.ts',
+        ' *** Update File: fake.ts',
+        '',
+        '+x',
+        '*** End of File',
+        '',
+        '@@ next',
+        '-old',
+        '*** End Patch',
+      ].join('\r\n')
+      for (const wrapper of [(s: string) => `<<EOF\n${s}\nEOF`, (s: string) => `<<'EOF'\n${s}\nEOF`, (s: string) => `<<"EOF"\n${s}\nEOF`]) {
+        const wrapped = `\n \t${wrapper(inner)}\n\n`
+        const ops = opsOfCall({seq: 3, tool: 'apply_patch', argsRaw: JSON.stringify({input: wrapped})})
+        assert.deepEqual(
+          ops.map(o => [o.path, o.added, o.removed]),
+          [
+            ['a.txt', 2, 0],
+            ['b.ts', 1, 1],
+          ],
+        )
+      }
+      const afterEnd = opsOfCall({seq: 4, tool: 'apply_patch', argsRaw: JSON.stringify({input: '*** Begin Patch\n*** End Patch\n\n*** End Patch'})})
+      assert.deepEqual(afterEnd, [])
+    })
+
+    test('apply_patch handles empty patches, empty creates, pre-hunk end-of-file, repeated paths, and double-spaced headers', () => {
+      assert.deepEqual(opsOfCall({seq: 1, tool: 'apply_patch', argsRaw: JSON.stringify({input: patchOf()})}), [])
+      const emptyAdd = opsOfCall({seq: 1, tool: 'apply_patch', argsRaw: JSON.stringify({input: patchOf('*** Add File: empty.txt')})})
+      assert.deepEqual(
+        emptyAdd.map(o => [o.path, o.added, o.removed]),
+        [['empty.txt', 0, 0]],
+      )
+      const eofFirst = opsOfCall({seq: 1, tool: 'apply_patch', argsRaw: JSON.stringify({input: patchOf('*** Update File: c.ts', '*** End of File', '+z')})})
+      assert.deepEqual(
+        eofFirst.map(o => [o.path, o.added, o.removed]),
+        [['c.ts', 1, 0]],
+      )
+      const repeated = opsOfCall({
+        seq: 6,
+        tool: 'apply_patch',
+        argsRaw: JSON.stringify({input: patchOf('*** Update File: dup.ts', '-a', '+b', '*** Update File: dup.ts', '+c', '*** Add File:  spaced.ts', '+x')}),
+      })
+      assert.deepEqual(
+        repeated.map(o => [o.seq, o.path, o.added, o.removed]),
+        [
+          [6, 'dup.ts', 1, 1],
+          [6, 'dup.ts', 1, 0],
+          [6, ' spaced.ts', 1, 0],
+        ],
+      )
+    })
+
+    test('apply_patch stamps ride onto every segment and malformed envelopes or syntax yield zero ops', () => {
+      const two = patchOf('*** Add File: x.ts', '+x', '*** Delete File: y.ts')
+      const stamped = opsOfCall({seq: 9, time: at(9), tool: 'apply_patch', argsRaw: JSON.stringify({input: two}), err: true, gone: 40, parent: 33, program: 'multi'})
+      assert.deepEqual(
+        stamped.map(o => [o.err, o.time, o.gone, o.parent, o.program, o.path]),
+        [
+          [true, at(9), 40, 33, 'multi', 'x.ts'],
+          [true, at(9), 40, 33, 'multi', 'y.ts'],
+        ],
+      )
+      for (const raw of [undefined, '{broken', JSON.stringify({}), JSON.stringify({input: 42})]) {
+        assert.deepEqual(opsOfCall({seq: 1, tool: 'apply_patch', argsRaw: raw}), [])
+      }
+      const badPatches = [
+        '',
+        'not a patch',
+        '*** Begin Patch',
+        '*** Begin Patch\n*** Add File: a\n+x',
+        '<<EOF\n*** Begin Patch\n*** End Patch',
+        '<<EOF\n*** Begin Patch\nEOF',
+        '<<EOF\n*** Begin Patch\n*** End Patch\n\nEOF',
+        '*** Begin Patch\n*** End Patch\n*** Add File: late.ts\n+x\n*** End Patch',
+        '*** Begin Patch\n*** Update File: a.ts\n*** End Patch',
+        patchOf('*** Update File: a.ts', '@@'),
+        '*** Begin Patch\n*** Add File: a.ts\nplain line\n*** End Patch',
+        patchOf('stray'),
+        patchOf('*** Delete File: a.ts', 'stray'),
+        patchOf('*** Update File: a.ts', '@@', '-x', '+y', '*** End of File', 'after eof'),
+        patchOf('*** Update File: a.ts', '@@', '-x', '+y', '*** Move to: b.ts'),
+        patchOf('*** Update File: a.ts', '*** Move to: b.ts', '*** Move to: c.ts', '@@', '-x'),
+        patchOf('*** Update File: a.ts', '@@', '@@ second', '-x'),
+        patchOf('*** Update File: a.ts', '@@', '*** End of File'),
+        patchOf('*** Update File: a.ts', 'bad prefix line'),
+        patchOf('*** Environment ID: x'),
+      ]
+      for (const bad of badPatches) {
+        assert.deepEqual(opsOfCall({seq: 1, tool: 'apply_patch', argsRaw: JSON.stringify({input: bad})}), [], `must reject: ${JSON.stringify(bad)}`)
+      }
+      for (const next of ['*** Add File: b.ts', '*** Delete File: b.ts', '*** Update File: b.ts']) {
+        assert.deepEqual(opsOfCall({seq: 1, tool: 'apply_patch', argsRaw: JSON.stringify({input: patchOf('*** Update File: a.ts', '@@', next)})}), [], `must reject before ${next}`)
+      }
+    })
+
+    test('apply_patch on a stopped commit keeps only segments completed on disk from renderPatch result text', () => {
+      const input = patchOf(
+        '*** Add File: src/created.ts',
+        '+c1',
+        '+c2',
+        '*** Update File: src/updated.ts',
+        '-o',
+        '+n',
+        '*** Update File: rel/move-src.ts',
+        '*** Move to: dst/moved.ts',
+        '-a',
+        '+b',
+        '+b2',
+        '*** Update File: skipped/never.ts',
+        '-x',
+        '+y',
+        '*** Add File: never-added.ts',
+        '+z',
+      )
+      const resultText = [
+        'Patch stopped after 3 of 5 operations.',
+        'Completed:',
+        'A /abs/ws/src/created.ts',
+        'M /abs/ws/src/updated.ts',
+        'M /abs/ws/dst/moved.ts',
+        'Failed:',
+        '- operation 4 (update /abs/ws/skipped/never.ts, patch line 15): mismatch',
+        'Not executed:',
+        '- operation 5 (add /abs/ws/never-added.ts)',
+      ].join('\n')
+      const ops = opsOfCall({seq: 12, tool: 'apply_patch', argsRaw: JSON.stringify({input}), meta: {diffs: [], stopped: true}, resultText})
+      assert.deepEqual(
+        ops.map(o => [o.path, o.added, o.removed, o.err]),
+        [
+          ['src/created.ts', 2, 0, false],
+          ['src/updated.ts', 1, 1, false],
+          ['dst/moved.ts', 2, 1, false],
+        ],
+      )
+    })
+
+    test('apply_patch stopped matching marks shared pool candidates uncertain, handles partial moves and text fallbacks', () => {
+      const four = patchOf('*** Add File: /abs/ws/a.ts', '+1', '*** Add File: a.ts', '+2', '*** Add File: unused-a.ts', '+3', '*** Add File: unused-b-long.ts', '+4')
+      const exhausted = opsOfCall({
+        seq: 1,
+        tool: 'apply_patch',
+        argsRaw: JSON.stringify({input: four}),
+        meta: {diffs: [], stopped: true},
+        resultText: ['Patch stopped after 1 of 4 operations.', 'Completed:', 'A /abs/ws/a.ts', 'Failed:', '- operation 2 (add /abs/ws/a.ts): denied'].join('\n'),
+      })
+      assert.deepEqual(
+        exhausted.map(o => [o.path, o.added, o.removed, o.err]),
+        [
+          ['/abs/ws/a.ts', 0, 0, true],
+          ['a.ts', 0, 0, true],
+        ],
+      )
+      const partialMove = opsOfCall({
+        seq: 2,
+        tool: 'apply_patch',
+        argsRaw: JSON.stringify({input: patchOf('*** Update File: m/src.ts', '*** Move to: m/dest.ts', '-old', '+new', '*** Add File: never.ts', '+n')}),
+        meta: {diffs: [], stopped: true},
+        resultText: [
+          'Patch stopped after 0 of 2 operations.',
+          'Failed:',
+          '- operation 1 (move /abs/ws/m/src.ts -> /abs/ws/m/dest.ts, patch line 3): source removal denied',
+          '  destination /abs/ws/m/dest.ts was written; source /abs/ws/m/src.ts remains',
+          'Not executed:',
+          '- operation 2 (add /abs/ws/never.ts)',
+        ].join('\n'),
+      })
+      assert.deepEqual(
+        partialMove.map(o => [o.path, o.added, o.removed, o.err]),
+        [['m/dest.ts', 1, 1, false]],
+      )
+      for (const resultText of [undefined, 'Success. Updated the following files:\nA /abs/ws/a.ts']) {
+        const uncertain = opsOfCall({seq: 3, tool: 'apply_patch', argsRaw: JSON.stringify({input: four}), meta: {diffs: [], stopped: true}, resultText})
+        assert.equal(uncertain.length, 4)
+        assert.ok(uncertain.every(o => o.err && o.added === 0 && o.removed === 0))
+      }
+      for (const meta of [undefined, null, 'bad', {stopped: false}]) {
+        const normal = opsOfCall({seq: 4, tool: 'apply_patch', argsRaw: JSON.stringify({input: four}), meta, resultText: 'Patch stopped after 0 of 4 operations.'})
+        assert.equal(normal.length, 4)
+        assert.ok(normal.every(o => !o.err && o.added === 1))
+      }
+      const rival = opsOfCall({
+        seq: 5,
+        tool: 'apply_patch',
+        argsRaw: JSON.stringify({input: patchOf('*** Update File: server.ts', '+s', '*** Update File: app/server.ts', '+a')}),
+        meta: {diffs: [], stopped: true},
+        resultText: 'Patch stopped after 1 of 2 operations.\nCompleted:\nM /ws/app/server.ts',
+      })
+      assert.deepEqual(
+        rival.map(o => [o.path, o.added, o.removed, o.err]),
+        [
+          ['server.ts', 0, 0, true],
+          ['app/server.ts', 0, 0, true],
+        ],
+      )
+    })
+
+    test('apply_patch stopped rejects spill-gapped or count-mismatched result text and handles unknown-only outcomes', () => {
+      const pair = patchOf('*** Add File: a.ts', '+a', '*** Add File: b.ts', '+b')
+      const mismatched = [
+        '',
+        'garbage text',
+        'Patch stopped after 1 of 99 operations.\nCompleted:\nA /w/a.ts',
+        `Patch stopped after ${'9'.repeat(30)} of 2 operations.\nCompleted:\nA /w/a.ts`,
+        'Patch stopped after 1 of 2 operations.\nCompleted:\nA /w/a.ts\n\n[...]\n\nfooter',
+        'Patch stopped after 2 of 2 operations.\nCompleted:\nA /w/a.ts',
+      ]
+      for (const resultText of mismatched) {
+        const ops = opsOfCall({seq: 6, tool: 'apply_patch', argsRaw: JSON.stringify({input: pair}), meta: {stopped: true}, resultText})
+        assert.equal(ops.length, 2, resultText)
+        assert.ok(
+          ops.every(o => o.err && o.added === 0 && o.removed === 0),
+          resultText,
+        )
+      }
+      const unknownOnly = opsOfCall({
+        seq: 7,
+        tool: 'apply_patch',
+        argsRaw: JSON.stringify({input: patchOf('*** Add File: unknown.ts', '+u')}),
+        meta: {stopped: true},
+        resultText: 'Patch stopped after 0 of 1 operations.\nOutcome unknown:\n- operation 1 (add /w/unknown.ts): lost',
+      })
+      assert.deepEqual(unknownOnly, [])
+    })
+
+    test('apply_patch stopped path normalization handles dots, double slashes, dot-dot segments, and backslashes', () => {
+      const input = patchOf(
+        '*** Add File: ./a//b.ts',
+        '+1',
+        '*** Add File: src/../c.ts',
+        '+2',
+        '*** Add File: /../root.ts',
+        '+3',
+        '*** Add File: ../rel.ts',
+        '+4',
+        '*** Add File: win\\sub\\..\\d.ts',
+        '+5',
+      )
+      const resultText = ['Patch stopped after 4 of 5 operations.', 'Completed:', 'M /w/a/b.ts', 'M /w/c.ts', 'M /root.ts', 'M /w/win/d.ts'].join('\n')
+      const ops = opsOfCall({seq: 8, tool: 'apply_patch', argsRaw: JSON.stringify({input}), meta: {stopped: true}, resultText})
+      assert.deepEqual(
+        ops.map(o => [o.path, o.added, o.removed, o.err]),
+        [
+          ['./a//b.ts', 1, 0, false],
+          ['src/../c.ts', 1, 0, false],
+          ['/../root.ts', 1, 0, false],
+          ['win\\sub\\..\\d.ts', 1, 0, false],
+        ],
+      )
+    })
+  })
+
   describe('parseCallArgs', () => {
     test('parses raw JSON records; everything else is null', () => {
       assert.deepEqual(parseCallArgs('{"a":1}'), {a: 1})

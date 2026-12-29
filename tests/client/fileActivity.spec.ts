@@ -36,6 +36,7 @@ describe('fileActivity', () => {
       assert.equal(kindOfTool('read_image'), 'read')
       assert.equal(kindOfTool('write'), 'write')
       assert.equal(kindOfTool('edit'), 'write')
+      assert.equal(kindOfTool('apply_patch'), 'write')
       assert.equal(kindOfTool('grep'), 'search')
       assert.equal(kindOfTool('glob'), 'search')
       assert.equal(kindOfTool('bash'), null)
@@ -358,7 +359,8 @@ describe('fileActivity', () => {
       assert.equal(bare.entries[0].ops[0].program, undefined)
     })
 
-    test('nested sub-call meta supplies hit files and exact read windows', () => {
+    test('nested sub-call meta supplies hit files and exact read windows; nested apply_patch books per file', () => {
+      const input = ['*** Begin Patch', '*** Add File: /src/new.ts', '+a', '+b', '*** Update File: /src/mod.ts', '-x', '+y', '*** End Patch'].join('\n')
       const a = run([
         op(
           40,
@@ -369,13 +371,51 @@ describe('fileActivity', () => {
             subCalls: [
               sub(21, 'grep', {pattern: 'needle'}, {meta: {shape: 'paths', truncated: false, total: 2, paths: ['/hit/a.ts', '/hit/b.ts']}}),
               sub(22, 'read', {file_path: '/hit/a.ts', limit: 50}, {meta: {path: '/hit/a.ts', offset: 3, lines: [{number: 3}, {number: 4}], totalLines: 10}}),
+              sub(23, 'apply_patch', {input}),
             ],
           },
         ),
       ])
-      assert.ok(a.entries.some(e => e.path === '/hit/b.ts' && e.searches === 1))
+      assert.ok(
+        a.entries.some(e => e.path === '/hit/b.ts' && e.searches === 1),
+        'hit file from sub-call meta must appear in file activity',
+      )
       const readOp = a.entries.find(e => e.path === '/hit/a.ts')?.ops.find(o => o.tool === 'read')
       assert.deepEqual(readOp?.read, {start: 3, count: 2})
+      assert.equal(readOp?.parent, 40)
+      const patchOps = a.entries.flatMap(e => e.ops).filter(o => o.tool === 'apply_patch')
+      assert.deepEqual(
+        patchOps.map(o => [o.path, o.added, o.removed, o.parent, o.program]).sort((x, y) => String(x[0]).localeCompare(String(y[0]))),
+        [
+          ['/src/mod.ts', 1, 1, 40, 'batch'],
+          ['/src/new.ts', 2, 0, 40, 'batch'],
+        ],
+      )
+    })
+
+    test('apply_patch in activityOf books each segment and drops malformed patch calls', () => {
+      const good = ['*** Begin Patch', '*** Add File: /w/a.ts', '+x', '+y', '*** Update File: /w/b.ts', '-old', '+new', '*** End Patch'].join('\n')
+      const bad = ['*** Begin Patch', '*** Update File: /w/broken.ts', '*** End Patch'].join('\n')
+      const a = run([op(3, 'apply_patch', {input: good}), op(5, 'apply_patch', {input: bad})])
+      assert.deepEqual(a.entries.map(e => e.path).sort(), ['/w/a.ts', '/w/b.ts'])
+      assert.deepEqual(a.totals.write, {files: 2, ops: 2})
+      assert.equal(a.totals.added, 3)
+      assert.equal(a.totals.removed, 1)
+    })
+
+    test('apply_patch stopped result text filters top-level and nested sub-call segments to applied files', () => {
+      const input = ['*** Begin Patch', '*** Add File: /w/kept.ts', '+a', '*** Add File: /w/skipped.ts', '+b', '*** End Patch'].join('\n')
+      const stopText = 'Patch stopped after 1 of 2 operations.\nCompleted:\nA /w/kept.ts\nNot executed:\n- operation 2 (add /w/skipped.ts)'
+      const textBlock = [{type: 'text', text: stopText}]
+      const a = run([
+        op(3, 'apply_patch', {input}, {}, {content: textBlock, meta: {diffs: [], stopped: true}}),
+        op(10, 'run_code', {code: 'x'}, {}, {subCalls: [sub(8, 'apply_patch', {input}, {meta: {diffs: [], stopped: true}, content: textBlock})]}),
+      ])
+      assert.deepEqual(
+        a.entries.map(e => e.path),
+        ['/w/kept.ts'],
+      )
+      assert.equal(a.entries[0].writes, 2)
     })
 
     test('the sub-call error flag and the parent removal stamp ride the op', () => {

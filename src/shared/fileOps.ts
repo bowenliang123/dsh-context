@@ -10,7 +10,7 @@ export function parseCallArgs(raw: unknown): Record<string, unknown> | null {
   }
 }
 
-const KIND_BY_TOOL: Record<string, FileOpRecord['kind']> = {read: 'read', read_image: 'read', write: 'write', edit: 'write', grep: 'search', glob: 'search'}
+const KIND_BY_TOOL: Record<string, FileOpRecord['kind']> = {read: 'read', read_image: 'read', write: 'write', edit: 'write', apply_patch: 'write', grep: 'search', glob: 'search'}
 
 export function kindOfTool(tool: string | undefined): FileOpRecord['kind'] | null {
   if (tool === undefined) return null
@@ -117,7 +117,210 @@ export function isImageFileOp(tool: string, path: string): boolean {
   return tool === 'read_image' || IMAGE_FILE_EXT.test(path)
 }
 
-export function opsOfCall(input: {seq: number; tool: string; argsRaw?: unknown; meta?: unknown; err?: boolean; time?: number; gone?: number; parent?: number; program?: string}): FileOpRecord[] {
+interface PatchSegment {
+  path: string
+  added: number
+  removed: number
+  uncertain?: boolean
+}
+
+const PATCH_BEGIN = '*** Begin Patch'
+const PATCH_END = '*** End Patch'
+const PATCH_EOF = '*** End of File'
+const PATCH_MOVE = '*** Move to: '
+const PATCH_ADD = '*** Add File: '
+const PATCH_DELETE = '*** Delete File: '
+const PATCH_UPDATE = '*** Update File: '
+const PATCH_HEREDOCS = new Set(['<<EOF', "<<'EOF'", '<<"EOF"'])
+const PATCH_SPACE = /\p{White_Space}/u
+
+function trimPatchEnd(value: string): string {
+  let end = value.length
+  while (end > 0 && PATCH_SPACE.test(value.charAt(end - 1))) end--
+  return value.slice(0, end)
+}
+
+function trimPatch(value: string): string {
+  let start = 0
+  while (start < value.length && PATCH_SPACE.test(value.charAt(start))) start++
+  return trimPatchEnd(value.slice(start))
+}
+
+function patchLinesOf(input: string): string[] | null {
+  let lines = trimPatch(input).split(/\r?\n/u)
+  if (PATCH_HEREDOCS.has(lines[0]) && lines[lines.length - 1].endsWith('EOF') && lines.length >= 4) lines = lines.slice(1, -1)
+  if (lines.length < 2 || trimPatch(lines[0]) !== PATCH_BEGIN || trimPatch(lines[lines.length - 1]) !== PATCH_END) return null
+  return lines.map((line, index) => (index < lines.length - 1 ? line.replace(/\r$/u, '') : line))
+}
+
+function patchHeaderOf(header: string): {mode: 'add' | 'delete' | 'update'; prefix: string} | null {
+  if (header.startsWith(PATCH_ADD)) return {mode: 'add', prefix: PATCH_ADD}
+  if (header.startsWith(PATCH_DELETE)) return {mode: 'delete', prefix: PATCH_DELETE}
+  if (header.startsWith(PATCH_UPDATE)) return {mode: 'update', prefix: PATCH_UPDATE}
+  return null
+}
+
+function patchSegmentsOf(input: string): PatchSegment[] {
+  const lines = patchLinesOf(input)
+  if (lines === null) return []
+  const segments: PatchSegment[] = []
+  let mode: 'none' | 'add' | 'update' | 'delete' = 'none'
+  let current: PatchSegment | null = null
+  let moveSeen = false
+  let hunks = 0
+  let hunkHasLine = false
+  let hunkEof = false
+  let ended = false
+
+  for (let i = 1; i < lines.length; i++) {
+    const raw = lines[i]
+    const isLast = i === lines.length - 1
+    const header = mode === 'update' && !isLast ? trimPatchEnd(raw) : trimPatch(raw)
+    if (ended && !isLast) {
+      if (trimPatch(raw) !== '') return []
+      continue
+    }
+    if (header === PATCH_END) {
+      if (mode === 'update' && (hunks === 0 || !hunkHasLine)) return []
+      ended = true
+      continue
+    }
+    const headerSpec = patchHeaderOf(header)
+    if (headerSpec !== null) {
+      if (mode === 'update' && (hunks === 0 || !hunkHasLine)) return []
+      current = {path: header.slice(headerSpec.prefix.length), added: 0, removed: 0}
+      segments.push(current)
+      mode = headerSpec.mode
+      if (headerSpec.mode === 'update') {
+        moveSeen = false
+        hunks = 0
+        hunkHasLine = false
+        hunkEof = false
+      }
+      continue
+    }
+    if (mode === 'add') {
+      if (current === null || !raw.startsWith('+')) return []
+      current.added++
+      continue
+    }
+    if (mode !== 'update' || current === null) return []
+    const text = trimPatchEnd(raw)
+    const marker = text === '@@' || text.startsWith('@@ ')
+    if (hunkEof) {
+      if (text === '') continue
+      if (!marker) return []
+    }
+    if (hunks === 0 && !moveSeen && text.startsWith(PATCH_MOVE)) {
+      current.path = text.slice(PATCH_MOVE.length)
+      moveSeen = true
+      continue
+    }
+    if (marker) {
+      if (hunks > 0 && !hunkHasLine) return []
+      hunks++
+      hunkHasLine = false
+      hunkEof = false
+      continue
+    }
+    if (text === PATCH_EOF) {
+      if (hunks > 0) {
+        if (!hunkHasLine) return []
+        hunkEof = true
+      }
+      continue
+    }
+    const prefix = raw[0]
+    if (raw !== '' && prefix !== ' ' && prefix !== '+' && prefix !== '-') return []
+    if (hunks === 0) hunks = 1
+    hunkHasLine = true
+    if (prefix === '+') current.added++
+    if (prefix === '-') current.removed++
+  }
+  return segments
+}
+
+function normPatchPath(value: string): string {
+  const raw = value.replace(/\\/g, '/')
+  const absolute = raw.startsWith('/')
+  const out: string[] = []
+  for (const part of raw.split('/')) {
+    if (part === '' || part === '.') continue
+    if (part === '..' && out.length > 0 && out[out.length - 1] !== '..') out.pop()
+    else if (part !== '..' || !absolute) out.push(part)
+  }
+  return (absolute ? '/' : '') + out.join('/')
+}
+
+function stoppedPatchPaths(text: string): {completed: string[]; partial: string[]} {
+  const completed: string[] = []
+  const partial: string[] = []
+  for (const line of text.split('\n')) {
+    if (line.startsWith('A ') || line.startsWith('M ') || line.startsWith('D ')) completed.push(line.slice(2))
+    else {
+      const match = /^ {2}destination (.+) was written; source .+ remains$/u.exec(line)
+      if (match !== null) partial.push(match[1])
+    }
+  }
+  return {completed, partial}
+}
+
+function poolMatches(pool: readonly string[], target: string, suffixOk: boolean): number[] {
+  const out: number[] = []
+  for (let j = 0; j < pool.length; j++) {
+    const candidate = pool[j]
+    if (candidate === target || (suffixOk && candidate.endsWith(`/${target}`))) out.push(j)
+  }
+  return out
+}
+
+function completedPatchSegments(segments: readonly PatchSegment[], text: string): PatchSegment[] | null {
+  const header = /^Patch stopped after (\d+) of (\d+) operations\./u.exec(text)
+  if (header === null || text.includes('\n\n[...]\n\n')) return null
+  const completed = Number(header[1])
+  const total = Number(header[2])
+  if (!Number.isSafeInteger(completed) || !Number.isSafeInteger(total) || total !== segments.length) return null
+  const paths = stoppedPatchPaths(text)
+  if (paths.completed.length !== completed) return null
+  const pool = paths.completed.concat(paths.partial).map(normPatchPath)
+  const targets: string[] = []
+  const suffixOk: boolean[] = []
+  for (const segment of segments) {
+    const target = normPatchPath(segment.path)
+    targets.push(target)
+    suffixOk.push(!/^(?:\/|[A-Za-z]:\/)/.test(target))
+  }
+  const cands: number[][] = []
+  const poolCounts = new Array<number>(pool.length).fill(0)
+  for (let i = 0; i < segments.length; i++) {
+    const list = poolMatches(pool, targets[i], suffixOk[i])
+    cands.push(list)
+    for (const j of list) poolCounts[j]++
+  }
+  const out: PatchSegment[] = []
+  for (let i = 0; i < segments.length; i++) {
+    const list = cands[i]
+    if (list.length === 1 && poolCounts[list[0]] === 1) {
+      out.push(segments[i])
+      continue
+    }
+    if (list.length > 0) out.push({...segments[i], uncertain: true})
+  }
+  return out
+}
+
+export function opsOfCall(input: {
+  seq: number
+  tool: string
+  argsRaw?: unknown
+  meta?: unknown
+  err?: boolean
+  time?: number
+  gone?: number
+  parent?: number
+  program?: string
+  resultText?: string
+}): FileOpRecord[] {
   const args = opBearingTool(input.tool) ? parseCallArgs(input.argsRaw) : null
   const kind = kindOfCall(input.tool, args)
   if (kind === null) return []
@@ -133,6 +336,23 @@ export function opsOfCall(input: {seq: number; tool: string; argsRaw?: unknown; 
     ...(input.gone !== undefined ? {gone: input.gone} : {}),
     ...(input.parent !== undefined ? {parent: input.parent} : {}),
     ...(input.program !== undefined ? {program: input.program} : {}),
+  }
+  if (input.tool === 'apply_patch') {
+    if (args === null || typeof args.input !== 'string') return []
+    let segments = patchSegmentsOf(args.input)
+    const meta = input.meta as {stopped?: unknown} | null | undefined
+    if (meta !== null && typeof meta === 'object' && meta.stopped === true) {
+      const matched = typeof input.resultText === 'string' ? completedPatchSegments(segments, input.resultText) : null
+      if (matched === null) segments = segments.map(segment => ({...segment, uncertain: true}))
+      else segments = matched
+    }
+    return segments.map(segment => ({
+      ...stamp,
+      path: segment.path,
+      added: segment.uncertain === true ? 0 : segment.added,
+      removed: segment.uncertain === true ? 0 : segment.removed,
+      err: input.err === true || segment.uncertain === true,
+    }))
   }
   if (kind === 'search') {
     const files = searchFilesOf(input.meta)
