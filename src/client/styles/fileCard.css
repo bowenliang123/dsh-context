@@ -32,7 +32,7 @@ body:not([data-ds-dark-theme]) .lc-fa-item-on > .lc-fa-row:hover { background: v
 .lc-fa-b-read { color: var(--dsw-alias-brand-primary); background: color-mix(in srgb, var(--dsw-alias-brand-primary) 14%, transparent); }
 .lc-fa-b-write { color: var(--dsw-alias-state-success-primary); background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 14%, transparent); }
 .lc-fa-b-search { color: var(--dsw-alias-state-warn-primary); background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 14%, transparent); }
-.lc-fa-chips .lc-gran-btn { transition: none; color: var(--lc-fa-fg, var(--dsw-alias-label-secondary)); }
+.lc-fa-chips .lc-gran-btn { color: var(--lc-fa-fg, var(--dsw-alias-label-secondary)); }
 .lc-fa-chips .lc-gran-btn:hover { background: color-mix(in srgb, var(--lc-fa-fg, var(--dsw-alias-label-secondary)) 12%, transparent); color: var(--lc-fa-fg, var(--dsw-alias-label-primary)); }
 .lc-fa-chips .lc-gran-on, .lc-fa-chips .lc-gran-on:hover { background: var(--lc-fa-fill, var(--lc-fa-fg, var(--dsw-alias-button-primary-fill))); color: var(--lc-fa-on, var(--dsw-alias-label-primary-foreground)); }
 .lc-fa-chip-all { --lc-fa-fg: var(--dsw-alias-state-business-primary); --lc-fa-fill: var(--dsw-alias-button-info-fill); }

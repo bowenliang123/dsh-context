@@ -185,9 +185,8 @@ describe('fileCard', () => {
       await m.unmount()
     })
 
-    test('file filter chips switch instantly to a solid selected fill without crossfading', () => {
+    test('file filter chips use a solid selected fill paired with a contrast token', () => {
       const css = readFileSync(join(process.cwd(), 'src/client/styles/fileCard.css'), 'utf8')
-      assert.match(css, /\.lc-fa-chips \.lc-gran-btn\s*\{[^}]*transition:\s*none;/, 'file chips never run background or text crossfades on click')
       assert.match(css, /\.lc-fa-chips \.lc-gran-btn:hover\s*\{[^}]*color:\s*var\(--lc-fa-fg,\s*var\(--dsw-alias-label-primary\)\);/, 'class-less image chip keeps its brighter hover text')
       const onRule = css.match(/\.lc-fa-chips \.lc-gran-on, \.lc-fa-chips \.lc-gran-on:hover\s*\{([^}]*)\}/)?.[1] ?? ''
       assert.ok(onRule.includes('background: var(--') && onRule.includes('--lc-fa-fg'), 'selected file chips fall back to their own hue fill')

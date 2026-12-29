@@ -654,6 +654,14 @@ describe('overviewTally', () => {
       assert.ok(hoverRule > stripe, 'the list-scoped hover rule follows the zebra rule and matches its specificity')
     })
 
+    test('group chips switch without transitions', () => {
+      const css = readFileSync(new URL('../../../src/client/styles/overview.css', import.meta.url), 'utf8')
+      const chip = css.match(/^\.lc-ov-chip\s*\{([^}]*)\}/m)?.[1]
+      const onChip = css.match(/^\.lc-ov-chip-on[^{]*\{([^}]*)\}/m)?.[1]
+      assert.ok(chip !== undefined && !/(?:^|;)\s*transition\s*:/.test(chip))
+      assert.ok(onChip !== undefined && !/(?:^|;)\s*transition\s*:/.test(onChip))
+    })
+
     test('a tool card renders the tally rows with the shared row parts and the tool summary', async () => {
       const m = await mount(h(Tally, {kind: 'tool', stats: [statOf('read', 8, NOW - 3600_000, 3), statOf('bash', 2, NOW - 40_000)]}))
       assertElementText(m.container, '.lc-card-title-text', 'Tool Calls')

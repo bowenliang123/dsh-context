@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import assert from 'node:assert/strict'
-import {readFileSync} from 'node:fs'
+import {readdirSync, readFileSync} from 'node:fs'
 import {join} from 'node:path'
 import {act, createElement as h, Profiler} from 'react'
 import {describe, test, vi} from 'vitest'
@@ -468,9 +468,23 @@ describe('contextView.interactions', () => {
       await m.unmount()
     })
 
-    test('event filter chips switch instantly to a solid selected fill without crossfading', () => {
+    test('gran buttons never declare transitions other than none', () => {
+      const stylesDir = join(process.cwd(), 'src/client/styles')
+      const granRule = readFileSync(join(stylesDir, 'base.css'), 'utf8').match(/^\.lc-gran-btn\s*\{([^}]*)\}/m)?.[1] ?? ''
+      assert.ok(granRule.includes('transition: none'))
+      for (const file of readdirSync(stylesDir).filter(name => name.endsWith('.css'))) {
+        const css = readFileSync(join(stylesDir, file), 'utf8')
+        for (const [, selector, body] of css.matchAll(/([^{}]+)\{([^}]*)\}/g)) {
+          if (!/\.lc-gran-(?:btn|on)(?![\w-])/.test(selector)) continue
+          for (const decl of body.match(/(?:^|;)\s*transition(?:-(?:property|duration))?\s*:\s*[^;]+/gi) ?? []) {
+            assert.match(decl, /:\s*none\s*$/i, `${file}: ${selector.trim()} must not declare a transition other than none`)
+          }
+        }
+      }
+    })
+
+    test('event filter chips use a solid selected fill paired with a contrast token', () => {
       const eventsCss = readFileSync(join(process.cwd(), 'src/client/styles/events.css'), 'utf8')
-      assert.match(eventsCss, /\.lc-kinds \.lc-gran-btn\s*\{[^}]*transition:\s*none;/, 'event chips never run background or text crossfades on click')
       const onRule = eventsCss.match(/\.lc-kinds \.lc-gran-on, \.lc-kinds \.lc-gran-on:hover\s*\{([^}]*)\}/)?.[1] ?? ''
       assert.ok(onRule.includes('background: var(--') && onRule.includes('--lc-kind-fg'), 'selected event chips fall back to their own hue fill')
       assert.ok(!onRule.includes('color-mix'), 'selected event chips never use a translucent tint')
