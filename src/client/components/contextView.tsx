@@ -868,7 +868,7 @@ export function makeContextView(ctx: ClientCtx, kit: ViewKit, settings: ContextS
                           className={`lc-gran-btn lc-kind-${k}${active ? ' lc-gran-on' : ''}`}
                           aria-pressed={active}
                           onClick={() => {
-                            setKindFilter(k)
+                            setKindFilter(cur => (cur === k ? 'all' : k))
                           }}
                         >
                           {eventFilterLabelOf(t, k)}

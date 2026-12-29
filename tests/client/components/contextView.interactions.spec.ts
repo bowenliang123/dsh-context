@@ -435,7 +435,7 @@ describe('contextView.interactions', () => {
       await m.unmount()
     })
 
-    test('the event-kind filter is a single choice with an all reset', async () => {
+    test('the event-kind filter is a single choice and re-clicking restores all', async () => {
       const m = await mountRich('sv-kinds')
       const countEvents = () => queryAll(m.container, '.lc-event').length
       const kindBtn = (k: string) => query(m.container, `.lc-kinds [data-kind="${k}"]`)
@@ -449,14 +449,22 @@ describe('contextView.interactions', () => {
       await click(kindBtn('inject'))
       assert.equal(countEvents(), 1)
       assert.deepEqual(activeKinds(), ['inject'])
+      assert.equal(kindBtn('inject').getAttribute('aria-pressed'), 'true')
       await click(kindBtn('compaction'))
       assert.equal(countEvents(), 1, 'a second kind replaces the first instead of unioning')
       assert.deepEqual(activeKinds(), ['compaction'])
+      assert.equal(kindBtn('inject').getAttribute('aria-pressed'), 'false')
       await click(kindBtn('compaction'))
-      assert.equal(countEvents(), 1, 'the picked kind stays picked')
+      assert.equal(countEvents(), 2, 're-clicking the active kind clears back to all')
+      assert.deepEqual(activeKinds(), ['all'])
+      assert.equal(kindBtn('compaction').getAttribute('aria-pressed'), 'false')
+      await click(kindBtn('inject'))
+      assert.deepEqual(activeKinds(), ['inject'])
       await click(kindBtn('all'))
       assert.equal(countEvents(), 2)
       assert.deepEqual(activeKinds(), ['all'])
+      await click(kindBtn('all'))
+      assert.deepEqual(activeKinds(), ['all'], 're-clicking All keeps All selected')
       await m.unmount()
     })
 
