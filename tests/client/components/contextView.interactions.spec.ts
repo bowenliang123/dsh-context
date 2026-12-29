@@ -475,6 +475,7 @@ describe('contextView.interactions', () => {
       assert.ok(onRule.includes('background: var(--') && onRule.includes('--lc-kind-fg'), 'selected event chips fall back to their own hue fill')
       assert.ok(!onRule.includes('color-mix'), 'selected event chips never use a translucent tint')
       assert.ok(onRule.includes('color: var(--'), 'selected event chips pair the fill with a contrast token')
+      assert.match(eventsCss, /\.lc-kinds \.lc-kind-inject\s*\{[^}]*--lc-kind-on:\s*var\(--dsw-alias-label-on-color\)/, 'selected Inject chip uses white text on its green fill')
     })
   })
 })

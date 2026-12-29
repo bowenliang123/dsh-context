@@ -37,7 +37,7 @@ body:not([data-ds-dark-theme]) .lc-fa-item-on > .lc-fa-row:hover { background: v
 .lc-fa-chips .lc-gran-on, .lc-fa-chips .lc-gran-on:hover { background: var(--lc-fa-fill, var(--lc-fa-fg, var(--dsw-alias-button-primary-fill))); color: var(--lc-fa-on, var(--dsw-alias-label-primary-foreground)); }
 .lc-fa-chip-all { --lc-fa-fg: var(--dsw-alias-state-business-primary); --lc-fa-fill: var(--dsw-alias-button-info-fill); }
 .lc-fa-chip-read { --lc-fa-fg: var(--dsw-alias-brand-primary); }
-.lc-fa-chip-write { --lc-fa-fg: var(--dsw-alias-state-success-primary); --lc-fa-on: var(--dsw-static-neutral-bluish-1000); }
+.lc-fa-chip-write { --lc-fa-fg: var(--dsw-alias-state-success-primary); --lc-fa-on: var(--dsw-alias-label-on-color); }
 .lc-fa-chip-search { --lc-fa-fg: var(--dsw-alias-state-warn-primary); --lc-fa-on: var(--dsw-static-neutral-bluish-1000); }
 .lc-fa-delta { flex: none; display: inline-flex; gap: 5px; font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .lc-fa-up { color: var(--dsw-alias-state-success-primary); }

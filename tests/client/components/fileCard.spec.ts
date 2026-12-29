@@ -193,6 +193,7 @@ describe('fileCard', () => {
       assert.ok(onRule.includes('background: var(--') && onRule.includes('--lc-fa-fg'), 'selected file chips fall back to their own hue fill')
       assert.ok(!onRule.includes('color-mix'), 'selected file chips never use a translucent tint')
       assert.ok(onRule.includes('color: var(--'), 'selected file chips pair the fill with a contrast token')
+      assert.match(css, /\.lc-fa-chip-write\s*\{[^}]*--lc-fa-on:\s*var\(--dsw-alias-label-on-color\)/, 'selected Written chip uses white text on its green fill')
     })
 
     test('the title tallies follow both lenses while the chip counts follow the path lens', async () => {

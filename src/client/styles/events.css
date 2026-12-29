@@ -45,7 +45,7 @@
 .lc-kinds .lc-gran-btn:hover { background: color-mix(in srgb, var(--lc-kind-fg) 12%, transparent); color: var(--lc-kind-fg); }
 .lc-kinds .lc-gran-on, .lc-kinds .lc-gran-on:hover { background: var(--lc-kind-fill, var(--lc-kind-fg)); color: var(--lc-kind-on, var(--dsw-alias-label-primary-foreground)); }
 .lc-kinds .lc-kind-all { --lc-kind-fill: var(--dsw-alias-button-info-fill); }
-.lc-kinds .lc-kind-inject { --lc-kind-on: var(--dsw-static-neutral-bluish-1000); }
+.lc-kinds .lc-kind-inject { --lc-kind-on: var(--dsw-alias-label-on-color); }
 .lc-kinds .lc-kind-prune { --lc-kind-fill: var(--dsw-static-violet-600); --lc-kind-on: var(--dsw-alias-label-on-color); }
 .lc-event-label { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lc-event-jump { border: 0; background: transparent; color: inherit; font: inherit; text-align: left; padding: 0; cursor: pointer; }
