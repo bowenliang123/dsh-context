@@ -30,6 +30,7 @@ import {
   type TimelineEvent,
   type TimelineState,
 } from './foldState'
+import {attachSubTalliesForResult, noteSubToolSettle} from './foldSubTools'
 import {dropSystems, pushSystem, systemMetadataOf, systemPositionOf} from './foldSystems'
 import {applyWorkflowEvent, askRecordOf} from './foldWorkflow'
 import {firstTokenTimeOfStream, replaceRangeOf, streamTimingOf, type DecodeSpan} from './logShapes'
@@ -252,6 +253,7 @@ function applySurface(st: TimelineState, ev: SurfaceEventLike, type: string, mes
   delete st.pendingShadowEventSeq
 
   const op = replaceRangeOf(ev.surfaceOp)
+  if (type === 'tool/result') attachSubTalliesForResult(st, node, (message?.source as {callId?: unknown} | undefined)?.callId, op, bounds.headOnly === true)
   if (op !== null) {
     if (type === 'tool/result') {
       const priorTool = st.surface.find(n => n.seq >= op.start && n.seq <= op.end && n.tool !== undefined)?.tool
@@ -537,6 +539,7 @@ function applyTimelineEvent(state: TimelineState, event: TimelineEvent, bounds: 
         markTransportOnce(s, state, rootKey)
         if (start !== undefined) dropPendingStarts(s, state, new Set([subKey]))
         if (toolName !== undefined && countableToolName(toolName)) {
+          if (bounds.headOnly !== true) noteSubToolSettle(s, rootKey, toolName, data?.isError === true)
           const timing = ensureTiming(s)
           const dur = start !== undefined ? durOf(start, event.time) : 0
           timing.toolsMs += dur

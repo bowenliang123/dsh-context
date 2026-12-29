@@ -769,8 +769,8 @@ describe('timeline', () => {
       assert.equal(def.key, 'contextTimeline')
       assert.equal(
         def.stateVersion,
-        56,
-        'pinned: the cumulative event and model-switch totals cannot be backfilled from the retained window; 48 summed system prompts, 49 adds section metadata and replacement archives, 50 adds the CUA milestone marker, 51 adds request-start daily timing and token composition ledgers, 52 discards rows written under 51, 53 re-buckets DeepSeek-family ids under any provider, 54 adds Timeline task-tree transition baselines and milestones, 55 unifies actual tool-call totals with per-name tallies and tracks program carriers, and 56 skips re-counting skill injects on tool-result replacement',
+        57,
+        'pinned: the cumulative event and model-switch totals cannot be backfilled from the retained window; 48 summed system prompts, 49 adds section metadata and replacement archives, 50 adds the CUA milestone marker, 51 adds request-start daily timing and token composition ledgers, 52 discards rows written under 51, 53 re-buckets DeepSeek-family ids under any provider, 54 adds Timeline task-tree transition baselines and milestones, 55 unifies actual tool-call totals with per-name tallies and tracks program carriers, 56 skips re-counting skill injects on tool-result replacement, and 57 adds bounded per-run inner PTC tool summaries to non-head result surface nodes',
       )
       const drive = driveTimeline(realLog(), {}, true)
       assert.equal(def.wire.viewSchema.safeParse(drive.view).success, true, 'a real folded view validates')

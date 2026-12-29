@@ -940,5 +940,9 @@
   "browser.ptcNoInner": "No inner tool dispatches are recorded in the session log (zero-dispatch program, or run without an agent)",
   "browser.ptcInterrupted": "Interrupted",
   "browser.ptcViewTip": "Switch between inner tool calls and the result the model actually received",
-  "browser.ptcTruncatedTip": "Inner call list was truncated by count or depth limits (+ marks truncation); full events remain in the session log"
+  "browser.ptcTruncatedTip": "Inner call list was truncated by count or depth limits (+ marks truncation); full events remain in the session log",
+  "browser.ptcRowTip": "Inner calls of {tool}: {total} total, {err} failed (expand for per-tool results)",
+  "browser.ptcRowErrTip": "Failed inner tool calls: {n} (expand for failure details)",
+  "browser.ptcOtherInner": "Calls from other inner tools not listed above: {n}",
+  "browser.ptcSessionScope": "Whole session"
 }

@@ -31,6 +31,10 @@ const surfaceNodeSchema = z
     catalogIncomplete: z.boolean().optional(),
     calls: z.array(z.string()).optional(),
     agent: z.string().optional(),
+    subTools: z.array(z.object({name: z.string(), count: z.number().int().nonnegative()}).strict()).optional(),
+    subNames: z.array(z.string()).optional(),
+    subTotal: z.number().int().nonnegative().optional(),
+    subErr: z.number().int().nonnegative().optional(),
   })
   .strict()
 
@@ -429,6 +433,19 @@ const timelineStateSchema = z.object({
   stepSpans: z.array(timingSpanSchema).optional(),
   pendingCodeOps: z.record(z.string(), z.array(fileOpSchema)).optional(),
   pendingCodeStarts: z.record(z.string(), z.number()).optional(),
+  pendingSubTallies: z
+    .record(
+      z.string(),
+      z
+        .object({
+          total: z.number().int().nonnegative(),
+          err: z.number().int().nonnegative(),
+          items: z.array(z.object({name: z.string(), count: z.number().int().nonnegative()}).strict()),
+          names: z.array(z.string()),
+        })
+        .strict(),
+    )
+    .optional(),
   cuaMarkedReqSeq: z.number().int().optional(),
   toolTally: tallySchema.optional(),
   toolCalls: z.number().int().nonnegative().optional(),
@@ -441,7 +458,7 @@ const timelineStateSchema = z.object({
   commandCallsOverflow: z.boolean().optional(),
 }) as unknown as z.ZodType<TimelineState>
 
-export const TIMELINE_STATE_VERSION = 56
+export const TIMELINE_STATE_VERSION = 57
 
 export function createContextTimelineDefinition(config: Config, slim: () => boolean, cost?: CostSource, reserve?: ReserveSource): WiredProjection<'contextTimeline', TimelineState> {
   const bounds = resolveBounds(config)

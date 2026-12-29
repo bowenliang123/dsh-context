@@ -24,6 +24,7 @@ import {
   type StepPickOption,
 } from './browserHelpers'
 import {NodeContent, byCatOf, conversationLacksDetail, conversationMergeOf, msgKindsOf, type RowKind} from './browserNodes'
+import {BrowserPtcNote, subRowTags} from './browserPtcBits'
 import {catNodesModelOf, catToolsModelOf, flatNodesModelOf, makeNodeRowOf, type NodeRow} from './browserRows'
 import {rowsBlock} from './browserRowsBlock'
 import {makeSkillDetails} from './browserSkill'
@@ -512,7 +513,9 @@ export function makeContextBrowser(kit: ViewKit, StackedBar: (props: StackedBarP
       return {...pendingStamp, pending: true}
     }
 
-    const rowTagNode = (tag: string | null, names: readonly string[] | null): ReactNode => {
+    const rowTagNode = (tag: string | null, names: readonly string[] | null, node?: SurfaceNode): ReactNode => {
+      const sub = node !== undefined ? subRowTags(node, t) : null
+      if (sub !== null) return sub
       if (tag === null) return null
       if (names === null) return <span className="lc-br-tag">{tag}</span>
       const counts = new Map<string, number>()
@@ -702,7 +705,7 @@ export function makeContextBrowser(kit: ViewKit, StackedBar: (props: StackedBarP
           {rowctl}
           {rowsBlock(keys, catScope.onKeyDown, setCatRowsEl, catScope, (key, index) => {
             const row = shown[index]
-            return messageRow(row, rowTagNode(row.tag, row.tagNames), undefined, {tabIndex: catScope.tabIndexFor(key), rowRef: catScope.measure(key)})
+            return messageRow(row, rowTagNode(row.tag, row.tagNames, row.n), undefined, {tabIndex: catScope.tabIndexFor(key), rowRef: catScope.measure(key)})
           })}
         </div>
       )
@@ -894,6 +897,7 @@ export function makeContextBrowser(kit: ViewKit, StackedBar: (props: StackedBarP
           />
         ) : null}
 
+        <BrowserPtcNote data={props.data} t={t} />
         <div className="lc-br-scroll" ref={scrollRef} aria-busy={deltaPending || undefined}>
           {dna ? (
             <div className="lc-br-flat" onKeyDown={flatScope.onKeyDown}>
@@ -905,7 +909,7 @@ export function makeContextBrowser(kit: ViewKit, StackedBar: (props: StackedBarP
                   <>
                     {catChip(r.n.cat)}
                     <span className="lc-br-pos">#{fmt(pos)}</span>
-                    {rowTagNode(r.tag, r.tagNames)}
+                    {rowTagNode(r.tag, r.tagNames, r.n)}
                   </>,
                   over => {
                     setRowDnaKey(over ? `n${String(r.n.seq)}` : null)

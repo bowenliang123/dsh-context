@@ -940,5 +940,9 @@
   "browser.ptcNoInner": "No hay llamadas internas registradas en el log de sesión (programa sin llamadas o ejecución sin agente)",
   "browser.ptcInterrupted": "Interrumpida",
   "browser.ptcViewTip": "Alternar entre llamadas internas y el resultado que recibió el modelo",
-  "browser.ptcTruncatedTip": "La lista de llamadas internas se truncó por cantidad o profundidad (+ indica truncamiento); los eventos completos están en el registro de sesión"
+  "browser.ptcTruncatedTip": "La lista de llamadas internas se truncó por cantidad o profundidad (+ indica truncamiento); los eventos completos están en el registro de sesión",
+  "browser.ptcRowTip": "Llamadas internas de {tool}: {total} en total, {err} fallidas (expande para ver resultados por herramienta)",
+  "browser.ptcRowErrTip": "Llamadas internas fallidas: {n} (expandir para ver detalles)",
+  "browser.ptcOtherInner": "Llamadas de otras herramientas internas no listadas arriba: {n}",
+  "browser.ptcSessionScope": "Sesión completa"
 }

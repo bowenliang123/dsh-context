@@ -940,5 +940,9 @@
   "browser.ptcNoInner": "Aucune exécution interne enregistrée dans le journal de session (programme sans appel ou exécution sans agent)",
   "browser.ptcInterrupted": "Interrompu",
   "browser.ptcViewTip": "Basculer entre appels internes et le résultat réellement reçu par le modèle",
-  "browser.ptcTruncatedTip": "La liste des appels internes a été tronquée (nombre ou profondeur ; + indique une troncature) ; les événements complets restent dans le journal de session"
+  "browser.ptcTruncatedTip": "La liste des appels internes a été tronquée (nombre ou profondeur ; + indique une troncature) ; les événements complets restent dans le journal de session",
+  "browser.ptcRowTip": "Appels internes de {tool} : {total} au total, {err} en échec (développer pour voir les résultats par outil)",
+  "browser.ptcRowErrTip": "Appels internes échoués : {n} (développer pour les détails)",
+  "browser.ptcOtherInner": "Appels d'autres outils internes non listés ci-dessus : {n}",
+  "browser.ptcSessionScope": "Session entière"
 }

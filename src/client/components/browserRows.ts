@@ -41,6 +41,7 @@ export function makeNodeRowOf(
     if (n.cat === 'tool') {
       tag = n.tool ?? '?'
       tagNames = n.tool !== undefined ? [n.tool] : null
+      if (Array.isArray(n.subNames) && n.subNames.length > 0) searchText = `${searchText} ${n.subNames.join(' ')}`
       const skillName = n.tool === 'skill' ? skillCallNameOf(conv) : ''
       preview = callSummaryOf(conv, workspace) ?? (skillName !== '' ? skillName : t('node.toolResult'))
     } else if (n.cat === 'skill') {
@@ -69,7 +70,9 @@ export function makeNodeRowOf(
 }
 
 export function rowMatches(r: NodeRow, q: string): boolean {
-  return (r.tag ?? '').toLowerCase().includes(q) || r.preview.toLowerCase().includes(q) || r.searchText.toLowerCase().includes(q) || r.reasoning.toLowerCase().includes(q)
+  const base = (r.tag ?? '').toLowerCase().includes(q) || r.searchText.toLowerCase().includes(q) || r.reasoning.toLowerCase().includes(q)
+  if (r.n.cat === 'tool' && Array.isArray(r.n.subTools) && r.n.subTools.length > 0) return base
+  return base || r.preview.toLowerCase().includes(q)
 }
 
 export function flatNodesModelOf(

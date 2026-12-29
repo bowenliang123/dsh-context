@@ -940,5 +940,9 @@
   "browser.ptcNoInner": "セッションログに内部ツールのディスパッチ記録がありません（内部呼び出しなし、または Agent なしの直接実行の可能性）",
   "browser.ptcInterrupted": "中断",
   "browser.ptcViewTip": "内部ツール呼び出しと、モデルが実際に受け取った戻り値を切り替えます",
-  "browser.ptcTruncatedTip": "内部呼び出しの件数・階層が上限を超えたため一部のみ表示しています（+ は省略あり）。完全な記録はセッションログを参照してください"
+  "browser.ptcTruncatedTip": "内部呼び出しの件数・階層が上限を超えたため一部のみ表示しています（+ は省略あり）。完全な記録はセッションログを参照してください",
+  "browser.ptcRowTip": "外側ツール {tool} の内部呼び出し：合計 {total} 回、失敗 {err} 回（展開すると各ツールの結果を表示）",
+  "browser.ptcRowErrTip": "内部ツール呼び出しの失敗数：{n} 回（展開して失敗の詳細を表示）",
+  "browser.ptcOtherInner": "上記以外の内部ツールの呼び出し合計：{n} 回",
+  "browser.ptcSessionScope": "セッション全体"
 }

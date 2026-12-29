@@ -940,5 +940,9 @@
   "browser.ptcNoInner": "Keine internen Tool-Aufrufe im Sitzungsprotokoll (keine Aufrufe oder Ausführung ohne Agent)",
   "browser.ptcInterrupted": "Unterbrochen",
   "browser.ptcViewTip": "Zwischen internen Aufrufen und dem tatsächlich vom Modell erhaltenen Ergebnis wechseln",
-  "browser.ptcTruncatedTip": "Die Liste interner Aufrufe wurde durch Mengen- oder Tiefenlimits gekürzt (+ zeigt Kürzung an); vollständige Ereignisse stehen im Sitzungsprotokoll"
+  "browser.ptcTruncatedTip": "Die Liste interner Aufrufe wurde durch Mengen- oder Tiefenlimits gekürzt (+ zeigt Kürzung an); vollständige Ereignisse stehen im Sitzungsprotokoll",
+  "browser.ptcRowTip": "Interne Aufrufe von {tool}: {total} gesamt, {err} fehlgeschlagen (ausklappen für Tool-Ergebnisse)",
+  "browser.ptcRowErrTip": "Fehlgeschlagene interne Aufrufe: {n} (ausklappen für Details)",
+  "browser.ptcOtherInner": "Aufrufe weiterer interner Tools (oben nicht gelistet): {n}",
+  "browser.ptcSessionScope": "Gesamtsitzung"
 }

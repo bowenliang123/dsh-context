@@ -505,6 +505,11 @@ export interface SessionCostUsage {
   [provider: string]: {[model: string]: CostModelUsage}
 }
 
+export interface SurfaceSubTool {
+  name: string
+  count: number
+}
+
 export interface SurfaceNode {
   seq: number
   time?: number
@@ -526,6 +531,10 @@ export interface SurfaceNode {
   catalogIncomplete?: boolean
   calls?: string[]
   agent?: string
+  subTools?: SurfaceSubTool[]
+  subNames?: string[]
+  subTotal?: number
+  subErr?: number
 }
 
 export interface SlimRequestRecord {

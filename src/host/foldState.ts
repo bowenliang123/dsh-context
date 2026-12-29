@@ -17,6 +17,7 @@ import type {
   TokenPartTotals,
 } from '../shared/types'
 import {HISTORY_LIMIT, type FoldBounds} from './config'
+import type {PendingSubTally} from './foldSubTools'
 import {trimSystemArchive} from './foldSystems'
 
 export function slimSurfaceNode(node: SurfaceNode): SurfaceNode {
@@ -136,6 +137,7 @@ export interface TimelineState {
   pendingCodeCmds?: Record<string, CommandStateRecord[]>
   pendingCodeOps?: Record<string, FileOpRecord[]>
   pendingCodeStarts?: Record<string, number>
+  pendingSubTallies?: Record<string, PendingSubTally>
   cuaMarkedReqSeq?: number
 }
 
@@ -144,6 +146,8 @@ const stateBytes = new WeakMap<TimelineState, number>()
 function nodeBytesOf(node: SurfaceNode): number {
   let bytes = WIRE_BYTES.node + textBytes(node.text) + textBytes(node.name) + textBytes(node.tool) + textBytes(node.skill) + textBytes(node.agent) + textBytes(node.form)
   for (const entry of node.catalog ?? []) bytes += WIRE_BYTES.entry + textBytes(entry.name) + textBytes(entry.description)
+  for (const item of node.subTools ?? []) bytes += textBytes(item.name) + 16
+  for (const n of node.subNames ?? []) bytes += textBytes(n)
   return bytes
 }
 
@@ -217,6 +221,13 @@ export function stateBytesOf(state: TimelineState): number {
   }
   const pendingRoots = state.pendingCodeRoots ?? {}
   for (const key of Object.keys(pendingRoots)) bytes += WIRE_BYTES.entry + textBytes(key) + textBytes(pendingRoots[key])
+  const pendingSubs = state.pendingSubTallies ?? {}
+  for (const key of Object.keys(pendingSubs)) {
+    const rec = pendingSubs[key]
+    bytes += WIRE_BYTES.entry + textBytes(key)
+    for (const item of rec.items) bytes += textBytes(item.name) + 16
+    for (const n of rec.names) bytes += textBytes(n)
+  }
   stateBytes.set(state, bytes)
   return bytes
 }

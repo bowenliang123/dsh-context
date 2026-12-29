@@ -940,5 +940,9 @@
   "browser.ptcNoInner": "会话日志未记录本次程序的内层工具派发（可能是零派发程序，或在无 Agent 环境下直接运行）",
   "browser.ptcInterrupted": "已中断",
   "browser.ptcViewTip": "切换查看本次程序的内层工具调用，或模型上下文实际收到的返回",
-  "browser.ptcTruncatedTip": "内层调用过多或层级过深，仅显示部分内层卡片（+ 表示已截断）；完整事件见会话日志"
+  "browser.ptcTruncatedTip": "内层调用过多或层级过深，仅显示部分内层卡片（+ 表示已截断）；完整事件见会话日志",
+  "browser.ptcRowTip": "外层工具 {tool} 的内层调用：共 {total} 次，失败 {err} 次（展开查看各工具结果）",
+  "browser.ptcRowErrTip": "内层工具调用失败次数：{n} 次（展开查看失败详情）",
+  "browser.ptcOtherInner": "其余未单列工具的内层调用合计：{n} 次",
+  "browser.ptcSessionScope": "整会话"
 }
