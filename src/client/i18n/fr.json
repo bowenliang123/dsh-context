@@ -943,7 +943,6 @@
   "browser.ptcRowErrTip": "Appels internes échoués : {n} (développer pour les détails)",
   "browser.ptcOtherInner": "Appels d'autres outils internes non listés ci-dessus : {n}",
   "tool.topLevel": "Niveau supérieur",
-  "tool.innerTokenNote": "Les déclarations internes figurent dans la section tools:sdk du prompt système (section ≈{tokens} jetons avec l’en-tête commun, comptés dans « Invite système » ; chaque ≈ estime la signature et la description de l’outil et ne s’ajoute pas aux « Schémas d’outils »)",
   "tool.innerHitsTip": "Terminaisons cumulées de ce nom sur la session (inclut les appels de même nom de niveau supérieur et après l’étape choisie)",
   "tool.innerRawSdk": "Déclarations SDK brutes",
   "tool.tsShow": "Voir la signature TS",

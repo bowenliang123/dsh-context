@@ -943,7 +943,6 @@
   "browser.ptcRowErrTip": "Fehlgeschlagene interne Aufrufe: {n} (ausklappen für Details)",
   "browser.ptcOtherInner": "Aufrufe weiterer interner Tools (oben nicht gelistet): {n}",
   "tool.topLevel": "Top-Level",
-  "tool.innerTokenNote": "Interne Tool-Deklarationen stehen im tools:sdk-Abschnitt des Systemprompts (Abschnitt ≈{tokens} Tokens inkl. gemeinsamem Kopf, unter „System-Prompt“ gezählt; jedes ≈ schätzt Signatur und Beschreibung des jeweiligen Tools und wird nicht zu „Tool-Schemas“ addiert)",
   "tool.innerHitsTip": "Sitzungsweite Abschlüsse dieses Tool-Namens (inkl. gleichnamiger Top-Level-Aufrufe und Ereignissen nach dem gewählten Schritt)",
   "tool.innerRawSdk": "Roh-SDK-Deklarationen",
   "tool.tsShow": "TS-Signatur ansehen",

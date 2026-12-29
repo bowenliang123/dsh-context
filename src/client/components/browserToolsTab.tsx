@@ -1,5 +1,4 @@
 import {useId, useMemo, useState, type ReactElement, type ReactNode} from 'react'
-import {estimateSystemContent} from '../../shared/estimate'
 import {parsePtcSdk, ptcSdkBlockText, ptcSdkSectionText, ptcSdkToolsModelOf, toolGuidanceSectionName, type PtcSdkActive, type PtcSdkSectionRef, type PtcSdkTool} from '../../shared/ptcSdk'
 import {UNKNOWN_TOOL_SOURCE, type HeaderEpochContent, type HeaderRecord, type HeaderTool} from '../../shared/types'
 import {fmt} from '../format'
@@ -213,21 +212,12 @@ function InnerSdkPanel(props: InnerSdkPanelProps): ReactElement {
   const [innerSort, setInnerSort] = useState<DefaultToolSort>(() => initialSort)
   const innerModel = useMemo(() => ptcSdkToolsModelOf(sdkTools, innerQuery, innerSort, name => tallyHitsOf(toolTally, name)), [innerQuery, innerSort, sdkTools, toolTally])
   if (sdkText === undefined) return <div className="lc-br-note">{headerNote}</div>
-  const note = <div className="lc-br-note lc-ptc-inner-note">{t('tool.innerTokenNote', {tokens: fmt(estimateSystemContent([{type: 'text', text: sdkText}]))})}</div>
-  if (sdkTools.length === 0) {
-    return (
-      <div>
-        {note}
-        <TextSection label={t('tool.innerRawSdk')} text={sdkText} rich={rich} lines={lineLabel} />
-      </div>
-    )
-  }
+  if (sdkTools.length === 0) return <TextSection label={t('tool.innerRawSdk')} text={sdkText} rich={rich} lines={lineLabel} />
   return (
     <div>
       <RowToolbar value={innerQuery} placeholder={t('tool.innerSearch')} clearLabel={t('field.clear')} count={innerModel.shown.length} tokens={innerModel.shownTokens} onChange={setInnerQuery}>
         <SortGroup value={innerSort} onPick={setInnerSort} t={t} />
       </RowToolbar>
-      {note}
       {innerModel.shown.length === 0 ? (
         <div className="lc-br-note">{t('tool.noMatch')}</div>
       ) : (

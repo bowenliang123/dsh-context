@@ -943,7 +943,6 @@
   "browser.ptcRowErrTip": "Failed inner tool calls: {n} (expand for failure details)",
   "browser.ptcOtherInner": "Calls from other inner tools not listed above: {n}",
   "tool.topLevel": "Top-level",
-  "tool.innerTokenNote": "Inner tool declarations live in system prompt tools:sdk (section ≈{tokens} tokens incl. shared header, counted under System Prompt; each ≈ estimates that tool's signature and description and is not added to Tool Schemas)",
   "tool.innerHitsTip": "Session-wide settlements for this tool name (includes same-name top-level calls and events after the selected step)",
   "tool.innerRawSdk": "Raw SDK declarations",
   "tool.tsShow": "View TS signature",

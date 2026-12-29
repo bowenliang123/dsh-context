@@ -223,7 +223,6 @@ pre.lc-sys-text { margin: 0; padding: 0; max-height: none; overflow: visible; wh
 @container lc-card (max-width: 480px) { .lc-ptc-row-tags .lc-ptc-inner-tag:nth-child(n+2) { display: none; } }
 .lc-ptc-tools-bar { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; margin-bottom: 6px; }
 .lc-ptc-tools-bar .lc-gran { margin-left: 0; }
-.lc-ptc-inner-note { margin: 4px 0 8px; }
 .lc-ptc-inner-rows { display: flex; flex-direction: column; gap: 2px; }
 .lc-ptc-ts-box { padding: 4px 0 0; }
 .lc-ptc-ret { white-space: pre-wrap; word-break: break-word; font-family: var(--ds-font-family-code, ui-monospace, SFMono-Regular, Menlo, monospace); font-size: 11px; }

@@ -273,8 +273,7 @@ describe('ToolsCategoryBody inner SDK tool panel and lazy guidance', () => {
     await flush()
     assert.deepEqual(fetchCalls, [], 'no guidance content fetched before expanding a card')
 
-    const note = query(m.container, '.lc-ptc-inner-note')
-    assert.ok(text(note).includes('tools:sdk') && text(note).includes('System Prompt') && text(note).includes('Tool Schemas'))
+    assertElementCount(m.container, '.lc-ptc-inner-note', 0, 'token note paragraph removed')
     const cards = queryAll(m.container, '.lc-ptc-inner-rows > .lc-br-elem')
     assert.equal(cards.length, 5)
     const namesInOrder = cards.map(c => text(query(c, '.lc-br-preview')))
@@ -285,7 +284,7 @@ describe('ToolsCategoryBody inner SDK tool panel and lazy guidance', () => {
     assert.equal(text(query(rowByName(m.container, 'valueOf'), '.lc-br-hits')), '×0')
 
     const tokenSum = cards.reduce((sum, c) => sum + digitsOf(text(query(c, '.lc-br-tokens'))), 0)
-    const toolbarEl = query(note.parentElement!, '.lc-br-toolctl')
+    const toolbarEl = query(m.container, '.lc-br-toolctl')
     const tokenMatch = /≈[\d,]+/.exec(text(toolbarEl))
     assert.ok(tokenMatch !== null)
     assert.equal(digitsOf(tokenMatch[0]), tokenSum, 'unfiltered inner toolbar tokens equal exact sum of row tokens')
@@ -431,7 +430,7 @@ describe('ToolsCategoryBody inner SDK tool panel and lazy guidance', () => {
     await m.unmount()
   })
 
-  test('raw fallback renders token attribution note and raw text section', async () => {
+  test('raw fallback renders raw text section without token note paragraph', async () => {
     const rawText = 'brand new future SDK layout without any recognised markers'
     const {sdkActive} = sdkSetup(rawText)
     const headerContent = new Map<number, HeaderEpochContent>([[10, {tools: [], systemBlocks: [{text: rawText}]}]])
@@ -440,7 +439,7 @@ describe('ToolsCategoryBody inner SDK tool panel and lazy guidance', () => {
     assert.equal(text(query(barBtns[1], '.lc-kind-n')), '0')
     await click(barBtns[1])
     assert.ok(text(m.container).includes(rawText))
-    assert.ok(text(query(m.container, '.lc-ptc-inner-note')).includes('tools:sdk'))
+    assertElementCount(m.container, '.lc-ptc-inner-note', 0)
     assert.ok(text(m.container).includes(DICT_EN['tool.innerRawSdk']))
     await m.unmount()
   })

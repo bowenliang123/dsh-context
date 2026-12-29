@@ -943,7 +943,6 @@
   "browser.ptcRowErrTip": "内层工具调用失败次数：{n} 次（展开查看失败详情）",
   "browser.ptcOtherInner": "其余未单列工具的内层调用合计：{n} 次",
   "tool.topLevel": "顶层工具",
-  "tool.innerTokenNote": "内层工具声明在系统提示词 tools:sdk 段中（整段≈{tokens} tokens，含公共说明头，计入「系统提示词」；单项≈为各工具签名与描述的估算值，此处不重复计入工具定义）",
   "tool.innerHitsTip": "本会话同名工具累计结算次数（含同名顶层调用与所选步骤之后的事件）",
   "tool.innerRawSdk": "原始 SDK 声明",
   "tool.tsShow": "查看 TS 签名",

@@ -943,7 +943,6 @@
   "browser.ptcRowErrTip": "内部ツール呼び出しの失敗数：{n} 回（展開して失敗の詳細を表示）",
   "browser.ptcOtherInner": "上記以外の内部ツールの呼び出し合計：{n} 回",
   "tool.topLevel": "上位ツール",
-  "tool.innerTokenNote": "内部ツールの宣言はシステムプロンプトの tools:sdk セクション（共通説明を含む全体≈{tokens} トークン、「システムプロンプト」に計上）にあります。個別の≈は各ツールの署名と説明の推定値で、「ツール定義」には重複計上しません",
   "tool.innerHitsTip": "このツール名のセッション累計完了回数（同名の上位呼び出しと選択ステップ以降を含む）",
   "tool.innerRawSdk": "元の SDK 宣言",
   "tool.tsShow": "TS シグネチャを表示",

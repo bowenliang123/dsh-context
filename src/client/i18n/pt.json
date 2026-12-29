@@ -943,7 +943,6 @@
   "browser.ptcRowErrTip": "Chamadas internas com falha: {n} (expanda para detalhes)",
   "browser.ptcOtherInner": "Chamadas de outras ferramentas internas não listadas acima: {n}",
   "tool.topLevel": "Nível superior",
-  "tool.innerTokenNote": "As declarações internas estão na seção tools:sdk do prompt do sistema (seção ≈{tokens} tokens incluindo o cabeçalho comum, contados em «Prompt do sistema»; cada ≈ estima a assinatura e a descrição da ferramenta e não é somado a «Esquemas de ferramentas»)",
   "tool.innerHitsTip": "Conclusões acumuladas deste nome na sessão (inclui chamadas de nível superior de mesmo nome e eventos após a etapa selecionada)",
   "tool.innerRawSdk": "Declarações SDK brutas",
   "tool.tsShow": "Ver assinatura TS",
