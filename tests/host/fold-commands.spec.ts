@@ -762,6 +762,24 @@ describe('fold-ops', () => {
       )
     })
 
+    test('PTC dispatches pass result meta through for nested read and search calls', () => {
+      const readMeta = {path: 'a.ts', offset: 10, lines: [{lineNumber: 10}, {lineNumber: 11}], totalLines: 20}
+      const grepMeta = {shape: 'paths', truncated: false, total: 2, paths: ['a.ts', 'b.ts']}
+      const {state} = driveTimeline([
+        toolCall(1, {callId: 'rc1', name: 'run_code', arguments: '{"description":"search batch"}'}),
+        codeDispatch(2, {rootCallId: 'rc1', subCallId: 's1', name: 'read', arguments: {file_path: 'a.ts', limit: 50}, meta: readMeta}),
+        codeDispatch(3, {rootCallId: 'rc1', subCallId: 's2', name: 'grep', arguments: {pattern: 'TODO'}, meta: grepMeta}),
+        codeDispatch(4, {rootCallId: 'rc1', subCallId: 's3', name: 'glob', arguments: {pattern: '*.md'}, meta: {shape: 'paths', truncated: false, total: 1, paths: ['c.md']}}),
+        toolResult(5, {callId: 'rc1', content: [{type: 'text', text: 'done'}]}),
+      ])
+      assert.deepEqual(state.pendingCodeOps, undefined)
+      const read = state.fileOps.find(o => o.tool === 'read')
+      assert.deepEqual(read?.read, {start: 10, count: 2})
+      assert.equal(read?.parent, 5)
+      assert.ok(state.fileOps.some(o => o.kind === 'search' && o.path === 'b.ts'))
+      assert.ok(state.fileOps.some(o => o.kind === 'search' && o.path === 'c.md'))
+    })
+
     test('a non-file dispatch books nothing; a junk dispatch envelope is dropped whole', () => {
       const {state} = driveTimeline([
         toolCall(1, {callId: 'rc1', name: 'run_code', arguments: '{}'}),

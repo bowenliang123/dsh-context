@@ -520,7 +520,7 @@ function applyTimelineEvent(state: TimelineState, event: TimelineEvent, bounds: 
         const ops =
           bounds.headOnly === true || toolName === undefined
             ? []
-            : opsOfCall({seq: event.seq, time: event.time, tool: toolName, argsRaw: opBearingTool(toolName) ? argsRawOf(data?.arguments) : undefined, err: data?.isError === true})
+            : opsOfCall({seq: event.seq, time: event.time, tool: toolName, argsRaw: opBearingTool(toolName) ? argsRawOf(data?.arguments) : undefined, meta: data?.meta, err: data?.isError === true})
         const skill = toolName === 'skill' && data?.isError !== true ? dispatchedSkillOf(data) : ''
         const cuaBoundary = cuaBoundaryToMark(state, toolName ?? '')
         const s = ensure(cuaBoundary !== null ? ['timing', 'events'] : ['timing'])

@@ -143,22 +143,19 @@ export function jobSettled(seq: number, opts: {jobId?: unknown; callId?: unknown
 
 export function codeDispatch(
   seq: number,
-  opts: {rootCallId?: unknown; parentCallId?: unknown; subCallId?: unknown; name?: unknown; arguments?: unknown; isError?: unknown; content?: unknown; time?: number},
+  opts: {rootCallId?: unknown; parentCallId?: unknown; subCallId?: unknown; name?: unknown; arguments?: unknown; isError?: unknown; content?: unknown; meta?: unknown; time?: number},
 ): TimelineEvent {
-  return {
-    type: 'tool/ptc-dispatch',
-    seq,
-    time: at(opts.time),
-    data: {
-      rootCallId: opts.rootCallId,
-      parentCallId: opts.parentCallId ?? opts.rootCallId,
-      subCallId: opts.subCallId ?? `${String(opts.rootCallId)}:code:0`,
-      name: opts.name,
-      arguments: opts.arguments,
-      isError: opts.isError ?? false,
-      content: opts.content ?? [],
-    },
+  const data: Record<string, unknown> = {
+    rootCallId: opts.rootCallId,
+    parentCallId: opts.parentCallId ?? opts.rootCallId,
+    subCallId: opts.subCallId ?? `${String(opts.rootCallId)}:code:0`,
+    name: opts.name,
+    arguments: opts.arguments,
+    isError: opts.isError ?? false,
+    content: opts.content ?? [],
   }
+  if (opts.meta !== undefined) data.meta = opts.meta
+  return {type: 'tool/ptc-dispatch', seq, time: at(opts.time), data}
 }
 
 export function canonicalLog(): TimelineEvent[] {

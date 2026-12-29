@@ -358,6 +358,26 @@ describe('fileActivity', () => {
       assert.equal(bare.entries[0].ops[0].program, undefined)
     })
 
+    test('nested sub-call meta supplies hit files and exact read windows', () => {
+      const a = run([
+        op(
+          40,
+          'run_code',
+          {code: 'x', description: 'batch'},
+          {},
+          {
+            subCalls: [
+              sub(21, 'grep', {pattern: 'needle'}, {meta: {shape: 'paths', truncated: false, total: 2, paths: ['/hit/a.ts', '/hit/b.ts']}}),
+              sub(22, 'read', {file_path: '/hit/a.ts', limit: 50}, {meta: {path: '/hit/a.ts', offset: 3, lines: [{number: 3}, {number: 4}], totalLines: 10}}),
+            ],
+          },
+        ),
+      ])
+      assert.ok(a.entries.some(e => e.path === '/hit/b.ts' && e.searches === 1))
+      const readOp = a.entries.find(e => e.path === '/hit/a.ts')?.ops.find(o => o.tool === 'read')
+      assert.deepEqual(readOp?.read, {start: 3, count: 2})
+    })
+
     test('the sub-call error flag and the parent removal stamp ride the op', () => {
       const a = run([op(30, 'run_code', {code: 'x'}, {gone: 40}, {subCalls: [sub(20, 'read', {file_path: '/a.ts'}, {isError: true}), sub(22, 'read', {file_path: '/b.ts'})]})])
       assert.deepEqual(

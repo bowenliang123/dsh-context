@@ -296,6 +296,7 @@ interface SubCall {
   name: string
   argsRaw: string
   seq: number
+  meta?: unknown
   time?: number
   err: boolean
   subCalls?: readonly unknown[]
@@ -312,6 +313,7 @@ function subCallOf(block: unknown): SubCall | null {
     name: call.name,
     argsRaw: call.argsRaw,
     seq: b.seq,
+    ...(b.meta !== undefined ? {meta: b.meta} : {}),
     ...(typeof b.time === 'number' ? {time: b.time} : {}),
     ...(b.isError === true ? {err: true} : {err: false}),
     ...(Array.isArray(b.subCalls) ? {subCalls: b.subCalls} : {}),
@@ -337,6 +339,7 @@ function foldSubCalls(blocks: readonly unknown[], parent: SurfaceNode, program: 
           seq: sub.seq,
           tool: sub.name,
           argsRaw: sub.argsRaw,
+          meta: sub.meta,
           err: sub.err,
           ...(sub.time !== undefined ? {time: sub.time} : {}),
           ...(parent.gone !== undefined ? {gone: parent.gone} : {}),

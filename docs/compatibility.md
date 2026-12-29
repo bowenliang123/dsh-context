@@ -117,6 +117,13 @@ dsh paths and symbols exist at every supported RC in range). Seams asserted in `
   indistinguishable from zero-dispatch programs and never flagged incomplete.
   - dsh `0.3.0-rc.1+`: `packages/core/tool-registry-ptc/src/ptc.ts` (drainDispatches)
   - dsh `0.2.0-rc.2+`: `packages/core/session/src/repair.ts`
+- **PTC inner `meta` availability.** Nested `tool/ptc-dispatch` events and client sub-call blocks omit `meta` on `0.2.0-rc.2`, so inner `grep`/`glob` per-file rows
+  and exact `read` windows fall back to arguments there by shape.
+  - dsh `0.2.0-rc.2`: `packages/core/tools/src/ptc.ts` (`createRunCodeTool`)
+  - dsh `0.2.0-rc.2`: `packages/client/ui-chat/src/client/conversation-nodes/tool.ts` (`childResult`)
+  - dsh `0.2.1-rc.2`: `packages/core/tools/src/ptc.ts` (`createRunCodeTool`)
+  - dsh `0.2.1-rc.2`: `packages/client/ui-chat/src/client/conversation-nodes/tool.ts` (`childResult`)
+  - dsh `0.2.2-rc.1`: `packages/core/tool-executor-ptc/src/ptc.ts` (`createRunCodeTool`)
 
 ## 3 · Metering and compaction parity
 
