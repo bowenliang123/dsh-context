@@ -54,6 +54,24 @@
     }
   },
   {
+    "id": "modelflare",
+    "name": "Modelflare",
+    "url": "https://dsh-context.dev/c/modelflare",
+    "icon": "https://dsh-context.dev/r/modelflare",
+    "slogan": {
+      "zh": "GPT 全系列低至原价的 1.5%，稳定便宜使用 200+ 满血模型",
+      "en": "All GPT models from just 1.5% of the regular price, with affordable, reliable access to 200+ models at full performance"
+    },
+    "promotion": {
+      "zh": "GPT 全系列 0.15 折价格特惠，国模 3.5 折起，注册赠 $0.25，24h 无理由退款，可开票",
+      "en": "Special 0.015× GPT pricing, up to 65% off Chinese models, $0.25 signup bonus, 24h no-questions-asked refunds, invoices available"
+    },
+    "tooltip": {
+      "zh": "Modelflare 由美国 Havenbyte LLC 运营，主打满血稳定不掺水。\n\n单笔充值 US$20 可解锁 GPT 0.015 倍特惠分组，仅需原价的 1.5%。单笔充值 US$50 可解锁 Claude 0.1 倍特惠分组。指定 OpenAI 分组提供 65% / 75% / 85% 每日缓存命中率保障。\n\n支持 GPT、Claude、Gemini、Grok 及图片、视频等 200+ 模型。\n\nDeepSeek 享 3.5 折。支持 DeepSeek V4.1 Flash、V4 Pro、GLM-5.4、Kimi K3.1 Pro、Qwen4 Max、MiniMax M4 等国产旗舰模型，支持长上下文、工具调用及 AI 编程，提供 DeepSeek Harness 快速配置。\n\n注册赠 US$0.25，充值后 24 小时内可无理由退款。\n\n支持全球（含中国大陆）正规商务合作及企业咨询",
+      "en": "Modelflare is operated by U.S.-based Havenbyte LLC, delivering reliable access to models at full performance without cutting corners.\n\nA single US$20 top-up unlocks the GPT promotional group at 0.015× pricing, just 1.5% of the regular price. A single US$50 top-up unlocks the Claude promotional group at 0.1× pricing. Select OpenAI groups offer daily cache hit rate guarantees of 65% / 75% / 85%.\n\nAccess 200+ models including GPT, Claude, Gemini, Grok, and image and video generation models.\n\nEnjoy 65% off DeepSeek. Access leading Chinese flagship models including DeepSeek V4.1 Flash, V4 Pro, GLM-5.4, Kimi K3.1 Pro, Qwen4 Max, and MiniMax M4, with support for long context windows, tool calling, AI-assisted coding, and quick setup for DeepSeek Harness.\n\nSign up through the exclusive link to receive US$0.25 in free credits. Enjoy no-questions-asked refunds within 24 hours of topping up.\n\nWe welcome formal business partnerships and enterprise inquiries worldwide, including mainland China."
+    }
+  },
+  {
     "id": "88api",
     "name": "88API",
     "url": "https://dsh-context.dev/c/88api",
