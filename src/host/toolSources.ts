@@ -1,10 +1,13 @@
-import {parseVersion} from '../shared/version'
+import {meetsBaseline, parseVersion} from '../shared/version'
 
 export const MCP_PREFIX = 'mcp__'
 
 const LEGACY_SCHEDULE_PACKAGE = '@deepseek-ai/dsh-schedule'
 const SCHEDULE_PACKAGE = '@deepseek-ai/dsh-tool-schedule'
 const LEGACY_SCHEDULE_TOOLS = new Set(['schedule_create', 'schedule_list', 'schedule_update', 'schedule_delete'])
+const RUN_CODE_PACKAGE = '@deepseek-ai/dsh-tool-registry-ptc'
+const RUN_CODE_EXECUTOR_PACKAGE = '@deepseek-ai/dsh-tool-executor-ptc'
+const LEGACY_RUN_CODE_PACKAGE = '@deepseek-ai/dsh-tools'
 
 export function mcpServerOf(name: string): string | undefined {
   if (!name.startsWith(MCP_PREFIX)) return undefined
@@ -26,7 +29,14 @@ function legacyScheduleTool(name: string, version: string | undefined): boolean 
 }
 
 export function pinnedSourceOf(name: string, version?: string): string | undefined {
+  if (name === 'run_code') return runCodePackageOf(version)
   return legacyScheduleTool(name, version) ? LEGACY_SCHEDULE_PACKAGE : Object.hasOwn(FIRST_PARTY_SOURCES, name) ? FIRST_PARTY_SOURCES[name] : undefined
+}
+
+function runCodePackageOf(version: string | undefined): string {
+  if (version === undefined || meetsBaseline(version, '0.2.3-alpha.3')) return RUN_CODE_PACKAGE
+  if (meetsBaseline(version, '0.2.2-alpha.2')) return RUN_CODE_EXECUTOR_PACKAGE
+  return LEGACY_RUN_CODE_PACKAGE
 }
 
 export const FIRST_PARTY_SOURCES: Readonly<Record<string, string>> = Object.freeze({
@@ -57,7 +67,6 @@ export const FIRST_PARTY_SOURCES: Readonly<Record<string, string>> = Object.free
   list_agents: '@deepseek-ai/dsh-tool-subagent-control',
   ralph: '@deepseek-ai/dsh-tool-ralph',
   workflow: '@deepseek-ai/dsh-tool-workflow',
-  run_code: '@deepseek-ai/dsh-tools',
   schedule_create: SCHEDULE_PACKAGE,
   schedule_list: SCHEDULE_PACKAGE,
   schedule_view: SCHEDULE_PACKAGE,

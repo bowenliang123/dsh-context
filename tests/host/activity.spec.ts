@@ -862,7 +862,6 @@ describe('toolSources', () => {
         'send_message',
         'ralph',
         'workflow',
-        'run_code',
         'schedule_view',
         'schedule_edit',
         'schedule_update',
@@ -899,6 +898,20 @@ describe('toolSources', () => {
       assert.equal(pinnedSourceOf('unknown_tool', '0.2.2-rc.1'), undefined)
       assert.equal(pinnedSourceOf('constructor'), undefined)
       assert.equal(pinnedSourceOf('toString'), undefined)
+    })
+
+    test('run_code tracks its owning package across the 0.2.2 and 0.2.3 package moves', () => {
+      const registryPkg = '@deepseek-ai/dsh-tool-registry-ptc'
+      const executorPkg = '@deepseek-ai/dsh-tool-executor-ptc'
+      assert.equal(pinnedSourceOf('run_code'), registryPkg)
+      assert.equal(pinnedSourceOf('run_code', 'nightly'), registryPkg)
+      assert.equal(pinnedSourceOf('run_code', '0.2.0-rc.2'), '@deepseek-ai/dsh-tools')
+      assert.equal(pinnedSourceOf('run_code', '0.2.2-alpha.1'), '@deepseek-ai/dsh-tools')
+      assert.equal(pinnedSourceOf('run_code', '0.2.2-alpha.2'), executorPkg)
+      assert.equal(pinnedSourceOf('run_code', '0.2.2-rc.5'), executorPkg)
+      assert.equal(pinnedSourceOf('run_code', '0.2.3-alpha.2'), executorPkg)
+      assert.equal(pinnedSourceOf('run_code', '0.2.3-alpha.3'), registryPkg)
+      assert.equal(pinnedSourceOf('run_code', '0.4.0-rc.1'), registryPkg)
     })
   })
 })

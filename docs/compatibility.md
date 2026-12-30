@@ -283,6 +283,24 @@ dsh paths and symbols exist at every supported RC in range). Seams asserted in `
   - dsh `0.3.0-rc.1+`: `packages/session/session-projection-cache/src/index.ts` (checkpointRowsForHeader)
   - repo: `src/host/faces.ts` (cachedFaceOf)
 
+- **Tool source labels prefer npm package names over fiber names.** Tool labels come from the shared host attribution resolver, so top-level and
+  inner badges read one source of truth. Call-site stack frames must skip Cordis proxy/effect runtime packages and `cordis-host-runner` sandbox
+  helper frames: otherwise `cordis` proxy apply or `sandboxRegisterTool` shadows the real plugin frame. Cross-context service reads (a plugin reading
+  `agent.ctx.tools`) bind the traced view to the view context rather than the plugin's own context. Loader `Symbol.for('cordis.entry')` on `entry.ctx`
+  is prototype-inherited by child contexts, and `entry.options.name` is the exact import specifier (bare package specifier or relative/file path);
+  sandboxed `cordis-dynamic` descendants carry no npm package and keep their dynamic plugin name. Declared limits: MCP tools keep `mcp:<server>` labels,
+  non-loader programmatic contexts fall back to fiber name, and `run_code` (a `setRoot` root entry, never in `tools.register`) uses a version-sliced
+  static package name across `dsh-tools` (pre-`0.2.2-alpha.2`), `dsh-tool-executor-ptc` (`0.2.2-alpha.2`–`0.2.3-alpha.3`), and `dsh-tool-registry-ptc` (`0.2.3-alpha.3+`).
+  - dsh `0.2.0-rc.2+`: `vendor/cordis/src/utils.ts` (apply)
+  - dsh `0.2.0-rc.2+`: `packages/extensions/cordis-host-runner/src/guard.ts` (sandboxRegisterTool)
+  - dsh `0.2.0-rc.2+`: `vendor/loader/src/config/entry.ts` (key)
+  - dsh `0.2.0-rc.2+`: `vendor/cordis/src/context.ts` (extend)
+  - dsh `0.2.0-rc.2..0.2.2-alpha.2`: `packages/core/tools/src/ptc.ts` (createRunCodeTool)
+  - dsh `0.2.2-alpha.2..0.2.3-alpha.3`: `packages/core/tool-executor-ptc/src/ptc.ts` (createRunCodeTool)
+  - dsh `0.2.3-alpha.3+`: `packages/core/tool-registry-ptc/src/ptc.ts` (createRunCodeTransport)
+  - repo: `src/host/attribution.ts` (callOwner)
+  - repo: `src/host/toolSources.ts` (runCodePackageOf)
+
 ## Verification
 
 Automated checks live in `tests/compat/` over `tests/baselines.ts` and run in CI (need `DSH_REPO` and built `lib/`; `CI` fails on skip or missing tags).

@@ -16,23 +16,33 @@ const selfUrl = normalize(fileURLToPath(import.meta.url))
 const packageCache = new Map<string, string | undefined>()
 
 export function packageNameFrom(file: string): string | undefined {
-  let dir = dirname(file)
+  if (packageCache.size >= 4096) packageCache.clear()
+  const startDir = dirname(file)
+  if (packageCache.has(startDir)) return packageCache.get(startDir)
+  const visited: string[] = []
+  let dir = startDir
   for (let depth = 0; depth < 12; depth++) {
-    const cached = packageCache.get(dir)
-    if (cached !== undefined) return cached
+    if (packageCache.has(dir)) {
+      const hit = packageCache.get(dir)
+      for (const d of visited) packageCache.set(d, hit)
+      return hit
+    }
+    visited.push(dir)
     const packageFile = join(dir, 'package.json')
     if (existsSync(packageFile)) {
       try {
         const name = (JSON.parse(readFileSync(packageFile, 'utf8')) as {name?: unknown}).name
         if (typeof name === 'string' && name) {
-          packageCache.set(dir, name)
+          for (const d of visited) packageCache.set(d, name)
           return name
         }
       } catch {}
     }
     const parent = dirname(dir)
-    packageCache.set(dir, undefined)
-    if (parent === dir) return undefined
+    if (parent === dir) {
+      for (const d of visited) packageCache.set(d, undefined)
+      return undefined
+    }
     dir = parent
   }
   return undefined
@@ -51,13 +61,98 @@ function isTracedView(receiver: unknown): boolean {
   return rawInstanceOf(receiver) !== receiver
 }
 
+const LOADER_ENTRY_KEY = Symbol.for('cordis.entry')
+
+function packageNameOfEntryPath(filePath: string): string | undefined {
+  return packageNameFrom(join(filePath, '__entry__.js'))
+}
+
+function entryPackageName(entry: object, baseUrl: unknown): string | undefined {
+  const raw = (entry as {options?: {name?: unknown}}).options?.name
+  if (typeof raw !== 'string' || raw === '') return undefined
+  if (raw.startsWith('file:')) {
+    try {
+      return packageNameOfEntryPath(fileURLToPath(raw))
+    } catch {
+      return undefined
+    }
+  }
+  if (/^[A-Za-z]:[\\/]/.test(raw)) return packageNameOfEntryPath(raw)
+  if (raw.startsWith('.') || raw.startsWith('/') || raw.startsWith('\\')) {
+    if (typeof baseUrl === 'string' && baseUrl !== '') {
+      try {
+        const url = new URL(raw, baseUrl)
+        if (url.protocol === 'file:') return packageNameOfEntryPath(fileURLToPath(url))
+      } catch {}
+    }
+    return raw.startsWith('.') ? undefined : packageNameOfEntryPath(raw)
+  }
+  if (raw.startsWith('@')) {
+    const slash = raw.indexOf('/', 1)
+    if (slash === -1) return raw
+    const secondSlash = raw.indexOf('/', slash + 1)
+    return secondSlash === -1 ? raw : raw.slice(0, secondSlash)
+  }
+  const slash = raw.indexOf('/')
+  return slash === -1 ? raw : raw.slice(0, slash)
+}
+
+interface FiberChainLike {
+  parent?: {fiber?: FiberChainLike | null} | null
+  runtime?: {name?: unknown} | null
+}
+
+function isDynamicRunnerContext(context: object): boolean {
+  let fiber: FiberChainLike | null | undefined = (context as {fiber?: FiberChainLike | null}).fiber
+  for (let i = 0; i < 32 && fiber; i++) {
+    if (fiber.runtime?.name === 'cordis-dynamic') return true
+    const next: FiberChainLike | null | undefined = fiber.parent?.fiber
+    if (!next || next === fiber) return false
+    fiber = next
+  }
+  return false
+}
+
+export function loaderPackageFromContext(context: unknown): string | undefined {
+  try {
+    if ((typeof context !== 'object' && typeof context !== 'function') || context === null) return undefined
+    if (isDynamicRunnerContext(context)) return undefined
+    const entry: unknown = Reflect.get(context, LOADER_ENTRY_KEY)
+    if ((typeof entry !== 'object' && typeof entry !== 'function') || entry === null) return undefined
+    return entryPackageName(entry, Reflect.get(context, 'baseUrl'))
+  } catch {
+    return undefined
+  }
+}
+
+function tracedReceiverPackageOf(receiver: unknown): string | undefined {
+  try {
+    if (!isTracedView(receiver)) return undefined
+    return loaderPackageFromContext(Reflect.get(receiver as object, 'ctx'))
+  } catch {
+    return undefined
+  }
+}
+
 function receiverFiberNameOf(receiver: unknown): string | undefined {
-  if (!isTracedView(receiver)) return undefined
-  const name = (receiver as {ctx?: {fiber?: {name?: unknown}}}).ctx?.fiber?.name
-  return typeof name === 'string' ? name : undefined
+  try {
+    if (!isTracedView(receiver)) return undefined
+    const name = (receiver as {ctx?: {fiber?: {name?: unknown}}}).ctx?.fiber?.name
+    return typeof name === 'string' ? name : undefined
+  } catch {
+    return undefined
+  }
 }
 
 const selfPackage = packageNameFrom(selfUrl)
+
+const FRAMEWORK_PACKAGES: ReadonlySet<string> = new Set([
+  '@deepseek-ai/cordis',
+  '@deepseek-ai/cosmokit',
+  '@deepseek-ai/cordis-plugin-loader',
+  '@deepseek-ai/cordis-plugin-hmr',
+  '@deepseek-ai/dsh-cordis-host-runner',
+])
 
 export function callerPackageFrom(stack: string | undefined): string | undefined {
   if (!stack) return undefined
@@ -81,7 +176,7 @@ export function callerPackageFrom(stack: string | undefined): string | undefined
     else target = normalize(target)
     if (target === selfUrl) continue
     const name = packageNameFrom(target)
-    if (name !== undefined && name !== selfPackage) return name
+    if (name !== undefined && name !== selfPackage && !FRAMEWORK_PACKAGES.has(name)) return name
   }
   return undefined
 }
@@ -153,8 +248,7 @@ export function createToolAttribution(ctx: Context, harnessVersion?: string): To
   const patched: (() => void)[] = []
 
   const callOwner = (receiver: unknown): string | undefined => {
-    let owner = receiverFiberNameOf(receiver) ?? lastReader
-    if (!owner || owner === 'root' || owner === self) owner = callerPackageFrom(new Error().stack)
+    const owner = callerPackageFrom(new Error().stack) ?? tracedReceiverPackageOf(receiver) ?? receiverFiberNameOf(receiver) ?? lastReader
     return owner && owner !== 'root' && owner !== self && owner !== selfPackage ? owner : undefined
   }
 
@@ -211,7 +305,7 @@ export function createToolAttribution(ctx: Context, harnessVersion?: string): To
   ctx.on('internal/get', (reader, name, _error, next) => {
     if (name !== 'tools') return next() as unknown
     const tools = next() as unknown
-    lastReader = reader.fiber.name
+    lastReader = loaderPackageFromContext(reader) ?? reader.fiber.name
     wrapInstance(rawInstanceOf(tools))
     return tools
   })
