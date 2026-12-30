@@ -123,6 +123,11 @@
 .lc-sys-markdown { padding: 0; max-height: none; overflow: visible; color: var(--dsw-alias-label-primary); }
 .lc-sys-document-body .lc-sys-markdown { max-height: none; overflow: visible; }
 .lc-sys-document-body .md-code-block > :has(> [data-code-block-banner]) { position: static; }
+.lc-sys-document-body div.md-code-block { margin: 6px 0; --dsl-code-block-border-radius: 8px; }
+.lc-sys-document-body .md-code-block [data-code-block-banner] { padding: 3px 8px 3px 12px; gap: 8px; background: color-mix(in srgb, var(--dsw-alias-label-primary) 3%, var(--dsw-alias-markdown-code-block)); border-bottom: 1px solid var(--dsw-alias-border-l2); }
+.lc-sys-document-body .md-code-block [data-code-block-banner] button { width: 20px; height: 20px; }
+.lc-sys-document-body .md-code-block pre.shiki, .lc-sys-document-body .md-code-block pre:not(:has(span)) { padding: 8px 12px; }
+@media (pointer: coarse) { .lc-sys-document-body .md-code-block [data-code-block-banner] button { width: 24px; height: 24px; } }
 .lc-sys-markdown > div { color: var(--dsw-alias-label-primary); font-size: 13px; line-height: 1.58; }
 .lc-sys-markdown div p { margin: 0 0 2px; color: var(--dsw-alias-label-primary); }
 .lc-sys-markdown div p:last-child { margin-bottom: 0; }

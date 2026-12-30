@@ -796,6 +796,52 @@ describe('continuous system prompt document', () => {
     }
   })
 
+  test('keeps prompt code blocks compact and separates the header in plain and diff markdown', async () => {
+    const css = readFileSync(new URL('../../../src/client/styles/browser.css', import.meta.url), 'utf8')
+    const preRule = '.lc-sys-document-body .md-code-block pre.shiki, .lc-sys-document-body .md-code-block pre:not(:has(span)) { padding: 8px 12px; }'
+    for (const rule of [
+      '.lc-sys-document-body div.md-code-block { margin: 6px 0; --dsl-code-block-border-radius: 8px; }',
+      '.lc-sys-document-body .md-code-block [data-code-block-banner] { padding: 3px 8px 3px 12px; gap: 8px; background: color-mix(in srgb, var(--dsw-alias-label-primary) 3%, var(--dsw-alias-markdown-code-block)); border-bottom: 1px solid var(--dsw-alias-border-l2); }',
+      '.lc-sys-document-body .md-code-block [data-code-block-banner] button { width: 20px; height: 20px; }',
+      preRule,
+      '@media (pointer: coarse) { .lc-sys-document-body .md-code-block [data-code-block-banner] button { width: 24px; height: 24px; } }',
+    ])
+      assert.ok(css.includes(rule), `compact code block rule: ${rule}`)
+    const preSelector = preRule.slice(0, preRule.indexOf(' {'))
+    const fixture = document.createElement('div')
+    fixture.innerHTML =
+      '<div class="lc-sys-document-body">' +
+      '<div class="md-code-block"><pre class="shiki css-variables"><code><span class="line">a</span></code></pre></div>' +
+      '<div class="md-code-block"><pre><code>plain text</code></pre></div>' +
+      '<div class="md-code-block"><pre><code><span class="line">+diff</span></code></pre></div></div>'
+    const [shikiPre, plainPre, diffFencePre] = [...fixture.querySelectorAll('pre')]
+    assert.ok(shikiPre.matches(preSelector) && plainPre.matches(preSelector), 'shiki and plain pre bodies receive compact padding')
+    assert.ok(!diffFencePre.matches(preSelector), 'diff fence pre keeps DSH full-bleed row padding')
+
+    const section: NonNullable<SystemPromptNode['sections']> = [{name: 'x', order: 1, state: 'active', contentIndex: 0}]
+    const systems = [node(10, section), node(11, section)]
+    const epochs = new Map([
+      [10, content('```ts\nconst a = 1;\n```')],
+      [11, content('```ts\nconst a = 2;\n```')],
+    ])
+    for (const opts of [
+      {systems: [node(10, section)], epochs: new Map([[10, content('```ts\nconst a = 1;\n```')]])},
+      {systems, epochs},
+    ]) {
+      const m = await mountPrompt({}, opts)
+      try {
+        const body = query(m.container, '.lc-sys-document-body')
+        assert.ok(queryAll(body, '.md-code-block').length > 0)
+        for (const block of queryAll(body, '.md-code-block')) {
+          assert.equal(queryAll(block, '[data-code-block-banner] button').length, 2)
+          assert.ok(query(block, 'pre').matches(preSelector))
+        }
+      } finally {
+        await m.unmount()
+      }
+    }
+  })
+
   test('zebra-stripes prompt blocks with the shared list stripe without covering diff accents', async () => {
     const css = readFileSync(new URL('../../../src/client/styles/browser.css', import.meta.url), 'utf8')
     assert.ok(css.includes('.lc-sys-block:nth-child(odd of .lc-sys-block):not(.lc-sys-flat) { background-color: var(--lc-list-stripe); }'), 'odd prompt blocks share the list zebra stripe')
