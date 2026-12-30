@@ -1,7 +1,5 @@
 // @vitest-environment jsdom
 import assert from 'node:assert/strict'
-import {readFileSync} from 'node:fs'
-import {join} from 'node:path'
 import {act, createElement as h} from 'react'
 import {describe, test, vi} from 'vitest'
 import type {CommsAgent} from '../../../src/client/commsModel'
@@ -27,6 +25,7 @@ import {
   query,
   queryAll,
 } from '../helpers/kit'
+import {cssRulesOf, pulseContainerRules, pulseCss} from '../helpers/pulseCss'
 
 const kit = makeKit()
 
@@ -153,20 +152,6 @@ function layerOf(container: HTMLElement, id: string): SVGPathElement {
 
 function ticksText(container: ParentNode): string[] {
   return queryAll(container, '.lc-inc-tick').map(tick => tick.textContent ?? '')
-}
-
-type CssRule = {selectors: string[]; body: string}
-
-function pulseCss(): string {
-  return readFileSync(join(process.cwd(), 'src/client/styles/pulse.css'), 'utf8')
-}
-
-function cssRulesOf(source: string): CssRule[] {
-  return [...source.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(match => ({selectors: match[1].split(',').map(item => item.trim()), body: match[2]}))
-}
-
-function pulseContainerRules(css: string): {query: string; rules: CssRule[]}[] {
-  return [...css.matchAll(/@container pulse \(([^)]+)\) \{((?:[^{}]|\{[^{}]*\})*)\}/g)].map(match => ({query: match[1].trim(), rules: cssRulesOf(match[2])}))
 }
 
 describe('PulseIncrement', () => {
@@ -477,6 +462,36 @@ describe('PulseIncrement', () => {
     assertElementText(root, '.lc-inc-side-title h3', kit.t('fleet.increment.ledgerFull'))
     assertElementMissing(root, '.lc-inc-tip')
     assertElementMissing(root, '.lc-inc-cursor')
+    await m.unmount()
+  })
+
+  test('minute hover and pin list valued other agents first while keeping current agent on top', async () => {
+    const seriesOf = (flat: number[]): IncrementRequest[] => Array.from({length: flat.length / 2}, (_, i) => ({time: flat[i * 2], total: flat[i * 2 + 1]}))
+    const spec: Record<string, number[]> = {root: [0, 20, 60_000, 25, 180_000, 30], p1: [0, 8], p2: [60_000, 15], p3: [0, 2, 60_000, 32, 180_000, 40], p4: [120_000, 9]}
+    const series = new Map<string, readonly IncrementRequest[]>(Object.entries(spec).map(([id, flat]) => [id, seriesOf(flat)]))
+    const m = await mount(h(PulseIncrement, makeProps({series})))
+    const root = m.container
+    const plot = query(root, '.lc-inc-plot-wrap')
+    const topSvg = query<SVGSVGElement>(root, '.lc-inc-plot-top svg')
+    stubRect(plot, rectOf(0, 0, 1000, 188))
+    const col = (sel: string): (string | null)[] => queryAll(root, sel).map(el => el.textContent)
+    const current = kit.t('stats.currentAgent')
+    assert.deepEqual(col('.lc-inc-row-name'), [current, 'Alpha Worker', 'Beta Worker', 'p3', 'p4'])
+    await pointerMove(topSvg, 300, 20)
+    assert.deepEqual(col('.lc-inc-row-name'), [current, 'Beta Worker', 'p3', 'Alpha Worker', 'p4'])
+    assert.deepEqual(col('.lc-inc-value'), ['+5', '+15', '+30', '—', '—'])
+    assertElementHasClasses(root, '.lc-inc-row:nth-child(3)', ['is-top'])
+    await pointerOut(plot, document.body)
+    assert.deepEqual(col('.lc-inc-row-name'), [current, 'Alpha Worker', 'Beta Worker', 'p3', 'p4'])
+    await pointerMove(topSvg, 800, 20)
+    assert.deepEqual(col('.lc-inc-row-name'), [current, 'p3', 'Alpha Worker', 'Beta Worker', 'p4'])
+    assert.deepEqual(col('.lc-inc-value'), ['+5', '+8', '—', '—', '—'])
+    await pointerClick(topSvg, 800)
+    await pointerOut(plot, document.body)
+    assert.deepEqual(col('.lc-inc-row-name'), [current, 'p3', 'Alpha Worker', 'Beta Worker', 'p4'])
+    await m.update(h(PulseIncrement, {...makeProps({series}), hoveredAgent: 'p3'}))
+    assertElementHasClasses(root, '.lc-inc-row:nth-child(2)', ['is-hover'])
+    assert.deepEqual(col('.lc-inc-row.is-dim .lc-inc-row-name'), [current, 'Alpha Worker', 'Beta Worker', 'p4'])
     await m.unmount()
   })
 

@@ -301,7 +301,8 @@ function IncrementBody(props: PulseIncrementProps & {model: PulseIncrementModel}
   const otherPeak = Math.max(0, ...model.minuteTotals)
   const currentMeta = `${t('agents.steps', {n: views.current.stepsCount})} · ${t('fleet.increment.peak', {value: fmt(views.current.peak)})}`
   const otherMeta = `${t('agents.chip.count', {n: views.others.length})} · ${t('agents.steps', {n: otherSteps})} · ${t('fleet.increment.peak', {value: fmt(otherPeak)})}`
-  const rows = [views.current, ...views.others]
+  const others = usageMode ? views.others : [...views.others].sort((a, b) => Number(b.values[effectiveMinute] > 0) - Number(a.values[effectiveMinute] > 0))
+  const rows = [views.current, ...others]
   const rowValues = usageMode ? rows.map(agent => agent.usage ?? 0) : rows.map(agent => agent.values[effectiveMinute])
   const maxValue = Math.max(0, ...rowValues)
   const topIndex = maxValue > 0 ? rowValues.indexOf(maxValue) : -1
