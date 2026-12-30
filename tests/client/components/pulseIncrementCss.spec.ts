@@ -39,4 +39,11 @@ describe('PulseIncrement ledger CSS', () => {
     assert.deepEqual(textRule.selectors, [`${rowSel} .lc-inc-row-name`, `${rowSel} .lc-inc-value`])
     assert.equal(declValue(textRule, 'color'), 'var(--dsw-alias-label-primary)')
   })
+
+  test('minute column band is a non-interactive accent overlay', () => {
+    const band = singleRuleOf(cssRulesOf(pulseCss()), '.lc-inc-minute-band')
+    assert.equal(declValue(band, 'fill'), 'var(--lc-inc-accent)')
+    assert.equal(declValue(band, 'fill-opacity'), '0.1')
+    assert.equal(declValue(band, 'pointer-events'), 'none')
+  })
 })

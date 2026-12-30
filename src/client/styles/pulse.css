@@ -338,6 +338,7 @@
 .lc-inc-flag.is-linked .lc-inc-flag-glyph.is-linked { box-shadow: 0 0 0 2px color-mix(in srgb, var(--lc-ch-a) 42%, transparent), 0 0 10px color-mix(in srgb, var(--lc-ch-a) 38%, transparent); }
 .lc-inc-flag.is-linked .lc-inc-flag-glyph.is-linked .lc-inc-flag-dot { transform: scale(1.14); }
 .lc-inc-cursor { position: absolute; top: 0; bottom: 17px; z-index: 5; width: 0; border-left: 1px dashed var(--lc-inc-accent); opacity: 0.85; pointer-events: none; }
+.lc-inc-minute-band { fill: var(--lc-inc-accent); fill-opacity: 0.1; pointer-events: none; }
 .lc-inc-tip { position: absolute; z-index: 12; top: 24px; display: inline-flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; max-width: 220px; padding: 4px 8px; border: 1px solid color-mix(in srgb, var(--lc-inc-accent) 46%, var(--dsw-alias-border-l2)); border-radius: 7px; background: color-mix(in srgb, var(--dsw-alias-bg-layer-1) 95%, transparent); box-shadow: 0 5px 18px rgba(0, 0, 0, 0.24); color: var(--dsw-alias-label-secondary); font-size: 9px; white-space: nowrap; pointer-events: none; }
 .lc-inc-tip b { color: var(--dsw-alias-label-primary); font-family: var(--lc-inc-mono); font-size: 9.5px; font-weight: 600; }
 .lc-inc-tip span { color: var(--lc-inc-accent); font-family: var(--lc-inc-mono); font-size: 9px; }

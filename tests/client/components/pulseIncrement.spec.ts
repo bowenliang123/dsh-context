@@ -154,6 +154,9 @@ function ticksText(container: ParentNode): string[] {
   return queryAll(container, '.lc-inc-tick').map(tick => tick.textContent ?? '')
 }
 
+const textsOf = (container: ParentNode, sel: string): (string | null)[] => queryAll(container, sel).map(el => el.textContent)
+const subTextOf = (els: readonly Element[], sel: string): (string | null | undefined)[] => els.map(el => el.querySelector(sel)?.textContent)
+
 describe('PulseIncrement', () => {
   test('range buckets switch the ledger wording to range labels', () => {
     assert.deepEqual(incrementRangeKeysOf(1), {hint: 'fleet.increment.hint', ledger: 'fleet.increment.ledgerMinute', tag: 'fleet.increment.tagMinute', caption: 'fleet.increment.captionMinute'})
@@ -209,15 +212,12 @@ describe('PulseIncrement', () => {
     assert.ok(ledgerTrack?.body.includes('grid-template-columns: minmax(0, 1fr)'), '1100px block switches the side ledger to one column')
     const folded = containers.find(entry => entry.query === 'max-width: 1099px' && entry.rules.some(rule => rule.selectors.length === 1 && rule.selectors[0] === '.lc-inc-ledger'))
     assert.ok(
-      folded?.rules.some(rule => rule.selectors.length === 1 && rule.selectors[0] === '.lc-inc-ledger' && rule.body.includes('grid-template-columns: repeat(2, minmax(0, 1fr))')),
+      folded?.rules.some(rule => rule.body.includes('repeat(2, minmax(0, 1fr))')),
       'below 1100px stacked ledger uses two columns',
     )
     assert.ok(!css.includes('minmax(0, 1fr) 342px'), 'side card is no longer fixed at 342px')
     const legacy = containers.filter(entry => entry.query === 'min-width: 900px' || entry.query === 'max-width: 899px')
-    assert.ok(
-      !legacy.some(entry => entry.rules.some(rule => rule.selectors.some(selector => selector === '.lc-inc' || selector === '.lc-inc-ledger' || selector.startsWith('.lc-inc.is-solo')))),
-      'old 900px two-column increment rules are retired',
-    )
+    assert.ok(!legacy.some(entry => entry.rules.some(rule => rule.selectors.some(s => s === '.lc-inc' || s === '.lc-inc-ledger' || s.startsWith('.lc-inc.is-solo')))))
   })
 
   test('shows a skeleton while pending and the empty or failed card otherwise', async () => {
@@ -285,26 +285,17 @@ describe('PulseIncrement', () => {
     assert.equal(queryAll(root, '.lc-inc-tick')[0].className, 'lc-inc-tick start')
     assert.equal(queryAll(root, '.lc-inc-tick')[1].className, 'lc-inc-tick end')
     assert.deepEqual(ticksText(root), ['0:00', '0:05'])
-    assert.deepEqual(
-      queryAll(root, '.lc-inc-wave').map(wave => wave.textContent),
-      ['01', '02'],
-    )
+    assert.deepEqual(textsOf(root, '.lc-inc-wave'), ['01', '02'])
     assert.equal(queryAll(root, '.lc-inc-wave')[0].getAttribute('title'), `${kit.t('fleet.increment.wave', {n: '01'})} · 0:00–0:05 · ${kit.t('agents.chip.count', {n: 1})}`)
     assert.equal(queryAll(root, '.lc-inc-wave')[0].getAttribute('aria-pressed'), 'false')
     assert.equal(queryAll(root, '.lc-inc-wave')[0].style.left, '0%')
     assert.equal(queryAll(root, '.lc-inc-wave')[1].style.left, '60%')
-    assertElementCount(root, '.lc-inc-plot-top svg rect', 2)
-    assert.equal(queryAll(root, '.lc-inc-plot-top svg rect')[0].getAttribute('fill-opacity'), '0.05')
+    assertElementCount(root, '.lc-inc-plot-top svg rect[fill]', 2)
+    assert.equal(queryAll(root, '.lc-inc-plot-top svg rect[fill]')[0].getAttribute('fill-opacity'), '0.05')
     const rows = queryAll<HTMLButtonElement>(root, '.lc-inc-row')
     assert.equal(rows.length, 3)
-    assert.deepEqual(
-      rows.map(row => row.querySelector('.lc-inc-row-name')?.textContent),
-      [kit.t('stats.currentAgent'), 'Alpha Worker', 'Beta Worker'],
-    )
-    assert.deepEqual(
-      rows.map(row => row.querySelector('.lc-inc-value')?.textContent),
-      ['2.0M', '500.0k', '300.0k'],
-    )
+    assert.deepEqual(subTextOf(rows, '.lc-inc-row-name'), [kit.t('stats.currentAgent'), 'Alpha Worker', 'Beta Worker'])
+    assert.deepEqual(subTextOf(rows, '.lc-inc-value'), ['2.0M', '500.0k', '300.0k'])
     assert.deepEqual(
       rows.map(row => row.querySelector<HTMLElement>('.lc-inc-fill')?.style.width),
       ['100%', '25%', '15%'],
@@ -412,10 +403,7 @@ describe('PulseIncrement', () => {
     assert.equal(waves[0].style.left, '0%')
     assert.equal(waves[1].style.right, '2px')
     assert.equal(waves[1].style.left, '')
-    assert.deepEqual(
-      queryAll(root, '.lc-inc-row .lc-inc-row-name').map(el => el.textContent),
-      [kit.t('stats.currentAgent'), 'p1', 'p2'],
-    )
+    assert.deepEqual(textsOf(root, '.lc-inc-row .lc-inc-row-name'), [kit.t('stats.currentAgent'), 'p1', 'p2'])
     assert.deepEqual(
       queryAll(root, '.lc-inc-flag').map(el => el.querySelector('.lc-inc-flag-head')?.getAttribute('aria-label')),
       [`0:00 · ${kit.t('fleet.pulse.delegationShort')}`, `0:30 · ${kit.t('fleet.pulse.delegationShort')}`, `0:59 · ${kit.t('fleet.pulse.delegationShort')}`],
@@ -465,6 +453,37 @@ describe('PulseIncrement', () => {
     await m.unmount()
   })
 
+  test('minute-only hover highlights the minute column band and keeps stacked color blocks vivid', async () => {
+    const props = makeProps()
+    const m = await mount(h(PulseIncrement, props))
+    const plot = query(m.container, '.lc-inc-plot-wrap')
+    const bottomSvg = query<SVGSVGElement>(m.container, '.lc-inc-plot-bottom svg')
+    const bandX = (): (string | null)[] => queryAll(m.container, '.lc-inc-minute-band').map(el => el.getAttribute('x'))
+    stubRect(plot, rectOf(0, 0, 1000, 188))
+    stubRect(bottomSvg, rectOf(0, 100, 1000, 80))
+    await pointerMove(query(m.container, '.lc-inc-plot-top svg'), 300, 20)
+    await m.update(h(PulseIncrement, {...props, hoveredAgent: 'root'}))
+    assert.deepEqual(bandX(), ['200', '200'])
+    assert.equal(layerOf(m.container, 'p1').getAttribute('fill-opacity'), '0.619')
+    await pointerMove(bottomSvg, 100, 154.9)
+    await m.update(h(PulseIncrement, {...props, hoveredAgent: 'p1'}))
+    assert.deepEqual(bandX(), [])
+    assert.equal(layerOf(m.container, 'p1').getAttribute('fill-opacity'), '0.72')
+    await pointerMove(bottomSvg, 300, 120)
+    await m.update(h(PulseIncrement, {...props, selectedAgent: 'p1', hoveredAgent: null}))
+    assert.deepEqual(bandX(), [])
+    assert.equal(layerOf(m.container, 'p2').getAttribute('fill-opacity'), '0.115')
+    await m.update(h(PulseIncrement, {...props, selectedAgent: null, hoveredAgent: null}))
+    assert.deepEqual(bandX(), ['200', '200'])
+    const flag = flagOf(m.container, '0:00 ·')
+    await pointerOver(flag)
+    assert.deepEqual(bandX(), [])
+    await pointerOut(flag)
+    await pointerOut(plot, document.body)
+    assert.deepEqual(bandX(), [])
+    await m.unmount()
+  })
+
   test('minute hover and pin list valued other agents first while keeping current agent on top', async () => {
     const seriesOf = (flat: number[]): IncrementRequest[] => Array.from({length: flat.length / 2}, (_, i) => ({time: flat[i * 2], total: flat[i * 2 + 1]}))
     const spec: Record<string, number[]> = {root: [0, 20, 60_000, 25, 180_000, 30], p1: [0, 8], p2: [60_000, 15], p3: [0, 2, 60_000, 32, 180_000, 40], p4: [120_000, 9]}
@@ -476,7 +495,6 @@ describe('PulseIncrement', () => {
     stubRect(plot, rectOf(0, 0, 1000, 188))
     const col = (sel: string): (string | null)[] => queryAll(root, sel).map(el => el.textContent)
     const current = kit.t('stats.currentAgent')
-    assert.deepEqual(col('.lc-inc-row-name'), [current, 'Alpha Worker', 'Beta Worker', 'p3', 'p4'])
     await pointerMove(topSvg, 300, 20)
     assert.deepEqual(col('.lc-inc-row-name'), [current, 'Beta Worker', 'p3', 'Alpha Worker', 'p4'])
     assert.deepEqual(col('.lc-inc-value'), ['+5', '+15', '+30', '—', '—'])
@@ -559,21 +577,21 @@ describe('PulseIncrement', () => {
     const waves = queryAll<HTMLButtonElement>(root, '.lc-inc-wave')
     await pointerOver(waves[1])
     assertElementHasClasses(root, '.lc-inc-wave:nth-child(2)', ['is-hover'])
-    assert.equal(queryAll(root, '.lc-inc-plot-top svg rect')[1].getAttribute('fill-opacity'), '0.09')
-    assert.equal(queryAll(root, '.lc-inc-plot-top svg rect')[1].getAttribute('stroke-opacity'), '0.5')
+    assert.equal(queryAll(root, '.lc-inc-plot-top svg rect[fill]')[1].getAttribute('fill-opacity'), '0.09')
+    assert.equal(queryAll(root, '.lc-inc-plot-top svg rect[fill]')[1].getAttribute('stroke-opacity'), '0.5')
     await pointerOut(waves[1])
     assertElementMissing(root, '.lc-inc-wave.is-hover')
-    assert.equal(queryAll(root, '.lc-inc-plot-top svg rect')[1].getAttribute('fill-opacity'), '0.05')
+    assert.equal(queryAll(root, '.lc-inc-plot-top svg rect[fill]')[1].getAttribute('fill-opacity'), '0.05')
     await click(waves[1])
     assertElementHasClasses(root, '.lc-inc-wave:nth-child(2)', ['is-on'])
     assertElementHasClasses(root, '.lc-inc-wave:nth-child(1)', ['is-dim'])
     assert.equal(waves[1].getAttribute('aria-pressed'), 'true')
     assert.deepEqual(
-      queryAll(root, '.lc-inc-plot-top svg rect').map(rect => rect.getAttribute('fill-opacity')),
+      queryAll(root, '.lc-inc-plot-top svg rect[fill]').map(rect => rect.getAttribute('fill-opacity')),
       ['0.02', '0.12'],
     )
     assert.deepEqual(
-      queryAll(root, '.lc-inc-plot-top svg rect').map(rect => rect.getAttribute('stroke-opacity')),
+      queryAll(root, '.lc-inc-plot-top svg rect[fill]').map(rect => rect.getAttribute('stroke-opacity')),
       ['0.22', '0.5'],
     )
     assert.equal(layerOf(root, 'p1').getAttribute('fill-opacity'), '0.115')

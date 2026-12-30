@@ -295,6 +295,8 @@ function IncrementBody(props: PulseIncrementProps & {model: PulseIncrementModel}
   const pinned = validMinute(pinnedMinute)
   const effectiveMinute = hover ?? pinned
   const usageMode = effectiveMinute === null
+  const minuteOnly = hover !== null && shownFlagState === null && (active === null || active === currentId)
+  const bandMinute = minuteOnly ? hover : null
   const pinnedOnly = hover === null && pinned !== null
   const minuteTotal = effectiveMinute === null ? 0 : views.current.values[effectiveMinute] + model.minuteTotals[effectiveMinute]
   const otherSteps = model.totalSteps - views.current.stepsCount
@@ -394,7 +396,7 @@ function IncrementBody(props: PulseIncrementProps & {model: PulseIncrementModel}
   }
   const currentOpacity = active !== null && active !== currentId ? 0.32 : 1
   const layerOpacity = (id: string): number => {
-    if (active !== null) return active === currentId ? 0.28 : id === active ? 1 : 0.16
+    if (active !== null && !minuteOnly) return active === currentId ? 0.28 : id === active ? 1 : 0.16
     if (focusedWaveId !== null) return focusedAgentIds.has(id) ? 0.86 : 0.16
     return 0.86
   }
@@ -417,6 +419,7 @@ function IncrementBody(props: PulseIncrementProps & {model: PulseIncrementModel}
       <line className="lc-inc-grid-base" x1="0" y1="100" x2={VIEW_WIDTH} y2="100" />
     </>
   )
+  const minuteBandOf = (): ReactElement | null => (bandMinute === null ? null : <rect className="lc-inc-minute-band" x={(bandMinute / n) * VIEW_WIDTH} y="0" width={VIEW_WIDTH / n} height="100" />)
   const bandsOf = (): ReactElement => (
     <>
       {waveViews.map(wave => {
@@ -509,6 +512,7 @@ function IncrementBody(props: PulseIncrementProps & {model: PulseIncrementModel}
                     <stop offset="1" stopColor={views.current.hue} stopOpacity="0.04" />
                   </linearGradient>
                 </defs>
+                {minuteBandOf()}
                 {gridOf(model.currentMax)}
                 {bandsOf()}
                 <path className="lc-inc-area-current" d={chart.currentArea} style={{fill: `url(#${currentGradientId})`, opacity: currentOpacity}} />
@@ -518,6 +522,7 @@ function IncrementBody(props: PulseIncrementProps & {model: PulseIncrementModel}
             {solo ? null : (
               <div className="lc-inc-plot-bottom">
                 <svg viewBox={`0 0 ${VIEW_WIDTH} 100`} preserveAspectRatio="none" aria-hidden="true" onPointerMove={bottomMove} onClick={selectMinute}>
+                  {minuteBandOf()}
                   {gridOf(model.otherMax)}
                   {bandsOf()}
                   {chart.layers.map(layer => (
