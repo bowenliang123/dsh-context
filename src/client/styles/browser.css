@@ -66,6 +66,9 @@
 .lc-br-cat-label { font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lc-br-cat-count { color: var(--dsw-alias-label-secondary); font-size: 12px; white-space: nowrap; }
 .lc-br-count-grp { flex: 1; min-width: 0; display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; row-gap: 2px; }
+.lc-br-cat-count-multi { min-width: 0; white-space: normal; }
+.lc-br-cat-count-part { display: inline-block; white-space: nowrap; }
+.lc-br-count-grp:has(> .lc-br-cat-count-multi) { flex: 1 1 auto; min-width: min-content; }
 .lc-br-chev { flex: none; width: 12px; height: 14px; display: flex; align-items: center; justify-content: center; color: var(--dsw-alias-label-tertiary); }
 .lc-br-chev::before { content: ''; width: 5px; height: 5px; border-right: 1px solid currentColor; border-bottom: 1px solid currentColor; transform: rotate(-45deg); transition: transform var(--ds-transition-duration, 0.2s) var(--ds-ease-in-out, ease-in-out); }
 .lc-br-chev-on::before { transform: rotate(45deg); }

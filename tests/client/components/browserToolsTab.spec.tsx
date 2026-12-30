@@ -1,15 +1,16 @@
 // @vitest-environment jsdom
 import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
 import {act, createElement as h} from 'react'
 import {beforeEach, describe, test, vi} from 'vitest'
 import type {CatToolsModel} from '../../../src/client/components/browserRows'
-import {ToolsCategoryBody, type ToolsCategoryBodyProps} from '../../../src/client/components/browserToolsTab'
+import {ToolsCatCount, ToolsCategoryBody, type ToolsCategoryBodyProps} from '../../../src/client/components/browserToolsTab'
 import {makeRichText, type RichKit} from '../../../src/client/components/richText'
 import type {SurfaceWindow} from '../../../src/client/components/useRowWindow'
 import {DICT_EN} from '../../../src/client/i18n'
 import {parsePtcSdk, ptcSdkActiveOf, type PtcSdkActive} from '../../../src/shared/ptcSdk'
 import {UNKNOWN_TOOL_SOURCE, type ContextHeaders, type HeaderEpochContent, type HeaderRecord, type SystemPromptNode, type SystemPromptSection} from '../../../src/shared/types'
-import {assertElementCount, click, flush, makeKit, mount, query, queryAll, text, typeText, until} from '../helpers/kit'
+import {assertElementCount, click, flush, makeKit, mount, type Mounted, query, queryAll, text, typeText, until} from '../helpers/kit'
 import {Browser, catRow, pickStep, props, req, silenceFetchWarn, tl} from './browserHarness'
 
 const BT = String.fromCharCode(96)
@@ -693,5 +694,108 @@ describe('ToolsCategoryBody inner tool source badges', () => {
     release?.(new Map([['read', 'pkg']]))
     await act(async () => {})
     await flush()
+  })
+})
+
+describe('tools category row count with inner SDK tools', () => {
+  const countText = (m: Mounted): string => text(query(catRow(m, 'tools'), '.lc-br-cat-count'))
+
+  test('ToolsCatCount formats localized base and inner item counts with wrappable chunks only when inner tools exist', async () => {
+    const zh = makeKit('zh').t
+    const m1 = await mount(h(ToolsCatCount, {t: zh, count: 1, innerCount: 45}))
+    assert.equal(text(m1.container), '1 项 (45 项)')
+    assertElementCount(m1.container, '.lc-br-cat-count-part', 2)
+    assert.ok(query(m1.container, '.lc-br-cat-count').className.includes('lc-br-cat-count-multi'))
+    await m1.unmount()
+
+    const m0 = await mount(h(ToolsCatCount, {t: zh, count: 1, innerCount: 0}))
+    assert.equal(text(m0.container), '1 项')
+    assertElementCount(m0.container, '.lc-br-cat-count-part', 0)
+    assert.ok(!query(m0.container, '.lc-br-cat-count').className.includes('lc-br-cat-count-multi'))
+    await m0.unmount()
+
+    const mEn = await mount(h(ToolsCatCount, {t: makeKit('en').t, count: 1, innerCount: 45}))
+    assert.equal(text(mEn.container), '1 Items (45 Items)')
+    await mEn.unmount()
+  })
+
+  test('CSS wraps multi-part count between chunks without splitting or overlapping token badges', () => {
+    const css = readFileSync(new URL('../../../src/client/styles/browser.css', import.meta.url), 'utf8')
+    const baseIdx = css.indexOf('.lc-br-cat-count {')
+    const multiIdx = css.indexOf('.lc-br-cat-count-multi {')
+    assert.ok(baseIdx > 0 && multiIdx > baseIdx, 'multi-part rule follows base nowrap rule so override wins cascade')
+    const sliceRule = (selector: string) => css.slice(css.indexOf(selector), css.indexOf('}', css.indexOf(selector)))
+    assert.ok(sliceRule('.lc-br-cat-count-multi {').includes('white-space: normal') && sliceRule('.lc-br-cat-count-multi {').includes('min-width: 0'))
+    assert.ok(sliceRule('.lc-br-cat-count-part {').includes('white-space: nowrap') && sliceRule('.lc-br-cat-count-part {').includes('inline-block'))
+    assert.ok(sliceRule('.lc-br-count-grp:has(> .lc-br-cat-count-multi) {').includes('min-width: min-content'))
+  })
+
+  test('Browser shows 1 (N) items once inner SDK content is loaded and keeps plain top count otherwise', async () => {
+    const twoTools = [availBlock('read', 'Read file', 'tools.read: (args: {}) => Promise<string>'), availBlock('write', 'Write file', 'tools.write: (args: {}) => Promise<string>')].join('\n\n')
+    const header: HeaderRecord = {seq: 20, time: 20, tools: [{name: 'run_code', tokens: 100}]}
+    const headers: ContextHeaders = {headers: [header]}
+    const systems = [sysNode(10, [{name: 'tools:sdk', state: 'active', contentIndex: 0}], 1)]
+    const baseData = tl({
+      current: {system: 100, tools: 100, user: 0, inject: 0, skill: 0, assistant: 0, tool: 0, total: 200},
+      systems,
+      requests: [req({seq: 20, time: 20, turn: 1, step: 1, system: 100, tools: 100, total: 200})],
+    })
+    const map: Record<number, HeaderEpochContent> = {20: {tools: [{name: 'run_code', schema: {type: 'object'}}]}, 10: {tools: [], systemBlocks: [{text: twoTools}]}}
+    const fetchHeader = (seq: number) => Promise.resolve(map[seq] ?? null)
+
+    const asked: number[] = []
+    const m = await mount(
+      h(
+        Browser,
+        props({
+          data: baseData,
+          headers,
+          fetchHeader: (seq: number) => {
+            asked.push(seq)
+            return fetchHeader(seq)
+          },
+        }),
+      ),
+    )
+    await until(() => countText(m) === '1 Items (2 Items)', 'collapsed tools row shows inner item count without user expanding category')
+    assert.ok(asked.includes(10), 'active tools:sdk block fetched on mount to compute collapsed inner count')
+    assert.ok(!catRow(m, 'tools').className.includes('lc-br-cat-open'), 'tools category remains unopened while count shows')
+    await click(catRow(m, 'tools'))
+    assert.equal(countText(m), '1 Items (2 Items)', 'expanding keeps loaded inner count')
+    await click(catRow(m, 'tools'))
+    assert.equal(countText(m), '1 Items (2 Items)', 'collapsing keeps loaded inner count')
+
+    const deltaBtn = queryAll(m.container, '.lc-br-mode-ctl button')[1]
+    if (deltaBtn.getAttribute('aria-pressed') !== 'true') await click(deltaBtn)
+    await flush()
+    assert.ok(!countText(m).includes('('), 'delta mode keeps plain delta top count without mixing total inner count')
+    await m.unmount()
+
+    const rawMap: Record<number, HeaderEpochContent> = {...map, 10: {tools: [], systemBlocks: [{text: 'unstructured sdk prose'}]}}
+    const mRaw = await mount(h(Browser, props({data: baseData, headers, fetchHeader: (seq: number) => Promise.resolve(rawMap[seq] ?? null)})))
+    await click(catRow(mRaw, 'tools'))
+    await flush()
+    assert.equal(countText(mRaw), '1 Items', 'raw unparsed SDK with zero parsed tools omits parenthetical')
+    await mRaw.unmount()
+
+    const nativeData = tl({
+      current: {system: 100, tools: 200, user: 0, inject: 0, skill: 0, assistant: 0, tool: 0, total: 300},
+      requests: [req({seq: 20, time: 20, turn: 1, step: 1, system: 100, tools: 200, total: 300})],
+    })
+    const nativeHeaders: ContextHeaders = {
+      headers: [
+        {
+          seq: 20,
+          time: 20,
+          tools: [
+            {name: 'read', tokens: 50},
+            {name: 'write', tokens: 60},
+          ],
+        },
+      ],
+    }
+    const mNative = await mount(h(Browser, props({data: nativeData, headers: nativeHeaders, fetchHeader: undefined})))
+    assert.equal(countText(mNative), '2 Items')
+    await mNative.unmount()
   })
 })

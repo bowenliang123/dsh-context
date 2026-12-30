@@ -1,5 +1,5 @@
 import {useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactElement, type ReactNode} from 'react'
-import {ptcSdkActiveOf} from '../../shared/ptcSdk'
+import {parsePtcSdk, ptcSdkActiveOf, ptcSdkSectionText} from '../../shared/ptcSdk'
 import type {Category, HeaderRecord, HeaderTool, RequestRecord, SkillInfo, SurfaceNode, SystemPromptNode} from '../../shared/types'
 import {CATS, CAT_COLOR, partsOf} from '../categories'
 import {dnaBaseLabel, dnaOf, type DnaItem} from '../dna'
@@ -32,7 +32,7 @@ import {rowsBlock} from './browserRowsBlock'
 import {makeSkillDetails} from './browserSkill'
 import {makeSystemText, systemRowsElement} from './browserSystem'
 import {schemaTextOf, RowToolbar, type DetailLabels} from './browserToolCard'
-import {ToolsCategoryBody} from './browserToolsTab'
+import {ToolsCatCount, ToolsCategoryBody} from './browserToolsTab'
 import {assembleCached} from './derivedCache'
 import {makeDetailNote} from './detailNote'
 import {fetchMissNote, useFetchOnMiss} from './fetchOnMiss'
@@ -268,18 +268,25 @@ export function makeContextBrowser(kit: ViewKit, StackedBar: (props: StackedBarP
     const sysOpen = (systemRows.length > 0 || (inc?.removedSystems.length ?? 0) > 0) && (openCat === 'system' || openElem === 'sys' || openSysSeq !== null)
     const toolsOpen = shownView.header !== null && (openCat === 'tools' || toolsElemOpen())
     const sdkActive = useMemo(() => ptcSdkActiveOf(view.systems), [view.systems])
-    const sdkToolsCatOpen = openCat === 'tools' || toolsElemOpen()
     const contentKeys = [
       ...new Set([
         ...(sysOpen ? systemRows.map(sys => sys.seq) : []),
         ...(sysOpen && inc !== null ? view.systems.map(sys => sys.seq) : []),
         ...(sysOpen && inc !== null ? inc.removedSystems.map(sys => sys.seq) : []),
         ...(toolsOpen && headerSeq !== null ? [headerSeq] : []),
-        ...(sdkToolsCatOpen && sdkActive.sdk !== undefined ? [sdkActive.sdk.sysSeq] : []),
       ]),
     ]
     const epoch = useFetchManyOnMiss(contentKeys, fetchHeader, 'dsh-context: header content fetch failed', sessionScope)
     const headerContent = epoch.values
+    const sdkPrefetch = useFetchOnMiss(sdkActive.sdk?.contentIndex !== undefined ? sdkActive.sdk.sysSeq : null, fetchHeader, 'dsh-context: inner SDK count fetch failed', sessionScope)
+    const toolsHeaderContent = useMemo(() => {
+      if (sdkPrefetch.values.size === 0) return headerContent
+      const merged = new Map(headerContent)
+      for (const [seq, value] of sdkPrefetch.values) merged.set(seq, value)
+      return merged
+    }, [headerContent, sdkPrefetch.values])
+    const innerSdkText = useMemo(() => (dna ? undefined : ptcSdkSectionText(toolsHeaderContent, sdkActive.sdk)), [dna, toolsHeaderContent, sdkActive])
+    const innerToolCount = useMemo(() => (innerSdkText === undefined || innerSdkText === '' ? 0 : parsePtcSdk(innerSdkText).length), [innerSdkText])
     const headerNote = fetchMissNote(t, fetchHeader, epoch.state, epoch.retry, 'browser.headerMetaOnly')
 
     const breakdown = req ?? data.current
@@ -631,7 +638,7 @@ export function makeContextBrowser(kit: ViewKit, StackedBar: (props: StackedBarP
           <ToolsCategoryBody
             header={shownView.header}
             headersMissing={headers === null}
-            headerContent={headerContent}
+            headerContent={toolsHeaderContent}
             headerNote={headerNote}
             rich={rich}
             lineLabel={lineLabel}
@@ -950,7 +957,11 @@ export function makeContextBrowser(kit: ViewKit, StackedBar: (props: StackedBarP
                       <i style={{background: c.color}} />
                       <span className="lc-br-cat-label">{catLabel(c.key)}</span>
                       <span className="lc-br-count-grp">
-                        <span className="lc-br-cat-count">{t('browser.items', {n: count})}</span>
+                        {c.key === 'tools' ? (
+                          <ToolsCatCount t={t} count={count} innerCount={inc === null ? innerToolCount : 0} />
+                        ) : (
+                          <span className="lc-br-cat-count">{t('browser.items', {n: count})}</span>
+                        )}
                         {countUp > 0 ? <span className="lc-br-delta lc-br-delta-up">{`+${countUp}`}</span> : null}
                         {countDown > 0 ? <span className="lc-br-delta lc-br-delta-down">{`-${countDown}`}</span> : null}
                       </span>

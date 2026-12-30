@@ -66,6 +66,20 @@ function toolPluginTagOf(plugin: string | undefined, t: Translate): ReactNode {
   )
 }
 
+export function ToolsCatCount(props: {t: Translate; count: number; innerCount: number}): ReactElement {
+  const {t, count, innerCount} = props
+  return (
+    <span className={`lc-br-cat-count${innerCount > 0 ? ' lc-br-cat-count-multi' : ''}`}>
+      {innerCount > 0 ? (
+        <>
+          <span className="lc-br-cat-count-part">{t('browser.items', {n: count})}</span> <span className="lc-br-cat-count-part">{`(${t('browser.items', {n: innerCount})})`}</span>
+        </>
+      ) : (
+        t('browser.items', {n: count})
+      )}
+    </span>
+  )
+}
 function tallyHitsOf(tally: Record<string, number> | undefined, name: string): number {
   const key = name.length > TALLY_KEY_MAX_CHARS ? name.slice(0, TALLY_KEY_MAX_CHARS) : name
   if (tally === undefined || !Object.hasOwn(tally, key)) return 0
