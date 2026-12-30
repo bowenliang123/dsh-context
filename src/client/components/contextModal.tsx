@@ -25,6 +25,7 @@ import {
 import type {ContextSettings} from '../settings'
 import {readSkillCatalog} from '../skills'
 import {makeDeltaFetcher, useTimelineSource} from '../timelineSource'
+import {readToolSources} from '../toolSources'
 import {useFileOpener, usePathPreview} from '../useFileOpener'
 import type {ViewKit} from '../viewkit'
 import {makeContextBrowser} from './browser'
@@ -179,6 +180,7 @@ export function makeContextModal(ctx: ClientCtx, kit: ViewKit, settings: Context
                     session={sessionId !== '' ? sessionId : undefined}
                     workspace={workspace}
                     fetchSkills={readSkillCatalog}
+                    fetchToolSources={readToolSources}
                     previewPath={previewPath}
                     openExternalPath={openExternalPath}
                   />

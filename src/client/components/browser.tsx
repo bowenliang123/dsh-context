@@ -650,6 +650,7 @@ export function makeContextBrowser(kit: ViewKit, StackedBar: (props: StackedBarP
             fetchHeader={fetchHeader}
             sessionScope={sessionScope}
             toolTally={data.toolTally}
+            fetchToolSources={props.fetchToolSources}
           />
         )
       }

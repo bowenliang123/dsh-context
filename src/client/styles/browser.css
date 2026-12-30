@@ -86,7 +86,7 @@
 .lc-br-err-dot { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--dsw-alias-state-error-primary); box-shadow: 0 0 0 2px color-mix(in srgb, var(--dsw-alias-state-error-primary) 10%, transparent); }
 .lc-br-tag { min-width: 0; font-size: 11px; color: var(--dsw-alias-label-secondary); background: var(--dsw-alias-bg-layer-1); border: var(--lc-line-fine, 1px solid var(--dsw-alias-border-l2)); border-radius: 4px; padding: 0 6px; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lc-br-tags { min-width: 0; display: inline-flex; align-items: center; gap: 4px; }
-.lc-br-tool-plugin { font-size: 12px; border-radius: 6px; color: var(--dsw-alias-brand-primary); background: color-mix(in srgb, var(--dsw-alias-brand-primary) 14%, transparent); border-color: transparent; }
+.lc-br-tool-plugin { max-width: min(320px, 62%); font-size: 12px; border-radius: 6px; color: var(--dsw-alias-brand-primary); background: color-mix(in srgb, var(--dsw-alias-brand-primary) 14%, transparent); border-color: transparent; }
 .lc-br-preview { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lc-br-time { flex: none; color: var(--dsw-alias-label-secondary); font-size: 11px; white-space: nowrap; }
 .lc-br-time-pending { text-decoration: underline dotted; text-underline-offset: 2px; }
@@ -229,6 +229,7 @@ pre.lc-sys-text { margin: 0; padding: 0; max-height: none; overflow: visible; wh
 .lc-ptc-tools-bar { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; margin-bottom: 6px; }
 .lc-ptc-tools-bar .lc-gran { margin-left: 0; }
 .lc-ptc-inner-rows { display: flex; flex-direction: column; gap: 2px; }
+@container lc-card (max-width: 460px) { .lc-br-elem-row:has(> .lc-br-tool-plugin) { flex-wrap: wrap; row-gap: 2px; } .lc-br-elem-row:has(> .lc-br-tool-plugin)::after { content: ""; order: 1; flex: 0 0 100%; height: 0; } .lc-br-elem-row:has(> .lc-br-tool-plugin) > .lc-br-tool-plugin { order: 2; max-width: calc(100% - 20px); margin-left: 20px; } }
 .lc-ptc-ts-box { padding: 4px 0 0; }
 .lc-ptc-ret { white-space: pre-wrap; word-break: break-word; font-family: var(--ds-font-family-code, ui-monospace, SFMono-Regular, Menlo, monospace); font-size: 11px; }
 .lc-program-call { border: var(--lc-line-fine, 1px solid var(--dsw-alias-border-l2)); border-radius: 6px; padding: 8px 10px 10px; background: var(--dsw-alias-bg-layer-1); gap: 8px; }

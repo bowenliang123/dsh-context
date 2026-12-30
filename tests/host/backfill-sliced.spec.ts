@@ -5,7 +5,7 @@ import {type SessionEvent} from '@deepseek-ai/dsh-session'
 import {SessionProjectionRegistry} from '@deepseek-ai/dsh-session-projection'
 import z from '@deepseek-ai/schemastery'
 import {describe, test} from 'vitest'
-import {ATTACHMENT_ROUTE, BACKFILL_ROUTE, BALANCE_ROUTE, COMMANDS_ROUTE, DETAIL_ROUTE, FLEET_ROUTE, OVERVIEW_ROUTE, SKILLS_ROUTE} from '../../src/client/apiRoutes'
+import {ATTACHMENT_ROUTE, BACKFILL_ROUTE, BALANCE_ROUTE, COMMANDS_ROUTE, DETAIL_ROUTE, FLEET_ROUTE, OVERVIEW_ROUTE, SKILLS_ROUTE, TOOL_SOURCES_ROUTE} from '../../src/client/apiRoutes'
 import {createContextActivityDefinition} from '../../src/host/activity'
 import {ATTACHMENT_ROUTE as HOST_ATTACHMENT_ROUTE} from '../../src/host/attachment'
 import {nextSliceSize, watchActivityBackfill, type FoldPool, BACKFILL_ROUTE as HOST_BACKFILL_ROUTE} from '../../src/host/backfill'
@@ -22,6 +22,7 @@ import {activityOf} from '../../src/host/overviewDecode'
 import {serviceIdentityOf} from '../../src/host/serviceIdentity'
 import {SKILLS_ROUTE as HOST_SKILLS_ROUTE} from '../../src/host/skills'
 import {createContextTimelineDefinition} from '../../src/host/timeline'
+import {TOOL_SOURCES_ROUTE as HOST_TOOL_SOURCES_ROUTE} from '../../src/host/toolSourcesRoute'
 import {arm, captureLogs, connectionOf, fakeState, trigger, until, type RouteBox} from './helpers/backfill'
 import {NO_RUN} from './helpers/ctx'
 import {userMessage} from './helpers/events'
@@ -769,6 +770,7 @@ describe('apiRoutes', () => {
         [HOST_BACKFILL_ROUTE, BACKFILL_ROUTE],
         [HOST_ATTACHMENT_ROUTE, ATTACHMENT_ROUTE],
         [HOST_OVERVIEW_ROUTE, OVERVIEW_ROUTE],
+        [HOST_TOOL_SOURCES_ROUTE, TOOL_SOURCES_ROUTE],
       ])
         assert.equal(client, host.slice(1), `${host} and ${client} lost their pairing`)
     })

@@ -606,6 +606,8 @@ export interface ContextEventRecord {
 
 export const UNKNOWN_TOOL_SOURCE = '<unknown-plugin>'
 
+export const TOOL_SOURCES_BATCH_MAX = 512
+
 export interface HeaderTool {
   name: string
   tokens: number

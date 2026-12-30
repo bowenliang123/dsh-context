@@ -580,3 +580,118 @@ describe('Browser tools tab end-to-end PTC integration', () => {
     await m.unmount()
   })
 })
+
+describe('ToolsCategoryBody inner tool source badges', () => {
+  const sourceSdkText = [
+    availBlock('read', 'Read file description', 'tools.read: (args: { file_path: string }) => Promise<string>'),
+    availBlock('mcp__srv__t', 'MCP tool description', 'tools["mcp__srv__t"]: (args: {}) => Promise<string>'),
+    availBlock('custom_unknown', 'Unknown source tool', 'tools.custom_unknown: (args: {}) => Promise<string>'),
+    availBlock('no_source_tool', 'No source tool', 'tools.no_source_tool: (args: {}) => Promise<string>'),
+  ].join('\n\n')
+
+  const innerHeader: HeaderRecord = {seq: 20, time: 20, tools: [{name: 'run_code', tokens: 100}]}
+
+  test('inner rows show plugin badges like top-level rows and filter by source', async () => {
+    const {sdkActive, headerContent} = sdkSetup(sourceSdkText)
+    const requested: string[][] = []
+    const fetchToolSources = (names: readonly string[]): Promise<ReadonlyMap<string, string> | null> => {
+      requested.push([...names])
+      return Promise.resolve(
+        new Map([
+          ['read', '@deepseek-ai/dsh-tool-fs'],
+          ['mcp__srv__t', 'mcp:srv'],
+          ['custom_unknown', UNKNOWN_TOOL_SOURCE],
+        ]),
+      )
+    }
+    const m = await mountDirect({header: innerHeader, sdkActive, headerContent, fetchToolSources})
+    await until(() => queryAll(m.container, '.lc-ptc-inner-rows .lc-br-tool-plugin').length === 3, 'inner plugin badges render once sources resolve')
+    assert.equal(requested.length, 1)
+    assert.equal(requested[0].length, 4)
+
+    const readBadge = query(rowByName(m.container, 'read'), '.lc-br-tool-plugin')
+    assert.equal(text(readBadge), '@deepseek-ai/dsh-tool-fs')
+    assert.equal(readBadge.getAttribute('title'), `@deepseek-ai/dsh-tool-fs · ${DICT_EN['tool.plugin']}`)
+    const rowBtn = query(rowByName(m.container, 'read'), '.lc-br-elem-row')
+    const kids = [...rowBtn.children]
+    assert.ok(kids.findIndex(el => el.classList.contains('lc-br-tool-plugin')) < kids.findIndex(el => el.classList.contains('lc-br-hits')), 'badge sits before hit count like top-level rows')
+
+    assert.equal(text(query(rowByName(m.container, 'mcp__srv__t'), '.lc-br-tool-plugin')), 'mcp:srv')
+    const unknownBadge = query(rowByName(m.container, 'custom_unknown'), '.lc-br-tool-plugin')
+    assert.equal(text(unknownBadge), DICT_EN['tool.unknown'])
+    assert.equal(unknownBadge.getAttribute('title'), DICT_EN['tool.unknownTitle'])
+    assertElementCount(rowByName(m.container, 'no_source_tool'), '.lc-br-tool-plugin', 0)
+
+    const searchInput = m.container.querySelector<HTMLInputElement>('.lc-br-toolctl input')!
+    await typeText(searchInput, 'dsh-tool-fs')
+    assert.deepEqual(
+      queryAll(m.container, '.lc-ptc-inner-rows > .lc-br-elem').map(c => text(query(c, '.lc-br-preview'))),
+      ['read'],
+    )
+    await typeText(searchInput, 'mcp:srv')
+    assert.deepEqual(
+      queryAll(m.container, '.lc-ptc-inner-rows > .lc-br-elem').map(c => text(query(c, '.lc-br-preview'))),
+      ['mcp__srv__t'],
+    )
+    await m.unmount()
+  })
+
+  test('Browser forwards fetchToolSources to the inner panel', async () => {
+    const sysNodes = [sysNode(10, [{name: 'tools:sdk', state: 'active', contentIndex: 0}], 1)]
+    const headers: ContextHeaders = {headers: [{seq: 20, time: 20, tools: [{name: 'run_code', tokens: 100}]}]}
+    const map: Record<number, HeaderEpochContent> = {20: {tools: [{name: 'run_code', schema: {type: 'object'}}]}, 10: {tools: [], systemBlocks: [{text: sourceSdkText}]}}
+    const data = tl({
+      current: {system: 100, tools: 100, user: 0, inject: 0, skill: 0, assistant: 0, tool: 0, total: 200},
+      systems: sysNodes,
+      requests: [req({seq: 20, time: 20, turn: 1, step: 1, system: 100, tools: 100, total: 200})],
+    })
+    const m = await mount(
+      h(
+        Browser,
+        props({
+          data,
+          headers,
+          fetchHeader: (seq: number) => Promise.resolve(map[seq] ?? null),
+          fetchToolSources: names => Promise.resolve(new Map(names.filter(n => n === 'read').map(n => [n, '@deepseek-ai/dsh-tool-fs']))),
+        }),
+      ),
+    )
+    await click(catRow(m, 'tools'))
+    await until(() => queryAll(m.container, '.lc-ptc-inner-rows .lc-br-tool-plugin').length === 1, 'Browser inner row renders forwarded source badge')
+    assert.equal(text(query(rowByName(m.container, 'read'), '.lc-br-tool-plugin')), '@deepseek-ai/dsh-tool-fs')
+    await m.unmount()
+  })
+
+  test('missing fetcher, raw SDK without parsed tools, and post-unmount resolution never leave stale badges', async () => {
+    const {sdkActive, headerContent} = sdkSetup(sourceSdkText)
+    const mNoFetcher = await mountDirect({header: innerHeader, sdkActive, headerContent, fetchToolSources: undefined})
+    await until(() => queryAll(mNoFetcher.container, '.lc-ptc-inner-rows > .lc-br-elem').length === 4, 'inner rows render without a source fetcher')
+    assertElementCount(mNoFetcher.container, '.lc-ptc-inner-rows .lc-br-tool-plugin', 0)
+    await mNoFetcher.unmount()
+
+    const rawSetup = sdkSetup('raw sdk prose without declarations')
+    let rawCalls = 0
+    const mRaw = await mountDirect({
+      header: innerHeader,
+      sdkActive: rawSetup.sdkActive,
+      headerContent: rawSetup.headerContent,
+      fetchToolSources: () => {
+        rawCalls++
+        return Promise.resolve(new Map([['read', 'pkg']]))
+      },
+    })
+    assert.ok(text(mRaw.container).includes('raw sdk prose without declarations'), text(mRaw.container))
+    assert.equal(rawCalls, 0, 'unparseable raw SDK skips source fetch')
+    await mRaw.unmount()
+
+    let release: ((value: ReadonlyMap<string, string>) => void) | undefined
+    const pending = new Promise<ReadonlyMap<string, string>>(resolve => {
+      release = resolve
+    })
+    const mUnmount = await mountDirect({header: innerHeader, sdkActive, headerContent, fetchToolSources: () => pending})
+    await mUnmount.unmount()
+    release?.(new Map([['read', 'pkg']]))
+    await act(async () => {})
+    await flush()
+  })
+})

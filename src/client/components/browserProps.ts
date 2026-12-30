@@ -4,6 +4,8 @@ import type {AttachmentOpener, ContentFetcher, ConversationNodeLike, HeaderFetch
 import type {DeltaFetcher, DetailState} from '../timelineSource'
 import type {CatFocus} from './browserHelpers'
 
+export type ToolSourcesFetcher = (names: readonly string[]) => Promise<ReadonlyMap<string, string> | null>
+
 export interface ContextBrowserProps {
   locale?: string
   data: ContextTimeline
@@ -33,6 +35,7 @@ export interface ContextBrowserProps {
   session?: string
   workspace?: string
   fetchSkills?: (cwd: string | undefined, sessionId: string | undefined) => Promise<ReadonlyMap<string, SkillInfo> | null>
+  fetchToolSources?: ToolSourcesFetcher
   previewPath?: (path: string) => boolean
   openExternalPath?: (path: string) => void
 }

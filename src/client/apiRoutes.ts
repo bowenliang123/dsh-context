@@ -20,6 +20,8 @@ export const FLEET_SERIES_ROUTE = 'api/dsh-context/fleet-series'
 
 export const SKILLS_ROUTE = 'api/dsh-context/skills'
 
+export const TOOL_SOURCES_ROUTE = 'api/dsh-context/tools'
+
 export const BACKFILL_ROUTE = 'api/dsh-context/backfill'
 
 export const ATTACHMENT_ROUTE = 'api/dsh-context/attachment'

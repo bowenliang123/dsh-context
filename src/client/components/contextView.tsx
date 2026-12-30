@@ -34,6 +34,7 @@ import {readSkillCatalog} from '../skills'
 import {tallyEntriesOf} from '../tallySort'
 import {metricOfChoice, type TimelineMetric} from '../timelineMetric'
 import {makeDeltaFetcher} from '../timelineSource'
+import {readToolSources} from '../toolSources'
 import {useFileOpener, useFilePreview, usePathPreview} from '../useFileOpener'
 import {openFleetView, subscribeContextFocus, takeContextFocusRequest, useFleetMemberFocus, type ContextFocusRequest} from '../viewFocus'
 import type {ViewKit} from '../viewkit'
@@ -792,6 +793,7 @@ export function makeContextView(ctx: ClientCtx, kit: ViewKit, settings: ContextS
         session={sessionKey}
         workspace={workspace}
         fetchSkills={readSkillCatalog}
+        fetchToolSources={readToolSources}
         previewPath={previewPath}
         openExternalPath={fileOpener}
       />

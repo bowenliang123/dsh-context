@@ -369,6 +369,48 @@ describe('index', () => {
       assert.equal(liveTools.find(t => t.name === 'bash')?.plugin, '@deepseek-ai/dsh-tool-bash', 'static backbone still applies')
     })
 
+    test('the tools route resolves inner tool sources with the shared attribution', async () => {
+      const ctx = new Context()
+      const routes = new Map<string, {fetch?: (request: Request) => Promise<Response>}>()
+      ctx.provide('connection', {
+        fetch: {
+          register(route: {path: string; fetch?: (request: Request) => Promise<Response>}) {
+            routes.set(route.path, route)
+            return () => {
+              routes.delete(route.path)
+            }
+          },
+        },
+      })
+      await ctx.plugin(SessionStore)
+      await ctx.plugin(SessionProjectionRegistry)
+      await ctx.plugin(plugin, noConfig)
+      ctx.provide('tools', {
+        register() {
+          return () => {}
+        },
+      })
+      await ctx.plugin({
+        name: 'my-inner-tools',
+        apply(agentCtx) {
+          ;(agentCtx as unknown as {tools: {register(definition: unknown): () => void}}).tools.register({name: 'inner_custom_tool'})
+        },
+      })
+      const route = await until(() => routes.get('/api/dsh-context/tools'), 'tools route mounted')
+      const response = await route.fetch!(
+        new Request('http://dsh.test/api/dsh-context/tools', {
+          method: 'POST',
+          headers: {'content-type': 'application/json'},
+          body: JSON.stringify({names: ['read', 'mcp__github__get_issue', 'inner_custom_tool', 'absent_inner']}),
+        }),
+      )
+      const body = (await response.json()) as {ok: boolean; value: {sources: Record<string, string>}}
+      assert.equal(body.ok, true)
+      assert.deepEqual(body.value.sources, {read: '@deepseek-ai/dsh-tool-fs', mcp__github__get_issue: 'mcp:github', inner_custom_tool: 'my-inner-tools'})
+      await ctx.fiber.dispose()
+      assert.equal(routes.has('/api/dsh-context/tools'), false, 'plugin disposal unregisters the tools route')
+    })
+
     test('disposing the plugin fiber removes every projection key from later snapshots', async () => {
       const {ctx, fiber} = await boot()
       const session = ctx.sessions.create()

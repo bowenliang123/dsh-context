@@ -1,9 +1,10 @@
-import {useId, useMemo, useState, type ReactElement, type ReactNode} from 'react'
+import {useEffect, useId, useMemo, useState, type ReactElement, type ReactNode} from 'react'
 import {parsePtcSdk, ptcSdkBlockText, ptcSdkSectionText, ptcSdkToolsModelOf, toolGuidanceSectionName, type PtcSdkActive, type PtcSdkSectionRef, type PtcSdkTool} from '../../shared/ptcSdk'
 import {UNKNOWN_TOOL_SOURCE, type HeaderEpochContent, type HeaderRecord, type HeaderTool} from '../../shared/types'
 import {fmt} from '../format'
 import type {Translate} from '../i18n'
 import type {DefaultToolSort} from '../settings'
+import type {ToolSourcesFetcher} from './browserProps'
 import type {CatToolsModel} from './browserRows'
 import {rowsBlock} from './browserRowsBlock'
 import {RowToolbar, TextSection, ToolSchema} from './browserToolCard'
@@ -50,10 +51,20 @@ export interface ToolsCategoryBodyProps {
   fetchHeader: HeaderFetcher
   sessionScope: string | undefined
   toolTally?: Record<string, number>
+  fetchToolSources?: ToolSourcesFetcher
 }
 
 const NO_TOOL_ROWS: ReadonlyMap<string, {name: string; description?: string; schema?: unknown}> = new Map()
 const TALLY_KEY_MAX_CHARS = 120
+
+function toolPluginTagOf(plugin: string | undefined, t: Translate): ReactNode {
+  if (plugin === undefined) return null
+  return (
+    <span className="lc-br-tag lc-br-tool-plugin" title={plugin === UNKNOWN_TOOL_SOURCE ? t('tool.unknownTitle') : `${plugin} · ${t('tool.plugin')}`}>
+      {plugin === UNKNOWN_TOOL_SOURCE ? t('tool.unknown') : plugin}
+    </span>
+  )
+}
 
 function tallyHitsOf(tally: Record<string, number> | undefined, name: string): number {
   const key = name.length > TALLY_KEY_MAX_CHARS ? name.slice(0, TALLY_KEY_MAX_CHARS) : name
@@ -113,6 +124,7 @@ function PtcSdkToolCard(props: PtcSdkToolCardProps) {
         <span className="lc-br-preview" title={tool.binding}>
           {tool.name}
         </span>
+        {toolPluginTagOf(tool.plugin, t)}
         <span className="lc-br-hits" title={t('tool.innerHitsTip')}>{`×${fmt(hits)}`}</span>
         <span className="lc-br-tokens" title={t('tool.innerRowTokenTip')}>{`≈${fmt(tool.tokens)}`}</span>
       </button>
@@ -204,13 +216,39 @@ interface InnerSdkPanelProps {
   toolSections: ReadonlyMap<string, PtcSdkSectionRef>
   fetchHeader: HeaderFetcher
   sessionScope: string | undefined
+  fetchToolSources?: ToolSourcesFetcher
 }
 
 function InnerSdkPanel(props: InnerSdkPanelProps): ReactElement {
-  const {sdkText, sdkTools, headerNote, toolTally, initialSort, rich, lineLabel, labels, t, toolSections, fetchHeader, sessionScope} = props
+  const {sdkText, sdkTools, headerNote, toolTally, initialSort, rich, lineLabel, labels, t, toolSections, fetchHeader, sessionScope, fetchToolSources} = props
   const [innerQuery, setInnerQuery] = useState('')
   const [innerSort, setInnerSort] = useState<DefaultToolSort>(() => initialSort)
-  const innerModel = useMemo(() => ptcSdkToolsModelOf(sdkTools, innerQuery, innerSort, name => tallyHitsOf(toolTally, name)), [innerQuery, innerSort, sdkTools, toolTally])
+  const [sources, setSources] = useState<ReadonlyMap<string, string> | null>(null)
+  useEffect(() => {
+    if (fetchToolSources === undefined || sdkTools.length === 0) {
+      setSources(null)
+      return
+    }
+    let alive = true
+    setSources(null)
+    void fetchToolSources(sdkTools.map(tool => tool.name)).then(next => {
+      if (alive) setSources(next)
+    })
+    return () => {
+      alive = false
+    }
+  }, [fetchToolSources, sdkTools])
+  const sourcedTools = useMemo(
+    () =>
+      sources === null
+        ? sdkTools
+        : sdkTools.map(tool => {
+            const plugin = sources.get(tool.name)
+            return plugin === undefined ? tool : {...tool, plugin}
+          }),
+    [sdkTools, sources],
+  )
+  const innerModel = useMemo(() => ptcSdkToolsModelOf(sourcedTools, innerQuery, innerSort, name => tallyHitsOf(toolTally, name)), [innerQuery, innerSort, sourcedTools, toolTally])
   if (sdkText === undefined) return <div className="lc-br-note">{headerNote}</div>
   if (sdkTools.length === 0) return <TextSection label={t('tool.innerRawSdk')} text={sdkText} rich={rich} lines={lineLabel} />
   return (
@@ -265,6 +303,7 @@ export function ToolsCategoryBody(props: ToolsCategoryBodyProps): ReactElement {
     sdkActive,
     fetchHeader,
     sessionScope,
+    fetchToolSources,
   } = props
   const sdkText = useMemo(() => ptcSdkSectionText(headerContent, sdkActive.sdk), [headerContent, sdkActive])
   const sdkTools = useMemo(() => (sdkText === undefined || sdkText === '' ? [] : parsePtcSdk(sdkText)), [sdkText])
@@ -317,6 +356,7 @@ export function ToolsCategoryBody(props: ToolsCategoryBodyProps): ReactElement {
       toolSections={sdkActive.toolSections}
       fetchHeader={fetchHeader}
       sessionScope={sessionScope}
+      fetchToolSources={fetchToolSources}
     />
   )
 
@@ -359,11 +399,7 @@ export function ToolsCategoryBody(props: ToolsCategoryBodyProps): ReactElement {
             const tool = model.shown[index]
             const trailing = (
               <>
-                {tool.plugin !== undefined ? (
-                  <span className="lc-br-tag lc-br-tool-plugin" title={tool.plugin === UNKNOWN_TOOL_SOURCE ? t('tool.unknownTitle') : t('tool.plugin')}>
-                    {tool.plugin === UNKNOWN_TOOL_SOURCE ? t('tool.unknown') : tool.plugin}
-                  </span>
-                ) : null}
+                {toolPluginTagOf(tool.plugin, t)}
                 <span className="lc-br-hits" title={t('tool.hitsTip')}>{`×${fmt(toolHitsOf(tool))}`}</span>
               </>
             )

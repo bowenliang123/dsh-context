@@ -410,4 +410,20 @@ describe('ptcSdkToolsModelOf', () => {
       {shown: [], shownTokens: 0},
     )
   })
+
+  test('filters by plugin source and tolerates entries without a plugin', () => {
+    const sourced: PtcSdkTool[] = [{...tools[0], plugin: '@deepseek-ai/dsh-tool-fs'}, tools[1], {...tools[2], plugin: 'mcp:fs'}]
+    assert.deepEqual(
+      ptcSdkToolsModelOf(sourced, ' DSH-TOOL-FS ', 'name', () => 0).shown.map(t => t.name),
+      ['beta'],
+    )
+    assert.deepEqual(
+      ptcSdkToolsModelOf(sourced, 'mcp:fs', 'name', () => 0).shown.map(t => t.name),
+      ['gamma'],
+    )
+    assert.deepEqual(
+      ptcSdkToolsModelOf(sourced, 'fs', 'name', () => 0).shown.map(t => t.name),
+      ['beta', 'gamma'],
+    )
+  })
 })

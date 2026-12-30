@@ -11,6 +11,7 @@ export interface PtcParamRow {
 export interface PtcSdkTool {
   name: string
   binding: string
+  plugin?: string
   description?: string
   params: PtcParamRow[] | null
   signature: string
@@ -373,7 +374,13 @@ export function ptcSdkToolsModelOf(tools: readonly PtcSdkTool[], query: string, 
     .filter(row => {
       if (q === '') return true
       const tool = row.tool
-      return tool.name.toLowerCase().includes(q) || tool.binding.toLowerCase().includes(q) || (tool.description ?? '').toLowerCase().includes(q) || tool.signature.toLowerCase().includes(q)
+      return (
+        tool.name.toLowerCase().includes(q) ||
+        tool.binding.toLowerCase().includes(q) ||
+        (tool.plugin ?? '').toLowerCase().includes(q) ||
+        (tool.description ?? '').toLowerCase().includes(q) ||
+        tool.signature.toLowerCase().includes(q)
+      )
     })
   rows.sort((a, b) => {
     if (sort === 'count') return b.hits - a.hits || a.tool.name.localeCompare(b.tool.name)

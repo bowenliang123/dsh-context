@@ -32,6 +32,7 @@ import {watchSkillCatalog} from './skills'
 import {watchSnapshotRoute} from './snapshotRoute'
 import {watchStepIdentity} from './stepIdentity'
 import {createContextTimelineDefinition} from './timeline'
+import {watchToolSourcesRoute} from './toolSourcesRoute'
 import {detectHarnessVersion} from './version'
 import {watchVersionChannel} from './versionRoute'
 import {watchDetailPresence} from './watchRoute'
@@ -67,6 +68,7 @@ export function apply(ctx: Context, config: Config): void {
     return
   }
   const attribution = createToolAttribution(ctx, harnessVersion)
+  watchToolSourcesRoute(ctx, attribution)
   watchStepIdentity(ctx)
   const gate = createDetailGate(ctx)
   const bounds = resolveBounds(config)
