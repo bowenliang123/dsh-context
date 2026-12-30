@@ -298,6 +298,7 @@ interface SubCall {
   argsRaw: string
   seq: number
   meta?: unknown
+  error?: unknown
   resultText?: string
   time?: number
   err: boolean
@@ -318,6 +319,7 @@ function subCallOf(block: unknown): SubCall | null {
     argsRaw: call.argsRaw,
     seq: b.seq,
     ...(b.meta !== undefined ? {meta: b.meta} : {}),
+    ...(b.error !== undefined ? {error: b.error} : {}),
     ...(call.name === 'apply_patch' ? {resultText: resultTextOf(b) ?? undefined} : {}),
     ...(typeof b.time === 'number' ? {time: b.time} : {}),
     ...(b.isError === true ? {err: true} : {err: false}),
@@ -345,6 +347,7 @@ function foldSubCalls(blocks: readonly unknown[], parent: SurfaceNode, program: 
           tool: sub.name,
           argsRaw: sub.argsRaw,
           meta: sub.meta,
+          error: sub.error,
           resultText: sub.resultText,
           err: sub.err,
           ...(sub.time !== undefined ? {time: sub.time} : {}),
@@ -373,6 +376,7 @@ export function activityOf(nodes: SurfaceNode[], convOf: (seq: number) => Conver
           tool,
           argsRaw: conv?.call?.argsRaw,
           meta: conv?.meta,
+          error: conv?.error,
           resultText: tool === 'apply_patch' ? (resultTextOf(conv) ?? undefined) : undefined,
           err: n.err === true || conv?.isError === true,
           ...(n.time !== undefined ? {time: n.time} : {}),

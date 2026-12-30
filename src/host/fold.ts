@@ -529,6 +529,7 @@ function applyTimelineEvent(state: TimelineState, event: TimelineEvent, bounds: 
                 tool: toolName,
                 argsRaw: opBearingTool(toolName) ? argsRawOf(data?.arguments) : undefined,
                 meta: data?.meta,
+                error: data?.error,
                 err: data?.isError === true,
                 resultText: toolName === 'apply_patch' ? resultTextsOf(data?.content).join('\n') : undefined,
               })
@@ -757,6 +758,7 @@ function applyTimelineEvent(state: TimelineState, event: TimelineEvent, bounds: 
               tool: pendingEntry.name,
               argsRaw: pendingEntry.argsRaw,
               meta: data?.meta,
+              error: data?.error,
               err: toolMsg?.isError === true,
               resultText: pendingEntry.name === 'apply_patch' ? resultTextsOf(toolMsg?.content).join('\n') : undefined,
             })

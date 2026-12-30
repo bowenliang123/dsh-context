@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import {describe, test} from 'vitest'
+import {activityOfOps} from '../../src/client/fileActivity'
 import {resolveBounds, type FoldBounds} from '../../src/host/config'
 import {type TimelineEvent, buildTimelineDetail, applyTimeline, type TimelineState} from '../../src/host/fold'
 import {type CommandStateRecord, createTimelineState} from '../../src/host/foldState'
@@ -868,6 +869,61 @@ describe('fold-ops', () => {
         ptc.fileOps.map(o => [o.path, o.parent, o.program]),
         [['keep.ts', 3, 'stopped batch']],
       )
+    })
+
+    test('a preflight-refused apply_patch books zero deltas and err marks in host fold for native and PTC calls', () => {
+      const bad = ['*** Begin Patch', '*** Add File: new.txt', '+a', '+b', '*** Update File: old.txt', '@@', '-missing', '+new', '*** End Patch'].join('\n')
+      const good = bad.replace('-missing', '-old')
+      const rejectText = 'Error: Patch rejected before any change (1 problems):\n- operation 2 (update /ws/old.txt, patch line 5): mismatch'
+      const expected = [
+        ['new.txt', 0, 0, true],
+        ['old.txt', 0, 0, true],
+        ['new.txt', 2, 0, false],
+        ['old.txt', 1, 1, false],
+      ]
+      const native = driveTimeline([
+        toolCall(1, {callId: 'p1', name: 'apply_patch', arguments: JSON.stringify({input: bad})}),
+        toolResult(2, {callId: 'p1', content: [{type: 'text', text: rejectText}], error: true, errorCode: 'FS_PATCH_MISMATCH'}),
+        toolCall(3, {callId: 'p2', name: 'apply_patch', arguments: JSON.stringify({input: good})}),
+        toolResult(4, {callId: 'p2', content: [{type: 'text', text: 'Success. Updated the following files:\nA /ws/new.txt\nM /ws/old.txt'}], meta: {diffs: [], stopped: false}}),
+      ]).state
+      assert.deepEqual(
+        native.fileOps.map(o => [o.path, o.added, o.removed, o.err]),
+        expected,
+      )
+
+      const ptc = driveTimeline([
+        toolCall(1, {callId: 'rc1', name: 'run_code', arguments: '{"description":"patch batch"}'}),
+        codeDispatch(2, {rootCallId: 'rc1', name: 'apply_patch', arguments: {input: bad}, isError: true, content: [{type: 'text', text: rejectText}], errorCode: 'FS_PATCH_MISMATCH'}),
+        codeDispatch(3, {
+          rootCallId: 'rc1',
+          subCallId: 'rc1:code:1',
+          name: 'apply_patch',
+          arguments: {input: good},
+          content: [{type: 'text', text: 'Success. Updated the following files:\nA /ws/new.txt\nM /ws/old.txt'}],
+          meta: {diffs: [], stopped: false},
+        }),
+        toolResult(4, {callId: 'rc1', content: [{type: 'text', text: 'ok'}]}),
+      ]).state
+      assert.deepEqual(
+        ptc.fileOps.map(o => [o.path, o.added, o.removed, o.err]),
+        expected,
+      )
+
+      const codeOnly = "Error: Invalid patch at line 5: Expected '*** End Patch'"
+      const nativeSyntax = driveTimeline([
+        toolCall(1, {callId: 's1', name: 'apply_patch', arguments: JSON.stringify({input: bad})}),
+        toolResult(2, {callId: 's1', content: [{type: 'text', text: codeOnly}], error: true, errorCode: 'PATCH_SYNTAX'}),
+      ]).state
+      assert.deepEqual(
+        nativeSyntax.fileOps.map(o => [o.added, o.removed, o.err]),
+        [
+          [0, 0, true],
+          [0, 0, true],
+        ],
+      )
+      const nativeActivity = activityOfOps(native.fileOps, native.surface, null)
+      assert.deepEqual([nativeActivity.totals.added, nativeActivity.totals.removed], [3, 1])
     })
   })
 

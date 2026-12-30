@@ -42,11 +42,12 @@ export function stepEnd(seq: number, opts: {time?: number} = {}): TimelineEvent 
   return {type: 'step/end', seq, time: at(opts.time)}
 }
 
-export function toolResult(seq: number, opts: {callId: string; content: ContentBlock[]; error?: boolean; meta?: unknown; time?: number}): TimelineEvent {
+export function toolResult(seq: number, opts: {callId: string; content: ContentBlock[]; error?: boolean; meta?: unknown; errorCode?: string; time?: number}): TimelineEvent {
   const message: Record<string, unknown> = {role: 'tool', toolCallId: opts.callId, source: {kind: 'tool', callId: opts.callId}, content: opts.content}
   if (opts.error === true) message.isError = true
   const data: Record<string, unknown> = {message}
   if (opts.meta !== undefined) data.meta = opts.meta
+  if (opts.errorCode !== undefined) data.error = {name: 'Error', code: opts.errorCode}
   return {type: 'tool/result', seq, time: at(opts.time), data, surfaceOp: 'append'}
 }
 
@@ -143,7 +144,18 @@ export function jobSettled(seq: number, opts: {jobId?: unknown; callId?: unknown
 
 export function codeDispatch(
   seq: number,
-  opts: {rootCallId?: unknown; parentCallId?: unknown; subCallId?: unknown; name?: unknown; arguments?: unknown; isError?: unknown; content?: unknown; meta?: unknown; time?: number},
+  opts: {
+    rootCallId?: unknown
+    parentCallId?: unknown
+    subCallId?: unknown
+    name?: unknown
+    arguments?: unknown
+    isError?: unknown
+    content?: unknown
+    meta?: unknown
+    errorCode?: string
+    time?: number
+  },
 ): TimelineEvent {
   const data: Record<string, unknown> = {
     rootCallId: opts.rootCallId,
@@ -155,6 +167,7 @@ export function codeDispatch(
     content: opts.content ?? [],
   }
   if (opts.meta !== undefined) data.meta = opts.meta
+  if (opts.errorCode !== undefined) data.error = {name: 'Error', code: opts.errorCode}
   return {type: 'tool/ptc-dispatch', seq, time: at(opts.time), data}
 }
 

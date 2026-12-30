@@ -120,9 +120,17 @@ dsh paths and symbols exist at every supported RC in range). Seams asserted in `
 - **`apply_patch` parser mirror.** `apply_patch` ships from `0.2.2-rc.1`; `dsh-fs-patch` is absent pre-`0.2.2` and excluded by `scripts/build.ts` allowlists, so
   `fileOps.ts` mirrors `parsePatch` locally. Grammar and `renderPatch`/`patchPresentationMeta` shapes are unchanged across the pinned `0.2.2-rc.1`–`0.4.0-rc.1` set;
   `meta.diffs` omits `before: null` creations and fresh move destinations and is not a complete file source.
+  Syntax and preflight refusals throw before disk writes; first-operation zero-change refusals also throw (`isError: true`, no `meta`, `PATCH_SYNTAX`/
+  `PATCH_SYMLINK_SOURCE` or `FS_*` code in `error.code`), whereas partial commits return `isError: false` with `meta.stopped: true`. Cancellation results
+  (`ABORTED`) and post-execute hook blocks drop `meta` and replace content and can follow real disk writes; non-default tiny `headChars` pruning can hide
+  the refusal header from `FS_*`-coded refusals.
   - dsh `0.2.2-rc.1+`: `packages/fs/fs-patch/src/parse.ts` (`parsePatch`)
   - dsh `0.2.2-rc.1+`: `packages/fs/tool-fs/src/apply-patch-output.ts` (`renderPatch`)
   - dsh `0.2.2-rc.1+`: `packages/fs/tool-fs/src/apply-patch-output.ts` (`patchPresentationMeta`)
+  - dsh `0.2.2-rc.1+`: `packages/fs/tool-fs/src/apply-patch-output.ts` (`patchToolValue`)
+  - dsh `0.2.2-rc.1+`: `packages/fs/tool-fs/src/apply-patch-output.ts` (`refusalError`)
+  - dsh `0.2.2-rc.1+`: `packages/fs/tool-fs/src/patch/execute.ts` (`commitPatch`)
+  - dsh `0.2.2-rc.1+`: `packages/core/session/src/types.ts` (`SessionEventMap`)
 - **PTC inner `meta` availability.** Nested `tool/ptc-dispatch` events and client sub-call blocks omit `meta` on `0.2.0-rc.2`, so inner `grep`/`glob` per-file rows
   and exact `read` windows fall back to arguments there by shape.
   - dsh `0.2.0-rc.2`: `packages/core/tools/src/ptc.ts` (`createRunCodeTool`)

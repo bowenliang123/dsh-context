@@ -901,6 +901,83 @@ describe('fileOps', () => {
         ],
       )
     })
+
+    test('apply_patch zeroes pre-write refusal deltas, keeps red dots, and still counts the successful retry', () => {
+      const rejected = patchOf('*** Add File: new.txt', '+a', '+b', '*** Update File: old.txt', '@@', '-missing', '+new')
+      const retried = rejected.replace('-missing', '-old')
+      const refusalText = 'Error: Patch rejected before any change (1 problems):\n- operation 2 (update /ws/old.txt, patch line 5): mismatch'
+      const first = opsOfCall({seq: 1, tool: 'apply_patch', argsRaw: JSON.stringify({input: rejected}), err: true, error: {code: 'FS_PATCH_MISMATCH'}, resultText: refusalText})
+      assert.deepEqual(
+        first.map(o => [o.path, o.added, o.removed, o.err]),
+        [
+          ['new.txt', 0, 0, true],
+          ['old.txt', 0, 0, true],
+        ],
+      )
+      const second = opsOfCall({seq: 2, tool: 'apply_patch', argsRaw: JSON.stringify({input: retried}), meta: {stopped: false}, resultText: 'Success.'})
+      assert.deepEqual(
+        second.map(o => [o.added, o.removed, o.err]),
+        [
+          [2, 0, false],
+          [1, 1, false],
+        ],
+      )
+      const texts = ['Error: Patch rejected before any change (2 problems):\n- operation 1 (add a): denied', `Error: Patch rejected before any change (80 problems):\n${'x'.repeat(80)}`]
+      for (const text of texts) {
+        const ops = opsOfCall({seq: 3, tool: 'apply_patch', argsRaw: JSON.stringify({input: rejected}), err: true, resultText: text})
+        assert.deepEqual(
+          ops.map(o => [o.added, o.removed, o.err]),
+          [
+            [0, 0, true],
+            [0, 0, true],
+          ],
+        )
+      }
+    })
+
+    test('apply_patch zeroes syntax and symlink refusal codes without result text, and stopped commits still win', () => {
+      const input = patchOf('*** Add File: link.txt', '+x')
+      for (const code of ['PATCH_SYNTAX', 'PATCH_SYMLINK_SOURCE']) {
+        for (const resultText of [undefined, 'Error: Invalid patch at line 1: bad']) {
+          const ops = opsOfCall({seq: 4, tool: 'apply_patch', argsRaw: JSON.stringify({input}), err: true, error: {code}, resultText})
+          assert.deepEqual(
+            ops.map(o => [o.path, o.added, o.removed, o.err]),
+            [['link.txt', 0, 0, true]],
+          )
+        }
+      }
+      const stopped = opsOfCall({
+        seq: 5,
+        tool: 'apply_patch',
+        argsRaw: JSON.stringify({input}),
+        err: true,
+        meta: {stopped: true},
+        error: {code: 'PATCH_SYNTAX'},
+        resultText: 'Patch stopped after 1 of 1 operations.\nCompleted:\nA /w/link.txt',
+      })
+      assert.deepEqual(
+        stopped.map(o => [o.path, o.added, o.err]),
+        [['link.txt', 1, true]],
+      )
+    })
+
+    test('apply_patch keeps deltas on aborted, post-execute-blocked, or non-refusal errors and non-error results', () => {
+      const argsRaw = JSON.stringify({input: patchOf('*** Add File: kept.txt', '+1', '+2')})
+      const cases = [
+        {err: true, error: {code: 'ABORTED'}, resultText: 'Error: tool call aborted'},
+        {err: true, error: {code: 'HOOK_BLOCKED'}, resultText: 'blocked by PostToolUse hook'},
+        {err: true, error: 'bad-error', resultText: 'Error: unexpected'},
+        {err: true, error: {code: 'FS_IO_ERROR'}, resultText: undefined},
+        {err: true, resultText: 'Error: Patch rejected with some other format'},
+        {err: false, error: {code: 'FS_PATCH_MISMATCH'}, resultText: 'Error: Patch rejected before any change (1 problems):\nx'},
+      ]
+      for (const c of cases) {
+        assert.deepEqual(
+          opsOfCall({seq: 6, tool: 'apply_patch', argsRaw, ...c}).map(o => [o.added, o.removed, o.err]),
+          [[2, 0, c.err]],
+        )
+      }
+    })
   })
 
   describe('parseCallArgs', () => {

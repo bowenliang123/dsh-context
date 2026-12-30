@@ -133,6 +133,7 @@ const PATCH_DELETE = '*** Delete File: '
 const PATCH_UPDATE = '*** Update File: '
 const PATCH_HEREDOCS = new Set(['<<EOF', "<<'EOF'", '<<"EOF"'])
 const PATCH_SPACE = /\p{White_Space}/u
+const PATCH_REFUSAL_CODES = new Set(['PATCH_SYNTAX', 'PATCH_SYMLINK_SOURCE'])
 
 function trimPatchEnd(value: string): string {
   let end = value.length
@@ -309,11 +310,18 @@ function completedPatchSegments(segments: readonly PatchSegment[], text: string)
   return out
 }
 
+function patchRefusedBeforeWrite(err: boolean, code: unknown, resultText: string | undefined): boolean {
+  if (!err) return false
+  if (typeof code === 'string' && PATCH_REFUSAL_CODES.has(code)) return true
+  return resultText?.startsWith('Error: Patch rejected before any change (') === true
+}
+
 export function opsOfCall(input: {
   seq: number
   tool: string
   argsRaw?: unknown
   meta?: unknown
+  error?: unknown
   err?: boolean
   time?: number
   gone?: number
@@ -345,6 +353,8 @@ export function opsOfCall(input: {
       const matched = typeof input.resultText === 'string' ? completedPatchSegments(segments, input.resultText) : null
       if (matched === null) segments = segments.map(segment => ({...segment, uncertain: true}))
       else segments = matched
+    } else if (patchRefusedBeforeWrite(input.err === true, asPlainObject(input.error)?.code, input.resultText)) {
+      segments = segments.map(segment => ({...segment, uncertain: true}))
     }
     return segments.map(segment => ({
       ...stamp,

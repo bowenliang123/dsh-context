@@ -418,6 +418,38 @@ describe('fileActivity', () => {
       assert.equal(a.entries[0].writes, 2)
     })
 
+    test('apply_patch rejected-then-retried replays to single deltas with red dots kept in activityOf', () => {
+      const bad = ['*** Begin Patch', '*** Add File: new.txt', '+a', '+b', '*** Update File: old.txt', '@@', '-missing', '+new', '*** End Patch'].join('\n')
+      const good = bad.replace('-missing', '-old')
+      const rejectText = 'Error: Patch rejected before any change (1 problems):\n- operation 2 (update old.txt, patch line 5): mismatch'
+      const rejectBlock = [{type: 'text', text: rejectText}]
+      const okBlock = [{type: 'text', text: 'Success. Updated the following files:\nA new.txt\nM old.txt'}]
+      const items = [
+        op(1, 'apply_patch', {input: bad}, {err: true}, {isError: true, content: rejectBlock, error: {name: 'FsError', code: 'FS_PATCH_MISMATCH'}}),
+        op(2, 'apply_patch', {input: good}, {}, {content: okBlock, meta: {diffs: [], stopped: false}}),
+        op(
+          3,
+          'run_code',
+          {code: 'x'},
+          {},
+          {
+            subCalls: [
+              sub(4, 'apply_patch', {input: bad}, {isError: true, content: rejectBlock, error: {name: 'FsError', code: 'FS_PATCH_MISMATCH'}}),
+              sub(5, 'apply_patch', {input: good}, {content: okBlock, meta: {diffs: [], stopped: false}}),
+              sub(6, 'apply_patch', {input: bad}, {isError: true, content: [{type: 'text', text: 'Error: Invalid patch at line 5: bad'}], error: {name: 'PatchToolError', code: 'PATCH_SYNTAX'}}),
+            ],
+          },
+        ),
+        op(7, 'apply_patch', {input: bad}, {err: true}, {isError: true, content: [{type: 'text', text: 'Error: Invalid patch at line 5: bad'}], error: {name: 'PatchToolError', code: 'PATCH_SYNTAX'}}),
+      ]
+      const a = run(items)
+      assert.equal(a.totals.added, 6)
+      assert.equal(a.totals.removed, 2)
+      const errOps = a.entries.flatMap(e => e.ops).filter(o => o.err)
+      assert.equal(errOps.length, 8)
+      assert.ok(errOps.every(o => o.added === 0 && o.removed === 0))
+    })
+
     test('the sub-call error flag and the parent removal stamp ride the op', () => {
       const a = run([op(30, 'run_code', {code: 'x'}, {gone: 40}, {subCalls: [sub(20, 'read', {file_path: '/a.ts'}, {isError: true}), sub(22, 'read', {file_path: '/b.ts'})]})])
       assert.deepEqual(
