@@ -258,6 +258,32 @@ export function describeCompatBaseline(id: Baseline['id']): void {
         assert.ok(tsx.includes('data-code-block-banner'), 'CodeBlock banner carries the data-code-block-banner hook')
       })
 
+      test('client: shared code toolbar forwarding and hooks the prompt viewer relies on', async () => {
+        const markdown = baseline.client.markdownChrome.file.replace(/MarkdownText\.tsx$/, '')
+        const root = markdown.replace(/markdown\/$/, '')
+        const [renderTsx, blockTsx, blockCss, toolbarTsx] = await Promise.all([
+          staging.dshShow(baseline.tag, `${markdown}render.tsx`),
+          staging.dshShow(baseline.tag, `${markdown}CodeBlock.tsx`),
+          staging.dshShow(baseline.tag, `${markdown}CodeBlock.module.css`),
+          staging.dshShow(baseline.tag, `${root}CodeToolbar.tsx`),
+        ])
+        const fenceBlocks = await staging.dshShow(baseline.tag, `${markdown}FenceBlocks.tsx`).catch(() => null)
+        if (fenceBlocks === null) {
+          assert.ok(renderTsx.includes('toolbarLabels={context.labels.code.toolbarLabels}'), 'render.tsx forwards toolbarLabels to CodeBlock')
+        } else {
+          assert.ok(fenceBlocks.includes('toolbarLabels={labels.toolbarLabels}'), 'FenceBlocks.tsx forwards toolbarLabels to CodeBlock')
+          assert.ok(renderTsx.includes('labels={context.labels.code}') || renderTsx.includes('labels={labels}'), 'render.tsx passes code labels to FenceCodeBlock')
+        }
+        assert.ok(blockTsx.includes('toolbarLabels !== undefined'), 'CodeBlock selects the shared toolbar when toolbarLabels is set')
+        assert.ok(blockTsx.includes('data-code-wrap={toolbarLabels === undefined ? undefined : wrapped}'), 'CodeBlock binds data-code-wrap to toolbarLabels and wrapped state')
+        assert.ok(toolbarTsx.includes('data-code-block-banner'), 'CodeToolbar carries data-code-block-banner')
+        assert.ok(toolbarTsx.includes('labels.codeLabel') && toolbarTsx.includes('labels.wrapLabel'), 'CodeToolbar consumes codeLabel and wrapLabel')
+        assert.ok(blockCss.includes('var(--dsl-code-block-border-radius)'), 'CodeBlock radii consume --dsl-code-block-border-radius')
+        if (blockCss.includes('.diffFence')) {
+          assert.ok(blockTsx.includes('<pre className={css.plain}><code>{diffRows.rows.map') && blockTsx.includes('css.diffLine'), 'diff fences render span rows inside a non-shiki plain pre')
+        }
+      })
+
       test('client: the JsonTree faces the rich-text JSON body rides', async () => {
         const tree = baseline.client.jsonTree
         const hits = await Promise.all(tree.needles.map(needle => staging.dshHasString(baseline.tag, needle, tree.file)))

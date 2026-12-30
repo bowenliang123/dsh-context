@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs'
 import {act, createElement as h} from 'react'
 import {afterEach, describe, test, vi} from 'vitest'
 import {systemRowsElement} from '../../../src/client/components/browserSystem'
+import {DICT_EN} from '../../../src/client/i18n'
 import type {HeaderEpochContent, SystemPromptNode} from '../../../src/shared/types'
 import {
   click,
@@ -749,6 +750,17 @@ describe('continuous system prompt document', () => {
       assert.equal(matched.length, banners.length)
       for (const [index, banner] of banners.entries()) assert.equal(matched[index], banner.parentElement)
     }
+    const assertCodeToolbars = (container: HTMLElement): HTMLButtonElement[] => {
+      const blocks = queryAll(container, '.lc-sys-document-body .md-code-block')
+      assert.ok(blocks.length > 0)
+      return blocks.map(block => {
+        assert.equal(block.getAttribute('data-code-wrap'), 'true', 'code fence uses the shared wrapping card toolbar')
+        const wrapButton = query<HTMLButtonElement>(block, 'button[aria-label="Wrap lines"]')
+        assert.equal(wrapButton.getAttribute('aria-pressed'), 'true')
+        query(block, `button[aria-label="${DICT_EN['rich.md.copy']}"]`)
+        return wrapButton
+      })
+    }
     const section: NonNullable<SystemPromptNode['sections']> = [{name: 'x', order: 1, state: 'active', contentIndex: 0}]
     const fence = (body: string): string => `\`\`\`ts\ndeclare function inspect(value: unknown): void;\n${body}\n\`\`\``
 
@@ -758,6 +770,11 @@ describe('continuous system prompt document', () => {
       assertElementCount(body, '.md-code-block', 1)
       assertElementCount(body, '[data-code-block-banner]', 1)
       assertBannerParents(plain.container)
+      const [wrapButton] = assertCodeToolbars(plain.container)
+      assert.ok(wrapButton)
+      await click(wrapButton)
+      assert.equal(query(body, '.md-code-block').getAttribute('data-code-wrap'), 'false')
+      assert.equal(wrapButton.getAttribute('aria-pressed'), 'false')
     } finally {
       await plain.unmount()
     }
@@ -773,6 +790,7 @@ describe('continuous system prompt document', () => {
       assertElementCount(body, '.lc-sys-diff', 1)
       assert.ok(queryAll(body, '[data-code-block-banner]').length >= 2, 'the markdown diff renders fenced code blocks')
       assertBannerParents(diff.container)
+      assertCodeToolbars(diff.container)
     } finally {
       await diff.unmount()
     }

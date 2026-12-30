@@ -32,9 +32,14 @@ export function assertThemeColor(color: string): void {
   for (const ref of refs) assert.ok(THEME_COLORS.has(ref), `undefined theme color ${ref} in "${color}"`)
 }
 
+const HOST_COMMON_LABELS: Record<string, Record<string, string>> = {
+  en: {'codeBlock.title': 'Code block', 'codeBlock.wrap': 'Wrap lines', 'codeBlock.unwrap': 'Do not wrap lines'},
+  zh: {'codeBlock.title': '代码块', 'codeBlock.wrap': '自动换行', 'codeBlock.unwrap': '取消自动换行'},
+}
+
 export function makeTranslate(active = 'en', dicts: Record<string, Record<string, string>> = DICTS): Translate {
   return (key, params) => {
-    let s = dicts[active]?.[key] ?? dicts.en[key] ?? key
+    let s = dicts[active]?.[key] ?? dicts.en[key] ?? HOST_COMMON_LABELS[active]?.[key] ?? HOST_COMMON_LABELS.en[key] ?? key
     if (params) for (const k in params) s = s.replace(`{${k}}`, String(params[k]))
     return s
   }

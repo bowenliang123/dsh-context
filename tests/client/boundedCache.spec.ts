@@ -844,10 +844,11 @@ describe('i18n', () => {
 
     test('every literal t() key exists in the dictionary', () => {
       const missing = new Set<string>()
+      const hostCommonKeys = new Set(['codeBlock.title', 'codeBlock.wrap', 'codeBlock.unwrap'])
       for (const match of sourceText().matchAll(/\bt\(\s*'([^']+)'/g)) {
         const key = match[1]
         if (key.endsWith('.')) continue
-        if (!(key in DICT_EN)) missing.add(key)
+        if (!(key in DICT_EN) && !hostCommonKeys.has(key)) missing.add(key)
       }
       assert.deepEqual([...missing], [], 'typo keys: a literal t() key the dictionaries do not carry')
     })

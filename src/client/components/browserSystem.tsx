@@ -1,4 +1,4 @@
-import {MarkdownText, writeClipboard} from '@deepseek-ai/dsh-client-ui-primitives'
+import {MarkdownText, writeClipboard, type MarkdownLabels} from '@deepseek-ai/dsh-client-ui-primitives'
 import {
   createElement,
   useEffect,
@@ -198,11 +198,12 @@ function markedRichText(before: string, after: string, side: 'old' | 'new'): Rea
   )
 }
 
-function markdownLabels(t: Translate): {code: {copyLabel: string; copiedLabel: string}; footnotes: string} {
-  return {code: {copyLabel: t('rich.md.copy'), copiedLabel: t('rich.md.copied')}, footnotes: t('rich.md.footnotes')}
+function markdownLabels(t: Translate): MarkdownLabels {
+  return {
+    code: {copyLabel: t('rich.md.copy'), copiedLabel: t('rich.md.copied'), toolbarLabels: {codeLabel: t('codeBlock.title'), wrapLabel: t('codeBlock.wrap'), unwrapLabel: t('codeBlock.unwrap')}},
+    footnotes: t('rich.md.footnotes'),
+  }
 }
-
-type MarkdownLabels = ReturnType<typeof markdownLabels>
 
 function BlameLineText({op, other, format, labels}: {op: DiffOp; other: DiffOp | undefined; format: 'raw' | 'md'; labels: MarkdownLabels}): ReactNode {
   if (op.text === '') return <span className="lc-sys-blank" aria-hidden="true" />
@@ -486,7 +487,7 @@ function SystemDocument(props: {
     }
   }, [])
   const bodyRef = useRef<HTMLDivElement>(null)
-  const labels = useMemo(() => markdownLabels(t), [t, t('rich.md.copy'), t('rich.md.copied'), t('rich.md.footnotes')])
+  const labels = useMemo(() => markdownLabels(t), [t, t('rich.md.copy'), t('rich.md.copied'), t('codeBlock.title'), t('codeBlock.wrap'), t('codeBlock.unwrap'), t('rich.md.footnotes')])
   const restoreGate = useMarkSession({
     rootRef: bodyRef,
     needle: query.trim(),
