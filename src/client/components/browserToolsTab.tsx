@@ -34,6 +34,7 @@ export interface ToolsCategoryBodyProps {
   headersMissing: boolean
   headerContent: ReadonlyMap<number, HeaderEpochContent>
   headerNote: ReactNode
+  innerNote: ReactNode
   rich: RichKit
   lineLabel: (n: number) => string
   t: Translate
@@ -220,7 +221,7 @@ function SortGroup(props: {value: string; onPick: (k: DefaultToolSort) => void; 
 interface InnerSdkPanelProps {
   sdkText: string | undefined
   sdkTools: PtcSdkTool[]
-  headerNote: ReactNode
+  innerNote: ReactNode
   toolTally?: Record<string, number>
   initialSort: DefaultToolSort
   rich: RichKit
@@ -234,7 +235,7 @@ interface InnerSdkPanelProps {
 }
 
 function InnerSdkPanel(props: InnerSdkPanelProps): ReactElement {
-  const {sdkText, sdkTools, headerNote, toolTally, initialSort, rich, lineLabel, labels, t, toolSections, fetchHeader, sessionScope, fetchToolSources} = props
+  const {sdkText, sdkTools, innerNote, toolTally, initialSort, rich, lineLabel, labels, t, toolSections, fetchHeader, sessionScope, fetchToolSources} = props
   const [innerQuery, setInnerQuery] = useState('')
   const [innerSort, setInnerSort] = useState<DefaultToolSort>(() => initialSort)
   const [sources, setSources] = useState<ReadonlyMap<string, string> | null>(null)
@@ -263,7 +264,7 @@ function InnerSdkPanel(props: InnerSdkPanelProps): ReactElement {
     [sdkTools, sources],
   )
   const innerModel = useMemo(() => ptcSdkToolsModelOf(sourcedTools, innerQuery, innerSort, name => tallyHitsOf(toolTally, name)), [innerQuery, innerSort, sourcedTools, toolTally])
-  if (sdkText === undefined) return <div className="lc-br-note">{headerNote}</div>
+  if (sdkText === undefined) return <div className="lc-br-note">{innerNote}</div>
   if (sdkTools.length === 0) return <TextSection label={t('tool.innerRawSdk')} text={sdkText} rich={rich} lines={lineLabel} />
   return (
     <div>
@@ -300,6 +301,7 @@ export function ToolsCategoryBody(props: ToolsCategoryBodyProps): ReactElement {
     headersMissing,
     headerContent,
     headerNote,
+    innerNote,
     rich,
     lineLabel,
     t,
@@ -360,7 +362,7 @@ export function ToolsCategoryBody(props: ToolsCategoryBodyProps): ReactElement {
       key={header !== null ? header.seq : 'inner'}
       sdkText={sdkText}
       sdkTools={sdkTools}
-      headerNote={headerNote}
+      innerNote={innerNote}
       toolTally={toolTally}
       initialSort={toolSort}
       rich={rich}

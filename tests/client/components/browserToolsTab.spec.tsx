@@ -77,11 +77,13 @@ function baseProps(over: Partial<ToolsCategoryBodyProps> = {}): ToolsCategoryBod
     ],
   }
   const topModel: CatToolsModel = {shown: header.tools, contentByName: new Map(), shownTokens: 23}
+  const headerNote = h('span', {className: 'custom-hnote'}, 'HEADER NOTE')
   return {
     header,
     headersMissing: false,
     headerContent: new Map(),
-    headerNote: h('span', {className: 'custom-hnote'}, 'HEADER NOTE'),
+    headerNote,
+    innerNote: headerNote,
     rich,
     lineLabel: n => `${String(n)} lines`,
     t: kit.t,
@@ -699,6 +701,17 @@ describe('ToolsCategoryBody inner tool source badges', () => {
 
 describe('tools category row count with inner SDK tools', () => {
   const countText = (m: Mounted): string => text(query(catRow(m, 'tools'), '.lc-br-cat-count'))
+  function innerSdkFixture() {
+    const twoTools = [availBlock('read', 'Read file', 'tools.read: (args: {}) => Promise<string>'), availBlock('write', 'Write file', 'tools.write: (args: {}) => Promise<string>')].join('\n\n')
+    const headers: ContextHeaders = {headers: [{seq: 20, time: 20, tools: [{name: 'run_code', tokens: 100}]}]}
+    const data = tl({
+      current: {system: 100, tools: 100, user: 0, inject: 0, skill: 0, assistant: 0, tool: 0, total: 200},
+      systems: [sysNode(10, [{name: 'tools:sdk', state: 'active', contentIndex: 0}], 1)],
+      requests: [req({seq: 20, time: 20, turn: 1, step: 1, system: 100, tools: 100, total: 200})],
+    })
+    const map: Record<number, HeaderEpochContent> = {20: {tools: [{name: 'run_code', schema: {type: 'object'}}]}, 10: {tools: [], systemBlocks: [{text: twoTools}]}}
+    return {data, headers, map}
+  }
 
   test('ToolsCatCount formats localized base and inner item counts with wrappable chunks only when inner tools exist', async () => {
     const zh = makeKit('zh').t
@@ -731,16 +744,7 @@ describe('tools category row count with inner SDK tools', () => {
   })
 
   test('Browser shows 1 (N) items once inner SDK content is loaded and keeps plain top count otherwise', async () => {
-    const twoTools = [availBlock('read', 'Read file', 'tools.read: (args: {}) => Promise<string>'), availBlock('write', 'Write file', 'tools.write: (args: {}) => Promise<string>')].join('\n\n')
-    const header: HeaderRecord = {seq: 20, time: 20, tools: [{name: 'run_code', tokens: 100}]}
-    const headers: ContextHeaders = {headers: [header]}
-    const systems = [sysNode(10, [{name: 'tools:sdk', state: 'active', contentIndex: 0}], 1)]
-    const baseData = tl({
-      current: {system: 100, tools: 100, user: 0, inject: 0, skill: 0, assistant: 0, tool: 0, total: 200},
-      systems,
-      requests: [req({seq: 20, time: 20, turn: 1, step: 1, system: 100, tools: 100, total: 200})],
-    })
-    const map: Record<number, HeaderEpochContent> = {20: {tools: [{name: 'run_code', schema: {type: 'object'}}]}, 10: {tools: [], systemBlocks: [{text: twoTools}]}}
+    const {data: baseData, headers, map} = innerSdkFixture()
     const fetchHeader = (seq: number) => Promise.resolve(map[seq] ?? null)
 
     const asked: number[] = []
@@ -797,5 +801,63 @@ describe('tools category row count with inner SDK tools', () => {
     const mNative = await mount(h(Browser, props({data: nativeData, headers: nativeHeaders, fetchHeader: undefined})))
     assert.equal(countText(mNative), '2 Items')
     await mNative.unmount()
+  })
+
+  test('failed or absent inner SDK prefetch surfaces retry and missing hints in tools tab', async () => {
+    silenceFetchWarn()
+    vi.useFakeTimers()
+    try {
+      const {data, headers, map} = innerSdkFixture()
+      let sdkOnline = false
+      let sdkFetches = 0
+      const fetchHeader = (seq: number): Promise<HeaderEpochContent | null> => {
+        if (seq === 10) {
+          sdkFetches++
+          return sdkOnline ? Promise.resolve(map[10]) : Promise.reject(new Error('offline'))
+        }
+        return Promise.resolve(map[seq] ?? null)
+      }
+      const m = await mount(h(Browser, props({data, headers, fetchHeader})))
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(10_000)
+      })
+      assert.equal(sdkFetches, 4, 'inner SDK prefetch auto-retried three times before failing')
+      assert.equal(countText(m), '1 Items', 'failed prefetch never shows a stale inner count')
+      sdkOnline = true
+      await click(catRow(m, 'tools'))
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(10)
+      })
+      assertElementCount(m.container, '.lc-ptc-inner-rows > .lc-br-elem', 0)
+      assertElementCount(m.container, '.lc-br-retry', 1, 'failed inner SDK prefetch shows retry button')
+      assert.ok(text(m.container).includes(DICT_EN['browser.loadFailed']), text(m.container))
+      assert.ok(!text(m.container).includes(DICT_EN['browser.loading']), text(m.container))
+      await click(catRow(m, 'tools'))
+      await click(catRow(m, 'tools'))
+      assertElementCount(m.container, '.lc-br-retry', 1, 'collapse and reopen keeps retry available')
+      await click(query(m.container, '.lc-br-retry'))
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(10)
+      })
+      assert.equal(sdkFetches, 5, 'manual retry refetches the SDK record')
+      assertElementCount(m.container, '.lc-ptc-inner-rows > .lc-br-elem', 2, 'retry loads inner SDK tools')
+      assert.equal(countText(m), '1 Items (2 Items)', 'retry restores the collapsed inner count')
+      await m.unmount()
+
+      const mAbsent = await mount(h(Browser, props({data, headers, fetchHeader: (seq: number) => Promise.resolve(seq === 20 ? map[20] : null)})))
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(10)
+      })
+      await click(catRow(mAbsent, 'tools'))
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(10)
+      })
+      assert.ok(text(mAbsent.container).includes(DICT_EN['browser.notInLog']), text(mAbsent.container))
+      assert.ok(!text(mAbsent.container).includes(DICT_EN['browser.loading']), text(mAbsent.container))
+      assertElementCount(mAbsent.container, '.lc-br-retry', 0)
+      await mAbsent.unmount()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

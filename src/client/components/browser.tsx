@@ -288,6 +288,7 @@ export function makeContextBrowser(kit: ViewKit, StackedBar: (props: StackedBarP
     const innerSdkText = useMemo(() => (dna ? undefined : ptcSdkSectionText(toolsHeaderContent, sdkActive.sdk)), [dna, toolsHeaderContent, sdkActive])
     const innerToolCount = useMemo(() => (innerSdkText === undefined || innerSdkText === '' ? 0 : parsePtcSdk(innerSdkText).length), [innerSdkText])
     const headerNote = fetchMissNote(t, fetchHeader, epoch.state, epoch.retry, 'browser.headerMetaOnly')
+    const innerNote = fetchMissNote(t, fetchHeader, sdkPrefetch.state, sdkPrefetch.retry, 'browser.headerMetaOnly')
 
     const breakdown = req ?? data.current
     const parts = partsOf(breakdown)
@@ -640,6 +641,7 @@ export function makeContextBrowser(kit: ViewKit, StackedBar: (props: StackedBarP
             headersMissing={headers === null}
             headerContent={toolsHeaderContent}
             headerNote={headerNote}
+            innerNote={innerNote}
             rich={rich}
             lineLabel={lineLabel}
             t={t}
