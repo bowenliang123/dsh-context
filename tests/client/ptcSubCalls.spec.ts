@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {describe, test} from 'vitest'
 import {activityOf} from '../../src/client/fileActivity'
 import {makeContentFetcher, pageNodesOf, watchHistoryFaces} from '../../src/client/historyPage'
-import {subCallsIndexOf, attachPageSubCalls, isProgramToolName, normalizeSubCalls, subCallsWithinCacheSize, type PagePtcEvent} from '../../src/client/ptcSubCalls'
+import {assistantSubTallyOf, innerTalliesOf, subCallsIndexOf, attachPageSubCalls, isProgramToolName, normalizeSubCalls, subCallsWithinCacheSize, type PagePtcEvent} from '../../src/client/ptcSubCalls'
 import type {ConversationNodeLike} from '../../src/client/seats'
 import {asClientCtx, TestClientCtx} from './helpers/harness'
 
@@ -449,5 +449,117 @@ describe('subCallsIndexOf', () => {
     assert.equal(map.size, 2)
     assert.deepEqual(map.get('call-no-arr'), {subCalls: [], truncated: false})
     assert.deepEqual(map.get('call-non-arr'), {subCalls: [], truncated: false})
+  })
+})
+
+describe('assistantSubTallyOf', () => {
+  const runTally = (conv: ConversationNodeLike | undefined, map: Map<string, {subCalls: readonly unknown[]; truncated: boolean}>) => assistantSubTallyOf(conv, innerTalliesOf(map))
+  let subSeq = 100
+  const innerCall = (name: string, isError = false, children: unknown[] = []): Record<string, unknown> => {
+    subSeq += 1
+    return {
+      seq: subSeq,
+      kind: 'tool-result',
+      callId: `sub-${String(subSeq)}`,
+      call: {name, argsRaw: '{}'},
+      content: [],
+      ...(isError ? {isError: true, error: {code: 'E_FAIL'}} : {}),
+      ...(children.length > 0 ? {subCalls: children} : {}),
+    }
+  }
+
+  test('returns null for missing conversation, non-array blocks or unmatched program blocks', () => {
+    assert.equal(runTally(undefined, new Map()), null)
+    assert.equal(runTally({kind: 'assistant', seq: 1, blocks: null as unknown as unknown[]}, new Map()), null)
+    const blocks: unknown[] = [
+      null,
+      'text',
+      {kind: 'text', text: 'hello'},
+      {kind: 'tool-call', name: 'read', callId: 'c-read'},
+      {kind: 'tool-call', name: 42, callId: 'c-num'},
+      {kind: 'tool-call', name: 'run_code'},
+      {kind: 'tool-call', name: 'run_code', callId: ''},
+      {kind: 'tool-call', name: 'run_code', callId: 99},
+      {kind: 'tool-call', name: 'run_code', callId: 'c-missing'},
+      {kind: 7, type: 'tool-call', name: 'run_code', callId: 'c-kind-num'},
+    ]
+    assert.equal(runTally({kind: 'assistant', seq: 1, blocks}, new Map([['c-read', {subCalls: [innerCall('read')], truncated: false}]])), null)
+    assert.equal(runTally({kind: 'assistant', seq: 1, blocks: [{type: 'tool-call', name: 'run_code', callId: 'c-zero'}]}, new Map([['c-zero', {subCalls: [], truncated: false}]])), null)
+    assert.equal(runTally({kind: 'assistant', seq: 1, blocks: [{type: 9, name: 'run_code', callId: 'c-tnum'}]}, new Map([['c-tnum', {subCalls: [innerCall('read')], truncated: false}]])), null)
+  })
+
+  test('tallies nested inner calls across multiple program blocks with error count, truncation and 12-item cap', () => {
+    const longName = 'x'.repeat(130)
+    const longKey = 'x'.repeat(120)
+    const manyNames = Array.from({length: 15}, (_, i) => innerCall(`tool_${String(i).padStart(2, '0')}`))
+    const subA = [innerCall('read'), innerCall('read', true, [innerCall('grep')]), innerCall(longName), ...manyNames]
+    const subB = [innerCall('read'), innerCall('edit')]
+    const conv: ConversationNodeLike = {
+      kind: 'assistant',
+      seq: 10,
+      blocks: [
+        {kind: 'tool-call', name: 'cua_run_code', callId: 'prog-a'},
+        {type: 'tool-call', name: 'run_code', callId: 'prog-b'},
+      ],
+    }
+    const inner = new Map([
+      ['prog-a', {subCalls: subA, truncated: false}],
+      ['prog-b', {subCalls: subB, truncated: true}],
+    ])
+    const tally = runTally(conv, inner)
+    assert.ok(tally !== null)
+    assert.equal(tally.tool, 'run_code')
+    assert.equal(tally.subTotal, 21)
+    assert.equal(tally.subErr, 1)
+    assert.equal(tally.subTools.length, 12)
+    assert.deepEqual(tally.subTools.slice(0, 4), [
+      {name: 'read', count: 3},
+      {name: 'edit', count: 1},
+      {name: 'grep', count: 1},
+      {name: 'tool_00', count: 1},
+    ])
+    const longOnly = runTally(
+      {kind: 'assistant', seq: 12, blocks: [{kind: 'tool-call', name: 'run_code', callId: 'prog-long'}]},
+      new Map([['prog-long', {subCalls: [innerCall(longName)], truncated: false}]]),
+    )
+    assert.deepEqual(longOnly?.subTools, [{name: longKey, count: 1}])
+    const sumTop = tally.subTools.reduce((acc, item) => acc + item.count, 0)
+    assert.ok(tally.subTotal - sumTop > 0, 'unlisted remainder preserved for tooltip')
+
+    const single = runTally(
+      {kind: 'assistant', seq: 11, blocks: [{kind: 'tool-call', name: 'cua_run_code', callId: 'prog-c'}]},
+      new Map([['prog-c', {subCalls: [innerCall('pwsh')], truncated: false}]]),
+    )
+    assert.deepEqual(single, {subTools: [{name: 'pwsh', count: 1}], subTotal: 1, subErr: 0, tool: 'cua_run_code'})
+  })
+
+  test('dedupes repeated object references, counts legacy interrupted nodes, and labels contributing program tool in tooltip', () => {
+    const shared = innerCall('read')
+    const legacy = {seq: 900, kind: 'legacy', name: 'web_search'}
+    const noName = {seq: 901, kind: 'legacy'}
+    const cyc: Record<string, unknown> = innerCall('edit')
+    cyc.subCalls = [cyc, null]
+    const conv: ConversationNodeLike = {
+      kind: 'assistant',
+      seq: 40,
+      blocks: [
+        {kind: 'tool-call', name: 'run_code', callId: 'empty-prog'},
+        {kind: 'tool-call', name: 'cua_run_code', callId: 'full-prog'},
+      ],
+    }
+    const map = new Map([
+      ['empty-prog', {subCalls: [], truncated: false}],
+      ['full-prog', {subCalls: [shared, shared, legacy, noName, cyc], truncated: false}],
+    ])
+    const res = runTally(conv, map)
+    assert.ok(res !== null)
+    assert.equal(res.tool, 'cua_run_code')
+    assert.equal(res.subTotal, 3)
+    assert.equal(res.subErr, 1)
+    assert.deepEqual(res.subTools, [
+      {name: 'edit', count: 1},
+      {name: 'read', count: 1},
+      {name: 'web_search', count: 1},
+    ])
   })
 })

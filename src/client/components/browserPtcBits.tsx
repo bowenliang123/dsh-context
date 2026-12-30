@@ -2,6 +2,8 @@ import type {ReactNode} from 'react'
 import type {SurfaceNode} from '../../shared/types'
 import {fmt} from '../format'
 import type {Translate} from '../i18n'
+import {assistantSubTallyOf, type InnerSubTally} from '../ptcSubCalls'
+import type {ConversationNodeLike} from '../seats'
 
 export function subRowTags(n: SurfaceNode, t: Translate): ReactNode | null {
   if (n.cat !== 'tool' || !Array.isArray(n.subTools) || n.subTools.length === 0) return null
@@ -22,4 +24,9 @@ export function subRowTags(n: SurfaceNode, t: Translate): ReactNode | null {
       {err > 0 ? <span className="lc-br-tag lc-ptc-err-tag" title={t('browser.ptcRowErrTip', {n: fmt(err)})}>{`!${fmt(err)}`}</span> : null}
     </span>
   )
+}
+
+export function assistantSubRowTags(n: SurfaceNode, conv: ConversationNodeLike | undefined, tallies: ReadonlyMap<string, InnerSubTally>, t: Translate): ReactNode | null {
+  const tally = assistantSubTallyOf(conv, tallies)
+  return tally === null ? null : subRowTags({...n, cat: 'tool', tool: tally.tool, subTools: tally.subTools, subTotal: tally.subTotal, subErr: tally.subErr}, t)
 }

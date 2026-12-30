@@ -3,8 +3,9 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {createElement as h} from 'react'
 import {describe, test} from 'vitest'
-import {subRowTags} from '../../../src/client/components/browserPtcBits'
+import {assistantSubRowTags, subRowTags} from '../../../src/client/components/browserPtcBits'
 import {rowMatches, type NodeRow} from '../../../src/client/components/browserRows'
+import {innerTalliesOf} from '../../../src/client/ptcSubCalls'
 import type {ConversationNodeLike} from '../../../src/client/seats'
 import type {SurfaceNode} from '../../../src/shared/types'
 import {assertElementCount, click, flush, makeTranslate, mount, query, queryAll, text} from '../helpers/kit'
@@ -200,6 +201,110 @@ describe('rowMatches and ContextBrowser collapsed PTC row filtering', () => {
 
     const dna = await mount(h(Browser, props({data, dna: true, onDnaChange: () => {}})))
     assert.ok(queryAll(dna.container, '.lc-ptc-inner-tag').some(c => text(c) === 'read ×2'))
+    await dna.unmount()
+  })
+})
+
+describe('assistantSubRowTags and collapsed assistant rows inner chips', () => {
+  test('assistantSubRowTags returns subRowTags element for matched inner calls and null otherwise', async () => {
+    const conv: ConversationNodeLike = {kind: 'assistant', seq: 30, blocks: [{kind: 'tool-call', name: 'run_code', callId: 'ac-1'}]}
+    const inner = new Map([
+      [
+        'ac-1',
+        {
+          truncated: false,
+          subCalls: [
+            {seq: 31, kind: 'tool-result', callId: 's1', call: {name: 'read', argsRaw: '{}'}, content: []},
+            {seq: 32, kind: 'tool-result', callId: 's2', call: {name: 'read', argsRaw: '{}'}, content: [], isError: true},
+            {seq: 33, kind: 'tool-result', callId: 's3', call: {name: 'pwsh', argsRaw: '{}'}, content: []},
+          ],
+        },
+      ],
+    ])
+    const tallies = innerTalliesOf(inner)
+    assert.equal(assistantSubRowTags(node(30, 'assistant', 5), undefined, tallies, tEn), null)
+    const m = await mount(h('div', null, assistantSubRowTags(node(30, 'assistant', 5), conv, tallies, tEn)))
+    assert.deepEqual(
+      queryAll(m.container, '.lc-ptc-inner-tag').map(c => text(c)),
+      ['read ×2', 'pwsh'],
+    )
+    assert.equal(text(query(m.container, '.lc-ptc-err-tag')), '!1')
+    assert.ok(query(m.container, '.lc-ptc-row-tags').title.includes('Inner calls of run_code: 3 total, 1 failed'))
+    await m.unmount()
+  })
+
+  test('collapsed assistant rows show inner chips in list and DNA modes while unmatched assistant rows keep original tags', async () => {
+    const nodes: SurfaceNode[] = [
+      {seq: 10, cat: 'assistant', tokens: 50, text: 'first assistant', calls: ['run_code']},
+      {seq: 20, cat: 'assistant', tokens: 40, text: 'second assistant', calls: ['run_code']},
+      {seq: 30, cat: 'assistant', tokens: 20, text: 'plain prose'},
+    ]
+    const convs: ConversationNodeLike[] = [
+      {
+        kind: 'assistant',
+        seq: 10,
+        blocks: [
+          {type: 'text', text: 'first assistant'},
+          {kind: 'tool-call', name: 'run_code', callId: 'p-1', argsRaw: '{"code":"1"}'},
+          {kind: 'tool-call', name: 'run_code', callId: 'p-2', argsRaw: '{"code":"2"}'},
+        ],
+      },
+      {
+        kind: 'assistant',
+        seq: 20,
+        blocks: [
+          {type: 'text', text: 'second assistant'},
+          {kind: 'tool-call', name: 'run_code', callId: 'p-none', argsRaw: '{"code":"3"}'},
+        ],
+      },
+      {kind: 'assistant', seq: 30, blocks: [{type: 'text', text: 'plain prose'}]},
+      {
+        kind: 'tool-result',
+        seq: 11,
+        callId: 'p-1',
+        call: {name: 'run_code', argsRaw: '{"code":"1"}'},
+        content: [],
+        subCalls: [
+          {seq: 12, kind: 'tool-result', callId: 's1', call: {name: 'read', argsRaw: '{}'}, content: []},
+          {seq: 13, kind: 'tool-result', callId: 's2', call: {name: 'read', argsRaw: '{}'}, content: []},
+          {seq: 14, kind: 'tool-result', callId: 's3', call: {name: 'grep', argsRaw: '{}'}, content: [], isError: true},
+        ],
+      },
+      {
+        kind: 'tool-result',
+        seq: 15,
+        callId: 'p-2',
+        call: {name: 'run_code', argsRaw: '{"code":"2"}'},
+        content: [],
+        subCalls: [{seq: 16, kind: 'tool-result', callId: 's4', call: {name: 'pwsh', argsRaw: '{}'}, content: []}],
+      },
+    ]
+    const data = tl({current: {system: 0, tools: 0, user: 0, inject: 0, skill: 0, assistant: 110, tool: 0, total: 110}, nodes})
+    const m = await mount(h(Browser, props({data, convNodes: convs})))
+    await click(catRow(m, 'assistant'))
+    await flush()
+    const rows = elemRows(m)
+    const matched = rows.find(r => text(r).includes('first assistant'))!
+    assert.deepEqual(
+      queryAll(matched, '.lc-ptc-inner-tag').map(c => text(c)),
+      ['read ×2', 'grep', 'pwsh'],
+    )
+    assert.equal(text(query(matched, '.lc-ptc-err-tag')), '!1')
+    assert.ok(query(matched, '.lc-ptc-row-tags').title.includes('Inner calls of run_code: 4 total, 1 failed'))
+
+    const unmatched = rows.find(r => text(r).includes('second assistant'))!
+    assertElementCount(unmatched, '.lc-ptc-inner-tag', 0)
+    assert.ok(text(unmatched).includes('run_code'), 'assistant row without loaded inner subCalls falls back to run_code tag')
+
+    const plain = rows.find(r => text(r).includes('plain prose'))!
+    assertElementCount(plain, '.lc-ptc-inner-tag', 0)
+    await m.unmount()
+
+    const dna = await mount(h(Browser, props({data, convNodes: convs, dna: true, onDnaChange: () => {}})))
+    assert.ok(
+      queryAll(dna.container, '.lc-ptc-inner-tag').some(c => text(c) === 'read ×2'),
+      'DNA flat stream also renders inner chips on matched assistant row',
+    )
     await dna.unmount()
   })
 })

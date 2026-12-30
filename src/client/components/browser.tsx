@@ -4,7 +4,7 @@ import type {Category, HeaderRecord, HeaderTool, RequestRecord, SkillInfo, Surfa
 import {CATS, CAT_COLOR, partsOf} from '../categories'
 import {dnaBaseLabel, dnaOf, type DnaItem} from '../dna'
 import {IconBrowse} from '../primitives'
-import {subCallsIndexOf} from '../ptcSubCalls'
+import {innerTalliesOf, subCallsIndexOf} from '../ptcSubCalls'
 import {revealRowInCard} from '../revealScroll'
 import {conversationBySeqOf} from '../services'
 import type {ContextSettings, DefaultDeltaBase, DefaultToolSort} from '../settings'
@@ -26,7 +26,7 @@ import {
   type StepPickOption,
 } from './browserHelpers'
 import {NodeContent, byCatOf, conversationLacksDetail, conversationMergeOf, msgKindsOf, type RowKind} from './browserNodes'
-import {subRowTags} from './browserPtcBits'
+import {assistantSubRowTags, subRowTags} from './browserPtcBits'
 import {catNodesModelOf, catToolsModelOf, flatNodesModelOf, makeNodeRowOf, type NodeRow} from './browserRows'
 import {rowsBlock} from './browserRowsBlock'
 import {makeSkillDetails} from './browserSkill'
@@ -102,6 +102,7 @@ export function makeContextBrowser(kit: ViewKit, StackedBar: (props: StackedBarP
     )
     const bySeq = useMemo(() => conversationMergeOf(convBySeq, miss.values), [convBySeq, miss.values])
     const innerByCall = useMemo(() => subCallsIndexOf(bySeq.values()), [bySeq])
+    const innerTallies = useMemo(() => innerTalliesOf(innerByCall), [innerByCall])
     const nextAsstBySeq = useMemo(() => {
       const sorted = [...data.nodes].sort((a, b) => a.seq - b.seq)
       const maxSeq = sorted.length > 0 ? sorted[sorted.length - 1].seq : 0
@@ -536,7 +537,7 @@ export function makeContextBrowser(kit: ViewKit, StackedBar: (props: StackedBarP
     }
 
     const rowTagNode = (tag: string | null, names: readonly string[] | null, node?: SurfaceNode): ReactNode => {
-      const sub = node !== undefined ? subRowTags(node, t) : null
+      const sub = node === undefined ? null : node.cat === 'assistant' ? assistantSubRowTags(node, bySeq.get(node.seq), innerTallies, t) : subRowTags(node, t)
       if (sub !== null) return sub
       if (tag === null) return null
       if (names === null) return <span className="lc-br-tag">{tag}</span>

@@ -1,4 +1,5 @@
 import {countableToolName, nonEmptyStringOf, ptcRootCallIdOf, ptcSubCallIdOf} from '../shared/ptcEvents'
+import type {SurfaceSubTool} from '../shared/types'
 import type {ConversationNodeLike} from './seats'
 
 export interface PtcSubError {
@@ -332,4 +333,77 @@ export function subCallsIndexOf(nodes: Iterable<ConversationNodeLike>): Map<stri
     out.set(node.callId, {subCalls: Array.isArray(node.subCalls) ? node.subCalls : [], truncated: node.subCallsTruncated === true})
   }
   return out
+}
+
+export interface InnerSubTally {
+  counts: Map<string, number>
+  total: number
+  err: number
+}
+
+export interface AssistantSubTally {
+  subTools: SurfaceSubTool[]
+  subTotal: number
+  subErr: number
+  tool: string
+}
+
+const TALLY_KEY_CHARS_MAX = 120
+const SUB_ITEMS_LIMIT = 12
+
+function innerTallyOf(entry: CallSubCalls): InnerSubTally {
+  const counts = new Map<string, number>()
+  const seen = new Set<object>()
+  const state = {total: 0, err: 0}
+  const walk = (list: readonly unknown[], depth: number): void => {
+    for (const raw of list) {
+      if (state.total >= UI_SUB_CALLS_MAX) break
+      if (raw === null || typeof raw !== 'object' || seen.has(raw)) continue
+      seen.add(raw)
+      const base = subNodeBaseOf(raw)
+      if (base === null) continue
+      if (base.rawChildren.length > 0 && depth < UI_SUB_DEPTH_MAX) walk(base.rawChildren, depth + 1)
+      const name = base.node.name
+      const key = name.length > TALLY_KEY_CHARS_MAX ? name.slice(0, TALLY_KEY_CHARS_MAX) : name
+      counts.set(key, (counts.get(key) ?? 0) + 1)
+      state.total += 1
+      if (base.node.isError) state.err += 1
+    }
+  }
+  walk(entry.subCalls, 0)
+  return {counts, total: state.total, err: state.err}
+}
+
+export function innerTalliesOf(innerByCall: ReadonlyMap<string, CallSubCalls>): Map<string, InnerSubTally> {
+  const out = new Map<string, InnerSubTally>()
+  for (const [callId, entry] of innerByCall) out.set(callId, innerTallyOf(entry))
+  return out
+}
+
+export function assistantSubTallyOf(conv: ConversationNodeLike | undefined, tallies: ReadonlyMap<string, InnerSubTally>): AssistantSubTally | null {
+  if (conv === undefined || !Array.isArray(conv.blocks)) return null
+  const counts = new Map<string, number>()
+  let subTotal = 0
+  let subErr = 0
+  const programNames = new Set<string>()
+  for (const b of conv.blocks) {
+    const blk = b !== null && typeof b === 'object' ? (b as {kind?: unknown; type?: unknown; name?: unknown; callId?: unknown}) : null
+    const kind = blk !== null ? (typeof blk.kind === 'string' ? blk.kind : typeof blk.type === 'string' ? blk.type : '') : ''
+    if (blk === null || kind !== 'tool-call' || typeof blk.name !== 'string' || !isProgramToolName(blk.name)) continue
+    const callId = typeof blk.callId === 'string' && blk.callId !== '' ? blk.callId : undefined
+    if (callId === undefined) continue
+    const entry = tallies.get(callId)
+    if (entry === undefined || entry.total === 0) continue
+    programNames.add(blk.name)
+    for (const [name, count] of entry.counts) counts.set(name, (counts.get(name) ?? 0) + count)
+    subTotal += entry.total
+    subErr += entry.err
+  }
+  if (subTotal === 0) return null
+  const subTools = [...counts.entries()]
+    .map(([name, count]) => ({name, count}))
+    .sort((a, b) => b.count - a.count || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))
+    .slice(0, SUB_ITEMS_LIMIT)
+  const tool = programNames.size === 1 ? [...programNames][0] : 'run_code'
+  return {subTools, subTotal, subErr, tool}
 }
