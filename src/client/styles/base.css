@@ -9,8 +9,7 @@ body:not([data-ds-dark-theme]) .lc-card { border-radius: 12px; box-shadow: var(-
 .lc-modal-card .lc-card, .lc-ov-page .lc-card { container: lc-card / inline-size; }
 .lc-root .lc-cols { gap: var(--lc-gap); margin-bottom: var(--lc-gap); }
 body:not([data-ds-dark-theme]) .lc-root .lc-card { padding: 8px 9px; }
-.lc-card-title { font-weight: 600; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; cursor: default; }
-body:not([data-ds-dark-theme]) .lc-card-title { padding-bottom: 7px; margin-bottom: 9px; border-bottom: var(--lc-line-strong); }
+.lc-card-title { font-weight: 600; padding-bottom: 7px; margin-bottom: 9px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; border-bottom: var(--lc-line-strong, 1px solid var(--dsw-alias-border-l2)); cursor: default; }
 body:not([data-ds-dark-theme]) .lc-stat { box-shadow: var(--lc-shadow-tile); }
 .lc-card-title:not(:has(.lc-gran, .lc-kinds)) { flex-wrap: nowrap; }
 .lc-card-title-text { flex: none; white-space: nowrap; }
