@@ -92,6 +92,7 @@ function artifactBanner(): string {
     lines.push(` * @commit ${git.commit}${git.dirty ? ' (dirty working tree)' : ''}${git.branch === '' ? '' : ` on ${git.branch}`}`)
     lines.push(` * @commit-date ${git.date}`)
   }
+  if (WATCH) lines.push(` * @watcher-pid ${process.pid}`)
   return ['/**', ...lines, ' */', ''].join('\n')
 }
 
