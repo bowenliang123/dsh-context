@@ -6,7 +6,7 @@ import type {FoldBounds} from './config'
 import {foldLog} from './detailShadow'
 import {makeFoldCache} from './foldCache'
 import {stateBytesOf, type TimelineState} from './foldState'
-import {createContextHeadersDefinition, headerRecordsOf} from './headers'
+import {createContextHeadersDefinition, type HeadersState, headerRecordsOf} from './headers'
 import {leaseOf, observeOf, revisionOf} from './postRoute'
 import {asRecord} from './record'
 import {serviceIdentityOf} from './serviceIdentity'
@@ -33,7 +33,7 @@ interface CachedEntry {
   revision: string
   trusted: boolean
   state: TimelineState
-  headers: HeaderRecord[]
+  headersState: HeadersState
 }
 
 const STATE_CACHE_MAX = 4
@@ -48,13 +48,13 @@ function coldCursorOf(events: readonly unknown[]): string {
   return 'cold-seq:-1'
 }
 
-function headersOfEvents(events: readonly unknown[], resolve?: (name: string) => string | undefined): HeaderRecord[] {
-  const definition = createContextHeadersDefinition(resolve)
+function headersStateOfEvents(events: readonly unknown[]): HeadersState {
+  const definition = createContextHeadersDefinition()
   let state = definition.init()
   for (const event of events) {
     if (event !== null && typeof event === 'object' && typeof (event as {type?: unknown}).type === 'string') state = definition.apply(state, event as never)
   }
-  return headerRecordsOf(state, resolve)
+  return state
 }
 
 export function createColdTimelineStates(ctx: Context, bounds: FoldBounds, options: ColdTimelineStatesOptions = {}): ColdTimelineStates {
@@ -79,11 +79,11 @@ export function createColdTimelineStates(ctx: Context, bounds: FoldBounds, optio
           const revision = observedRevision ?? coldCursorOf(events)
           const header = asRecord(asRecord(observation)?.header) ?? undefined
           const cached = cache.get(sessionId, entry => entry.revision === revision && entry.persistence === persistence && (!trustedOnly || entry.trusted))
-          if (cached !== undefined) return {state: cached.state, headers: cached.headers, header}
+          if (cached !== undefined) return {state: cached.state, headers: headerRecordsOf(cached.headersState, options.resolve), header}
           const state = (await foldLog(events as SessionEvent[], bounds)).state
-          const headers = headersOfEvents(events, options.resolve)
-          cache.set(sessionId, {persistence, revision, trusted: observedRevision !== undefined, state, headers})
-          return {state, headers, header}
+          const headersState = headersStateOfEvents(events)
+          cache.set(sessionId, {persistence, revision, trusted: observedRevision !== undefined, state, headersState})
+          return {state, headers: headerRecordsOf(headersState, options.resolve), header}
         } finally {
           release()
         }

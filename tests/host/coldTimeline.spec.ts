@@ -187,4 +187,24 @@ describe('cold timeline states', () => {
     assert.equal(spy.mock.calls.length, 2, 'the swept cache refolds')
     spy.mockRestore()
   })
+
+  test('re-resolves header plugin labels on cached folds when resolve results change', async () => {
+    const spy = vi.spyOn(detailShadow, 'foldLog')
+    const events = [header(1, {model: 'deepseek-v4-flash', provider: 'deepseek', tools: [{name: 'cold_tool', description: 'd', parameters: {type: 'object', properties: {}}}]}), ...EVENTS.slice(1)]
+    const fake = ownerCtx({revision: 'r1', events})
+    let currentOwner: string | undefined = '<unknown-plugin>'
+    const states = createColdTimelineStates(fake.ctx, BOUNDS, {coldReads: OPEN_GATE, resolve: name => (name === 'cold_tool' ? currentOwner : undefined)})
+    const first = await states.stateOf('s1')
+    assert.equal(first?.headers[0]?.tools[0]?.plugin, '<unknown-plugin>')
+    currentOwner = '@deepseek-ai/dsh-example'
+    const second = await states.stateOf('s1')
+    assert.equal(second?.state, first?.state, 'the fold state itself is reused from cache')
+    assert.equal(second?.headers[0]?.tools[0]?.plugin, '@deepseek-ai/dsh-example', 'plugin labels are resolved fresh on cached reads')
+    currentOwner = undefined
+    const third = await states.stateOf('s1')
+    assert.equal(third?.headers[0]?.tools[0]?.plugin, undefined)
+    assert.equal(spy.mock.calls.length, 1, 'no refold was needed for label updates')
+    fake.dispose()
+    spy.mockRestore()
+  })
 })

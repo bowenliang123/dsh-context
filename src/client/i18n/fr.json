@@ -721,7 +721,7 @@
   "tool.paramsEmpty": "(aucun paramètre)",
   "tool.plugin": "Plugin ayant enregistré cet outil, à titre indicatif",
   "tool.unknown": "Plugin inconnu",
-  "tool.unknownTitle": "L’outil a été enregistré avant le chargement du plugin de contexte, ou son plugin a été déchargé ; son fournisseur ne peut donc pas être déterminé",
+  "tool.unknownTitle": "Plugin source non déterminé (enregistré avant le début du suivi par ce plugin, ou plugin d'origine déchargé)",
   "tool.jsonToggle": "Voir le JSON brut",
   "tool.jsonHide": "Réduire",
   "tool.search": "Filtrer par nom, description ou paramètres…",

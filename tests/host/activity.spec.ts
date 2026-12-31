@@ -4,7 +4,7 @@ import {describe, test} from 'vitest'
 import {applyActivity, contextActivitySchema, createContextActivityDefinition} from '../../src/host/activity'
 import {isBeijingPeak} from '../../src/host/fold'
 import {createContextTimelineDefinition} from '../../src/host/timeline'
-import {FIRST_PARTY_SOURCES, MCP_PREFIX, mcpServerOf, mcpSourceOf, pinnedSourceOf} from '../../src/host/toolSources'
+import {MCP_PREFIX, mcpServerOf, mcpSourceOf, runCodeSourceOf} from '../../src/host/toolSources'
 import {dayKeyOf} from '../../src/shared/days'
 import {type SurfaceNode} from '../../src/shared/types'
 import {canonicalLog as realLog} from './helpers/events'
@@ -833,85 +833,30 @@ describe('toolSources', () => {
 
   describe('mcpSourceOf', () => {
     test('labels proxied tools with their server; other names stay unattributed', () => {
+      assert.equal(MCP_PREFIX, 'mcp__')
       assert.equal(mcpSourceOf('mcp__github__get_issue'), 'mcp:github')
       assert.equal(mcpSourceOf('mcp__alone'), undefined)
       assert.equal(mcpSourceOf('bash'), undefined)
     })
   })
 
-  describe('FIRST_PARTY_SOURCES', () => {
-    test('the pinned map is frozen and carries every attributed first-party name', () => {
-      assert.ok(Object.isFrozen(FIRST_PARTY_SOURCES))
-      for (const name of [
-        'read',
-        'write',
-        'edit',
-        'apply_patch',
-        'bash',
-        'pwsh',
-        'glob',
-        'grep',
-        'web_search',
-        'web_fetch',
-        'job_kill',
-        'ask_user_question',
-        'plan',
-        'skill',
-        'todo_write',
-        'subagent',
-        'send_message',
-        'ralph',
-        'workflow',
-        'schedule_view',
-        'schedule_edit',
-        'schedule_update',
-        'working_directory',
-      ])
-        assert.ok(name in FIRST_PARTY_SOURCES, `expected ${name} in the first-party map`)
-      assert.equal(FIRST_PARTY_SOURCES.apply_patch, '@deepseek-ai/dsh-tool-fs')
-      assert.equal(FIRST_PARTY_SOURCES.working_directory, '@deepseek-ai/dsh-tool-working-directory')
-      assert.equal(FIRST_PARTY_SOURCES.schedule_view, '@deepseek-ai/dsh-tool-schedule')
-      assert.equal(FIRST_PARTY_SOURCES.schedule_edit, '@deepseek-ai/dsh-tool-schedule')
-      assert.equal(FIRST_PARTY_SOURCES.schedule_update, '@deepseek-ai/dsh-tool-schedule')
-      assert.equal(FIRST_PARTY_SOURCES.office_render, '@deepseek-ai/dsh-tool-office')
-      assert.equal(FIRST_PARTY_SOURCES.office_convert, '@deepseek-ai/dsh-tool-office')
-      assert.equal(FIRST_PARTY_SOURCES.office_recalculate, '@deepseek-ai/dsh-tool-office')
-      assert.equal(FIRST_PARTY_SOURCES.document_render, '@deepseek-ai/dsh-tool-document')
-      assert.equal(FIRST_PARTY_SOURCES.document_convert, '@deepseek-ai/dsh-tool-document')
-      assert.equal(FIRST_PARTY_SOURCES.document_recalculate, '@deepseek-ai/dsh-tool-document')
-      assert.equal(MCP_PREFIX, 'mcp__')
-    })
-  })
-
-  describe('pinnedSourceOf', () => {
-    test('the schedule tools keep the 0.2.0 package label only on the 0.2.0 line', () => {
-      assert.equal(pinnedSourceOf('schedule_create', '0.2.0-rc.2'), '@deepseek-ai/dsh-schedule')
-      assert.equal(pinnedSourceOf('schedule_delete', '0.2.0'), '@deepseek-ai/dsh-schedule')
-      assert.equal(pinnedSourceOf('schedule_create', '0.2.1-rc.2'), '@deepseek-ai/dsh-tool-schedule')
-      assert.equal(pinnedSourceOf('schedule_list', '0.2.2-rc.1'), '@deepseek-ai/dsh-tool-schedule')
-      assert.equal(pinnedSourceOf('schedule_list'), '@deepseek-ai/dsh-tool-schedule', 'an undetectable version uses the current package')
-      assert.equal(pinnedSourceOf('schedule_view', '0.2.0-rc.2'), '@deepseek-ai/dsh-tool-schedule', 'the 0.2.2 tool never moved')
-      assert.equal(pinnedSourceOf('schedule_create', 'nightly'), '@deepseek-ai/dsh-tool-schedule')
-      assert.equal(pinnedSourceOf('schedule_create', '1.0.0'), '@deepseek-ai/dsh-tool-schedule')
-      assert.equal(pinnedSourceOf('schedule_create', '0.3.0'), '@deepseek-ai/dsh-tool-schedule')
-      assert.equal(pinnedSourceOf('read', '0.2.0-rc.2'), '@deepseek-ai/dsh-tool-fs')
-      assert.equal(pinnedSourceOf('unknown_tool', '0.2.2-rc.1'), undefined)
-      assert.equal(pinnedSourceOf('constructor'), undefined)
-      assert.equal(pinnedSourceOf('toString'), undefined)
-    })
-
-    test('run_code tracks its owning package across the 0.2.2 and 0.2.3 package moves', () => {
+  describe('runCodeSourceOf', () => {
+    test('only the reserved run_code entry uses a versioned static package fallback', () => {
       const registryPkg = '@deepseek-ai/dsh-tool-registry-ptc'
       const executorPkg = '@deepseek-ai/dsh-tool-executor-ptc'
-      assert.equal(pinnedSourceOf('run_code'), registryPkg)
-      assert.equal(pinnedSourceOf('run_code', 'nightly'), registryPkg)
-      assert.equal(pinnedSourceOf('run_code', '0.2.0-rc.2'), '@deepseek-ai/dsh-tools')
-      assert.equal(pinnedSourceOf('run_code', '0.2.2-alpha.1'), '@deepseek-ai/dsh-tools')
-      assert.equal(pinnedSourceOf('run_code', '0.2.2-alpha.2'), executorPkg)
-      assert.equal(pinnedSourceOf('run_code', '0.2.2-rc.5'), executorPkg)
-      assert.equal(pinnedSourceOf('run_code', '0.2.3-alpha.2'), executorPkg)
-      assert.equal(pinnedSourceOf('run_code', '0.2.3-alpha.3'), registryPkg)
-      assert.equal(pinnedSourceOf('run_code', '0.4.0-rc.1'), registryPkg)
+      assert.equal(runCodeSourceOf('run_code'), registryPkg)
+      assert.equal(runCodeSourceOf('run_code', 'nightly'), registryPkg)
+      assert.equal(runCodeSourceOf('run_code', '0.2.0-rc.2'), '@deepseek-ai/dsh-tools')
+      assert.equal(runCodeSourceOf('run_code', '0.2.2-alpha.1'), '@deepseek-ai/dsh-tools')
+      assert.equal(runCodeSourceOf('run_code', '0.2.2-alpha.2'), executorPkg)
+      assert.equal(runCodeSourceOf('run_code', '0.2.2-rc.5'), executorPkg)
+      assert.equal(runCodeSourceOf('run_code', '0.2.3-alpha.2'), executorPkg)
+      assert.equal(runCodeSourceOf('run_code', '0.2.3-alpha.3'), registryPkg)
+      assert.equal(runCodeSourceOf('run_code', '0.4.0-rc.1'), registryPkg)
+      assert.equal(runCodeSourceOf('read', '0.2.0-rc.2'), undefined)
+      assert.equal(runCodeSourceOf('schedule_create', '0.2.0-rc.2'), undefined)
+      assert.equal(runCodeSourceOf('unknown_tool', '0.2.2-rc.1'), undefined)
+      assert.equal(runCodeSourceOf('constructor'), undefined)
     })
   })
 })

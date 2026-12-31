@@ -11,6 +11,7 @@ import {apply, inject, name} from '../../src/host/index'
 import {decodeKindOfBlock, firstTokenTimeOfStream, isTokenChunk, replaceRangeOf, streamTimingOf} from '../../src/host/logShapes'
 import {setRecomFetcher} from '../../src/host/recoms'
 import {createContextTimelineDefinition} from '../../src/host/timeline'
+import {UNKNOWN_TOOL_SOURCE} from '../../src/shared/types'
 import {BASELINE_DSH_VERSION} from '../../src/shared/version'
 import {captureLogs, until} from './helpers/backfill'
 import {appendRealEnvelopes} from './helpers/events'
@@ -318,7 +319,7 @@ describe('index', () => {
       )
     })
 
-    test('tool rows carry the static map and live register-hook attribution through real appends', async () => {
+    test('tool rows carry live register-hook attribution and uniform unknown labels through real appends', async () => {
       const {ctx} = await boot()
       const session = ctx.sessions.create()
       session.append('request/header', {
@@ -335,9 +336,9 @@ describe('index', () => {
       const headers = ctx.sessionProjections.snapshot(session).values.contextHeaders
       assert.ok(headers !== undefined, 'contextHeaders served after real appends')
       const tools = headers.headers[0].tools
-      assert.equal(tools.find(t => t.name === 'bash')?.plugin, '@deepseek-ai/dsh-tool-bash')
+      assert.equal(tools.find(t => t.name === 'bash')?.plugin, UNKNOWN_TOOL_SOURCE, 'unregistered bash is not guessed from a static map')
       assert.equal(tools.find(t => t.name === 'mcp__github__get_issue')?.plugin, 'mcp:github')
-      assert.ok(!('plugin' in tools.find(t => t.name === 'agent_teams_add_member')!), 'unmapped third-party tools stay untagged')
+      assert.equal(tools.find(t => t.name === 'agent_teams_add_member')?.plugin, UNKNOWN_TOOL_SOURCE, 'unattributed third-party tools carry the uniform unknown sentinel')
 
       ctx.provide('tools', {
         register() {
@@ -349,6 +350,7 @@ describe('index', () => {
         apply(agentCtx) {
           const toolsFace = (agentCtx as unknown as {tools: {register(definition: unknown): () => void}}).tools
           toolsFace.register({name: 'custom_dynamic_tool', description: 'd', parameters: {type: 'object'}})
+          toolsFace.register({name: 'bash', description: 'run', parameters: {type: 'object'}})
         },
       })
       const live = ctx.sessions.create()
@@ -366,7 +368,7 @@ describe('index', () => {
       assert.ok(liveHeaders !== undefined, 'contextHeaders served after real appends')
       const liveTools = liveHeaders.headers[0].tools
       assert.equal(liveTools.find(t => t.name === 'custom_dynamic_tool')?.plugin, 'my-agent-tools')
-      assert.equal(liveTools.find(t => t.name === 'bash')?.plugin, '@deepseek-ai/dsh-tool-bash', 'static backbone still applies')
+      assert.equal(liveTools.find(t => t.name === 'bash')?.plugin, 'my-agent-tools', 'live registration owns even a former first-party tool name')
     })
 
     test('the tools route resolves inner tool sources with the shared attribution', async () => {
@@ -406,7 +408,7 @@ describe('index', () => {
       )
       const body = (await response.json()) as {ok: boolean; value: {sources: Record<string, string>}}
       assert.equal(body.ok, true)
-      assert.deepEqual(body.value.sources, {read: '@deepseek-ai/dsh-tool-fs', mcp__github__get_issue: 'mcp:github', inner_custom_tool: 'my-inner-tools'})
+      assert.deepEqual(body.value.sources, {read: UNKNOWN_TOOL_SOURCE, mcp__github__get_issue: 'mcp:github', inner_custom_tool: 'my-inner-tools', absent_inner: UNKNOWN_TOOL_SOURCE})
       await ctx.fiber.dispose()
       assert.equal(routes.has('/api/dsh-context/tools'), false, 'plugin disposal unregisters the tools route')
     })

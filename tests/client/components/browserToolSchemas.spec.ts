@@ -402,7 +402,7 @@ describe('browserToolSchemas', () => {
       assert.ok(chips[0].title.includes('The registering plugin of this tool'), 'the chip carries the i18n tooltip')
       assert.ok(!text(rows[2]).includes('@'), 'unattributed tools stay untagged')
       assert.equal(chips[2].textContent, 'Unknown plugin')
-      assert.ok(chips[2].title.includes('registered before the context plugin loaded'), 'unknown chips explain the boot gap')
+      assert.ok(chips[2].title.includes('registered before this plugin started tracking'), 'unknown chips explain when source is undetermined')
       assertElementText(rows[0], '.lc-br-preview', 'write', 'tool name leads')
       const chip = chips[0]
       assert.equal(chip.previousElementSibling, query(rows[0], '.lc-br-preview'), 'plugin chip sits right after the tool name')

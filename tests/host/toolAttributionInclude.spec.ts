@@ -108,7 +108,7 @@ describe('include tool attribution', () => {
 
     release?.()
     assert.equal(tools.tables.includes.size, 0, 'original include disposer still runs')
-    assert.equal(attribution.ownerOf('commander_task_get'), undefined, 'disposed inclusion is forgotten')
+    assert.equal(attribution.ownerOf('commander_task_get'), UNKNOWN_TOOL_SOURCE, 'disposed inclusion loses its known owner')
     assert.equal(attribution.ownerOf('skill'), 'tool-skill')
   })
 
@@ -130,7 +130,7 @@ describe('include tool attribution', () => {
 
     await owner.dispose()
     assert.equal(tools.tables.includes.size, 0, 'Cordis effect ownership removed the host inclusion')
-    assert.equal(attribution.ownerOf('auto_unload_tool'), undefined, 'host inclusion cleanup also clears attribution')
+    assert.equal(attribution.ownerOf('auto_unload_tool'), UNKNOWN_TOOL_SOURCE, 'host inclusion cleanup also clears owner attribution')
   })
 
   test('forgets direct registrations on manual disposer and plugin fiber unload', async () => {
@@ -146,7 +146,7 @@ describe('include tool attribution', () => {
     })
     assert.equal(attribution.ownerOf('manual_direct'), 'direct-manual')
     release?.()
-    assert.equal(attribution.ownerOf('manual_direct'), undefined)
+    assert.equal(attribution.ownerOf('manual_direct'), UNKNOWN_TOOL_SOURCE)
     assert.equal(tools.tables.tools.has('manual_direct'), false)
 
     const auto = app.plugin({
@@ -160,7 +160,7 @@ describe('include tool attribution', () => {
     assert.equal(attribution.ownerOf('auto_direct'), 'direct-auto')
     await auto.dispose()
     assert.equal(tools.tables.tools.has('auto_direct'), false)
-    assert.equal(attribution.ownerOf('auto_direct'), undefined)
+    assert.equal(attribution.ownerOf('auto_direct'), UNKNOWN_TOOL_SOURCE)
   })
 
   test('reads active included sources live across later additions, removals, and throwing lookups', async () => {
@@ -175,11 +175,11 @@ describe('include tool attribution', () => {
       },
     })
 
-    assert.equal(attribution.ownerOf('added_later'), undefined, 'not offered yet')
+    assert.equal(attribution.ownerOf('added_later'), UNKNOWN_TOOL_SOURCE, 'not offered yet')
     const remove = registry.register({name: 'added_later'})
     assert.equal(attribution.ownerOf('added_later'), 'live-provider', 'late source additions are visible')
     remove()
-    assert.equal(attribution.ownerOf('added_later'), undefined, 'late source removals are visible')
+    assert.equal(attribution.ownerOf('added_later'), UNKNOWN_TOOL_SOURCE, 'late source removals clear live owner attribution')
 
     const throwing = {
       get() {
@@ -201,10 +201,10 @@ describe('include tool attribution', () => {
         toolsOf(sub).include(throwingGetAccessor)
       },
     })
-    assert.equal(attribution.ownerOf('absent_tool'), undefined, 'source lookup and accessor failures never escape ownerOf')
+    assert.equal(attribution.ownerOf('absent_tool'), UNKNOWN_TOOL_SOURCE, 'source lookup and accessor failures never escape ownerOf')
   })
 
-  test('tags live pre-existing global included tools unknown and drops the tag when their inclusion disposes', async () => {
+  test('labels pre-existing unowned inclusions and unknown tool names with the uniform unknown sentinel', async () => {
     const {app, tools} = trackedApp()
     tools.tables.tools.set('boot_direct', {})
     tools.tables.includes.set(Symbol(), {get: 1})
@@ -223,14 +223,14 @@ describe('include tool attribution', () => {
 
     assert.equal(attribution.ownerOf('boot_inc'), UNKNOWN_TOOL_SOURCE)
     assert.equal(attribution.ownerOf('boot_direct'), UNKNOWN_TOOL_SOURCE)
-    assert.equal(attribution.ownerOf('read'), '@deepseek-ai/dsh-tool-fs', 'pinned label beats unknown sentinel')
+    assert.equal(attribution.ownerOf('read'), UNKNOWN_TOOL_SOURCE, 'no static label is invented over unknown sentinel')
     assert.equal(attribution.ownerOf('mcp__srv__t'), 'mcp:srv', 'MCP namespace beats unknown sentinel')
-    assert.equal(attribution.ownerOf('never_offered'), undefined)
+    assert.equal(attribution.ownerOf('never_offered'), UNKNOWN_TOOL_SOURCE)
 
     const removeLate = bootSource.register({name: 'pre_late'})
     assert.equal(attribution.ownerOf('pre_late'), UNKNOWN_TOOL_SOURCE, 'late addition to a pre-existing inclusion is seen live')
     removeLate()
-    assert.equal(attribution.ownerOf('pre_late'), undefined)
+    assert.equal(attribution.ownerOf('pre_late'), UNKNOWN_TOOL_SOURCE)
 
     await app.plugin({
       name: 'direct-owner',
@@ -242,7 +242,7 @@ describe('include tool attribution', () => {
     assert.equal(attribution.ownerOf('boot_claim'), 'direct-owner', 'live direct registration beats pre-existing inclusion unknown')
 
     removePre()
-    assert.equal(attribution.ownerOf('boot_inc'), undefined, 'disposed pre-existing inclusion no longer marks its names unknown')
+    assert.equal(attribution.ownerOf('boot_inc'), UNKNOWN_TOOL_SOURCE, 'unknown labels stay uniform after inclusion disposal')
 
     const sharedA = new SourceRegistry()
     const sharedB = new SourceRegistry()
@@ -255,7 +255,7 @@ describe('include tool attribution', () => {
     const mixAttribution = createToolAttribution(mixApp)
     const releaseMixUnknown = mixTools.include(sharedA)
     assert.equal(mixAttribution.ownerOf('shared_inc'), UNKNOWN_TOOL_SOURCE, 'unattributable runtime inclusion uses unknown sentinel')
-    assert.equal(mixAttribution.ownerOf('read'), '@deepseek-ai/dsh-tool-fs', 'unattributable inclusion does not beat pinned label')
+    assert.equal(mixAttribution.ownerOf('read'), UNKNOWN_TOOL_SOURCE, 'unattributable inclusion yields uniform unknown label')
     let releaseMixOwned: (() => void) | undefined
     await mixApp.plugin({
       name: 'mix-owner',
@@ -265,11 +265,11 @@ describe('include tool attribution', () => {
       },
     })
     assert.equal(mixAttribution.ownerOf('shared_inc'), 'mix-owner', 'owned inclusion beats an earlier unowned inclusion')
-    assert.equal(mixAttribution.ownerOf('read'), 'mix-owner', 'owned live inclusion attribution outranks pinned map like register')
+    assert.equal(mixAttribution.ownerOf('read'), 'mix-owner', 'owned live inclusion attribution wins over an unowned inclusion')
     releaseMixOwned?.()
     assert.equal(mixAttribution.ownerOf('shared_inc'), UNKNOWN_TOOL_SOURCE, 'unowned inclusion remains after owned one disposes')
     releaseMixUnknown?.()
-    assert.equal(mixAttribution.ownerOf('shared_inc'), undefined)
+    assert.equal(mixAttribution.ownerOf('shared_inc'), UNKNOWN_TOOL_SOURCE)
   })
 
   test('falls back to last reader and unknown sentinel for untraced includes', async () => {
@@ -296,10 +296,10 @@ describe('include tool attribution', () => {
     const release = rawBare.include(bareSource)
     assert.equal(bareAttribution.ownerOf('unowned_inc'), UNKNOWN_TOOL_SOURCE)
     release?.()
-    assert.equal(bareAttribution.ownerOf('unowned_inc'), undefined)
+    assert.equal(bareAttribution.ownerOf('unowned_inc'), UNKNOWN_TOOL_SOURCE)
   })
 
-  test('wraps include even without register and clears non-disposable records on hook unload', async () => {
+  test('wraps include even without register and keeps non-disposable records independent of hook unload', async () => {
     const app = new Context()
     const seenArgs: unknown[][] = []
     const receivers: unknown[] = []
@@ -337,10 +337,10 @@ describe('include tool attribution', () => {
     assert.deepEqual(seenArgs[0], [registry, 'extra-option'], 'include arguments are forwarded verbatim')
     assert.equal(receivers[0], fake, 'original include receiver is preserved')
     assert.equal(attribution.ownerOf('kept_without_disposer'), 'only-include')
-    assert.equal(attribution.ownerOf('not_via_get'), undefined, 'lookup follows ToolSource.get contract')
+    assert.equal(attribution.ownerOf('not_via_get'), UNKNOWN_TOOL_SOURCE, 'lookup follows ToolSource.get contract')
 
     await fiber.dispose()
-    assert.equal(attribution.ownerOf('kept_without_disposer'), undefined, 'hook unload releases retained inclusion records')
+    assert.equal(attribution.ownerOf('kept_without_disposer'), 'only-include', 'hook unload does not clear attribution owned by a live registrant')
 
     const inactiveApp = new Context()
     inactiveApp.provide('tools', {
@@ -363,36 +363,29 @@ describe('include tool attribution', () => {
     assert.equal(inactiveAttribution.ownerOf('kept_without_disposer'), 'inactive-owner')
   })
 
-  test('leaves foreign-marked include wrappers untouched and tolerates non-function include', async () => {
-    const foreignInclude = Object.assign(() => () => {}, {attributedOriginal: 42})
+  test('wraps foreign include functions and tolerates non-function include', async () => {
     const app = new Context()
-    app.provide('tools', {register() {}, include: foreignInclude})
+    app.provide('tools', {register() {}, include: () => 'raw-include'})
     const attribution = createToolAttribution(app)
+    let result: unknown
     await app.plugin({
       name: 'caller',
-      inject: ['tools'],
       apply(sub) {
         const source = new SourceRegistry()
         source.register({name: 'foreign_tool'})
-        toolsOf(sub).include(source)
+        result = toolsOf(sub).include(source)
       },
     })
-    assert.equal(Reflect.get(app.get('tools', false) as object, 'include'), foreignInclude)
-    assert.equal(attribution.ownerOf('foreign_tool'), undefined)
+    assert.equal(result, 'raw-include', 'original return passes through')
+    assert.equal(attribution.ownerOf('foreign_tool'), 'caller')
 
     const nonFn = new Context()
     nonFn.provide('tools', {include: 42})
     const nonFnAttribution = createToolAttribution(nonFn)
-    await nonFn.plugin({
-      name: 'caller',
-      apply(sub) {
-        toolsOf(sub)
-      },
-    })
-    assert.equal(nonFnAttribution.ownerOf('anything'), undefined)
+    assert.equal(nonFnAttribution.ownerOf('anything'), UNKNOWN_TOOL_SOURCE)
   })
 
-  test('restores include on unload without clobbering a newer wrapper', async () => {
+  test('shares one include wrapper across hooks and keeps attribution across hook unload', async () => {
     const app = new Context()
     let calls = 0
     const fake = {
@@ -403,7 +396,6 @@ describe('include tool attribution', () => {
       },
     }
     app.provide('tools', fake)
-    const originalInclude = Reflect.get(fake, 'include') as unknown
     let first!: ToolAttribution
     let second!: ToolAttribution
     const older = app.plugin({
@@ -413,8 +405,7 @@ describe('include tool attribution', () => {
       },
     })
     await older
-    const wrappedOlder = Reflect.get(fake, 'include')
-    assert.notEqual(wrappedOlder, originalInclude)
+    const wrappedInclude = Reflect.get(fake, 'include') as unknown
     const newer = app.plugin({
       name: 'newer-hook',
       apply(sub) {
@@ -422,10 +413,8 @@ describe('include tool attribution', () => {
       },
     })
     await newer
-    assert.notEqual(Reflect.get(fake, 'include'), wrappedOlder)
-
+    assert.equal(Reflect.get(fake, 'include'), wrappedInclude, 'a second hook never stacks another include wrapper')
     await older.dispose()
-    assert.notEqual(Reflect.get(fake, 'include'), originalInclude, 'older disposer leaves newer include wrapper installed')
     const source = new SourceRegistry()
     source.register({name: 'surviving_inc'})
     await app.plugin({
@@ -436,62 +425,8 @@ describe('include tool attribution', () => {
     })
     assert.equal(calls, 1, 'only one underlying include implementation ran')
     assert.equal(second.ownerOf('surviving_inc'), 'provider-inc')
-    assert.equal(first.ownerOf('surviving_inc'), undefined)
-
+    assert.equal(first.ownerOf('surviving_inc'), 'provider-inc')
     await newer.dispose()
-    assert.equal(Reflect.get(fake, 'include'), originalInclude, 'newer disposer restores original include')
-    Reflect.apply(originalInclude as (this: unknown, registry?: unknown) => unknown, fake, [source])
-    assert.equal(second.ownerOf('surviving_inc'), undefined, 'post-unload raw includes are not recorded by dead hook')
-  })
-
-  test('tolerates missing or hostile global includes containers', () => {
-    for (const layer of [
-      {},
-      {includes: null},
-      {includes: 42},
-      {includes: {}},
-      {includes: {values: 1}},
-      {
-        includes: {
-          values() {
-            throw new Error('unreadable includes')
-          },
-        },
-      },
-      Object.defineProperty({}, 'includes', {
-        get() {
-          throw new Error('includes getter trap')
-        },
-      }),
-      {
-        includes: Object.defineProperty({}, 'values', {
-          get() {
-            throw new Error('values getter trap')
-          },
-        }),
-      },
-      {
-        includes: {
-          values: () => [
-            null,
-            undefined,
-            0,
-            'name',
-            () => {},
-            {get: 1},
-            {
-              get() {
-                throw new Error('x')
-              },
-            },
-          ],
-        },
-      },
-    ]) {
-      const app = new Context()
-      app.provide('tools', {layers: {global: layer}})
-      const attribution = createToolAttribution(app)
-      assert.equal(attribution.ownerOf('name'), undefined)
-    }
+    assert.equal(Reflect.get(fake, 'include'), wrappedInclude, 'wrapper stays installed for reload continuity')
   })
 })

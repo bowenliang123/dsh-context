@@ -6,6 +6,7 @@ import {pathToFileURL} from 'node:url'
 import {Context, Service} from '@deepseek-ai/cordis'
 import {afterEach, describe, test} from 'vitest'
 import {callerPackageFrom, createToolAttribution, loaderPackageFromContext, packageNameFrom} from '../../src/host/attribution'
+import {UNKNOWN_TOOL_SOURCE} from '../../src/shared/types'
 
 const ENTRY_KEY = Symbol.for('cordis.entry')
 const CORDIS_ORIGINAL = Symbol.for('cordis.original')
@@ -313,7 +314,7 @@ describe('createToolAttribution loader package labels', () => {
         toolFace(sub).register({name: 'root_named_owner_tool'})
       },
     })
-    assert.equal(attribution.ownerOf('root_named_owner_tool'), undefined)
+    assert.equal(attribution.ownerOf('root_named_owner_tool'), UNKNOWN_TOOL_SOURCE)
 
     assert.ok(tools.layers.global.tools.has('raw_after_plain_read'))
   })

@@ -721,7 +721,7 @@
   "tool.paramsEmpty": "（无参数）",
   "tool.plugin": "该工具的注册插件（仅供参考）",
   "tool.unknown": "未知插件",
-  "tool.unknownTitle": "因早于上下文插件加载或原插件已卸载，无法查询该工具的提供者",
+  "tool.unknownTitle": "未能确定该工具的来源插件（可能在本插件开始追踪前已注册，或原插件已卸载）",
   "tool.jsonToggle": "查看原始 JSON",
   "tool.jsonHide": "收起",
   "tool.search": "按名称、描述或参数过滤…",

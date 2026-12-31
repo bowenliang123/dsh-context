@@ -721,7 +721,7 @@
   "tool.paramsEmpty": "(no parameters)",
   "tool.plugin": "The registering plugin of this tool (for reference)",
   "tool.unknown": "Unknown plugin",
-  "tool.unknownTitle": "The tool was registered before the context plugin loaded, or its plugin has been unloaded, so its provider cannot be determined",
+  "tool.unknownTitle": "Source plugin could not be determined (registered before this plugin started tracking, or original plugin unloaded)",
   "tool.jsonToggle": "View Raw JSON",
   "tool.jsonHide": "Collapse",
   "tool.search": "Filter by name, description, or parameters…",

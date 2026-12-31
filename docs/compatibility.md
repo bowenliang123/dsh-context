@@ -291,23 +291,31 @@ dsh paths and symbols exist at every supported RC in range). Seams asserted in `
   - dsh `0.3.0-rc.1+`: `packages/session/session-projection-cache/src/index.ts` (checkpointRowsForHeader)
   - repo: `src/host/faces.ts` (cachedFaceOf)
 
-- **Tool source labels prefer npm package names over fiber names.** Tool labels come from the shared host attribution resolver, so top-level and
-  inner badges read one source of truth. Call-site stack frames must skip Cordis proxy/effect runtime packages and `cordis-host-runner` sandbox
-  helper frames: otherwise `cordis` proxy apply or `sandboxRegisterTool` shadows the real plugin frame. Cross-context service reads (a plugin reading
-  `agent.ctx.tools`) bind the traced view to the view context rather than the plugin's own context. Loader `Symbol.for('cordis.entry')` on `entry.ctx`
-  is prototype-inherited by child contexts, and `entry.options.name` is the exact import specifier (bare package specifier or relative/file path);
-  sandboxed `cordis-dynamic` descendants carry no npm package and keep their dynamic plugin name. Declared limits: MCP tools keep `mcp:<server>` labels,
-  non-loader programmatic contexts fall back to fiber name, and `run_code` (a `setRoot` root entry, never in `tools.register`) uses a version-sliced
-  static package name across `dsh-tools` (pre-`0.2.2-alpha.2`), `dsh-tool-executor-ptc` (`0.2.2-alpha.2`–`0.2.3-alpha.3`), and `dsh-tool-registry-ptc` (`0.2.3-alpha.3+`).
-  - dsh `0.2.0-rc.2+`: `vendor/cordis/src/utils.ts` (apply)
-  - dsh `0.2.0-rc.2+`: `packages/extensions/cordis-host-runner/src/guard.ts` (sandboxRegisterTool)
+- **Tool source labels resolve registration provenance, never a static name-to-package table.** Tools from preset child plugins register in
+  `ScopedLayers` scope layers rather than `global`, and static name maps mislabel config-renamed or third-party-overridden tools. Prefer call-site stack package names
+  (skipping `self`, `selfPackage`, Cordis and `cordis-host-runner` framework/`sandboxRegisterTool` frames) over Loader `Symbol.for('cordis.entry')` on a traced
+  receiver's `ctx` (rebound by `createTraceable`/`createShadow`): `createScope` contexts such as `agent.ctx` inherit an unrelated scope/loop entry through their
+  prototype chain. Traced context entry, fiber name, and `lastReader` fallbacks apply only when the stack names no external package; untraced raw receivers never read
+  the service's own `ctx`. Declared limits: MCP names use `mcp:<server>`; `run_code` is barred by `RUN_CODE_NAME` from `tools.register` on every line (installed via
+  `setRoot` from `0.2.3-alpha.3+`, and via PTC transport before) and uses a version-sliced package (`dsh-tools` `<0.2.2-alpha.2`, `dsh-tool-executor-ptc`
+  `0.2.2-alpha.2..0.2.3-alpha.3`, `dsh-tool-registry-ptc` `0.2.3-alpha.3+`) only when no live record owns it; `tools.include` is shape-detected (absent
+  `<0.2.3-alpha.3`); `ownerOf(name)` resolves unscoped by name (concurrent same-name owners across scopes/presets and unscoped `source.get(name)` lookups collapse to
+  one winner); tools registered on the tracked root `ToolsService` instance before attribution first wraps it in this process have no recorded owner, and all
+  unknown/unattributed names uniformly return `UNKNOWN_TOOL_SOURCE` (never guessed packages or blank-vs-unknown splits). Labels resolve at view/serve time and never
+  alter `contextHeaders` `stateSchema` or `stateVersion`.
+  - dsh `0.2.0-rc.2+`: `packages/core/tools/src/index.ts` (register, RUN_CODE_NAME)
+  - dsh `0.2.0-rc.2+`: `packages/core/scope/src/store.ts` (ScopedLayers)
+  - dsh `0.2.0-rc.2+`: `packages/core/scope/src/index.ts` (createScope)
+  - dsh `0.2.0-rc.2+`: `vendor/cordis/src/utils.ts` (createTraceable, createShadow, createShadowMethod)
   - dsh `0.2.0-rc.2+`: `vendor/loader/src/config/entry.ts` (key)
-  - dsh `0.2.0-rc.2+`: `vendor/cordis/src/context.ts` (extend)
+  - dsh `0.2.0-rc.2+`: `packages/extensions/cordis-host-runner/src/guard.ts` (sandboxRegisterTool)
+  - dsh `0.2.3-alpha.3+`: `packages/core/tools/src/index.ts` (include, setRoot)
   - dsh `0.2.0-rc.2..0.2.2-alpha.2`: `packages/core/tools/src/ptc.ts` (createRunCodeTool)
-  - dsh `0.2.2-alpha.2..0.2.3-alpha.3`: `packages/core/tool-executor-ptc/src/ptc.ts` (createRunCodeTool)
+  - dsh `0.2.2-alpha.2..0.2.3-alpha.1`: `packages/core/tool-executor-ptc/src/ptc.ts` (createRunCodeTool)
+  - dsh `0.2.3-alpha.1..0.2.3-alpha.3`: `packages/core/tool-executor-ptc/src/run-code.ts` (createRunCodeTool)
   - dsh `0.2.3-alpha.3+`: `packages/core/tool-registry-ptc/src/ptc.ts` (createRunCodeTransport)
-  - repo: `src/host/attribution.ts` (callOwner)
-  - repo: `src/host/toolSources.ts` (runCodePackageOf)
+  - repo: `src/host/attribution.ts` (resolveOwner, ownerFromState)
+  - repo: `src/host/toolSources.ts` (runCodeSourceOf)
 
 ## Verification
 

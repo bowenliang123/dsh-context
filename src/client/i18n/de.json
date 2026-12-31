@@ -721,7 +721,7 @@
   "tool.paramsEmpty": "(keine Parameter)",
   "tool.plugin": "Das registrierende Plugin dieses Tools (zur Referenz)",
   "tool.unknown": "Unbekanntes Plugin",
-  "tool.unknownTitle": "Das Tool wurde registriert, bevor das Kontext-Plugin geladen wurde, oder sein Plugin wurde entladen; sein Anbieter kann nicht bestimmt werden",
+  "tool.unknownTitle": "Quell-Plugin konnte nicht bestimmt werden (vor Beginn der Erfassung durch dieses Plugin registriert oder ursprüngliches Plugin entladen)",
   "tool.jsonToggle": "Rohes JSON anzeigen",
   "tool.jsonHide": "Einklappen",
   "tool.search": "Nach Name, Beschreibung oder Parametern filtern…",

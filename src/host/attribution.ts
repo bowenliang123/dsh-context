@@ -5,7 +5,7 @@ import {dirname, join, normalize} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import type {Context} from '@deepseek-ai/cordis'
 import {UNKNOWN_TOOL_SOURCE} from '../shared/types'
-import {mcpSourceOf, pinnedSourceOf} from './toolSources'
+import {mcpSourceOf, runCodeSourceOf} from './toolSources'
 
 export interface ToolAttribution {
   ownerOf(name: string): string | undefined
@@ -53,7 +53,7 @@ const FRAME_POSITION = /:\d+:\d+$/
 const CORDIS_ORIGINAL = Symbol.for('cordis.original')
 
 function rawInstanceOf(tools: unknown): unknown {
-  const raw = (tools as {[key: symbol]: unknown} | undefined | null)?.[CORDIS_ORIGINAL]
+  const raw = safeGet(tools, CORDIS_ORIGINAL)
   return raw ?? tools
 }
 
@@ -125,25 +125,6 @@ export function loaderPackageFromContext(context: unknown): string | undefined {
   }
 }
 
-function tracedReceiverPackageOf(receiver: unknown): string | undefined {
-  try {
-    if (!isTracedView(receiver)) return undefined
-    return loaderPackageFromContext(Reflect.get(receiver as object, 'ctx'))
-  } catch {
-    return undefined
-  }
-}
-
-function receiverFiberNameOf(receiver: unknown): string | undefined {
-  try {
-    if (!isTracedView(receiver)) return undefined
-    const name = (receiver as {ctx?: {fiber?: {name?: unknown}}}).ctx?.fiber?.name
-    return typeof name === 'string' ? name : undefined
-  } catch {
-    return undefined
-  }
-}
-
 const selfPackage = packageNameFrom(selfUrl)
 
 const FRAMEWORK_PACKAGES: ReadonlySet<string> = new Set([
@@ -181,41 +162,131 @@ export function callerPackageFrom(stack: string | undefined): string | undefined
   return undefined
 }
 
-interface ToolServiceLike {
-  layers?: {global?: {tools?: {entries?: () => Iterable<[string, unknown]>}; includes?: {values?: () => Iterable<unknown>}}}
-}
-
 type ToolsMethod = (this: unknown, ...args: never[]) => unknown
 
-function offersTool(source: unknown, name: string): boolean {
-  if (!source || (typeof source !== 'object' && typeof source !== 'function')) return false
+interface SourceRecord {
+  source: object
+  owner: string | undefined
+}
+
+interface ServiceState {
+  selfFiberName: string
+  lastReader: string | undefined
+  names: Map<string, Map<object, string | undefined>>
+  sources: Map<object, SourceRecord>
+}
+
+const STORE_KEY = Symbol.for('dsh-context.tool-attribution.store.v3')
+const WRAPPED_KEY = Symbol.for('dsh-context.tool-attribution.wrapped')
+
+function safeGet(target: unknown, key: PropertyKey): unknown {
+  if ((typeof target !== 'object' && typeof target !== 'function') || target === null) return undefined
   try {
-    const get: unknown = Reflect.get(source, 'get')
+    return Reflect.get(target, key)
+  } catch {
+    return undefined
+  }
+}
+
+function fiberNameOf(context: unknown): string | undefined {
+  const name = safeGet(safeGet(context, 'fiber'), 'name')
+  return typeof name === 'string' ? name : undefined
+}
+
+function cleanOwner(owner: string | undefined, selfFiberName: string): string | undefined {
+  return owner && owner !== 'root' && owner !== 'scope' && owner !== '<anonymous>' && owner !== selfFiberName && owner !== selfPackage ? owner : undefined
+}
+
+function sharedStore(): WeakMap<object, ServiceState> {
+  const existing = Reflect.get(globalThis, STORE_KEY) as WeakMap<object, ServiceState> | undefined
+  if (existing !== undefined) return existing
+  const created = new WeakMap<object, ServiceState>()
+  Reflect.set(globalThis, STORE_KEY, created)
+  return created
+}
+
+function stateFor(raw: object, selfFiberName: string): ServiceState {
+  const store = sharedStore()
+  const existing = store.get(raw)
+  if (existing !== undefined) {
+    existing.selfFiberName = selfFiberName
+    return existing
+  }
+  const created: ServiceState = {selfFiberName, lastReader: undefined, names: new Map(), sources: new Map()}
+  store.set(raw, created)
+  return created
+}
+
+function addNamed(state: ServiceState, name: string, owner: string | undefined): () => void {
+  const token = {}
+  let byToken = state.names.get(name)
+  if (byToken === undefined) {
+    byToken = new Map()
+    state.names.set(name, byToken)
+  }
+  byToken.set(token, owner)
+  let active = true
+  return () => {
+    if (!active) return
+    active = false
+    byToken.delete(token)
+    if (byToken.size === 0) state.names.delete(name)
+  }
+}
+
+function addSource(state: ServiceState, source: object, owner: string | undefined): () => void {
+  const token = {}
+  state.sources.set(token, {source, owner})
+  let active = true
+  return () => {
+    if (!active) return
+    active = false
+    state.sources.delete(token)
+  }
+}
+
+function resolveOwner(receiver: unknown, state: ServiceState): string | undefined {
+  const fromStack = cleanOwner(callerPackageFrom(new Error().stack), state.selfFiberName)
+  if (fromStack !== undefined) return fromStack
+  if (!isTracedView(receiver)) return cleanOwner(state.lastReader, state.selfFiberName)
+  const receiverCtx = safeGet(receiver, 'ctx')
+  const fromEntry = cleanOwner(loaderPackageFromContext(receiverCtx), state.selfFiberName)
+  if (fromEntry !== undefined) return fromEntry
+  const ctxFiberName = fiberNameOf(receiverCtx)
+  const fromFiber = cleanOwner(ctxFiberName, state.selfFiberName)
+  if (fromFiber !== undefined) return fromFiber
+  if (ctxFiberName !== undefined) return undefined
+  return cleanOwner(state.lastReader, state.selfFiberName)
+}
+
+function offersTool(source: unknown, name: string): boolean {
+  try {
+    const get = safeGet(source, 'get')
     if (typeof get !== 'function') return false
-    const found: unknown = Reflect.apply(get, source, [name])
-    return found !== undefined
+    return Reflect.apply(get, source, [name]) !== undefined
   } catch {
     return false
   }
 }
 
-function includesTool(toolsService: unknown, name: string): boolean {
-  if (!toolsService || typeof toolsService !== 'object') return false
-  try {
-    const includes: unknown = (toolsService as ToolServiceLike).layers?.global?.includes
-    if (!includes || typeof includes !== 'object') return false
-    const values: unknown = Reflect.get(includes, 'values')
-    if (typeof values !== 'function') return false
-    for (const source of Reflect.apply(values, includes, []) as Iterable<unknown>) {
-      if (offersTool(source, name)) return true
+function ownerFromState(state: ServiceState, name: string): string | undefined {
+  const direct = state.names.get(name)
+  if (direct !== undefined) {
+    let latest: string | undefined
+    for (const owner of direct.values()) {
+      if (owner !== undefined) latest = owner
     }
-  } catch {}
-  return false
+    if (latest !== undefined) return latest
+  }
+  for (const {source, owner} of state.sources.values()) {
+    if (owner !== undefined && offersTool(source, name)) return owner
+  }
+  return undefined
 }
 
 function watchCleanup(receiver: unknown, cleanup: () => void): (() => void) | undefined {
   try {
-    const context: unknown = (receiver as {ctx?: unknown} | null | undefined)?.ctx
+    const context: unknown = safeGet(receiver, 'ctx')
     if (!context || (typeof context !== 'object' && typeof context !== 'function')) return undefined
     const effect: unknown = Reflect.get(context, 'effect')
     if (typeof effect !== 'function') return undefined
@@ -239,105 +310,78 @@ function trackedDisposer(receiver: unknown, dispose: unknown, forget: () => void
   }
 }
 
+function makeRegisterWrapper(original: ToolsMethod, state: ServiceState): ToolsMethod {
+  return function (this: unknown, definition?: unknown, ...args: unknown[]) {
+    const toolName = safeGet(definition, 'name')
+    const owner = resolveOwner(this, state)
+    const dispose: unknown = Reflect.apply(original, this, [definition, ...args])
+    if (typeof toolName !== 'string') return dispose
+    const forget = addNamed(state, toolName, owner)
+    return trackedDisposer(this, dispose, forget)
+  }
+}
+
+function makeIncludeWrapper(original: ToolsMethod, state: ServiceState): ToolsMethod {
+  return function (this: unknown, registry?: unknown, ...args: unknown[]) {
+    const owner = resolveOwner(this, state)
+    const dispose: unknown = Reflect.apply(original, this, [registry, ...args])
+    if ((typeof registry !== 'object' || registry === null) && typeof registry !== 'function') return dispose
+    const forget = addSource(state, registry, owner)
+    return trackedDisposer(this, dispose, forget)
+  }
+}
+
+function patchMethod(target: object, key: 'register' | 'include', wrap: (original: ToolsMethod) => ToolsMethod): void {
+  const method = safeGet(target, key)
+  if (typeof method !== 'function') return
+  if (safeGet(method, WRAPPED_KEY) === true) return
+  const wrapped = wrap(method as ToolsMethod)
+  Reflect.set(wrapped, WRAPPED_KEY, true)
+  try {
+    Reflect.set(target, key, wrapped)
+  } catch {}
+}
+
+function wrapInstance(raw: object, state: ServiceState): void {
+  patchMethod(raw, 'register', original => makeRegisterWrapper(original, state))
+  patchMethod(raw, 'include', original => makeIncludeWrapper(original, state))
+}
+
 export function createToolAttribution(ctx: Context, harnessVersion?: string): ToolAttribution {
-  const live = new Map<string, string>()
-  const inclusions = new Set<{source: unknown; owner: string | undefined}>()
-  const wrapped = new WeakSet()
-  const self = ctx.fiber.name
-  let lastReader: string | undefined
-  const patched: (() => void)[] = []
+  let currentState: ServiceState | undefined
 
-  const callOwner = (receiver: unknown): string | undefined => {
-    const owner = callerPackageFrom(new Error().stack) ?? tracedReceiverPackageOf(receiver) ?? receiverFiberNameOf(receiver) ?? lastReader
-    return owner && owner !== 'root' && owner !== self && owner !== selfPackage ? owner : undefined
-  }
-
-  const patchMethod = (target: object, key: 'register' | 'include', wrap: (original: ToolsMethod) => ToolsMethod): void => {
-    const method: unknown = Reflect.get(target, key)
-    if (typeof method !== 'function') return
-    const candidate: unknown = (method as {attributedOriginal?: unknown}).attributedOriginal ?? method
-    if (typeof candidate !== 'function') return
-    const original = candidate as ToolsMethod
-    const wrappedMethod = wrap(original)
-    Reflect.set(wrappedMethod, 'attributedOriginal', original)
-    Reflect.set(target, key, wrappedMethod)
-    patched.push(() => {
-      if ((Reflect.get(target, key) as unknown) === wrappedMethod) Reflect.set(target, key, original)
-    })
-  }
-
-  const wrapInstance = (tools: unknown) => {
-    if (!tools || typeof tools !== 'object' || wrapped.has(tools)) return
-    wrapped.add(tools)
-    patchMethod(
-      tools,
-      'register',
-      original =>
-        function (this: unknown, definition?: {name?: unknown}, ...args: unknown[]) {
-          const toolName = definition?.name
-          const owner = callOwner(this)
-          const dispose: unknown = Reflect.apply(original, this, [definition, ...args])
-          if (typeof toolName === 'string' && owner !== undefined) {
-            live.set(toolName, owner)
-            return trackedDisposer(this, dispose, () => {
-              live.delete(toolName)
-            })
-          }
-          return dispose
-        },
-    )
-    patchMethod(
-      tools,
-      'include',
-      original =>
-        function (this: unknown, registry?: unknown, ...args: unknown[]) {
-          const owner = callOwner(this)
-          const dispose: unknown = Reflect.apply(original, this, [registry, ...args])
-          const record = {source: registry, owner}
-          inclusions.add(record)
-          return trackedDisposer(this, dispose, () => {
-            inclusions.delete(record)
-          })
-        },
-    )
+  const track = (tools: unknown, reader?: unknown): void => {
+    const raw = rawInstanceOf(tools)
+    if ((typeof raw !== 'object' && typeof raw !== 'function') || raw === null) return
+    const state = stateFor(raw, ctx.fiber.name)
+    if (reader !== undefined) state.lastReader = loaderPackageFromContext(reader) ?? fiberNameOf(reader)
+    wrapInstance(raw, state)
+    const activeRaw = rawInstanceOf(ctx.get('tools', false))
+    if (currentState === undefined || raw === activeRaw) currentState = state
   }
 
   ctx.on('internal/get', (reader, name, _error, next) => {
     if (name !== 'tools') return next() as unknown
     const tools = next() as unknown
-    lastReader = loaderPackageFromContext(reader) ?? reader.fiber.name
-    wrapInstance(rawInstanceOf(tools))
+    track(tools, reader)
     return tools
   })
 
-  ctx.effect(
-    () => () => {
-      for (const restore of patched.splice(0)) restore()
-      inclusions.clear()
-    },
-    'tools attribution',
-  )
+  ctx.on('internal/service', (name, value) => {
+    if (name === 'tools') track(value)
+  })
 
-  const toolsService = rawInstanceOf(ctx.get('tools', false)) as ToolServiceLike | undefined
-  wrapInstance(toolsService)
-  const boot = new Set<string>()
-  try {
-    const toolEntries = toolsService?.layers?.global?.tools
-    if (toolEntries !== undefined && typeof toolEntries.entries === 'function') for (const [name] of toolEntries.entries()) boot.add(name)
-  } catch {}
+  track(ctx.get('tools', false))
+
   return {
-    ownerOf: name => {
-      const direct = mcpSourceOf(name) ?? live.get(name)
-      if (direct !== undefined) return direct
-      let included = false
-      for (const record of inclusions) {
-        if (!offersTool(record.source, name)) continue
-        included = true
-        if (record.owner !== undefined) return record.owner
+    ownerOf: (name: string): string => {
+      const mcp = mcpSourceOf(name)
+      if (mcp !== undefined) return mcp
+      if (currentState !== undefined) {
+        const found = ownerFromState(currentState, name)
+        if (found !== undefined) return found
       }
-      const pinned = pinnedSourceOf(name, harnessVersion)
-      if (pinned !== undefined) return pinned
-      return boot.has(name) || included || includesTool(toolsService, name) ? UNKNOWN_TOOL_SOURCE : undefined
+      return runCodeSourceOf(name, harnessVersion) ?? UNKNOWN_TOOL_SOURCE
     },
   }
 }
