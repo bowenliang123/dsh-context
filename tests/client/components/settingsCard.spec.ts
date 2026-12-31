@@ -52,6 +52,7 @@ describe('settingsCard', () => {
       overviewAutoSteps: '100',
       overviewRange: '30d',
       fleetTab: 'show',
+      fleetAgentFilter: 'all',
       sessionPanelCard: 'show',
       balanceSource: 'account',
       promptPrefix: '',
@@ -97,7 +98,7 @@ describe('settingsCard', () => {
       await m.unmount()
     })
 
-    test('renders the thirteen selects and the two prompt text rows across three titled groups — no card chrome', async () => {
+    test('renders the fourteen selects and the two prompt text rows across three titled groups — no card chrome', async () => {
       const m = await mount(h(PluginConfigCard, {useContextSettings: hookFor(stateOf({status: 'loading', writable: false}))}))
       assertElementExists(m.container, '.lc-settings-prefs')
       const groups = queryAll(m.container, '.lc-settings-group')
@@ -107,7 +108,7 @@ describe('settingsCard', () => {
         [DICT_EN['settings.group.entry'], DICT_EN['settings.group.view'], DICT_EN['settings.group.prompt']],
       )
       const selects = queryAll<HTMLButtonElement>(m.container, '.lc-settings-select')
-      assert.equal(selects.length, 13)
+      assert.equal(selects.length, 14)
       assert.ok(
         selects.every(s => s.disabled),
         'loading is not ready: the rows are disabled',
@@ -278,6 +279,17 @@ describe('settingsCard', () => {
       )
       await click(balanceItems[1])
       commit('balanceSource', 'api')
+
+      assert.ok(text(m.container).includes(DICT_EN['settings.fleetAgentFilter']))
+      assert.ok(text(selects[13]).includes(DICT_EN['agents.filterAll']))
+      await click(selects[13])
+      const fleetFilterItems = menuItems()
+      assert.deepEqual(
+        fleetFilterItems.map(i => text(i)),
+        [DICT_EN['agents.filterAll'], DICT_EN['agents.filterRunning']],
+      )
+      await click(fleetFilterItems[1])
+      commit('fleetAgentFilter', 'running')
 
       await click(selects[4])
       const rangeItems = menuItems()

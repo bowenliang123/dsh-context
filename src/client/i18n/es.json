@@ -133,6 +133,7 @@
   "placement.hide": "Ocultar",
   "settings.insightsEntry": "Análisis del contexto",
   "settings.fleetTab": "Pestaña Flota",
+  "settings.fleetAgentFilter": "Flota · Filtro predeterminado de la red de agentes",
   "settings.sessionPanelCard": "Panel de la sesión · Tarjeta de contexto",
   "showHide.show": "Mostrar",
   "showHide.hide": "Ocultar",

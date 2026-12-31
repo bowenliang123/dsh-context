@@ -8,6 +8,7 @@ import type {FileEntry} from '../fileActivity'
 import {agentResolverOf} from '../fleetAgents'
 import type {CommsRow, FleetDelegationRow} from '../fleetDetail'
 import {useFleetFileActivity} from '../fleetFileActivity'
+import {useFleetRunningFilter} from '../fleetFilter'
 import {agentPromptOf, agentReplyOf, type FleetDetailState} from '../fleetModel'
 import type {FleetSeriesState} from '../fleetSeries'
 import {taskOwnerIdOf, type FleetTeam} from '../fleetTeam'
@@ -595,7 +596,7 @@ export function MissionPulse(props: MissionPulseProps): ReactElement {
   const [selectedAgent, setSelectedAgent] = useState<string | null>(null)
   const [pinResetVersion, setPinResetVersion] = useState(0)
   const [hoveredAgent, setHoveredAgent] = useState<string | null>(null)
-  const [runningOnly, setRunningOnly] = useState(false)
+  const [runningOnly, changeRunningOnly] = useFleetRunningFilter(settings)
   const [selectedEventKey, setSelectedEventKey] = useState<string | null>(null)
   const [selectedDelegationKey, setSelectedDelegationKey] = useState<string | null>(null)
   const [focusedTaskKey, setFocusedTaskKey] = useState<string | null>(null)
@@ -887,7 +888,7 @@ export function MissionPulse(props: MissionPulseProps): ReactElement {
               onHover={setHoveredAgent}
               onSelect={selectAgent}
               runningOnly={runningOnly}
-              onRunningOnlyChange={setRunningOnly}
+              onRunningOnlyChange={changeRunningOnly}
               inspector={false}
             />
           </div>

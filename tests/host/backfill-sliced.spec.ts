@@ -815,6 +815,7 @@ describe('config', () => {
         overviewAutoSteps: '100',
         defaultOverviewRange: '30d',
         fleetTab: 'show',
+        fleetAgentFilter: 'all',
         sessionPanelCard: 'show',
         balanceSource: 'account',
         promptPrefix: '',
@@ -857,6 +858,7 @@ describe('config', () => {
         'overviewAutoSteps',
         'defaultOverviewRange',
         'fleetTab',
+        'fleetAgentFilter',
         'sessionPanelCard',
         'balanceSource',
         'promptPrefix',
@@ -873,6 +875,7 @@ describe('config', () => {
         defaultTimelineMetric: 'speed',
         overviewAutoSteps: '50',
         defaultOverviewRange: 'bogus',
+        fleetAgentFilter: 'visible',
         sessionPanelCard: 'visible',
         balanceSource: 'bogus',
         promptPrefix: 7,
@@ -882,6 +885,7 @@ describe('config', () => {
       assert.equal(deref(resolved.defaultTimelineMetric), 'duration', 'an unknown metric degrades to the duration default')
       assert.equal(deref(resolved.overviewAutoSteps), '100')
       assert.equal(deref(resolved.defaultOverviewRange), '30d')
+      assert.equal(deref(resolved.fleetAgentFilter), 'all', 'an unknown fleet filter arm degrades to all')
       assert.equal(deref(resolved.sessionPanelCard), 'show', 'an unknown card arm degrades to show')
       assert.equal(deref(resolved.balanceSource), 'account', 'an unknown source degrades to the account arm')
       assert.equal(deref(resolved.promptPrefix), '', 'a non-string prompt value degrades to the empty default')
@@ -894,6 +898,7 @@ describe('config', () => {
         overviewAutoSteps: 'off',
         defaultOverviewRange: '7d',
         fleetTab: 'hide',
+        fleetAgentFilter: 'running',
         sessionPanelCard: 'hide',
         balanceSource: 'api',
         promptPrefix: 'Be terse.',
@@ -908,12 +913,13 @@ describe('config', () => {
           'overviewAutoSteps',
           'defaultOverviewRange',
           'fleetTab',
+          'fleetAgentFilter',
           'sessionPanelCard',
           'balanceSource',
           'promptPrefix',
           'promptSuffix',
         ].map(key => deref(stored[key])),
-        ['hide', 'tps', 'count', 'hide', 'off', '7d', 'hide', 'hide', 'api', 'Be terse.', 'Sign as Atlas.'],
+        ['hide', 'tps', 'count', 'hide', 'off', '7d', 'hide', 'running', 'hide', 'api', 'Be terse.', 'Sign as Atlas.'],
       )
     })
   })

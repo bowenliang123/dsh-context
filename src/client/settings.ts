@@ -8,6 +8,7 @@ import type {
   DefaultTimelineMetric,
   DefaultToolSort,
   DefaultTimelineMode,
+  FleetAgentFilter,
   FleetTab,
   InsightsEntry,
   OverviewAutoSteps,
@@ -45,6 +46,7 @@ export interface SettingsState {
   overviewAutoSteps: OverviewAutoSteps
   overviewRange: DefaultOverviewRange
   fleetTab: FleetTab
+  fleetAgentFilter: FleetAgentFilter
   sessionPanelCard: SessionPanelCard
   balanceSource: BalanceSource
   promptPrefix: string
@@ -65,6 +67,7 @@ export interface ContextSettings {
   overviewAutoSteps(): OverviewAutoSteps
   defaultOverviewRange(): DefaultOverviewRange
   fleetTab(): FleetTab
+  fleetAgentFilter(): FleetAgentFilter
   sessionPanelCard(): SessionPanelCard
   balanceSource(): BalanceSource
   attach(scope: SettingsScopeLike): () => void
@@ -83,6 +86,7 @@ type Prefs = {
   overviewAutoSteps?: OverviewAutoSteps
   overviewRange?: DefaultOverviewRange
   fleetTab?: FleetTab
+  fleetAgentFilter?: FleetAgentFilter
   sessionPanelCard?: SessionPanelCard
   balanceSource?: BalanceSource
   promptPrefix?: string
@@ -110,6 +114,7 @@ function prefsOf(value: unknown): Prefs {
     ...(v.overviewAutoSteps === '100' || v.overviewAutoSteps === '200' || v.overviewAutoSteps === '300' || v.overviewAutoSteps === 'off' ? {overviewAutoSteps: v.overviewAutoSteps} : {}),
     ...(v.defaultOverviewRange === 'today' || v.defaultOverviewRange === '7d' || v.defaultOverviewRange === '30d' ? {overviewRange: v.defaultOverviewRange} : {}),
     ...(v.fleetTab === 'show' || v.fleetTab === 'hide' ? {fleetTab: v.fleetTab} : {}),
+    ...(v.fleetAgentFilter === 'all' || v.fleetAgentFilter === 'running' ? {fleetAgentFilter: v.fleetAgentFilter} : {}),
     ...(v.sessionPanelCard === 'show' || v.sessionPanelCard === 'hide' ? {sessionPanelCard: v.sessionPanelCard} : {}),
     ...(v.balanceSource === 'account' || v.balanceSource === 'api' ? {balanceSource: v.balanceSource} : {}),
     ...(typeof v.promptPrefix === 'string' ? {promptPrefix: v.promptPrefix} : {}),
@@ -131,6 +136,7 @@ export function createContextSettings(): ContextSettings {
     overviewAutoSteps: '100',
     overviewRange: '30d',
     fleetTab: 'show',
+    fleetAgentFilter: 'all',
     sessionPanelCard: 'show',
     balanceSource: 'account',
     promptPrefix: '',
@@ -166,6 +172,7 @@ export function createContextSettings(): ContextSettings {
       overviewAutoSteps: prefs.overviewAutoSteps ?? (raw?.overviewAutoSteps === undefined ? state.overviewAutoSteps : '100'),
       overviewRange: prefs.overviewRange ?? (raw?.defaultOverviewRange === undefined ? state.overviewRange : '30d'),
       fleetTab: prefs.fleetTab ?? (raw?.fleetTab === undefined ? state.fleetTab : 'show'),
+      fleetAgentFilter: prefs.fleetAgentFilter ?? state.fleetAgentFilter,
       sessionPanelCard: prefs.sessionPanelCard ?? (raw?.sessionPanelCard === undefined ? state.sessionPanelCard : 'show'),
       balanceSource: prefs.balanceSource ?? state.balanceSource,
       promptPrefix: prefs.promptPrefix ?? (raw?.promptPrefix === undefined ? state.promptPrefix : ''),
@@ -195,6 +202,7 @@ export function createContextSettings(): ContextSettings {
     overviewAutoSteps: () => state.overviewAutoSteps,
     defaultOverviewRange: () => state.overviewRange,
     fleetTab: () => state.fleetTab,
+    fleetAgentFilter: () => state.fleetAgentFilter,
     sessionPanelCard: () => state.sessionPanelCard,
     balanceSource: () => state.balanceSource,
     attach(bound) {

@@ -133,6 +133,7 @@
   "placement.hide": "Hide",
   "settings.insightsEntry": "Context Insights",
   "settings.fleetTab": "Fleet tab",
+  "settings.fleetAgentFilter": "Fleet · Default Agent Network Filter",
   "settings.sessionPanelCard": "Session panel · Context card",
   "showHide.show": "Show",
   "showHide.hide": "Hide",

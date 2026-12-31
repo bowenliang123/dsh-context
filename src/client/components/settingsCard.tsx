@@ -340,6 +340,18 @@ function PreferenceRows(props: {t: Translate; state: SettingsState; set?: Settin
             set?.('balanceSource', id)
           }}
         />
+        <PrefRow
+          label={t('settings.fleetAgentFilter')}
+          value={state.fleetAgentFilter}
+          disabled={disabled}
+          options={[
+            {id: 'all', label: t('agents.filterAll')},
+            {id: 'running', label: t('agents.filterRunning')},
+          ]}
+          onPick={id => {
+            set?.('fleetAgentFilter', id)
+          }}
+        />
       </Group>
       <Group title={t('settings.group.prompt')}>
         <p className="lc-settings-note">{t('settings.promptHint')}</p>

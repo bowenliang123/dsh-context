@@ -133,6 +133,7 @@
   "placement.hide": "Masquer",
   "settings.insightsEntry": "Analyse du contexte",
   "settings.fleetTab": "Onglet Flotte",
+  "settings.fleetAgentFilter": "Flotte · Filtre par défaut du réseau d’agents",
   "settings.sessionPanelCard": "Panneau de session · Carte de contexte",
   "showHide.show": "Afficher",
   "showHide.hide": "Masquer",

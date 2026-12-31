@@ -211,6 +211,8 @@ export type DefaultOverviewRange = 'today' | '7d' | '30d'
 
 export type FleetTab = ShowHide
 
+export type FleetAgentFilter = 'all' | 'running'
+
 export type SessionPanelCard = ShowHide
 
 export interface PluginSettings {
@@ -225,6 +227,7 @@ export interface PluginSettings {
   overviewAutoSteps: OverviewAutoSteps
   defaultOverviewRange: DefaultOverviewRange
   fleetTab: FleetTab
+  fleetAgentFilter: FleetAgentFilter
   sessionPanelCard: SessionPanelCard
   balanceSource: BalanceSource
   promptPrefix: string

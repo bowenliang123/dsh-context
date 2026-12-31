@@ -433,6 +433,7 @@ describe('settings', () => {
         overviewAutoSteps: '100',
         overviewRange: '30d',
         fleetTab: 'show',
+        fleetAgentFilter: 'all',
         sessionPanelCard: 'show',
         balanceSource: 'account',
         promptPrefix: '',
@@ -482,6 +483,8 @@ describe('settings', () => {
       assert.equal(s.overviewAutoSteps(), 'off')
       s.set('defaultOverviewRange', 'today')
       assert.equal(s.defaultOverviewRange(), 'today')
+      s.set('fleetAgentFilter', 'running')
+      assert.equal(s.fleetAgentFilter(), 'running')
       s.set('defaultTimelineMetric', 'none')
       assert.equal(s.defaultTimelineMetric(), 'none')
       s.attach(new TestSettingsScope({status: 'ready', value: {defaultPlacement: 'hide'}, writable: true}))
@@ -583,6 +586,7 @@ describe('settings', () => {
           overviewAutoSteps: '300',
           defaultOverviewRange: '7d',
           fleetTab: 'hide',
+          fleetAgentFilter: 'running',
           sessionPanelCard: 'hide',
           balanceSource: 'api',
           promptPrefix: 'Be terse.',
@@ -604,6 +608,7 @@ describe('settings', () => {
         overviewAutoSteps: '300',
         overviewRange: '7d',
         fleetTab: 'hide',
+        fleetAgentFilter: 'running',
         sessionPanelCard: 'hide',
         balanceSource: 'api',
         promptPrefix: 'Be terse.',
@@ -641,6 +646,7 @@ describe('settings', () => {
       assert.equal(defaults.overviewAutoSteps(), '200')
       assert.equal(defaults.defaultOverviewRange(), '7d')
       assert.equal(defaults.sessionPanelCard(), 'show')
+      assert.equal(defaults.fleetAgentFilter(), 'all')
       assert.equal(defaults.balanceSource(), 'account')
     })
 
@@ -670,6 +676,7 @@ describe('settings', () => {
           overviewAutoSteps: '100',
           overviewRange: '30d',
           fleetTab: 'show',
+          fleetAgentFilter: 'all',
           sessionPanelCard: 'show',
           balanceSource: 'account',
           promptPrefix: '',
@@ -696,6 +703,7 @@ describe('settings', () => {
             overviewAutoSteps: 200,
             defaultOverviewRange: 'week',
             fleetTab: 7,
+            fleetAgentFilter: 'visible',
             sessionPanelCard: 'visible',
             balanceSource: 'credit',
             promptPrefix: 9,
@@ -715,6 +723,7 @@ describe('settings', () => {
       assert.equal(s.overviewAutoSteps(), '100')
       assert.equal(s.defaultOverviewRange(), '30d')
       assert.equal(s.fleetTab(), 'show')
+      assert.equal(s.fleetAgentFilter(), 'all')
       assert.equal(s.sessionPanelCard(), 'show')
       assert.equal(s.balanceSource(), 'account', 'an unknown source degrades to the account arm')
       assert.equal(s.store.getSnapshot().promptPrefix, '', 'a non-string prompt value degrades to the empty default')
@@ -746,6 +755,7 @@ describe('settings', () => {
       s.set('defaultToolSort', 'size')
       s.set('defaultTimelineMetric', 'cache')
       s.set('insightsEntry', 'hide')
+      s.set('fleetAgentFilter', 'running')
       s.set('sessionPanelCard', 'hide')
       s.set('overviewAutoSteps', '100')
       s.set('defaultOverviewRange', 'today')
@@ -759,6 +769,7 @@ describe('settings', () => {
       assert.equal(s.defaultToolSort(), 'size', 'the in-session tool sort survives a section without the field')
       assert.equal(s.defaultFileSort(), 'latest')
       assert.equal(s.insightsEntry(), 'hide', 'the in-session entry choice survives a section without the field')
+      assert.equal(s.fleetAgentFilter(), 'running', 'the in-session fleet filter survives a section without the field')
       assert.equal(s.sessionPanelCard(), 'hide', 'the in-session panel card choice survives a section without the field')
       assert.equal(s.overviewAutoSteps(), '100', 'the in-session auto-overview choice survives a section without the field')
       assert.equal(s.defaultOverviewRange(), 'today', 'the in-session overview range survives a section without the field')
@@ -849,6 +860,7 @@ describe('settings', () => {
         overviewAutoSteps: '100',
         overviewRange: '30d',
         fleetTab: 'show',
+        fleetAgentFilter: 'all',
         sessionPanelCard: 'show',
         balanceSource: 'account',
         promptPrefix: '',

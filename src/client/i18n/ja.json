@@ -133,6 +133,7 @@
   "placement.hide": "非表示",
   "settings.insightsEntry": "コンテキストインサイト",
   "settings.fleetTab": "フリートタブ",
+  "settings.fleetAgentFilter": "フリート · Agent ネットワークの既定の絞り込み",
   "settings.sessionPanelCard": "セッションパネル · コンテキストカード",
   "showHide.show": "表示",
   "showHide.hide": "非表示",
