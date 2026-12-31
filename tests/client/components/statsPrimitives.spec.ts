@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {act, createElement as h, createRef, useRef, useState, type ReactElement} from 'react'
 import {describe, test, vi} from 'vitest'
 import {makeDetailNote} from '../../../src/client/components/detailNote'
-import {Donut, type DonutSegment} from '../../../src/client/components/donut'
+import {Donut, type DonutSegment, donutKeyAt} from '../../../src/client/components/donut'
 import {makeNodeText} from '../../../src/client/components/nodes'
 import {SliceList, type SliceRow} from '../../../src/client/components/sliceList'
 import {clampTipLeft, TipBubble, tipShiftOf, tipShiftStyle, tipShiftTransform, useTipShift} from '../../../src/client/components/tip'
@@ -150,11 +150,42 @@ describe('donut', () => {
       {key: 'b', color: '#00ff00', value: 70},
     ]
 
+    function pointAt(pct: number, radiusOffset = 0, left = 0, top = 0): {clientX: number; clientY: number} {
+      const r = 15.9155 * (118 / 42) + radiusOffset
+      const angle = (pct / 100) * Math.PI * 2
+      return {clientX: left + 59 + r * Math.sin(angle), clientY: top + 59 - r * Math.cos(angle)}
+    }
+
+    async function mouseMove(el: Element, point: {clientX: number; clientY: number}): Promise<void> {
+      await act(async () => {
+        el.dispatchEvent(new MouseEvent('mousemove', {bubbles: true, ...point}))
+      })
+    }
+
+    test('donutKeyAt resolves angles from top clockwise and rejects the hole, outer space, and unmapped arcs', () => {
+      const rect = {left: 10, top: 20, width: 118, height: 118}
+      const at = (pct: number, radiusOffset = 0): {clientX: number; clientY: number} => pointAt(pct, radiusOffset, 10, 20)
+      const arcs = [
+        {key: 'a', end: 25},
+        {key: 'b', end: 100},
+      ]
+      assert.equal(donutKeyAt(arcs, 69, 79, {left: 10, top: 20, width: 0, height: 0}), null)
+      assert.equal(donutKeyAt(arcs, 69, 79, rect), null)
+      assert.equal(donutKeyAt(arcs, at(25, 30).clientX, at(25, 30).clientY, rect), null)
+      assert.equal(donutKeyAt(arcs, at(0).clientX, at(0).clientY, rect), 'a')
+      assert.equal(donutKeyAt(arcs, at(25).clientX, at(25).clientY, rect), 'b')
+      assert.equal(donutKeyAt(arcs, at(75).clientX, at(75).clientY, rect), 'b')
+      assert.equal(donutKeyAt(arcs, at(96).clientX, at(96).clientY, rect), 'b')
+      const outsideMap = at(50)
+      assert.equal(donutKeyAt([{key: 'a', end: 40}], outsideMap.clientX, outsideMap.clientY, rect), null)
+    })
+
     test('hovering an arc dims the ring and lights it; a ghost key or a relay-less ring stays at rest', async () => {
       const m = await mount(h(HoverHarness, {segments: SEGS}))
+      pinRect(query(m.container, '.lc-donut'), 118, 118)
       const arcs = queryAll(m.container, '.lc-donut-seg')
       const cls = (el: Element): string => el.getAttribute('class') ?? ''
-      await hover(arcs[0])
+      await hover(arcs[0], pointAt(15))
       assertElementHasClasses(m.container, '.lc-donut', ['lc-donut-dim'])
       assert.ok(cls(arcs[0]).includes('lc-donut-seg-on'))
       assert.ok(!cls(arcs[1]).includes('lc-donut-seg-on'))
@@ -168,7 +199,7 @@ describe('donut', () => {
       await ghost.unmount()
 
       const inert = await mount(h(Donut, {segments: SEGS, centerTop: 'x'}))
-      await hover(query(inert.container, '.lc-donut-seg'))
+      await hover(query(inert.container, '.lc-donut-seg'), pointAt(15))
       await unhover(query(inert.container, '.lc-donut'))
       assert.ok(!query(inert.container, '.lc-donut').className.includes('lc-donut-dim'))
       await inert.unmount()
@@ -176,21 +207,86 @@ describe('donut', () => {
 
     test('moving from an arc into the hole or svg background clears hover; arc-to-arc moves stay lit', async () => {
       const m = await mount(h(HoverHarness, {segments: SEGS}))
+      pinRect(query(m.container, '.lc-donut'), 118, 118)
       const arcs = queryAll(m.container, '.lc-donut-seg')
-      await hover(arcs[0])
+      await hover(arcs[0], pointAt(15))
       assertElementHasClasses(m.container, '.lc-donut', ['lc-donut-dim'])
-      await hover(query(m.container, 'svg'))
+      await hover(query(m.container, 'svg'), {clientX: 59, clientY: 59})
       assert.ok(!query(m.container, '.lc-donut').className.includes('lc-donut-dim'), 'moving into the donut hole clears hover')
 
-      await hover(arcs[0])
-      await hover(arcs[1])
+      await hover(arcs[0], pointAt(15))
+      await hover(arcs[1], pointAt(65))
       assert.ok(arcs[1].classList.contains('lc-donut-seg-on'), 'direct arc-to-arc hover lights the new arc')
+      assert.ok(!arcs[0].classList.contains('lc-donut-seg-on'))
       await m.unmount()
 
       const inert = await mount(h(Donut, {segments: SEGS, centerTop: 'x'}))
       await hover(query(inert.container, 'svg'))
       assert.ok(!query(inert.container, '.lc-donut').className.includes('lc-donut-dim'))
       await inert.unmount()
+    })
+
+    test('hover at inner and segment-gap edges never oscillates when pop moves arcs away from a stationary cursor', async () => {
+      const m = await mount(
+        h(HoverHarness, {
+          segments: [
+            {key: 'a', color: '#ff0000', value: 50},
+            {key: 'b', color: '#00ff00', value: 50},
+          ],
+        }),
+      )
+      pinRect(query(m.container, '.lc-donut'), 118, 118)
+      const donutEl = query(m.container, '.lc-donut')
+      const svg = query(m.container, 'svg')
+      const arcs = queryAll(m.container, '.lc-donut-seg')
+      const innerEdge = pointAt(25, -(2 * 118) / 42 + 0.5)
+
+      await mouseMove(svg, innerEdge)
+      assert.ok(arcs[0].classList.contains('lc-donut-seg-on'), 'inner edge starts on segment a')
+      for (let i = 0; i < 8; i++) {
+        await hover(svg, innerEdge)
+        await mouseMove(svg, innerEdge)
+        assert.ok(arcs[0].classList.contains('lc-donut-seg-on'), `synthetic boundary hover ${i} keeps segment a lit without clearing`)
+        assert.ok(donutEl.classList.contains('lc-donut-dim'))
+      }
+
+      await mouseMove(svg, pointAt(49.9))
+      assert.ok(arcs[0].classList.contains('lc-donut-seg-on'), 'approaching the divider gap stays on a')
+      await mouseMove(svg, pointAt(50.1))
+      assert.ok(arcs[1].classList.contains('lc-donut-seg-on'), 'crossing the divider boundary switches straight to b without a dead gap')
+      assert.ok(!arcs[0].classList.contains('lc-donut-seg-on'))
+
+      await mouseMove(svg, {clientX: 59, clientY: 59})
+      assert.ok(!donutEl.className.includes('lc-donut-dim'), 'moving into the hole via mousemove clears hover')
+      await mouseMove(svg, pointAt(75))
+      assert.ok(arcs[1].classList.contains('lc-donut-seg-on'), 'mousemove back onto the ring lights b again')
+      await m.unmount()
+    })
+
+    test('emits once per hovered key and re-asserts pointer hover after an external hoverKey change', async () => {
+      const onHoverKey = vi.fn()
+      function Controlled(props: {hoverKey: string | null}) {
+        return h(Donut, {segments: SEGS, centerTop: 'x', hoverKey: props.hoverKey, onHoverKey})
+      }
+      const m = await mount(h(Controlled, {hoverKey: null}))
+      pinRect(query(m.container, '.lc-donut'), 118, 118)
+      const svg = query(m.container, 'svg')
+
+      const pointA = pointAt(15)
+      await mouseMove(svg, pointA)
+      assert.deepEqual(onHoverKey.mock.calls, [['a']])
+      await m.update(h(Controlled, {hoverKey: 'a'}))
+      await mouseMove(svg, pointA)
+      await hover(svg, pointA)
+      assert.deepEqual(onHoverKey.mock.calls, [['a']], 'repeated moves over the already-highlighted key emit nothing')
+
+      await m.update(h(Controlled, {hoverKey: 'b'}))
+      await mouseMove(svg, pointA)
+      assert.deepEqual(onHoverKey.mock.calls, [['a'], ['a']], 'external highlight change re-asserts the key under the pointer')
+
+      await mouseMove(svg, {clientX: 59, clientY: 59})
+      assert.deepEqual(onHoverKey.mock.calls, [['a'], ['a'], [null]])
+      await m.unmount()
     })
   })
 })

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {afterEach, beforeEach, describe, test, vi} from 'vitest'
 import {resetInvalidations} from '../../../src/client/invalidation'
 import {RING_COLOR} from '../../../src/shared/categories'
-import {assertElementHasClasses, blur, focus, hover, query, queryAll, unhover} from '../helpers/kit'
+import {assertElementHasClasses, blur, focus, hover, pinRect, query, queryAll, unhover} from '../helpers/kit'
 import {panelSummaryRaw as summaryRaw, panelSummaryValue as summaryValueFor, pinCurrentSession, stubPanelRoutes} from '../overview.fixtures'
 import {makeCtx, openPanel} from './overviewPanelHarness'
 
@@ -69,7 +69,11 @@ describe('OverviewPanel stats hover link', () => {
 
       const thinkingArc = queryAll<SVGCircleElement>(tokenCard, '.lc-donut-seg').find(arc => arc.style.stroke === RING_COLOR.thinking)
       assert.ok(thinkingArc !== undefined)
-      await hover(thinkingArc)
+      pinRect(query(tokenCard, '.lc-donut'), 96, 96)
+      const thinkMidPct = ((200 + 150 + 250 + 100) / 900) * 100
+      const thinkAngle = (thinkMidPct / 100) * Math.PI * 2
+      const thinkR = 15.9155 * (96 / 42)
+      await hover(thinkingArc, {clientX: 48 + thinkR * Math.sin(thinkAngle), clientY: 48 - thinkR * Math.cos(thinkAngle)})
       assert.ok(on(timingCard, 'Reasoning'), 'token donut arc hover links timing reasoning')
       await unhover(query(tokenCard, '.lc-donut'))
       assert.ok(!on(timingCard, 'Reasoning'))

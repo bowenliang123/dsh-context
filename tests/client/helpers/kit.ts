@@ -234,9 +234,9 @@ export async function typeText(el: HTMLTextAreaElement | HTMLInputElement, text:
   })
 }
 
-export async function hover(el: Element): Promise<void> {
+export async function hover(el: Element, init?: MouseEventInit): Promise<void> {
   await act(async () => {
-    el.dispatchEvent(new MouseEvent('mouseover', {bubbles: true}))
+    el.dispatchEvent(new MouseEvent('mouseover', {bubbles: true, ...init}))
   })
 }
 
