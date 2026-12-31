@@ -11,6 +11,7 @@ import {bumpBg, commandRecordOf, findCommandIndex, jobCallIdOf, jobOutcomePatch,
 import {cuaBoundaryToMark, markCuaBoundary} from './foldCua'
 import {agentOfInjection, applyCatalogEvent, categoryOf, messageOf, skillNameOf, type MessageLike} from './foldInjections'
 import {accumulateCost, addDecodeSpan, addOutputSpeed, bumpToolTotals, carveWindows, durOf, ensureTiming, idleGapWindows, mergeWindows, tokenCountOf, type UsageLike} from './foldMetering'
+import {attachPtcSkillsForResult, notePtcSkillDispatch} from './foldPtcSkills'
 import {
   TALLY_NAME_CHARS_MAX,
   TALLY_NAMES_MAX,
@@ -254,6 +255,7 @@ function applySurface(st: TimelineState, ev: SurfaceEventLike, type: string, mes
 
   const op = replaceRangeOf(ev.surfaceOp)
   if (type === 'tool/result') attachSubTalliesForResult(st, node, (message?.source as {callId?: unknown} | undefined)?.callId, op, bounds.headOnly === true)
+  if (type === 'tool/result') attachPtcSkillsForResult(st, node, (message?.source as {callId?: unknown} | undefined)?.callId, bounds.headOnly === true, message?.content)
   if (op !== null) {
     if (type === 'tool/result') {
       const priorTool = st.surface.find(n => n.seq >= op.start && n.seq <= op.end && n.tool !== undefined)?.tool
@@ -552,6 +554,7 @@ function applyTimelineEvent(state: TimelineState, event: TimelineEvent, bounds: 
           s.ptcInnerCalls = (state.ptcInnerCalls ?? 0) + 1
         }
         if (skill !== '') noteSkillName(s, skill)
+        if (skill !== '' && bounds.headOnly !== true) notePtcSkillDispatch(s, rootKey, subKey, event.seq, skill, data?.content)
         if (ops.length > 0) bufferCodeOps(s, rootKey, ops)
         if (bufferedCmds !== undefined && cmdIndex >= 0) {
           const prev = bufferedCmds[cmdIndex]

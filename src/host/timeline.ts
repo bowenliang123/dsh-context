@@ -35,6 +35,9 @@ const surfaceNodeSchema = z
     subNames: z.array(z.string()).optional(),
     subTotal: z.number().int().nonnegative().optional(),
     subErr: z.number().int().nonnegative().optional(),
+    ptcSkills: z
+      .array(z.object({name: z.string(), seq: z.number().int().nonnegative(), tokens: z.number().int().nonnegative(), text: z.string(), partial: z.boolean().optional()}).strict())
+      .optional(),
   })
   .strict()
 
@@ -444,6 +447,12 @@ const timelineStateSchema = z.object({
           names: z.array(z.string()),
         })
         .strict(),
+    )
+    .optional(),
+  pendingPtcSkills: z
+    .record(
+      z.string(),
+      z.array(z.object({name: z.string(), sub: z.string(), seq: z.number().int().nonnegative(), block: z.string(), inst: z.string(), instFullLen: z.number().int().nonnegative()}).strict()),
     )
     .optional(),
   cuaMarkedReqSeq: z.number().int().optional(),

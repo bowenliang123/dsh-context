@@ -510,6 +510,14 @@ export interface SurfaceSubTool {
   count: number
 }
 
+export interface SurfacePtcSkill {
+  name: string
+  seq: number
+  tokens: number
+  text: string
+  partial?: boolean
+}
+
 export interface SurfaceNode {
   seq: number
   time?: number
@@ -535,6 +543,7 @@ export interface SurfaceNode {
   subNames?: string[]
   subTotal?: number
   subErr?: number
+  ptcSkills?: SurfacePtcSkill[]
 }
 
 export interface SlimRequestRecord {

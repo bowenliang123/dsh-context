@@ -634,6 +634,8 @@
   "skill.rawText": "原文テキスト",
   "skill.userInvoke": "ユーザー呼び出し",
   "skill.loadTag": "スキル読込",
+  "skill.partial": "本文の一部",
+  "skill.viaProgram": "{tool} 内層の呼出で読込、本文トークンはツール結果に計上",
   "skill.whenToUse": "使用タイミング",
   "skill.resourceUrl": "リソース基準 URL",
   "skill.resources": "リソース",

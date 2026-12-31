@@ -634,6 +634,8 @@
   "skill.rawText": "Texto sin formato",
   "skill.userInvoke": "Invocación de usuario",
   "skill.loadTag": "Carga de habilidad",
+  "skill.partial": "Parcial",
+  "skill.viaProgram": "Cargado mediante una llamada interna de {tool}; los tokens del texto cuentan en los resultados de herramientas",
   "skill.whenToUse": "Cuándo usarla",
   "skill.resourceUrl": "URL base",
   "skill.resources": "Recursos",

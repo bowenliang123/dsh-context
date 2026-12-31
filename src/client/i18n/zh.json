@@ -634,6 +634,8 @@
   "skill.rawText": "原始文本",
   "skill.userInvoke": "用户调用",
   "skill.loadTag": "技能加载",
+  "skill.partial": "部分正文",
+  "skill.viaProgram": "经 {tool} 内层调用加载，正文 tokens 计入工具结果",
   "skill.whenToUse": "使用时机",
   "skill.resourceUrl": "资源 URL",
   "skill.resources": "资源",

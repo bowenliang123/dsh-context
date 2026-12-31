@@ -71,6 +71,15 @@ export type WorkflowTeamTaskStatus = WorkflowTodoStatus | 'deleted'
 
 export type TimelineTaskStatus = 'pending' | 'active' | 'paused' | 'blocked' | 'done' | 'retired'
 
+export interface PendingPtcSkill {
+  name: string
+  sub: string
+  seq: number
+  block: string
+  inst: string
+  instFullLen: number
+}
+
 export interface TimelineState {
   surface: SurfaceNode[]
   sums: Record<Category, number>
@@ -138,6 +147,7 @@ export interface TimelineState {
   pendingCodeOps?: Record<string, FileOpRecord[]>
   pendingCodeStarts?: Record<string, number>
   pendingSubTallies?: Record<string, PendingSubTally>
+  pendingPtcSkills?: Record<string, PendingPtcSkill[]>
   cuaMarkedReqSeq?: number
 }
 
@@ -148,6 +158,7 @@ function nodeBytesOf(node: SurfaceNode): number {
   for (const entry of node.catalog ?? []) bytes += WIRE_BYTES.entry + textBytes(entry.name) + textBytes(entry.description)
   for (const item of node.subTools ?? []) bytes += textBytes(item.name) + 16
   for (const n of node.subNames ?? []) bytes += textBytes(n)
+  for (const s of node.ptcSkills ?? []) bytes += textBytes(s.name) + textBytes(s.text) + 32
   return bytes
 }
 
@@ -228,6 +239,10 @@ export function stateBytesOf(state: TimelineState): number {
     for (const item of rec.items) bytes += textBytes(item.name) + 16
     for (const n of rec.names) bytes += textBytes(n)
   }
+  for (const key of Object.keys(state.pendingPtcSkills ?? {})) {
+    bytes += WIRE_BYTES.entry + textBytes(key)
+    for (const item of state.pendingPtcSkills?.[key] ?? []) bytes += textBytes(item.name) + textBytes(item.sub) + textBytes(item.block) + textBytes(item.inst) + 32
+  }
   stateBytes.set(state, bytes)
   return bytes
 }
@@ -246,18 +261,22 @@ export function archiveWindowOf(state: TimelineState, tail: number): {archive: S
   return {archive: state.archived.slice(drop), archiveFloor: Math.max(stateFloor ?? 0, dropFloor ?? 0)}
 }
 
+function pinnedSurfaceNode(node: SurfaceNode): boolean {
+  return node.cat === 'inject' || node.cat === 'skill' || node.ptcSkills !== undefined
+}
+
 export function surfaceWindowOf(state: TimelineState, tail: number, archiveTail: number): SurfaceNodeWindow {
   const overflowCount = Math.max(0, state.surface.length - tail)
   const overflow = state.surface.slice(0, overflowCount)
   const kept = state.surface.slice(overflowCount)
-  const pinned = overflow.filter(node => node.cat === 'inject' || node.cat === 'skill')
+  const pinned = overflow.filter(pinnedSurfaceNode)
   const nodes = pinned.length > 0 ? [...pinned, ...kept] : kept
   const droppedNodes = overflowCount - pinned.length
   const archive = archiveWindowOf(state, archiveTail)
   const window: SurfaceNodeWindow = {nodes, droppedNodes, archive: archive.archive}
   if (droppedNodes > 0) {
     let floor = 0
-    for (const node of overflow) if (node.cat !== 'inject' && node.cat !== 'skill') floor = Math.max(floor, node.seq)
+    for (const node of overflow) if (!pinnedSurfaceNode(node)) floor = Math.max(floor, node.seq)
     window.surfaceFloor = floor
   }
   if (archive.archiveFloor !== undefined) window.archiveFloor = archive.archiveFloor

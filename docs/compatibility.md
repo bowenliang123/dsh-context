@@ -117,6 +117,17 @@ dsh paths and symbols exist at every supported RC in range). Seams asserted in `
   indistinguishable from zero-dispatch programs and never flagged incomplete.
   - dsh `0.3.0-rc.1+`: `packages/core/tool-registry-ptc/src/ptc.ts` (drainDispatches)
   - dsh `0.2.0-rc.2+`: `packages/core/session/src/repair.ts`
+- **PTC skill context rule and limit.** Inner `tools.skill` writes non-surface `tool/ptc-dispatch*`; only outer `run_code` `tool/result` enters model history and may
+  carry a full `<skill_content>` envelope, bare or sliced instructions, or none. Full fold only (`headOnly` stores neither `ptcSkills` nor `pendingPtcSkills`;
+  `stateVersion` unchanged) attaches `ptcSkills` when a `<skill_content` envelope or a contiguous instructions span is verbatim in outer result text, storing that
+  matched span text and its own token estimate (`partial: true` when shorter than full instructions or capped in length). Carriers with `ptcSkills` pin in
+  `surfaceWindowOf` overflow like `skill`/`inject` nodes. Surface `sums` and `SurfaceNode` tokens/cat partition are never split, so category header `≈tokens` and
+  delta/DNA counts stay surface-only while non-delta, non-DNA skill-category rows and catalog loaded badges include PTC-loaded skills. Bare-instruction matching has
+  a minimum span-length floor to avoid matching incidental words; prune `replace` does not inherit prior `ptcSkills` onto replacement text.
+  - dsh `0.2.0-rc.2+`: `packages/skill/skill/src/index.ts` (renderSkillContent)
+  - dsh `0.3.0-rc.1+`: `packages/core/tool-registry-ptc/src/ptc.ts` (PtcInspectableValue, renderRunOutput)
+  - repo: `src/host/foldPtcSkills.ts` (notePtcSkillDispatch, attachPtcSkillsForResult)
+  - repo: `src/host/foldState.ts` (surfaceWindowOf)
 - **`apply_patch` parser mirror.** `apply_patch` ships from `0.2.2-rc.1`; `dsh-fs-patch` is absent pre-`0.2.2` and excluded by `scripts/build.ts` allowlists, so
   `fileOps.ts` mirrors `parsePatch` locally. Grammar and `renderPatch`/`patchPresentationMeta` shapes are unchanged across the pinned `0.2.2-rc.1`–`0.4.0-rc.1` set;
   `meta.diffs` omits `before: null` creations and fresh move destinations and is not a complete file source.

@@ -27,6 +27,7 @@ import {
 } from './browserHelpers'
 import {NodeContent, byCatOf, conversationLacksDetail, conversationMergeOf, msgKindsOf, type RowKind} from './browserNodes'
 import {assistantSubRowTags, subRowTags} from './browserPtcBits'
+import {ptcSkillModelOf, ptcSkillSeqsOf, ptcSkillTrailingOf} from './browserPtcSkills'
 import {catNodesModelOf, catToolsModelOf, flatNodesModelOf, makeNodeRowOf, type NodeRow} from './browserRows'
 import {rowsBlock} from './browserRowsBlock'
 import {makeSkillDetails} from './browserSkill'
@@ -89,13 +90,14 @@ export function makeContextBrowser(kit: ViewKit, StackedBar: (props: StackedBarP
     const convNodes = props.convNodes
     const workspace = props.workspace
     const convBySeq = useMemo(() => conversationBySeqOf(convNodes ?? []), [convNodes])
+    const ptcSkillSeqs = useMemo(() => ptcSkillSeqsOf(data.nodes, data.archive), [data.nodes, data.archive])
 
     const openSeq = openElem?.startsWith('n') ? Number(openElem.slice(1)) : null
     const openConv = openSeq !== null ? convBySeq.get(openSeq) : undefined
     const fetchContent = props.fetchContent
     const sessionScope = props.session
     const miss = useFetchOnMiss(
-      openSeq !== null && (openConv === undefined || conversationLacksDetail(openConv)) ? openSeq : null,
+      openSeq !== null && !ptcSkillSeqs.has(openSeq) && (openConv === undefined || conversationLacksDetail(openConv)) ? openSeq : null,
       fetchContent,
       'dsh-context: targeted history read failed',
       sessionScope,
@@ -257,6 +259,8 @@ export function makeContextBrowser(kit: ViewKit, StackedBar: (props: StackedBarP
     const deltaPending = deltaRead.pending
     const shownView = inc !== null ? {...view, system: inc.system, systems: inc.systems, header: inc.header, nodes: inc.nodes} : view
     const shownByCat = inc !== null ? inc.byCat : byCat
+    const ptcSkills = useMemo(() => ptcSkillModelOf(view.nodes, shownByCat.skill ?? [], bySeq, inc === null && !dna), [view.nodes, shownByCat.skill, bySeq, inc, dna])
+    const skillNodesByCat = useMemo(() => ({...shownByCat, skill: ptcSkills.catNodes}), [shownByCat, ptcSkills.catNodes])
 
     const toolsElemOpen = (): boolean => openElem === 'tools' || (openElem?.startsWith('tool:') ?? false)
     const fetchHeader = props.fetchHeader
@@ -306,12 +310,7 @@ export function makeContextBrowser(kit: ViewKit, StackedBar: (props: StackedBarP
     const toolHitsOf = (tool: HeaderTool): number => toolHits.get(tool.name) ?? 0
 
     const catalogIndex = useMemo(() => (skillsOpen ? skillCatalogIndexOf([...data.archive, ...data.nodes]) : NO_CATALOG_INDEX), [data.archive, data.nodes, skillsOpen])
-    const loadedSkillNames = useMemo(() => {
-      const names = new Set<string>()
-      for (const n of view.nodes) if (n.skill !== undefined && n.err !== true) names.add(n.skill)
-      return names
-    }, [view.nodes])
-    const nodeRowOf = useMemo(() => makeNodeRowOf(kit, nodeText, bySeq, openElem, workspace), [kit, nodeText, bySeq, openElem, workspace])
+    const nodeRowOf = useMemo(() => makeNodeRowOf(kit, nodeText, ptcSkills.rowConvs, openElem, workspace), [kit, nodeText, ptcSkills.rowConvs, openElem, workspace])
     const flatModel = useMemo(() => (dna ? flatNodesModelOf(view.nodes, rowQuery, inc !== null ? inc.seqs : null, nodeRowOf) : {entries: [], tokens: 0}), [dna, inc, nodeRowOf, rowQuery, view])
     const flatKeyOf = useCallback((index: number): string => `n${String(flatModel.entries[index].r.n.seq)}`, [flatModel])
     const flatScope = useSurfaceWindow(scrollRef, {
@@ -350,10 +349,10 @@ export function makeContextBrowser(kit: ViewKit, StackedBar: (props: StackedBarP
       }
       if (dna) return null
       const c = openCat as Category
-      const nodes = shownByCat[c] ?? []
-      const tokens = inc !== null ? inc.tokens[c] : breakdown[c] || 0
+      const nodes = skillNodesByCat[c] ?? []
+      const tokens = (c === 'skill' ? ptcSkills.fullTokens : undefined) ?? (inc !== null ? inc.tokens[c] : breakdown[c] || 0)
       return {kind: 'nodes' as const, nodes: catNodesModelOf(nodes, c, rowQuery, rowKind, nodeRowOf, tokens)}
-    }, [breakdown, byCat, dna, headerContent, inc, nodeRowOf, openCat, rowKind, rowQuery, toolSort, view])
+    }, [breakdown, dna, headerContent, inc, nodeRowOf, openCat, ptcSkills.fullTokens, rowKind, rowQuery, skillNodesByCat, toolSort, view])
     const catKeyOf = useCallback(
       (index: number): string => {
         if (catModel === null) return ''
@@ -407,7 +406,8 @@ export function makeContextBrowser(kit: ViewKit, StackedBar: (props: StackedBarP
       setOpenElem(key)
     }
 
-    const toolCount = (c: string): number => (inc !== null ? inc.counts[c as IncrementCat] + (c === 'system' ? inc.removedSystems.length : 0) : countOf(view, byCat, c))
+    const toolCount = (c: string): number =>
+      c === 'skill' ? ptcSkills.catNodes.length : inc !== null ? inc.counts[c as IncrementCat] + (c === 'system' ? inc.removedSystems.length : 0) : countOf(view, byCat, c)
 
     const headerlessOpenable = (c: string): boolean => inc === null && (c === 'system' || c === 'tools') && view.header === null
 
@@ -417,7 +417,7 @@ export function makeContextBrowser(kit: ViewKit, StackedBar: (props: StackedBarP
         const tools = shownView.header?.tools
         return tools?.length === 1 ? `tool:${tools[0].name}` : null
       }
-      const nodes = shownByCat[c as Category] ?? []
+      const nodes = skillNodesByCat[c as Category] ?? []
       return nodes.length === 1 ? `n${String(nodes[0].seq)}` : null
     }
 
@@ -574,7 +574,7 @@ export function makeContextBrowser(kit: ViewKit, StackedBar: (props: StackedBarP
       ),
     }
 
-    const messageRow = (r: NodeRow, tag: ReactNode, onHover?: (over: boolean) => void, opts?: {tabIndex?: number; rowRef?: (el: HTMLElement | null) => void}): ReactElement => {
+    const messageRow = (r: NodeRow, tag: ReactNode, onHover?: (over: boolean) => void, opts?: {tabIndex?: number; rowRef?: (el: HTMLElement | null) => void; trailing?: ReactNode}): ReactElement => {
       const hint = r.conv === undefined || (conversationLacksDetail(r.conv) && !miss.values.has(r.n.seq)) ? missNote : t('browser.noContent')
       const skillName = r.n.skill
       const skillInfo = skillName === undefined ? undefined : skillCatalog?.get(skillName)
@@ -593,7 +593,7 @@ export function makeContextBrowser(kit: ViewKit, StackedBar: (props: StackedBarP
             innerLoader={innerLoader}
           />
         ) : isSkillCatalogNode(r.n) ? (
-          <SkillCatalogBody node={r.n} conv={r.conv} loaded={loadedSkillNames} hint={hint} />
+          <SkillCatalogBody node={r.n} conv={r.conv} loaded={ptcSkills.loadedSkillNames} hint={hint} />
         ) : (
           <SkillBody
             node={r.n}
@@ -606,7 +606,7 @@ export function makeContextBrowser(kit: ViewKit, StackedBar: (props: StackedBarP
             hint={hint}
           />
         )
-      return elemRow(`n${r.n.seq}`, tag, r.preview, r.n.tokens, r.n.time, body, r.rowErr, null, stampFor(r.n.seq), {onHover, tabIndex: opts?.tabIndex, rowRef: opts?.rowRef})
+      return elemRow(`n${r.n.seq}`, tag, r.preview, r.n.tokens, r.n.time, body, r.rowErr, opts?.trailing ?? null, stampFor(r.n.seq), {onHover, tabIndex: opts?.tabIndex, rowRef: opts?.rowRef})
     }
 
     const catBody = (c: string): ReactNode => {
@@ -702,7 +702,11 @@ export function makeContextBrowser(kit: ViewKit, StackedBar: (props: StackedBarP
           {rowctl}
           {rowsBlock(keys, catScope.onKeyDown, setCatRowsEl, catScope, (key, index) => {
             const row = shown[index]
-            return messageRow(row, rowTagNode(row.tag, row.tagNames, row.n), undefined, {tabIndex: catScope.tabIndexFor(key), rowRef: catScope.measure(key)})
+            return messageRow(row, rowTagNode(row.tag, row.tagNames, row.n), undefined, {
+              tabIndex: catScope.tabIndexFor(key),
+              rowRef: catScope.measure(key),
+              trailing: ptcSkillTrailingOf(t, row.n, ptcSkills.viaTools, ptcSkills.partialSeqs),
+            })
           })}
         </div>
       )

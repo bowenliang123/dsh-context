@@ -634,6 +634,8 @@
   "skill.rawText": "Исходный текст",
   "skill.userInvoke": "Вызов пользователем",
   "skill.loadTag": "Загрузка навыка",
+  "skill.partial": "Частично",
+  "skill.viaProgram": "Загружено через внутренний вызов {tool}; токены текста учитываются в результатах инструментов",
   "skill.whenToUse": "Когда использовать",
   "skill.resourceUrl": "Базовый URL",
   "skill.resources": "Ресурсы",

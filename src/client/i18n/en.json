@@ -634,6 +634,8 @@
   "skill.rawText": "Raw text",
   "skill.userInvoke": "User Invoked",
   "skill.loadTag": "Skill Load",
+  "skill.partial": "Partial",
+  "skill.viaProgram": "Loaded via {tool} inner call; instruction tokens are counted in tool results",
   "skill.whenToUse": "When to use",
   "skill.resourceUrl": "Base URL",
   "skill.resources": "Resources",

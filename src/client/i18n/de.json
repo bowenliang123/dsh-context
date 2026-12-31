@@ -634,6 +634,8 @@
   "skill.rawText": "Rohtext",
   "skill.userInvoke": "Benutzeraufruf",
   "skill.loadTag": "Skill-Ladung",
+  "skill.partial": "Teilweise",
+  "skill.viaProgram": "Über internen {tool}-Aufruf geladen; Text-Tokens zählen zu den Tool-Ergebnissen",
   "skill.whenToUse": "Verwendungszweck",
   "skill.resourceUrl": "Basis-URL",
   "skill.resources": "Ressourcen",
